@@ -52,6 +52,7 @@ public:
     void update(AppContext& host, const TouchPoint& touch) override;
     void render(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
@@ -69,14 +70,19 @@ private:
 
     // ---- geometry (see ElementsGame.cpp for why these numbers) ----
     static Rect tabRect(int16_t w, uint8_t index);
-    static Rect stripRect(int16_t w);
-    static Rect cellRect(uint8_t col, uint8_t row);
-    static Rect optionRect(int16_t w, uint8_t index, uint8_t count);
-    static Rect levelRect(int16_t w, uint8_t index);
-    static Rect cardQuizRect(int16_t w);
-    static Rect cardBackRect(int16_t w);
+    /* All of them on a canvas w x h, landscape or portrait. */
+    static Rect stripRect(int16_t w, int16_t h);
+    static Rect cellRect(int16_t w, int16_t h, uint8_t col, uint8_t row);
+    static Rect optionRect(int16_t w, int16_t h, uint8_t index, uint8_t count);
+    static Rect levelRect(int16_t w, int16_t h, uint8_t index);
+    static Rect cardQuizRect(int16_t w, int16_t h);
+    static Rect cardBackRect(int16_t w, int16_t h);
     /** Element index under (x, y), or 0xFF if the touch missed every cell. */
-    static uint8_t cellHit(int16_t x, int16_t y);
+    static uint8_t cellHit(int16_t w, int16_t h, int16_t x, int16_t y);
+    /** The line under the chart or the answers: score, or FindIt's hint. */
+    static int16_t hintLineY(int16_t w, int16_t h);
+    /** The Level tab's last line. */
+    static int16_t levelLineY(int16_t w, int16_t h);
 
     static uint16_t categoryColor(uint8_t category);
 
@@ -108,6 +114,8 @@ private:
     void drawStrip(Ui::Renderer& tft, const char* text, uint16_t ink);
     void renderExplore(AppContext& host);
     void renderCard(AppContext& host);
+    /** The card's portrait body: symbol, name, kind and fact, stacked. */
+    void drawCardPortrait(Ui::Renderer& tft, const ElementFact& e, uint16_t fill);
     void renderQuiz(AppContext& host);
     void renderLevel(AppContext& host);
 
