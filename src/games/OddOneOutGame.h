@@ -35,10 +35,11 @@ public:
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect itemRect(uint8_t index) const;
-    int8_t touchedItem(int16_t x, int16_t y) const;
+    Rect itemRect(uint8_t index, int16_t w, int16_t h) const;
+    int8_t touchedItem(int16_t x, int16_t y, int16_t w, int16_t h) const;
     void newRound();
     void drawItem(Ui::Renderer& tft, uint8_t index) const;
 

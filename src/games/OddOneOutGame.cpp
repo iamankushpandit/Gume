@@ -19,6 +19,45 @@ constexpr uint32_t WRONG_HOLD_MS = 1600;
  * apart across and 10px down, so neither reaches the next card. */
 constexpr int16_t RING = 3;
 
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the one
+ * this screen always had, number for number: nine 66x40 cards. Portrait keeps
+ * the three by three, which suits the turned canvas, and makes each card a
+ * 68x68 square with its shape drawn a third larger -- every size scaled
+ * alike, so the odd size is as much bigger or smaller as it was, only easier
+ * to see. Every draw and hit test asks layoutFor() with the canvas it has
+ * now, so a device pivoted mid-round redraws the same nine cards. */
+struct Layout {
+    int16_t cardX, cardY, cardW, cardH, colStep, rowStep;
+    int16_t sizeNum, sizeDen;               // a shape's size, scaled
+    int16_t leftClearW, rightClearW;        // the header's two halves
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{8, 80, static_cast<int16_t>((w - 16 - 20) / 3), 68,
+                 static_cast<int16_t>((w - 16 - 20) / 3 + 10), 78,
+                 4, 3, 140, 70}
+        : Layout{36, 70, 66, 40, 86, 50, 1, 1, 150, 140};
+}
+
+/* Both layouts against the canvas: GAME_CANVAS_* appear here alone. A ring
+ * stands RING outside its card, so neighbours need twice that between them;
+ * the largest shape the course deals (size 19, the course test holds it)
+ * must stay inside its card once scaled. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
+    const int16_t biggest = static_cast<int16_t>(19 * l.sizeNum / l.sizeDen);
+    return l.cardY >= 52 + 16 &&                         // under the instruction line
+           l.cardX - RING >= 0 && l.cardX + 2 * l.colStep + l.cardW + RING <= w &&
+           l.cardY + 2 * l.rowStep + l.cardH + RING <= h &&
+           l.colStep - l.cardW >= 2 * RING + 2 && l.rowStep - l.cardH >= 2 * RING + 2 &&
+           2 * biggest + 2 <= l.cardW && 2 * biggest + 2 <= l.cardH &&
+           10 + l.leftClearW <= w - 8 - l.rightClearW;
+}
+static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), "the landscape layout does not fit");
+static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), "the portrait layout does not fit");
+
 constexpr AppScoreInfo ODD_ONE_OUT_SCORE = {
     "oddone", "Odd One", "oddBest", "pts", false
 };
@@ -73,10 +112,12 @@ void OddOneOutGame::resume(AppContext& host, uint32_t awayMs) {
     movedOn(feedbackUntil_, awayMs);
 }
 
-Rect OddOneOutGame::itemRect(uint8_t index) const {
+Rect OddOneOutGame::itemRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const uint8_t col = index % 3;
     const uint8_t row = index / 3;
-    return Rect{static_cast<int16_t>(36 + col * 86), static_cast<int16_t>(70 + row * 50), 66, 40};
+    return Rect{static_cast<int16_t>(l.cardX + col * l.colStep),
+                static_cast<int16_t>(l.cardY + row * l.rowStep), l.cardW, l.cardH};
 }
 
 void OddOneOutGame::newRound() {
@@ -95,9 +136,9 @@ void OddOneOutGame::newRound() {
     feedbackUntil_ = 0;
 }
 
-int8_t OddOneOutGame::touchedItem(int16_t x, int16_t y) const {
+int8_t OddOneOutGame::touchedItem(int16_t x, int16_t y, int16_t w, int16_t h) const {
     for (uint8_t i = 0; i < 9; ++i) {
-        if (itemRect(i).contains(x, y, TOUCH_HIT_SLOP)) {
+        if (itemRect(i, w, h).contains(x, y, TOUCH_HIT_SLOP)) {
             return i;
         }
     }
@@ -106,13 +147,15 @@ int8_t OddOneOutGame::touchedItem(int16_t x, int16_t y) const {
 
 /* One card, from its own colour, shape, size and turn. */
 void OddOneOutGame::drawItem(Ui::Renderer& tft, uint8_t index) const {
-    const Rect r = itemRect(index);
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
+    const Rect r = itemRect(index, w, h);
     const OC::Card& card = round_.cards[index];
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, Ui::surface());
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
     const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
-    const int16_t size = card.size;
+    const int16_t size = static_cast<int16_t>(card.size * l.sizeNum / l.sizeDen);
     switch (card.shape) {
         case OC::Shape::Circle:
             tft.fillCircle(cx, cy, size, card.colour);
@@ -150,7 +193,8 @@ void OddOneOutGame::update(AppContext& host, const TouchPoint& touch) {
     if (!touch.justPressed) {
         return;
     }
-    const int8_t item = touchedItem(touch.x, touch.y);
+    const int8_t item = touchedItem(touch.x, touch.y, host.display().width(),
+                                    host.display().height());
     if (item < 0) {
         return;
     }
@@ -198,10 +242,11 @@ void OddOneOutGame::renderStatic(AppContext& host) {
         OC::levelLine(round_.level, line, sizeof(line));
         tft.setTextColor(YELLOW, Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(line, GAME_CANVAS_WIDTH / 2, 60, 2);
+        tft.drawString(line, static_cast<int16_t>(tft.width() / 2), 60, 2);
         tft.setTextDatum(TL_DATUM);
     } else {
-        Ui::drawLabel(tft, Rect{8, 52, 304, 16}, "Tap the one that is different",
+        Ui::drawLabel(tft, Rect{8, 52, static_cast<int16_t>(tft.width() - 16), 16},
+                      "Tap the one that is different",
                       Ui::muted(), 1, Align::Center);
     }
 
@@ -217,10 +262,12 @@ void OddOneOutGame::renderStatic(AppContext& host) {
 
 void OddOneOutGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     if (score_ != drawnScore_ || bestStreak_ != drawnBest_) {
-        tft.fillRect(10, 33, 150, 18, Ui::bg());
-        tft.fillRect(GAME_CANVAS_WIDTH - 8 - 140, 33, 140, 18, Ui::bg());
+        tft.fillRect(10, 33, l.leftClearW, 18, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 8 - l.rightClearW), 33, l.rightClearW, 18, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         char buf[32];
         tft.setTextDatum(TL_DATUM);
@@ -229,7 +276,7 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
         tft.drawString(buf, 10, 35, 2);
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 35, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnBest_ = bestStreak_;
@@ -243,7 +290,7 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
             const bool odd = i == round_.odd;
             const bool tapped = i == static_cast<uint8_t>(selected_);
             if (!odd && !tapped) continue;
-            const Rect r = itemRect(i);
+            const Rect r = itemRect(i, w, h);
             const uint16_t colour = odd ? Ui::success() : Ui::error();
             for (int16_t k = 2; k <= RING; ++k) {
                 tft.drawRoundRect(r.x - k, r.y - k, r.w + 2 * k, r.h + 2 * k, 6 + k, colour);
