@@ -129,8 +129,10 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
      * the end silently reassigns every player's hidden-game choices. */
     metadataCatalogApp(spaceAppMetadata(), space),
     metadataCatalogApp(romanAppMetadata(), roman),
+    /* Follows layout: every rect is measured against the live panel, and the
+     * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "best & worst", LauncherIcon::Scores, scores,
-              APP_CAP_SCORES),
+              APP_CAP_SCORES, true),
     systemApp("settings", "Settings", "device prefs", LauncherIcon::Settings, settings,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS | APP_CAP_FACTORY_RESET |
               APP_CAP_ADMIN_ONLY),
