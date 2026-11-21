@@ -115,6 +115,12 @@ public:
     void relaunchActiveGame() override;
     uint8_t courseLevel(uint8_t track = 0) override;
     void setCourseLevel(uint8_t level, uint8_t track = 0) override;
+    /* Practice: AppRuntimePractice.cpp. */
+    void practiceBegin(uint8_t levelCount) override;
+    void practiceAnswer(uint8_t level, bool right, uint32_t ms) override;
+    void practiceEnd() override;
+    Practice::Summary practiceSummary(uint8_t level) override;
+    bool practiceLogOf(const char* gameId, uint8_t levelCount, Practice::Log& out) override;
 
     /* Two-player games on nearby consoles. Thin: every one of these forwards
      * to NearbyPlay, which owns the policy, which in turn asks BleScan and
@@ -585,6 +591,15 @@ private:
      * it is honest for the rest too: the scope every screen reads its data
      * from has changed. */
     bool adminEndedByIdle_ = false;
+    /* The practice record open for the active game (AppRuntimePractice.cpp):
+     * one at a time, static like every screen, written now and then and when
+     * the visit ends. */
+    Practice::Log practiceLog_{};
+    char practiceFile_[32] = {0};   // "" while Guest: nothing is written
+    uint16_t practiceKey_ = 0;      // today's key, or this session's
+    uint8_t practiceUnwritten_ = 0; // answers since the last write
+    bool practiceOn_ = false;
+    void practiceWrite();
     /* Auto-rotate (AppRuntimePose.cpp): the layout and half-turn the device's
      * pose last gave, so a change of pose turns the screen once. 0xFF until a
      * pose has been seen. */
