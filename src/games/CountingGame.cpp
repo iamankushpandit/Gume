@@ -19,98 +19,129 @@ constexpr uint16_t GREEN = 0x05D1;
 constexpr uint16_t RED = 0xE8E4;
 constexpr uint16_t DOT_COLORS[5] = {0xE8E4, 0x24BD, 0x05D1, 0xFEC0, 0xAA9F};
 
-/* THE SCREEN, top to bottom. Written once, and every clear rectangle below
- * is derived from it: the strip under the panel used to be typed in at
- * y=168 while the panel ran to 174, so every answer erased the panel's
- * bottom edge and the bottom of the third row of objects with it. */
+/* THE SCREEN, top to bottom. Written once per canvas, and every clear
+ * rectangle below is derived from it: the strip under the panel used to be
+ * typed in at y=168 while the panel ran to 174, so every answer erased the
+ * panel's bottom edge and the bottom of the third row of objects with it.
+ *
+ * Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the one
+ * this screen always had, number for number. Portrait is the same pieces on
+ * the turned canvas with what a small finger and a small eye need made
+ * bigger: the answers a two-by-two of wide buttons, the panel taller, and the
+ * objects larger -- the twenty becomes two ten-frames stacked, and pairs stand
+ * five to a row, as the fives always have. Every draw and every hit test asks
+ * layoutFor() with the canvas it has now, so a device pivoted mid-question
+ * redraws the same question the other way up. */
 constexpr int16_t PROMPT_Y = 32;
 constexpr int16_t PROMPT_H = 26;            // font 4
-constexpr int16_t PROMPT_W = GAME_CANVAS_WIDTH - 32;
 constexpr int16_t STATS_Y = 58;
 constexpr int16_t STATS_H = 12;
-constexpr int16_t PANEL_X = 18;
-constexpr int16_t PANEL_Y = 76;
-constexpr int16_t PANEL_W = 284;
-constexpr int16_t BUTTON_X = 15;
-constexpr int16_t BUTTON_PITCH = 76;
-constexpr int16_t BUTTON_Y = 188;
-constexpr int16_t BUTTON_W = 62;
-constexpr int16_t BUTTON_H = 40;
 constexpr int16_t GAP = 2;
 constexpr int16_t STRIP_H = 18;             // font 2, with a row either side
-constexpr int16_t STRIP_Y = BUTTON_Y - GAP - STRIP_H;
-constexpr int16_t PANEL_H = STRIP_Y - GAP - PANEL_Y;
-constexpr int16_t PANEL_CX = PANEL_X + PANEL_W / 2;
-constexpr int16_t PANEL_CY = PANEL_Y + PANEL_H / 2;
 /* Room inside the panel's rounded border for anything drawn in it. */
 constexpr int16_t INSET = 6;
-constexpr int16_t INNER_W = PANEL_W - 2 * INSET;
-constexpr int16_t INNER_H = PANEL_H - 2 * INSET;
 
-static_assert(PROMPT_Y >= TOP_BAR_HEIGHT, "the prompt line is below the top bar");
-static_assert(PROMPT_Y + PROMPT_H <= STATS_Y, "clearing the prompt must not reach the stats");
-static_assert(STATS_Y + STATS_H <= PANEL_Y, "the stats line sits above the panel");
-static_assert(PANEL_H >= 80, "the strip has squeezed the panel below its pictures");
-static_assert(3 * BUTTON_PITCH + BUTTON_X + BUTTON_W <= GAME_CANVAS_WIDTH, "four buttons fit");
+struct Layout {
+    int16_t panelX, panelY, panelW;
+    int16_t buttonX, buttonY, buttonW, buttonH;
+    int16_t colStep, rowStep;               // to the next answer across, and down
+    uint8_t perRow;                         // answers a row
+    int16_t lineX;                          // the stats line and the strip, inset
+    /* Single dots: a row, a ten-frame and the scatter grid. */
+    int16_t rowR, rowPitch;
+    int16_t frameR, framePitch, framePitchY;
+    int16_t scatterR, scatterPitch, scatterPitchY, scatterStagger;
+    /* To twenty: rows of ten with a gap after the fifth, or each ten wrapped
+     * as a five-by-two frame with a gap between the tens. */
+    int16_t tenR, tenPitch, tenFiveGap, tenPitchY;
+    uint8_t tenWrap;
+    int16_t tenBlockGap;
+    /* Rods: ten small dots in an outline, then the loose ones three to a row. */
+    int16_t rodDotR, rodDotPitch, rodW, rodPitch;
+    int16_t onesR, onesPitch, onesGap;
+    /* Equal groups: pairs, and fives as dice faces, five a row. */
+    int16_t pairW, pairH, pairPitch, pairDotR, pairDotDY, pairPitchY;
+    uint8_t pairsARow;
+    int16_t fiveBox, fivePitchX, fivePitchY, fiveDotR, fiveDotD;
 
-/* Single dots: a row, a ten-frame and the scatter grid. */
-constexpr int16_t DOT_R = 10;
-constexpr int16_t DOT_PITCH = 39;
-constexpr int16_t FRAME_PITCH_Y = 30;
-constexpr int16_t SCATTER_PITCH_Y = 26;
-constexpr int16_t SCATTER_STAGGER = 8;      // odd rows sit a little right
-static_assert((CountingCourse::ROW_MAX - 1) * DOT_PITCH + 2 * DOT_R <= INNER_W, "row");
-static_assert((CountingCourse::FIVES_PER_ROW - 1) * DOT_PITCH + 2 * DOT_R <= INNER_W, "fives");
-static_assert((CountingCourse::FIVES_ROWS - 1) * FRAME_PITCH_Y + 2 * DOT_R <= INNER_H, "fives");
-static_assert((CountingCourse::SCATTER_COLS - 1) * DOT_PITCH + SCATTER_STAGGER + 2 * DOT_R <=
-                  INNER_W, "scatter");
-static_assert((CountingCourse::SCATTER_ROWS - 1) * SCATTER_PITCH_Y + 2 * DOT_R <= INNER_H,
-              "scatter");
+    constexpr int16_t stripY() const { return static_cast<int16_t>(buttonY - GAP - STRIP_H); }
+    constexpr int16_t panelH() const { return static_cast<int16_t>(stripY() - GAP - panelY); }
+    constexpr int16_t cx() const { return static_cast<int16_t>(panelX + panelW / 2); }
+    constexpr int16_t cy() const { return static_cast<int16_t>(panelY + panelH() / 2); }
+    constexpr int16_t innerW() const { return static_cast<int16_t>(panelW - 2 * INSET); }
+    constexpr int16_t innerH() const { return static_cast<int16_t>(panelH() - 2 * INSET); }
+    constexpr int16_t rodH() const { return static_cast<int16_t>(10 * rodDotPitch + 4); }
+};
 
-/* Rows of ten, with a gap after the fifth so ten reads as five and five. */
-constexpr int16_t TEN_R = 9;
-constexpr int16_t TEN_PITCH = 24;
-constexpr int16_t TEN_FIVE_GAP = 10;
-constexpr int16_t TEN_PITCH_Y = 26;
-static_assert((CountingCourse::TENS_PER_ROW - 1) * TEN_PITCH + TEN_FIVE_GAP + 2 * TEN_R <=
-                  INNER_W, "rows of ten");
-static_assert((CountingCourse::TENS_ROWS - 1) * TEN_PITCH_Y + 2 * TEN_R <= INNER_H,
-              "rows of ten");
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{12, 76, static_cast<int16_t>(w - 24),
+                 12, 216, static_cast<int16_t>((w - 24 - 12) / 2), 44,
+                 static_cast<int16_t>((w - 24 - 12) / 2 + 12), 52, 2,
+                 10,
+                 14, 43,
+                 14, 40, 40,
+                 11, 29, 38, 8,
+                 11, 36, 0, 24, 5, 10,
+                 4, 9, 12, 16,
+                 6, 16, 16,
+                 28, 46, 40, 8, 11, 54, 5,
+                 36, 41, 44, 6, 10}
+        : Layout{18, 76, 284,
+                 15, 188, 62, 40,
+                 76, 0, 4,
+                 20,
+                 10, 39,
+                 10, 39, 30,
+                 10, 39, 26, 8,
+                 9, 24, 10, 26, 10, 0,
+                 3, 7, 12, 16,
+                 5, 14, 18,
+                 20, 36, 26, 6, 9, 0, 10,
+                 34, 44, 38, 5, 9};
+}
 
-/* Rods: ten small dots in an outline, then the loose ones three to a row. */
-constexpr int16_t ROD_DOT_R = 3;
-constexpr int16_t ROD_DOT_PITCH = 7;
-constexpr int16_t ROD_W = 12;
-constexpr int16_t ROD_H = 10 * ROD_DOT_PITCH + 4;
-constexpr int16_t ROD_PITCH = 16;
-constexpr int16_t ONES_R = 5;
-constexpr int16_t ONES_PITCH = 14;
-constexpr int16_t ONES_COLS = 3;
-constexpr int16_t ONES_GAP = 18;
-static_assert(ROD_H <= INNER_H, "a rod stands inside the panel");
-static_assert((CountingCourse::RODS_MAX - 1) * ROD_PITCH + ROD_W + ONES_GAP +
-                  (ONES_COLS - 1) * ONES_PITCH + 2 * ONES_R <= INNER_W, "nine rods and nine");
-static_assert((CountingCourse::ONES_MAX + ONES_COLS - 1) / ONES_COLS * ONES_PITCH <= INNER_H,
-              "the loose ones");
+/* Both layouts, held to the canvas and to the largest picture each must
+ * hold. GAME_CANVAS_* appear here and nowhere else in this file. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
 
-/* Equal groups. Pairs stand in one row; fives are dice faces, five a row. */
-constexpr int16_t PAIR_W = 20;
-constexpr int16_t PAIR_H = 36;
-constexpr int16_t PAIR_PITCH = 26;
-constexpr int16_t PAIR_DOT_R = 6;
-constexpr int16_t PAIR_DOT_DY = 9;
-constexpr int16_t FIVE_BOX = 34;
-constexpr int16_t FIVE_PITCH_X = 44;
-constexpr int16_t FIVE_PITCH_Y = 38;
-constexpr int16_t FIVE_DOT_R = 5;
-constexpr int16_t FIVE_DOT_D = 9;
-constexpr uint8_t FIVES_A_ROW = 5;
-static_assert((CountingCourse::GROUPS_MAX - 1) * PAIR_PITCH + PAIR_W <= INNER_W, "ten pairs");
-static_assert(PAIR_H <= INNER_H && PAIR_DOT_DY + PAIR_DOT_R < PAIR_H / 2, "a pair");
-static_assert((FIVES_A_ROW - 1) * FIVE_PITCH_X + FIVE_BOX <= INNER_W, "five fives a row");
-static_assert((CountingCourse::GROUPS_MAX + FIVES_A_ROW - 1) / FIVES_A_ROW == 2 &&
-                  FIVE_PITCH_Y + FIVE_BOX <= INNER_H, "two rows of fives");
-static_assert(FIVE_DOT_D + FIVE_DOT_R < FIVE_BOX / 2, "a five");
+constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
+    namespace C = CountingCourse;
+    const uint8_t answerRows = static_cast<uint8_t>((4 + l.perRow - 1) / l.perRow);
+    const uint8_t tenRows = static_cast<uint8_t>(C::TENS_ROWS * (C::TENS_PER_ROW / l.tenWrap));
+    const uint8_t pairCols = C::GROUPS_MAX < l.pairsARow ? C::GROUPS_MAX : l.pairsARow;
+    const uint8_t pairRows = static_cast<uint8_t>((C::GROUPS_MAX + l.pairsARow - 1) / l.pairsARow);
+    return PROMPT_Y >= TOP_BAR_HEIGHT && PROMPT_Y + PROMPT_H <= STATS_Y &&
+           STATS_Y + STATS_H <= l.panelY && l.panelH() >= 80 &&
+           l.panelX >= 0 && l.panelX + l.panelW <= w &&
+           (l.perRow - 1) * l.colStep + l.buttonX + l.buttonW <= w &&
+           l.buttonY + (answerRows - 1) * l.rowStep + l.buttonH + Ui::BUTTON_SHADOW_DY <= h &&
+           (answerRows == 1 || l.rowStep >= l.buttonH + 6) &&
+           (C::ROW_MAX - 1) * l.rowPitch + 2 * l.rowR <= l.innerW() &&
+           (C::FIVES_PER_ROW - 1) * l.framePitch + 2 * l.frameR <= l.innerW() &&
+           (C::FIVES_ROWS - 1) * l.framePitchY + 2 * l.frameR <= l.innerH() &&
+           (C::SCATTER_COLS - 1) * l.scatterPitch + l.scatterStagger + 2 * l.scatterR <= l.innerW() &&
+           (C::SCATTER_ROWS - 1) * l.scatterPitchY + 2 * l.scatterR <= l.innerH() &&
+           C::TENS_PER_ROW % l.tenWrap == 0 &&
+           (l.tenWrap - 1) * l.tenPitch + (l.tenWrap > 5 ? l.tenFiveGap : 0) + 2 * l.tenR <= l.innerW() &&
+           (tenRows - 1) * l.tenPitchY + (C::TENS_ROWS - 1) * l.tenBlockGap + 2 * l.tenR <= l.innerH() &&
+           l.rodH() <= l.innerH() &&
+           (C::RODS_MAX - 1) * l.rodPitch + l.rodW + l.onesGap + 2 * l.onesPitch + 2 * l.onesR <= l.innerW() &&
+           (C::ONES_MAX + 2) / 3 * l.onesPitch <= l.innerH() &&
+           (pairCols - 1) * l.pairPitch + l.pairW <= l.innerW() &&
+           (pairRows - 1) * l.pairPitchY + l.pairH <= l.innerH() &&
+           (pairRows == 1 || l.pairPitchY > l.pairH) &&
+           l.pairDotDY + l.pairDotR < l.pairH / 2 &&
+           4 * l.fivePitchX + l.fiveBox <= l.innerW() &&
+           l.fivePitchY + l.fiveBox <= l.innerH() &&
+           l.fiveDotD + l.fiveDotR < l.fiveBox / 2;
+}
+static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT),
+              "the landscape layout leaves the canvas or squeezes a picture");
+static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
+              "the portrait layout leaves the canvas or squeezes a picture");
+static_assert((CountingCourse::GROUPS_MAX + 4) / 5 == 2, "two rows of fives");
 
 /* The buttons print up to two digits at font 4. */
 static_assert(CountingCourse::OPTION_MAX <= 99, "an option label is two digits");
@@ -139,16 +170,22 @@ void dot(Ui::Renderer& tft, int16_t x, int16_t y, int16_t r, uint16_t colour) {
 
 /* A frame of `cols` x `rows` slots: the first `filled` are dots, the rest
  * empty rings, so seven on a ten-frame is also three short of ten. Each five
- * is one colour. */
-void drawFrame(Ui::Renderer& tft, uint8_t filled, uint8_t cols, uint8_t rows, int16_t pitch,
-               int16_t fiveGap, int16_t pitchY, int16_t r) {
-    const int16_t width = (cols - 1) * pitch + (cols > 5 ? fiveGap : 0);
-    const int16_t x0 = PANEL_CX - width / 2;
-    const int16_t y0 = PANEL_CY - (rows - 1) * pitchY / 2;
+ * is one colour. A row of `cols` may be wrapped every `wrap` slots into a
+ * block of its own, with `blockGap` more below it before the next row. */
+void drawFrame(Ui::Renderer& tft, const Layout& l, uint8_t filled, uint8_t cols, uint8_t rows,
+               uint8_t wrap, int16_t pitch, int16_t fiveGap, int16_t pitchY, int16_t blockGap,
+               int16_t r) {
+    const uint8_t lines = static_cast<uint8_t>(cols / wrap);
+    const int16_t width = (wrap - 1) * pitch + (wrap > 5 ? fiveGap : 0);
+    const int16_t height = (rows * lines - 1) * pitchY + (rows - 1) * blockGap;
+    const int16_t x0 = l.cx() - width / 2;
+    const int16_t y0 = l.cy() - height / 2;
     for (uint8_t i = 0; i < cols * rows; ++i) {
-        const uint8_t col = i % cols;
+        const uint8_t row = i / cols;
+        const uint8_t col = (i % cols) % wrap;
+        const uint8_t line = static_cast<uint8_t>(row * lines + (i % cols) / wrap);
         const int16_t x = x0 + col * pitch + (col >= 5 ? fiveGap : 0);
-        const int16_t y = y0 + (i / cols) * pitchY;
+        const int16_t y = y0 + line * pitchY + row * blockGap;
         if (i < filled) {
             dot(tft, x, y, r, DOT_COLORS[(i / 5) % 5]);
         } else {
@@ -157,105 +194,114 @@ void drawFrame(Ui::Renderer& tft, uint8_t filled, uint8_t cols, uint8_t rows, in
     }
 }
 
-void drawRow(Ui::Renderer& tft, uint8_t count) {
-    const int16_t x0 = PANEL_CX - (count - 1) * DOT_PITCH / 2;
+void drawRow(Ui::Renderer& tft, const Layout& l, uint8_t count) {
+    const int16_t x0 = l.cx() - (count - 1) * l.rowPitch / 2;
     for (uint8_t i = 0; i < count; ++i) {
-        dot(tft, x0 + i * DOT_PITCH, PANEL_CY, DOT_R, DOT_COLORS[i % 5]);
+        dot(tft, x0 + i * l.rowPitch, l.cy(), l.rowR, DOT_COLORS[i % 5]);
     }
 }
 
-void drawScatter(Ui::Renderer& tft, uint32_t places) {
+void drawScatter(Ui::Renderer& tft, const Layout& l, uint32_t places) {
     constexpr uint8_t COLS = CountingCourse::SCATTER_COLS;
     constexpr uint8_t ROWS = CountingCourse::SCATTER_ROWS;
-    const int16_t x0 = PANEL_CX - ((COLS - 1) * DOT_PITCH + SCATTER_STAGGER) / 2;
-    const int16_t y0 = PANEL_CY - (ROWS - 1) * SCATTER_PITCH_Y / 2;
+    const int16_t x0 = l.cx() - ((COLS - 1) * l.scatterPitch + l.scatterStagger) / 2;
+    const int16_t y0 = l.cy() - (ROWS - 1) * l.scatterPitchY / 2;
     uint8_t drawn = 0;
     for (uint8_t cell = 0; cell < CountingCourse::SCATTER_CELLS; ++cell) {
         if ((places & (1UL << cell)) == 0) continue;
         const uint8_t row = cell / COLS;
-        const int16_t x = x0 + (cell % COLS) * DOT_PITCH + (row % 2) * SCATTER_STAGGER;
-        dot(tft, x, y0 + row * SCATTER_PITCH_Y, DOT_R, DOT_COLORS[drawn % 5]);
+        const int16_t x = x0 + (cell % COLS) * l.scatterPitch + (row % 2) * l.scatterStagger;
+        dot(tft, x, y0 + row * l.scatterPitchY, l.scatterR, DOT_COLORS[drawn % 5]);
         ++drawn;
     }
 }
 
-void drawRods(Ui::Renderer& tft, uint8_t number) {
+void drawRods(Ui::Renderer& tft, const Layout& l, uint8_t number) {
+    constexpr int16_t ONES_COLS = 3;
     const uint8_t tens = number / 10;
     const uint8_t ones = number % 10;
     const uint8_t onesCols = ones < ONES_COLS ? ones : ONES_COLS;
-    int16_t width = (tens - 1) * ROD_PITCH + ROD_W;
-    if (ones > 0) width += ONES_GAP + (onesCols - 1) * ONES_PITCH + 2 * ONES_R;
-    const int16_t x0 = PANEL_CX - width / 2;
-    const int16_t top = PANEL_CY - ROD_H / 2;
+    const int16_t rodH = l.rodH();
+    int16_t width = (tens - 1) * l.rodPitch + l.rodW;
+    if (ones > 0) width += l.onesGap + (onesCols - 1) * l.onesPitch + 2 * l.onesR;
+    const int16_t x0 = l.cx() - width / 2;
+    const int16_t top = l.cy() - rodH / 2;
     for (uint8_t t = 0; t < tens; ++t) {
-        const int16_t x = x0 + t * ROD_PITCH;
+        const int16_t x = x0 + t * l.rodPitch;
         /* An outline alone, never a fill and an outline of one rectangle:
          * that pair is what the d-pad selector takes for a control. */
-        tft.drawRoundRect(x, top, ROD_W, ROD_H, 3, Ui::outline());
+        tft.drawRoundRect(x, top, l.rodW, rodH, 3, Ui::outline());
         for (uint8_t d = 0; d < 10; ++d) {
-            tft.fillCircle(x + ROD_W / 2, top + 2 + ROD_DOT_PITCH / 2 + d * ROD_DOT_PITCH,
-                           ROD_DOT_R, DOT_COLORS[1]);
+            tft.fillCircle(x + l.rodW / 2, top + 2 + l.rodDotPitch / 2 + d * l.rodDotPitch,
+                           l.rodDotR, DOT_COLORS[1]);
         }
     }
     if (ones == 0) return;
     const uint8_t rows = (ones + ONES_COLS - 1) / ONES_COLS;
-    const int16_t ox = x0 + (tens - 1) * ROD_PITCH + ROD_W + ONES_GAP + ONES_R;
-    const int16_t oy = PANEL_CY - (rows - 1) * ONES_PITCH / 2;
+    const int16_t ox = x0 + (tens - 1) * l.rodPitch + l.rodW + l.onesGap + l.onesR;
+    const int16_t oy = l.cy() - (rows - 1) * l.onesPitch / 2;
     for (uint8_t i = 0; i < ones; ++i) {
-        dot(tft, ox + (i % ONES_COLS) * ONES_PITCH, oy + (i / ONES_COLS) * ONES_PITCH, ONES_R,
+        dot(tft, ox + (i % ONES_COLS) * l.onesPitch, oy + (i / ONES_COLS) * l.onesPitch, l.onesR,
             DOT_COLORS[0]);
     }
 }
 
-void drawGroups(Ui::Renderer& tft, uint8_t groups, uint8_t size) {
+void drawGroups(Ui::Renderer& tft, const Layout& l, uint8_t groups, uint8_t size) {
     if (size == 2) {
-        const int16_t x0 = PANEL_CX - ((groups - 1) * PAIR_PITCH + PAIR_W) / 2;
+        /* Left-aligned in rows, as the fives are, where a row cannot hold ten. */
+        const uint8_t cols = groups < l.pairsARow ? groups : l.pairsARow;
+        const uint8_t rows = (groups + l.pairsARow - 1) / l.pairsARow;
+        const int16_t x0 = l.cx() - ((cols - 1) * l.pairPitch + l.pairW) / 2;
+        const int16_t y0 = l.cy() - ((rows - 1) * l.pairPitchY + l.pairH) / 2;
         for (uint8_t g = 0; g < groups; ++g) {
-            const int16_t x = x0 + g * PAIR_PITCH;
-            tft.drawRoundRect(x, PANEL_CY - PAIR_H / 2, PAIR_W, PAIR_H, 4, Ui::outline());
-            dot(tft, x + PAIR_W / 2, PANEL_CY - PAIR_DOT_DY, PAIR_DOT_R, DOT_COLORS[g % 5]);
-            dot(tft, x + PAIR_W / 2, PANEL_CY + PAIR_DOT_DY, PAIR_DOT_R, DOT_COLORS[g % 5]);
+            const int16_t x = x0 + (g % l.pairsARow) * l.pairPitch;
+            const int16_t y = y0 + (g / l.pairsARow) * l.pairPitchY;
+            const int16_t mid = y + l.pairH / 2;
+            tft.drawRoundRect(x, y, l.pairW, l.pairH, 4, Ui::outline());
+            dot(tft, x + l.pairW / 2, mid - l.pairDotDY, l.pairDotR, DOT_COLORS[g % 5]);
+            dot(tft, x + l.pairW / 2, mid + l.pairDotDY, l.pairDotR, DOT_COLORS[g % 5]);
         }
         return;
     }
     /* Fives, left-aligned in rows so seven fives read as five and two. */
+    constexpr uint8_t FIVES_A_ROW = 5;
     static constexpr int8_t FACE[5][2] = {{-1, -1}, {1, -1}, {0, 0}, {-1, 1}, {1, 1}};
     const uint8_t cols = groups < FIVES_A_ROW ? groups : FIVES_A_ROW;
     const uint8_t rows = (groups + FIVES_A_ROW - 1) / FIVES_A_ROW;
-    const int16_t x0 = PANEL_CX - ((cols - 1) * FIVE_PITCH_X + FIVE_BOX) / 2;
-    const int16_t y0 = PANEL_CY - ((rows - 1) * FIVE_PITCH_Y + FIVE_BOX) / 2;
+    const int16_t x0 = l.cx() - ((cols - 1) * l.fivePitchX + l.fiveBox) / 2;
+    const int16_t y0 = l.cy() - ((rows - 1) * l.fivePitchY + l.fiveBox) / 2;
     for (uint8_t g = 0; g < groups; ++g) {
-        const int16_t x = x0 + (g % FIVES_A_ROW) * FIVE_PITCH_X;
-        const int16_t y = y0 + (g / FIVES_A_ROW) * FIVE_PITCH_Y;
-        tft.drawRoundRect(x, y, FIVE_BOX, FIVE_BOX, 4, Ui::outline());
+        const int16_t x = x0 + (g % FIVES_A_ROW) * l.fivePitchX;
+        const int16_t y = y0 + (g / FIVES_A_ROW) * l.fivePitchY;
+        tft.drawRoundRect(x, y, l.fiveBox, l.fiveBox, 4, Ui::outline());
         for (uint8_t d = 0; d < 5; ++d) {
-            dot(tft, x + FIVE_BOX / 2 + FACE[d][0] * FIVE_DOT_D,
-                y + FIVE_BOX / 2 + FACE[d][1] * FIVE_DOT_D, FIVE_DOT_R, DOT_COLORS[g % 5]);
+            dot(tft, x + l.fiveBox / 2 + FACE[d][0] * l.fiveDotD,
+                y + l.fiveBox / 2 + FACE[d][1] * l.fiveDotD, l.fiveDotR, DOT_COLORS[g % 5]);
         }
     }
 }
 
-void drawPicture(Ui::Renderer& tft, const CountingCourse::Question& q) {
+void drawPicture(Ui::Renderer& tft, const Layout& l, const CountingCourse::Question& q) {
     switch (q.picture) {
         case Picture::Row:
-            drawRow(tft, q.shown);
+            drawRow(tft, l, q.shown);
             break;
         case Picture::Fives:
-            drawFrame(tft, q.shown, CountingCourse::FIVES_PER_ROW, CountingCourse::FIVES_ROWS,
-                      DOT_PITCH, 0, FRAME_PITCH_Y, DOT_R);
+            drawFrame(tft, l, q.shown, CountingCourse::FIVES_PER_ROW, CountingCourse::FIVES_ROWS,
+                      CountingCourse::FIVES_PER_ROW, l.framePitch, 0, l.framePitchY, 0, l.frameR);
             break;
         case Picture::Scatter:
-            drawScatter(tft, q.places);
+            drawScatter(tft, l, q.places);
             break;
         case Picture::Tens:
-            drawFrame(tft, q.shown, CountingCourse::TENS_PER_ROW, CountingCourse::TENS_ROWS,
-                      TEN_PITCH, TEN_FIVE_GAP, TEN_PITCH_Y, TEN_R);
+            drawFrame(tft, l, q.shown, CountingCourse::TENS_PER_ROW, CountingCourse::TENS_ROWS,
+                      l.tenWrap, l.tenPitch, l.tenFiveGap, l.tenPitchY, l.tenBlockGap, l.tenR);
             break;
         case Picture::Rods:
-            drawRods(tft, q.shown);
+            drawRods(tft, l, q.shown);
             break;
         case Picture::Groups:
-            drawGroups(tft, q.shown / q.groupSize, q.groupSize);
+            drawGroups(tft, l, q.shown / q.groupSize, q.groupSize);
             break;
     }
 }
@@ -287,9 +333,12 @@ Game::Keep CountingGame::keepsGame() const {
     return score_ > 0 ? Keep::Ask : Keep::No;
 }
 
-Rect CountingGame::answerRect(uint8_t index) const {
-    return Rect{static_cast<int16_t>(BUTTON_X + index * BUTTON_PITCH), BUTTON_Y, BUTTON_W,
-                BUTTON_H};
+Rect CountingGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t col = index % l.perRow;
+    const int16_t row = index / l.perRow;
+    return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
+                static_cast<int16_t>(l.buttonY + row * l.rowStep), l.buttonW, l.buttonH};
 }
 
 void CountingGame::newQuestion() {
@@ -322,8 +371,10 @@ void CountingGame::update(AppContext& host, const TouchPoint& touch) {
         markDirty();
         return;
     }
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             continue;
         }
         selected_ = i;
@@ -375,7 +426,8 @@ void CountingGame::update(AppContext& host, const TouchPoint& touch) {
  * name does not fit font 4 across, and TFT_eSPI would cut it mid-word with no
  * mark. */
 void CountingGame::drawPrompt(Ui::Renderer& tft) const {
-    tft.fillRect(0, PROMPT_Y, GAME_CANVAS_WIDTH, PROMPT_H, Ui::bg());
+    const int16_t w = tft.width();
+    tft.fillRect(0, PROMPT_Y, w, PROMPT_H, Ui::bg());
     char line[CountingCourse::LEVEL_LINE_MAX + 1];
     const char* text = CountingCourse::askText(q_.ask);
     uint16_t colour = Ui::text();
@@ -384,10 +436,13 @@ void CountingGame::drawPrompt(Ui::Renderer& tft) const {
         text = line;
         colour = Ui::accent();
     }
-    const uint8_t font = tft.textWidth(text, 4) <= PROMPT_W ? 4 : 2;
+    /* Portrait lets font 4 run to 8px a side, so "How many objects?"
+     * (220px) stays large on the narrow canvas; landscape keeps its 16. */
+    const int16_t fit = static_cast<int16_t>(tft.height() > w ? w - 16 : w - 32);
+    const uint8_t font = tft.textWidth(text, 4) <= fit ? 4 : 2;
     tft.setTextColor(colour, Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(text, GAME_CANVAS_WIDTH / 2, PROMPT_Y + PROMPT_H / 2, font);
+    tft.drawString(text, static_cast<int16_t>(w / 2), PROMPT_Y + PROMPT_H / 2, font);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -411,6 +466,8 @@ void CountingGame::renderStatic(AppContext& host) {
 
 void CountingGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     /* The prompt changes with the level, so it is drawn per question rather
      * than once as chrome. */
@@ -428,9 +485,9 @@ void CountingGame::renderDynamic(AppContext& host) {
      * fill is the reason this is safe; drawing onto whatever was there would
      * not be. */
     if (!drawnObjects_) {
-        tft.fillRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 8, Ui::panel());
-        tft.drawRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 8, Ui::outline());
-        drawPicture(tft, q_);
+        tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH(), 8, Ui::panel());
+        tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH(), 8, Ui::outline());
+        drawPicture(tft, l, q_);
         tft.setTextDatum(TL_DATUM);
         drawnObjects_ = true;
     }
@@ -442,14 +499,17 @@ void CountingGame::renderDynamic(AppContext& host) {
      * nothing else, and the count of questions would sit one behind. */
     if (!drawnStats_ || score_ != drawnScore_ || streak_ != drawnStreak_ ||
         rounds_ != drawnRounds_) {
-        tft.fillRect(20, STATS_Y, GAME_CANVAS_WIDTH - 40, STATS_H, Ui::bg());
+        tft.fillRect(l.lineX, STATS_Y, static_cast<int16_t>(w - 2 * l.lineX), STATS_H, Ui::bg());
+        /* Two spaces between the three on the narrow canvas: three-digit
+         * counts in font 1 would otherwise run past its margins. */
         char stats[48];
-        snprintf(stats, sizeof(stats), "Score %u/%u   Streak %u   Best %u",
+        snprintf(stats, sizeof(stats),
+                 h > w ? "Score %u/%u  Streak %u  Best %u" : "Score %u/%u   Streak %u   Best %u",
                  static_cast<unsigned>(score_), static_cast<unsigned>(rounds_),
                  static_cast<unsigned>(streak_), static_cast<unsigned>(bestStreak_));
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
-        tft.drawString(stats, GAME_CANVAS_WIDTH / 2, STATS_Y + 2, 1);
+        tft.drawString(stats, static_cast<int16_t>(w / 2), STATS_Y + 2, 1);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
@@ -470,7 +530,7 @@ void CountingGame::renderDynamic(AppContext& host) {
         const uint16_t text = state == 0 ? TFT_WHITE : TFT_BLACK;
         char label[4];
         snprintf(label, sizeof(label), "%u", q_.options[i]);
-        Ui::drawButton(tft, answerRect(i), label, fill, TFT_DARKGREY, text, false, 4);
+        Ui::drawButton(tft, answerRect(i, w, h), label, fill, TFT_DARKGREY, text, false, 4);
         drawnButton_[i] = state;
     }
 
@@ -485,7 +545,7 @@ void CountingGame::renderDynamic(AppContext& host) {
         strip = 1;
     }
     if (strip != drawnStrip_) {
-        tft.fillRect(20, STRIP_Y, GAME_CANVAS_WIDTH - 40, STRIP_H, Ui::bg());
+        tft.fillRect(l.lineX, l.stripY(), static_cast<int16_t>(w - 2 * l.lineX), STRIP_H, Ui::bg());
         if (strip != 0) {
             const char* text = strip == 1 ? CountingCourse::askText(q_.ask)
                              : strip == 2 ? "Correct - tap for next"
@@ -493,7 +553,7 @@ void CountingGame::renderDynamic(AppContext& host) {
             const uint16_t colour = strip == 1 ? Ui::text() : (strip == 2 ? GREEN : RED);
             tft.setTextDatum(MC_DATUM);
             tft.setTextColor(colour, Ui::bg());
-            tft.drawString(text, GAME_CANVAS_WIDTH / 2, STRIP_Y + STRIP_H / 2, 2);
+            tft.drawString(text, static_cast<int16_t>(w / 2), l.stripY() + STRIP_H / 2, 2);
             tft.setTextDatum(TL_DATUM);
         }
         drawnStrip_ = strip;

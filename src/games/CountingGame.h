@@ -33,9 +33,10 @@ public:
      * of the visit. Nothing here runs on the clock, so there is nothing to
      * resume. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect answerRect(uint8_t index) const;
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void newQuestion();
     void drawPrompt(Ui::Renderer& tft) const;
 
