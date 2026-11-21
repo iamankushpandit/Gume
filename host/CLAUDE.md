@@ -840,7 +840,10 @@ Two environment variables, both off by default:
   desktop build a device pose (`src/hal/DevicePose.h`; `src/HostDevicePose.cpp`),
   as a device with a motion sensor would report: Settings then offers Auto,
   and with Auto chosen -- the default -- the layout follows the pose. Unset,
-  there is no sensor, as on every board. The Portal's build reads a real
+  there is no sensor, as on every board. A schedule turns the device mid-run,
+  each pose from the millisecond after its `@`:
+  `BRAINO_POSE=landscape,portrait@9000` -- how a game is checked to redraw the
+  same round the other way up. The Portal's build reads a real
   accelerometer instead (`android/src/HostDevicePoseAndroid.cpp`).
 - `BRAINO_SEED=<n>` seeds the host's random numbers, so every run deals the
   same games: two builds' `BRAINO_SHOTS` of a game can then be compared pixel
