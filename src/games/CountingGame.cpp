@@ -10,6 +10,7 @@
 #include "CountingGame.h"
 #include <esp_system.h>   // esp_random(), for the deck and the arrangement
 #include "engine/AppRegistry.h"
+#include "games/PracticeGames.h"
 
 using CountingCourse::Picture;
 
@@ -323,10 +324,28 @@ void CountingGame::begin(AppContext& host) {
     streak_ = 0;
     bestStreak_ = static_cast<uint16_t>(host.getScore(countingAppMetadata().score->bestKey, 0));
     ladder_.start(CountingCourse::LEVEL_COUNT, host.courseLevel());
-    deck_.reset(CountingCourse::poolSize(ladder_.level()));
+    /* Play or Practice first. Nothing is dealt until the player chooses:
+     * the card covers the whole canvas, and dealing once, in startRound(),
+     * keeps Play's questions the ones it always drew. */
+    front_.open(CountingCourse::LEVEL_COUNT, practiceGame(COUNTING_METADATA.id)->name,
+                ladder_.level());
+    announce_ = false;
+    answered_ = false;
+    markFullDirty();
+}
+
+void CountingGame::startRound() {
+    score_ = 0;
+    rounds_ = 0;
+    streak_ = 0;
+    deck_.reset(CountingCourse::poolSize(level()));
     announce_ = false;
     newQuestion();
-    markDirty();
+    markFullDirty();
+}
+
+void CountingGame::end(AppContext& host) {
+    front_.end(host);
 }
 
 Game::Keep CountingGame::keepsGame() const {
@@ -343,11 +362,12 @@ Rect CountingGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
 
 void CountingGame::newQuestion() {
     item_ = deck_.next(esp_random());
-    CountingCourse::make(ladder_.level(), item_, esp_random(), q_);
+    CountingCourse::make(level(), item_, esp_random(), q_);
     showLevel_ = announce_;
     announce_ = false;
     selected_ = -1;
     answered_ = false;
+    questionAt_ = millis();
     /* Everything a new question changes. The buttons are not optional: the
      * loop repaints one only when its state changed, so the two that were
      * never highlighted would keep the previous question's numbers. */
@@ -361,7 +381,22 @@ void CountingGame::newQuestion() {
 }
 
 void CountingGame::update(AppContext& host, const TouchPoint& touch) {
+    if (front_.choosing()) {
+        if (front_.update(host, touch)) {
+            if (front_.choosing()) markFullDirty();
+            else startRound();
+        }
+        return;
+    }
     if (!touch.justPressed) {
+        return;
+    }
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    if (front_.practising() &&
+        PracticeFront::levelsRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        front_.backToLevels();
+        markFullDirty();
         return;
     }
     if (answered_) {
@@ -371,8 +406,6 @@ void CountingGame::update(AppContext& host, const TouchPoint& touch) {
         markDirty();
         return;
     }
-    Ui::Renderer& tft = host.display();
-    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
         if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             continue;
@@ -381,6 +414,23 @@ void CountingGame::update(AppContext& host, const TouchPoint& touch) {
         answered_ = true;
         ++rounds_;
         const bool right = i == q_.correct;
+        /* Practice stands still: the answer goes into the practice record,
+         * and neither the ladder nor the best streak hears it. The deck
+         * still brings a miss back, as it does in play. */
+        if (front_.practising()) {
+            host.practiceAnswer(level(), right, millis() - questionAt_);
+            if (right) {
+                ++score_;
+                ++streak_;
+                host.beepOk();
+            } else {
+                streak_ = 0;
+                deck_.missed(item_);
+                host.beepError();
+            }
+            markDirty();
+            return;
+        }
         if (right) {
             ++score_;
             ++streak_;
@@ -426,27 +476,36 @@ void CountingGame::update(AppContext& host, const TouchPoint& touch) {
  * name does not fit font 4 across, and TFT_eSPI would cut it mid-word with no
  * mark. */
 void CountingGame::drawPrompt(Ui::Renderer& tft) const {
+    /* Practising, the Levels button holds the right-hand end of this line,
+     * so the prompt is cleared and centred in what is left of it. */
     const int16_t w = tft.width();
-    tft.fillRect(0, PROMPT_Y, w, PROMPT_H, Ui::bg());
+    const int16_t span = front_.practising()
+        ? static_cast<int16_t>(PracticeFront::levelsRect(w, tft.height()).x - 4)
+        : w;
+    tft.fillRect(0, PROMPT_Y, span, PROMPT_H, Ui::bg());
     char line[CountingCourse::LEVEL_LINE_MAX + 1];
     const char* text = CountingCourse::askText(q_.ask);
     uint16_t colour = Ui::text();
     if (showLevel_) {
-        CountingCourse::levelLine(ladder_.level(), line, sizeof(line));
+        CountingCourse::levelLine(level(), line, sizeof(line));
         text = line;
         colour = Ui::accent();
     }
     /* Portrait lets font 4 run to 8px a side, so "How many objects?"
      * (220px) stays large on the narrow canvas; landscape keeps its 16. */
-    const int16_t fit = static_cast<int16_t>(tft.height() > w ? w - 16 : w - 32);
+    const int16_t fit = static_cast<int16_t>(tft.height() > w ? span - 16 : span - 32);
     const uint8_t font = tft.textWidth(text, 4) <= fit ? 4 : 2;
     tft.setTextColor(colour, Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(text, static_cast<int16_t>(w / 2), PROMPT_Y + PROMPT_H / 2, font);
+    tft.drawString(text, static_cast<int16_t>(span / 2), PROMPT_Y + PROMPT_H / 2, font);
     tft.setTextDatum(TL_DATUM);
 }
 
 void CountingGame::renderStatic(AppContext& host) {
+    if (front_.choosing()) {
+        front_.render(host, title());
+        return;
+    }
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
@@ -465,6 +524,7 @@ void CountingGame::renderStatic(AppContext& host) {
 }
 
 void CountingGame::renderDynamic(AppContext& host) {
+    if (front_.choosing()) return;
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
     const Layout l = layoutFor(w, h);
@@ -473,6 +533,7 @@ void CountingGame::renderDynamic(AppContext& host) {
      * than once as chrome. */
     if (!drawnPrompt_) {
         drawPrompt(tft);
+        if (front_.practising()) PracticeFront::drawLevelsButton(tft, w, h);
         drawnPrompt_ = true;
     }
 
@@ -499,17 +560,33 @@ void CountingGame::renderDynamic(AppContext& host) {
      * nothing else, and the count of questions would sit one behind. */
     if (!drawnStats_ || score_ != drawnScore_ || streak_ != drawnStreak_ ||
         rounds_ != drawnRounds_) {
-        tft.fillRect(l.lineX, STATS_Y, static_cast<int16_t>(w - 2 * l.lineX), STATS_H, Ui::bg());
         /* Two spaces between the three on the narrow canvas: three-digit
          * counts in font 1 would otherwise run past its margins. */
         char stats[48];
-        snprintf(stats, sizeof(stats),
-                 h > w ? "Score %u/%u  Streak %u  Best %u" : "Score %u/%u   Streak %u   Best %u",
-                 static_cast<unsigned>(score_), static_cast<unsigned>(rounds_),
-                 static_cast<unsigned>(streak_), static_cast<unsigned>(bestStreak_));
-        tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.setTextDatum(TC_DATUM);
-        tft.drawString(stats, static_cast<int16_t>(w / 2), STATS_Y + 2, 1);
+        if (front_.practising()) {
+            /* The level in place of the best, which practice does not touch.
+             * The line starts below the Levels button's shadow, so its clear
+             * leaves the button whole. */
+            const Rect lv = PracticeFront::levelsRect(w, h);
+            const int16_t top = static_cast<int16_t>(lv.y + lv.h + Ui::BUTTON_SHADOW_DY);
+            tft.fillRect(l.lineX, top, static_cast<int16_t>(w - 2 * l.lineX),
+                         static_cast<int16_t>(STATS_Y + STATS_H - top), Ui::bg());
+            snprintf(stats, sizeof(stats), "Practice L%u  Score %u/%u  Streak %u",
+                     static_cast<unsigned>(level()), static_cast<unsigned>(score_),
+                     static_cast<unsigned>(rounds_), static_cast<unsigned>(streak_));
+            tft.setTextColor(Ui::muted(), Ui::bg());
+            tft.setTextDatum(TC_DATUM);
+            tft.drawString(stats, static_cast<int16_t>(w / 2), static_cast<int16_t>(top + 1), 1);
+        } else {
+            tft.fillRect(l.lineX, STATS_Y, static_cast<int16_t>(w - 2 * l.lineX), STATS_H, Ui::bg());
+            snprintf(stats, sizeof(stats),
+                     h > w ? "Score %u/%u  Streak %u  Best %u" : "Score %u/%u   Streak %u   Best %u",
+                     static_cast<unsigned>(score_), static_cast<unsigned>(rounds_),
+                     static_cast<unsigned>(streak_), static_cast<unsigned>(bestStreak_));
+            tft.setTextColor(Ui::muted(), Ui::bg());
+            tft.setTextDatum(TC_DATUM);
+            tft.drawString(stats, static_cast<int16_t>(w / 2), STATS_Y + 2, 1);
+        }
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;

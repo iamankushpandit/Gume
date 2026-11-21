@@ -10,6 +10,7 @@
 #pragma once
 
 #include "CountingCourse.h"
+#include "PracticeFront.h"
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
@@ -34,8 +35,14 @@ public:
      * resume. */
     Keep keepsGame() const override;
     bool playsInPortrait() const override { return true; }
+    void end(AppContext& host) override;
 
 private:
+    /* The level questions come from: the ladder's when playing, the one the
+     * player picked when practising. */
+    uint8_t level() const { return front_.practising() ? front_.level() : ladder_.level(); }
+    /* Play or Practice has been chosen: a fresh round at level(). */
+    void startRound();
     Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void newQuestion();
     void drawPrompt(Ui::Renderer& tft) const;
@@ -44,6 +51,11 @@ private:
      * that deals every question of that level before any comes back. */
     Course::Ladder ladder_;
     Course::QuestionDeck deck_;
+    /* Play or Practice, on the way in (games/PracticeFront.h). */
+    PracticeFront front_;
+    /* When the question on screen was dealt: practice records how long each
+     * answer took. */
+    uint32_t questionAt_ = 0;
     /* The question on screen, scattered arrangement included -- chosen once,
      * so a repaint after the saver or Carry on shows the same picture. */
     CountingCourse::Question q_;
