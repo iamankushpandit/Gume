@@ -547,6 +547,17 @@ void BrainoApp::applyRotation(uint8_t rotation) {
         noticeOffPanel();
         board_.setDisplayRotation(rotation);
     }
+    /* The game canvas follows the panel: the landscape canvas on a landscape
+     * panel, its turned twin on a portrait one. Only a game that plays in
+     * portrait is ever drawn on the second (rotationForActiveScreen() keeps
+     * every other one landscape), and fitting it again costs a few divides. */
+    const bool portrait = (rotation & 1) != (BOARD.panel.landscapeRotation & 1);
+    if (portrait) {
+        scaledRenderer_.configure(PanelSize::landscapeHeight(), PanelSize::landscapeWidth(),
+                                  GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+    } else {
+        scaledRenderer_.configure(PanelSize::landscapeWidth(), PanelSize::landscapeHeight());
+    }
     swallowTouch_ = true;
 }
 
@@ -598,7 +609,11 @@ void BrainoApp::applyOrientation() {
  * them there. Boot into Profiles in Vertical layout was correct; idle until the
  * saver came on, then touch, and it came back landscape. */
 uint8_t BrainoApp::rotationForActiveScreen() {
-    const bool followsLayout = (activeApp_ == nullptr) || activeApp_->followsLayout;
+    /* A playable game with a portrait layout (Game::playsInPortrait()) follows
+     * the layout too, on its portrait canvas: applyRotation() fits the canvas
+     * to whichever way the panel is turned. */
+    const bool followsLayout = (activeApp_ == nullptr) || activeApp_->followsLayout ||
+                               (activeGame_ != nullptr && activeGame_->playsInPortrait());
     return effectiveRotation(!followsLayout ||
                              board_.layoutMode() != Board::LayoutMode::Vertical);
 }

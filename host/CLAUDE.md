@@ -842,6 +842,9 @@ Two environment variables, both off by default:
   and with Auto chosen -- the default -- the layout follows the pose. Unset,
   there is no sensor, as on every board. The Portal's build reads a real
   accelerometer instead (`android/src/HostDevicePoseAndroid.cpp`).
+- `BRAINO_SEED=<n>` seeds the host's random numbers, so every run deals the
+  same games: two builds' `BRAINO_SHOTS` of a game can then be compared pixel
+  for pixel. Unset, the OS seeds it.
 - `BRAINO_SHOTS="2500,5000"` saves the panel frame, at its real resolution,
   as `<data dir>/shot-<ms>.bmp` (ms zero-padded to six digits, `shot-002500.bmp`) at those milliseconds after start. F12 saves one
   on demand.

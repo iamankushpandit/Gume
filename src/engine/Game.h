@@ -386,6 +386,23 @@ public:
         (void)awayMs;
     }
 
+    /* Whether this game has a portrait layout as well as its landscape one.
+     *
+     * A playable game is authored against a fixed canvas that ScaledRenderer
+     * fits to any panel. One that says yes here is authored against two:
+     * GAME_CANVAS_WIDTH x GAME_CANVAS_HEIGHT in landscape, and the same turned
+     * a quarter -- GAME_CANVAS_HEIGHT x GAME_CANVAS_WIDTH -- in portrait. With
+     * the owner's layout (or the device's pose, with Auto) in portrait, the
+     * runtime turns the panel and hands it the portrait canvas; otherwise it
+     * is landscape, as every game always was.
+     *
+     * Such a game lays out against display().width() / height() at the time
+     * it draws or hit-tests -- never GAME_CANVAS_* -- because the canvas can
+     * turn between two frames of the same round when the device is pivoted:
+     * render() is then asked for a full repaint with the round's state as it
+     * was. Nothing about the round may be decided by which way it is up. */
+    virtual bool playsInPortrait() const { return false; }
+
     bool needsRender() const {
         return dirty_;
     }
