@@ -32,6 +32,7 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
@@ -42,12 +43,12 @@ private:
     static constexpr uint32_t TUMBLE_MS = 1000;
     static constexpr uint32_t TUMBLE_STEP_MS = 90;
 
-    Rect countRect(uint8_t index) const;
-    Rect rollRect() const;
-    Rect dieRect(uint8_t index) const;
+    Rect countRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect rollRect(int16_t w, int16_t h) const;
+    Rect dieRect(uint8_t index, int16_t w, int16_t h) const;
     /* The band that changes between throws. Everything outside it is chrome
      * and is painted only on a full render. */
-    Rect activeBand() const;
+    Rect activeBand(int16_t w, int16_t h) const;
 
     void drawDie(Ui::Renderer& tft, const Rect& r, uint8_t face) const;
     void reroll();
