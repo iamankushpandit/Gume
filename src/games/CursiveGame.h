@@ -46,6 +46,7 @@ public:
     void update(AppContext& host, const TouchPoint& touch) override;
     void render(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
     using Stroke = LetterTracer::Stroke;
     using Glyph = LetterTracer::Glyph;
