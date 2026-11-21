@@ -9,6 +9,7 @@
 
 #include "MathGame.h"
 #include "engine/AppRegistry.h"
+#include "games/PracticeGames.h"
 
 #include <esp_system.h>   // esp_random(), for dealing the questions
 
@@ -124,10 +125,27 @@ void MathGame::begin(AppContext& host) {
      * without moving it. The meter under it starts over every visit, which
      * is Course::Ladder's own rule. */
     ladder_.start(MathCourse::LEVEL_COUNT, host.courseLevel());
+    /* Play or Practice first. The round below is dealt now so the game is
+     * whole underneath the card, and dealt again once the player chooses. */
+    front_.open(MathCourse::LEVEL_COUNT, practiceGame(MATH_METADATA.id)->name, ladder_.level());
     startLevel();
     announceNext_ = 0;
     newQuestion();
-    markDirty();
+    markFullDirty();
+}
+
+void MathGame::startRound() {
+    score_ = 0;
+    streak_ = 0;
+    startedAt_ = millis();
+    startLevel();
+    announceNext_ = 0;
+    newQuestion();
+    markFullDirty();
+}
+
+void MathGame::end(AppContext& host) {
+    front_.end(host);
 }
 
 /* Unchanged by the level being kept: with no correct answer yet there is
@@ -147,7 +165,7 @@ void MathGame::resume(AppContext&, uint32_t awayMs) {
 /* A new level, or a new visit to one: the deck starts a fresh pass, and the
  * recent list forgets the questions of the level that was left. */
 void MathGame::startLevel() {
-    deck_.reset(MathCourse::poolSize(ladder_.level()));
+    deck_.reset(MathCourse::poolSize(level()));
     recent_.reset();
 }
 
@@ -188,9 +206,10 @@ void MathGame::updateBest(AppContext& host) {
  * with it, once: the options, the story if it is one, and the invalidation.
  * Nothing about the question is worked out again per frame. */
 void MathGame::newQuestion() {
-    const uint8_t level = ladder_.level();
+    const uint8_t level = this->level();
     selected_ = -1;
     answered_ = false;
+    questionAt_ = millis();
     announce_ = announceNext_;
     announceNext_ = 0;
 
@@ -259,7 +278,23 @@ void MathGame::climb(AppContext& host, Course::Ladder::Step step) {
 }
 
 void MathGame::update(AppContext& host, const TouchPoint& touch) {
+    if (front_.choosing()) {
+        if (front_.update(host, touch)) {
+            if (front_.choosing()) markFullDirty();
+            else startRound();
+        }
+        return;
+    }
     if (!touch.justPressed) {
+        return;
+    }
+
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    if (front_.practising() &&
+        PracticeFront::levelsRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        front_.backToLevels();
+        markFullDirty();
         return;
     }
 
@@ -276,8 +311,6 @@ void MathGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    Ui::Renderer& tft = host.display();
-    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
         if (answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             selected_ = static_cast<int8_t>(i);
@@ -286,16 +319,26 @@ void MathGame::update(AppContext& host, const TouchPoint& touch) {
             if (right) {
                 ++score_;
                 ++streak_;
-                updateBest(host);
             } else {
                 streak_ = 0;
                 /* Before the ladder moves: a step down resets the deck, and
                  * the item number belongs to the level it was dealt from.
                  * A drawn level has no numbers to bring back. */
-                if (MathCourse::numbered(ladder_.level())) {
+                if (MathCourse::numbered(level())) {
                     deck_.missed(item_);
                 }
             }
+            /* Practice stands still: the answer goes into the practice
+             * record, the ladder does not hear it, and nor does the best --
+             * a run at level 1 is not a record against the climb. */
+            if (front_.practising()) {
+                host.practiceAnswer(level(), right, millis() - questionAt_);
+                if (right) host.beepOk();
+                else host.beepError();
+                markDirty();
+                return;
+            }
+            if (right) updateBest(host);
             /* One answer, one move: there is no second try on this screen,
              * so the first press is the only one the ladder hears. */
             const Course::Ladder::Step step = ladder_.answer(right);
@@ -311,6 +354,10 @@ void MathGame::update(AppContext& host, const TouchPoint& touch) {
 }
 
 void MathGame::renderStatic(AppContext& host) {
+    if (front_.choosing()) {
+        front_.render(host, title());
+        return;
+    }
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
@@ -378,6 +425,7 @@ void MathGame::drawQuestion(Ui::Renderer& tft) {
 }
 
 void MathGame::renderDynamic(AppContext& host) {
+    if (front_.choosing()) return;
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
     const Layout l = layoutFor(w, h);
@@ -402,22 +450,30 @@ void MathGame::renderDynamic(AppContext& host) {
         char clock[8];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(ladder_.level()));
+        snprintf(buf, sizeof(buf), front_.practising() ? "Practice L%u" : "Level %u",
+                 static_cast<unsigned>(level()));
         tft.drawString(buf, 10, 35, 2);
         formatSeconds(elapsedSeconds(), clock, sizeof(clock));
         snprintf(buf, sizeof(buf), "Correct %u  %s", static_cast<unsigned>(score_), clock);
         tft.drawString(buf, 10, 52, 1);
-        tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
-        tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
-        if (bestCorrect_ > 0) {
-            formatSeconds(bestSeconds_, clock, sizeof(clock));
-            snprintf(buf, sizeof(buf), "Best %u / %s", static_cast<unsigned>(bestCorrect_), clock);
+        /* Practising, the best is not in play, and the right-hand half is the
+         * way back to the level picker -- in the place every practised game
+         * keeps it. */
+        if (front_.practising()) {
+            PracticeFront::drawLevelsButton(tft, w, h);
         } else {
-            snprintf(buf, sizeof(buf), "Best --");
+            tft.setTextDatum(TR_DATUM);
+            snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
+            tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
+            if (bestCorrect_ > 0) {
+                formatSeconds(bestSeconds_, clock, sizeof(clock));
+                snprintf(buf, sizeof(buf), "Best %u / %s", static_cast<unsigned>(bestCorrect_), clock);
+            } else {
+                snprintf(buf, sizeof(buf), "Best --");
+            }
+            tft.drawString(buf, static_cast<int16_t>(w - 10), 52, 1);
+            tft.setTextDatum(TL_DATUM);
         }
-        tft.drawString(buf, static_cast<int16_t>(w - 10), 52, 1);
-        tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnHeader_ = true;

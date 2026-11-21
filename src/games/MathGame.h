@@ -13,6 +13,7 @@
 #include "engine/Game.h"
 #include "engine/RecentQuestions.h"
 #include "MathCourse.h"
+#include "PracticeFront.h"
 #include "ui/Ui.h"
 
 struct AppMetadata;
@@ -36,8 +37,14 @@ public:
     Keep keepsGame() const override;
     bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
+    void end(AppContext& host) override;
 
 private:
+    /* The level questions come from: the ladder's when playing, the one the
+     * player picked when practising. */
+    uint8_t level() const { return front_.practising() ? front_.level() : ladder_.level(); }
+    /* Play or Practice has been chosen: a fresh round at level(). */
+    void startRound();
     Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void startLevel();
     void newQuestion();
@@ -55,6 +62,11 @@ private:
      * small enough to number, so every one comes up before any comes back,
      * and RecentQuestions on the levels above, where there are too many. */
     Course::Ladder ladder_;
+    /* Play or Practice, on the way in (games/PracticeFront.h). */
+    PracticeFront front_;
+    /* When the question on screen was dealt: practice records how long each
+     * answer took. */
+    uint32_t questionAt_ = 0;
     Course::QuestionDeck deck_;
     RecentQuestions recent_;
     uint16_t item_ = 0;
