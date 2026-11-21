@@ -19,10 +19,10 @@ constexpr uint32_t REVEAL_MS = 900;
 
 /* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the one
  * this screen always had, number for number. Portrait uses the extra height:
- * Study's card is half as tall again, with the word lower on its face and the
- * meaning and the example in their own bands on its back, and the three
- * buttons under it; Quiz has the word or the line to recall over four taller
- * options. The wrapped text is wrapped for the canvas it is drawn on -- 44
+ * Study's card is half as tall again, its face and its back each one block
+ * centred on it (the back: the word at font 4, the meaning, the example),
+ * with the three buttons under it; Quiz has the word or the line to recall
+ * over four taller options, a gloss on one at font 2 where it fits. The wrapped text is wrapped for the canvas it is drawn on -- 44
  * columns of font 1 in landscape, 32 on the portrait card and 36 above the
  * portrait options -- and wrapped again when the canvas turns. Every draw and
  * hit test asks layoutFor() with the canvas it has now, so a device pivoted
@@ -30,11 +30,11 @@ constexpr uint32_t REVEAL_MS = 900;
 struct Layout {
     int16_t cardX, cardY, cardW, cardH;     // Study's card
     int16_t wordDy, posDy, hintDy;          // its face: the word, part of speech, the hint
-    int16_t backWordDy;                     // its back: the word,
-    uint8_t backWordFont;
-    int16_t meaningDy, exampleDy;           // where the meaning and the example start,
-    int16_t bandGap;                        // or, when this is not 0, the band the two
-                                            // share, centred, this far apart
+    int16_t backWordDy;                     // its back: the word (font 2), and where the
+    int16_t meaningDy, exampleDy;           // meaning and the example start, left-aligned;
+    int16_t backGap;                        // or, when this is not 0, the word at font 4,
+                                            // the meaning and the example as one block,
+                                            // centred both ways, this far apart
     uint8_t cardCols;                       // columns of font 1 on the card
     int16_t studyX, studyTop, studyW, studyH, studyStep;   // Knew it / Didn't / Next
     int16_t quizY;                          // Quiz: centre of the word, or of one line
@@ -42,6 +42,7 @@ struct Layout {
     uint8_t quizCols;                       // columns of font 1 above the options
     int16_t quizTextW;                      // the widest single line drawn at font 2
     int16_t optionX, optionTop, optionW, optionH, optionStep, optionInset;
+    bool glossFont2;                        // a gloss that fits drawn at font 2, not 1
     int16_t footerY;                        // points and level, font 1
 };
 
@@ -49,17 +50,17 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
         ? Layout{12, 58, static_cast<int16_t>(w - 24), 196,
                  80, 112, 170,
-                 30, 4, 60, 184, 12, static_cast<uint8_t>((w - 24 - 20) / 6),
+                 0, 0, 0, 10, static_cast<uint8_t>((w - 24 - 20) / 6),
                  12, 264, 64, 34, 76,
                  88, 82, static_cast<uint8_t>((w - 20) / 6), static_cast<int16_t>(w - 20),
-                 8, 120, static_cast<int16_t>(w - 16), 40, 46, 7,
+                 8, 120, static_cast<int16_t>(w - 16), 40, 46, 7, true,
                  static_cast<int16_t>(h - 14)}
         : Layout{12, 58, 296, 130,
                  48, 78, 110,
-                 18, 2, 36, 82, 0, 44,
+                 18, 36, 82, 0, 44,
                  12, 192, 92, 30, 102,
                  70, 64, 44, 300,
-                 10, 88, 300, 30, 34, 8,
+                 10, 88, 300, 30, 34, 8, false,
                  226};
 }
 
@@ -73,18 +74,23 @@ static_assert(PORT.cardX + 10 + PORT.cardCols * 6 <= PORT.cardX + PORT.cardW - 1
               "the portrait wrap is wider than the room it is drawn in");
 /* Font 1 is six pixels a column. The widest gloss on an option is 35
  * columns, 210px ("accept reluctantly, without protest"): inside a portrait
- * option with its inset each side. The widest word, commensurate, is 170px
- * at font 4, inside the portrait card and canvas. */
+ * option with its inset each side, so the font 1 fallback always fits. At
+ * font 2, which portrait tries first, the widest is 222px and the room 210,
+ * so the few that do not fit drop to font 1, each on its own. The widest
+ * word, commensurate, is 170px at font 4, inside the portrait card and
+ * canvas. */
 static_assert(PORT.optionW - 2 * PORT.optionInset >= 35 * 6 && LAND.optionW - 2 * LAND.optionInset >= 35 * 6,
               "an option is narrower than the widest gloss");
 static_assert(PORT.cardW >= 170 + 16, "the portrait card is narrower than the widest word");
-/* The back of the portrait card: the word at font 4, and under it the
- * meaning and the example one after the other, centred in the band between
- * meaningDy and exampleDy -- room for four lines of each, 14px apart, though
- * every gloss and example in the table wraps to two at 32 columns. */
-static_assert(PORT.backWordDy - 13 > 0 && PORT.backWordDy + 13 < PORT.meaningDy &&
-                  PORT.meaningDy + 8 * 14 + PORT.bandGap <= PORT.exampleDy && PORT.exampleDy <= PORT.cardH - 8,
-              "the portrait card's back would overlap itself or leave the card");
+/* The back of the portrait card is one block centred in it: the word at
+ * font 4 (26px), the meaning and then the example in lines of font 1 14px
+ * apart, backGap between them. Four lines of each must fit, though every
+ * gloss and example in the table wraps to two at 32 columns. */
+constexpr int16_t backBlockH(int16_t meaningLines, int16_t exampleLines, int16_t gap) {
+    return static_cast<int16_t>(26 + gap + (meaningLines * 14 - 6) + gap + (exampleLines * 14 - 6));
+}
+static_assert(PORT.backGap > 0 && backBlockH(4, 4, PORT.backGap) + 16 <= PORT.cardH,
+              "the portrait card's back would leave the card");
 static_assert(PORT.cardY + PORT.cardH + 2 < PORT.studyTop &&
                   PORT.studyTop + PORT.studyH + Ui::BUTTON_SHADOW_DY < PORT.footerY &&
                   PORT.studyX + 2 * PORT.studyStep + PORT.studyW <= GAME_CANVAS_HEIGHT - 12,
@@ -357,24 +363,38 @@ void GreWordsGame::renderFlip(AppContext& host) {
         tft.drawString("tap to reveal", card.x + card.w / 2, card.y + l.hintDy, 1);
     } else {
         tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString(word.word, card.x + card.w / 2, card.y + l.backWordDy, l.backWordFont);
-        int16_t meaningTop = l.meaningDy;
-        int16_t exampleTop = l.exampleDy;
-        if (l.bandGap > 0) {
-            const int16_t block = static_cast<int16_t>((meaningLineCount_ + exampleLineCount_) * 14 + l.bandGap);
-            meaningTop = static_cast<int16_t>(l.meaningDy + (l.exampleDy - l.meaningDy - block) / 2);
-            exampleTop = static_cast<int16_t>(meaningTop + meaningLineCount_ * 14 + l.bandGap);
-        }
-        tft.setTextDatum(TL_DATUM);
-        tft.setTextColor(Ui::success(), Ui::surface());
-        for (uint8_t i = 0; i < meaningLineCount_; ++i) {
-            tft.drawString(meaningLines_[i], card.x + 10,
-                           static_cast<int16_t>(card.y + meaningTop + i * 14), 1);
-        }
-        tft.setTextColor(Ui::muted(), Ui::surface());
-        for (uint8_t i = 0; i < exampleLineCount_; ++i) {
-            tft.drawString(exampleLines_[i], card.x + 10,
-                           static_cast<int16_t>(card.y + exampleTop + i * 14), 1);
+        if (l.backGap > 0) {
+            /* Portrait: the word, its meaning and its example as one block,
+             * centred both ways on the card like its face. */
+            const int16_t cx = static_cast<int16_t>(card.x + card.w / 2);
+            const int16_t block = backBlockH(meaningLineCount_, exampleLineCount_, l.backGap);
+            const int16_t top = static_cast<int16_t>(card.y + (card.h - block) / 2);
+            tft.drawString(word.word, cx, static_cast<int16_t>(top + 13), 4);
+            const int16_t meaningTop = static_cast<int16_t>(top + 26 + l.backGap);
+            const int16_t exampleTop =
+                static_cast<int16_t>(meaningTop + meaningLineCount_ * 14 - 6 + l.backGap);
+            tft.setTextDatum(TC_DATUM);
+            tft.setTextColor(Ui::success(), Ui::surface());
+            for (uint8_t i = 0; i < meaningLineCount_; ++i) {
+                tft.drawString(meaningLines_[i], cx, static_cast<int16_t>(meaningTop + i * 14), 1);
+            }
+            tft.setTextColor(Ui::muted(), Ui::surface());
+            for (uint8_t i = 0; i < exampleLineCount_; ++i) {
+                tft.drawString(exampleLines_[i], cx, static_cast<int16_t>(exampleTop + i * 14), 1);
+            }
+        } else {
+            tft.drawString(word.word, card.x + card.w / 2, card.y + l.backWordDy, 2);
+            tft.setTextDatum(TL_DATUM);
+            tft.setTextColor(Ui::success(), Ui::surface());
+            for (uint8_t i = 0; i < meaningLineCount_; ++i) {
+                tft.drawString(meaningLines_[i], card.x + 10,
+                               static_cast<int16_t>(card.y + l.meaningDy + i * 14), 1);
+            }
+            tft.setTextColor(Ui::muted(), Ui::surface());
+            for (uint8_t i = 0; i < exampleLineCount_; ++i) {
+                tft.drawString(exampleLines_[i], card.x + 10,
+                               static_cast<int16_t>(card.y + l.exampleDy + i * 14), 1);
+            }
         }
     }
     tft.setTextDatum(TL_DATUM);
@@ -437,8 +457,12 @@ void GreWordsGame::renderQuiz(AppContext& host) {
             tft.drawString(GRE_WORDS[optionIndices_[i]].word,
                            r.x + l.optionInset, static_cast<int16_t>(r.y + r.h / 2), 2);
         } else {
-            tft.drawString(GRE_WORDS[optionIndices_[i]].meaning,
-                           r.x + l.optionInset, static_cast<int16_t>(r.y + r.h / 2), 1);
+            /* Portrait tries font 2 first, per option: most glosses fit the
+             * 210px it leaves, and the rest drop to font 1 on their own. */
+            const char* gloss = GRE_WORDS[optionIndices_[i]].meaning;
+            const uint8_t font =
+                (l.glossFont2 && tft.textWidth(gloss, 2) <= r.w - 2 * l.optionInset) ? 2 : 1;
+            tft.drawString(gloss, r.x + l.optionInset, static_cast<int16_t>(r.y + r.h / 2), font);
         }
     }
     tft.setTextDatum(TL_DATUM);
