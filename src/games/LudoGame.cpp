@@ -585,6 +585,7 @@ void LudoGame::updatePlay(AppContext& host, const TouchPoint& touch, uint32_t no
 }
 
 void LudoGame::update(AppContext& host, const TouchPoint& touch) {
+    takeCanvas(host.display());
     const uint32_t now = millis();
     if (!(mode_ == Mode::Play && net_)) {
         tickWord(host, now);
