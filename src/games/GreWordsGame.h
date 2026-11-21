@@ -37,30 +37,33 @@ public:
     void render(AppContext& host) override;
     Keep keepsGame() const override;
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
+
+    /* The widest any layout wraps, in columns of font 1: what the line
+     * buffers below hold. Public so the layouts can be held to it. */
+    static constexpr uint8_t WRAP_LINES   = 4;
+    static constexpr uint8_t WRAP_COLS    = 44;   // fits ~280px at font 1
 
 private:
     enum class Mode : uint8_t { Flip, Quiz };
 
     static constexpr uint8_t OPTION_COUNT = 4;
-    static constexpr uint8_t WRAP_LINES   = 4;
-    static constexpr uint8_t WRAP_COLS    = 44;   // fits ~280px at font 1
 
+    /* Geometry of the canvas it is given: landscape or portrait. */
     Rect flipTabRect(int16_t w) const;
     Rect quizTabRect(int16_t w) const;
-    Rect cardRect() const;
-    Rect optionRect(uint8_t i) const;
-    Rect knewRect() const;
-    Rect missedRect() const;
-    Rect nextRect() const;
+    Rect cardRect(int16_t w, int16_t h) const;
+    Rect optionRect(uint8_t i, int16_t w, int16_t h) const;
+    Rect studyRect(uint8_t i, int16_t w, int16_t h) const;   // Knew it, Didn't, Next
 
     void nextWord();
     void buildOptions();
     /* Wrap once per round into fixed buffers. Re-wrapping every frame is the
      * classic "rebuild content that did not change" mistake, and drawing via
      * Arduino String would allocate on every line of every frame. */
-    void rewrapIfStale();
+    void rewrapIfStale(uint8_t cardCols, uint8_t quizCols);
     static void wrapInto(const char* src, char dst[WRAP_LINES][WRAP_COLS + 1],
-                         uint8_t& lineCount);
+                         uint8_t& lineCount, uint8_t cols);
 
     void answer(AppContext& host, bool correct);
 
@@ -91,4 +94,6 @@ private:
     char    exampleLines_[WRAP_LINES][WRAP_COLS + 1] = {};
     uint8_t exampleLineCount_ = 0;
     bool    wrapStale_ = true;
+    uint8_t wrappedCardCols_ = 0;   // the columns the lines above were wrapped at
+    uint8_t wrappedQuizCols_ = 0;
 };
