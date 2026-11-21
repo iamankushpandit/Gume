@@ -40,24 +40,15 @@ public:
     void renderDynamic(AppContext& host) override;
     /* Endless: worth coming back to once a point is scored. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     static constexpr uint8_t FINGER_COUNT = FingersCourse::FINGERS;
     static constexpr uint8_t OPTION_COUNT = 4;
 
-    // Hand geometry (landscape 320x240).
-    static constexpr int16_t PALM_TOP    = 152;
-    static constexpr int16_t PALM_BOTTOM = 182;
-    static constexpr int16_t FINGER_W    = 22;
-    static constexpr int16_t FINGER_PITCH = 26;
-    static constexpr int16_t LEFT_X0     = 22;
-    static constexpr int16_t RIGHT_X0    = 172;
-
-    Rect fingerRect(uint8_t idx) const;
-    Rect answerRect(uint8_t i) const;
-    Rect doneRect() const;
-    int16_t fingerX(uint8_t idx) const;
-    int16_t fingerTop(uint8_t idx) const;
+    /* The hands' geometry is the canvas's: see layoutFor() in the .cpp. */
+    Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
+    Rect doneRect(int16_t w, int16_t h) const;
     bool isUp(uint8_t idx) const { return ((raised_ >> idx) & 1U) != 0; }
     void drawHand(Ui::Renderer& tft, uint8_t hand) const;
     void drawPrompt(Ui::Renderer& tft) const;
