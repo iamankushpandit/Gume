@@ -48,13 +48,53 @@ const char* StatesGame::title() const {
         : statesAppMetadata().title;
 }
 
-Rect StatesGame::tierRect() const { return Rect{132, 31, 56, 16}; }
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
+ * one this screen always had, number for number: the subject large, the
+ * question under it and a 2x2 of answers. Portrait stacks the same pieces on
+ * the turned canvas with the answers as full-width rows, the frame the
+ * name-it-then-its-capital games use (Flags, State Flags, State Maps), here
+ * taller because there is no picture above them. Every draw and hit test
+ * asks layoutFor() with the canvas it has now, so a device pivoted
+ * mid-question redraws the same question the other way up. */
+namespace {
+struct Layout {
+    int16_t subjectY;              // centre of the subject, font 4
+    int16_t promptY;               // and of the question under it, font 2
+    int16_t buttonX, buttonTop, buttonW, buttonH;
+    uint8_t cols;                  // answers per row
+    int16_t colStep, rowStep;
+};
 
-Rect StatesGame::answerRect(uint8_t i) const {
-    const int16_t col = i % 2;
-    const int16_t row = i / 2;
-    return Rect{static_cast<int16_t>(6 + col * 158),
-                static_cast<int16_t>(150 + row * 40), 150, 36};
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{90, 130, 12, 160, static_cast<int16_t>(w - 24), 34, 1, 0, 40}
+        : Layout{72, 112, 6, 150, 150, 36, 2, 158, 40};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert(LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT &&
+                  PORT.buttonTop + 3 * PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
+              "the answers would leave the canvas");
+/* Font 4 is 26px tall and font 2 16px. The widest subject, New Hampshire,
+ * is 179px at font 4 and the widest question, "is the postal code of which
+ * state?", 216px at font 2 (TFT_eSPI's widths): both inside the 240px
+ * canvas, the question with the 8px a side fitLabel() keeps. */
+static_assert(PORT.subjectY - 13 > 31 + 16 && PORT.subjectY + 13 < PORT.promptY - 8 &&
+                  PORT.promptY + 8 < PORT.buttonTop,
+              "the portrait subject, question and answers would overlap");
+}  // namespace
+
+Rect StatesGame::tierRect(int16_t w) const {
+    return Rect{static_cast<int16_t>(w / 2 - 28), 31, 56, 16};
+}
+
+Rect StatesGame::answerRect(uint8_t i, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t col = i % l.cols;
+    const int16_t row = i / l.cols;
+    return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
+                static_cast<int16_t>(l.buttonTop + row * l.rowStep), l.buttonW, l.buttonH};
 }
 
 namespace SC = StatesCourse;
@@ -157,7 +197,8 @@ void StatesGame::update(AppContext& host, const TouchPoint& touch) {
     if (phase_ != Phase::Asking) return;
     /* The level button steps up one and wraps, as the tier button did; after
      * the phase test, so a tap during feedback does not throw it away. */
-    if (tierRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    const int16_t w = host.display().width(), h = host.display().height();
+    if (tierRect(w).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         ladder_.setLevel(ladder_.atTop() ? 1 : static_cast<uint8_t>(ladder_.level() + 1));
         host.setCourseLevel(ladder_.level());
         host.playSound(Sound::Select);
@@ -168,8 +209,19 @@ void StatesGame::update(AppContext& host, const TouchPoint& touch) {
     }
     if (current_ == nullptr) return;
 
+    /* The portrait rows are 6px apart and the slop is 8, so a press near the
+     * top of a lower button also fell inside the one above it, and the first
+     * match won. A button the press is really inside wins first, as in
+     * Flags. */
+    int8_t hit = -1;
+    for (uint8_t i = 0; i < OPTION_COUNT && hit < 0; ++i) {
+        if (answerRect(i, w, h).contains(touch.x, touch.y, 0)) hit = static_cast<int8_t>(i);
+    }
+    for (uint8_t i = 0; i < OPTION_COUNT && hit < 0; ++i) {
+        if (answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) hit = static_cast<int8_t>(i);
+    }
     for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
-        if (!answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        if (static_cast<int8_t>(i) != hit) continue;
 
         selected_ = static_cast<int8_t>(i);
         lastCorrect_ = (i == correctBtn_);
@@ -199,6 +251,8 @@ void StatesGame::update(AppContext& host, const TouchPoint& touch) {
 
 void StatesGame::render(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
     Ui::clear(tft);
     host.drawTopBar(title());
 
@@ -209,10 +263,10 @@ void StatesGame::render(AppContext& host) {
     tft.drawString(buf, 8, 33, 2);
 
     snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(ladder_.level()));
-    Ui::drawButton(tft, tierRect(), buf, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
+    Ui::drawButton(tft, tierRect(w), buf, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
 
     if (current_ == nullptr) {
-        Ui::drawLabel(tft, Rect{20, 110, 280, 20}, "No states available",
+        Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, "No states available",
                       Ui::error(), 2, Align::Center);
         return;
     }
@@ -221,7 +275,7 @@ void StatesGame::render(AppContext& host) {
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::rgb(90, 170, 255), Ui::bg());
     tft.drawString(SC::subject(mode_, current_->name, current_->capital, current_->code),
-                   GAME_CANVAS_WIDTH / 2, 72, 4);
+                   static_cast<int16_t>(w / 2), l.subjectY, 4);
 
     const bool done = (phase_ == Phase::Feedback);
     tft.setTextColor(done ? (lastCorrect_ ? Ui::success() : Ui::error()) : Ui::text(), Ui::bg());
@@ -236,7 +290,8 @@ void StatesGame::render(AppContext& host) {
     } else {
         snprintf(prompt, sizeof(prompt), "%s", SC::question(mode_));
     }
-    tft.drawString(fitLabel(tft, prompt, GAME_CANVAS_WIDTH - 16, 2), GAME_CANVAS_WIDTH / 2, 112, 2);
+    tft.drawString(fitLabel(tft, prompt, static_cast<int16_t>(w - 16), 2), static_cast<int16_t>(w / 2),
+                   l.promptY, 2);
 
     for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
         const StateFact* opt = options_[i];
@@ -248,7 +303,7 @@ void StatesGame::render(AppContext& host) {
             if (i == correctBtn_) { fill = Ui::success(); tc = TFT_BLACK; }
             else if (i == static_cast<uint8_t>(selected_)) { fill = Ui::error(); tc = TFT_BLACK; }
         }
-        const Rect r = answerRect(i);
+        const Rect r = answerRect(i, w, h);
         const char* label = SC::label(mode_, opt->name, opt->capital, opt->code);
         Ui::drawButton(tft, r, fitLabel(tft, label, r.w - 10, 2), fill, Ui::outline(), tc, false, 2);
     }
