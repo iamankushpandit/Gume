@@ -30,6 +30,7 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
@@ -40,7 +41,7 @@ private:
         Failed
     };
 
-    Rect padRect(uint8_t index) const;
+    Rect padRect(uint8_t index, int16_t w, int16_t h) const;
     void drawPad(Ui::Renderer& tft, uint8_t index, bool lit) const;
 
     /* Cinnamon used to repaint the whole screen on every step, so each colour in
@@ -56,7 +57,7 @@ private:
     void appendStep();
     uint8_t expected() const;
     void startShowing();
-    int8_t touchedPad(int16_t x, int16_t y) const;
+    int8_t touchedPad(int16_t x, int16_t y, int16_t w, int16_t h) const;
     uint16_t padColor(uint8_t index, bool lit) const;
 
     uint8_t sequence_[32] = {};
