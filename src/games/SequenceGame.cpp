@@ -33,22 +33,73 @@ namespace {
 namespace CC = CalendarCourse;
 constexpr uint16_t YELLOW = 0xFEC0;
 
-/* The question, top to bottom: the prompt line, the subject's box, and under
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number, and portrait stacks the same
+ * pieces on the turned canvas -- the two track buttons, then the level and
+ * the tally on a row of their own, since beside the buttons there is no room
+ * left, then the question and the tiles as a taller two-by-two. Every draw
+ * and every hit test asks layoutFor() with the canvas it has now, so a device
+ * pivoted mid-question redraws the same question the other way up.
+ *
+ * The question, top to bottom: the prompt line, the subject's box, and under
  * the box a line that names a new level over its first question. */
-constexpr int16_t PROMPT_CY = 70;
-constexpr int16_t PROMPT_TOP = 62;
-constexpr int16_t PROMPT_H = 16;
-constexpr int16_t BOX_X = 60;
-constexpr int16_t BOX_Y = 84;
-constexpr int16_t BOX_W = 200;
-constexpr int16_t BOX_H = 52;
-constexpr int16_t BANNER_TOP = BOX_Y + BOX_H;
-constexpr int16_t BANNER_H = 16;
-constexpr int16_t TILE_TOP = 152;
-static_assert(PROMPT_TOP + PROMPT_H <= BOX_Y, "prompt and box overlap");
-static_assert(BANNER_TOP + BANNER_H <= TILE_TOP, "banner and tiles overlap");
-/* The level and the tally, right of the two track buttons. */
-constexpr int16_t HEADER_X = 256;
+struct Layout {
+    int16_t modeX, modeY, modeW, modeH, modeStep;   // Days and Months
+    Rect tally;               // the level and the tally, cleared together
+    bool tallyBeside;         // right of the track buttons; else a row under them
+    int16_t promptTop, promptH;
+    Rect box;
+    int16_t bannerH;          // the line under the box
+    int16_t tileX, tileTop, tileW, tileH, colStep, rowStep;
+    constexpr int16_t bannerTop() const { return static_cast<int16_t>(box.y + box.h); }
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{8, 32, static_cast<int16_t>((w - 16 - 8) / 2), 28,
+                 static_cast<int16_t>((w - 16 - 8) / 2 + 8),
+                 Rect{0, 64, w, 18}, false,
+                 88, 16,
+                 Rect{12, 110, static_cast<int16_t>(w - 24), 58},
+                 16,
+                 8, 194, static_cast<int16_t>((w - 16 - 8) / 2), 52,
+                 static_cast<int16_t>((w - 16 - 8) / 2 + 8), 60}
+        : Layout{8, 32, 120, 26, 124,
+                 Rect{256, 32, static_cast<int16_t>(w - 256), 26}, true,
+                 62, 16,
+                 Rect{60, 84, 200, 52},
+                 16,
+                 8, 152, 152, 40, 159, 48};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool stacks(const Layout& l, int16_t w, int16_t h) {
+    return l.modeX + l.modeStep + l.modeW <= (l.tallyBeside ? l.tally.x : w - 8) &&
+           (l.tallyBeside || l.modeY + l.modeH + Ui::BUTTON_SHADOW_DY <= l.tally.y) &&
+           l.tally.y + l.tally.h <= l.promptTop &&                      // tally and prompt
+           l.promptTop + l.promptH <= l.box.y &&                        // prompt and box
+           l.box.x + l.box.w <= w &&
+           l.bannerTop() + l.bannerH <= l.tileTop &&                    // banner and tiles
+           /* The landscape tiles were drawn to the canvas's last column and row
+            * long before this; they stay where they are. */
+           l.tileX + l.colStep + l.tileW <= w && l.tileW < l.colStep &&
+           l.tileH + Ui::BUTTON_SHADOW_DY < l.rowStep &&
+           l.tileTop + l.rowStep + l.tileH <= h;
+}
+static_assert(stacks(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT),
+              "the landscape question and tiles overlap or leave the canvas");
+static_assert(stacks(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
+              "the portrait question and tiles overlap or leave the canvas");
+/* The text, measured in TFT_eSPI's font 2 (CalendarCourse's own comments name
+ * the longest): "How many months have" is 141px, "Level 3: Two or three days"
+ * 171px across the canvas; "February, leap year" is 122px, which the box
+ * holds in font 2 when font 4 does not fit; "Wednesday" is 65px on a tile. */
+static_assert(PORT.box.w - 20 >= 122 && LAND.box.w - 20 >= 122,
+              "the subject box is narrower than the longest subject in font 2");
+static_assert(PORT.tileW - 12 >= 65 && LAND.tileW - 12 >= 65,
+              "a tile is narrower than the longest name on one");
+static_assert(PORT.modeW - 12 >= 43, "a portrait track button is narrower than Months");
 }
 
 const char* SequenceGame::title() const {
@@ -57,14 +108,17 @@ const char* SequenceGame::title() const {
         : sequenceAppMetadata().title;
 }
 
-Rect SequenceGame::modeBtn(uint8_t m) const {
-    return Rect{static_cast<int16_t>(8 + m * 124), 32, 120, 26};
+Rect SequenceGame::modeBtn(uint8_t m, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{static_cast<int16_t>(l.modeX + m * l.modeStep), l.modeY, l.modeW, l.modeH};
 }
 
-Rect SequenceGame::answerTile(uint8_t i) const {
+Rect SequenceGame::answerTile(uint8_t i, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const uint8_t col = i % 2;
     const uint8_t row = i / 2;
-    return Rect{static_cast<int16_t>(8 + col * 159), static_cast<int16_t>(152 + row * 48), 152, 40};
+    return Rect{static_cast<int16_t>(l.tileX + col * l.colStep),
+                static_cast<int16_t>(l.tileTop + row * l.rowStep), l.tileW, l.tileH};
 }
 
 void SequenceGame::startTrack(uint8_t track) {
@@ -120,10 +174,11 @@ void SequenceGame::update(AppContext& host, const TouchPoint& touch) {
     }
 
     if (!touch.justPressed) return;
+    const int16_t w = host.display().width(), h = host.display().height();
 
     // Track buttons (always live)
     for (uint8_t m = 0; m < CC::TRACKS; ++m) {
-        if (modeBtn(m).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (modeBtn(m, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             if (track_ != m) {
                 startTrack(m);
                 markDirty();
@@ -135,7 +190,7 @@ void SequenceGame::update(AppContext& host, const TouchPoint& touch) {
     if (answered_) return;
 
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!answerTile(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        if (!answerTile(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
         selected_ = static_cast<int8_t>(i);
         answered_ = true;
         ++rounds_;
@@ -179,6 +234,8 @@ void SequenceGame::renderStatic(AppContext& host) {
 
 void SequenceGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
     char buf[32];
     const uint8_t level = q_.level;
 
@@ -187,18 +244,25 @@ void SequenceGame::renderDynamic(AppContext& host) {
         score_ != drawnScore_ || rounds_ != drawnRounds_) {
         for (uint8_t m = 0; m < CC::TRACKS; ++m) {
             const bool active = track_ == m;
-            Ui::drawButton(tft, modeBtn(m), m == CC::DAYS ? "Days" : "Months",
+            Ui::drawButton(tft, modeBtn(m, w, h), m == CC::DAYS ? "Days" : "Months",
                            active ? Ui::rgb(36, 132, 204) : Ui::panel(), Ui::outline(),
                            active ? TFT_WHITE : Ui::text());
         }
-        tft.fillRect(HEADER_X, 32, GAME_CANVAS_WIDTH - HEADER_X, 26, Ui::bg());
+        tft.fillRect(l.tally.x, l.tally.y, l.tally.w, l.tally.h, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "%u/%u", static_cast<unsigned>(score_),
                  static_cast<unsigned>(rounds_));
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 33, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 8), static_cast<int16_t>(l.tally.y + 1), 2);
         snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(level));
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 50, 1);
+        if (l.tallyBeside) {
+            /* Under the tally, small, in the corner the buttons leave. */
+            tft.drawString(buf, static_cast<int16_t>(w - 8), static_cast<int16_t>(l.tally.y + 18), 1);
+        } else {
+            /* Its own row has room for both at one size: the level left. */
+            tft.setTextDatum(TL_DATUM);
+            tft.drawString(buf, 8, static_cast<int16_t>(l.tally.y + 1), 2);
+        }
         tft.setTextDatum(TL_DATUM);
         drawnHeader_ = true;
         drawnTrack_ = track_;
@@ -208,22 +272,24 @@ void SequenceGame::renderDynamic(AppContext& host) {
     }
 
     if (!drawnQuestion_) {
-        tft.fillRect(0, PROMPT_TOP, GAME_CANVAS_WIDTH, PROMPT_H, Ui::bg());
+        const int16_t cx = static_cast<int16_t>(w / 2);
+        const Rect& box = l.box;
+        tft.fillRect(0, l.promptTop, w, l.promptH, Ui::bg());
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString(q_.prompt, GAME_CANVAS_WIDTH / 2, PROMPT_CY, 2);
+        tft.drawString(q_.prompt, cx, static_cast<int16_t>(l.promptTop + l.promptH / 2), 2);
 
-        tft.fillRoundRect(BOX_X, BOX_Y, BOX_W, BOX_H, 8, Ui::surface());
-        tft.drawRoundRect(BOX_X, BOX_Y, BOX_W, BOX_H, 8, Ui::rgb(36, 132, 204));
+        tft.fillRoundRect(box.x, box.y, box.w, box.h, 8, Ui::surface());
+        tft.drawRoundRect(box.x, box.y, box.w, box.h, 8, Ui::rgb(36, 132, 204));
         tft.setTextColor(Ui::text(), Ui::surface());
-        const uint8_t subjectFont = tft.textWidth(q_.subject, 4) > BOX_W - 20 ? 2 : 4;
-        tft.drawString(q_.subject, GAME_CANVAS_WIDTH / 2, BOX_Y + BOX_H / 2, subjectFont);
+        const uint8_t subjectFont = tft.textWidth(q_.subject, 4) > box.w - 20 ? 2 : 4;
+        tft.drawString(q_.subject, cx, box.y + box.h / 2, subjectFont);
 
-        tft.fillRect(0, BANNER_TOP, GAME_CANVAS_WIDTH, BANNER_H, Ui::bg());
+        tft.fillRect(0, l.bannerTop(), w, l.bannerH, Ui::bg());
         if (banner_) {
             CC::levelLine(track_, level, buf, sizeof(buf));
             tft.setTextColor(YELLOW, Ui::bg());
-            tft.drawString(buf, GAME_CANVAS_WIDTH / 2, BANNER_TOP + BANNER_H / 2, 2);
+            tft.drawString(buf, cx, static_cast<int16_t>(l.bannerTop() + l.bannerH / 2), 2);
         }
         tft.setTextDatum(TL_DATUM);
         drawnQuestion_ = true;
@@ -239,7 +305,7 @@ void SequenceGame::renderDynamic(AppContext& host) {
                 else if (i == static_cast<uint8_t>(selected_)) { fill = Ui::error();   tc = TFT_BLACK; }
             }
             CC::format(q_.label, q_.options[i], buf, sizeof(buf));
-            Ui::drawButton(tft, answerTile(i), buf, fill, Ui::outline(), tc, false, 2);
+            Ui::drawButton(tft, answerTile(i, w, h), buf, fill, Ui::outline(), tc, false, 2);
         }
         drawnTiles_ = tiles;
     }
