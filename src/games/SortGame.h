@@ -31,11 +31,12 @@ public:
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect tileRect(uint8_t index) const;
+    Rect tileRect(uint8_t index, int16_t w, int16_t h) const;
     void newRound();
-    int8_t touchedTile(int16_t x, int16_t y) const;
+    int8_t touchedTile(int16_t x, int16_t y, int16_t w, int16_t h) const;
     bool allLocked() const;
 
     Course::Ladder ladder_;
