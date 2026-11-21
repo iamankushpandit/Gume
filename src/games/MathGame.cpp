@@ -28,27 +28,63 @@ constexpr uint16_t YELLOW = 0xFEC0;
  * every board, and it is invisible in docs/screens/ because a mock-up draws
  * elements in isolation with no clear rectangles at all. The static_asserts
  * below are what stop the next person reintroducing it by moving one number. */
-constexpr int16_t PANEL_X = 26;
-constexpr int16_t PANEL_Y = 70;
-constexpr int16_t PANEL_W = 268;
-constexpr int16_t PANEL_H = 56;
-constexpr int16_t BUTTON_TOP = 144;
-constexpr int16_t PROMPT_Y = PANEL_Y + PANEL_H + 1;
-constexpr int16_t PROMPT_H = BUTTON_TOP - PROMPT_Y - 1;
-static_assert(PROMPT_Y > PANEL_Y + PANEL_H - 1,
-              "the prompt strip would erase the question panel's bottom border");
-static_assert(PROMPT_H >= 16, "the prompt strip is too short for a font 2 line");
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number, and portrait stacks the same
+ * pieces on the turned canvas, with the answers as a taller two-by-two. Every
+ * draw and every hit test asks layoutFor() with the canvas it has now, so a
+ * device pivoted mid-question redraws the same question the other way up. */
+struct Layout {
+    int16_t panelX, panelY, panelW, panelH;   // the question panel
+    int16_t buttonX, buttonTop;               // the first answer's corner
+    int16_t buttonW, buttonH;
+    int16_t colStep, rowStep;                 // to the next answer across, and down
+    int16_t promptX, promptW;                 // the line between panel and buttons
+    int16_t leftW, rightW;                    // the two halves of the counters
+    constexpr int16_t promptY() const { return static_cast<int16_t>(panelY + panelH + 1); }
+    constexpr int16_t promptH() const { return static_cast<int16_t>(buttonTop - promptY() - 1); }
+};
 
-/* The text the course writes, against the room this screen gives it.
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{12, 70, static_cast<int16_t>(w - 24), 80,
+                 12, 178, static_cast<int16_t>((w - 24 - 12) / 2), 60,
+                 static_cast<int16_t>((w - 24 - 12) / 2 + 12), 68,
+                 12, static_cast<int16_t>(w - 24),
+                 static_cast<int16_t>(w / 2 - 10), static_cast<int16_t>(w / 2 - 10)}
+        : Layout{26, 70, 268, 56,
+                 18, 144, 132, 38,
+                 152, 46,
+                 20, static_cast<int16_t>(w - 40),
+                 150, 170};
+}
+
+/* The vertical stack is derived, not typed in twice -- and held here, for
+ * both canvases. The panel used to be 76..129 and the prompt strip was
+ * cleared from y=125, so every answer erased the bottom five rows of the
+ * question panel and nothing put them back until the next question. It is
+ * invisible in docs/screens/ because a mock-up draws elements in isolation
+ * with no clear rectangles at all. These are what stop the next person
+ * reintroducing it by moving one number, in either orientation.
+ *
+ * And the text the course writes, against the room each layout gives it:
  * MathCourse.h measures its widest equation, option and level name against
- * these widths; here they are held to the layout that actually draws them,
- * so neither side can move without the other noticing. */
-constexpr int16_t BUTTON_W = 132;
-constexpr int16_t PROMPT_X = 20;
-constexpr int16_t PROMPT_W = GAME_CANVAS_WIDTH - 2 * PROMPT_X;
-static_assert(PANEL_W - 16 >= MathCourse::QUESTION_TEXT_W, "the question panel is narrower than the course allows for");
-static_assert(PROMPT_W >= MathCourse::PROMPT_W, "the prompt strip is narrower than the longest level name");
-static_assert(BUTTON_W - 12 >= MathCourse::LABEL_W, "an answer button is narrower than the largest option");
+ * its budgets, and here both layouts are held to those, so neither side can
+ * move without the other noticing. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert(LAND.promptH() >= 16 && PORT.promptH() >= 16,
+              "the prompt strip is too short for a font 2 line");
+static_assert(LAND.panelW - 16 >= MathCourse::QUESTION_TEXT_W &&
+                  PORT.panelW - 16 >= MathCourse::QUESTION_TEXT_W,
+              "the question panel is narrower than the course allows for");
+static_assert(LAND.promptW >= MathCourse::PROMPT_W && PORT.promptW >= MathCourse::PROMPT_W,
+              "the prompt strip is narrower than the longest level name");
+static_assert(LAND.buttonW - 12 >= MathCourse::LABEL_W && PORT.buttonW - 12 >= MathCourse::LABEL_W,
+              "an answer button is narrower than the largest option");
+static_assert(PORT.buttonTop + PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
+              "the portrait answers would leave the canvas");
+static_assert(LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT,
+              "the landscape answers would leave the canvas");
 static_assert(MathCourse::EQUATION_CHARS < 24, "the equation buffer in drawQuestion() is too small");
 
 constexpr AppScoreInfo MATH_SCORE = {
@@ -115,11 +151,12 @@ void MathGame::startLevel() {
     recent_.reset();
 }
 
-Rect MathGame::answerRect(uint8_t index) const {
+Rect MathGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const int16_t col = index % 2;
     const int16_t row = index / 2;
-    return Rect{static_cast<int16_t>(18 + col * 152),
-                static_cast<int16_t>(BUTTON_TOP + row * 46), BUTTON_W, 38};
+    return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
+                static_cast<int16_t>(l.buttonTop + row * l.rowStep), l.buttonW, l.buttonH};
 }
 
 /* Held at its largest rather than wrapped. A game kept to carry on can be
@@ -239,8 +276,10 @@ void MathGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             selected_ = static_cast<int8_t>(i);
             answered_ = true;
             const bool right = i == question_.correct;
@@ -295,16 +334,18 @@ void MathGame::renderStatic(AppContext& host) {
  * bottom edge, so growing it moves the strip below rather than silently
  * overlapping it. */
 void MathGame::drawQuestion(Ui::Renderer& tft) {
-    tft.fillRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 8, Ui::panel());
-    tft.drawRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 8, Ui::outline());
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
+    tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
+    tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::panel());
 
     if (!wordProblem_) {
         char equation[24];
         MathCourse::equation(question_, equation, sizeof(equation));
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(equation, GAME_CANVAS_WIDTH / 2,
-                       static_cast<int16_t>(PANEL_Y + PANEL_H / 2), 4);
+        tft.drawString(equation, static_cast<int16_t>(w / 2),
+                       static_cast<int16_t>(l.panelY + l.panelH / 2), 4);
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -314,7 +355,7 @@ void MathGame::drawQuestion(Ui::Renderer& tft) {
      * lines of font 2 is the budget; a sentence that needs a fourth is asked
      * again at font 1 rather than losing its last few words, because the words
      * a word problem drops are usually the question. */
-    const int16_t textW = PANEL_W - 16;
+    const int16_t textW = static_cast<int16_t>(l.panelW - 16);
     char lines[4][Ui::WRAP_LINE_MAX];
     uint8_t font = 2;
     uint8_t needed = Ui::wrapLines(tft, problem_, textW, font, lines, 3);
@@ -326,11 +367,11 @@ void MathGame::drawQuestion(Ui::Renderer& tft) {
     }
     const uint8_t shown = min<uint8_t>(needed, cap);
     const int16_t lineH = font == 2 ? 18 : 11;
-    int16_t y = static_cast<int16_t>(PANEL_Y + (PANEL_H - shown * lineH) / 2);
+    int16_t y = static_cast<int16_t>(l.panelY + (l.panelH - shown * lineH) / 2);
 
     tft.setTextDatum(TC_DATUM);
     for (uint8_t i = 0; i < shown; ++i) {
-        tft.drawString(lines[i], GAME_CANVAS_WIDTH / 2, y, font);
+        tft.drawString(lines[i], static_cast<int16_t>(w / 2), y, font);
         y = static_cast<int16_t>(y + lineH);
     }
     tft.setTextDatum(TL_DATUM);
@@ -338,6 +379,8 @@ void MathGame::drawQuestion(Ui::Renderer& tft) {
 
 void MathGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     /* The question. It changes only with a new question, which is why it is
      * gated rather than drawn every frame -- but it is dynamic rather than
@@ -353,8 +396,8 @@ void MathGame::renderDynamic(AppContext& host) {
      * right-hand rect is measured leftward from the margin, where a shrinking
      * right-aligned string leaves its stale characters. */
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_) {
-        tft.fillRect(10, 33, 150, 36, Ui::bg());
-        tft.fillRect(GAME_CANVAS_WIDTH - 10 - 170, 33, 170, 36, Ui::bg());
+        tft.fillRect(10, 33, l.leftW, 36, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 10 - l.rightW), 33, l.rightW, 36, Ui::bg());
         char buf[32];
         char clock[8];
         tft.setTextColor(Ui::text(), Ui::bg());
@@ -366,14 +409,14 @@ void MathGame::renderDynamic(AppContext& host) {
         tft.drawString(buf, 10, 52, 1);
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 35, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
         if (bestCorrect_ > 0) {
             formatSeconds(bestSeconds_, clock, sizeof(clock));
             snprintf(buf, sizeof(buf), "Best %u / %s", static_cast<unsigned>(bestCorrect_), clock);
         } else {
             snprintf(buf, sizeof(buf), "Best --");
         }
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 52, 1);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 52, 1);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
@@ -396,7 +439,7 @@ void MathGame::renderDynamic(AppContext& host) {
         const uint16_t text = state == 0 ? TFT_WHITE : TFT_BLACK;
         char label[12];
         snprintf(label, sizeof(label), "%d", static_cast<int>(question_.options[i]));
-        Ui::drawButton(tft, answerRect(i), label, fill, TFT_DARKGREY, text, false, 4);
+        Ui::drawButton(tft, answerRect(i, w, h), label, fill, TFT_DARKGREY, text, false, 4);
         drawnButton_[i] = state;
     }
 
@@ -410,22 +453,22 @@ void MathGame::renderDynamic(AppContext& host) {
      * gone with the next question. The longest name is measured against this
      * strip by the course's own test. */
     if (answered_ != drawnAnswered_) {
-        tft.fillRect(PROMPT_X, PROMPT_Y, PROMPT_W, PROMPT_H, Ui::bg());
+        tft.fillRect(l.promptX, l.promptY(), l.promptW, l.promptH(), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        const int16_t cy = static_cast<int16_t>(PROMPT_Y + PROMPT_H / 2);
+        const int16_t cy = static_cast<int16_t>(l.promptY() + l.promptH() / 2);
         const bool right = selected_ == static_cast<int8_t>(question_.correct);
         if (answered_) {
             tft.setTextColor(right ? GREEN : RED, Ui::bg());
             tft.drawString(right ? "Correct - tap for next" : "Green is correct - tap next",
-                           GAME_CANVAS_WIDTH / 2, cy, 2);
+                           static_cast<int16_t>(w / 2), cy, 2);
         } else if (announce_ != 0) {
             char line[MathCourse::LEVEL_LINE_MAX];
             MathCourse::levelLine(announce_, line, sizeof(line));
             tft.setTextColor(YELLOW, Ui::bg());
-            tft.drawString(line, GAME_CANVAS_WIDTH / 2, cy, 2);
+            tft.drawString(line, static_cast<int16_t>(w / 2), cy, 2);
         } else {
             tft.setTextColor(YELLOW, Ui::bg());
-            tft.drawString("Tap the answer", GAME_CANVAS_WIDTH / 2, cy, 2);
+            tft.drawString("Tap the answer", static_cast<int16_t>(w / 2), cy, 2);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

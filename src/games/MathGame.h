@@ -34,10 +34,11 @@ public:
      * visit with no correct answer in it yet. The level is not a reason to
      * keep the game: it is stored, and New game finds it where it was. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
-    Rect answerRect(uint8_t index) const;
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void startLevel();
     void newQuestion();
     void climb(AppContext& host, Course::Ladder::Step step);
