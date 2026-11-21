@@ -21,6 +21,57 @@ constexpr uint16_t SMILE_FACE = 0x0843;
 constexpr uint16_t HIT = 0x37F0;
 constexpr uint16_t MISS = 0xF9EA;
 
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number. Portrait gives the field the
+ * full width of the turned canvas -- 24px holes, where landscape has 20, the
+ * mole drawn to match -- in the room under the counters, whose two clear
+ * boxes are narrowed to sit side by side in 240px. Every draw and every hit
+ * test asks layoutFor() with the canvas it has now, so a device pivoted
+ * mid-run redraws the same mole in the same hole. */
+struct Layout {
+    int16_t cell, gridY;
+    int16_t leftW, rightW;              // the counters' two clear boxes
+    int16_t panelX, panelY, panelW, panelH;   // "Game over"
+    int16_t titleY, lineY;
+};
+
+constexpr int16_t PORT_CELL = 24;
+constexpr int16_t PORT_GRID_Y = 76;
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{PORT_CELL, PORT_GRID_Y,
+                 118, 98,
+                 static_cast<int16_t>((w - 228) / 2),
+                 static_cast<int16_t>(PORT_GRID_Y + GRID * PORT_CELL / 2 - 36), 228, 72,
+                 static_cast<int16_t>(PORT_GRID_Y + GRID * PORT_CELL / 2 - 14),
+                 static_cast<int16_t>(PORT_GRID_Y + GRID * PORT_CELL / 2 + 16)}
+        : Layout{CELL, GRID_Y,
+                 150, 150,
+                 46, 88, 228, 72,
+                 110, 140};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert(LAND.gridY + GRID * LAND.cell <= GAME_CANVAS_HEIGHT &&
+                  PORT.gridY + GRID * PORT.cell <= GAME_CANVAS_WIDTH,
+              "the field would leave the canvas");
+static_assert((GAME_CANVAS_WIDTH - GRID * LAND.cell) / 2 == GRID_X, "landscape's field would move");
+static_assert(GRID * PORT.cell <= GAME_CANVAS_HEIGHT - 2 * 8, "the portrait field is wider than the canvas");
+/* The counters' boxes are 33..57; the field starts below them. */
+static_assert(LAND.gridY >= 57 && PORT.gridY >= 57, "the field would reach the counters");
+/* Widest lines: "Score 999" 66px at font 2 and "Level 10 Miss 10/10" 114px at
+ * font 1 on the left, "Best 999" 56px and "Speed 1180ms" 72px on the right;
+ * "Game over" 123px at font 4. The two boxes must not meet. */
+static_assert(LAND.leftW >= 114 && PORT.leftW >= 114 && LAND.rightW >= 72 && PORT.rightW >= 72,
+              "a counter box is narrower than its lines");
+static_assert(8 + PORT.leftW <= GAME_CANVAS_HEIGHT - 8 - PORT.rightW,
+              "the portrait counter boxes would erase each other");
+static_assert(LAND.panelW - 12 >= 123 && PORT.panelW - 12 >= 123, "the game-over panel is narrower than its title");
+static_assert(PORT.panelX >= 0 && PORT.panelX + PORT.panelW <= GAME_CANVAS_HEIGHT,
+              "the game-over panel would leave the portrait canvas");
+
 constexpr AppScoreInfo WHACK_A_MOLE_SCORE = {
     "whack", "Whack", "whackBest", "pts", false
 };
@@ -95,21 +146,25 @@ uint16_t WhackAMoleGame::visibleMs() const {
     return max<uint16_t>(360, speed);
 }
 
-Rect WhackAMoleGame::cellRect(uint8_t index) const {
+Rect WhackAMoleGame::cellRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t gridX = static_cast<int16_t>((w - GRID * l.cell) / 2);
     return Rect{
-        static_cast<int16_t>(GRID_X + (index % GRID) * CELL),
-        static_cast<int16_t>(GRID_Y + (index / GRID) * CELL),
-        CELL,
-        CELL
+        static_cast<int16_t>(gridX + (index % GRID) * l.cell),
+        static_cast<int16_t>(l.gridY + (index / GRID) * l.cell),
+        l.cell,
+        l.cell
     };
 }
 
-int8_t WhackAMoleGame::touchedCell(int16_t x, int16_t y) const {
-    if (x < GRID_X || y < GRID_Y || x >= GRID_X + GRID * CELL || y >= GRID_Y + GRID * CELL) {
+int8_t WhackAMoleGame::touchedCell(int16_t x, int16_t y, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t gridX = static_cast<int16_t>((w - GRID * l.cell) / 2);
+    if (x < gridX || y < l.gridY || x >= gridX + GRID * l.cell || y >= l.gridY + GRID * l.cell) {
         return -1;
     }
-    const uint8_t col = static_cast<uint8_t>((x - GRID_X) / CELL);
-    const uint8_t row = static_cast<uint8_t>((y - GRID_Y) / CELL);
+    const uint8_t col = static_cast<uint8_t>((x - gridX) / l.cell);
+    const uint8_t row = static_cast<uint8_t>((y - l.gridY) / l.cell);
     return static_cast<int8_t>(row * GRID + col);
 }
 
@@ -175,7 +230,8 @@ void WhackAMoleGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    const int8_t cell = touchedCell(touch.x, touch.y);
+    Ui::Renderer& tft = host.display();
+    const int8_t cell = touchedCell(touch.x, touch.y, tft.width(), tft.height());
     if (cell < 0) {
         return;
     }
@@ -217,8 +273,9 @@ void WhackAMoleGame::update(AppContext& host, const TouchPoint& touch) {
 void WhackAMoleGame::drawSmile(Ui::Renderer& tft, const Rect& r) const {
     const int16_t cx = r.x + r.w / 2;
     const int16_t cy = r.y + r.h / 2;
-    tft.fillCircle(cx, cy, 8, SMILE);
-    tft.drawCircle(cx, cy, 8, SMILE_FACE);
+    const int16_t radius = static_cast<int16_t>(r.w * 2 / 5);   // 8 in a 20px hole, as it always was
+    tft.fillCircle(cx, cy, radius, SMILE);
+    tft.drawCircle(cx, cy, radius, SMILE_FACE);
     tft.fillCircle(cx - 3, cy - 2, 1, SMILE_FACE);
     tft.fillCircle(cx + 3, cy - 2, 1, SMILE_FACE);
     tft.drawLine(cx - 4, cy + 3, cx - 2, cy + 5, SMILE_FACE);
@@ -231,7 +288,7 @@ void WhackAMoleGame::drawSmile(Ui::Renderer& tft, const Rect& r) const {
  * The fill also covers the whole interior, so it erases whatever smile or flash
  * colour was there and the mole simply goes back on top. */
 void WhackAMoleGame::drawCell(Ui::Renderer& tft, uint8_t index, uint8_t state) {
-    const Rect r = cellRect(index);
+    const Rect r = cellRect(index, tft.width(), tft.height());
     const uint8_t kind = static_cast<uint8_t>((state >> 1) & 0x3);
     const uint16_t fill = kind == 1 ? HIT : (kind == 2 ? MISS : CELL_FILL);
     tft.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, fill);
@@ -252,7 +309,7 @@ void WhackAMoleGame::renderStatic(AppContext& host) {
     /* All eighty-one outlines, once. Their rects come from cellRect() and their
      * colour is the theme's -- neither depends on where the mole is. */
     for (uint8_t i = 0; i < GRID * GRID; ++i) {
-        const Rect r = cellRect(i);
+        const Rect r = cellRect(i, tft.width(), tft.height());
         /* Filled first, so each cell is a fill and an outline of one
          * rectangle: that pair is what the d-pad's selector stops at. */
         tft.fillRect(r.x, r.y, r.w, r.h, CELL_FILL);
@@ -271,6 +328,8 @@ void WhackAMoleGame::renderStatic(AppContext& host) {
 
 void WhackAMoleGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
 
     for (uint8_t i = 0; i < GRID * GRID; ++i) {
         uint8_t state = 0;
@@ -298,7 +357,7 @@ void WhackAMoleGame::renderDynamic(AppContext& host) {
      * where the text starts. */
     char buf[28];
     if (score_ != drawnScore_ || level() != drawnLevel_ || missStreak_ != drawnMiss_) {
-        tft.fillRect(8, 33, 150, 24, Ui::bg());
+        tft.fillRect(8, 33, l.leftW, 24, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
         snprintf(buf, sizeof(buf), "Score %u", score_);
@@ -311,13 +370,13 @@ void WhackAMoleGame::renderDynamic(AppContext& host) {
     }
 
     if (bestScore_ != drawnBest_ || level() != drawnLevel_) {
-        tft.fillRect(GAME_CANVAS_WIDTH - 8 - 150, 33, 150, 24, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 8 - l.rightW), 33, l.rightW, 24, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "Best %u", bestScore_);
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 35, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
         snprintf(buf, sizeof(buf), "Speed %ums", visibleMs());
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 51, 1);
+        tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
         tft.setTextDatum(TL_DATUM);
         drawnBest_ = bestScore_;
     }
@@ -325,13 +384,13 @@ void WhackAMoleGame::renderDynamic(AppContext& host) {
     /* Painted once when the run ends. It never needs erasing here: the only way
      * off it is a tap, which calls begin(), which asks for a full repaint. */
     if (gameOver_ && !drawnOver_) {
-        tft.fillRoundRect(46, 88, 228, 72, 8, Ui::panel());
-        tft.drawRoundRect(46, 88, 228, 72, 8, Ui::error());
+        tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
+        tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::error());
         tft.setTextColor(Ui::error(), Ui::panel());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("Game over", GAME_CANVAS_WIDTH / 2, 110, 4);
+        tft.drawString("Game over", static_cast<int16_t>(w / 2), l.titleY, 4);
         tft.setTextColor(Ui::text(), Ui::panel());
-        tft.drawString("Tap to restart", GAME_CANVAS_WIDTH / 2, 140, 2);
+        tft.drawString("Tap to restart", static_cast<int16_t>(w / 2), l.lineY, 2);
         tft.setTextDatum(TL_DATUM);
         drawnOver_ = true;
     }
@@ -341,10 +400,10 @@ void WhackAMoleGame::renderDynamic(AppContext& host) {
 /* The ring's inner line crosses the mole, and a hit or a miss is not the
  * resting fill: the cell's outline and inside are drawn again. */
 bool WhackAMoleGame::repaintUnderRing(AppContext& host, const Rect& box) {
+    Ui::Renderer& tft = host.display();
     for (uint8_t i = 0; i < CELL_COUNT; ++i) {
-        const Rect r = cellRect(i);
+        const Rect r = cellRect(i, tft.width(), tft.height());
         if (r.x != box.x || r.y != box.y) continue;
-        Ui::Renderer& tft = host.display();
         tft.drawRect(r.x, r.y, r.w, r.h, Ui::outline());
         drawCell(tft, i, drawnCell_[i]);
         return true;
