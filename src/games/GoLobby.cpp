@@ -243,6 +243,19 @@ void GoGame::renderLobby(AppContext& host) {
                                           : "An administrator can switch Beacon and Nearby on.";
     tft.setTextDatum(BC_DATUM);
     tft.setTextColor(lobbyNote_[0] != 0 || low ? Ui::warning() : Ui::muted(), Ui::bg());
-    tft.drawString(note, GAME_CANVAS_WIDTH / 2, GAME_CANVAS_HEIGHT - 4, lobbyNote_[0] != 0 ? 2 : 1);
+    const uint8_t font = lobbyNote_[0] != 0 ? 2 : 1;
+    const int16_t w = tft.width(), h = tft.height();
+    /* One line where it fits, which is landscape; two on portrait's
+     * narrower canvas, the second on the line the one would have used. */
+    if (tft.textWidth(note, font) <= w - 16) {
+        tft.drawString(note, w / 2, h - 4, font);
+    } else {
+        char lines[2][Ui::WRAP_LINE_MAX];
+        const uint8_t n = Ui::wrapLines(tft, note, static_cast<int16_t>(w - 16), font, lines, 2);
+        const int16_t lineH = font == 1 ? 11 : 17;
+        for (uint8_t i = 0; i < n && i < 2; ++i) {
+            tft.drawString(lines[i], w / 2, static_cast<int16_t>(h - 4 - (n - 1 - i) * lineH), font);
+        }
+    }
     tft.setTextDatum(TL_DATUM);
 }
