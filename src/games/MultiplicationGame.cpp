@@ -20,28 +20,78 @@ constexpr uint16_t GREEN = 0x05D1;
 constexpr uint16_t RED = 0xE8E4;
 constexpr uint16_t YELLOW = 0xFEC0;
 
-/* The vertical stack, written once and derived from rather than typed in
- * twice -- the same fix MathGame records. The panel used to be drawn on rows
- * 76..129 and the prompt strip cleared from row 125, after it, so the bottom
- * five rows of the panel and its rounded border were erased on every paint
- * and every answer. The panel's own numbers live in MultiplicationCourse.h,
- * where the host test measures every question against them. */
-constexpr int16_t PANEL_X = MC::Screen::PANEL_X;
-constexpr int16_t PANEL_Y = MC::Screen::PANEL_Y;
-constexpr int16_t PANEL_W = MC::Screen::PANEL_W;
-constexpr int16_t PANEL_H = MC::Screen::PANEL_H;
 constexpr int16_t HEADER_Y = 33;
 constexpr int16_t HEADER_H = 36;
-constexpr int16_t BUTTON_TOP = 144;
-constexpr int16_t BUTTON_W = MC::Screen::BUTTON_W;
-constexpr int16_t PROMPT_Y = PANEL_Y + PANEL_H + 1;
-constexpr int16_t PROMPT_H = BUTTON_TOP - PROMPT_Y - 1;
-static_assert(MC::Screen::CANVAS_W == GAME_CANVAS_WIDTH,
-              "the course measures its questions against a different canvas");
-static_assert(HEADER_Y + HEADER_H <= PANEL_Y, "the header clear would erase the panel's top");
-static_assert(PROMPT_Y > PANEL_Y + PANEL_H - 1,
-              "the prompt strip would erase the question panel's bottom border");
-static_assert(PROMPT_H >= 16, "the prompt strip is too short for a font 2 line");
+
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number, and portrait stacks the same
+ * pieces on the turned canvas -- the counters, a taller full-width question
+ * panel, the prompt, and the answers as a taller two-by-two -- the shape
+ * MathGame has. Every draw and every hit test asks layoutFor() with the
+ * canvas it has now, so a device pivoted mid-question redraws the same
+ * question the other way up. */
+struct Layout {
+    int16_t panelX, panelY, panelW, panelH;   // the question panel
+    int16_t opX;                              // where the operator stands
+    int16_t buttonX, buttonTop;               // the first answer's corner
+    int16_t buttonW, buttonH;
+    int16_t colStep, rowStep;                 // to the next answer across, and down
+    int16_t promptX, promptW;                 // the line between panel and buttons
+    int16_t leftW, rightW;                    // the two halves of the counters
+    constexpr int16_t promptY() const { return static_cast<int16_t>(panelY + panelH + 1); }
+    constexpr int16_t promptH() const { return static_cast<int16_t>(buttonTop - promptY() - 1); }
+    constexpr int16_t leftRoom() const {
+        return static_cast<int16_t>(opX - MC::Screen::OP_GAP - (panelX + MC::Screen::PANEL_PAD));
+    }
+    constexpr int16_t rightRoom() const {
+        return static_cast<int16_t>(panelX + panelW - MC::Screen::PANEL_PAD - (opX + MC::Screen::OP_GAP));
+    }
+};
+
+/* Portrait's operator stands as far left of the middle as landscape's does
+ * (142 on 320), so "7 x 8 = ?" is centred on both. */
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{12, 70, static_cast<int16_t>(w - 24), 80,
+                 static_cast<int16_t>(w / 2 - 18),
+                 12, 178, static_cast<int16_t>((w - 24 - 12) / 2), 60,
+                 static_cast<int16_t>((w - 24 - 12) / 2 + 12), 68,
+                 12, static_cast<int16_t>(w - 24),
+                 static_cast<int16_t>(w / 2 - 10), static_cast<int16_t>(w / 2 - 10)}
+        : Layout{26, 70, 268, 56,
+                 142,
+                 18, 144, 132, 38,
+                 152, 46,
+                 20, static_cast<int16_t>(w - 40),
+                 150, 160};
+}
+
+/* The vertical stack is derived, not typed in twice -- the same fix MathGame
+ * records -- and held here for both canvases. The panel used to be drawn on
+ * rows 76..129 and the prompt strip cleared from row 125, after it, so the
+ * bottom five rows of the panel and its rounded border were erased on every
+ * paint and every answer.
+ *
+ * And the room each layout gives the text, against the budgets the course's
+ * host test measures every question against (MC::Screen). */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert(HEADER_Y + HEADER_H <= LAND.panelY && HEADER_Y + HEADER_H <= PORT.panelY,
+              "the header clear would erase the panel's top");
+static_assert(LAND.promptH() >= 16 && PORT.promptH() >= 16,
+              "the prompt strip is too short for a font 2 line");
+static_assert(LAND.leftRoom() >= MC::Screen::LEFT_MAX_W && PORT.leftRoom() >= MC::Screen::LEFT_MAX_W,
+              "left of the operator is narrower than the course allows for");
+static_assert(LAND.rightRoom() >= MC::Screen::RIGHT_MAX_W && PORT.rightRoom() >= MC::Screen::RIGHT_MAX_W,
+              "right of the operator is narrower than the course allows for");
+static_assert(LAND.buttonW >= MC::Screen::BUTTON_W && PORT.buttonW >= MC::Screen::BUTTON_W,
+              "an answer button is narrower than the course allows for");
+static_assert(LAND.promptW >= MC::Screen::PROMPT_W && PORT.promptW >= MC::Screen::PROMPT_W,
+              "the prompt strip is narrower than the course allows for");
+static_assert(LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT,
+              "the landscape answers would leave the canvas");
+static_assert(PORT.buttonTop + PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
+              "the portrait answers would leave the canvas");
 
 /* Font 4's figures are all 14px wide, its space 5 and its "=" 14. The host
  * test measures every real question with the whole width table; these say
@@ -53,7 +103,7 @@ static_assert(MC::MAX_SHOWN <= 999, "the labels and the sides are sized for thre
 static_assert(3 * FONT4_FIGURE <= MC::Screen::LEFT_MAX_W, "144 does not fit left of the sign");
 static_assert(5 * FONT4_FIGURE + 2 * FONT4_SPACE + FONT4_EQUALS <= MC::Screen::RIGHT_MAX_W,
               "\"12 = 144\" does not fit right of the sign");
-static_assert(3 * FONT4_FIGURE <= BUTTON_W - 16, "three figures do not fit on a button");
+static_assert(3 * FONT4_FIGURE <= MC::Screen::BUTTON_W - 16, "three figures do not fit on a button");
 /* How far apart the division sign's three bars are drawn. The whole sign must
  * stay inside the gap the two sides leave it. */
 constexpr int16_t DIVIDE_BAR_STEP = 3;
@@ -112,11 +162,12 @@ Game::Keep MultiplicationGame::keepsGame() const {
     return score_ > 0 ? Keep::Ask : Keep::No;
 }
 
-Rect MultiplicationGame::answerRect(uint8_t index) const {
+Rect MultiplicationGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const int16_t col = index % 2;
     const int16_t row = index / 2;
-    return Rect{static_cast<int16_t>(18 + col * 152),
-                static_cast<int16_t>(BUTTON_TOP + row * 46), BUTTON_W, 38};
+    return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
+                static_cast<int16_t>(l.buttonTop + row * l.rowStep), l.buttonW, l.buttonH};
 }
 
 void MultiplicationGame::updateBest(AppContext& host) {
@@ -165,8 +216,10 @@ void MultiplicationGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             continue;
         }
         selected_ = static_cast<int8_t>(i);
@@ -231,26 +284,27 @@ void MultiplicationGame::drawEquation(Ui::Renderer& tft) const {
     char left[MC::LEFT_SIZE];
     char right[MC::RIGHT_SIZE];
     question_.sides(left, sizeof(left), right, sizeof(right));
-    const int16_t cy = static_cast<int16_t>(PANEL_Y + PANEL_H / 2);
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const int16_t cy = static_cast<int16_t>(l.panelY + l.panelH / 2);
 
-    tft.fillRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 8, Ui::panel());
-    tft.drawRoundRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 8, Ui::outline());
+    tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
+    tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::panel());
     tft.setTextDatum(MR_DATUM);
-    tft.drawString(left, MC::Screen::OP_X - MC::Screen::OP_GAP, cy, 4);
+    tft.drawString(left, static_cast<int16_t>(l.opX - MC::Screen::OP_GAP), cy, 4);
     tft.setTextDatum(ML_DATUM);
-    tft.drawString(right, MC::Screen::OP_X + MC::Screen::OP_GAP, cy, 4);
+    tft.drawString(right, static_cast<int16_t>(l.opX + MC::Screen::OP_GAP), cy, 4);
     tft.setTextDatum(MC_DATUM);
     if (question_.op == MC::Op::Times) {
-        tft.drawString("x", MC::Screen::OP_X, cy, 4);
+        tft.drawString("x", l.opX, cy, 4);
     } else {
         /* The bar three times, a few pixels apart: font 4's minus alone is
          * barely wider than the colon's dots, and on the panel the sign
          * read as a colon with a smudge in it. */
         tft.setTextColor(Ui::text());
-        tft.drawString(":", MC::Screen::OP_X, cy, 4);
+        tft.drawString(":", l.opX, cy, 4);
         for (int16_t dx = -DIVIDE_BAR_STEP; dx <= DIVIDE_BAR_STEP; dx += DIVIDE_BAR_STEP) {
-            tft.drawString("-", static_cast<int16_t>(MC::Screen::OP_X + dx), cy, 4);
+            tft.drawString("-", static_cast<int16_t>(l.opX + dx), cy, 4);
         }
     }
     tft.setTextDatum(TL_DATUM);
@@ -258,6 +312,8 @@ void MultiplicationGame::drawEquation(Ui::Renderer& tft) const {
 
 void MultiplicationGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     /* The question. Gated because it changes only with a new question, but
      * dynamic rather than static because a new question must not cost a full
@@ -275,8 +331,8 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
      * sized around where the text starts. */
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_ ||
         questionLevel_ != drawnLevel_) {
-        tft.fillRect(10, HEADER_Y, 150, HEADER_H, Ui::bg());
-        tft.fillRect(GAME_CANVAS_WIDTH - 10 - 160, HEADER_Y, 160, HEADER_H, Ui::bg());
+        tft.fillRect(10, HEADER_Y, l.leftW, HEADER_H, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 10 - l.rightW), HEADER_Y, l.rightW, HEADER_H, Ui::bg());
         char buf[28];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
@@ -286,13 +342,13 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
         tft.drawString(buf, 10, 52, 1);
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 35, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
         if (bestStreak_ > 0) {
             snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
         } else {
             snprintf(buf, sizeof(buf), "Best --");
         }
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 52, 1);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 52, 1);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
@@ -313,7 +369,7 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
         const uint16_t text = state == 0 ? TFT_WHITE : TFT_BLACK;
         char label[12];
         snprintf(label, sizeof(label), "%u", static_cast<unsigned>(question_.options[i]));
-        Ui::drawButton(tft, answerRect(i), label, fill, TFT_DARKGREY, text, false, 4);
+        Ui::drawButton(tft, answerRect(i, w, h), label, fill, TFT_DARKGREY, text, false, 4);
         drawnButton_[i] = state;
     }
 
@@ -321,22 +377,22 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
      * can reach neither. Before an answer it says what to tap -- or, on the
      * first question after a climb, which level this is now. */
     if (!drawnPrompt_ || answered_ != drawnAnswered_) {
-        tft.fillRect(MC::Screen::PROMPT_X, PROMPT_Y, MC::Screen::PROMPT_W, PROMPT_H, Ui::bg());
-        const int16_t cy = static_cast<int16_t>(PROMPT_Y + PROMPT_H / 2);
+        tft.fillRect(l.promptX, l.promptY(), l.promptW, l.promptH(), Ui::bg());
+        const int16_t cy = static_cast<int16_t>(l.promptY() + l.promptH() / 2);
         tft.setTextDatum(MC_DATUM);
         if (answered_) {
             tft.setTextColor(selected_ == question_.correct ? GREEN : RED, Ui::bg());
             tft.drawString(selected_ == question_.correct ? "Correct - tap for next"
                                                           : "Green is correct - tap next",
-                           GAME_CANVAS_WIDTH / 2, cy, 2);
+                           static_cast<int16_t>(w / 2), cy, 2);
         } else if (banner_) {
             char banner[MC::BANNER_SIZE];
             MC::levelBanner(banner, sizeof(banner), questionLevel_);
             tft.setTextColor(YELLOW, Ui::bg());
-            tft.drawString(banner, GAME_CANVAS_WIDTH / 2, cy, 2);
+            tft.drawString(banner, static_cast<int16_t>(w / 2), cy, 2);
         } else {
             tft.setTextColor(YELLOW, Ui::bg());
-            tft.drawString(question_.prompt(), GAME_CANVAS_WIDTH / 2, cy, 2);
+            tft.drawString(question_.prompt(), static_cast<int16_t>(w / 2), cy, 2);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

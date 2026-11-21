@@ -180,33 +180,30 @@ static_assert(everyNameFits(), "a level name is longer than the prompt line has 
  * largest factors, or a wrong option a little past it (see makeOptions()). */
 static_assert((TOP + 2) * TOP <= MAX_SHOWN, "an option would not fit in three figures");
 
-/* Where the game draws a question, stated here rather than in the game so
- * that the host test measures every question against the very numbers the
- * screen uses. The game asserts CANVAS_W against GAME_CANVAS_WIDTH.
+/* The room the screen gives a question, stated here rather than in the game
+ * so that the host test measures every question against the very numbers the
+ * screen is held to.
  *
- * The equation is not centred as one string. Its operator stands at OP_X and
- * the two sides are hung off it, the left one ending OP_GAP before it and the
- * right one starting OP_GAP after. Font 4 has no division sign, so the game
- * makes one from two glyphs drawn over each other, and a string with a gap in
- * it cannot be centred without measuring it -- which on a scaled panel
+ * The equation is not centred as one string. Its operator stands at a fixed
+ * x and the two sides are hung off it, the left one ending OP_GAP before it
+ * and the right one starting OP_GAP after. Font 4 has no division sign, so the
+ * game makes one from two glyphs drawn over each other, and a string with a
+ * gap in it cannot be centred without measuring it -- which on a scaled panel
  * textWidth() answers in the panel's pixels rather than the canvas's. A fixed
- * operator also keeps the sign still from one question to the next. OP_X is
- * the place that centres "7 x 8 = ?". */
+ * operator also keeps the sign still from one question to the next; it is
+ * placed where it centres "7 x 8 = ?".
+ *
+ * The screen has two layouts, landscape and portrait (MultiplicationGame.cpp),
+ * and these are the narrower of the two -- the portrait one, every time -- so
+ * one test of the course proves both. The game static_asserts each layout's
+ * room against them. */
 namespace Screen {
-inline constexpr int16_t CANVAS_W = 320;
-inline constexpr int16_t PANEL_X = 26;
-inline constexpr int16_t PANEL_Y = 70;
-inline constexpr int16_t PANEL_W = 268;
-inline constexpr int16_t PANEL_H = 56;
 inline constexpr int16_t PANEL_PAD = 8;     // past the rounded corner
-inline constexpr int16_t OP_X = 142;
 inline constexpr int16_t OP_GAP = 12;       // half an "x" in font 4, and a space
-inline constexpr int16_t LEFT_MAX_W = OP_X - OP_GAP - (PANEL_X + PANEL_PAD);
-inline constexpr int16_t RIGHT_MAX_W = PANEL_X + PANEL_W - PANEL_PAD - (OP_X + OP_GAP);
-inline constexpr int16_t BUTTON_W = 132;
-inline constexpr int16_t PROMPT_X = 20;
-inline constexpr int16_t PROMPT_W = CANVAS_W - 2 * PROMPT_X;
-static_assert(LEFT_MAX_W > 0 && RIGHT_MAX_W > 0, "the operator is outside the panel");
+inline constexpr int16_t LEFT_MAX_W = 70;   // panel edge to the operator's gap
+inline constexpr int16_t RIGHT_MAX_W = 106; // the operator's gap to the panel edge
+inline constexpr int16_t BUTTON_W = 102;    // an answer button
+inline constexpr int16_t PROMPT_W = 216;    // the strip between panel and buttons
 }   // namespace Screen
 
 /* The two sides of a question as text: "56" and "8 = ?". `left` holds three
