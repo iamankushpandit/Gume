@@ -33,6 +33,7 @@ public:
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     /* What the line under the header says. */
@@ -43,15 +44,21 @@ private:
     /* The first answer of a round, to the ladder; later ones say nothing. */
     void record(AppContext& host, bool right);
 
-    Rect optionRect(uint8_t index) const;
-    Rect trayRect(uint8_t index) const;
-    Rect clearRect() const;
-    Rect doneRect() const;
-    Rect moreRect(uint8_t index) const;
+    /* Each asks the layout for the canvas it is given (MoneyGame.cpp). */
+    Rect optionRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect trayRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect clearRect(int16_t w, int16_t h) const;
+    Rect doneRect(int16_t w, int16_t h) const;
+    Rect moreRect(uint8_t index, int16_t w, int16_t h) const;
 
-    void drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t value) const;
+    /* A coin of `radius`, its value in `font`. */
+    void drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t value, int16_t radius,
+                  uint8_t font) const;
+    /* Coins `pitch` apart across and `rowPitch` down; `centred` puts the grid
+     * in the middle of the box rather than hard against its top left. */
     void drawCoinGroup(Ui::Renderer& tft, const Rect& r, const uint8_t* coins, uint8_t count,
-                       int16_t rowPitch) const;
+                       int16_t rowPitch, int16_t radius, int16_t pitch, bool centred,
+                       uint8_t font) const;
     void drawOptions(Ui::Renderer& tft) const;
     void drawMake(Ui::Renderer& tft) const;
     void drawMore(Ui::Renderer& tft) const;
