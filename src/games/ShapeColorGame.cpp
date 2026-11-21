@@ -36,6 +36,68 @@ constexpr AppMetadata SHAPE_COLOR_METADATA = {
 namespace SC = ShapesCourse;
 using Shape = ShapeColorGame::Shape;
 
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number -- four wide rows of shapes on the
+ * left and four of targets on the right, each row's picture beside its words.
+ * Portrait keeps the two columns, because left-to-right is the whole idea of
+ * the round, but at 108px a column cannot hold a picture beside its words
+ * ("purple triangle", or a name and "concave"), so a portrait row is a tile:
+ * the picture on top and the words under it. The instruction wraps to two
+ * lines. Every draw and every hit test asks layoutFor() with the canvas it
+ * has now, so a device pivoted mid-round redraws the same round, with the
+ * same shape picked, the other way up. */
+struct Layout {
+    Rect instruction;      // the line, or two, above the rows
+    bool wrapInstruction;
+    Rect stats;            // right-aligned, cleared leftward from the margin
+    int16_t choiceX, targetX, rowTop, rowW, rowH, rowStep;
+    bool stacked;          // a row is a tile: picture over words
+    /* The card over the rows when a round is matched. In portrait it covers
+     * the middle two rows whole, so no half-hidden word shows round it. */
+    Rect win;
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{Rect{10, 32, static_cast<int16_t>(w - 20), 32}, true,
+                 Rect{static_cast<int16_t>(w - 8 - 220), 66, 220, 8},
+                 8, static_cast<int16_t>(w / 2 + 4), 80,
+                 static_cast<int16_t>(w / 2 - 12), 54, 58, true,
+                 Rect{static_cast<int16_t>((w - 228) / 2), 134, 228, 120}}
+        /* The stats start at 50, not 48: the instruction line above is
+         * centred in Rect{10, 32, 300, 18} and a font 2 glyph there reaches
+         * row 49. That line is STATIC -- nothing would ever have put back the
+         * rows this clear took off it. */
+        : Layout{Rect{10, 32, 300, 18}, false,
+                 Rect{static_cast<int16_t>(w - 8 - 220), 50, 220, 8},
+                 16, 168, 58, 136, 38, 43, false,
+                 Rect{54, 94, 212, 52}};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool stacks(const Layout& l, int16_t w, int16_t h) {
+    return l.instruction.y + l.instruction.h <= l.stats.y &&
+           l.stats.y + l.stats.h <= l.rowTop && l.stats.x >= 0 &&
+           l.choiceX + l.rowW < l.targetX && l.targetX + l.rowW <= w - 8 &&
+           l.rowH < l.rowStep && l.rowTop + 3 * l.rowStep + l.rowH <= h - 8 &&
+           l.win.x >= 0 && l.win.x + l.win.w <= w &&
+           l.win.y >= l.rowTop && l.win.y + l.win.h <= l.rowTop + 3 * l.rowStep + l.rowH;
+}
+static_assert(stacks(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT),
+              "the landscape rows overlap or leave the canvas");
+static_assert(stacks(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
+              "the portrait rows overlap or leave the canvas");
+/* The words, measured in TFT_eSPI's fonts: the widest row name, "purple
+ * triangle", is 90px of font 1, and the widest target, "parallelogram", 82px
+ * of font 2; a portrait tile holds each centred with 4px a side. The longest
+ * instruction is 251px of font 2, which two 220px lines hold. "Great
+ * matching!" is 182px of font 4 on the card. */
+static_assert(PORT.rowW - 8 >= 90 && PORT.rowW - 8 >= 82, "a portrait tile is narrower than its words");
+static_assert(PORT.instruction.w * 2 >= 251 + 40 && PORT.instruction.h >= 2 * 16,
+              "the portrait instruction does not fit two lines");
+static_assert(PORT.win.w - 16 >= 182 && LAND.win.w - 16 >= 182, "the card is narrower than its title");
+
 /* The round colours, in ShapesCourse::COLOUR_NAMES order: level 1 names the
  * colour, so the two must agree. */
 uint16_t roundColour(uint8_t i) {
@@ -239,23 +301,21 @@ bool ShapeColorGame::allMatched() const {
     return true;
 }
 
-Rect ShapeColorGame::choiceRect(uint8_t index) const {
-    return Rect{16, static_cast<int16_t>(58 + index * 43), 136, 38};
+Rect ShapeColorGame::choiceRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{l.choiceX, static_cast<int16_t>(l.rowTop + index * l.rowStep), l.rowW, l.rowH};
 }
 
-Rect ShapeColorGame::targetRect(uint8_t index) const {
-    return Rect{168, static_cast<int16_t>(58 + index * 43), 136, 38};
+Rect ShapeColorGame::targetRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{l.targetX, static_cast<int16_t>(l.rowTop + index * l.rowStep), l.rowW, l.rowH};
 }
 
 /* Right-aligned and it shrinks -- "Level 2  Taps 12  Best 8" down to
  * "Level 3  Taps 0" -- so it is cleared leftward from the margin rather than
  * relying on the glyph backgrounds. */
-Rect ShapeColorGame::statsRect() const {
-    /* Starts at 50, not 48: the instruction line above is centred in
-     * Rect{10, 32, 300, 18} and a font 2 glyph there reaches row 49. That line
-     * is STATIC -- nothing would ever have put back the rows this clear took
-     * off it. */
-    return Rect{static_cast<int16_t>(GAME_CANVAS_WIDTH - 8 - 220), 50, 220, 8};
+Rect ShapeColorGame::statsRect(int16_t w, int16_t h) const {
+    return layoutFor(w, h).stats;
 }
 
 uint8_t ShapeColorGame::choiceState(uint8_t index) const {
@@ -365,8 +425,9 @@ void ShapeColorGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
+    const int16_t w = host.display().width(), h = host.display().height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!matched_[i] && choiceRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (!matched_[i] && choiceRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             ++taps_;
             selected_ = i;
             host.beepOk();
@@ -380,7 +441,7 @@ void ShapeColorGame::update(AppContext& host, const TouchPoint& touch) {
     }
 
     for (uint8_t target = 0; target < 4; ++target) {
-        if (targetRect(target).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (targetRect(target, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             ++taps_;
             if (round_.targetOrder[target] == selected_) {
                 matched_[selected_] = true;
@@ -412,8 +473,23 @@ void ShapeColorGame::renderStatic(AppContext& host) {
     host.drawTopBar(title());
     /* The only thing on this screen that is the same from the first frame to
      * the last. Everything else belongs to a round or to a tap. */
-    Ui::drawLabel(tft, Rect{10, 32, 300, 18}, SC::instruction(round_.level),
-                  Ui::text(), 2, Align::Center);
+    const Layout l = layoutFor(tft.width(), tft.height());
+    if (!l.wrapInstruction) {
+        Ui::drawLabel(tft, l.instruction, SC::instruction(round_.level),
+                      Ui::text(), 2, Align::Center);
+    } else {
+        char lines[2][Ui::WRAP_LINE_MAX];
+        const uint8_t needed = Ui::wrapLines(tft, SC::instruction(round_.level),
+                                             l.instruction.w, 2, lines, 2);
+        const uint8_t shown = needed < 2 ? needed : 2;
+        tft.setTextColor(Ui::text(), Ui::bg());
+        tft.setTextDatum(TC_DATUM);
+        for (uint8_t i = 0; i < shown; ++i) {
+            tft.drawString(lines[i], static_cast<int16_t>(l.instruction.x + l.instruction.w / 2),
+                           static_cast<int16_t>(l.instruction.y + (2 - shown) * 8 + i * 16), 2);
+        }
+        tft.setTextDatum(TL_DATUM);
+    }
 
     for (uint8_t i = 0; i < 4; ++i) {
         drawnChoice_[i] = 0xFF;
@@ -424,7 +500,7 @@ void ShapeColorGame::renderStatic(AppContext& host) {
 }
 
 void ShapeColorGame::drawStats(Ui::Renderer& tft) {
-    const Rect r = statsRect();
+    const Rect r = statsRect(tft.width(), tft.height());
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     char stats[48];
     if (bestTaps_ > 0) {
@@ -445,7 +521,8 @@ void ShapeColorGame::drawStats(Ui::Renderer& tft) {
  * there without a clear of its own -- the same property the answer buttons on
  * the quiz screens rely on. */
 void ShapeColorGame::drawChoice(Ui::Renderer& tft, uint8_t index) {
-    const Rect r = choiceRect(index);
+    const Rect r = choiceRect(index, tft.width(), tft.height());
+    const bool stacked = layoutFor(tft.width(), tft.height()).stacked;
     const SC::Level& level = SC::levelOf(round_.level);
     const uint16_t fill = selected_ == static_cast<int8_t>(index) ? SELECTED : Ui::panel();
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, fill);
@@ -461,6 +538,10 @@ void ShapeColorGame::drawChoice(Ui::Renderer& tft, uint8_t index) {
      * middle. */
     const bool tight = level.concaveConvex;
     const bool unnamed = name[0] == '\0';
+    if (stacked) {
+        drawChoiceTile(tft, r, index, fill, name, tight, unnamed);
+        return;
+    }
     if (!matched_[index]) {
         const int16_t cx = unnamed ? static_cast<int16_t>(r.x + r.w / 2)
                                    : static_cast<int16_t>(r.x + (tight ? 22 : 24));
@@ -485,17 +566,77 @@ void ShapeColorGame::drawChoice(Ui::Renderer& tft, uint8_t index) {
     tft.setTextDatum(TL_DATUM);
 }
 
+/* A portrait row: a tile with the picture on top and the words under it --
+ * the name, and on Concave or convex the word under that -- or the picture
+ * alone in the middle when the row carries no name. Its outline and fill are
+ * drawChoice()'s. */
+void ShapeColorGame::drawChoiceTile(Ui::Renderer& tft, const Rect& r, uint8_t index,
+                                    uint16_t fill, const char* name, bool tight,
+                                    bool unnamed) {
+    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+    const bool picked = selected_ == static_cast<int8_t>(index);
+    tft.setTextDatum(MC_DATUM);
+    if (matched_[index]) {
+        tft.setTextColor(Ui::text(), fill);
+        tft.drawString("matched", cx, static_cast<int16_t>(r.y + r.h / 2), 2);
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
+    const int16_t shapeY = static_cast<int16_t>(
+        unnamed ? r.y + r.h / 2 : r.y + (tight ? 16 : 19));
+    drawShape(tft, round_.shapes[index], cx, shapeY, unnamed ? 17 : (tight ? 11 : 13),
+              roundColour(round_.colours[index]), true);
+    if (!unnamed) {
+        tft.setTextColor(picked ? TFT_BLACK : Ui::text(), fill);
+        tft.drawString(name, cx, static_cast<int16_t>(r.y + (tight ? 35 : 42)), 1);
+    }
+    if (tight) {
+        tft.setTextColor(Ui::muted(), fill);
+        tft.drawString(SC::fact(round_.shapes[index]).concave ? "concave" : "convex",
+                       cx, static_cast<int16_t>(r.y + 46), 1);
+    }
+    tft.setTextDatum(TL_DATUM);
+}
+
 /* A target is the shape's outline -- turned, on Turned shapes -- or words:
  * how many sides it has, or its name. Once matched it shows the shape filled
  * in its colour beside the words, or in place of the outline. */
 void ShapeColorGame::drawTarget(Ui::Renderer& tft, uint8_t index) {
     const uint8_t item = round_.targetOrder[index];
-    const Rect r = targetRect(index);
+    const Rect r = targetRect(index, tft.width(), tft.height());
+    const bool stacked = layoutFor(tft.width(), tft.height()).stacked;
     const SC::Level& level = SC::levelOf(round_.level);
     const bool matched = matched_[item];
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, Ui::surface());
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, EMPTY_TARGET);
     const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
+    if (stacked) {
+        /* A portrait tile: the outline over the word "target", or the words
+         * alone -- under the filled shape once it is matched. */
+        const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+        tft.setTextDatum(MC_DATUM);
+        if (level.target == SC::Target::Outline) {
+            drawShape(tft, round_.shapes[item], cx, static_cast<int16_t>(r.y + 19), 13,
+                      matched ? roundColour(round_.colours[item]) : TFT_DARKGREY, matched,
+                      round_.turns[item]);
+            tft.setTextColor(Ui::muted(), Ui::surface());
+            tft.drawString("target", cx, static_cast<int16_t>(r.y + 43), 1);
+        } else {
+            char text[24];
+            SC::targetText(round_, item, text, sizeof(text));
+            int16_t textY = cy;
+            if (matched) {
+                drawShape(tft, round_.shapes[item], cx, static_cast<int16_t>(r.y + 17), 11,
+                          roundColour(round_.colours[item]), true);
+                textY = static_cast<int16_t>(r.y + 41);
+            }
+            const uint8_t font = tft.textWidth(text, 2) <= r.w - 8 ? 2 : 1;
+            tft.setTextColor(Ui::text(), Ui::surface());
+            tft.drawString(text, cx, textY, font);
+        }
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
     if (level.target == SC::Target::Outline) {
         drawShape(tft, round_.shapes[item], r.x + 28, cy, 13,
                   matched ? roundColour(round_.colours[item]) : TFT_DARKGREY, matched,
@@ -522,11 +663,16 @@ void ShapeColorGame::drawTarget(Ui::Renderer& tft, uint8_t index) {
 }
 
 void ShapeColorGame::drawWin(Ui::Renderer& tft) {
-    tft.fillRoundRect(54, 94, 212, 52, 8, Ui::panel());
-    tft.drawRoundRect(54, 94, 212, 52, 8, Ui::success());
+    const Rect c = layoutFor(tft.width(), tft.height()).win;
+    const int16_t cx = static_cast<int16_t>(c.x + c.w / 2);
+    tft.fillRoundRect(c.x, c.y, c.w, c.h, 8, Ui::panel());
+    tft.drawRoundRect(c.x, c.y, c.w, c.h, 8, Ui::success());
     tft.setTextColor(Ui::success(), Ui::panel());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(wrongs_ == 0 ? "Great matching!" : "All matched!", GAME_CANVAS_WIDTH / 2, 112, 4);
+    /* Centred in the card: 18 and 43 rows down the landscape card's 52. */
+    const int16_t cy = static_cast<int16_t>(c.y + c.h / 2);
+    tft.drawString(wrongs_ == 0 ? "Great matching!" : "All matched!", cx,
+                   static_cast<int16_t>(cy - 8), 4);
     char line[SC::LEVEL_LINE_MAX + 1];
     if (climbed_) {
         SC::levelLine(ladder_.level(), line, sizeof(line));
@@ -534,7 +680,7 @@ void ShapeColorGame::drawWin(Ui::Renderer& tft) {
     } else {
         snprintf(line, sizeof(line), "Tap for the next round");
     }
-    tft.drawString(line, GAME_CANVAS_WIDTH / 2, 137, 2);
+    tft.drawString(line, cx, static_cast<int16_t>(cy + 17), 2);
     tft.setTextDatum(TL_DATUM);
 }
 
