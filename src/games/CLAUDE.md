@@ -465,8 +465,14 @@ static_asserted), `ColumnsGame.cpp` (flow) and `ColumnsDraw.cpp` (pixels).
   towards the ladder, and earns a star, only with no miss anywhere. Do not add
   a path that fills a carry for the player and still counts the sum.
 - **Taught levels (1 to `DEMO_LEVELS`) work a sum first**, on a clock
-  (`LOOK_MS`, `WRITE_MS`); that is the only `millis()` in the game, so
-  `resume()` moves it on and nothing else. A worked example never counts.
+  (`LOOK_MS`, `WRITE_MS`). A worked example never counts.
+- **The box waiting for a digit blinks** (`BLINK_MS`): on its lit beat it is
+  filled three quarters of the way to the accent with a caret along its foot
+  (under the corner, for a division's carry). Without it, someone trying
+  the game could not tell where the 5 of 9 + 6 went. It changes colour,
+  never size, repaints that one box, and comes back lit on every new box and
+  every wrong digit. Those two clocks are the only `millis()` in the game, and
+  `resume()` moves both on.
 - **Repaint is per box.** `drawCell()` paints one box whole and idempotently;
   the flow marks boxes with `touchStep()`. A digit repaints two or three boxes.
   The whole sheet is repainted for a new sum, a full render or a pivot.

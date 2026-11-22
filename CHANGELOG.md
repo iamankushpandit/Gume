@@ -33,7 +33,9 @@ strip, and then the player works sums with the question for each box on the
 screen. From level four the player works every box unprompted and Hint gives
 the question and lights the sources. A wrong digit shows in red and may be
 tried again; a second miss writes it in, with the working, and a tap carries
-on. It plays upright as well as on its side, and turning the device in the
+on. The box waiting for a digit blinks, with a caret along its foot like a
+text field's, so a young player always knows where the next number goes. It
+plays upright as well as on its side, and turning the device in the
 middle of a sum redraws the same sum the other way up. A digit entered repaints
 the two or three boxes it changed, not the paper.
 

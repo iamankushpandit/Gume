@@ -68,6 +68,8 @@ private:
     void newProblem();
     void startDemo(uint32_t now);
     void tickDemo(uint32_t now);
+    void tickBlink(uint32_t now);
+    void restartBlink();
     void enter(AppContext& host, uint8_t digit);
     void nextStep();
     void finishProblem(AppContext& host);
@@ -103,6 +105,11 @@ private:
     bool demoNext_ = false; // the next sum is worked for the player first
     uint8_t demoStage_ = 0;
     uint32_t demoAt_ = 0;
+    /* The box waiting for a digit blinks, so a young player can see where
+     * the next number goes without being told: lit on its first frame, and
+     * again every time it changes. */
+    bool blinkOn_ = true;
+    uint32_t blinkAt_ = 0;
 
     uint16_t stars_ = 0;
     uint16_t best_ = 0;

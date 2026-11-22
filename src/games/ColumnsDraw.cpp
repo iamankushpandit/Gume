@@ -180,6 +180,32 @@ void ColumnsGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
         for (uint8_t f = 0; f < 3; ++f) lighted = lighted || prob_.steps[step_].focus[f] == packed;
     }
 
+    /* The box waiting for a digit, on the blink's lit beat: filled three
+     * quarters of the way from the paper to the accent -- both the theme's,
+     * so it reads on all nine -- with a caret along its foot, the way a text
+     * field shows where typing goes. While a wrong digit is in it only the
+     * caret blinks: red is not to be read off the accent. */
+    if (here && phase_ == Phase::Working && blinkOn_) {
+        if (wrong_ == 0xFF) {
+            const uint16_t accent = Ui::accent();
+            const uint16_t half =
+                static_cast<uint16_t>(((paper & 0xF7DE) >> 1) + ((accent & 0xF7DE) >> 1));
+            const uint16_t tint =
+                static_cast<uint16_t>(((half & 0xF7DE) >> 1) + ((accent & 0xF7DE) >> 1));
+            const int16_t top = static_cast<int16_t>(r.y + (ruled(row) ? 3 : 1));
+            tft.fillRect(r.x + 1, top, r.w - 1, r.y + r.h - top, tint);
+        }
+        const int16_t caretH = r.h >= 20 ? 3 : 2;
+        if (corner == step_) {
+            /* A division's carry goes in the corner, so the caret sits under
+             * the corner, where the small digit will be. */
+            const int16_t under = static_cast<int16_t>(cellW_ >= 24 && !spec.small ? 19 : 12);
+            tft.fillRect(r.x + 3, r.y + under, r.w / 3, caretH, ink);
+        } else {
+            tft.fillRect(r.x + 6, r.y + r.h - 4 - caretH, r.w - 11, caretH, ink);
+        }
+    }
+
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2 + 1);
     const int16_t cy = static_cast<int16_t>(r.y + r.h / 2 + 1);
     /* Font 4's digits are about 18px of ink in a 26px line, and drawn without
@@ -381,7 +407,7 @@ void ColumnsGame::drawStrip(Ui::Renderer& tft) {
             } else if (lit()) {
                 snprintf(text, sizeof(text), "%s%s", head, words);
             } else {
-                snprintf(text, sizeof(text), "%sFill in the box with the ring.", head);
+                snprintf(text, sizeof(text), "%sFill in the blinking box.", head);
                 colour = Ui::muted();
             }
             break;

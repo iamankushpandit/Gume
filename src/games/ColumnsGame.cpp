@@ -40,6 +40,10 @@ using ColumnsLayout::layoutFor;
  * Slow enough to read the line at the speed a young player reads. */
 constexpr uint32_t LOOK_MS = 1700;
 constexpr uint32_t WRITE_MS = 700;
+/* The waiting box's blink: on, off, twice a second. Slow enough to be calm,
+ * quick enough that the eye goes to it, and it changes colour, never size,
+ * so nothing has to be erased around it. */
+constexpr uint32_t BLINK_MS = 500;
 }
 
 const AppMetadata& columnsAppMetadata() {
@@ -75,6 +79,7 @@ Game::Keep ColumnsGame::keepsGame() const {
 void ColumnsGame::resume(AppContext& host, uint32_t awayMs) {
     (void)host;
     movedOn(demoAt_, awayMs);
+    movedOn(blinkAt_, awayMs);
 }
 
 void ColumnsGame::choose(AppContext& host, Op op) {
@@ -104,6 +109,7 @@ void ColumnsGame::newProblem() {
     wrong_ = 0xFF;
     hintOn_ = false;
     phase_ = Phase::Working;
+    restartBlink();
     banner_ = announce_;
     announce_ = false;
     drawnSheet_ = false;
@@ -174,6 +180,22 @@ bool ColumnsGame::lit() const {
     return CC::taught(prob_.level) || hintOn_;
 }
 
+/* Only while a digit is awaited: a worked example lights its own boxes, and
+ * a written-in digit waits for a tap anywhere. */
+void ColumnsGame::tickBlink(uint32_t now) {
+    if (phase_ != Phase::Working || step_ >= prob_.stepCount) return;
+    if (now - blinkAt_ < BLINK_MS) return;
+    blinkAt_ = now;
+    blinkOn_ = !blinkOn_;
+    touchCell(CS::cell(prob_.steps[step_].row, prob_.steps[step_].col));
+    markDirty();
+}
+
+void ColumnsGame::restartBlink() {
+    blinkOn_ = true;
+    blinkAt_ = millis();
+}
+
 void ColumnsGame::nextStep() {
     touchStep(step_);
     ++step_;
@@ -183,6 +205,7 @@ void ColumnsGame::nextStep() {
     banner_ = false;
     touchStep(step_);
     drawnStrip_ = false;
+    restartBlink();
 }
 
 void ColumnsGame::enter(AppContext& host, uint8_t digit) {
@@ -198,6 +221,7 @@ void ColumnsGame::enter(AppContext& host, uint8_t digit) {
     ++misses_;
     wrong_ = digit;
     host.beepError();
+    restartBlink();
     touchStep(step_);
     drawnStrip_ = false;
     if (tries_ >= 2) {
@@ -243,6 +267,7 @@ void ColumnsGame::finishProblem(AppContext& host) {
 
 void ColumnsGame::update(AppContext& host, const TouchPoint& touch) {
     tickDemo(millis());
+    tickBlink(millis());
     if (!touch.justPressed) {
         return;
     }
