@@ -147,7 +147,7 @@ that, so a label that overflows looks perfect in every mock-up.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Column Sums, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Trace and Cursive keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -441,6 +441,39 @@ Who can use it:
   included -- see above.
 - **Naming a peer stays admin-only.** It is a device-wide label, not a personal
   one, and it is what every screen then calls that console.
+
+## Column Sums
+
+The written methods on squared paper. Four courses in one game -- adding,
+taking away, times, dividing -- each on its own course **track**
+(`courseLevel(track)` / `setCourseLevel(level, track)`, the op's number), so a
+player can be on level 5 of one and level 2 of another. Split by the
+modularity rule: `ColumnsSheet.h` (the sheet: rows, columns, fixed glyphs,
+steps), `ColumnsAddSub.h` and `ColumnsMulDiv.h` (the methods), `ColumnsCourse.h`
+(levels, the draw, the words), all pure and proved by
+`test/host/columns_course_test.cpp`; then `ColumnsLayout.h` (both orientations,
+static_asserted), `ColumnsGame.cpp` (flow) and `ColumnsDraw.cpp` (pixels).
+
+- **The screen knows no arithmetic.** A sum is a sheet of boxes plus a list of
+  steps, each naming the box it fills, its digit, the boxes it is worked FROM
+  (`focus`, lit while it is asked) and what writing it strikes through or
+  marks. The test replays every sheet and checks that a step is only ever
+  worked from boxes already on the paper -- which is the rule that puts every
+  carry, borrow, placeholder and remainder BEFORE the box that uses it. Add a
+  method by building its sheet, never by teaching the screen about it.
+- **Every box of the method is checked, not only the answer.** A sum counts
+  towards the ladder, and earns a star, only with no miss anywhere. Do not add
+  a path that fills a carry for the player and still counts the sum.
+- **Taught levels (1 to `DEMO_LEVELS`) work a sum first**, on a clock
+  (`LOOK_MS`, `WRITE_MS`); that is the only `millis()` in the game, so
+  `resume()` moves it on and nothing else. A worked example never counts.
+- **Repaint is per box.** `drawCell()` paints one box whole and idempotently;
+  the flow marks boxes with `touchStep()`. A digit repaints two or three boxes.
+  The whole sheet is repainted for a new sum, a full render or a pivot.
+- **The paper's colours are the theme's**: panel, outline for the squares,
+  text, success for carries, warning for a digit written in after two misses,
+  error for a wrong one, accent for the box being asked. There is no RGB565
+  literal in the game.
 
 ## Chess and Sea Battle
 

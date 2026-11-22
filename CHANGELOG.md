@@ -10,6 +10,33 @@ In development on `dev`. Nothing here has shipped; the version carries the
 number, so a console on this build is correctly told that nothing newer
 exists rather than being nagged all cycle to install a version it is ahead of.
 
+**Column Sums: the written methods, on squared paper.** The catalogue is 41.
+Adding, taking away, times and dividing are worked out the way they are in an
+exercise book -- one digit to a box, on a sheet of squares in the theme's own
+paper and ink -- and every step of the method is a box of its own that is
+checked before the sum goes on. The 1 carried over the tens is written, and
+checked, before the tens are added. A borrow strikes the lending digit through
+and writes its new value over it; a 0 crossed on the way becomes 9; the column
+that took the ten shows a small 1. Long multiplication asks for the 0 under the
+ones before multiplying by the tens, and short division carries what is left
+over into the corner of the next box of the dividend. A screen that only
+checked the answer would never notice a player who has the answer and not the
+method, so a sum earns a star -- and counts towards the level -- only when every
+box went in right first time.
+
+Four tracks, each a course of its own and each starting from one digit: six
+levels of adding, seven of taking away, seven of times up to three digits by
+two, seven of dividing up to four digits with remainders and a 0 in the answer.
+The first three levels of each are taught: a sum is worked through first, box
+by box, with the boxes each step comes from lit and the working read out on the
+strip, and then the player works sums with the question for each box on the
+screen. From level four the player works every box unprompted and Hint gives
+the question and lights the sources. A wrong digit shows in red and may be
+tried again; a second miss writes it in, with the working, and a tap carries
+on. It plays upright as well as on its side, and turning the device in the
+middle of a sum redraws the same sum the other way up. A digit entered repaints
+the two or three boxes it changed, not the paper.
+
 **The Attaky Core is a product, like every other board.** Its firmware is on
 Attaky's own firmware store, so it is no longer built and held back:
 `[env:app_attaky_core]` is `custom_env_kind = product`, every release

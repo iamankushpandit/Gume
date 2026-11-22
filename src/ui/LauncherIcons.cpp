@@ -640,6 +640,21 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             strokeDiag(tft, cx - 1, cy - 10, cx + 5, cy + 9, ink());
             strokeDiag(tft, cx + 12, cy - 10, cx + 6, cy + 9, ink());
             break;
+        case LauncherIcon::Columns:
+            /* A sum written in columns: a plus, two digits over a rule, and
+             * the carry box in amber above the tens. Rule 5: Math's plate is
+             * a bare plus over a minus; the rule and the box are what this
+             * game is about, and nothing else in the set has either. */
+            plate(tft, cx, cy, 34, 32, snow());
+            tft.fillRect(static_cast<int16_t>(cx - 1), static_cast<int16_t>(cy - 14), 7, 7, amber());
+            strokeV(tft, static_cast<int16_t>(cx + 1), static_cast<int16_t>(cy - 5), 8, ink());
+            strokeV(tft, static_cast<int16_t>(cx + 9), static_cast<int16_t>(cy - 5), 8, ink());
+            strokeH(tft, static_cast<int16_t>(cx - 14), static_cast<int16_t>(cy - 2), 8, ink());
+            strokeV(tft, static_cast<int16_t>(cx - 11), static_cast<int16_t>(cy - 5), 8, ink());
+            strokeH(tft, static_cast<int16_t>(cx - 14), static_cast<int16_t>(cy + 5), 28, ink());
+            strokeV(tft, static_cast<int16_t>(cx + 1), static_cast<int16_t>(cy + 8), 7, ink());
+            strokeV(tft, static_cast<int16_t>(cx + 9), static_cast<int16_t>(cy + 8), 7, ink());
+            break;
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

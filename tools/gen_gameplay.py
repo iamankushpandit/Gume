@@ -215,6 +215,19 @@ def roman():
     return tap(gs.roman(False), gs.roman(), (84, 163))
 
 
+def columns():
+    """Column Sums: the borrow across a 0 worked box by box -- the 3 over the
+    4, the 9 over the 0, then the ones and the tens -- each digit pressed on
+    the pad, to the star."""
+    l = gs._columns_layout(False)
+    frames = []
+    for done, (_, _, digit, _) in enumerate(gs._COLUMNS_SUB):
+        key = centre(gs._columns_key(l, digit, False))
+        frames += tap(gs.columns(done), gs.columns(done + 1), key, wait=700 if done else WAIT,
+                      after_ms=150 if done + 1 < len(gs._COLUMNS_SUB) else AFTER)
+    return frames
+
+
 def time():
     return tap(gs.time_game(), gs.time_game(True), (84, 169))
 
@@ -565,6 +578,7 @@ SEQUENCES = {
     "multiply": multiply,
     "space": space,
     "roman": roman,
+    "columns": columns,
     "time": time,
     "money": lambda: quiz(gs.money, gs.BLUE, gs.TEXT),
     "fractions": lambda: quiz(gs.fractions, gs.BLUE, gs.WHITE),

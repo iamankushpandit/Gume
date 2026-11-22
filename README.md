@@ -4,11 +4,11 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.15.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-40-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-41-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-86.1%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-86.7%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -24,7 +24,7 @@
 **Discussion is open on Reddit:** [r/gume_braino](https://www.reddit.com/r/gume_braino/) —
 questions, ideas and feedback, in public, where the next person finds them.
 
-A 40-game learning console for young players. Hand it over and it boots into
+A 41-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. The same firmware runs on three kinds of
 device:
 
@@ -51,9 +51,9 @@ no data collection.** Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 40 |
-| Flash | 2,707,169 / 3,145,728 bytes of the app partition (**86.1%**) |
-| RAM | 95,124 / 327,680 bytes (**29.0%**) |
+| Games | 41 |
+| Flash | 2,727,669 / 3,145,728 bytes of the app partition (**86.7%**) |
+| RAM | 95,812 / 327,680 bytes (**29.2%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -414,6 +414,7 @@ needs without touching anyone else's. Only the admin can change it.
 | **Percent** | Ten levels on a circle and then off it: read and shade quarters, tens and fives (from fives on the shaded amount is not printed, so the circle is what is read); fractions as percents (*3/4 = 75%*); 50% and 10% of a number, then 25% and 75%, then any ten percent, then the fives; what percent one number is of another; and adding or taking a percent off | Percentage as a portion of a whole, before it is an algorithm, then the arithmetic built on it. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, every answer is a whole number, and the wrong answers are the mistakes players make — the top of a fraction taken as the percent, the part left over, the other direction |
 | **Sorting** | "Tap smallest to largest" (or the reverse), over ten levels: three small numbers, to twenty, both ways round, two digits, look-alikes (*36* and *63*), three digits made of the same three digits, below zero, decimals (*0.45* is less than *0.5*), fractions, and decimals and fractions together | Ordering and magnitude comparison, then place value, negative numbers and the size of a decimal or a fraction. Each player's level is kept between visits and moves on a board sorted with no wrong tap, and from level 3 the direction is chosen at random, never three boards the same way |
 | **Roman** | Roman numerals, both ways round: read one, or write a number as one. The symbol key and the rule for the level stay on the screen, and every answer is followed by the number taken apart — `XIV = X + IV = 10 + 4`. The wrong answers are the real mistakes: reading XIV as 10 + 1 + 5, or writing 4 as IIII | Place value in a system that has none, and the habit of checking a smaller symbol before a bigger one. Eight levels, one sign at a time — I V X, tens, L, C, D, M — then the whole notation, with small numbers still coming back, and last, spotting the numeral written wrongly (*IC* for 99, *XXXX* for 40). Each player's level is kept between visits and moves up or down with their answers, and numbers with a 4 or a 9, the subtractive pairs, come up more often |
+| **Column Sums** | Adding, taking away, times and dividing worked out on **squared paper**, one digit to a box, the way they are in an exercise book. Every step of the method is a box of its own and is checked before the sum goes on: the 1 carried over the tens, the digit a borrow leaves behind (struck through, with the new one written over it, and a 0 crossed on the way becoming 9), the 0 under the ones before multiplying by the tens, and in short division what is left over, carried into the corner of the next box. A wrong digit shows in red and may be tried again; a second miss writes it in with the working. A sum earns a star only if every box went in right first time. Plays upright as well as on its side | The written methods themselves, not just the answers. Four tracks, each from one digit: six levels of adding, seven each of taking away, times (to long multiplication, three digits by two) and dividing (to four digits, remainders and a 0 in the answer). The first three levels of each are taught: a sum is worked through first, box by box, with the boxes each step comes from lit, and the question for every box stays on the screen. From level four the player works every box unprompted and can ask for a hint. Each player's level in each track is kept between visits |
 
 ### World knowledge
 
@@ -487,7 +488,7 @@ overrides by hand, and the choice persists.
 
 **Math**, **Multiply**, **Counting**, **Shape Arith**, **Fingers**, **Time**,
 **Number Line**, **Calendar**, **Color Mix**, **Shapes**, **Odd One**,
-**Money**, **Fractions**, **Percent**, **Roman**, **Sorting**, **Memory**,
+**Money**, **Fractions**, **Percent**, **Roman**, **Column Sums**, **Sorting**, **Memory**,
 **Cinnamon**, **Flags**, **State Flags**, **State Maps**, **US States**,
 **Space**, **GRE Words**, **Elements**, **Trace** and **Cursive** are courses:
 twelve levels of adding and taking away, twelve of times tables and division,
@@ -495,7 +496,8 @@ seven of counting, eight of adding and taking away with shapes, six of numbers
 to ten on the hands, ten of reading a clock, nine on the number line, four of
 days and five of months, six of mixing colours, seven of shapes, eight of
 spotting a difference, eight of coins and change, twelve of fractions, ten of
-percents, eight of Roman numerals, ten of putting numbers in order, eight of
+percents, eight of Roman numerals, twenty-seven of written sums in four tracks, ten
+of putting numbers in order, eight of
 remembering where cards are, six of repeating a sequence, nine of flags and
 capitals, five of state flags, five of state outlines, eight of states,
 capitals and postal codes, eight of the solar system and the sky, six of
@@ -672,6 +674,8 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/roman-write.png" width="300" alt="Roman Numerals: write the number">
+  <img src="docs/screens/columns.png" width="300" alt="Column Sums: a borrow across a 0">
+  <img src="docs/screens/columns-times.png" width="300" alt="Column Sums: long multiplication">
 </p>
 
 ### World knowledge
@@ -1611,7 +1615,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 40 games, the launcher and every system screen run
+On the test bench, all 41 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages. Settings
