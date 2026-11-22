@@ -32,7 +32,7 @@ namespace ColumnsSheet {
 
 constexpr uint8_t MAX_ROWS = 8;
 constexpr uint8_t MAX_COLS = 8;
-constexpr uint8_t MAX_STEPS = 24;
+constexpr uint8_t MAX_STEPS = 28;
 constexpr uint8_t NO_CELL = 0xFF;
 
 inline uint8_t cell(uint8_t row, uint8_t col) { return static_cast<uint8_t>((row << 4) | col); }
@@ -90,7 +90,9 @@ struct Problem {
     uint8_t rows;
     uint8_t cols;
     Row row[MAX_ROWS];
-    /* '0'..'9', '+', '-', 'x', 'r' (a remainder follows), or 0. */
+    /* '0'..'9', '+', '-', 'x', 'r' (a remainder follows), 'o' (a 0 written in
+     * front of a shorter number so every column has a digit to work with --
+     * drawn as 0 in the muted ink), or 0. */
     char fixed[MAX_ROWS][MAX_COLS];
     /* A box with a division's bracket down its left side, or NO_CELL. */
     uint8_t bracket;
@@ -102,6 +104,11 @@ inline uint8_t digitAt(uint32_t n, uint8_t col) {
     for (uint8_t i = 0; i < col; ++i) n /= 10;
     return static_cast<uint8_t>(n % 10);
 }
+
+/* A 0 written in front of a shorter number: 8 + 6 is set out as 08 + 06, so
+ * the tens are a column like any other -- 0 + 0 + the carried 1 -- and not
+ * a special case the player has to be told about. */
+constexpr char PAD = 'o';
 
 inline uint8_t digitsOf(uint32_t n) {
     uint8_t d = 1;

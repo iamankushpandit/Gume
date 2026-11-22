@@ -55,15 +55,21 @@
 namespace ColumnsSheet {
 
 /* One line of a multiplication: `top` times the digit in `multCell`, into
- * `row` with its ones `shift` columns left of the last, carrying in `markRow`. */
+ * `row` with its ones `shift` columns left of the last, carrying in `markRow`.
+ *
+ * A carry out of the top number's last digit is not written in front as a
+ * special case: the top number gets a 0 in front (16 is 016) and that column
+ * is worked like any other -- 0 x 9 + the carried 1. */
 inline void multiplyLine(Problem& p, uint8_t width, uint32_t top, uint8_t multiplier,
                          uint8_t multCell, uint8_t row, uint8_t markRow, uint8_t topRow,
                          uint8_t shift) {
     const uint8_t w = digitsOf(top);
     uint8_t carry = 0;
-    for (uint8_t c = 0; c < w; ++c) {
+    for (uint8_t c = 0; c < w || carry; ++c) {
         const uint8_t topCol = paperCol(width, c);
+        if (topCol < 1 + shift) break;   // no column left: the product has none
         const uint8_t pc = static_cast<uint8_t>(topCol - shift);
+        if (c >= w) p.fixed[topRow][topCol] = PAD;
         const uint8_t a = digitAt(top, c);
         const uint8_t prod = static_cast<uint8_t>(a * multiplier + carry);
         Step& s = push(p, Kind::MulDigit, row, pc, static_cast<uint8_t>(prod % 10), a, multiplier,
@@ -71,14 +77,16 @@ inline void multiplyLine(Problem& p, uint8_t width, uint32_t top, uint8_t multip
         focus(s, cell(topRow, topCol), multCell, carry ? cell(markRow, topCol) : NO_CELL);
         carry = static_cast<uint8_t>(prod / 10);
         if (!carry) continue;
-        if (c + 1 < w) {
+        if (topCol - 1 >= 1 + shift) {
             /* Over the top digit it will be added to. */
             Step& k = push(p, Kind::MulCarry, markRow, static_cast<uint8_t>(topCol - 1), carry, prod,
                            0, 0, static_cast<uint8_t>(c + 1 + shift));
             focus(k, cell(row, pc));
         } else {
+            /* Not reached: the product always has a column for its carry. */
             Step& k = push(p, Kind::MulCarryOut, row, static_cast<uint8_t>(pc - 1), carry, prod);
             focus(k, cell(row, pc));
+            break;
         }
     }
 }
@@ -120,18 +128,22 @@ inline void buildMulLong(Problem& p) {
     focus(zero, cell(3, static_cast<uint8_t>(width - 1)));
     multiplyLine(p, width, p.a, digitAt(p.b, 1), cell(3, static_cast<uint8_t>(width - 1)), 6, 0, 2, 1);
 
-    /* And the two lines added, carrying small over the first line. */
-    const uint8_t w = digitsOf(first > second ? first : second);
+    /* And the two lines added, carrying small over the first line. A line
+     * shorter than the answer gets 0s in front, as any added number does. */
+    const uint8_t w = digitsOf(p.result);
+    for (uint8_t c = 0; c < w; ++c) {
+        const uint8_t pc = paperCol(width, c);
+        if (c >= digitsOf(first)) p.fixed[5][pc] = PAD;
+        if (c >= digitsOf(second)) p.fixed[6][pc] = PAD;
+    }
     uint8_t carry = 0;
     for (uint8_t c = 0; c < w; ++c) {
         const uint8_t pc = paperCol(width, c);
         const uint8_t x = digitAt(first, c);
         const uint8_t y = digitAt(second, c);
-        const bool alone = c >= digitsOf(first);
         const uint8_t s = static_cast<uint8_t>(x + y + carry);
-        Step& st = push(p, Kind::AddDigit, 7, pc, static_cast<uint8_t>(s % 10),
-                        alone ? y : x, alone ? 0 : y, carry, c, alone ? 1 : 0);
-        focus(st, alone ? NO_CELL : cell(5, pc), cell(6, pc), carry ? cell(4, pc) : NO_CELL);
+        Step& st = push(p, Kind::AddDigit, 7, pc, static_cast<uint8_t>(s % 10), x, y, carry, c);
+        focus(st, cell(5, pc), cell(6, pc), carry ? cell(4, pc) : NO_CELL);
         carry = static_cast<uint8_t>(s / 10);
         if (!carry) continue;
         if (c + 1 < w) {

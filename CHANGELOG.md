@@ -34,8 +34,22 @@ screen. From level four the player works every box unprompted and Hint gives
 the question and lights the sources. A wrong digit shows in red and may be
 tried again; a second miss writes it in, with the working, and a tap carries
 on. The box waiting for a digit blinks, with a caret along its foot like a
-text field's, so a young player always knows where the next number goes. It
-plays upright as well as on its side, and turning the device in the
+text field's, so a young player always knows where the next number goes.
+
+A shorter number gets 0s in front, drawn in the muted ink -- 8 + 6 is set out
+as 08 + 06, 47 - 5 as 47 - 05, 16 x 9 as 016 x 9 -- so the column a carry goes
+into is an ordinary column, 0 + 0 + the carried 1, and never a special case
+to be told about. Where a carry or a borrow goes is shown, not only said: on
+the taught levels, in a worked example and on Hint, the carry flashes in the
+box it is about to be written in, and what a division leaves over flashes in
+the corner of the next digit; at every level, the ten a borrow brings flashes
+into the corner of the column that needed it once the borrow is written. And
+the commonest slip of all -- writing the 1 of 14 where the 4 goes -- is
+explained rather than marked wrong on a taught level: "14 has two digits, and
+a box holds one." A column that makes ten or more says "one digit to a box"
+before it is answered.
+
+It plays upright as well as on its side, and turning the device in the
 middle of a sum redraws the same sum the other way up. A digit entered repaints
 the two or three boxes it changed, not the paper.
 

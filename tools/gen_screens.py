@@ -4537,6 +4537,8 @@ def _columns_screen(sheet, label, stars, hint_label, strip, strip_col, tall=Fals
             struck = (r, c) in sheet["struck"]
             if g and g.isdigit():
                 put(g, MUTED if struck else TEXT, f, mx + dx)
+            elif g == "o":   # a 0 written in front of a shorter number
+                put(str(0), MUTED, f, mx + dx)
             elif g == "r":
                 put(g, TEXT, F2, mx)
             elif g:
@@ -4630,13 +4632,14 @@ def columns_tall():
 def columns_times():
     """Column Sums: long multiplication finished, 24 x 36 = 864.
 
-    The ones' line (24 x 6 = 144, carrying 2 over the tens), the 0 under the
-    ones, the tens' line (24 x 3 = 72, written as 720), and the two added."""
+    The ones' line (24 x 6 = 144, carrying 2 over the tens and 1 over the 0
+    written in front of 24), the 0 under the ones, the tens' line (24 x 3 =
+    72, written as 720), and the two added."""
     sheet = dict(rows=[True, True, False, False, True, False, False, False], cols=4,
-                 fixed={(2, 2): "2", (2, 3): "4", (3, 0): "x", (3, 2): "3", (3, 3): "6",
+                 fixed={(2, 1): "o", (2, 2): "2", (2, 3): "4", (3, 0): "x", (3, 2): "3", (3, 3): "6",
                         (6, 0): "+"},
                  rules={4: (0, 3), 7: (0, 3)},
-                 written={(1, 2): (2, SUCCESS), (0, 2): (1, SUCCESS),
+                 written={(1, 2): (2, SUCCESS), (1, 1): (1, SUCCESS), (0, 2): (1, SUCCESS),
                           (5, 1): (1, TEXT), (5, 2): (4, TEXT), (5, 3): (4, TEXT),
                           (6, 1): (7, TEXT), (6, 2): (2, TEXT), (6, 3): (0, TEXT),
                           (7, 1): (8, TEXT), (7, 2): (6, TEXT), (7, 3): (4, TEXT)},

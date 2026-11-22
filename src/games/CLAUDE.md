@@ -473,6 +473,19 @@ static_asserted), `ColumnsGame.cpp` (flow) and `ColumnsDraw.cpp` (pixels).
   never size, repaints that one box, and comes back lit on every new box and
   every wrong digit. Those two clocks are the only `millis()` in the game, and
   `resume()` moves both on.
+- **A shorter number gets 0s in front** (`ColumnsSheet::PAD`, drawn as a
+  muted 0): addition both numbers, subtraction the bottom, multiplication the
+  top and the two lines being added. So no carry is ever written out in front
+  as a special case -- the course test proves `CarryOut`/`MulCarryOut` are
+  never built -- and a young player sees 0 + 0 + the carried 1.
+- **Where a carry goes is shown as well as said**, through one "ghost" digit
+  drawn in the warning colour. `showNext()` flashes the next step's carry in
+  its box (or the leftover in the corner of a division's next digit), and
+  only on a taught level, in a worked example or on Hint, since it shows the
+  digit. `showArrival()` flashes a finished borrow's ten into its corner at
+  every level, since it shows only what the player already did. Typing the
+  1 of 14 where the 4 goes (`tensTyped_`) is explained, and on a taught level
+  is not a miss.
 - **Repaint is per box.** `drawCell()` paints one box whole and idempotently;
   the flow marks boxes with `touchStep()`. A digit repaints two or three boxes.
   The whole sheet is repainted for a new sum, a full render or a pivot.

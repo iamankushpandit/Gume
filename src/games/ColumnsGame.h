@@ -70,6 +70,11 @@ private:
     void tickDemo(uint32_t now);
     void tickBlink(uint32_t now);
     void restartBlink();
+    bool showArrival(uint8_t done, uint32_t now);
+    void showNext(uint32_t now);
+    void tickGhost(uint32_t now);
+    void startGhost(uint8_t from, uint8_t to, uint8_t digit, bool corner, bool ends, uint32_t now);
+    void clearGhost();
     void enter(AppContext& host, uint8_t digit);
     void nextStep();
     void finishProblem(AppContext& host);
@@ -110,6 +115,27 @@ private:
      * again every time it changes. */
     bool blinkOn_ = true;
     uint32_t blinkAt_ = 0;
+    /* Where a carry comes from, shown on a taught level and in a worked
+     * example: when a column makes 14 and the 4 is written, the 1 flashes in
+     * the small box over the next column -- and if there is no next column,
+     * then drops into the answer row beside the 4, so the 14 is seen whole.
+     * ghostCell_ is where the 1 is drawn now (NO_CELL: none), ghostTo_ where
+     * it ends up. Drawn in the warning colour and never as a written digit:
+     * the player still writes the carry. */
+    uint8_t ghostCell_ = ColumnsSheet::NO_CELL;
+    uint8_t ghostTo_ = ColumnsSheet::NO_CELL;
+    uint8_t ghostDigit_ = 0;
+    uint8_t ghostStage_ = 0;
+    bool ghostShown_ = false;
+    /* The same, in a box's corner: the 1 a borrowed ten makes (flashes, then
+     * stays as the written mark), or what a division leaves over (flashes
+     * where the player is about to write it). */
+    bool ghostCorner_ = false;
+    bool ghostEnds_ = false;
+    uint32_t ghostAt_ = 0;
+    /* The player wrote the column's tens where its ones go -- the 1 of 14.
+     * Not a slip to mark wrong on a taught level: a thing to explain. */
+    bool tensTyped_ = false;
 
     uint16_t stars_ = 0;
     uint16_t best_ = 0;

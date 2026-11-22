@@ -44,6 +44,12 @@ constexpr uint32_t WRITE_MS = 700;
  * quick enough that the eye goes to it, and it changes colour, never size,
  * so nothing has to be erased around it. */
 constexpr uint32_t BLINK_MS = 500;
+/* The carry's flash over the next column: on and off this often, GHOST_FLASHES
+ * changes, then (for a carry out of the last column) the drop. Done inside a
+ * worked example's LOOK_MS, so the drop lands before the digit is written. */
+constexpr uint32_t GHOST_MS = 250;
+constexpr uint8_t GHOST_FLASHES = 5;
+static_assert(GHOST_MS * (GHOST_FLASHES + 1) < LOOK_MS, "the carry's flash outlasts the look");
 }
 
 const AppMetadata& columnsAppMetadata() {
@@ -80,6 +86,7 @@ void ColumnsGame::resume(AppContext& host, uint32_t awayMs) {
     (void)host;
     movedOn(demoAt_, awayMs);
     movedOn(blinkAt_, awayMs);
+    movedOn(ghostAt_, awayMs);
 }
 
 void ColumnsGame::choose(AppContext& host, Op op) {
@@ -108,8 +115,11 @@ void ColumnsGame::newProblem() {
     misses_ = 0;
     wrong_ = 0xFF;
     hintOn_ = false;
+    tensTyped_ = false;
+    clearGhost();
     phase_ = Phase::Working;
     restartBlink();
+    if (CC::taught(prob_.level)) showNext(millis());
     banner_ = announce_;
     announce_ = false;
     drawnSheet_ = false;
@@ -125,6 +135,8 @@ void ColumnsGame::startDemo(uint32_t now) {
     step_ = 0;
     demoStage_ = 0;
     demoAt_ = now;
+    clearGhost();
+    showNext(now);
     for (uint8_t i = 0; i < CS::MAX_STEPS; ++i) cell_[i] = Cell::Empty;
     drawnSheet_ = false;
     drawnStrip_ = false;
@@ -141,11 +153,13 @@ void ColumnsGame::tickDemo(uint32_t now) {
         demoStage_ = 1;
     } else {
         demoStage_ = 0;
+        clearGhost();
         ++step_;
         if (step_ >= prob_.stepCount) {
             phase_ = Phase::DemoDone;
         } else {
             touchStep(step_);
+            if (!showArrival(static_cast<uint8_t>(step_ - 1), now)) showNext(now);
         }
         banner_ = false;
         drawnStrip_ = false;
@@ -198,18 +212,120 @@ void ColumnsGame::restartBlink() {
 
 void ColumnsGame::nextStep() {
     touchStep(step_);
+    clearGhost();
     ++step_;
     tries_ = 0;
     wrong_ = 0xFF;
     hintOn_ = false;
     banner_ = false;
+    tensTyped_ = false;
     touchStep(step_);
     drawnStrip_ = false;
     restartBlink();
+    const uint32_t now = millis();
+    if (!showArrival(static_cast<uint8_t>(step_ - 1), now) && CC::taught(prob_.level)) showNext(now);
+}
+
+/* After a step is written, at every level: a borrow that has just finished
+ * lands its ten in the corner of the column that needed it, flashing before
+ * it settles. It shows what the player did, not what to do, so it never
+ * gives anything away. True when it started. */
+bool ColumnsGame::showArrival(uint8_t done, uint32_t now) {
+    if (done >= prob_.stepCount || prob_.steps[done].ten == CS::NO_CELL) return false;
+    const uint8_t at = prob_.steps[done].ten;
+    startGhost(at, at, 1, true, true, now);
+    return true;
+}
+
+/* Before a carry is written -- on a taught level, in a worked example, or on
+ * Hint, never otherwise, since it shows the digit: where it comes from and
+ * where it goes. A carry over the next column flashes in its small box. One
+ * written in the answer row starts in the carry row above and drops into
+ * its box. What a division leaves over flashes in the corner of the next
+ * digit, where it is written. */
+void ColumnsGame::showNext(uint32_t now) {
+    if (step_ >= prob_.stepCount) return;
+    const CS::Step& next = prob_.steps[step_];
+    const uint8_t to = CS::cell(next.row, next.col);
+    if (next.kind == CS::Kind::DivCarry || next.kind == CS::Kind::DivSkip) {
+        startGhost(to, to, next.digit, true, false, now);
+        return;
+    }
+    if (!CC::isCarry(next)) return;
+    uint8_t from = to;
+    if (!prob_.row[next.row].small) {
+        for (int8_t r = static_cast<int8_t>(next.row) - 1; r >= 0; --r) {
+            if (prob_.row[r].small) {
+                from = CS::cell(static_cast<uint8_t>(r), next.col);
+                break;
+            }
+        }
+    }
+    startGhost(from, to, next.digit, false, false, now);
+}
+
+void ColumnsGame::startGhost(uint8_t from, uint8_t to, uint8_t digit, bool corner, bool ends,
+                             uint32_t now) {
+    ghostCell_ = from;
+    ghostTo_ = to;
+    ghostDigit_ = digit;
+    ghostCorner_ = corner;
+    ghostEnds_ = ends;
+    ghostStage_ = 0;
+    ghostShown_ = true;
+    ghostAt_ = now;
+    touchCell(from);
+    markDirty();
+}
+
+void ColumnsGame::tickGhost(uint32_t now) {
+    if (ghostCell_ == CS::NO_CELL || ghostStage_ > GHOST_FLASHES) return;
+    if (now - ghostAt_ < GHOST_MS) return;
+    ghostAt_ = now;
+    ++ghostStage_;
+    touchCell(ghostCell_);
+    if (ghostStage_ <= GHOST_FLASHES) {
+        ghostShown_ = !ghostShown_;
+    } else if (ghostEnds_) {
+        /* A borrow's ten: its flash is over and the mark it leaves is the
+         * ordinary one. */
+        clearGhost();
+    } else {
+        /* The drop: from the carry row into the box it is written in. For a
+         * carry into the next column the two are the same box. */
+        ghostCell_ = ghostTo_;
+        ghostShown_ = true;
+        touchCell(ghostCell_);
+    }
+    markDirty();
+}
+
+void ColumnsGame::clearGhost() {
+    touchCell(ghostCell_);
+    ghostCell_ = CS::NO_CELL;
+    ghostTo_ = CS::NO_CELL;
+    ghostShown_ = false;
+    ghostCorner_ = false;
+    ghostEnds_ = false;
 }
 
 void ColumnsGame::enter(AppContext& host, uint8_t digit) {
     const CS::Step& s = prob_.steps[step_];
+    const uint8_t total = CC::columnTotal(s);
+    tensTyped_ = false;
+    if (digit != s.digit && total >= 10 && digit == total / 10) {
+        /* The 1 of 14, where the 4 goes: the player has the sum right and the
+         * method not yet. On a taught level that is a thing to explain, not a
+         * miss; after that it counts like any other wrong digit, but the
+         * words still say why. */
+        tensTyped_ = true;
+        drawnStrip_ = false;
+        restartBlink();
+        if (CC::taught(prob_.level)) {
+            host.beepError();
+            return;
+        }
+    }
     if (digit == s.digit) {
         cell_[step_] = Cell::Right;
         host.beepOk();
@@ -268,6 +384,7 @@ void ColumnsGame::finishProblem(AppContext& host) {
 void ColumnsGame::update(AppContext& host, const TouchPoint& touch) {
     tickDemo(millis());
     tickBlink(millis());
+    tickGhost(millis());
     if (!touch.justPressed) {
         return;
     }
@@ -301,6 +418,7 @@ void ColumnsGame::update(AppContext& host, const TouchPoint& touch) {
             hintOn_ = true;
             touchStep(step_);
             drawnStrip_ = false;
+            showNext(millis());
         }
         markDirty();
         return;

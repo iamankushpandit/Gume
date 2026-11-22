@@ -52,25 +52,26 @@ inline void buildAdd(Problem& p) {
     writeNumber(p, 2, width, p.b);
     p.fixed[2][0] = '+';
 
+    /* Every column of the answer is worked, the ones a shorter number does
+     * not reach included: those get a 0 written in front of it. */
     uint8_t carry = 0;
-    for (uint8_t c = 0; c < w; ++c) {
+    for (uint8_t c = 0; c < width; ++c) {
         const uint8_t pc = paperCol(width, c);
+        if (c >= digitsOf(p.a)) p.fixed[1][pc] = PAD;
+        if (c >= digitsOf(p.b)) p.fixed[2][pc] = PAD;
         const uint8_t a = digitAt(p.a, c);
         const uint8_t b = digitAt(p.b, c);
-        const bool alone = c >= digitsOf(p.b) || c >= digitsOf(p.a);
         const uint8_t s = static_cast<uint8_t>(a + b + carry);
-        Step& st = push(p, Kind::AddDigit, 3, pc, static_cast<uint8_t>(s % 10),
-                        alone ? static_cast<uint8_t>(a + b) : a, alone ? 0 : b, carry, c,
-                        alone ? 1 : 0);
-        focus(st, c < digitsOf(p.a) ? cell(1, pc) : NO_CELL, c < digitsOf(p.b) ? cell(2, pc) : NO_CELL,
-              carry ? cell(0, pc) : NO_CELL);
+        Step& st = push(p, Kind::AddDigit, 3, pc, static_cast<uint8_t>(s % 10), a, b, carry, c);
+        focus(st, cell(1, pc), cell(2, pc), carry ? cell(0, pc) : NO_CELL);
         carry = static_cast<uint8_t>(s / 10);
         if (!carry) continue;
-        if (c + 1 < w) {
+        if (c + 1 < width) {
             Step& k = push(p, Kind::Carry, 0, static_cast<uint8_t>(pc - 1), 1, s, 0, 0,
                            static_cast<uint8_t>(c + 1));
             focus(k, cell(3, pc));
         } else {
+            /* Not reached: the answer always has a column for its carry. */
             Step& k = push(p, Kind::CarryOut, 3, static_cast<uint8_t>(pc - 1), 1, s, 0, 0,
                            static_cast<uint8_t>(c + 1));
             focus(k, cell(3, pc));
@@ -93,7 +94,11 @@ inline void buildSub(Problem& p) {
     const uint8_t bottomDigits = digitsOf(p.b);
     uint8_t t[8] = {};
     bool marked[8] = {};
-    for (uint8_t c = 0; c < width; ++c) t[c] = digitAt(p.a, c);
+    for (uint8_t c = 0; c < width; ++c) {
+        t[c] = digitAt(p.a, c);
+        /* A shorter bottom number gets 0s in front: 47 - 5 is 47 - 05. */
+        if (c >= bottomDigits) p.fixed[2][paperCol(width, c)] = PAD;
+    }
 
     for (uint8_t c = 0; c < width; ++c) {
         const uint8_t pc = paperCol(width, c);
@@ -126,9 +131,8 @@ inline void buildSub(Problem& p) {
         }
         /* Not the zeros in front of a shorter answer: 52 - 47 is 5, not 05. */
         if (c < resultDigits) {
-            Step& s = push(p, Kind::SubDigit, 3, pc, static_cast<uint8_t>(t[c] - b), t[c], b, 0, c,
-                           c >= bottomDigits ? 1 : 0);
-            focus(s, marked[c] ? cell(0, pc) : cell(1, pc), c < bottomDigits ? cell(2, pc) : NO_CELL);
+            Step& s = push(p, Kind::SubDigit, 3, pc, static_cast<uint8_t>(t[c] - b), t[c], b, 0, c);
+            focus(s, marked[c] ? cell(0, pc) : cell(1, pc), cell(2, pc));
         }
     }
 }

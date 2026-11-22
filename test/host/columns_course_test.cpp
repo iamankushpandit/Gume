@@ -24,8 +24,10 @@
 // left to right); a step is only ever worked from boxes already on the paper,
 // which is what makes every carry, borrow, placeholder and remainder come
 // BEFORE the box that uses it; no box is written twice; and each step's digit
-// is its own arithmetic. For every level of every operation: the draw never
-// gives up and what it draws fits the level. Every prompt and working fits
+// is its own arithmetic; and a shorter number has 0s in front, so no carry
+// is ever written out in front as a special case. For every level of every
+// operation: the draw never gives up and what it draws fits the level. Every
+// prompt and working fits
 // HINT_MAX and no prompt ends by giving its digit. And the ladder climbs to
 // the top of each track.
 #include "ColumnsCourse.h"
@@ -153,6 +155,12 @@ static void checkProblem(const Problem& p) {
         CHECK(std::strstr(a, giveaway) == nullptr, "%s: the prompt says the digit", where);
     }
 
+    /* Every column is worked as a column: a shorter number has 0s in front, so
+     * there is never a carry written out in front as a special case. */
+    for (uint8_t i = 0; i < p.stepCount; ++i) {
+        CHECK(p.steps[i].kind != Kind::CarryOut && p.steps[i].kind != Kind::MulCarryOut,
+              "%s: a carry written out in front", where);
+    }
     bool lz = false;
     switch (p.op) {
         case Op::Add:
@@ -179,7 +187,7 @@ static void checkProblem(const Problem& p) {
             const uint8_t n = digitsOf(p.a);
             CHECK(p.result == p.a / p.b && p.remainder == p.a % p.b, "%s", where);
             CHECK(rowValue(p, paper, 0, 1, n, &lz) == p.result && !lz, "%s: quotient", where);
-            CHECK(p.bracket == cell(1, 1) && p.fixed[1][0] == '0' + p.b, "%s: divisor and bracket", where);
+            CHECK(p.bracket == cell(1, 1) && p.fixed[1][0] == static_cast<char>('0' + p.b), "%s: divisor and bracket", where);
             if (p.cols > 1 + n) {
                 const char r = paper[0][2 + n];
                 CHECK((p.remainder == 0 && r == 0) || r == '0' + p.remainder, "%s: remainder box", where);

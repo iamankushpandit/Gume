@@ -223,6 +223,10 @@ void ColumnsGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
     if (fixed >= '0' && fixed <= '9') {
         text[0] = fixed;
         centred(tft, text, static_cast<int16_t>(cx + dx), cy, font, struck ? Ui::muted() : ink);
+    } else if (fixed == CS::PAD) {
+        /* A 0 written in front of a shorter number, in the muted ink: there to
+         * be worked with, and plainly not a digit of the number as given. */
+        centred(tft, "0", static_cast<int16_t>(cx + dx), cy, font, Ui::muted());
     } else if (fixed == 'r') {
         centred(tft, "r", cx, cy, 2, ink);
     } else if (fixed) {
@@ -262,18 +266,41 @@ void ColumnsGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
         } else if (cell_[corner] != Cell::Empty) {
             text[0] = static_cast<char>('0' + prob_.steps[corner].digit);
             c = colourOf(corner, true);
+        } else if (ghostCorner_ && ghostCell_ == packed && ghostShown_) {
+            /* What is left over, flashing where it will be written. */
+            text[0] = static_cast<char>('0' + ghostDigit_);
+            c = Ui::warning();
         }
         if (text[0]) {
             tft.setTextColor(c);
             tft.drawString(text, r.x + 3, r.y + 2, markFont);
         }
     } else if (ten) {
-        tft.setTextColor(Ui::success());
-        tft.drawString("1", r.x + 3, r.y + 2, markFont);
+        /* The ten a borrow brought, flashing as it arrives, then kept. */
+        const bool arriving = ghostCorner_ && ghostCell_ == packed;
+        if (!arriving || ghostShown_) {
+            tft.setTextColor(arriving ? Ui::warning() : Ui::success());
+            tft.drawString("1", r.x + 3, r.y + 2, markFont);
+        }
     }
 
+    /* A carry being shown: the 1 of 14 over the next column, flashing, then
+     * (out of the last column) in the answer box beside the 4. In the
+     * warning colour, not a written digit's, and gone once it is written. */
+    if (!ghostCorner_ && ghostCell_ == packed && ghostShown_ && full >= 0 && cell_[full] == Cell::Empty &&
+        !(here && wrong_ != 0xFF)) {
+        text[0] = static_cast<char>('0' + ghostDigit_);
+        centred(tft, text, cx, cy, font, Ui::warning());
+    } else if (!ghostCorner_ && ghostCell_ == packed && ghostShown_ && full < 0) {
+        text[0] = static_cast<char>('0' + ghostDigit_);
+        centred(tft, text, cx, cy, 2, Ui::warning());
+    }
+    /* The carry row is short and its digits small, so the box the 1 flashes
+     * in is ringed as well, on the same beat, or it is too easy to miss. */
+    const bool ghostHere = ghostCell_ == packed && ghostShown_ && !here;
+
     if (here) ring(tft, r, Ui::accent());
-    else if (lighted) ring(tft, r, Ui::warning());
+    else if (lighted || ghostHere) ring(tft, r, Ui::warning());
 }
 
 void ColumnsGame::drawSheet(Ui::Renderer& tft, bool whole) {
@@ -400,12 +427,24 @@ void ColumnsGame::drawStrip(Ui::Renderer& tft) {
             }
             break;
         default:
-            if (tries_ > 0) {
+            if (tensTyped_ && step_ < prob_.stepCount) {
+                /* The 1 of 14 typed where the 4 goes: say why, and where the
+                 * 1 goes instead. */
+                const unsigned total = CC::columnTotal(prob_.steps[step_]);
+                snprintf(text, sizeof(text), "%u has two digits, and a box holds one. Write the %u here: the %u is carried.",
+                         total, total % 10, total / 10);
+                colour = Ui::warning();
+            } else if (tries_ > 0) {
                 if (lit()) snprintf(text, sizeof(text), "Not %u. %s", static_cast<unsigned>(wrong_), words);
                 else snprintf(text, sizeof(text), "Not %u. Try again, or tap Hint.", static_cast<unsigned>(wrong_));
                 colour = Ui::error();
             } else if (lit()) {
-                snprintf(text, sizeof(text), "%s%s", head, words);
+                /* Before the first digit of a column that makes ten or more,
+                 * on a taught level: one digit to a box, said up front. */
+                const bool twoDigits =
+                    step_ < prob_.stepCount && CC::columnTotal(prob_.steps[step_]) >= 10;
+                snprintf(text, sizeof(text), "%s%s%s", head, words,
+                         twoDigits ? ". One digit to a box." : "");
             } else {
                 snprintf(text, sizeof(text), "%sFill in the blinking box.", head);
                 colour = Ui::muted();

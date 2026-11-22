@@ -237,6 +237,21 @@ inline uint32_t token(const Problem& p) {
     return (p.a * 2654435761u) ^ (p.b * 40503u) ^ static_cast<uint32_t>(p.op);
 }
 
+/* The whole of a column worked out: 8 + 6 makes 14, and 7 x 6 + 4 makes 46,
+ * of which only the last digit goes in the box. 0 for a step that is not a
+ * column of a sum or a product. */
+inline uint8_t columnTotal(const Step& s) {
+    if (s.kind == Kind::AddDigit) return static_cast<uint8_t>(s.x + s.y + s.z);
+    if (s.kind == Kind::MulDigit) return static_cast<uint8_t>(s.x * s.y + s.z);
+    return 0;
+}
+
+/* A carry the player writes: into the next column, or out of the last. */
+inline bool isCarry(const Step& s) {
+    return s.kind == Kind::Carry || s.kind == Kind::CarryOut || s.kind == Kind::MulCarry ||
+           s.kind == Kind::MulCarryOut;
+}
+
 /* ------------------------------------------------------------------- words */
 
 /* The PROMPT asks for a box without saying what goes in it; the WORKING says,
