@@ -113,19 +113,36 @@ system never finishes the activity on it.
   `BluetoothLeAdvertiser` for the beacon, `BluetoothLeScanner` for Nearby.
   `BleBeacon` and `BleScanner` are unchanged above it -- scan records go to
   the scanner's own `onResult()`, so `BleBeacon::decode()` reads Android's
-  peers as it reads a board's. **It works on the Tab A, not on the Portal+.**
-  The Tab A and an ESP32 board list each other in Nearby (checked on the
-  hardware, 2026-11-23).
-  Both report `isMultipleAdvertisementSupported()`, but Meta's Android gives
-  no caller a GATT service -- `IBluetoothManager.getBluetoothGatt()` is null
-  for Braino and for the shell alike, Bluetooth on since boot and after a
-  reboot -- so every advertise and scan fails inside the framework with a
-  NullPointerException (scan error 3). Meta's own `PlatformBluetoothService`
-  offers only classic links (A2DP sink, AVRCP, input devices), no LE. Meta's
-  Settings cannot help either: it crashes
-  opening its Bluetooth page (a null `PrintManager`). The beacon's failed
-  start shows as "Bluetooth unavailable" there, which is the true answer. A
-  device that cannot advertise at all logs "scanning only".
+  peers as it reads a board's. Checked on the hardware, 2026-11-23: the Tab A,
+  the Portal+ and ESP32 boards all list each other in Nearby.
+- **The Portal+ declares no Bluetooth LE, so Braino goes to the GATT service
+  itself.** Its controller speaks LE and the Bluetooth stack's `GattService`
+  runs, but Meta's Android omits the `android.hardware.bluetooth_le` feature,
+  and Android 9's `BluetoothManagerService` binds GATT -- the service every
+  app's `BluetoothLeAdvertiser` and `BluetoothLeScanner` call -- only when
+  that feature is declared. So `getBluetoothGatt()` is null for every caller,
+  the shell included, and the framework's advertiser and scanner fail with a
+  NullPointerException (scan error 3). The feature list is on the verified,
+  read-only system partition. What *is* reachable is `GattService` itself: it
+  publishes an intent filter, `android.bluetooth.IBluetoothGatt`, with no
+  permission beyond the BLUETOOTH and BLUETOOTH_ADMIN it checks. So where
+  `hasSystemFeature("android.hardware.bluetooth_le")` is false,
+  `BrainoBle.Direct` binds to it and makes the calls the framework's own
+  classes make -- `startAdvertisingSet`/`stopAdvertisingSet`,
+  `registerScanner`/`startScan`/`stopScan`/`unregisterScanner` -- as raw
+  `IBinder.transact()` calls with public Parcelables, answered through two
+  `Binder` callbacks. The call numbers are Android 9's (read off the Portal's
+  own `IBluetoothGatt$Stub`); a stack that answers differently fails to start
+  and reads "Bluetooth unavailable", as before. The stack still lays out the
+  advertisement and checks every permission. Two traps: the bind's answer
+  arrives on the activity's main thread, which at start-up waits on the
+  firmware's thread, so `init()` pumps the activity's events while it waits
+  (blocking there deadlocked); and Meta's own `PlatformBluetoothService` is
+  no alternative -- it offers only classic links (A2DP sink, AVRCP, input).
+  Meta's Settings crashes opening its Bluetooth page (a null `PrintManager`),
+  so the Portal's Bluetooth switch cannot be reached; it is on from boot.
+- A device that declares LE but cannot advertise logs "scanning only", and the
+  beacon's failed start shows as "Bluetooth unavailable".
 - **Android takes no raw advertising bytes,** so `start()` reads the AD
   structures out of the beacon's buffer and asks for each: Flags are written
   by Android's stack, the manufacturer block goes through
@@ -140,13 +157,14 @@ system never finishes the activity on it.
   earlier build lent and lost, and is never recorded as the owner's. Any other AD type in the buffer is refused rather than
   sent differently from what System Info shows. The three fill exactly 31
   bytes, which Android accepts.
-- **The one Java class is for callbacks, not logic.** `AdvertiseCallback` and
+- **The one Java class is mostly callbacks.** `AdvertiseCallback` and
   `ScanCallback` are abstract classes; native code cannot make an instance, no
   framework class implements them usefully, and the no-callback route
   (`startScan` with a `PendingIntent`) needs Android 8 and a receiver anyway.
   So `java/io/github/iamankushpandit/braino/BrainoBle.java` subclasses both and
   forwards every report to three natives that `HostNimBLEAndroid.cpp`
-  registers with `RegisterNatives`. The class is loaded through the activity's
+  registers with `RegisterNatives`. Its `Direct` class is the Portal's path
+  above, and the only part with a mechanism of its own. The class is loaded through the activity's
   class loader -- `FindClass()` on a native thread looks only in the system's.
   `build.ps1` compiles it with `javac` and `d8` and adds `classes.dex`; the
   manifest says `hasCode="true"` for it.

@@ -40,6 +40,11 @@
  * thread, never the firmware's, so nothing here waits on the firmware and the
  * firmware waits on Android only for the answer to a start.
  *
+ * Where Android does not declare android.hardware.bluetooth_le (the Meta
+ * Portal+), its advertiser and scanner have no GATT service behind them, and
+ * this talks to the Bluetooth stack's GattService directly instead, through
+ * BrainoBle.Direct; host/android/CLAUDE.md explains the gap it covers.
+ *
  * The address. Android advertises from a private address it makes and
  * rotates itself, and does not tell an app what it is. System Info says so
  * ("Private (Android)") rather than show an address that is not on the air. */
@@ -81,6 +86,9 @@ constexpr uint8_t AD_NAME_COMPLETE = 0x09;
 constexpr uint8_t AD_MANUFACTURER = 0xFF;
 
 bool initialised = false;
+bool direct = false;            // BrainoBle.Direct: no LE feature declared
+jclass directClass = nullptr;   // global ref
+constexpr const char* DIRECT_CLASS = "io.github.iamankushpandit.braino.BrainoBle$Direct";
 
 jobject adapter = nullptr;      // global refs, made once and kept
 jobject advertiser = nullptr;   // null: no peripheral mode on this device
@@ -396,6 +404,46 @@ int advertiseMode(uint16_t units) {
     return ADVERTISE_MODE_LOW_POWER;                    // ~1 s, the beacon's own
 }
 
+/* Whether this Android declares Bluetooth LE. Where it does not, its own
+ * advertiser and scanner have no GATT service behind them. */
+bool hasLeFeature(JNIEnv* e) {
+    android_app* app = HostAndroid::app();
+    if (!app || !app->activity) return true;
+    jobject pm = call(e, app->activity->clazz, "getPackageManager",
+                      "()Landroid/content/pm/PackageManager;");
+    if (!pm) return true;
+    jclass c = e->GetObjectClass(pm);
+    jstring feature = e->NewStringUTF("android.hardware.bluetooth_le");
+    const jboolean has = e->CallBooleanMethod(
+        pm, e->GetMethodID(c, "hasSystemFeature", "(Ljava/lang/String;)Z"), feature);
+    e->DeleteLocalRef(feature);
+    e->DeleteLocalRef(c);
+    e->DeleteLocalRef(pm);
+    return failed(e, "hasSystemFeature") || has == JNI_TRUE;
+}
+
+/* A static method of BrainoBle.Direct. */
+bool callDirectBool(JNIEnv* e, const char* method, const char* sig, ...) {
+    if (!directClass) return false;
+    jmethodID m = e->GetStaticMethodID(directClass, method, sig);
+    if (!m) {
+        failed(e, method);
+        return false;
+    }
+    va_list args;
+    va_start(args, sig);
+    const jboolean ok = e->CallStaticBooleanMethodV(directClass, m, args);
+    va_end(args);
+    return !failed(e, method) && ok == JNI_TRUE;
+}
+
+void callDirectVoid(JNIEnv* e, const char* method) {
+    if (!directClass) return;
+    jmethodID m = e->GetStaticMethodID(directClass, method, "()V");
+    if (m) e->CallStaticVoidMethod(directClass, m);
+    failed(e, method);
+}
+
 }   // namespace
 
 /* ------------------------------------------------------------- address */
@@ -444,6 +492,34 @@ void NimBLEDevice::init(const std::string&) {
 
     if (!bindJava(e)) return;
 
+    /* No android.hardware.bluetooth_le: Android never hands its advertiser and
+     * scanner a GATT service (the Portal+), so talk to the stack's GattService
+     * directly (BrainoBle.Direct). */
+    direct = !hasLeFeature(e);
+    if (direct) {
+        if (!directClass) {
+            directClass = static_cast<jclass>(global(e, loadAppClass(e, DIRECT_CLASS)));
+        }
+        android_app* app = HostAndroid::app();
+        const bool asked = directClass && app && app->activity &&
+                           callDirectBool(e, "connect", "(Landroid/content/Context;)Z",
+                                          app->activity->clazz);
+        /* The answer is delivered on the activity's main thread, which at
+         * start-up waits on this one; pump its events meanwhile, up to 3 s. */
+        bool bound = asked && callDirectBool(e, "bound", "()Z");
+        for (int i = 0; asked && !bound && i < 60; ++i) {
+            HostAndroid::pump(50);
+            bound = callDirectBool(e, "bound", "()Z");
+        }
+        std::printf("[ble] host: Android declares no Bluetooth LE; %s\n",
+                    bound   ? "advertising and scanning through its GATT service directly"
+                    : asked ? "its GATT service did not answer"
+                            : "Android would not bind its GATT service");
+        std::fflush(stdout);
+        initialised = bound;
+        return;
+    }
+
     /* Asked for afresh each time: Android hands back null for both while the
      * radio is off, and new objects after it has been cycled. */
     for (jobject* held : {&advertiser, &scanner}) {
@@ -483,7 +559,7 @@ NimBLEAddress NimBLEDevice::getAddress() { return NimBLEAddress(); }
 /* ------------------------------------------------------------- advertising */
 
 bool NimBLEAdvertising::start() {
-    if (!initialised || !advertiser) return false;
+    if (!initialised || (!advertiser && !direct)) return false;
     JNIEnv* e = env();
     if (!e) return false;
     if (advertising_) stop();
@@ -553,20 +629,26 @@ bool NimBLEAdvertising::start() {
         advertiseStarted = false;
         advertiseError = 0;
     }
-    jclass ac = e->GetObjectClass(advertiser);
-    e->CallVoidMethod(advertiser,
-                      e->GetMethodID(ac, "startAdvertising",
-                                     "(Landroid/bluetooth/le/AdvertiseSettings;"
-                                     "Landroid/bluetooth/le/AdvertiseData;"
-                                     "Landroid/bluetooth/le/AdvertiseCallback;)V"),
-                      settings, data, advertiseCallback);
-    e->DeleteLocalRef(ac);
+    bool asked;
+    if (direct) {
+        asked = callDirectBool(e, "startAdvertising", "(Landroid/bluetooth/le/AdvertiseData;ZI)Z",
+                               data, type_ == BLE_GAP_CONN_MODE_NON ? JNI_FALSE : JNI_TRUE,
+                               static_cast<jint>(minUnits_));
+    } else {
+        jclass ac = e->GetObjectClass(advertiser);
+        e->CallVoidMethod(advertiser,
+                          e->GetMethodID(ac, "startAdvertising",
+                                         "(Landroid/bluetooth/le/AdvertiseSettings;"
+                                         "Landroid/bluetooth/le/AdvertiseData;"
+                                         "Landroid/bluetooth/le/AdvertiseCallback;)V"),
+                          settings, data, advertiseCallback);
+        e->DeleteLocalRef(ac);
+        asked = !failed(e, "startAdvertising");
+    }
     e->DeleteLocalRef(settings);
     e->DeleteLocalRef(data);
-    if (failed(e, "startAdvertising")) {
-        /* The Portal+ lands here: Meta's Android gives apps no GATT service
-         * (IBluetoothGatt is null for every caller), so the name goes back. */
-        returnNameLater();
+    if (!asked) {
+        returnNameLater();   // nothing is using the name it was lent for
         return false;
     }
 
@@ -589,7 +671,9 @@ bool NimBLEAdvertising::start() {
 }
 
 bool NimBLEAdvertising::stop() {
-    if (advertiser && advertiseCallback) {
+    if (direct) {
+        if (JNIEnv* e = env()) callDirectVoid(e, "stopAdvertising");
+    } else if (advertiser && advertiseCallback) {
         if (JNIEnv* e = env()) {
             jclass ac = e->GetObjectClass(advertiser);
             e->CallVoidMethod(advertiser,
@@ -609,7 +693,7 @@ bool NimBLEAdvertising::stop() {
 /* ------------------------------------------------------------- scanning */
 
 bool NimBLEScan::start(uint32_t, void (*)(NimBLEScanResults), bool) {
-    if (!initialised || !scanner) return false;
+    if (!initialised || (!scanner && !direct)) return false;
     JNIEnv* e = env();
     if (!e) return false;
     if (scanning_) stop();
@@ -626,22 +710,29 @@ bool NimBLEScan::start(uint32_t, void (*)(NimBLEScanResults), bool) {
      * should pass, and BleScanner already ignores everything that is not a
      * Braino. Android scans passively unless told otherwise -- it sends no
      * scan request, as the firmware asks. */
-    jclass sc = e->GetObjectClass(scanner);
-    e->CallVoidMethod(scanner,
-                      e->GetMethodID(sc, "startScan",
-                                     "(Ljava/util/List;Landroid/bluetooth/le/ScanSettings;"
-                                     "Landroid/bluetooth/le/ScanCallback;)V"),
-                      static_cast<jobject>(nullptr), settings, scanCallback);
-    e->DeleteLocalRef(sc);
+    if (direct) {
+        scanning_ = callDirectBool(e, "startScan", "(Landroid/bluetooth/le/ScanSettings;)Z",
+                                   settings);
+    } else {
+        jclass sc = e->GetObjectClass(scanner);
+        e->CallVoidMethod(scanner,
+                          e->GetMethodID(sc, "startScan",
+                                         "(Ljava/util/List;Landroid/bluetooth/le/ScanSettings;"
+                                         "Landroid/bluetooth/le/ScanCallback;)V"),
+                          static_cast<jobject>(nullptr), settings, scanCallback);
+        e->DeleteLocalRef(sc);
+        scanning_ = !failed(e, "startScan");
+    }
     e->DeleteLocalRef(settings);
-    scanning_ = !failed(e, "startScan");
     std::printf("[ble] host: Android scan %s\n", scanning_ ? "running" : "FAILED");
     std::fflush(stdout);
     return scanning_;
 }
 
 bool NimBLEScan::stop() {
-    if (scanning_ && scanner && scanCallback) {
+    if (scanning_ && direct) {
+        if (JNIEnv* e = env()) callDirectVoid(e, "stopScan");
+    } else if (scanning_ && scanner && scanCallback) {
         if (JNIEnv* e = env()) {
             jclass sc = e->GetObjectClass(scanner);
             e->CallVoidMethod(scanner,

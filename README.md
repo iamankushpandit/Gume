@@ -1413,8 +1413,7 @@ never the radio's own, and the beacon's `Braino-<id>` name is sent as the
 tablet's Bluetooth name, which Braino sets while the beacon is on and puts back
 when it stops. Listening for other consoles needs Android's location
 permission, which Android puts in front of Bluetooth and Wi-Fi scans; Braino
-never reads a location. On the Portal+, Android gives apps no Bluetooth LE
-at all, so nothing is advertised there whatever the setting says.
+never reads a location.
 
 ### The BLE beacon
 
