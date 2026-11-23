@@ -12,6 +12,8 @@ native library.
 powershell -File host/android/build.ps1            # build/android/braino.apk
 powershell -File host/android/build.ps1 -Install   # and adb install -r it
 adb logcat -s braino                               # every [host]/[boot] line
+# The Galaxy Tab A (32-bit, Android 7.1): build/android-armeabi-v7a/braino.apk
+powershell -File host/android/build.ps1 -Abi armeabi-v7a -MinSdk 24 -Battery
 ```
 
 Needs the Android SDK with `ndk;29.0.14206865`, `cmake;3.31.6`,
@@ -37,7 +39,7 @@ these from `host/src/`:
 | `host/src/` | Here | Why |
 |---|---|---|
 | `HostPlatform.cpp` (SDL window, mouse, gamepad) | `src/HostPlatformAndroid.cpp` | The panel is the activity's window; the touch controller is the touchscreen |
-| `HostI2s.cpp` (SDL audio queue) | `src/HostI2sAAudio.cpp` | AAudio, with the same ~96 ms of buffer as the codec board's DMA ring |
+| `HostI2s.cpp` (SDL audio queue) | `src/HostI2sAAudio.cpp`, or `src/HostI2sOpenSLES.cpp` below Android 8 | AAudio (or an OpenSL ES buffer queue where there is no AAudio), with the same ~96 ms of buffer as the codec board's DMA ring |
 | `HostMain.cpp`'s `main()` | `src/AndroidMain.cpp`'s `android_main()` | A NativeActivity has no `main()`; it calls the same `hostMain()` |
 | `HostDrm.cpp` | not built | The window is the panel here |
 | `HostWifiOs.cpp` (NetworkManager / wpa_supplicant) | `src/HostWifiOsAndroid.cpp` | Android owns the radio: `WifiManager` over JNI |
@@ -176,6 +178,60 @@ The boot logo is Meta's and stays Meta's: the first is the bootloader's
 `splash` partition, the animation is `/system/media/bootanimation.zip` on the
 verified, read-only system partition, and the boot animation reads no
 writable path (`/oem` is read-only too). Braino's own splash follows it.
+
+## A 32-bit Android 7 tablet: the Galaxy Tab A
+
+The second Android device is a **Samsung Galaxy Tab A 8.0 (SM-T350)**:
+Android 7.1.1 (API 25), a 32-bit `armeabi-v7a` processor, a 768x1024 panel
+that is portrait by nature, and a battery. The same `src/` and the same
+manifest serve it; four things differ, and each is a build choice or a
+runtime reading rather than a second copy of anything:
+
+- **`-Abi armeabi-v7a -MinSdk 24`.** Each ABI builds in its own directory
+  (`build/android-armeabi-v7a/`), so the Portal's build is never thrown away.
+  The manifest states no `<uses-sdk>`: `aapt2` would not override one, so
+  `build.ps1` passes the minimum. `-Serial` picks the device for `-Install`
+  when more than one is on `adb`.
+- **Sound is OpenSL ES below API 26.** AAudio arrived in Android 8, and a
+  library linked against `libaaudio.so` does not even load on 7.1.
+  `CMakeLists.txt` builds exactly one of the two audio files by
+  `ANDROID_PLATFORM_LEVEL`; both keep the same 96 ms of back-pressure.
+- **The accelerometer is turned into the window's frame.** The activity is
+  landscape and the tablet is not, so Android shows the window a quarter
+  turn from the sensor's axes. `HostDevicePoseAndroid.cpp` reads
+  `Display.getRotation()` once and turns gravity by it before deciding a
+  pose; on the Portal+ the rotation is 0 and nothing changes.
+- **`-Battery`.** `BRAINO_HOST_BATTERY` turns on the handheld's battery
+  reader (`host/src/HostBattery.h`), which finds the power supply of type
+  `Battery` in `/sys/class/power_supply` -- readable by an app on this
+  tablet, the MAX77849 gauge. It is **off by default** because the profile
+  then claims a sense line, and on the Portal+, which has no battery, that
+  line would read nothing and show a fault badge.
+
+The sealing key differs too, without a switch: Android 7 still lets an app
+read the processor's `Serial` from `/proc/cpuinfo`, so `HostSecret` takes the
+key from the hardware here, as a handheld does, and the log says
+`[secrets] sealing with a key from /proc/cpuinfo`. Android 9 hides it, which
+is why the Portal+ falls through to the private-storage key.
+
+**Making it Braino's alone** is the Portal's procedure with Samsung's names:
+`set-home-activity` first, then `pm uninstall --user 0` of the launcher
+(`com.sec.android.app.launcher`), the browsers, the Play Store, Google's and
+Samsung's apps and the preloaded third-party ones -- every package that
+`cmd package query-activities -a android.intent.action.MAIN -c
+android.intent.category.LAUNCHER` lists except Braino and Settings. Samsung
+Email hides in `com.samsung.android.email.provider`. Then:
+
+```powershell
+adb shell settings put global policy_control "immersive.full=io.github.iamankushpandit.braino"
+adb shell settings put secure lockscreen.disabled 1
+```
+
+The first hides the status bar while Braino is in front (`policy_control`
+exists up to Android 10); the second boots past the swipe lock screen.
+Google Play services, the setup wizards, the keyboard and Settings stay. As on
+the Portal, `install-existing` brings any package back and a factory reset
+restores the lot.
 
 ## Signing
 

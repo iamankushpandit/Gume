@@ -17,9 +17,12 @@
  * draws, as it does for the Portrait and 180 settings. This only says which
  * of those the device is in.
  *
- * Gravity, filtered, says which edge is down. The axes are the device's own,
- * in its natural orientation -- landscape, on the Portal+: x to the right,
- * y up the screen. Held to be read in landscape, gravity pulls along -y, so
+ * Gravity, filtered, says which edge is down. The sensor's axes are the
+ * device's own, in its natural orientation, and are turned here into the
+ * window's: x to the right, y up the window. On the Portal+ the two are the
+ * same, since it is landscape by nature. A tablet that is portrait by nature
+ * (the Galaxy Tab A) shows the landscape window a quarter turn from its
+ * natural orientation, and without the turn every pose would be off by one. Held to be read in landscape, gravity pulls along -y, so
  * the sensor reads y > 0; turned a quarter, the pull moves to x. A pose is
  * reported only once one edge has been clearly lowest for SETTLE_MS, so a
  * device being carried does not turn at every step; flat on a table no edge
@@ -34,6 +37,7 @@
 #include <android/looper.h>
 #include <android/sensor.h>
 #include <android_native_app_glue.h>
+#include <jni.h>
 
 #include <chrono>
 #include <cmath>
@@ -53,6 +57,10 @@ constexpr float SMOOTH = 0.3f;
 
 ASensorEventQueue* queue = nullptr;
 bool haveSensor = false;
+/* The display's rotation from the device's natural orientation, in quarter
+ * turns (Surface.ROTATION_0..270). Read once: the activity is locked to
+ * landscape, so it never changes while Braino runs. */
+int quarterTurns = 0;
 float gx = 0.0f, gy = 0.0f;
 bool primed = false;
 
@@ -93,13 +101,53 @@ DevicePose::Pose lowestEdge() {
     return DevicePose::Pose::Unknown;
 }
 
+/* Activity.getWindowManager().getDefaultDisplay().getRotation(), on
+ * android_main()'s thread. 0 when anything on the way is missing: the
+ * Portal+'s answer, and the axes as they are. */
+int readQuarterTurns() {
+    android_app* app = HostAndroid::app();
+    if (!app || !app->activity || !app->activity->vm) return 0;
+    JavaVM* vm = app->activity->vm;
+    JNIEnv* e = nullptr;
+    if (vm->GetEnv(reinterpret_cast<void**>(&e), JNI_VERSION_1_6) != JNI_OK &&
+        vm->AttachCurrentThread(&e, nullptr) != JNI_OK) {
+        return 0;
+    }
+    int turns = 0;
+    jobject activity = app->activity->clazz;
+    jclass actClass = e->GetObjectClass(activity);
+    jobject wm = e->CallObjectMethod(
+        activity, e->GetMethodID(actClass, "getWindowManager", "()Landroid/view/WindowManager;"));
+    if (!e->ExceptionCheck() && wm) {
+        jclass wmClass = e->FindClass("android/view/WindowManager");
+        jobject display = e->CallObjectMethod(
+            wm, e->GetMethodID(wmClass, "getDefaultDisplay", "()Landroid/view/Display;"));
+        if (!e->ExceptionCheck() && display) {
+            jclass dClass = e->FindClass("android/view/Display");
+            turns = e->CallIntMethod(display, e->GetMethodID(dClass, "getRotation", "()I"));
+        }
+    }
+    if (e->ExceptionCheck()) {
+        e->ExceptionClear();
+        turns = 0;
+    }
+    return turns & 3;
+}
+
 }   // namespace
 
 namespace HostAndroidPose {
 
 void begin() {
+    quarterTurns = readQuarterTurns();
+#if __ANDROID_API__ >= 26
     ASensorManager* manager =
         ASensorManager_getInstanceForPackage("io.github.iamankushpandit.braino");
+#else
+    /* Before Android 8 there is no per-package instance; this is the same
+     * manager, by the call that was later deprecated in its favour. */
+    ASensorManager* manager = ASensorManager_getInstance();
+#endif
     const ASensor* accel =
         manager ? ASensorManager_getDefaultSensor(manager, ASENSOR_TYPE_ACCELEROMETER) : nullptr;
     if (!accel) {
@@ -114,7 +162,8 @@ void begin() {
     }
     ASensorEventQueue_setEventRate(queue, accel, 100000);   // 10 Hz is plenty to stand a screen up
     haveSensor = true;
-    std::printf("[pose] following %s\n", ASensor_getName(accel));
+    std::printf("[pose] following %s, display turned %d quarter(s) from natural\n",
+                ASensor_getName(accel), quarterTurns);
 }
 
 void drain() {
@@ -124,7 +173,16 @@ void drain() {
     while ((n = ASensorEventQueue_getEvents(queue, events, 16)) > 0) {
         for (ssize_t i = 0; i < n; ++i) {
             if (events[i].type != ASENSOR_TYPE_ACCELEROMETER) continue;
-            const float x = events[i].acceleration.x, y = events[i].acceleration.y;
+            const float sx = events[i].acceleration.x, sy = events[i].acceleration.y;
+            /* Natural axes to the window's: a display turned a quarter
+             * counter-clockwise has the natural top (+y) at its left. */
+            float x = sx, y = sy;
+            switch (quarterTurns) {
+                case 1: x = -sy; y = sx; break;
+                case 2: x = -sx; y = -sy; break;
+                case 3: x = sy; y = -sx; break;
+                default: break;
+            }
             if (!primed) {
                 gx = x;
                 gy = y;

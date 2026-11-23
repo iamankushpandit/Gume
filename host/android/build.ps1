@@ -30,12 +30,24 @@ param(
     [string]$Ndk = "29.0.14206865",
     [string]$CMake = "3.31.6",
     [string]$BuildTools = "36.1.0",
-    [string]$Platform = "android-36"
+    [string]$Platform = "android-36",
+    # The processor and the oldest Android the APK runs on. The defaults are
+    # the Portal+'s; a 32-bit Android 7 tablet (a Galaxy Tab A SM-T350) is
+    # -Abi armeabi-v7a -MinSdk 24. Below 26 the sound is OpenSL ES rather
+    # than AAudio (CMakeLists.txt). Each ABI builds in its own directory, so
+    # building one never throws away the other.
+    [ValidateSet("arm64-v8a", "armeabi-v7a")][string]$Abi = "arm64-v8a",
+    [ValidateRange(24, 36)][int]$MinSdk = 28,
+    # With more than one device on adb, which one -Install goes to.
+    [string]$Serial = "",
+    # Read the device's battery (a tablet). Off for the Portal+, which has
+    # none: see BRAINO_HOST_BATTERY in CMakeLists.txt.
+    [switch]$Battery
 )
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$build = Join-Path $repo "build\android"
+$build = Join-Path $repo $(if ($Abi -eq "arm64-v8a") { "build\android" } else { "build\android-$Abi" })
 $cmakeBin = Join-Path $Sdk "cmake\$CMake\bin"
 $ndkDir = Join-Path $Sdk "ndk\$Ndk"
 $bt = Join-Path $Sdk "build-tools\$BuildTools"
@@ -59,18 +71,19 @@ Invoke-Step "configure" {
     & "$cmakeBin\cmake.exe" -S (Join-Path $repo "host\android") -B $build -G Ninja `
         "-DCMAKE_MAKE_PROGRAM=$cmakeBin\ninja.exe" `
         "-DCMAKE_TOOLCHAIN_FILE=$ndkDir\build\cmake\android.toolchain.cmake" `
-        -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DCMAKE_BUILD_TYPE=Release | Out-Null
+        "-DANDROID_ABI=$Abi" "-DANDROID_PLATFORM=android-$MinSdk" -DCMAKE_BUILD_TYPE=Release `
+        "-DBRAINO_HOST_BATTERY=$(if ($Battery) { 'ON' } else { 'OFF' })" | Out-Null
 }
 Invoke-Step "build libbraino.so" { & "$cmakeBin\cmake.exe" --build $build }
 
 $lib = Join-Path $build "libbraino.so"
 $stage = Join-Path $build "apk"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-New-Item -ItemType Directory -Force (Join-Path $stage "lib\arm64-v8a") | Out-Null
-Copy-Item $lib (Join-Path $stage "lib\arm64-v8a\libbraino.so")
+New-Item -ItemType Directory -Force (Join-Path $stage "lib\$Abi") | Out-Null
+Copy-Item $lib (Join-Path $stage "lib\$Abi\libbraino.so")
 # The NDK's own strip: the debug symbols stay in build/android/libbraino.so.
 & (Join-Path $ndkDir "toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-strip.exe") `
-    --strip-unneeded (Join-Path $stage "lib\arm64-v8a\libbraino.so")
+    --strip-unneeded (Join-Path $stage "lib\$Abi\libbraino.so")
 
 $unsigned = Join-Path $build "braino-unsigned.apk"
 $aligned = Join-Path $build "braino-aligned.apk"
@@ -78,11 +91,11 @@ $apk = Join-Path $build "braino.apk"
 Invoke-Step "pack the manifest" {
     & (Join-Path $bt "aapt2.exe") link -o $unsigned -I $androidJar `
         --manifest (Join-Path $PSScriptRoot "AndroidManifest.xml") `
-        --min-sdk-version 28 --target-sdk-version 28
+        --min-sdk-version $MinSdk --target-sdk-version 28
 }
 Invoke-Step "add the library" {
     Push-Location $stage
-    try { & jar uf $unsigned "lib/arm64-v8a/libbraino.so" } finally { Pop-Location }
+    try { & jar uf $unsigned "lib/$Abi/libbraino.so" } finally { Pop-Location }
 }
 Invoke-Step "zipalign" { & (Join-Path $bt "zipalign.exe") -f -p 4 $unsigned $aligned }
 
@@ -103,12 +116,13 @@ Invoke-Step "sign" {
 "[android] built {0} ({1:N1} MB)" -f $apk, ((Get-Item $apk).Length / 1MB)
 
 if ($Install) {
-    Invoke-Step "install" { & adb install -r $apk }
+    $to = if ($Serial) { @("-s", $Serial) } else { @() }
+    Invoke-Step "install" { & adb @to install -r $apk }
     # Android 9 shows an app Wi-Fi names and scan results only behind the
     # location permission, which an app is otherwise asked for in a dialog
     # Braino has no Java to show. Braino never asks where the device is; see
     # HostWifiOsAndroid.cpp.
     Invoke-Step "grant the Wi-Fi names permission" {
-        & adb shell pm grant io.github.iamankushpandit.braino android.permission.ACCESS_FINE_LOCATION
+        & adb @to shell pm grant io.github.iamankushpandit.braino android.permission.ACCESS_FINE_LOCATION
     }
 }

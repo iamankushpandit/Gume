@@ -74,6 +74,17 @@ sealed with a key kept in the app's private storage, since an app can read
 no processor serial. Built with `host/android/build.ps1`; see
 `host/android/CLAUDE.md`.
 
+**And on a Samsung Galaxy Tab A 8.0 (SM-T350, experimental)** -- 32-bit,
+Android 7.1, with a battery. `build.ps1` gains `-Abi armeabi-v7a`, `-MinSdk`,
+`-Battery` and `-Serial`; the Portal's defaults are unchanged. Below Android 8
+the sound is an OpenSL ES buffer queue, since AAudio does not exist there.
+Gravity is turned by the display's rotation before a pose is decided, so a
+tablet that is portrait by nature stands the launcher up the right way, and
+`-Battery` reads the tablet's fuel gauge into the battery badge -- off for the
+Portal, which has none. The tablet is made Braino's alone the same way as the
+Portal: Braino as home, the stock apps removed for its user, the status bar
+hidden and the swipe lock screen off.
+
 The firmware's own source list is now `host/cmake/BrainoSources.cmake`,
 shared by every host build, and the boot splash no longer needs SDL.
 

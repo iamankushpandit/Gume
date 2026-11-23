@@ -21,7 +21,9 @@
     android:versionCode="1"
     android:versionName="5.15.0-SNAPSHOT">
 
-    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28" />
+    <!-- No <uses-sdk>: build.ps1 passes the minimum (-MinSdk, 28 for the
+         Portal+, 24 for a 32-bit Android 7 tablet) and the target (28) to
+         aapt2, which would not override a value stated here. -->
 
     <!-- The firmware's three outbound flows, and nothing more: NTP, the
          ip-api.com time zone lookup, and the update check. -->
