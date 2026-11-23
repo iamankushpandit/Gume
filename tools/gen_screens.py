@@ -3277,12 +3277,16 @@ def oddone(picked=False, score="Score 5"):
     the one square. Geometry from OddOneOutGame.cpp: nine cards at
     (36 + col*86, 70 + row*50, 66, 40), radius 13, the header on y=35, the
     line at (8, 52, 304, 16) in font 1, and once answered a ring 2-3px
-    outside the odd card."""
+    outside the odd card and, on that line, the reaction time in
+    microseconds with the visit's fastest right answer."""
     im, d = blank(); topbar(d, "Odd One Out")
     d.text((10, 35), "Level 7  " + score, font=F2, fill=TEXT)
     d.text((W - 8 - d.textlength("Best 5", font=F2), 35), "Best 5", font=F2, fill=TEXT)
-    q = "Tap the one that is different"
-    d.text((W / 2 - d.textlength(q, font=F1) / 2, 56), q, font=F1, fill=MUTED)
+    if picked:
+        q, ink = "Reaction 842560 us   Fastest 612480 us", TEXT
+    else:
+        q, ink = "Tap the one that is different", MUTED
+    d.text((W / 2 - d.textlength(q, font=F1) / 2, 56), q, font=F1, fill=ink)
     blue, green = (90, 178, 255), (50, 255, 128)
     second = {0, 2, 5, 7}
     for i in range(9):

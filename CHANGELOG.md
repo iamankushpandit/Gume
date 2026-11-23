@@ -10,6 +10,12 @@ In development on `dev`. Nothing here has shipped; the version carries the
 number, so a console on this build is correctly told that nothing newer
 exists rather than being nagged all cycle to install a version it is ahead of.
 
+**Odd One Out shows a reaction time.** Each answer replaces the hint line
+with the time from the cards appearing to the tap, in microseconds, and the
+fastest right answer of the visit beside it. The clock is the microsecond
+one, but a tap is read once a frame, so the figure is good to about 20 ms.
+Nothing about it is stored.
+
 **The Attaky Core is a product, like every other board.** Its firmware is on
 Attaky's own firmware store, so it is no longer built and held back:
 `[env:app_attaky_core]` is `custom_env_kind = product`, every release

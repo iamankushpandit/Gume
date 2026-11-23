@@ -54,6 +54,7 @@ void OddOneOutGame::begin(AppContext& host) {
     score_ = 0;
     rounds_ = 0;
     streak_ = 0;
+    fastestUs_ = 0;
     bestStreak_ = static_cast<uint16_t>(host.getScore(oddOneOutAppMetadata().score->bestKey, 0));
     ladder_.start(OC::LEVEL_COUNT, host.courseLevel());
     recent_.reset();
@@ -156,10 +157,14 @@ void OddOneOutGame::update(AppContext& host, const TouchPoint& touch) {
     }
     /* One try: the odd card is shown either way. Tapping round the grid
      * used to find it every time, and climbed with it. */
+    reactionUs_ = micros() - shownUs_;
     selected_ = item;
     answered_ = true;
     ++rounds_;
     const bool right = item == round_.odd;
+    if (right && (fastestUs_ == 0 || reactionUs_ < fastestUs_)) {
+        fastestUs_ = reactionUs_;
+    }
     if (right) {
         ++score_;
         ++streak_;
@@ -211,8 +216,15 @@ void OddOneOutGame::renderStatic(AppContext& host) {
     }
 
     drawnRings_ = false;
+    drawnReaction_ = false;
     drawnScore_ = 0xFFFF;
     drawnBest_ = 0xFFFF;
+    /* The clock starts once the cards are on the glass. Any full repaint
+     * before the tap -- coming back to the game, a notice put away -- starts
+     * it again, since the cards were just drawn again. */
+    if (!answered_) {
+        shownUs_ = micros();
+    }
 }
 
 void OddOneOutGame::renderDynamic(AppContext& host) {
@@ -250,5 +262,22 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
             }
         }
         drawnRings_ = true;
+    }
+
+    /* Answered: the hint line becomes this round's reaction time, and the
+     * fastest right answer of the visit. */
+    if (answered_ && !drawnReaction_) {
+        tft.fillRect(8, 52, 304, 16, Ui::bg());
+        char line[48];
+        if (fastestUs_ > 0) {
+            snprintf(line, sizeof(line), "Reaction %lu us   Fastest %lu us",
+                     static_cast<unsigned long>(reactionUs_),
+                     static_cast<unsigned long>(fastestUs_));
+        } else {
+            snprintf(line, sizeof(line), "Reaction %lu us",
+                     static_cast<unsigned long>(reactionUs_));
+        }
+        Ui::drawLabel(tft, Rect{8, 52, 304, 16}, line, Ui::text(), 1, Align::Center);
+        drawnReaction_ = true;
     }
 }
