@@ -89,6 +89,8 @@ public:
     /* The charger supply's own `online` (HostBattery::Reading::plugged),
      * behind HostBattery's own cache. -1 where no battery is reported at
      * all: a desktop, or the Portal+, has nothing to charge. */
+    bool batteryFitted() override { return HostBattery::fitted(); }
+
     int8_t charger() override {
         const HostBattery::Reading battery = HostBattery::read();
         if (battery.percent < 0 && HostBattery::cellMillivolts() == 0) return -1;

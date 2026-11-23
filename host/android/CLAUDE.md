@@ -1,7 +1,9 @@
 # host/android/
 
-Braino! on Android, starting with the **Meta Portal+** (first generation,
-codename `aloha`: Snapdragon 835-class, 15.6-inch 1920x1080, Android 9).
+Braino! on Android: **one APK for every Android device from 7.0 (API 24)
+up**, on 64-bit and 32-bit ARM. Tried on the **Meta Portal+** (first
+generation, codename `aloha`: Snapdragon 835-class, 15.6-inch 1920x1080,
+Android 9) and a **Samsung Galaxy Tab A 8.0** (SM-T350, 32-bit, Android 7.1).
 `src/` is compiled **unchanged**, exactly as `host/` compiles it for a
 desktop and for the RG40XX V, into `libbraino.so`. The system's own
 `android.app.NativeActivity` loads it. An APK here is a manifest, one
@@ -10,11 +12,32 @@ Bluetooth API's callbacks, which hold no logic (see Radios below).
 
 ```powershell
 powershell -File host/android/build.ps1            # build/android/braino.apk
-powershell -File host/android/build.ps1 -Install   # and adb install -r it
+powershell -File host/android/build.ps1 -Install   # and install it on every device on adb
 adb logcat -s braino                               # every [host]/[boot] line
-# The Galaxy Tab A (32-bit, Android 7.1): build/android-armeabi-v7a/braino.apk
-powershell -File host/android/build.ps1 -Abi armeabi-v7a -MinSdk 24 -Battery
 ```
+
+**Nothing is built per device.** Android is one platform to an app written
+in Java, whose bytecode the device compiles; Braino is native code, so three
+things could have differed and none does:
+
+- **The processor.** `build.ps1` builds `libbraino.so` twice, for
+  `arm64-v8a` and `armeabi-v7a` (each in `build/android/<abi>/`), and packs
+  both; Android installs the one the device runs. 32-bit alone would not do:
+  newer devices run 64-bit code only.
+- **The Android version.** Everything is built for API 24, and nothing above
+  it is linked. Sound is OpenSL ES everywhere -- AAudio is Android 8 and up, and
+  a library linked against `libaaudio.so` does not even load on 7 -- and the
+  sensor manager is the call every version has. The Java class is dexed for
+  API 24 too; its Android 8 calls (`BrainoBle.Direct`) run only on a device
+  that needs them, which is a Portal+ on Android 9.
+- **The battery.** The reader is always built in. Whether a battery is fitted
+  is asked at run time (`PowerProbe::batteryFitted()`, read into
+  `Board::batterySensed()`): a tablet lets an app read its battery supply,
+  and the Portal+ lets an app read none of its own, which is the same as
+  having none -- no badge, no warnings, "None" in System Info.
+
+Android 7.0 is the floor. Nothing older has been tried, and the NDK's
+current libc++ and the JNI calls here are not promised below it.
 
 Needs the Android SDK with `ndk;29.0.14206865`, `cmake;3.31.6`,
 `build-tools;36.1.0` (its `d8` dexes the Java class) and `platforms;android-36`,
@@ -40,7 +63,7 @@ these from `host/src/`:
 | `host/src/` | Here | Why |
 |---|---|---|
 | `HostPlatform.cpp` (SDL window, mouse, gamepad) | `src/HostPlatformAndroid.cpp` | The panel is the activity's window; the touch controller is the touchscreen |
-| `HostI2s.cpp` (SDL audio queue) | `src/HostI2sAAudio.cpp`, or `src/HostI2sOpenSLES.cpp` below Android 8 | AAudio (or an OpenSL ES buffer queue where there is no AAudio), with the same ~96 ms of buffer as the codec board's DMA ring |
+| `HostI2s.cpp` (SDL audio queue) | `src/HostI2sOpenSLES.cpp` | An OpenSL ES buffer queue, which every Android has, with the same ~96 ms of buffer as the codec board's DMA ring |
 | `HostMain.cpp`'s `main()` | `src/AndroidMain.cpp`'s `android_main()` | A NativeActivity has no `main()`; it calls the same `hostMain()` |
 | `HostDrm.cpp` | not built | The window is the panel here |
 | `HostWifiOs.cpp` (NetworkManager / wpa_supplicant) | `src/HostWifiOsAndroid.cpp` | Android owns the radio: `WifiManager` over JNI |
@@ -243,6 +266,22 @@ needs to boot; Meta's Settings app, which holds the ADB switch and is
 unreachable once its home screen and control panel are gone; and Android's
 own `com.android.settings/.FallbackHome`, which shows for a moment at boot.
 
+**Then every background service Braino does not need.** Meta's own
+system services stay -- Android needs them to boot, and Meta's Settings holds
+the ADB switch -- along with Android's core, Bluetooth, Wi-Fi and the network
+helpers, location (Android puts it in front of every Bluetooth scan) and
+Meta's Bluetooth and location helpers. Removed the same way, for the user, is
+the list in `host/android/portal-removed.txt`:
+
+```powershell
+foreach ($p in Get-Content host/android/portal-removed.txt) { adb shell pm uninstall --user 0 $p }
+```
+
+Meta's analytics and its push and OTA services are among them: Braino sends
+nothing about the player, and a device that is Braino's alone should not
+either. Braino has its own keyboard, so the system's goes too. Checked by a
+reboot into Braino with sound and Wi-Fi.
+
 Any of them comes back with `adb shell cmd package install-existing <package>`,
 and a factory reset restores the lot.
 
@@ -255,30 +294,21 @@ writable path (`/oem` is read-only too). Braino's own splash follows it.
 
 The second Android device is a **Samsung Galaxy Tab A 8.0 (SM-T350)**:
 Android 7.1.1 (API 25), a 32-bit `armeabi-v7a` processor, a 768x1024 panel
-that is portrait by nature, and a battery. The same `src/` and the same
-manifest serve it; four things differ, and each is a build choice or a
-runtime reading rather than a second copy of anything:
+that is portrait by nature, and a battery. It runs the same APK as the
+Portal+; what is different about it is read at run time:
 
-- **`-Abi armeabi-v7a -MinSdk 24`.** Each ABI builds in its own directory
-  (`build/android-armeabi-v7a/`), so the Portal's build is never thrown away.
+- **The 32-bit library.** Android picks `lib/armeabi-v7a/` out of the APK.
   The manifest states no `<uses-sdk>`: `aapt2` would not override one, so
-  `build.ps1` passes the minimum. `-Serial` picks the device for `-Install`
-  when more than one is on `adb`.
-- **Sound is OpenSL ES below API 26.** AAudio arrived in Android 8, and a
-  library linked against `libaaudio.so` does not even load on 7.1.
-  `CMakeLists.txt` builds exactly one of the two audio files by
-  `ANDROID_PLATFORM_LEVEL`; both keep the same 96 ms of back-pressure.
+  `build.ps1` passes the minimum. `-Serial` picks one device for `-Install`.
 - **The accelerometer is turned into the window's frame.** The activity is
   landscape and the tablet is not, so Android shows the window a quarter
   turn from the sensor's axes. `HostDevicePoseAndroid.cpp` reads
   `Display.getRotation()` once and turns gravity by it before deciding a
   pose; on the Portal+ the rotation is 0 and nothing changes.
-- **`-Battery`.** `BRAINO_HOST_BATTERY` turns on the handheld's battery
-  reader (`host/src/HostBattery.h`), which finds the power supply of type
-  `Battery` in `/sys/class/power_supply` -- readable by an app on this
-  tablet, the MAX77849 gauge. It is **off by default** because the profile
-  then claims a sense line, and on the Portal+, which has no battery, that
-  line would read nothing and show a fault badge.
+- **The battery.** The handheld's reader (`host/src/HostBattery.h`) finds
+  the power supply of type `Battery` in `/sys/class/power_supply` --
+  readable by an app on this tablet, the MAX77849 gauge -- so
+  `batteryFitted()` answers yes and the badge shows it.
 
 The sealing key differs too, without a switch: Android 7 still lets an app
 read the processor's `Serial` from `/proc/cpuinfo`, so `HostSecret` takes the
@@ -301,9 +331,16 @@ adb shell settings put secure lockscreen.disabled 1
 
 The first hides the status bar while Braino is in front (`policy_control`
 exists up to Android 10); the second boots past the swipe lock screen.
-Google Play services, the setup wizards, the keyboard and Settings stay. As on
-the Portal, `install-existing` brings any package back and a factory reset
-restores the lot.
+
+Then every background service Braino does not need, as on the Portal, from
+`host/android/tab-a-removed.txt`: Samsung's extras, its account, cloud,
+push, diagnostics, security-log and update agents, the factory test apps,
+ANT+, printing, the extra fonts and both keyboards. Android's core,
+Settings, the system UI, Bluetooth, Wi-Fi and the network helpers,
+location, telephony's core, the key chain and certificates, the package
+installer, Samsung's framework and its Knox and TrustZone core, the setup
+wizards and Google's WebView stay. As on the Portal, `install-existing`
+brings any package back and a factory reset restores the lot.
 
 ## Signing
 

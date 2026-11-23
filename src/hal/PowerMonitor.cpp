@@ -30,7 +30,7 @@ PowerLedger ledger_;
  * lets a platform with an empty probe still get a percentage-per-hour analysis. */
 void fillFromFirmware(PowerReading& r) {
     if (r.percent < 0) r.percent = board_->getBatteryPercent();
-    if (r.cellMillivolts == PowerReading::UNKNOWN && BOARD.hasBatterySense()) {
+    if (r.cellMillivolts == PowerReading::UNKNOWN && Board::batterySensed()) {
         r.cellMillivolts = static_cast<int32_t>(board_->getBatteryVoltage() * 1000.0f);
     }
     if (r.cpuPercent < 0) {

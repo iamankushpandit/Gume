@@ -901,7 +901,7 @@ int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent) {
      * missing pack from a present one -- the charger holds the sense line at
      * float voltage either way, which is measured and written down in
      * src/hal/CLAUDE.md. */
-    if (!BOARD.hasBatterySense() || percent < 0) {
+    if (!Board::batterySensed() || percent < 0) {
         return 0;
     }
     return static_cast<int16_t>(batteryShellWidth(tft) + BATT_TERM_W);
@@ -967,7 +967,7 @@ void drawSpeakerIcon(Ui::Renderer& tft, const Rect& r, bool muted, uint16_t colo
 void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg,
                       bool charging) {
     // No sense line, or no usable reading: no badge. See batteryBadgeWidth().
-    if (!BOARD.hasBatterySense() || percent < 0) {
+    if (!Board::batterySensed() || percent < 0) {
         return;
     }
     char text[8];

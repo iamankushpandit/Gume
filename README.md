@@ -52,7 +52,7 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 41 |
-| Flash | 2,730,005 / 3,145,728 bytes of the app partition (**86.8%**) |
+| Flash | 2,730,421 / 3,145,728 bytes of the app partition (**86.8%**) |
 | RAM | 95,900 / 327,680 bytes (**29.3%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
@@ -1906,10 +1906,12 @@ host/
   consoles/             one profile per handheld: the controls on its case,
                         found at boot from the kernel's device tree
   muos/                 the RG40XXV launcher and the card packer
-  android/              the same build as an Android APK that is the
-                        device's home screen (the Meta Portal+ and a
-                        Galaxy Tab A 8.0; experimental), packed without
-                        Gradle; one Java class, for Bluetooth's callbacks
+  android/              the same build as one Android APK, for every
+                        device from Android 7.0 on 64- or 32-bit ARM, that
+                        is the device's home screen (tried on the Meta
+                        Portal+ and a Galaxy Tab A 8.0; experimental),
+                        packed without Gradle; one Java class, for
+                        Bluetooth's callbacks
   rg40xxv/              the RG40XX V's Braino-only card image (Buildroot):
                         mainline Linux with ROCKNIX's H700 support, U-Boot,
                         Braino drawing through DRM, nothing else

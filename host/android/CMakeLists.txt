@@ -15,14 +15,18 @@
 #
 #   cmake -S host/android -B build/android -G Ninja \
 #     -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
-#     -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28
+#     -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24
+#
+# One APK for every Android device from 7.0 (API 24) up: build.ps1 builds this
+# once per processor (arm64-v8a, armeabi-v7a) and packs both libraries, and
+# Android installs the one the device runs. Nothing differs per device at
+# build time -- whether a battery is fitted is asked at run time
+# (PowerProbe::batteryFitted()).
 #   cmake --build build/android
 #
 # What this build replaces from host/src/, and with what:
 #   HostPlatform.cpp (SDL window, mouse, gamepad) -> src/HostPlatformAndroid.cpp
-#   HostI2s.cpp      (SDL audio queue)            -> src/HostI2sAAudio.cpp, or
-#                                                    src/HostI2sOpenSLES.cpp
-#                                                    below Android 8
+#   HostI2s.cpp      (SDL audio queue)            -> src/HostI2sOpenSLES.cpp
 #   HostMain.cpp's main()                         -> src/AndroidMain.cpp's
 #                                                    android_main(), which
 #                                                    calls the same hostMain()
@@ -90,16 +94,9 @@ target_include_directories(native_app_glue PUBLIC
   "${ANDROID_NDK}/sources/android/native_app_glue")
 
 file(GLOB ANDROID_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
-# Sound: AAudio from Android 8 (API 26); before that only OpenSL ES exists,
-# and a library linked against libaaudio.so would not even load. Exactly one
-# of the two is built, with the same i2s_write() contract.
-if(ANDROID_PLATFORM_LEVEL LESS 26)
-  list(FILTER ANDROID_SOURCES EXCLUDE REGEX "/HostI2sAAudio\\.cpp$")
-  set(BRAINO_AUDIO_LIB OpenSLES)
-else()
-  list(FILTER ANDROID_SOURCES EXCLUDE REGEX "/HostI2sOpenSLES\\.cpp$")
-  set(BRAINO_AUDIO_LIB aaudio)
-endif()
+# Sound is OpenSL ES, on every version. AAudio arrived in Android 8, and a
+# library linked against libaaudio.so does not even load on Android 7, so one
+# APK for both cannot use it; OpenSL ES is on every Android this runs on.
 
 add_library(braino SHARED
   ${FIRMWARE_SOURCES} ${HOST_SOURCES} ${MAP_N_FLAG_SOURCES} ${ANDROID_SOURCES})
@@ -115,15 +112,11 @@ target_compile_definitions(braino PRIVATE
   GUME_VERSION_TAG="android"
   GUME_HOST_SANDBOXED_KEY=1)
 # The battery, read through Linux's power-supply driver as on a handheld
-# (host/src/HostBattery.h). Off by default: the Portal+ runs from the mains,
-# and a profile that claims a battery sense line which reads nothing shows a
-# fault badge where a device without a battery shows none (host/boards/host.h).
-# A tablet turns it on (build.ps1 -Battery); Android lets an app read
-# /sys/class/power_supply on the ones tried so far.
-option(BRAINO_HOST_BATTERY "Read the battery from /sys/class/power_supply" OFF)
-if(BRAINO_HOST_BATTERY)
-  target_compile_definitions(braino PRIVATE GUME_HOST_BATTERY=1)
-endif()
+# (host/src/HostBattery.h), on every device. Whether one is fitted is asked
+# at run time: a tablet lets an app read its battery supply, and the Portal+,
+# on the mains, lets an app read none, which Board::batterySensed() takes as
+# no battery -- no badge, no warnings, "None" in System Info.
+target_compile_definitions(braino PRIVATE GUME_HOST_BATTERY=1)
 target_compile_options(braino PRIVATE -Wall)
 # NativeActivity finds the entry point by name; keep it through the link.
 target_link_options(braino PRIVATE "-u" "ANativeActivity_onCreate")
@@ -131,4 +124,4 @@ target_link_options(braino PRIVATE "-u" "ANativeActivity_onCreate")
 # restart into the same call forever; src/HostSandboxAndroid.cpp answers them
 # as a desktop does instead (-1, EPERM). See that file.
 target_link_options(braino PRIVATE "-Wl,--wrap=settimeofday" "-Wl,--wrap=mount")
-target_link_libraries(braino PRIVATE native_app_glue CURL::libcurl android log ${BRAINO_AUDIO_LIB} m)
+target_link_libraries(braino PRIVATE native_app_glue CURL::libcurl android log OpenSLES m)

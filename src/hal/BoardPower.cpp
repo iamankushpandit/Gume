@@ -96,7 +96,7 @@ uint32_t backlightDuty(uint8_t percent) {
 void Board::sampleBattery() {
     /* No sense line means no reading. A zeroed sample reads as implausible
      * downstream, which is already how the gauge says "I cannot see this". */
-    if (!BOARD.hasBatterySense()) {
+    if (!batterySensed()) {
         portENTER_CRITICAL(&batteryMux_);
         batteryPublished_ = BatteryPublic{};
         portEXIT_CRITICAL(&batteryMux_);
@@ -175,13 +175,17 @@ void Board::beginBatteryMonitor() {
     if (batteryTaskHandle_ != nullptr) {
         return;
     }
+    if (BOARD.hasBatterySense() && !platformPowerProbe().batteryFitted()) {
+        batteryFitted_.store(false, std::memory_order_relaxed);
+        Serial.println("[battery] no battery fitted: no badge, no warnings");
+    }
     /* One synchronous sample before the task exists, so the first screen drawn
      * has a real reading rather than the -1 that means "sensor fault". Priming
      * the gauge filter here is also what stops the badge ramping up from zero
      * for the first half-minute after every boot. */
     sampleBattery();
 
-    if (!BOARD.hasBatterySense()) {
+    if (!batterySensed()) {
         return;   // nothing to poll; the zeroed snapshot above is the answer
     }
     sampleCharger();

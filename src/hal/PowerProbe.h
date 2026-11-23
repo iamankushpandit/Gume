@@ -74,6 +74,13 @@ public:
      * as a fact once and removed (5.10.0). A platform that is told -- Linux's
      * power-supply driver, on a handheld or an Android tablet -- answers. */
     virtual int8_t charger() { return -1; }
+    /* Is a battery fitted at all. Asked once, before the first screen. A board
+     * that wires a sense line has one, so the default is yes; a platform whose
+     * one build runs on devices with and without a battery -- Android, on a
+     * tablet and on the mains-powered Portal+ -- looks. No means no badge and
+     * no warnings, as on a board without battery sense, rather than a reading
+     * that never arrives. */
+    virtual bool batteryFitted() { return true; }
 };
 
 /* Defined once per platform: hal/PowerProbeEsp32.cpp, host/src/HostPowerProbe.cpp. */

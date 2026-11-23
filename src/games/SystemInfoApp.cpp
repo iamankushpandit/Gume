@@ -298,7 +298,7 @@ void SystemInfoApp::buildBoardRows(GameHost& host) {
     rows_.addSection("Power");
     /* No battery hardware (the dual-USB CYD): say so, rather than a zero
      * volts that reads as a flat pack or a sensor fault. */
-    if (!BOARD.hasBatterySense()) {
+    if (!Board::batterySensed()) {
         rows_.addRow("Battery", "None - use USB power");
     } else if (BOARD.hasFuelGauge()) {
         /* A gauge reports charge itself, so there is no ADC to show; and one

@@ -94,6 +94,17 @@ voltage. And where the Bluetooth radio cannot start at all, as on Android,
 Nearby and System Info now say "Bluetooth unavailable" instead of "Radio
 starting".
 
+**One Android APK for every device.** The same `braino.apk` now installs on
+the Portal+ and the Galaxy Tab A, and on any Android 7.0 or newer on 64-bit
+or 32-bit ARM. It carries both processors' code and Android installs the one
+it needs; sound is OpenSL ES, which every version has; and whether a battery
+is fitted is asked when Braino starts, so the tablet shows its battery and
+the Portal shows none, from one build. `build.ps1` loses `-Abi`, `-MinSdk`
+and `-Battery`, and `-Install` installs on every device on `adb`. Both
+devices also had the background services Braino does not need removed for
+their user -- Meta's analytics, Samsung's diagnostics, push and update
+agents and their like -- in the same reversible way as their apps.
+
 **Nearby play on Android.** The Galaxy Tab A and the Portal+ now advertise
 the beacon and hear other consoles through Android's own Bluetooth stack, in
 place of the raw HCI socket Android refuses an app. The Portal's Android does
