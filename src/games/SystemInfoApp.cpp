@@ -659,7 +659,9 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
                                              : "Off; nothing broadcast");
     rows_.addRow("Nearby play", NearbyPlay::active()
                      ? (String(NearbyPlay::peerCount()) + " nearby")
-                     : String(NearbyPlay::enabled() ? "On, radio starting" : "Off"));
+                     : String(!NearbyPlay::enabled()          ? "Off"
+                              : BleBeacon::unavailable() ? "On, Bluetooth unavailable"
+                                                         : "On, radio starting"));
     rows_.addRow("Temp", "Not shown; ESP32 reading not trusted");
 }
 

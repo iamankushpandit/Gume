@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 #include <Preferences.h>
+#include <atomic>
 #include <SD.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
@@ -117,14 +118,18 @@ public:
 
     TFT_eSPI& display();
 
-    /* The battery is a percentage and nothing more. There is no charging
-     * state: the board brings no charge-status line out to a GPIO, so any
-     * "charging" answer was inferred from the cell voltage, and showing that
-     * guess as a fact was removed in 5.10.0. The TODO that stands: the divider
-     * ratio still wants a meter on a real board. */
+    /* On an ESP32 board the battery is a percentage and nothing more: the
+     * board brings no charge-status line out to a GPIO, so any "charging"
+     * answer was inferred from the cell voltage, and showing that guess as a
+     * fact was removed in 5.10.0. The TODO that stands: the divider ratio
+     * still wants a meter on a real board. */
     BatteryTelemetry readBatteryTelemetry();
     float getBatteryVoltage();
     int8_t getBatteryPercent();
+    /* Whether a charger is connected -- 1, 0, or -1 where the platform cannot
+     * tell (every ESP32 board) -- from platformPowerProbe().charger(), sampled
+     * by the battery task beside the percentage. A RAM read: safe per frame. */
+    int8_t batteryCharger() const { return charger_.load(std::memory_order_relaxed); }
     /* The percentage at or below the thresholds below. On the charger the
      * reading climbs past them within a minute or so, which is what clears
      * the warning. */
@@ -882,6 +887,8 @@ private:
         int8_t pct = -1;
     };
     BatteryPublic batteryPublished_{};
+    std::atomic<int8_t> charger_{-1};
+    void sampleCharger();
     portMUX_TYPE batteryMux_ = portMUX_INITIALIZER_UNLOCKED;
     TaskHandle_t batteryTaskHandle_ = nullptr;
 

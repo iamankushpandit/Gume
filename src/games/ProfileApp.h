@@ -71,7 +71,7 @@ private:
     Rect addRect(int16_t screenW, int16_t screenH, int16_t slot) const;
     Rect doneRect(int16_t screenW, int16_t screenH, int16_t slot) const;
     void drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H);
-    void drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent);
+    void drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent, int8_t charger);
     Rect keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect menuActionRect(uint8_t i, int16_t screenW, int16_t screenH) const;
     Rect gameCheckRect(uint8_t row, int16_t screenW) const;
@@ -104,6 +104,7 @@ private:
     /* What the picker last drew in its chrome, so renderChrome() repaints
      * only what changed. */
     int8_t shownPct_ = -2;
+    int8_t shownCharger_ = -2;
     bool shownMuted_ = false;
     uint8_t editing_ = 0;
     uint8_t menuFor_ = 0;

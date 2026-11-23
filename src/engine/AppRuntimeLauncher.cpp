@@ -82,7 +82,7 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     const int16_t battW = Ui::batteryBadgeWidth(tft, battPct);
     if (battW > 0) {
         Ui::drawBatteryBadge(tft, static_cast<int16_t>(LauncherLayout::batteryLeft(mode, lW) + battW / 2),
-                             badgeCy, battPct, Ui::surface());
+                             badgeCy, battPct, Ui::surface(), board.batteryCharger() == 1);
     }
 
     const int16_t dividerTop = LauncherLayout::headerDividerTop(mode);

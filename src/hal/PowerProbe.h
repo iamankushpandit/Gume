@@ -67,6 +67,13 @@ public:
     /* One short phrase saying how trustworthy the numbers are. */
     virtual const char* source() const = 0;
     virtual void read(PowerReading& out) = 0;
+    /* Is a charger connected: 1, 0, or -1 when this platform cannot tell.
+     * Asked by the battery task on its own cadence, never from a render path.
+     * -1 is the honest answer on every ESP32 board: none brings a charge
+     * status line out, and a verdict inferred from the cell voltage was shown
+     * as a fact once and removed (5.10.0). A platform that is told -- Linux's
+     * power-supply driver, on a handheld or an Android tablet -- answers. */
+    virtual int8_t charger() { return -1; }
 };
 
 /* Defined once per platform: hal/PowerProbeEsp32.cpp, host/src/HostPowerProbe.cpp. */

@@ -323,8 +323,9 @@ bool ProfileApp::renderChrome(GameHost& host) {
     const int16_t H = static_cast<int16_t>(tft.height());
     bool painted = false;
     const int8_t pct = board.getBatteryPercent();
-    if (pct != shownPct_) {
-        drawBatterySlot(tft, W, H, pct);
+    const int8_t charger = board.batteryCharger();
+    if (pct != shownPct_ || charger != shownCharger_) {
+        drawBatterySlot(tft, W, H, pct, charger);
         painted = true;
     }
     const bool muted = !board.soundEnabled();
@@ -362,8 +363,10 @@ void ProfileApp::drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H) {
 /* The badge in the gap between Add Player and Done, centred on that row.
  * Its own small rect is cleared first, so a reading that becomes unusable
  * leaves nothing behind; nothing else on the screen is touched. */
-void ProfileApp::drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent) {
+void ProfileApp::drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent,
+                                 int8_t charger) {
     shownPct_ = percent;
+    shownCharger_ = charger;
     const int16_t slot = batterySlot(tft);
     if (slot <= 0) return;
     const Rect add = addRect(W, H, slot);
@@ -371,7 +374,7 @@ void ProfileApp::drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t
     const int16_t badge = static_cast<int16_t>(slot - 16);
     tft.fillRect(static_cast<int16_t>(W / 2 - badge / 2 - 1), static_cast<int16_t>(cy - 9),
                  static_cast<int16_t>(badge + 2), 18, Ui::bg());
-    Ui::drawBatteryBadge(tft, static_cast<int16_t>(W / 2), cy, percent, Ui::bg());
+    Ui::drawBatteryBadge(tft, static_cast<int16_t>(W / 2), cy, percent, Ui::bg(), charger == 1);
 }
 
 bool ProfileApp::headerControls(int16_t screenW, int16_t screenH, Rect& lock,
@@ -490,7 +493,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
                        canAdd ? Ui::rgb(45, 154, 96) : Ui::surface(),
                        Ui::outline(), canAdd ? TFT_WHITE : Ui::muted(), false, 2);
         Ui::drawButton(tft, doneRect(W, H, slot), "Done", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
-        drawBatterySlot(tft, W, H, board.getBatteryPercent());
+        drawBatterySlot(tft, W, H, board.getBatteryPercent(), board.batteryCharger());
 
         tft.setTextDatum(TL_DATUM);
         return;

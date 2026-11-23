@@ -77,7 +77,12 @@ void BrainoApp::tickBatteryWarning(uint32_t nowMs) {
     }
     batteryCheckMs_ = nowMs;
 
-    const uint8_t level = board_.isBatteryCritical() ? 2
+    /* "Time to charge" on a device the platform says is charging tells the
+     * player to do what they have just done. Only where it is told: an ESP32
+     * board answers -1 and is warned as before. */
+    const bool onCharger = board_.batteryCharger() == 1;
+    const uint8_t level = onCharger                  ? 0
+                        : board_.isBatteryCritical() ? 2
                         : board_.isBatteryLow()      ? 1
                                                      : 0;
 

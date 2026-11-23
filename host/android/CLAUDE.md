@@ -105,8 +105,11 @@ system never finishes the activity on it.
 ## Radios and the network
 
 - **Bluetooth: unavailable, and says so.** `HostNimBLE.cpp` opens a raw HCI
-  socket, which Android refuses an app. The beacon and Nearby report no
-  controller rather than pretending.
+  socket, which Android refuses an app. The beacon records the failed start
+  (`BleBeacon::unavailable()`), so Nearby and System Info read "Bluetooth
+  unavailable" rather than "Radio starting" for ever. Giving Android Nearby
+  play means a beacon and scanner over Android's own Bluetooth API, through
+  JNI -- not done.
 - **Wi-Fi is Android's, asked through `WifiManager`.**
   `src/HostWifiOsAndroid.cpp` replaces `HostWifiOs.cpp` and answers the same
   contract over JNI: the link (name, signal, address, gateway) refreshed once

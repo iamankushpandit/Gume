@@ -85,6 +85,15 @@ Portal, which has none. The tablet is made Braino's alone the same way as the
 Portal: Braino as home, the stock apps removed for its user, the status bar
 hidden and the swipe lock screen off.
 
+**A charger shows where the system says so.** Where the platform is told a
+charger is connected -- a handheld's or a tablet's power-supply driver -- the
+battery badge puts a small bolt beside the percentage, in the same width, and
+the "Battery low" notice stands down while it charges. ESP32 boards have no
+charge-status line and are unchanged: nothing infers a charger from the cell
+voltage. And where the Bluetooth radio cannot start at all, as on Android,
+Nearby and System Info now say "Bluetooth unavailable" instead of "Radio
+starting".
+
 The firmware's own source list is now `host/cmake/BrainoSources.cmake`,
 shared by every host build, and the boot splash no longer needs SDL.
 

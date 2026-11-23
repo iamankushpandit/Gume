@@ -602,6 +602,7 @@ private:
     bool ssav_textDrawn_ = false;
     uint16_t ssav_textColorDrawn_ = 0;
     int8_t ssav_batPctDrawn_ = -2;
+    int8_t ssav_batChgDrawn_ = -2;
     int16_t ssav_batBoxW_ = 0;
     /* Where each paddle was last painted, and in what colour; -1 means not
      * painted yet. The paddles repaint only when these change. */
@@ -649,4 +650,5 @@ private:
     /* The percentage last drawn, so the battery badge updates in real time
      * without waiting for a screen switch. */
     int8_t lastBatteryPercent_ = -1;
+    int8_t lastBatteryCharger_ = -1;
 };

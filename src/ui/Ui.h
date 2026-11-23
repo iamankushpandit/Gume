@@ -140,9 +140,12 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
 
 /* Battery beside Wi-Fi: a battery shell holding the percentage as numerals,
  * over a bordered two-pixel level gauge along its inside bottom. That is all
- * it says. There is no charging bolt and no charging state: the board has no
- * charge-status line, the verdict was inferred from the cell voltage, and a
- * guess shown as a fact is worse than a plain percentage.
+ * it says -- except where the platform is *told* a charger is connected
+ * (Board::batteryCharger(), a handheld's or a tablet's power-supply driver):
+ * then `charging` puts a small bolt beside the digits, in the same ink, inside
+ * the same width (at 100, where the two do not fit, the digits alone). An ESP32 board is never told, so it never
+ * shows one: a verdict inferred from the cell voltage was shown as a fact
+ * once, and a guess shown as a fact is worse than a plain percentage.
  *
  * At or below Board::BATTERY_LOW_PERCENT the *shell and the digits* go red.
  * The outline changing colour is what makes "charge me" visible across the
@@ -154,7 +157,8 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
  * batteryBadgeWidth() anyway: it is 0 on a board with no battery sense or no
  * usable reading. `cx` is the centre of the whole badge, terminal nub
  * included. */
-void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg);
+void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg,
+                      bool charging = false);
 
 /** Width the badge will occupy at this percentage. Lay headers out from the right. */
 int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent);

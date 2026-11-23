@@ -130,6 +130,7 @@ void BrainoApp::begin() {
     lastClockMinute_ = Clock::minuteKey();
     lastActivityMs_ = millis();
     lastBatteryPercent_ = board_.getBatteryPercent();
+    lastBatteryCharger_ = board_.batteryCharger();
     /* The two enums are kept numerically identical (see the static_asserts in
      * Ui.cpp), so this is a cast rather than a mapping. It used to be
      * `== Light ? Light : Dark`, written out in three places -- a form that
@@ -292,8 +293,10 @@ void BrainoApp::loop() {
      * panel was being wiped every couple of seconds, on every screen, for a
      * badge 22 pixels wide. */
     const int8_t percentNow = board_.getBatteryPercent();
-    if (percentNow != lastBatteryPercent_) {
+    const int8_t chargerNow = board_.batteryCharger();
+    if (percentNow != lastBatteryPercent_ || chargerNow != lastBatteryCharger_) {
         lastBatteryPercent_ = percentNow;
+        lastBatteryCharger_ = chargerNow;
         requestChromeRender();
     }
 

@@ -696,6 +696,16 @@ cell reaches, a 45-second trend. It drove a lightning bolt in the battery badge
 and silenced the low-battery warning, and it was a guess presented as a fact.
 The badge now shows the percentage and nothing else.
 
+**A platform that is *told* is a different case**, and it is the only way a
+charger comes back. `PowerProbe::charger()` answers 1, 0, or -1 for "cannot
+tell"; every ESP32 board answers -1, and nothing in `src/` infers one.
+`host/src/HostPowerProbe.cpp` answers from Linux's power-supply driver -- the
+charger supply's own `online` -- on a handheld or an Android tablet built with
+`-Battery`. The battery task samples it beside the percentage into
+`Board::batteryCharger()`, a RAM read; the badge puts a bolt beside the digits
+and the low-battery banner stands down while it is 1. A board that cannot tell
+is warned and badged exactly as before.
+
 `isBatteryLow()` / `isBatteryCritical()` are the percentage at or below 15% /
 5%, full stop. On the charger the reading climbs back over the threshold within
 a minute or so, which is what clears the warning. `env:batdiag` still has its

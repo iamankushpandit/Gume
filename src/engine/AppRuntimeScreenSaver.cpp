@@ -230,6 +230,7 @@ void BrainoApp::renderScreenSaver() {
         ssav_color_ = Ui::rgb(80, 180, 255);
         ssav_textDrawn_ = false;
         ssav_batPctDrawn_ = -2;
+        ssav_batChgDrawn_ = -2;
         ssav_batBoxW_ = 0;
         ssav_lyDrawn_ = -1;
         ssav_ryDrawn_ = -1;
@@ -377,7 +378,8 @@ void BrainoApp::renderScreenSaver() {
     const int16_t batW = badgeW > 0 ? static_cast<int16_t>(badgeW + 6) : 0;
     const int16_t batY = static_cast<int16_t>(batCy - 8);
     constexpr int16_t BAT_H = 16;
-    const bool batChanged = batPct != ssav_batPctDrawn_;
+    const int8_t batChg = board_.batteryCharger();
+    const bool batChanged = batPct != ssav_batPctDrawn_ || batChg != ssav_batChgDrawn_;
     const bool batHit = ssav_batBoxW_ > 0 &&
                         hitsBall(static_cast<int16_t>(batCx - ssav_batBoxW_ / 2), batY,
                                  ssav_batBoxW_, BAT_H);
@@ -386,8 +388,9 @@ void BrainoApp::renderScreenSaver() {
             tft.fillRect(static_cast<int16_t>(batCx - ssav_batBoxW_ / 2), batY,
                          ssav_batBoxW_, BAT_H, TFT_BLACK);
         }
-        Ui::drawBatteryBadge(tft, batCx, batCy, batPct, TFT_BLACK);
+        Ui::drawBatteryBadge(tft, batCx, batCy, batPct, TFT_BLACK, batChg == 1);
         ssav_batPctDrawn_ = batPct;
+        ssav_batChgDrawn_ = batChg;
         ssav_batBoxW_ = batW;
     }
 

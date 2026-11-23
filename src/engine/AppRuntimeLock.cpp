@@ -399,7 +399,7 @@ void BrainoApp::renderLock() {
             Ui::drawBatteryBadge(tft,
                                  static_cast<int16_t>(W - HEADER_PAD - battW / 2),
                                  static_cast<int16_t>(HEADER_PAD + badgeH / 2), battPct,
-                                 Ui::bg());
+                                 Ui::bg(), board_.batteryCharger() == 1);
         }
 
         /* The padlock and the word as ONE centred group, measured rather than

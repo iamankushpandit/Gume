@@ -52,7 +52,7 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 41 |
-| Flash | 2,729,425 / 3,145,728 bytes of the app partition (**86.8%**) |
+| Flash | 2,730,005 / 3,145,728 bytes of the app partition (**86.8%**) |
 | RAM | 95,900 / 327,680 bytes (**29.3%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
@@ -1235,8 +1235,9 @@ Percentage comes off a piecewise LiPo discharge curve, not a straight line: a
 cell sits near 3.7V for most of its life, so a linear map reads about 20 points
 high through the middle.
 
-**There is no charging indicator, because this board has no charge-status
-line.** The charger's CHRG pin never reaches a GPIO, so the only thing the
+**There is no charging indicator on this board, because it has no
+charge-status line** (a handheld or a tablet whose system reports its charger
+shows a bolt beside the number). The charger's CHRG pin never reaches a GPIO, so the only thing the
 firmware can see is the cell voltage on GPIO34. It used to infer "charging"
 from how that voltage moved; that was a guess shown as a fact, so since 5.10.0
 the icon shows the percentage and nothing else.

@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Board.h"
+#include "PowerProbe.h"
 
 #include <esp_adc_cal.h>
 
@@ -165,6 +166,7 @@ void Board::batteryTask(void* arg) {
     Board* self = static_cast<Board*>(arg);
     for (;;) {
         self->sampleBattery();
+        self->sampleCharger();
         vTaskDelay(pdMS_TO_TICKS(BATTERY_SAMPLE_MS));
     }
 }
@@ -182,10 +184,17 @@ void Board::beginBatteryMonitor() {
     if (!BOARD.hasBatterySense()) {
         return;   // nothing to poll; the zeroed snapshot above is the answer
     }
+    sampleCharger();
     /* The gauge path prints when the module comes or goes, and a printf wants
      * more stack than eight analogRead()s. */
     xTaskCreatePinnedToCore(batteryTask, "battery", BOARD.hasFuelGauge() ? 3584 : 2560,
                             this, 1, &batteryTaskHandle_, 0);
+}
+
+/* The platform's word on the charger, never inferred here: -1 on every ESP32
+ * board (PowerProbe::charger()). */
+void Board::sampleCharger() {
+    charger_.store(platformPowerProbe().charger(), std::memory_order_relaxed);
 }
 
 Board::BatteryTelemetry Board::readBatteryTelemetry() {

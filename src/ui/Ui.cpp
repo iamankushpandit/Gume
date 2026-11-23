@@ -661,7 +661,8 @@ void drawTopBar(Board& board, const String& title) {
         Ui::drawSyncBadge(tft, syncCx, TOP_BAR_HEIGHT / 2, Clock::synced(), COLOR_BAR);
     }
     Ui::drawWifiBadge(tft, wifiCx, TOP_BAR_HEIGHT / 2, COLOR_BAR);
-    Ui::drawBatteryBadge(tft, battCx, TOP_BAR_HEIGHT / 2, battPct, COLOR_BAR);
+    Ui::drawBatteryBadge(tft, battCx, TOP_BAR_HEIGHT / 2, battPct, COLOR_BAR,
+                         board.batteryCharger() == 1);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -852,7 +853,8 @@ void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg) {
  * at the moment it also turned red, which made a status badge look like a
  * glitch. Callers still lay out from batteryBadgeWidth(), because a board with
  * no battery sense gets no badge at all. It used to be wider still while
- * charging, to fit a bolt; there is no charging state now. */
+ * charging, to fit a bolt beside the digits; where a charger is now shown,
+ * the bolt shares the shell with them instead, so the width never changes. */
 namespace {
 
 constexpr int16_t BATT_H        = 15;   // shell height, outline included
@@ -962,7 +964,8 @@ void drawSpeakerIcon(Ui::Renderer& tft, const Rect& r, bool muted, uint16_t colo
     }
 }
 
-void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg) {
+void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg,
+                      bool charging) {
     // No sense line, or no usable reading: no badge. See batteryBadgeWidth().
     if (!BOARD.hasBatterySense() || percent < 0) {
         return;
@@ -1027,9 +1030,32 @@ void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent,
     }
 
     if (text[0] != '\0') {
+        /* On the charger, a small bolt beside the digits, the pair centred
+         * together -- the number stays, since how full it is is still the
+         * question. The shell is sized for "100" alone, so the bolt goes in
+         * only where it is measured to fit with a pixel either side: every
+         * reading but 100, which on the charger means full. */
+        constexpr int16_t BOLT_W = 5;
+        constexpr int16_t BOLT_H = 7;
+        const int16_t textW = tft.textWidth(text, 1);
+        const bool bolt =
+            charging && BOLT_W + 1 + textW <= static_cast<int16_t>(shellW - 4);
+        const int16_t groupW = static_cast<int16_t>(textW + (bolt ? BOLT_W + 1 : 0));
+        const int16_t left = static_cast<int16_t>(bx + (shellW - groupW + 1) / 2);
+        if (bolt) {
+            /* Two triangles: a zigzag down from the top right to the bottom
+             * left, in the digits' ink. */
+            const int16_t top = static_cast<int16_t>(cy - 1 - BOLT_H / 2);
+            const int16_t mid = static_cast<int16_t>(top + BOLT_H / 2);
+            tft.fillTriangle(static_cast<int16_t>(left + BOLT_W - 1), top, left,
+                             static_cast<int16_t>(mid + 1), static_cast<int16_t>(left + 2),
+                             static_cast<int16_t>(mid + 1), outClr);
+            tft.fillTriangle(static_cast<int16_t>(left + 2), static_cast<int16_t>(mid - 1),
+                             static_cast<int16_t>(left + BOLT_W - 1), static_cast<int16_t>(mid - 1),
+                             left, static_cast<int16_t>(top + BOLT_H - 1), outClr);
+        }
         // Centred, so 9 and 100 sit in the same shell without either hugging an end.
-        const int16_t penX =
-            static_cast<int16_t>(bx + (shellW - tft.textWidth(text, 1) + 1) / 2);
+        const int16_t penX = static_cast<int16_t>(left + (bolt ? BOLT_W + 1 : 0));
         /* Transparent text: the gauge runs under the glyph box and a filled
          * background would punch a notch out of it. */
         tft.setTextColor(outClr);
