@@ -77,6 +77,17 @@ int32_t touchId = -1;
 float touchX = 0.0f, touchY = 0.0f;   // window pixels
 bool backHeld = false;
 
+/* While the firmware's panel sleeps, Android has the screen switched off
+ * (HostScreenPowerAndroid.cpp), and what wakes it is Android's -- the power
+ * button, or the Portal+'s tap. When Android has the screen on again with the
+ * firmware still asleep, BOOT is pressed once, so the firmware wakes as a
+ * board does for that key. Long enough to span the asleep poll twice. Not on
+ * focus: the keyguard takes the focus and hands it back with the screen
+ * still off, and that woke the firmware into a lit screen nobody asked for. */
+constexpr uint32_t WAKE_PRESS_MS = 300;
+uint32_t wakePressUntilMs = 0;
+bool wakePressing = false;
+
 float backlight = 1.0f;
 uint32_t lastPresentMs = 0;
 uint32_t presents = 0;
@@ -325,6 +336,10 @@ void shutdown() {
 bool service() {
     HostAndroid::pump(0);
     const uint32_t now = nowMs();
+    if (panel && panel->asleep() && !wakePressing && HostAndroidScreen::cameBackOn(now)) {
+        wakePressUntilMs = now + WAKE_PRESS_MS;
+        wakePressing = true;
+    }
     if (now - lastPresentMs >= PRESENT_INTERVAL_MS) present(now);
     return !quit;
 }
@@ -370,7 +385,10 @@ Contact contact() {
     return c;
 }
 
-bool homeHeld() { return backHeld; }
+bool homeHeld() {
+    if (wakePressing && static_cast<int32_t>(wakePressUntilMs - nowMs()) <= 0) wakePressing = false;
+    return backHeld || wakePressing;
+}
 
 void setBacklight(float level) { backlight = level; }
 

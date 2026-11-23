@@ -74,9 +74,14 @@ void android_main(android_app* app) {
     /* The firmware decides when the screen goes dark (its saver and panel
      * sleep, Settings -> Power), so the system's own screen timeout must not
      * decide it first; and the frame is the whole screen, with no status
-     * bar over its top row. */
+     * bar over its top row. While the firmware sleeps the screen is handed
+     * back to Android (HostScreenPowerAndroid.cpp). Waking it goes straight
+     * past a swipe-only keyguard to Braino, which has its own hold-to-unlock;
+     * a keyguard with a PIN or pattern still asks for it. */
     ANativeActivity_setWindowFlags(app->activity,
-                                   AWINDOW_FLAG_KEEP_SCREEN_ON | AWINDOW_FLAG_FULLSCREEN, 0);
+                                   AWINDOW_FLAG_KEEP_SCREEN_ON | AWINDOW_FLAG_FULLSCREEN |
+                                       AWINDOW_FLAG_DISMISS_KEYGUARD,
+                                   0);
     /* Which way up the device is held, for Auto in Settings (DevicePose). */
     HostAndroidPose::begin();
     /* Nothing to draw on until the system hands over the window. */

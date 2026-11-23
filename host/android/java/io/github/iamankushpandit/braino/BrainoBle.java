@@ -30,7 +30,8 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/* The only Java in Braino. Android's Bluetooth API reports through callback
+/* Bluetooth's half of Braino's Java (BrainoScreen is the other). Android's
+ * Bluetooth API reports through callback
  * objects, and both of its callback types are abstract classes, which native
  * code cannot make an instance of. Scan and Advertise hand every report
  * straight to libbraino.so, whose host/android/src/HostNimBLEAndroid.cpp

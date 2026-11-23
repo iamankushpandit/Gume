@@ -1910,8 +1910,8 @@ host/
                         device from Android 7.0 on 64- or 32-bit ARM, that
                         is the device's home screen (tried on the Meta
                         Portal+ and a Galaxy Tab A 8.0; experimental),
-                        packed without Gradle; one Java class, for
-                        Bluetooth's callbacks
+                        packed without Gradle; two small Java classes,
+                        for Bluetooth's callbacks and the screen
   rg40xxv/              the RG40XX V's Braino-only card image (Buildroot):
                         mainline Linux with ROCKNIX's H700 support, U-Boot,
                         Braino drawing through DRM, nothing else

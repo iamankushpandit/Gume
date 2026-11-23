@@ -11,8 +11,9 @@
 
   Braino! as the whole device on Android. The activity is the system's own
   NativeActivity, which loads libbraino.so - src/ compiled unchanged - and
-  runs it. hasCode="true" for one small class, java/.../BrainoBle.java: the
-  Bluetooth API's callbacks, which only Java can implement. It holds no logic.
+  runs it. hasCode="true" for two small classes in java/...: BrainoBle.java,
+  the Bluetooth API's callbacks, which only Java can implement; and
+  BrainoScreen.java, which hands the screen to Android while Braino sleeps.
 
   HOME makes Braino the device's home screen: what it boots into, and what
   every way back leads to. Nothing else is installed for the player to reach.
@@ -45,6 +46,11 @@
          the location permission above, granted by build.ps1 -Install. -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+
+    <!-- While Braino sleeps the screen is Android's and goes off; a Nearby
+         poke turns it back on, which takes a brief wake lock
+         (BrainoScreen.java). Granted at install. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:label="Braino!"

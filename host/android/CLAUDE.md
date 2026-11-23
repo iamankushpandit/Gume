@@ -7,8 +7,9 @@ Android 9) and a **Samsung Galaxy Tab A 8.0** (SM-T350, 32-bit, Android 7.1).
 `src/` is compiled **unchanged**, exactly as `host/` compiles it for a
 desktop and for the RG40XX V, into `libbraino.so`. The system's own
 `android.app.NativeActivity` loads it. An APK here is a manifest, one
-native library and **one small Java class** -- `java/.../BrainoBle.java`, the
-Bluetooth API's callbacks, which hold no logic (see Radios below).
+native library and **two small Java classes** -- `java/.../BrainoBle.java`, the
+Bluetooth API's callbacks (see Radios below), and `java/.../BrainoScreen.java`,
+which hands the screen to Android while Braino sleeps (see Sleep below).
 
 ```powershell
 powershell -File host/android/build.ps1            # build/android/braino.apk
@@ -27,7 +28,7 @@ things could have differed and none does:
 - **The Android version.** Everything is built for API 24, and nothing above
   it is linked. Sound is OpenSL ES everywhere -- AAudio is Android 8 and up, and
   a library linked against `libaaudio.so` does not even load on 7 -- and the
-  sensor manager is the call every version has. The Java class is dexed for
+  sensor manager is the call every version has. The Java classes are dexed for
   API 24 too; its Android 8 calls (`BrainoBle.Direct`) run only on a device
   that needs them, which is a Portal+ on Android 9.
 - **The battery.** The reader is always built in. Whether a battery is fitted
@@ -40,7 +41,7 @@ Android 7.0 is the floor. Nothing older has been tried, and the NDK's
 current libc++ and the JNI calls here are not promised below it.
 
 Needs the Android SDK with `ndk;29.0.14206865`, `cmake;3.31.6`,
-`build-tools;36.1.0` (its `d8` dexes the Java class) and `platforms;android-36`,
+`build-tools;36.1.0` (its `d8` dexes the Java classes) and `platforms;android-36`,
 and a JDK on `PATH` for `javac`, `jar`, `keytool` and `apksigner`. No Gradle,
 no Android Studio project.
 
@@ -69,6 +70,7 @@ these from `host/src/`:
 | `HostWifiOs.cpp` (NetworkManager / wpa_supplicant) | `src/HostWifiOsAndroid.cpp` | Android owns the radio: `WifiManager` over JNI |
 | `HostDevicePose.cpp` (no sensor, or `BRAINO_POSE`) | `src/HostDevicePoseAndroid.cpp` | The accelerometer says which way up the Portal is held |
 | `HostNimBLE.cpp` (raw HCI socket) | `src/HostNimBLEAndroid.cpp` | Android refuses an app a raw HCI socket; its own Bluetooth API, over JNI |
+| `HostScreenPower.cpp` (kernel backlight) | `src/HostScreenPowerAndroid.cpp` | An app may not touch the backlight; Android switches the screen off for it |
 
 Everything else in `host/src/` and `host/shim/` is the desktop's own file.
 
@@ -86,6 +88,46 @@ shape as `HostDrm`'s back buffer. An unchanged frame is not presented again.
 The emulated backlight dims the picture, because the window has no lamp of its
 own to turn down. The activity is locked to landscape: every game is authored
 against the landscape canvas.
+
+## Sleep
+
+**Asleep, the screen is Android's, and Android switches it off.** A handheld
+build turns its backlight off through the kernel (`host/src/HostScreenPower.cpp`);
+an app may not -- `/sys/class/backlight` is closed to it -- and the window holds
+the screen on (`FLAG_KEEP_SCREEN_ON`) so that Android's timeout cannot blank it
+before Braino's own. Until this was fixed, "asleep" was black frames under a lit
+screen on a device that never slept: on the Galaxy Tab A, about 80 mA more
+than Android's own screen-off, measured from the fuel gauge on the charger.
+
+So `HostScreenPowerAndroid.cpp` answers the panel shim's Sleep In with
+`BrainoScreen.release()`: the keep-on flag is cleared and the window's
+`userActivityTimeout` is set to 0, which makes Android turn the screen off at
+once (no sooner than its own minimum, 3 s on the Tab A and 10 s on the Portal),
+exactly as it does for any idle app -- the lamp goes out and the device can
+sleep. `userActivityTimeout` is hidden from the SDK and read by reflection;
+where it is missing the screen still goes off, at the system's own timeout, and
+the log says which. Sleep Out calls `BrainoScreen.hold()`, which puts the flag
+back and, if Android had switched the screen off -- a Nearby poke wakes the
+console with nobody touching it -- turns it on with a brief
+`ACQUIRE_CAUSES_WAKEUP` wake lock.
+
+**Waking is Android's, and then it is the firmware's.** The power button wakes
+the tablet; on the Portal a tap does, because its touch controller sends a wake
+key. The activity is flagged `DISMISS_KEYGUARD`, so a swipe-only keyguard is
+passed straight to Braino (a PIN or pattern is still asked for). While the
+firmware sleeps, each asleep poll asks Android whether the screen is on
+(`PowerManager.isInteractive()`, at most every 200 ms). Once it has been seen
+off and is on again, `HostPlatformAndroid.cpp` holds BOOT down for 300 ms --
+two asleep polls -- and the firmware wakes exactly as a board does for that
+key: to the hold-to-unlock screen, if the owner keeps it on. **Not on focus.**
+The first version woke on the activity regaining the focus, and the Tab A woke
+itself five seconds after every sleep: Samsung's keyguard takes the focus as
+the screen goes off and, dismissed by the flag above, hands it straight back
+with the screen still dark.
+
+**Android's "Stay awake" developer option overrides all of this** while the
+device is on a charger: the screen stays lit, black. Turn it off to measure
+sleep on a tablet plugged into a computer for `adb`.
 
 ## Auto-rotate
 

@@ -105,6 +105,16 @@ devices also had the background services Braino does not need removed for
 their user -- Meta's analytics, Samsung's diagnostics, push and update
 agents and their like -- in the same reversible way as their apps.
 
+**Sleep on Android switches the screen off.** An asleep Braino used to draw
+black under a lit screen on a device that never slept, because an app may not
+turn the backlight off and the window held the screen on. On the Galaxy Tab A
+that cost about 80 mA over Android's own screen-off. Now the screen is handed
+back to Android while Braino sleeps, and Android switches it off as it would
+for any idle app. The power button wakes the tablet and a tap wakes the
+Portal+, straight to Braino's own hold-to-unlock; a Nearby poke turns the
+screen back on by itself. Android's "Stay awake" developer option still keeps
+the screen on while charging.
+
 **Nearby play on Android.** The Galaxy Tab A and the Portal+ now advertise
 the beacon and hear other consoles through Android's own Bluetooth stack, in
 place of the raw HCI socket Android refuses an app. The Portal's Android does

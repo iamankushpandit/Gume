@@ -10,11 +10,14 @@
 #pragma once
 
 /* What the Android build's own files share: the NativeActivity the system
- * started Braino in. There is no Java in this program -- the activity is
- * the system's own android.app.NativeActivity, and everything from here down
- * is the same src/ and host/ every other host build compiles.
+ * started Braino in. The activity is the system's own
+ * android.app.NativeActivity, and everything from here down is the same src/
+ * and host/ every other host build compiles; the only Java is two small
+ * classes in java/, for Bluetooth's callbacks and the screen.
  *
  * Main thread only: android_main()'s thread, which is the firmware's loop. */
+
+#include <cstdint>
 
 struct android_app;
 
@@ -30,6 +33,16 @@ android_app* app();
 bool pump(int timeoutMs);
 
 }   // namespace HostAndroid
+
+/* The screen while the firmware sleeps (HostScreenPowerAndroid.cpp). */
+namespace HostAndroidScreen {
+
+/* True once, when Android turns the screen back on -- the power button, or
+ * the Portal+'s tap -- after it had switched it off for a sleeping Braino.
+ * Asks Android at most every 200 ms; cheap to call from every asleep poll. */
+bool cameBackOn(uint32_t nowMs);
+
+}   // namespace HostAndroidScreen
 
 /* The accelerometer behind DevicePose (HostDevicePoseAndroid.cpp). Its
  * events come in on the looper's LOOPER_ID_USER, so pump() hands them over. */

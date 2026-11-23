@@ -38,6 +38,10 @@
 #                                                    are the one Java class,
 #                                                    java/.../BrainoBle.java,
 #                                                    which build.ps1 compiles
+#   HostScreenPower.cpp (kernel backlight)        -> src/HostScreenPowerAndroid.cpp,
+#                                                    which hands the screen to
+#                                                    Android while Braino sleeps
+#                                                    (java/.../BrainoScreen.java)
 # Everything else in host/src/ is the desktop's own file.
 
 cmake_minimum_required(VERSION 3.20)
@@ -55,7 +59,7 @@ endif()
 
 include(../cmake/BrainoSources.cmake)
 
-list(FILTER HOST_SOURCES EXCLUDE REGEX "/host/src/(HostPlatform|HostI2s|HostDrm|HostDevicePose|HostWifiOs|HostNimBLE)\\.cpp$")
+list(FILTER HOST_SOURCES EXCLUDE REGEX "/host/src/(HostPlatform|HostI2s|HostDrm|HostDevicePose|HostWifiOs|HostNimBLE|HostScreenPower)\\.cpp$")
 
 # libcurl for HostNet.cpp's HTTPClient, built here because Android ships none.
 # HTTP only: the time zone lookup (ip-api.com) is plain HTTP, and the update
