@@ -1849,10 +1849,12 @@ cases/                    printable enclosures, one folder per BOARD_NAME;
                           optional -- a board is supported without one
 host/                     src/ built unchanged as an SDL desktop program:
                           boards/host.h (virtual pins), shim/ (only what
-                          src/ calls), src/ (window, input, NVS file with
-                          its secrets sealed, audio, the backlight,
-                          emulated FT6336U, Wi-Fi through the OS, boot
-                          splash), sound/ (every cue rendered to WAV,
+                          src/ calls), src/ (window, input -- what a press
+                          means is HostInput, with no SDL in it -- NVS
+                          file with its secrets sealed, audio, the
+                          backlight, emulated FT6336U, Wi-Fi through the
+                          OS, boot splash),
+                          sound/ (every cue rendered to WAV,
                           through the firmware's own synthesiser),
                           cmake/ (aarch64 toolchain, the shared
                           source list), android/ (the Portal+ APK:
