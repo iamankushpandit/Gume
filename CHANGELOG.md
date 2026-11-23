@@ -94,6 +94,16 @@ voltage. And where the Bluetooth radio cannot start at all, as on Android,
 Nearby and System Info now say "Bluetooth unavailable" instead of "Radio
 starting".
 
+**Nearby play on Android.** The Galaxy Tab A now advertises the beacon and
+hears other consoles through Android's own Bluetooth API, in place of the raw
+HCI socket Android refuses an app. The Portal+ runs the same code but Meta's
+Android gives apps no Bluetooth LE, so it still says "Bluetooth unavailable". The advertisement is the
+beacon's own bytes: the manufacturer block is handed to Android as it is, and
+the `Braino-<id>` name, which Android sends only as the device's Bluetooth
+name, is lent to the beacon while it is on and given back when it stops.
+Android's callbacks need a Java object, so the APK gains one small class with
+no logic in it, built by `build.ps1` with `javac` and `d8`; still no Gradle.
+
 The firmware's own source list is now `host/cmake/BrainoSources.cmake`,
 shared by every host build, and the boot splash no longer needs SDL.
 

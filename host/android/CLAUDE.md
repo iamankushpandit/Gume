@@ -4,9 +4,9 @@ Braino! on Android, starting with the **Meta Portal+** (first generation,
 codename `aloha`: Snapdragon 835-class, 15.6-inch 1920x1080, Android 9).
 `src/` is compiled **unchanged**, exactly as `host/` compiles it for a
 desktop and for the RG40XX V, into `libbraino.so`. The system's own
-`android.app.NativeActivity` loads it. **There is no Java and no dex in the
-package** (`android:hasCode="false"`): an APK here is a manifest and one
-native library.
+`android.app.NativeActivity` loads it. An APK here is a manifest, one
+native library and **one small Java class** -- `java/.../BrainoBle.java`, the
+Bluetooth API's callbacks, which hold no logic (see Radios below).
 
 ```powershell
 powershell -File host/android/build.ps1            # build/android/braino.apk
@@ -17,8 +17,9 @@ powershell -File host/android/build.ps1 -Abi armeabi-v7a -MinSdk 24 -Battery
 ```
 
 Needs the Android SDK with `ndk;29.0.14206865`, `cmake;3.31.6`,
-`build-tools;36.1.0` and `platforms;android-36`, and a JDK on `PATH` for
-`jar`, `keytool` and `apksigner`. No Gradle, no Android Studio project.
+`build-tools;36.1.0` (its `d8` dexes the Java class) and `platforms;android-36`,
+and a JDK on `PATH` for `javac`, `jar`, `keytool` and `apksigner`. No Gradle,
+no Android Studio project.
 
 ## Why an APK, and why it is still the whole device
 
@@ -44,6 +45,7 @@ these from `host/src/`:
 | `HostDrm.cpp` | not built | The window is the panel here |
 | `HostWifiOs.cpp` (NetworkManager / wpa_supplicant) | `src/HostWifiOsAndroid.cpp` | Android owns the radio: `WifiManager` over JNI |
 | `HostDevicePose.cpp` (no sensor, or `BRAINO_POSE`) | `src/HostDevicePoseAndroid.cpp` | The accelerometer says which way up the Portal is held |
+| `HostNimBLE.cpp` (raw HCI socket) | `src/HostNimBLEAndroid.cpp` | Android refuses an app a raw HCI socket; its own Bluetooth API, over JNI |
 
 Everything else in `host/src/` and `host/shim/` is the desktop's own file.
 
@@ -104,12 +106,61 @@ system never finishes the activity on it.
 
 ## Radios and the network
 
-- **Bluetooth: unavailable, and says so.** `HostNimBLE.cpp` opens a raw HCI
-  socket, which Android refuses an app. The beacon records the failed start
-  (`BleBeacon::unavailable()`), so Nearby and System Info read "Bluetooth
-  unavailable" rather than "Radio starting" for ever. Giving Android Nearby
-  play means a beacon and scanner over Android's own Bluetooth API, through
-  JNI -- not done.
+- **Bluetooth is Android's, asked through its own BLE API.**
+  `HostNimBLE.cpp` opens a raw HCI socket, which Android refuses an app
+  ("Permission denied"). `src/HostNimBLEAndroid.cpp` replaces it and answers
+  the same NimBLE slice (`host/shim/NimBLEDevice.h`) over JNI:
+  `BluetoothLeAdvertiser` for the beacon, `BluetoothLeScanner` for Nearby.
+  `BleBeacon` and `BleScanner` are unchanged above it -- scan records go to
+  the scanner's own `onResult()`, so `BleBeacon::decode()` reads Android's
+  peers as it reads a board's. **It works on the Tab A, not on the Portal+.**
+  The Tab A and an ESP32 board list each other in Nearby (checked on the
+  hardware, 2026-11-23).
+  Both report `isMultipleAdvertisementSupported()`, but Meta's Android gives
+  no caller a GATT service -- `IBluetoothManager.getBluetoothGatt()` is null
+  for Braino and for the shell alike, Bluetooth on since boot and after a
+  reboot -- so every advertise and scan fails inside the framework with a
+  NullPointerException (scan error 3). Meta's own `PlatformBluetoothService`
+  offers only classic links (A2DP sink, AVRCP, input devices), no LE. Meta's
+  Settings cannot help either: it crashes
+  opening its Bluetooth page (a null `PrintManager`). The beacon's failed
+  start shows as "Bluetooth unavailable" there, which is the true answer. A
+  device that cannot advertise at all logs "scanning only".
+- **Android takes no raw advertising bytes,** so `start()` reads the AD
+  structures out of the beacon's buffer and asks for each: Flags are written
+  by Android's stack, the manufacturer block goes through
+  `addManufacturerData()` byte for byte, and the name -- which an app can send
+  only as the adapter's own name -- is sent by **renaming the Bluetooth adapter
+  to `Braino-<id>` while the beacon is on**, putting the owner's name back two
+  seconds after it stops (the pause rides over the stop/start every payload
+  change makes). The owner's name is kept in `bt-owner-name` in the app's
+  private storage for exactly as long as it is lent, so a Braino killed
+  mid-beacon -- an install, a crash -- still gives it back when the beacon
+  next stops or fails to start. A `Braino-` name with no such file is one an
+  earlier build lent and lost, and is never recorded as the owner's. Any other AD type in the buffer is refused rather than
+  sent differently from what System Info shows. The three fill exactly 31
+  bytes, which Android accepts.
+- **The one Java class is for callbacks, not logic.** `AdvertiseCallback` and
+  `ScanCallback` are abstract classes; native code cannot make an instance, no
+  framework class implements them usefully, and the no-callback route
+  (`startScan` with a `PendingIntent`) needs Android 8 and a receiver anyway.
+  So `java/io/github/iamankushpandit/braino/BrainoBle.java` subclasses both and
+  forwards every report to three natives that `HostNimBLEAndroid.cpp`
+  registers with `RegisterNatives`. The class is loaded through the activity's
+  class loader -- `FindClass()` on a native thread looks only in the system's.
+  `build.ps1` compiles it with `javac` and `d8` and adds `classes.dex`; the
+  manifest says `hasCode="true"` for it.
+- **The address on the air is Android's.** Android advertises from a private
+  address it makes and rotates itself and does not tell an app, so System
+  Info's BLE address reads "Private (Android)". The beacon's device id is the
+  host build's own random radio id, as on every host build.
+- **Scanning needs location, as Wi-Fi names do.** Android 6 and later deliver
+  BLE scan results to an app only with `ACCESS_FINE_LOCATION`, which
+  `build.ps1 -Install` grants. The device's location setting itself need not
+  be on: the Tab A, with location off, hears consoles. Braino never reads a
+  location. If the
+  owner turns the beacon on while Android's Bluetooth is off, Braino turns it
+  on, as the desktop build powers its controller up.
 - **Wi-Fi is Android's, asked through `WifiManager`.**
   `src/HostWifiOsAndroid.cpp` replaces `HostWifiOs.cpp` and answers the same
   contract over JNI: the link (name, signal, address, gateway) refreshed once
@@ -120,9 +171,9 @@ system never finishes the activity on it.
   the network it is on, and what a scan found, only if it holds
   `ACCESS_FINE_LOCATION` and location is on. Braino never asks where the
   device is; the permission is what Android puts in front of Wi-Fi names.
-  An app normally asks for it in a dialog, and Braino has no Java to show
-  one, so `build.ps1 -Install` grants it (`adb shell pm grant`). Without it
-  the link still works and the clock still syncs; the network's name reads
+  An app normally asks for it in one of Android's dialogs, which Braino, as
+  the whole device, never shows, so `build.ps1 -Install` grants it
+  (`adb shell pm grant`). Without it the link still works and the clock still syncs; the network's name reads
   empty and a scan finds nothing.
 - **HTTP through libcurl, built here, HTTP only.** Android ships no libcurl,
   so `CMakeLists.txt` builds a pinned one with every optional feature off.

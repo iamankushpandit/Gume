@@ -9,8 +9,9 @@
 
 # Braino! on Android -- the Meta Portal+ first: src/ compiled unchanged, as
 # every host build compiles it, into libbraino.so for the system's own
-# android.app.NativeActivity. No Java is written for it; host/android/build.ps1
-# packs this library and AndroidManifest.xml into an APK.
+# android.app.NativeActivity. host/android/build.ps1 packs this library,
+# AndroidManifest.xml and one small Java class (Bluetooth's callbacks) into an
+# APK.
 #
 #   cmake -S host/android -B build/android -G Ninja \
 #     -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
@@ -27,6 +28,12 @@
 #                                                    calls the same hostMain()
 #   HostDrm.cpp      (kernel display driver)      -> not built: the window is
 #                                                    the panel here
+#   HostNimBLE.cpp   (raw HCI socket)             -> src/HostNimBLEAndroid.cpp,
+#                                                    Android's Bluetooth API
+#                                                    over JNI; its callbacks
+#                                                    are the one Java class,
+#                                                    java/.../BrainoBle.java,
+#                                                    which build.ps1 compiles
 # Everything else in host/src/ is the desktop's own file.
 
 cmake_minimum_required(VERSION 3.20)
@@ -44,7 +51,7 @@ endif()
 
 include(../cmake/BrainoSources.cmake)
 
-list(FILTER HOST_SOURCES EXCLUDE REGEX "/host/src/(HostPlatform|HostI2s|HostDrm|HostDevicePose|HostWifiOs)\\.cpp$")
+list(FILTER HOST_SOURCES EXCLUDE REGEX "/host/src/(HostPlatform|HostI2s|HostDrm|HostDevicePose|HostWifiOs|HostNimBLE)\\.cpp$")
 
 # libcurl for HostNet.cpp's HTTPClient, built here because Android ships none.
 # HTTP only: the time zone lookup (ip-api.com) is plain HTTP, and the update

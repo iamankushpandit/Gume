@@ -1402,6 +1402,20 @@ address shown to you is compiled into the firmware, never taken from the
 downloaded file, so a tampered response can at worst display a wrong version
 number; it cannot point you somewhere else.
 
+### Android (the Galaxy Tab A and the Meta Portal+)
+
+On Android, Braino is the device's home screen and makes the same requests a
+board makes, from the same code. Its Bluetooth beacon is a board's opt-in
+beacon, built by the same code, off until it is switched on in Settings, and
+carrying the same bytes. Android lays the advertisement out itself, so two
+things differ: it advertises from a private address Android makes and rotates,
+never the radio's own, and the beacon's `Braino-<id>` name is sent as the
+tablet's Bluetooth name, which Braino sets while the beacon is on and puts back
+when it stops. Listening for other consoles needs Android's location
+permission, which Android puts in front of Bluetooth and Wi-Fi scans; Braino
+never reads a location. On the Portal+, Android gives apps no Bluetooth LE
+at all, so nothing is advertised there whatever the setting says.
+
 ### The BLE beacon
 
 The beacon is **off by default** and opt-in from *Settings -> Device -> Beacon*. When it is
@@ -1896,7 +1910,7 @@ host/
   android/              the same build as an Android APK that is the
                         device's home screen (the Meta Portal+ and a
                         Galaxy Tab A 8.0; experimental), packed without
-                        Gradle or Java
+                        Gradle; one Java class, for Bluetooth's callbacks
   rg40xxv/              the RG40XX V's Braino-only card image (Buildroot):
                         mainline Linux with ROCKNIX's H700 support, U-Boot,
                         Braino drawing through DRM, nothing else

@@ -13,9 +13,10 @@
 #   powershell -File host/android/build.ps1 -Install   # and install it over ADB
 #
 # Needs the Android SDK with the NDK, CMake and build-tools (host/android/
-# CLAUDE.md says which), and a JDK for apksigner. Nothing here is Gradle:
-# the APK is a manifest and one native library, so the SDK's own tools pack
-# it directly -- aapt2 for the manifest, zip for the library, zipalign and
+# CLAUDE.md says which), and a JDK for javac and apksigner. Nothing here is
+# Gradle: the APK is a manifest, one native library and one small Java class
+# (Bluetooth's callbacks), so the SDK's own tools pack it directly -- javac and
+# d8 for the class, aapt2 for the manifest, zip for the rest, zipalign and
 # apksigner to finish.
 #
 # The APK is signed with a per-machine debug key kept outside the tree
@@ -85,6 +86,20 @@ Copy-Item $lib (Join-Path $stage "lib\$Abi\libbraino.so")
 & (Join-Path $ndkDir "toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-strip.exe") `
     --strip-unneeded (Join-Path $stage "lib\$Abi\libbraino.so")
 
+# Bluetooth's callbacks (java/.../BrainoBle.java) into classes.dex. Compiled
+# against the same android.jar, for the same oldest Android as the library.
+$classes = Join-Path $build "classes"
+if (Test-Path $classes) { Remove-Item $classes -Recurse -Force }
+New-Item -ItemType Directory -Force $classes | Out-Null
+$javaSources = @(Get-ChildItem (Join-Path $PSScriptRoot "java") -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+Invoke-Step "compile the Java" {
+    & javac --release 8 -nowarn -Xlint:-options -cp $androidJar -d $classes @javaSources
+}
+$classFiles = @(Get-ChildItem $classes -Recurse -Filter *.class | ForEach-Object { $_.FullName })
+Invoke-Step "dex it" {
+    & (Join-Path $bt "d8.bat") --release --min-api $MinSdk --lib $androidJar --output $stage @classFiles
+}
+
 $unsigned = Join-Path $build "braino-unsigned.apk"
 $aligned = Join-Path $build "braino-aligned.apk"
 $apk = Join-Path $build "braino.apk"
@@ -93,9 +108,9 @@ Invoke-Step "pack the manifest" {
         --manifest (Join-Path $PSScriptRoot "AndroidManifest.xml") `
         --min-sdk-version $MinSdk --target-sdk-version 28
 }
-Invoke-Step "add the library" {
+Invoke-Step "add the library and the dex" {
     Push-Location $stage
-    try { & jar uf $unsigned "lib/$Abi/libbraino.so" } finally { Pop-Location }
+    try { & jar uf $unsigned "lib/$Abi/libbraino.so" classes.dex } finally { Pop-Location }
 }
 Invoke-Step "zipalign" { & (Join-Path $bt "zipalign.exe") -f -p 4 $unsigned $aligned }
 
@@ -118,11 +133,12 @@ Invoke-Step "sign" {
 if ($Install) {
     $to = if ($Serial) { @("-s", $Serial) } else { @() }
     Invoke-Step "install" { & adb @to install -r $apk }
-    # Android 9 shows an app Wi-Fi names and scan results only behind the
-    # location permission, which an app is otherwise asked for in a dialog
-    # Braino has no Java to show. Braino never asks where the device is; see
-    # HostWifiOsAndroid.cpp.
-    Invoke-Step "grant the Wi-Fi names permission" {
+    # Android shows an app Wi-Fi names, and Bluetooth scan results, only
+    # behind the location permission. An app normally asks for it in one of
+    # Android's dialogs, which Braino, as the whole device, never shows. It never
+    # asks where the device is; see HostWifiOsAndroid.cpp and
+    # HostNimBLEAndroid.cpp.
+    Invoke-Step "grant the Wi-Fi names and Bluetooth scan permission" {
         & adb @to shell pm grant io.github.iamankushpandit.braino android.permission.ACCESS_FINE_LOCATION
     }
 }
