@@ -11,9 +11,11 @@
 
   Braino! as the whole device on Android. The activity is the system's own
   NativeActivity, which loads libbraino.so - src/ compiled unchanged - and
-  runs it. hasCode="true" for two small classes in java/...: BrainoBle.java,
-  the Bluetooth API's callbacks, which only Java can implement; and
-  BrainoScreen.java, which hands the screen to Android while Braino sleeps.
+  runs it, subclassed only to pass on the Home key (BrainoActivity.java).
+  hasCode="true" for that and two more small classes in java/...:
+  BrainoBle.java, the Bluetooth API's callbacks, which only Java can
+  implement; and BrainoScreen.java, which hands the screen to Android while
+  Braino sleeps.
 
   HOME makes Braino the device's home screen: what it boots into, and what
   every way back leads to. Nothing else is installed for the player to reach.
@@ -60,7 +62,7 @@
         android:extractNativeLibs="true">
 
         <activity
-            android:name="android.app.NativeActivity"
+            android:name="io.github.iamankushpandit.braino.BrainoActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"

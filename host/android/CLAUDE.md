@@ -6,10 +6,12 @@ generation, codename `aloha`: Snapdragon 835-class, 15.6-inch 1920x1080,
 Android 9) and a **Samsung Galaxy Tab A 8.0** (SM-T350, 32-bit, Android 7.1).
 `src/` is compiled **unchanged**, exactly as `host/` compiles it for a
 desktop and for the RG40XX V, into `libbraino.so`. The system's own
-`android.app.NativeActivity` loads it. An APK here is a manifest, one
-native library and **two small Java classes** -- `java/.../BrainoBle.java`, the
-Bluetooth API's callbacks (see Radios below), and `java/.../BrainoScreen.java`,
-which hands the screen to Android while Braino sleeps (see Sleep below).
+`android.app.NativeActivity` loads it, through a subclass that only passes on
+the Home key. An APK here is a manifest, one native library and **three small
+Java classes** -- `java/.../BrainoActivity.java`, that subclass;
+`java/.../BrainoBle.java`, the Bluetooth API's callbacks (see Radios below);
+and `java/.../BrainoScreen.java`, which hands the screen to Android while
+Braino sleeps (see Sleep below).
 
 ```powershell
 powershell -File host/android/build.ps1            # build/android/braino.apk
@@ -125,9 +127,19 @@ itself five seconds after every sleep: Samsung's keyguard takes the focus as
 the screen goes off and, dismissed by the flag above, hands it straight back
 with the screen still dark.
 
+**The Home key is BOOT.** Android never hands an app the Home key; it asks
+the home screen to come forward, and Braino is the home screen, so each press
+arrives as a new HOME intent. `android.app.NativeActivity` drops those, which
+is why the activity is `BrainoActivity`, a subclass whose one override,
+`onNewIntent()`, calls a native that `HostScreenPowerAndroid.cpp` registers.
+The press becomes the same 300 ms BOOT press as above: asleep it wakes, awake
+it goes Home, as Back already did. Found on the Tab A, whose Home button did
+nothing to a sleeping Braino with the screen held on.
+
 **Android's "Stay awake" developer option overrides all of this** while the
 device is on a charger: the screen stays lit, black. Turn it off to measure
-sleep on a tablet plugged into a computer for `adb`.
+sleep on a tablet plugged into a computer for `adb`. The Home key and a tap
+still wake Braino in that state.
 
 ## Auto-rotate
 
@@ -292,8 +304,12 @@ is three `adb` steps, done once per device, in this order -- Braino first, so
 the Portal is never left without a home screen:
 
 ```powershell
-adb shell cmd package set-home-activity "io.github.iamankushpandit.braino/android.app.NativeActivity"
+adb shell cmd package set-home-activity "io.github.iamankushpandit.braino/.BrainoActivity"
 ```
+
+The activity was `android.app.NativeActivity` itself until the Home key was
+wired (see Sleep). A device set up before that has its home pointing at a
+component that no longer exists, so run the line again after installing.
 
 Then each of Meta's user-facing apps, and the stock ones Braino does not need,
 removed for the device's user (`pm uninstall --user 0`): the package stays in

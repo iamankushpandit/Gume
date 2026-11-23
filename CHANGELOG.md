@@ -112,8 +112,11 @@ that cost about 80 mA over Android's own screen-off. Now the screen is handed
 back to Android while Braino sleeps, and Android switches it off as it would
 for any idle app. The power button wakes the tablet and a tap wakes the
 Portal+, straight to Braino's own hold-to-unlock; a Nearby poke turns the
-screen back on by itself. Android's "Stay awake" developer option still keeps
-the screen on while charging.
+screen back on by itself. The tablet's Home button is now BOOT, as Back
+already was: it wakes a sleeping Braino and goes Home from a waking one.
+Android's "Stay awake" developer option still keeps the screen on while
+charging. The activity is now `BrainoActivity`, so a device set up earlier
+needs `set-home-activity` run again (see `host/android/CLAUDE.md`).
 
 **Nearby play on Android.** The Galaxy Tab A and the Portal+ now advertise
 the beacon and hear other consoles through Android's own Bluetooth stack, in

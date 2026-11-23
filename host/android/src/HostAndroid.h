@@ -12,8 +12,8 @@
 /* What the Android build's own files share: the NativeActivity the system
  * started Braino in. The activity is the system's own
  * android.app.NativeActivity, and everything from here down is the same src/
- * and host/ every other host build compiles; the only Java is two small
- * classes in java/, for Bluetooth's callbacks and the screen.
+ * and host/ every other host build compiles; the only Java is three small
+ * classes in java/, for the Home key, Bluetooth's callbacks and the screen.
  *
  * Main thread only: android_main()'s thread, which is the firmware's loop. */
 
@@ -41,6 +41,10 @@ namespace HostAndroidScreen {
  * the Portal+'s tap -- after it had switched it off for a sleeping Braino.
  * Asks Android at most every 200 ms; cheap to call from every asleep poll. */
 bool cameBackOn(uint32_t nowMs);
+
+/* True once per press of the device's Home key, which Android delivers to
+ * the home screen as a HOME intent (java/.../BrainoActivity.java). */
+bool takeHomePress();
 
 }   // namespace HostAndroidScreen
 

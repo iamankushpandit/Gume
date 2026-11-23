@@ -32,6 +32,7 @@
 #include <android_native_app_glue.h>
 #include <jni.h>
 
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 
@@ -96,6 +97,25 @@ jobject activity() {
     return app && app->activity ? app->activity->clazz : nullptr;
 }
 
+/* Set on the activity's main thread by BrainoActivity.onNewIntent(), taken on
+ * the firmware's. */
+std::atomic<bool> homeRequested{false};
+
+void JNICALL nativeHomePressed(JNIEnv*, jclass) { homeRequested = true; }
+
+/* BrainoActivity.homePressed(), bound to the activity's own class: it is the
+ * object the system started, so no class loader is needed to find it. */
+void bindHome(JNIEnv* e, jobject a) {
+    jclass cls = e->GetObjectClass(a);
+    static const JNINativeMethod method = {"homePressed", "()V",
+                                           reinterpret_cast<void*>(nativeHomePressed)};
+    const bool ok = e->RegisterNatives(cls, &method, 1) == JNI_OK;
+    e->DeleteLocalRef(cls);
+    if (cleared(e) || !ok) {
+        std::printf("[display] host: the Home key is not wired (not BrainoActivity?)\n");
+    }
+}
+
 }   // namespace
 
 namespace HostScreenPower {
@@ -104,6 +124,7 @@ void begin() {
     JNIEnv* e = env();
     jobject a = activity();
     if (!e || !a) return;
+    bindHome(e, a);
     screenClass = loadScreenClass(e, a);
     if (screenClass) {
         releaseMethod = e->GetStaticMethodID(screenClass, "release", "(Landroid/app/Activity;)Z");
@@ -152,6 +173,8 @@ int16_t lampPercent() { return -1; }
 }   // namespace HostScreenPower
 
 namespace HostAndroidScreen {
+
+bool takeHomePress() { return homeRequested.exchange(false); }
 
 bool cameBackOn(uint32_t nowMs) {
     if (!released || !interactiveMethod) return false;

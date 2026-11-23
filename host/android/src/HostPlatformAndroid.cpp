@@ -336,7 +336,11 @@ void shutdown() {
 bool service() {
     HostAndroid::pump(0);
     const uint32_t now = nowMs();
-    if (panel && panel->asleep() && !wakePressing && HostAndroidScreen::cameBackOn(now)) {
+    /* The Home key is BOOT, as Back is: asleep it wakes, awake it goes Home. */
+    const bool home = HostAndroidScreen::takeHomePress();
+    if (home) std::printf("[host] Home key: BOOT\n");
+    if (!wakePressing &&
+        (home || (panel && panel->asleep() && HostAndroidScreen::cameBackOn(now)))) {
         wakePressUntilMs = now + WAKE_PRESS_MS;
         wakePressing = true;
     }
