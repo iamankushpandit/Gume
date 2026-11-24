@@ -316,6 +316,7 @@ SCREEN_CAPTIONS = {
     "nearby": "Nearby",
     "nearby-name": "Nearby: naming a device, locally",
     "oddone": "Odd One",
+    "oddone-over": "Odd One: the run is over, ranked",
     "percent": "Percent Circle",
     "percent-make": "Percent: shade the circle",
     "profiles": "Profiles",

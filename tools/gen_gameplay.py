@@ -424,7 +424,7 @@ def slide():
 
 
 def oddone():
-    return tap(gs.oddone(False, "Score 5"), gs.oddone(True, "Score 6"), (155, 140))
+    return tap(gs.oddone(False, "Right 5"), gs.oddone(True, "Right 6"), (155, 140))
 
 
 def tictactoe():

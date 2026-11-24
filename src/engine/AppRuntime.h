@@ -115,6 +115,10 @@ public:
     void relaunchActiveGame() override;
     uint8_t courseLevel(uint8_t track = 0) override;
     void setCourseLevel(uint8_t level, uint8_t track = 0) override;
+    uint8_t consolePlayerCount() override;
+    uint8_t consolePlayerActive() override;
+    void consolePlayerName(uint8_t slot, char* out, size_t cap) override;
+    bool consolePlayerScore(uint8_t slot, const char* key, uint32_t& out) override;
 
     /* Two-player games on nearby consoles. Thin: every one of these forwards
      * to NearbyPlay, which owns the policy, which in turn asks BleScan and

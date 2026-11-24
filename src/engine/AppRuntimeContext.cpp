@@ -59,6 +59,29 @@ bool BrainoApp::saveBestScore(const char* key, uint32_t value, bool lowerIsBette
     return improved;
 }
 
+uint8_t BrainoApp::consolePlayerCount() {
+    return board_.playerCount();
+}
+
+uint8_t BrainoApp::consolePlayerActive() {
+    return board_.isGuest() ? 0xFF : board_.activeProfile();
+}
+
+void BrainoApp::consolePlayerName(uint8_t slot, char* out, size_t cap) {
+    if (cap == 0) return;
+    if (slot >= board_.playerCount()) {
+        out[0] = '\0';
+        return;
+    }
+    board_.copyProfileName(slot, out, cap);
+}
+
+bool BrainoApp::consolePlayerScore(uint8_t slot, const char* key, uint32_t& out) {
+    if (slot >= board_.playerCount() || !board_.hasScoreFor(slot, key)) return false;
+    out = board_.scoreFor(slot, key, 0);
+    return true;
+}
+
 void BrainoApp::loadBlob(const char* key, void* dst, size_t len) {
     board_.loadBlob(key, dst, len);
 }
