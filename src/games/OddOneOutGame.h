@@ -57,7 +57,16 @@ private:
     uint16_t streak_ = 0;
     uint16_t bestStreak_ = 0;
 
+    /* Reaction time, in microseconds: from the moment the round's cards
+     * finished drawing to the tap. The tap itself is read once a frame, so the
+     * figure is as sharp as the frame (20 ms), not the clock; the unit is the
+     * clock's. Fastest is this visit's quickest right answer, 0 for none. */
+    uint32_t shownUs_ = 0;
+    uint32_t reactionUs_ = 0;
+    uint32_t fastestUs_ = 0;
+
     uint16_t drawnScore_ = 0xFFFF;
     uint16_t drawnBest_ = 0xFFFF;
     bool drawnRings_ = false;
+    bool drawnReaction_ = false;
 };
