@@ -116,6 +116,42 @@ voltage. And where the Bluetooth radio cannot start at all, as on Android,
 Nearby and System Info now say "Bluetooth unavailable" instead of "Radio
 starting".
 
+**One Android APK for every device.** The same `braino.apk` now installs on
+the Portal+ and the Galaxy Tab A, and on any Android 7.0 or newer on 64-bit
+or 32-bit ARM. It carries both processors' code and Android installs the one
+it needs; sound is OpenSL ES, which every version has; and whether a battery
+is fitted is asked when Braino starts, so the tablet shows its battery and
+the Portal shows none, from one build. `build.ps1` loses `-Abi`, `-MinSdk`
+and `-Battery`, and `-Install` installs on every device on `adb`. Both
+devices also had the background services Braino does not need removed for
+their user -- Meta's analytics, Samsung's diagnostics, push and update
+agents and their like -- in the same reversible way as their apps.
+
+**Sleep on Android switches the screen off.** An asleep Braino used to draw
+black under a lit screen on a device that never slept, because an app may not
+turn the backlight off and the window held the screen on. On the Galaxy Tab A
+that cost about 80 mA over Android's own screen-off. Now the screen is handed
+back to Android while Braino sleeps, and Android switches it off as it would
+for any idle app. The power button wakes the tablet and a tap wakes the
+Portal+, straight to Braino's own hold-to-unlock; a Nearby poke turns the
+screen back on by itself. The tablet's Home button is now BOOT, as Back
+already was: it wakes a sleeping Braino and goes Home from a waking one.
+Android's "Stay awake" developer option still keeps the screen on while
+charging. The activity is now `BrainoActivity`, so a device set up earlier
+needs `set-home-activity` run again (see `host/android/CLAUDE.md`).
+
+**Nearby play on Android.** The Galaxy Tab A and the Portal+ now advertise
+the beacon and hear other consoles through Android's own Bluetooth stack, in
+place of the raw HCI socket Android refuses an app. The Portal's Android does
+not declare Bluetooth LE, which leaves every app's advertiser and scanner
+without a service behind them, so there Braino binds to the stack's GATT
+service itself and makes the same calls. The advertisement is the
+beacon's own bytes: the manufacturer block is handed to Android as it is, and
+the `Braino-<id>` name, which Android sends only as the device's Bluetooth
+name, is lent to the beacon while it is on and given back when it stops.
+Android's callbacks need a Java object, so the APK gains one small class,
+built by `build.ps1` with `javac` and `d8`; still no Gradle.
+
 The firmware's own source list is now `host/cmake/BrainoSources.cmake`,
 shared by every host build, and the boot splash no longer needs SDL.
 

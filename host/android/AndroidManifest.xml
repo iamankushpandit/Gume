@@ -9,9 +9,13 @@
   author, and stay under the same licence with corresponding source
   offered. See LICENSE and NOTICE.md.
 
-  Braino! as the whole device on Android. hasCode="false": there is no Java
-  and no dex in this package. The activity is the system's own NativeActivity,
-  which loads libbraino.so - src/ compiled unchanged - and runs it.
+  Braino! as the whole device on Android. The activity is the system's own
+  NativeActivity, which loads libbraino.so - src/ compiled unchanged - and
+  runs it, subclassed only to pass on the Home key (BrainoActivity.java).
+  hasCode="true" for that and two more small classes in java/...:
+  BrainoBle.java, the Bluetooth API's callbacks, which only Java can
+  implement; and BrainoScreen.java, which hands the screen to Android while
+  Braino sleeps.
 
   HOME makes Braino the device's home screen: what it boots into, and what
   every way back leads to. Nothing else is installed for the player to reach.
@@ -37,15 +41,28 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- The beacon and Nearby play, when the owner turns the beacon on
+         (HostNimBLEAndroid.cpp): advertise BleBeacon's payload, scan for
+         other consoles' passively, and lend the adapter's name to the beacon
+         while it is on. Android 6 and later deliver scan results only behind
+         the location permission above, granted by build.ps1 -Install. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+
+    <!-- While Braino sleeps the screen is Android's and goes off; a Nearby
+         poke turns it back on, which takes a brief wake lock
+         (BrainoScreen.java). Granted at install. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <application
         android:label="Braino!"
         android:icon="@android:drawable/sym_def_app_icon"
-        android:hasCode="false"
+        android:hasCode="true"
         android:allowBackup="false"
         android:extractNativeLibs="true">
 
         <activity
-            android:name="android.app.NativeActivity"
+            android:name="io.github.iamankushpandit.braino.BrainoActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"

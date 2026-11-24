@@ -7,15 +7,15 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* i2s_write() into an OpenSL ES buffer queue: HostI2sAAudio.cpp's contract,
- * for an Android older than 8, which has no AAudio. CMakeLists.txt builds
- * exactly one of the two, by the API level the build targets.
+/* i2s_write() into an OpenSL ES buffer queue, on every Android. AAudio
+ * arrived in Android 8, and a library linked against libaaudio.so does not
+ * load on Android 7, so the one APK for both uses what both have.
  *
  * The queue holds BUFFERS slices of SLICE_MS each, 96 ms in all -- as deep as
- * the codec board's DMA ring, and as the AAudio stream's buffer. A write
- * copies into the next free slice and enqueues it; with every slice queued it
- * waits for the player to finish one, up to the caller's timeout. That is the
- * same back-pressure AAudioStream_write() gives, which paces the braino-audio
+ * the codec board's DMA ring. A write copies into the next free slice and
+ * enqueues it; with every slice queued it waits for the player to finish one,
+ * up to the caller's timeout. That is the same back-pressure the codec
+ * board's DMA ring gives, which paces the braino-audio
  * task and keeps a cue from being queued so far ahead that Mute, or a newer
  * cue, takes a quarter of a second to be heard. The firmware's 16 kHz is
  * resampled by the system mixer. */

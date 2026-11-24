@@ -205,6 +205,11 @@ uint32_t cellMillivolts() {
     return files.voltage.empty() ? 0 : readMillivolts(files.voltage);
 }
 
+bool fitted() {
+    cellMillivolts();   // finds the files, once
+    return !files.capacity.empty() || !files.voltage.empty();
+}
+
 Reading read() {
     cellMillivolts();   // finds the files, once
     const Snapshot s = fresh();

@@ -130,6 +130,14 @@ public:
      * tell (every ESP32 board) -- from platformPowerProbe().charger(), sampled
      * by the battery task beside the percentage. A RAM read: safe per frame. */
     int8_t batteryCharger() const { return charger_.load(std::memory_order_relaxed); }
+    /* Is there a battery to show: the board can sense one
+     * (BOARD.hasBatterySense()) and the platform says one is fitted
+     * (PowerProbe::batteryFitted()). Ask this, not the profile, wherever a
+     * badge, a warning or a battery row depends on it. Settled once in
+     * beginBatteryMonitor(); a RAM read. */
+    static bool batterySensed() {
+        return BOARD.hasBatterySense() && batteryFitted_.load(std::memory_order_relaxed);
+    }
     /* The percentage at or below the thresholds below. On the charger the
      * reading climbs past them within a minute or so, which is what clears
      * the warning. */
@@ -888,6 +896,7 @@ private:
     };
     BatteryPublic batteryPublished_{};
     std::atomic<int8_t> charger_{-1};
+    inline static std::atomic<bool> batteryFitted_{true};
     void sampleCharger();
     portMUX_TYPE batteryMux_ = portMUX_INITIALIZER_UNLOCKED;
     TaskHandle_t batteryTaskHandle_ = nullptr;

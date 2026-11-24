@@ -11,6 +11,7 @@
 
 #include "BoardConfig.h"
 #include "hal/BleBeacon.h"
+#include "hal/Board.h"
 
 namespace {
 
@@ -120,7 +121,7 @@ int16_t batterySlotLeft(int16_t screenW) {
     return static_cast<int16_t>(screenW - EDGE - BATTERY_SLOT);
 }
 int16_t wifiCentre(int16_t screenW) {
-    const int16_t right = BOARD.hasBatterySense()
+    const int16_t right = Board::batterySensed()
         ? static_cast<int16_t>(batterySlotLeft(screenW) - GAP)
         : static_cast<int16_t>(screenW - EDGE);
     return static_cast<int16_t>(right - WIFI_HALF);

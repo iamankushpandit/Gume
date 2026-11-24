@@ -7,15 +7,17 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
-# Builds Braino! for Android and packs it into build/android/braino.apk:
+# Builds Braino! for Android and packs it into build/android/braino.apk -- one
+# APK for every Android device from 7.0 up, on 64-bit and 32-bit ARM:
 #
 #   powershell -File host/android/build.ps1            # build the APK
 #   powershell -File host/android/build.ps1 -Install   # and install it over ADB
 #
 # Needs the Android SDK with the NDK, CMake and build-tools (host/android/
-# CLAUDE.md says which), and a JDK for apksigner. Nothing here is Gradle:
-# the APK is a manifest and one native library, so the SDK's own tools pack
-# it directly -- aapt2 for the manifest, zip for the library, zipalign and
+# CLAUDE.md says which), and a JDK for javac and apksigner. Nothing here is
+# Gradle: the APK is a manifest, one native library and one small Java class
+# (Bluetooth's callbacks), so the SDK's own tools pack it directly -- javac and
+# d8 for the class, aapt2 for the manifest, zip for the rest, zipalign and
 # apksigner to finish.
 #
 # The APK is signed with a per-machine debug key kept outside the tree
@@ -31,23 +33,21 @@ param(
     [string]$CMake = "3.31.6",
     [string]$BuildTools = "36.1.0",
     [string]$Platform = "android-36",
-    # The processor and the oldest Android the APK runs on. The defaults are
-    # the Portal+'s; a 32-bit Android 7 tablet (a Galaxy Tab A SM-T350) is
-    # -Abi armeabi-v7a -MinSdk 24. Below 26 the sound is OpenSL ES rather
-    # than AAudio (CMakeLists.txt). Each ABI builds in its own directory, so
-    # building one never throws away the other.
-    [ValidateSet("arm64-v8a", "armeabi-v7a")][string]$Abi = "arm64-v8a",
-    [ValidateRange(24, 36)][int]$MinSdk = 28,
-    # With more than one device on adb, which one -Install goes to.
-    [string]$Serial = "",
-    # Read the device's battery (a tablet). Off for the Portal+, which has
-    # none: see BRAINO_HOST_BATTERY in CMakeLists.txt.
-    [switch]$Battery
+    # Which device -Install goes to; with none named, every device on adb.
+    [string]$Serial = ""
 )
+
+# The same APK goes on every device, so nothing here varies by device: both
+# processors' libraries are packed and Android installs the one it runs, and a
+# battery is looked for at run time (PowerProbe::batteryFitted()). Android 7.0
+# (API 24) is the floor: the Galaxy Tab A runs 7.1, and nothing older has been
+# tried.
+$Abis = @("arm64-v8a", "armeabi-v7a")
+$MinSdk = 24
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$build = Join-Path $repo $(if ($Abi -eq "arm64-v8a") { "build\android" } else { "build\android-$Abi" })
+$build = Join-Path $repo "build\android"
 $cmakeBin = Join-Path $Sdk "cmake\$CMake\bin"
 $ndkDir = Join-Path $Sdk "ndk\$Ndk"
 $bt = Join-Path $Sdk "build-tools\$BuildTools"
@@ -67,23 +67,39 @@ function Invoke-Step([string]$what, [scriptblock]$cmd) {
     if ($LASTEXITCODE -ne 0) { throw "$what failed ($LASTEXITCODE)" }
 }
 
-Invoke-Step "configure" {
-    & "$cmakeBin\cmake.exe" -S (Join-Path $repo "host\android") -B $build -G Ninja `
-        "-DCMAKE_MAKE_PROGRAM=$cmakeBin\ninja.exe" `
-        "-DCMAKE_TOOLCHAIN_FILE=$ndkDir\build\cmake\android.toolchain.cmake" `
-        "-DANDROID_ABI=$Abi" "-DANDROID_PLATFORM=android-$MinSdk" -DCMAKE_BUILD_TYPE=Release `
-        "-DBRAINO_HOST_BATTERY=$(if ($Battery) { 'ON' } else { 'OFF' })" | Out-Null
-}
-Invoke-Step "build libbraino.so" { & "$cmakeBin\cmake.exe" --build $build }
-
-$lib = Join-Path $build "libbraino.so"
 $stage = Join-Path $build "apk"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-New-Item -ItemType Directory -Force (Join-Path $stage "lib\$Abi") | Out-Null
-Copy-Item $lib (Join-Path $stage "lib\$Abi\libbraino.so")
-# The NDK's own strip: the debug symbols stay in build/android/libbraino.so.
-& (Join-Path $ndkDir "toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-strip.exe") `
-    --strip-unneeded (Join-Path $stage "lib\$Abi\libbraino.so")
+foreach ($Abi in $Abis) {
+    # Each processor builds in its own directory, so building one never
+    # throws the other's objects away.
+    $abiBuild = Join-Path $build $Abi
+    Invoke-Step "configure $Abi" {
+        & "$cmakeBin\cmake.exe" -S (Join-Path $repo "host\android") -B $abiBuild -G Ninja `
+            "-DCMAKE_MAKE_PROGRAM=$cmakeBin\ninja.exe" `
+            "-DCMAKE_TOOLCHAIN_FILE=$ndkDir\build\cmake\android.toolchain.cmake" `
+            "-DANDROID_ABI=$Abi" "-DANDROID_PLATFORM=android-$MinSdk" -DCMAKE_BUILD_TYPE=Release | Out-Null
+    }
+    Invoke-Step "build libbraino.so for $Abi" { & "$cmakeBin\cmake.exe" --build $abiBuild }
+    New-Item -ItemType Directory -Force (Join-Path $stage "lib\$Abi") | Out-Null
+    Copy-Item (Join-Path $abiBuild "libbraino.so") (Join-Path $stage "lib\$Abi\libbraino.so")
+    # The NDK's own strip: the debug symbols stay in build/android/<abi>/.
+    & (Join-Path $ndkDir "toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-strip.exe") `
+        --strip-unneeded (Join-Path $stage "lib\$Abi\libbraino.so")
+}
+
+# Bluetooth's callbacks (java/.../BrainoBle.java) into classes.dex. Compiled
+# against the same android.jar, for the same oldest Android as the library.
+$classes = Join-Path $build "classes"
+if (Test-Path $classes) { Remove-Item $classes -Recurse -Force }
+New-Item -ItemType Directory -Force $classes | Out-Null
+$javaSources = @(Get-ChildItem (Join-Path $PSScriptRoot "java") -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+Invoke-Step "compile the Java" {
+    & javac --release 8 -nowarn -Xlint:-options -cp $androidJar -d $classes @javaSources
+}
+$classFiles = @(Get-ChildItem $classes -Recurse -Filter *.class | ForEach-Object { $_.FullName })
+Invoke-Step "dex it" {
+    & (Join-Path $bt "d8.bat") --release --min-api $MinSdk --lib $androidJar --output $stage @classFiles
+}
 
 $unsigned = Join-Path $build "braino-unsigned.apk"
 $aligned = Join-Path $build "braino-aligned.apk"
@@ -93,9 +109,10 @@ Invoke-Step "pack the manifest" {
         --manifest (Join-Path $PSScriptRoot "AndroidManifest.xml") `
         --min-sdk-version $MinSdk --target-sdk-version 28
 }
-Invoke-Step "add the library" {
+Invoke-Step "add the library and the dex" {
     Push-Location $stage
-    try { & jar uf $unsigned "lib/$Abi/libbraino.so" } finally { Pop-Location }
+    $libs = @($Abis | ForEach-Object { "lib/$_/libbraino.so" })
+    try { & jar uf $unsigned @libs classes.dex } finally { Pop-Location }
 }
 Invoke-Step "zipalign" { & (Join-Path $bt "zipalign.exe") -f -p 4 $unsigned $aligned }
 
@@ -116,13 +133,21 @@ Invoke-Step "sign" {
 "[android] built {0} ({1:N1} MB)" -f $apk, ((Get-Item $apk).Length / 1MB)
 
 if ($Install) {
-    $to = if ($Serial) { @("-s", $Serial) } else { @() }
-    Invoke-Step "install" { & adb @to install -r $apk }
-    # Android 9 shows an app Wi-Fi names and scan results only behind the
-    # location permission, which an app is otherwise asked for in a dialog
-    # Braino has no Java to show. Braino never asks where the device is; see
-    # HostWifiOsAndroid.cpp.
-    Invoke-Step "grant the Wi-Fi names permission" {
-        & adb @to shell pm grant io.github.iamankushpandit.braino android.permission.ACCESS_FINE_LOCATION
+    $targets = if ($Serial) { @($Serial) } else {
+        @(& adb devices | Select-Object -Skip 1 | Where-Object { $_ -match "\tdevice$" } |
+          ForEach-Object { ($_ -split "\t")[0] })
+    }
+    if ($targets.Count -eq 0) { throw "no device on adb" }
+    foreach ($t in $targets) {
+        $to = @("-s", $t)
+        Invoke-Step "install on $t" { & adb @to install -r $apk }
+        # Android shows an app Wi-Fi names, and Bluetooth scan results, only
+        # behind the location permission. An app normally asks for it in one
+        # of Android's dialogs, which Braino, as the whole device, never shows.
+        # It never asks where the device is; see HostWifiOsAndroid.cpp and
+        # HostNimBLEAndroid.cpp.
+        Invoke-Step "grant the Wi-Fi names and Bluetooth scan permission on $t" {
+            & adb @to shell pm grant io.github.iamankushpandit.braino android.permission.ACCESS_FINE_LOCATION
+        }
     }
 }
