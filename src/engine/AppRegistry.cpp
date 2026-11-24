@@ -55,6 +55,7 @@ Game& go(GameInstances& games) { return games.go; }
 Game& space(GameInstances& games) { return games.space; }
 Game& roman(GameInstances& games) { return games.roman; }
 Game& columns(GameInstances& games) { return games.columns; }
+Game& signs(GameInstances& games) { return games.signs; }
 Game& scores(GameInstances& games) { return games.scores; }
 Game& profiles(GameInstances& games) { return games.profile; }
 Game& settings(GameInstances& games) { return games.settings; }
@@ -133,6 +134,7 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(spaceAppMetadata(), space),
     metadataCatalogApp(romanAppMetadata(), roman),
     metadataCatalogApp(columnsAppMetadata(), columns),
+    metadataCatalogApp(signAppMetadata(), signs),
     systemApp("scores", "Scores", "best & worst", LauncherIcon::Scores, scores,
               APP_CAP_SCORES),
     systemApp("settings", "Settings", "device prefs", LauncherIcon::Settings, settings,

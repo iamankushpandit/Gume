@@ -45,6 +45,7 @@
 #include "games/SequenceGame.h"
 #include "games/SettingsApp.h"
 #include "games/ShapeColorGame.h"
+#include "games/SignGame.h"
 #include "games/SlidingPuzzleGame.h"
 #include "games/SortGame.h"
 #include "games/SpaceGame.h"
@@ -102,6 +103,7 @@ struct GameInstances {
     SpaceGame space;
     RomanGame roman;
     ColumnsGame columns;
+    SignGame signs;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;

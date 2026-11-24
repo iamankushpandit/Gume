@@ -54,6 +54,7 @@ enum class LauncherIcon : uint8_t {
     Space,
     Roman,
     Columns,
+    Signs,
     Profiles,
     Scores,
     Settings,
