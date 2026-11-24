@@ -814,9 +814,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (2,706,557 / 3,145,728 bytes,
-**86.0%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 95,116 / 327,680 (29.0%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (2,709,805 / 3,145,728 bytes,
+**86.1%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 95,364 / 327,680 (29.1%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -1097,7 +1097,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   - **The deck is for a level that can be numbered, `RecentQuestions` for one that cannot.** Up to 256 items, `QuestionDeck` guarantees coverage. A level of hundreds or millions of questions -- Math from level 6 -- draws at random and draws again while the question is among the last ten. Call `deck_.missed(item)` BEFORE the ladder moves: a step resets the deck, and an item number belongs to the level that dealt it.
   - **Up is announced and down is not.** A step up plays `Sound::LevelUp` with a green `pulseRgb()` in place of `beepOk()` -- a tick armed first is cut off by the flourish -- and the new level's name stands over its first question. A step down says nothing at all; the questions get easier, and that is the whole of it.
 - **Never sample the battery on the render path.** A task samples it every `Board::BATTERY_SAMPLE_MS` (2s) and publishes a snapshot; `Board::readBatteryTelemetry()` and every accessor only read that snapshot. Each accessor used to run its own blocking 10ms conversion, and a top bar calls two of them; a 2s cache after that only moved the cost onto whichever frame found it expired. See `src/hal/CLAUDE.md`.
-- **Ordinary games should not receive the full board anymore.** Use `AppGame` + `AppContext` for catalog games; that surface is limited to `Ui::Renderer` drawing, content, scoped persistence, feedback and basic navigation. The only screens still on `GameHost&` are Launcher, Settings, Wi-Fi, Profiles, Scores, About and System Info, and system screens must guard privileged actions with `requireCapability()`.
+- **Ordinary games should not receive the full board anymore.** Use `AppGame` + `AppContext` for catalog games; that surface is limited to `Ui::Renderer` drawing, content, scoped persistence, a read-only view of the other players' records on this console (`consolePlayer*()`, for a game that ranks a run against theirs), feedback and basic navigation. The only screens still on `GameHost&` are Launcher, Settings, Wi-Fi, Profiles, Scores, About and System Info, and system screens must guard privileged actions with `requireCapability()`.
 - **Profile scoping is automatic and invisible to games.** `Board::scopedKey()` is **private**; it prefixes `p{N}_` and translates plain game keys into compact app-scoped leaves inside `getScore` / `setScore` / `saveBestScore` / `worstScore` / `loadBlob` / `saveBlob`. `BoardStorage.cpp` owns the schema-versioned migrator from the older key format; `BoardStorageMaintenance.cpp` owns NVS usage telemetry and profile deletion: removing a player clears that slot's `pN_` keys, shifts later slots down with their own persisted data, and clears the old last slot. Just call the storage API with a plain key and per-profile behaviour comes for free. Guest (`GUEST_INDEX == 5`) silently **drops all writes** — that is what makes it a guest rather than a sixth player. The one exception is the state of a game being played against another console, which is the console's and not a player's (`saveConsoleBlob()`, see below).
 - **Device settings are global, not per-profile**: theme, layout, screen flip, brightness,
   sound on/off, volume, Wi-Fi credentials, NTP, NTP resync interval, timezone,

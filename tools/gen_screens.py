@@ -3271,17 +3271,23 @@ def slide(layout=None, moves=14):
     return im
 
 
-def oddone(picked=False, score="Score 5"):
+def oddone(picked=False, score="Right 5"):
     """Odd One Out, level 7 (Ignore the rest): the circles come in two
     colours, split four and five so neither is alone, and the odd card is
     the one square. Geometry from OddOneOutGame.cpp: nine cards at
     (36 + col*86, 70 + row*50, 66, 40), radius 13, the header on y=35, the
     line at (8, 52, 304, 16) in font 1, and once answered a ring 2-3px
     outside the odd card and, on that line, the reaction time in
-    microseconds with the visit's fastest right answer."""
+    microseconds with the visit's fastest right answer. Right of the header,
+    wrong answers in a row out of the five that end the run; under the grid
+    (TARGET_LINE, centred on y=226), the nearest other player still ahead."""
     im, d = blank(); topbar(d, "Odd One Out")
     d.text((10, 35), "Level 7  " + score, font=F2, fill=TEXT)
-    d.text((W - 8 - d.textlength("Best 5", font=F2), 35), "Best 5", font=F2, fill=TEXT)
+    wrong = "Wrong 0 of 5" if picked else "Wrong 1 of 5"
+    d.text((W - 8 - d.textlength(wrong, font=F2), 35), wrong, font=F2, fill=TEXT)
+    beat = "To beat: Mia, 9 right, avg 912480 us"
+    d.text((W / 2 - d.textlength(beat, font=F2) / 2, 226 - F2.size / 2 - 1), beat,
+           font=F2, fill=TEXT)
     if picked:
         q, ink = "Reaction 842560 us   Fastest 612480 us", TEXT
     else:
@@ -3303,6 +3309,38 @@ def oddone(picked=False, score="Score 5"):
             d.rectangle([cx - 12, cy - 12, cx + 12, cy + 12], fill=col, outline=OUTLINE)
         else:
             d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=col, outline=OUTLINE)
+    return im
+
+
+def oddone_over():
+    """Odd One Out once five wrong in a row end a run. Geometry from
+    OddOneOutGame::renderOver(): the reason on y=44 and the run on y=62 in
+    font 2, the place on y=86 in font 4, the ranking from y=112 every 15px
+    (rank at 24, name at 48, right answers right-aligned to 196, average to
+    296), and the two buttons (24|164, 208, 132, 28)."""
+    im, d = blank(); topbar(d, "Odd One Out")
+    yellow = (255, 216, 0)
+
+    def centre(y, text, f, ink):
+        d.text((W / 2 - d.textlength(text, font=f) / 2, y - f.size / 2 - 1), text, font=f, fill=ink)
+
+    centre(44, "Five wrong in a row", F2, ERROR)
+    centre(62, "This run: 11 right, avg 804160 us", F2, TEXT)
+    centre(86, "You placed 2nd of 4", F4, yellow)
+    centre(106, "Your best run yet", F1, SUCCESS)
+    rows = [("Mia", 12, 912480, False), ("You", 11, 804160, True),
+            ("Sam", 9, 1021760, False), ("Ravi", 6, 0, False)]
+    for i, (name, right, avg, you) in enumerate(rows):
+        y = 112 + i * 15
+        ink = yellow if you else TEXT
+        d.text((24, y), f"{i + 1}.", font=F2, fill=ink)
+        d.text((48, y), name, font=F2, fill=ink)
+        r = f"{right} right"
+        d.text((196 - d.textlength(r, font=F2), y), r, font=F2, fill=ink)
+        a = f"{avg} us" if avg else "-"
+        d.text((296 - d.textlength(a, font=F2), y), a, font=F2, fill=ink)
+    button(d, (24, 208, 132, 28), "Play again", SUCCESS, (0, 0, 0))
+    button(d, (164, 208, 132, 28), "Home")
     return im
 
 
@@ -4766,6 +4804,7 @@ EXTRA_SCREENS = [
     ("colormix", colormix, "Color Mix"),
     ("slide", slide, "Slide Puzzle"),
     ("oddone", oddone, "Odd One Out"),
+    ("oddone-over", oddone_over, "Odd One: the run is over, ranked"),
     ("shapearith", shapearith, "Shape Arith"),
     ("calendar", calendar, "Calendar"),
     ("numberline", numberline, "Number Line"),

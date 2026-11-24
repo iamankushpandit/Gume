@@ -141,6 +141,20 @@ public:
     virtual uint8_t courseLevel(uint8_t track = 0) = 0;
     virtual void setCourseLevel(uint8_t level, uint8_t track = 0) = 0;
 
+    /* THE OTHER PLAYERS ON THIS CONSOLE, for a game that ranks a player's
+     * run against theirs. Read only, and local: the same records the Scores
+     * screen already shows everyone, read from this device's own storage.
+     * Nothing here leaves the console.
+     *
+     * `slot` is 0..consolePlayerCount()-1. Guest stores nothing, so it is
+     * never a slot; consolePlayerActive() is 0xFF while Guest plays. Each
+     * score is a storage lookup: read them when a screen opens or a run ends,
+     * never per frame. */
+    virtual uint8_t consolePlayerCount() = 0;
+    virtual uint8_t consolePlayerActive() = 0;
+    virtual void consolePlayerName(uint8_t slot, char* out, size_t cap) = 0;
+    virtual bool consolePlayerScore(uint8_t slot, const char* key, uint32_t& out) = 0;
+
     /* ---- two-player games on nearby consoles ---------------------------
      *
      * Deliberately MOVE-shaped and not byte-shaped. An app can say "I played

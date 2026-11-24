@@ -10,11 +10,19 @@ In development on `dev`. Nothing here has shipped; the version carries the
 number, so a console on this build is correctly told that nothing newer
 exists rather than being nagged all cycle to install a version it is ahead of.
 
-**Odd One Out shows a reaction time.** Each answer replaces the hint line
-with the time from the cards appearing to the tap, in microseconds, and the
-fastest right answer of the visit beside it. The clock is the microsecond
-one, but a tap is read once a frame, so the figure is good to about 20 ms.
-Nothing about it is stored.
+**Odd One Out is a run against the other players.** Each answer replaces
+the hint line with the time from the cards appearing to the tap, in
+microseconds, and the fastest right answer of the visit beside it. The clock
+is the microsecond one, but a tap is read once a frame, so the figure is good
+to about 20 ms. A run now lasts until five wrong answers in a row: the header
+counts them, and the line under the grid names the nearest other player on
+this console still ahead -- their best run's right answers and average
+reaction time -- until there is none. When the run ends it is ranked against
+everyone's best, by right answers and then by the faster average, and kept
+if it is the player's own best (Guest's is ranked, not kept). The score the
+Scores screen shows for Odd One is now that best run, not the longest streak.
+The other players' records come through a new read-only `AppContext` view of
+this console's own players; nothing leaves the device.
 
 **The Attaky Core is a product, like every other board.** Its firmware is on
 Attaky's own firmware store, so it is no longer built and held back:
