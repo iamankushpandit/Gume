@@ -561,6 +561,47 @@ console, not a missing tile. And parsing must allocate nothing per frame.
 
 **Status: idea.** Saves flash rather than costing it, for the data.
 
+### 4.8 The administrator sets the level a player starts from
+
+**What.** The administrator already chooses which games each player sees (the
+Edit menu's per-player Games list). Extend that list so that, for a game that
+is a course, the administrator can also pick the level the player starts at --
+an administrator who knows a player is past counting to ten can put them
+at the right level on the first visit instead of letting the ladder climb
+there question by question.
+
+**Why it is mostly there already.** The level is per player and per game, kept
+in the one course blob (`AppRuntimeKeep.cpp`) under the game's id, and the
+serial console's `level <id> <n>` already sets it -- but only for the *active*
+player, and only from a cable. This would be the same write, for any player,
+from the screen.
+
+**Decide first:**
+
+- **Starting level or current level?** Setting the level outright is what
+  `level` does and needs nothing new. A separate "start no lower than" floor
+  would change the ladder's rules (a miss could not take the player below it)
+  and needs its own storage -- argue whether that is wanted at all.
+- **Admin-only, like visibility.** It goes behind the same actor check
+  (`isAdminProfile(activeProfile())`) as the Games list, and the list stays
+  readable by everyone.
+- **A game that is open or kept.** The console's answer holds: a level set now
+  applies on the next visit, and a kept game carries on at the level it has.
+- **Every level needs a good name first.** Level 1 is the wrong start for
+  most players, and an administrator cannot choose "level 4 of Math" without
+  knowing what level 4 asks. Each course's levels need a short name that
+  says what is practised ("Adding within 20", "Carrying tens"), shown in the
+  picker instead of a bare number. The names a level-up already shows are the
+  start; go through every course's `...Course.h`, check every level has one,
+  and that it says what is practised, not only how hard it is. This is
+  the bulk of the work.
+- **Games with tracks** (`money:2`) need a way to pick the track as well.
+- **The console**: `level` could grow a slot argument
+  (`level <slot> <id> <n>`) so a bench or a classroom (1.2) is set up the same
+  way, without changing what the existing form means.
+
+**Status: idea.** No flash cost to speak of; the screen is the cost.
+
 ---
 
 ## 5. Multiplayer
