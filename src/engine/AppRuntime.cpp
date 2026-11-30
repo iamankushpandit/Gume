@@ -388,6 +388,13 @@ void BrainoApp::loop() {
             goHome();
         } else if (keyMute) {
             toggleMute();
+        } else if (touch.justPressed && headerNotice_ != nullptr && activeGame_ == &launcher_ &&
+                   launcher_.noticeArea(*this).contains(touch.x, touch.y)) {
+            /* The notice in the launcher's header: a press on it is the same
+             * as a press on the strip, and the launcher never sees it. */
+            pressNotice(nowMs);
+            swallowTouch_ = true;
+            selectorLetGo();
         } else if (touch.justPressed && noticeOnPanel_ &&
                    Ui::notificationRect(renderer_.width(), renderer_.height())
                        .contains(touch.x, touch.y)) {
@@ -402,7 +409,7 @@ void BrainoApp::loop() {
              *
              * No slop. A strip that took presses from just above itself would
              * be taking them from the controls it lies beside. */
-            dismissNotice(nowMs);
+            pressNotice(nowMs);
             swallowTouch_ = true;
             selectorLetGo();
         } else if (activeGame_ != &launcher_ && Ui::settingsShown() &&
@@ -626,6 +633,11 @@ void BrainoApp::leaveActiveGame() {
         return;
     }
     const char* leaving = Watchdog::context();
+    /* A join request belongs to the visit it was made for: taken, or not,
+     * it goes when that screen does (settleCarryOn() sets it afresh). */
+    asking_join_ = false;
+    joinFrom_[0] = ' ';
+    joinApp_ = nullptr;
     noteGameLeft();     // before end(): the question is about the game as it stood
     activeGame_->end(*this);
     if (practiceOn_) practiceEnd();   // a visit the game did not close is closed for it

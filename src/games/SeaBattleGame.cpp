@@ -387,6 +387,17 @@ void SeaBattleGame::declareEnd(AppContext& host, bool byUs) {
 // ---------------------------------------------------------------- update
 
 void SeaBattleGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            acceptInvite(host, join);
+            markFullDirty();
+            return;
+        }
+    }
     frame(host, touch);
     /* After the frame's work, not before: on the frame a shot is fired or
      * arrives, or the card goes up, the stops must already say so. */

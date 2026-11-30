@@ -428,6 +428,17 @@ void MancalaGame::tapBoard(AppContext& host, int16_t x, int16_t y, uint32_t now)
 }
 
 void MancalaGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            accept(host, join);
+            markFullDirty();
+            return;
+        }
+    }
     const uint32_t now = millis();
 
     if (!showsBoard()) {

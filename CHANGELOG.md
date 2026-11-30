@@ -19,6 +19,15 @@ the first tile. Each stop is drawn as a button, so the arrow keys on the
 Attaky Core and the Anbernic reach the rail like everything else. A host test
 covers the rail's arithmetic.
 
+**Notices sit in the launcher's header, and an invitation can be answered
+from it.** On a panel with room in the launcher's header -- the Portal+, a
+tablet -- a notice (a newer version, a battery warning, Nearby news) is
+shown in the header's empty space instead of along the bottom, and the
+launcher is not covered. Pressing "ANNA wants to play Chess", there or on
+the bottom strip, now asks "Play Chess?": Not now puts it away, Join opens
+Chess already playing ANNA's console, with no lobby to find it in. Every
+game across consoles takes the join.
+
 **On Android the brightness slider is the screen's brightness.** It used to
 dim the picture on top of Android's own brightness, which drifts, so the
 Portal+ came back dim after a while with the slider still at the top. The

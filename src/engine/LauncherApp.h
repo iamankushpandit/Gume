@@ -30,6 +30,14 @@ public:
     bool renderChrome(GameHost& host) override;
     bool renderClock(GameHost& host) override;
 
+    /* Where a notice goes in the header: the empty space between the player's
+     * name (or the copyright under it) and the status icons' hairline, in
+     * landscape, when it is at least NOTICE_MIN_W wide. Empty otherwise --
+     * portrait, or a panel too narrow -- and the notice is then the bottom
+     * strip. Measured from what the header draws, so it moves with the name. */
+    Rect noticeArea(GameHost& host);
+    static constexpr int16_t NOTICE_MIN_W = 120;
+
 private:
     void clampPage(GameHost& host);
 

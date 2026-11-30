@@ -243,6 +243,15 @@ Pick an `id` that nobody else is likely to be using concurrently, and re-read th
 
 ## Two-player games on nearby consoles
 
+**Every game across consoles takes a join.** At the very top of its
+`update()`, before anything else, it asks `host.nearbyTakeJoin(seat)` and on
+a yes accepts that seat exactly as its lobby's Accept would -- `acceptInvite()`,
+`accept()`, `startRemote(..., false)`, or for Ludo `openTable()` then
+`sitAt()` -- whatever mode it opened in. That is what lets a player answer an
+invitation from the notice on the launcher and land in the game with that
+console, without finding it in a list. A new game across consoles adds the
+same hook.
+
 `AppContext`'s `nearby*` calls are a **service**, not a chess feature. A game
 gets seats (who is in the room, with the owner's own label for each), an
 invitation, a numbered turn each way, and an ending. It never gets the radio:

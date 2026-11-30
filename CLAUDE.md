@@ -343,6 +343,25 @@ picker's `renderChrome()` repaints
 its battery badge, its speaker or its header strip, whichever changed --
 it used to return false, which is a full repaint for every badge tick.
 
+**On the launcher a notice sits in the header's empty space; everywhere
+else it is the bottom strip.** In landscape the launcher's header has room
+between the player's name (or the copyright under it) and the status icons'
+hairline; where that is at least `LauncherApp::NOTICE_MIN_W` (120px) wide --
+the Portal+, a tablet -- the notice is drawn there by `drawHeader()` itself,
+on two lines, and coming or going is a repaint of the header alone
+(`settleNotice()` asks for the chrome). It covers nothing, so it needs no
+paint clip; a press on it is taken above the launcher like a press on the
+strip. Portrait and narrower panels keep the strip, below.
+
+**A press on an invitation asks, and Join plays.** `pressNotice()` is where
+every press on a notice goes. An invitation ("ANNA wants to play Chess")
+opens the Carry on? screen asking "Play Chess?" with Join and Not now
+(`askJoin()`); Not now goes home and leaves the invitation unanswered, Join
+opens that game with a one-time request to accept that console
+(`AppContext::nearbyTakeJoin()`), which every game across consoles takes at
+the top of its `update()` as a press on its own Accept -- see
+`src/games/CLAUDE.md`. A game hidden from the player is not offered.
+
 **A notice is the third thing on its own schedule, and it is not in the header
 any more.** It was painted over the top bar, where it hid Home, the padlock,
 the clock and the battery for as long as it was up, and the d-pad's selector

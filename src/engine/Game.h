@@ -203,6 +203,12 @@ public:
                               bool& weMoveFirst) = 0;
     /** An invitation aimed at THIS device, if one is on the air. */
     virtual bool nearbyInviteForUs(NearbySeat& out) = 0;
+    /* The player pressed an invitation's notice and answered Join: the seat
+     * to accept, once, for the game that invitation named. A lobby takes it
+     * exactly as it takes a press on its own Accept, wherever the game
+     * opened -- the player came here to play that console, not to find it in
+     * a list. False when there is none, or it is no longer on the air. */
+    virtual bool nearbyTakeJoin(NearbySeat& out) = 0;
     /* Publish our latest move and keep it on the air until it is replaced.
      * Cheap to call every frame: unchanged values do not touch the radio. */
     virtual void nearbyPublish(uint8_t session, uint8_t ply, uint8_t from,
@@ -272,6 +278,11 @@ public:
     virtual const AppDefinition& launcherEntry(uint8_t filteredIndex) = 0;
     virtual void openApp(const AppDefinition& app) = 0;
     virtual void openSettings() = 0;
+    /* The notice the launcher is to draw in its header's empty space, or
+     * nullptr. Set by the runtime only while the launcher is up and has room
+     * for one (LauncherApp::noticeArea()); otherwise the notice is the
+     * bottom strip and this is nullptr. */
+    virtual const char* headerNotice() = 0;
     virtual void openWifi() = 0;
     virtual void openProfiles() = 0;
     /* Tell the runtime the layout or the flip was just changed, so the screen

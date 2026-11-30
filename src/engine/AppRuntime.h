@@ -135,6 +135,7 @@ public:
     bool nearbyInvite(const char* deviceId, uint8_t session,
                       bool& weMoveFirst) override;
     bool nearbyInviteForUs(NearbySeat& out) override;
+    bool nearbyTakeJoin(NearbySeat& out) override;
     void nearbyPublish(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
                        uint8_t ack) override;
     void nearbyEnd(uint8_t session, uint8_t ply, uint8_t ack) override;
@@ -150,6 +151,7 @@ public:
                         NearbyTurn& out) override;
     uint32_t nearbyPeerSilentMs(const char* deviceId) override;
     void openSettings() override;
+    const char* headerNotice() override { return headerNotice_; }
     void openWifi() override;
     void openProfiles() override;
     void applyOrientation() override;
@@ -213,6 +215,12 @@ private:
     Game::Keep keptHow(const AppDefinition& app);
     void enterApp(const AppDefinition& app, bool carryOn, uint32_t awayMs);
     void askCarryOn(const AppDefinition& app);
+    /* An invitation's notice was pressed: ask "Play <game>?" in front of it,
+     * and on Join open the game with joinFrom_ set (nearbyTakeJoin()). */
+    void askJoin(const AppDefinition& app, const char* deviceId);
+    bool asking_join_ = false;
+    char joinFrom_[5] = {};
+    const AppDefinition* joinApp_ = nullptr;
     void resumeKept(const AppDefinition& app);
     void settleCarryOn();
     void syncCourse();
@@ -635,6 +643,14 @@ private:
      * keeping everything else out of its strip. The two are set and cleared
      * together, in settleNotice() and noticeOffPanel() and nowhere else. */
     bool noticeOnPanel_ = false;
+    /* The notice the launcher's header is showing, or nullptr: on the
+     * launcher, where its header has room, a notice is drawn there instead
+     * of along the bottom (settleNotice()). */
+    const char* headerNotice_ = nullptr;
+    /* Take the bottom strip off the panel, giving the screen the rows it
+     * covered back. True if there was one. */
+    bool liftStrip();
+    void pressNotice(uint32_t nowMs);
 
     /* Something in the header changed -- the clock or the battery badge --
      * but nothing the screen itself draws. Answered by Game::renderChrome(),

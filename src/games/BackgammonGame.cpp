@@ -531,6 +531,19 @@ void BackgammonGame::updateBoard(AppContext& host, const TouchPoint& touch, uint
 }
 
 void BackgammonGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            host.nearbyStop();
+            host.playSound(Sound::Select);
+            startRemote(host, join, join.session, join.weMoveFirst, false);
+            markFullDirty();
+            return;
+        }
+    }
     takeCanvas(host.display());
     if (mode_ == Mode::Lobby) {
         Ui::clearBoardStops();
