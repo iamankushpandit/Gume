@@ -55,20 +55,91 @@ constexpr char TIER_KEY[] = "elemTier";
  * a font 1 symbol with a pixel of air above and below.
  *
  * A 16x14 cell is well under the 30px touch minimum, which is exactly why
- * neither tab commits on a single tap. See update(). */
-constexpr int16_t TABLE_X0   = 7;
-constexpr int16_t COL_STEP   = 17;
-constexpr int16_t CELL_W     = 16;
-constexpr int16_t TABLE_Y0   = 84;
-constexpr int16_t ROW_STEP   = 15;
-constexpr int16_t CELL_H     = 14;
-constexpr int16_t F_BLOCK_GAP = 6;
-constexpr int16_t SCORE_Y    = 228;
+ * neither tab commits on a single tap. See update().
+ *
+ * TWO LAYOUTS, ONE PER CANVAS (Game::playsInPortrait()). Landscape is the one
+ * described above, number for number. Portrait (240x320) keeps the real
+ * chart -- all 18 columns, because a chart with its columns cut or turned
+ * teaches the wrong places, and where things live is what Explore is for.
+ * At 240px that is a 13px pitch, a 12px cell: a font 1 symbol is two 6px
+ * characters, so it still fits, with no air. What portrait gives back is
+ * height: a 20px row and an 18px cell, so a cell is about the area of
+ * landscape's (12x18 against 16x14), narrower and taller, and the same
+ * two-tap select-then-open means a miss costs nothing. The rest uses the
+ * height too: a two-line question strip, taller answer buttons, a taller
+ * Level picker that says what each level means on a line of its own, and a
+ * card stacked down the screen.
+ *
+ * Every draw and every hit test asks layoutFor() with the canvas it has now,
+ * so a device turned mid-question redraws the same question, the same
+ * selection and the same card the other way up. */
+struct Layout {
+    int16_t stripY, stripH;                       // the prompt / selection strip
+    int16_t tableX0, colStep, cellW;              // chart columns
+    int16_t tableY0, rowStep, cellH, fBlockGap;   // chart rows
+    int16_t optionY, optionStep, optionH;         // quiz answers
+    int16_t levelY, levelStep, levelH;            // Level picker
+    int16_t cardButtonY;                          // Quiz me / Back
+    int16_t scoreY;                               // score line, FindIt hint
+    int16_t levelLineY;                           // the Level tab's last line
+};
 
-int16_t rowY(uint8_t row) {
-    const int16_t base = static_cast<int16_t>(TABLE_Y0 + (row - 1) * ROW_STEP);
-    return row <= 7 ? base : static_cast<int16_t>(base + F_BLOCK_GAP);
+constexpr int16_t CARD_BUTTON_H = 34;
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{56, 40,
+                 3, 13, 12,
+                 104, 20, 18, 8,
+                 104, 48, 40,
+                 104, 50, 44,
+                 276,
+                 302,
+                 304}
+        : Layout{56, 26,
+                 7, 17, 16,
+                 84, 15, 14, 6,
+                 90, 34, 30,
+                 88, 34, 32,
+                 198,
+                 228,
+                 230};
 }
+
+constexpr int16_t rowY(const Layout& l, uint8_t row) {
+    return row <= 7 ? static_cast<int16_t>(l.tableY0 + (row - 1) * l.rowStep)
+                    : static_cast<int16_t>(l.tableY0 + (row - 1) * l.rowStep + l.fBlockGap);
+}
+
+/* Held for both canvases: the chart's 18 columns inside the width, a font 1
+ * symbol (two 6px characters) inside a cell, the strip clear of the ring a
+ * selected cell draws in its gutter, the last row, the last answer and the
+ * last level clear of the line below them, and the card's buttons on the
+ * canvas. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert(LAND.tableX0 + 17 * LAND.colStep + LAND.cellW <= GAME_CANVAS_WIDTH &&
+                  PORT.tableX0 + 17 * PORT.colStep + PORT.cellW <= GAME_CANVAS_HEIGHT,
+              "the chart's 18 columns would leave the canvas");
+static_assert(LAND.cellW >= 12 && PORT.cellW >= 12 && PORT.cellH >= 10,
+              "a cell is too small for a two-letter symbol");
+static_assert(LAND.stripY + LAND.stripH <= LAND.tableY0 - 2 && PORT.stripY + PORT.stripH <= PORT.tableY0 - 2,
+              "the strip would run into the chart's selection ring");
+static_assert(rowY(LAND, 9) + LAND.cellH < LAND.scoreY && rowY(PORT, 9) + PORT.cellH < PORT.scoreY,
+              "the chart's last row would run into the line below it");
+static_assert(LAND.optionY + 3 * LAND.optionStep + LAND.optionH < LAND.scoreY &&
+                  PORT.optionY + 3 * PORT.optionStep + PORT.optionH < PORT.scoreY,
+              "the fourth answer would run into the score line");
+static_assert(LAND.stripY + LAND.stripH < LAND.optionY && PORT.stripY + PORT.stripH < PORT.optionY &&
+                  LAND.stripY + LAND.stripH < LAND.levelY && PORT.stripY + PORT.stripH < PORT.levelY,
+              "an answer or a level would run into the strip");
+static_assert(LAND.levelY + 3 * LAND.levelStep + LAND.levelH < LAND.levelLineY &&
+                  PORT.levelY + 3 * PORT.levelStep + PORT.levelH < PORT.levelLineY,
+              "the last level would run into the level line");
+static_assert(LAND.scoreY + 12 <= GAME_CANVAS_HEIGHT && PORT.levelLineY + 12 <= GAME_CANVAS_WIDTH &&
+                  LAND.cardButtonY + CARD_BUTTON_H <= GAME_CANVAS_HEIGHT &&
+                  PORT.cardButtonY + CARD_BUTTON_H <= GAME_CANVAS_WIDTH - 6,
+              "a bottom line or the card's buttons would leave the canvas");
 
 /* Ink drawn on top of a category fill. Every fill below is a light tint, so
  * one near-black works on all of them in both themes -- which is the point:
@@ -115,46 +186,60 @@ Rect ElementsGame::tabRect(int16_t w, uint8_t index) {
     return Rect{x, 30, width, 22};
 }
 
-Rect ElementsGame::stripRect(int16_t w) {
-    return Rect{6, 56, static_cast<int16_t>(w - 12), 26};
+Rect ElementsGame::stripRect(int16_t w, int16_t h) {
+    const Layout l = layoutFor(w, h);
+    return Rect{6, l.stripY, static_cast<int16_t>(w - 12), l.stripH};
 }
 
-Rect ElementsGame::cellRect(uint8_t col, uint8_t row) {
-    return Rect{static_cast<int16_t>(TABLE_X0 + (col - 1) * COL_STEP),
-                rowY(row), CELL_W, CELL_H};
+Rect ElementsGame::cellRect(int16_t w, int16_t h, uint8_t col, uint8_t row) {
+    const Layout l = layoutFor(w, h);
+    return Rect{static_cast<int16_t>(l.tableX0 + (col - 1) * l.colStep),
+                rowY(l, row), l.cellW, l.cellH};
 }
 
-Rect ElementsGame::optionRect(int16_t w, uint8_t index, uint8_t count) {
+Rect ElementsGame::optionRect(int16_t w, int16_t h, uint8_t index, uint8_t count) {
     /* Three options get the same slots as four, minus the last one, so the
      * state question does not shuffle the buttons under a player's finger
      * relative to every other question. */
     (void)count;
     /* Four at a 34px pitch end at y=222, clear of the score line at 228;
      * at 36 the fourth reached 229 and the score's clear took its bottom. */
-    return Rect{10, static_cast<int16_t>(90 + index * 34),
-                static_cast<int16_t>(w - 20), 30};
+    const Layout l = layoutFor(w, h);
+    return Rect{10, static_cast<int16_t>(l.optionY + index * l.optionStep),
+                static_cast<int16_t>(w - 20), l.optionH};
 }
 
-Rect ElementsGame::levelRect(int16_t w, uint8_t index) {
-    return Rect{14, static_cast<int16_t>(88 + index * 34),
-                static_cast<int16_t>(w - 28), 32};
+Rect ElementsGame::levelRect(int16_t w, int16_t h, uint8_t index) {
+    const Layout l = layoutFor(w, h);
+    const int16_t x = h > w ? 10 : 14;
+    return Rect{x, static_cast<int16_t>(l.levelY + index * l.levelStep),
+                static_cast<int16_t>(w - 2 * x), l.levelH};
 }
 
-Rect ElementsGame::cardQuizRect(int16_t w) {
-    return Rect{10, 198, static_cast<int16_t>((w - 30) / 2), 34};
+Rect ElementsGame::cardQuizRect(int16_t w, int16_t h) {
+    return Rect{10, layoutFor(w, h).cardButtonY, static_cast<int16_t>((w - 30) / 2), CARD_BUTTON_H};
 }
 
-Rect ElementsGame::cardBackRect(int16_t w) {
+Rect ElementsGame::cardBackRect(int16_t w, int16_t h) {
     const int16_t half = static_cast<int16_t>((w - 30) / 2);
-    return Rect{static_cast<int16_t>(w - 10 - half), 198, half, 34};
+    return Rect{static_cast<int16_t>(w - 10 - half), layoutFor(w, h).cardButtonY, half, CARD_BUTTON_H};
 }
 
-uint8_t ElementsGame::cellHit(int16_t x, int16_t y) {
+int16_t ElementsGame::hintLineY(int16_t w, int16_t h) {
+    return layoutFor(w, h).scoreY;
+}
+
+int16_t ElementsGame::levelLineY(int16_t w, int16_t h) {
+    return layoutFor(w, h).levelLineY;
+}
+
+uint8_t ElementsGame::cellHit(int16_t w, int16_t h, int16_t x, int16_t y) {
+    const Layout l = layoutFor(w, h);
     for (uint8_t row = 1; row <= 9; ++row) {
-        const int16_t top = rowY(row);
-        if (y < top - 3 || y >= top + CELL_H + 3) continue;
-        if (x < TABLE_X0 - 2) return 0xFF;
-        const int16_t col = static_cast<int16_t>((x - TABLE_X0) / COL_STEP + 1);
+        const int16_t top = rowY(l, row);
+        if (y < top - 3 || y >= top + l.cellH + 3) continue;
+        if (x < l.tableX0 - 2) return 0xFF;
+        const int16_t col = static_cast<int16_t>((x - l.tableX0) / l.colStep + 1);
         if (col < 1 || col > 18) return 0xFF;
         return elementAtCell(static_cast<uint8_t>(col), row);
     }
@@ -245,6 +330,7 @@ void ElementsGame::rewrapIfStale() {
 
 void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
     const int16_t w = host.display().width();
+    const int16_t h = host.display().height();
 
     if (revealUntilMs_ != 0 && millis() > revealUntilMs_) {
         nextQuestion();
@@ -256,7 +342,7 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
     /* The card covers the tab strip, so it gets first refusal on every touch.
      * Otherwise a tap meant for "Back" could land on a tab underneath it. */
     if (cardOpen_) {
-        if (cardQuizRect(w).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (cardQuizRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             forcedElement_ = static_cast<int16_t>(selected_);
             cardOpen_ = false;
             tab_ = Tab::Quiz;
@@ -264,7 +350,7 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
             markFullDirty();
             return;
         }
-        if (cardBackRect(w).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (cardBackRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             cardOpen_ = false;
             markFullDirty();
         }
@@ -283,7 +369,7 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
 
     switch (tab_) {
         case Tab::Explore: {
-            if (stripRect(w).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            if (stripRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 if (selected_ < ELEMENT_COUNT) {
                     cardOpen_ = true;
                     host.beepOk();
@@ -291,7 +377,7 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
                 }
                 return;
             }
-            const uint8_t hit = cellHit(touch.x, touch.y);
+            const uint8_t hit = cellHit(w, h, touch.x, touch.y);
             if (hit == 0xFF || hit == selected_) return;
             /* Two-step: the first tap only moves the selection, because a
              * 16x14 square is smaller than a fingertip and an accidental open
@@ -315,7 +401,7 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
 void ElementsGame::drawCell(Ui::Renderer& tft, uint8_t index, CellStyle style) {
     if (index >= ELEMENT_COUNT) return;
     const ElementFact& e = ELEMENTS[index];
-    const Rect r = cellRect(e.col, e.row);
+    const Rect r = cellRect(tft.width(), tft.height(), e.col, e.row);
 
     uint16_t fill = categoryColor(e.category);
     uint16_t ink  = cellInk();
@@ -369,22 +455,45 @@ void ElementsGame::drawTable(Ui::Renderer& tft, bool full) {
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::muted(), Ui::bg());
     for (uint8_t row = 6; row <= 7; ++row) {
-        const Rect r = cellRect(3, row);
+        const Rect r = cellRect(tft.width(), tft.height(), 3, row);
         tft.drawString("*", r.x + r.w / 2, r.y + r.h / 2, 1);
     }
     tft.setTextDatum(TL_DATUM);
 }
 
 void ElementsGame::drawStrip(Ui::Renderer& tft, const char* text, uint16_t ink) {
-    const Rect r = stripRect(tft.width());
+    const Rect r = stripRect(tft.width(), tft.height());
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 5, Ui::surface());
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 5, Ui::outline());
     tft.setTextColor(ink, Ui::surface());
     tft.setTextDatum(MC_DATUM);
     /* Font 2 where it fits, font 1 where it does not. The fact prompts are the
      * long ones and they are the reason this is measured rather than assumed. */
-    const uint8_t font = tft.textWidth(text, 2) <= r.w - 12 ? 2 : 1;
-    tft.drawString(text, r.x + r.w / 2, r.y + r.h / 2, font);
+    const bool fits2 = tft.textWidth(text, 2) <= r.w - 12;
+    if (fits2 || r.h < 36) {
+        tft.drawString(text, r.x + r.w / 2, r.y + r.h / 2, fits2 ? 2 : 1);
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
+    /* Portrait's strip is narrower and two lines tall: a prompt of up to 49
+     * characters (the course's own cap, tested) is 294px at font 1, which no
+     * single line of it holds. Two lines of font 2 where they hold it, two of
+     * font 1 where they do not -- 2 x 36 characters, past any prompt. */
+    char lines[2][Ui::WRAP_LINE_MAX];
+    const int16_t textW = static_cast<int16_t>(r.w - 12);
+    uint8_t font = 2;
+    uint8_t needed = Ui::wrapLines(tft, text, textW, font, lines, 2);
+    if (needed > 2) {
+        font = 1;
+        needed = Ui::wrapLines(tft, text, textW, font, lines, 2);
+    }
+    const uint8_t shown = needed < 2 ? needed : 2;
+    const int16_t lineH = font == 2 ? 17 : 11;
+    int16_t y = static_cast<int16_t>(r.y + (r.h - shown * lineH) / 2 + lineH / 2);
+    for (uint8_t i = 0; i < shown; ++i) {
+        tft.drawString(lines[i], r.x + r.w / 2, y, font);
+        y = static_cast<int16_t>(y + lineH);
+    }
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -426,6 +535,7 @@ void ElementsGame::renderCard(AppContext& host) {
     const ElementFact& e = ELEMENTS[selected_];
 
     if (!needsFullRender()) return;   // the card has no moving parts
+    const int16_t h = tft.height();
 
     /* The top bar too: a card is not only ever opened over the chart, which
      * had painted it. Coming back to one -- from the launcher, the saver or
@@ -435,43 +545,96 @@ void ElementsGame::renderCard(AppContext& host) {
     tft.fillRect(0, 30, w, static_cast<int16_t>(tft.height() - 30), Ui::bg());
 
     const uint16_t fill = categoryColor(e.category);
-    tft.fillRoundRect(12, 44, 76, 76, 6, fill);
-    tft.setTextColor(cellInk(), fill);
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString(e.symbol, 50, 84, 4);
-    tft.setTextDatum(TL_DATUM);
-    char buf[32];
-    snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(e.z));
-    tft.drawString(buf, 17, 48, 2);
+    if (h > w) {
+        drawCardPortrait(tft, e, fill);
+    } else {
+        tft.fillRoundRect(12, 44, 76, 76, 6, fill);
+        tft.setTextColor(cellInk(), fill);
+        tft.setTextDatum(MC_DATUM);
+        tft.drawString(e.symbol, 50, 84, 4);
+        tft.setTextDatum(TL_DATUM);
+        char buf[32];
+        snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(e.z));
+        tft.drawString(buf, 17, 48, 2);
 
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString(e.name, 100, 48, 4);
-    tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString(elementCategoryName(e.category), 100, 78, 2);
-    snprintf(buf, sizeof(buf), "%s  -  %u protons", elementStateName(e.state),
-             static_cast<unsigned>(e.z));
-    tft.drawString(buf, 100, 98, 2);
+        tft.setTextColor(Ui::text(), Ui::bg());
+        tft.drawString(e.name, 100, 48, 4);
+        tft.setTextColor(Ui::muted(), Ui::bg());
+        tft.drawString(elementCategoryName(e.category), 100, 78, 2);
+        snprintf(buf, sizeof(buf), "%s  -  %u protons", elementStateName(e.state),
+                 static_cast<unsigned>(e.z));
+        tft.drawString(buf, 100, 98, 2);
 
-    rewrapIfStale();
-    tft.setTextColor(Ui::text(), Ui::bg());
-    for (uint8_t i = 0; i < factLineCount_; ++i) {
-        tft.drawString(factLines_[i], 14, static_cast<int16_t>(132 + i * 20), 2);
+        rewrapIfStale();
+        tft.setTextColor(Ui::text(), Ui::bg());
+        for (uint8_t i = 0; i < factLineCount_; ++i) {
+            tft.drawString(factLines_[i], 14, static_cast<int16_t>(132 + i * 20), 2);
+        }
     }
 
     /* Drawn here rather than through Ui::drawButton, which takes a String and
      * would allocate a temporary on every repaint. */
-    const Rect quiz = cardQuizRect(w);
+    const Rect quiz = cardQuizRect(w, h);
     tft.fillRoundRect(quiz.x, quiz.y, quiz.w, quiz.h, 6, Ui::rgb(45, 154, 96));
     tft.drawRoundRect(quiz.x, quiz.y, quiz.w, quiz.h, 6, Ui::outline());
     tft.setTextColor(TFT_WHITE, Ui::rgb(45, 154, 96));
     tft.setTextDatum(MC_DATUM);
     tft.drawString("Quiz me", quiz.x + quiz.w / 2, quiz.y + quiz.h / 2, 2);
 
-    const Rect back = cardBackRect(w);
+    const Rect back = cardBackRect(w, h);
     tft.fillRoundRect(back.x, back.y, back.w, back.h, 6, Ui::panel());
     tft.drawRoundRect(back.x, back.y, back.w, back.h, 6, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::panel());
     tft.drawString("Back", back.x + back.w / 2, back.y + back.h / 2, 2);
+    tft.setTextDatum(TL_DATUM);
+}
+
+/* The card on the portrait canvas, stacked: the square big and central, the
+ * name under it, what kind of element it is, and the fact. Landscape puts the
+ * name beside the square, which at 240px leaves "Rutherfordium" no room, so
+ * everything here is centred and measured: a name too wide for font 4 drops
+ * to font 2, and a fact is wrapped to the width it has (three lines of font
+ * 2, or font 1 if it needs a fourth) rather than to landscape's 34 columns.
+ * Wrapped here, on the card's one full repaint, not per frame. */
+void ElementsGame::drawCardPortrait(Ui::Renderer& tft, const ElementFact& e, uint16_t fill) {
+    const int16_t w = tft.width();
+    const int16_t cx = static_cast<int16_t>(w / 2);
+    constexpr int16_t TILE = 84;
+    const int16_t tx = static_cast<int16_t>(cx - TILE / 2);
+    constexpr int16_t TY = 40;
+    tft.fillRoundRect(tx, TY, TILE, TILE, 6, fill);
+    tft.setTextColor(cellInk(), fill);
+    tft.setTextDatum(MC_DATUM);
+    tft.drawString(e.symbol, cx, TY + TILE / 2 + 4, 4);
+    tft.setTextDatum(TL_DATUM);
+    char buf[32];
+    snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(e.z));
+    tft.drawString(buf, tx + 5, TY + 4, 2);
+
+    tft.setTextDatum(TC_DATUM);
+    tft.setTextColor(Ui::text(), Ui::bg());
+    const uint8_t nameFont = tft.textWidth(e.name, 4) <= w - 16 ? 4 : 2;
+    tft.drawString(e.name, cx, nameFont == 4 ? 132 : 138, nameFont);
+    tft.setTextColor(Ui::muted(), Ui::bg());
+    tft.drawString(elementCategoryName(e.category), cx, 164, 2);
+    snprintf(buf, sizeof(buf), "%s  -  %u protons", elementStateName(e.state),
+             static_cast<unsigned>(e.z));
+    tft.drawString(buf, cx, 184, 2);
+
+    char lines[4][Ui::WRAP_LINE_MAX];
+    const int16_t textW = static_cast<int16_t>(w - 24);
+    uint8_t font = 2;
+    uint8_t needed = Ui::wrapLines(tft, e.fact, textW, font, lines, 3);
+    if (needed > 3) {
+        font = 1;
+        needed = Ui::wrapLines(tft, e.fact, textW, font, lines, 3);
+    }
+    const uint8_t shown = needed < 3 ? needed : 3;
+    const int16_t lineH = font == 2 ? 18 : 11;
+    tft.setTextColor(Ui::text(), Ui::bg());
+    for (uint8_t i = 0; i < shown; ++i) {
+        tft.drawString(lines[i], cx, static_cast<int16_t>(212 + i * lineH), font);
+    }
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -518,8 +681,9 @@ void ElementsGame::render(AppContext& host) {
             snprintf(buf, sizeof(buf), "%u pts  x%u", static_cast<unsigned>(score_),
                      static_cast<unsigned>(streak_));
         }
-        tft.fillRect(8, SCORE_Y, 190, 12, Ui::bg());
-        tft.drawString(buf, 8, SCORE_Y, 1);
+        const int16_t scoreY = hintLineY(w, tft.height());
+        tft.fillRect(8, scoreY, 190, 12, Ui::bg());
+        tft.drawString(buf, 8, scoreY, 1);
     }
 }
 
@@ -528,7 +692,8 @@ void ElementsGame::render(AppContext& host) {
 bool ElementsGame::repaintUnderRing(AppContext& host, const Rect& box) {
     if (tab_ != Tab::Explore) return false;
     for (uint8_t i = 0; i < ELEMENT_COUNT; ++i) {
-        const Rect r = cellRect(ELEMENTS[i].col, ELEMENTS[i].row);
+        const Rect r = cellRect(host.display().width(), host.display().height(),
+                                ELEMENTS[i].col, ELEMENTS[i].row);
         if (r.x != box.x || r.y != box.y) continue;
         if (i == selected_) {
             drawCell(host.display(), i, CellStyle::Selected);

@@ -16,12 +16,6 @@ constexpr uint16_t SKIN_UP   = 0xFDB6;   // warm skin tone, raised
 constexpr uint16_t SKIN_DOWN = 0x9CD3;   // dimmed, folded down
 constexpr uint16_t NAIL      = 0xFEDA;
 
-/* Finger lengths, thumb -> little. The middle finger is tallest, which makes
- * the hand read as a hand and separates the tips much further apart than the
- * old flat row of circles ever did. */
-constexpr int16_t FINGER_LEN[5] = {34, 46, 52, 46, 36};
-constexpr int16_t STUB_LEN = 12;         // folded-down finger
-
 constexpr AppMetadata FINGER_COUNT_METADATA = {
     "fingers",
     "Fingers",
@@ -50,47 +44,119 @@ namespace {
 using FingersCourse::Ask;
 
 /* Rows of the screen, top to bottom, each cleared on its own. The hint ends
- * above the tallest fingertip's erase box, which starts at FINGER_CLEAR_TOP. */
+ * above the tallest fingertip's erase box. */
 constexpr int16_t HEADER_Y = TOP_BAR_HEIGHT;
 constexpr int16_t HEADER_H = 18;
 constexpr int16_t PROMPT_Y = HEADER_Y + HEADER_H;
 constexpr int16_t PROMPT_H = 28;
 constexpr int16_t HINT_Y = PROMPT_Y + PROMPT_H + 1;
 constexpr int16_t HINT_H = 20;
-constexpr int16_t TALLEST_FINGER = 52;
-constexpr int16_t BUTTON_Y = 196;
-constexpr int16_t BUTTON_H = 34;
-}   // namespace
 
-static_assert(HINT_Y + HINT_H < 152 - TALLEST_FINGER - 1, "the hint clears the fingertips");
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
+ * one this screen always had, number for number: the two hands side by side
+ * over a row of four answers. The portrait canvas is too narrow for two hands
+ * abreast at any size a small finger can tap, so there the left hand stands
+ * over the right, each wider-fingered than in landscape and only a little
+ * shorter, the thumbs still mirrored, over a row of four taller answers.
+ * Every draw and hit test asks layoutFor() with the canvas it has now, so a
+ * device pivoted mid-question redraws the same fingers the other way up. */
+struct Layout {
+    int16_t handX[2];               // each hand's first finger column, from the left
+    int16_t palmTop[2];             // each hand's palm, under its fingers
+    int16_t palmH;
+    int16_t fingerW, fingerPitch;
+    /* Finger lengths, thumb -> little. The middle finger is tallest, which
+     * makes the hand read as a hand and separates the tips much further
+     * apart than the old flat row of circles ever did. */
+    int16_t len[5];
+    int16_t stub;                   // a folded-down finger
+    int16_t labelDy;                // the hand's name, down from its palm top
+    int16_t buttonY, buttonH;
+    int16_t answerX, answerW, answerStep;
+    int16_t doneX, doneW;
+
+    constexpr int16_t tallest() const { return len[2]; }
+    constexpr int16_t palmBottom(uint8_t hand) const {
+        return static_cast<int16_t>(palmTop[hand] + palmH);
+    }
+    constexpr int16_t palmW() const { return static_cast<int16_t>(4 * fingerPitch + fingerW + 8); }
+    /* What drawHand() clears above a palm before painting the fingers. */
+    constexpr int16_t clearTop(uint8_t hand) const {
+        return static_cast<int16_t>(palmTop[hand] - tallest() - 1);
+    }
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{{static_cast<int16_t>((w - (4 * 34 + 28 + 8)) / 2 + 4),
+                  static_cast<int16_t>((w - (4 * 34 + 28 + 8)) / 2 + 4)},
+                 {145, 229}, 30,
+                 28, 34,
+                 {30, 40, 46, 40, 32}, 10, 17,
+                 266, 44,
+                 12, 48, 56,
+                 static_cast<int16_t>((w - 160) / 2), 160}
+        : Layout{{22, 172}, {152, 152}, 30,
+                 22, 26,
+                 {34, 46, 52, 46, 36}, 12, 17,
+                 196, 34,
+                 12, 68, 76,
+                 88, 144};
+}
+
+/* Both layouts against the canvas: GAME_CANVAS_* appear here alone. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
+    return HINT_Y + HINT_H < l.clearTop(0) && HINT_Y + HINT_H < l.clearTop(1) &&
+           l.len[0] < l.tallest() && l.len[1] <= l.tallest() && l.len[3] <= l.tallest() &&
+           l.len[4] < l.tallest() && l.stub < l.len[0] &&
+           l.handX[0] - 4 >= 0 && l.handX[0] - 4 + l.palmW() <= w &&
+           l.handX[1] - 4 >= 0 && l.handX[1] - 4 + l.palmW() <= w &&
+           l.palmBottom(0) < l.buttonY && l.palmBottom(1) < l.buttonY &&
+           3 * l.answerStep + l.answerX + l.answerW <= w &&
+           l.doneX >= 0 && l.doneX + l.doneW <= w &&
+           l.buttonY + l.buttonH + Ui::BUTTON_SHADOW_DY <= h &&
+           l.fingerW + 4 <= l.fingerPitch;
+}
+static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), "the landscape hands do not fit");
+static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), "the portrait hands do not fit");
+/* Side by side, the two hands must not touch; stacked, the lower hand's
+ * clear must not reach the upper hand's palm. */
+static_assert(LAND.handX[0] - 4 + LAND.palmW() < LAND.handX[1] - 4, "the hands overlap");
+static_assert(PORT.clearTop(1) >= PORT.palmBottom(0), "clearing the right hand erases the left");
 
 /* Course finger i: 0..4 the left hand from the thumb, 5..9 the right hand
  * from the thumb. The left thumb is drawn at the left end of its hand and
  * the right thumb at the right end of its, so the two hands mirror. */
-int16_t FingerCountGame::fingerX(uint8_t idx) const {
-    if (idx < 5) return static_cast<int16_t>(LEFT_X0 + idx * FINGER_PITCH);
-    return static_cast<int16_t>(RIGHT_X0 + (4 - (idx - 5)) * FINGER_PITCH);
+int16_t fingerX(const Layout& l, uint8_t idx) {
+    if (idx < 5) return static_cast<int16_t>(l.handX[0] + idx * l.fingerPitch);
+    return static_cast<int16_t>(l.handX[1] + (4 - (idx - 5)) * l.fingerPitch);
 }
 
-int16_t FingerCountGame::fingerTop(uint8_t idx) const {
-    const uint8_t shape = static_cast<uint8_t>(idx % 5);
-    const int16_t len = isUp(idx) ? FINGER_LEN[shape] : STUB_LEN;
-    return static_cast<int16_t>(PALM_TOP - len);
+int16_t fingerTop(const Layout& l, uint8_t idx, bool up) {
+    const int16_t len = up ? l.len[idx % 5] : l.stub;
+    return static_cast<int16_t>(l.palmTop[idx / 5] - len);
 }
 
-Rect FingerCountGame::fingerRect(uint8_t idx) const {
+Rect fingerRect(const Layout& l, uint8_t idx) {
     // The touch target always spans the full possible finger height, so a
     // folded-down finger is just as easy to tap back up as a raised one.
-    const int16_t top = static_cast<int16_t>(PALM_TOP - TALLEST_FINGER);
-    return Rect{fingerX(idx), top, FINGER_W, static_cast<int16_t>(PALM_BOTTOM - top)};
+    const uint8_t hand = idx / 5;
+    const int16_t top = static_cast<int16_t>(l.palmTop[hand] - l.tallest());
+    return Rect{fingerX(l, idx), top, l.fingerW, static_cast<int16_t>(l.palmBottom(hand) - top)};
+}
+}   // namespace
+
+Rect FingerCountGame::answerRect(uint8_t i, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{static_cast<int16_t>(l.answerX + i * l.answerStep), l.buttonY, l.answerW,
+                l.buttonH};
 }
 
-Rect FingerCountGame::answerRect(uint8_t i) const {
-    return Rect{static_cast<int16_t>(12 + i * 76), BUTTON_Y, 68, BUTTON_H};
-}
-
-Rect FingerCountGame::doneRect() const {
-    return Rect{88, BUTTON_Y, 144, BUTTON_H};
+Rect FingerCountGame::doneRect(int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{l.doneX, l.buttonY, l.doneW, l.buttonH};
 }
 
 /* A new game is a new score, not a new start: the level is the player's. */
@@ -151,9 +217,11 @@ void FingerCountGame::update(AppContext& host, const TouchPoint& touch) {
         markDirty();
         return;
     }
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     if (!FingersCourse::showsWithHands(q_.ask)) {
         for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
-            if (!answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+            if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
             selected_ = static_cast<int8_t>(i);
             judge(host, i == q_.correct);
             return;
@@ -163,13 +231,13 @@ void FingerCountGame::update(AppContext& host, const TouchPoint& touch) {
     /* Showing with the hands: fingers go up and down until Done says this
      * is the answer. Only Done is judged, so a finger tapped past the number
      * and back costs nothing. */
-    if (doneRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    if (doneRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         selected_ = OPTION_COUNT;
         judge(host, FingersCourse::countUp(raised_) == q_.answer);
         return;
     }
     for (uint8_t i = 0; i < FINGER_COUNT; ++i) {
-        if (!fingerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        if (!fingerRect(layoutFor(w, h), i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
         raised_ = static_cast<uint16_t>(raised_ ^ (1U << i));
         markDirty();
         return;
@@ -180,26 +248,28 @@ void FingerCountGame::update(AppContext& host, const TouchPoint& touch) {
  * fingers and its label. Idempotent, so a finger tapped repaints its hand
  * and nothing else. */
 void FingerCountGame::drawHand(Ui::Renderer& tft, uint8_t hand) const {
-    const int16_t x0 = (hand == 0) ? LEFT_X0 : RIGHT_X0;
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const int16_t palmTop = l.palmTop[hand];
+    const int16_t x0 = l.handX[hand];
     const int16_t palmX = static_cast<int16_t>(x0 - 4);
-    const int16_t palmW = static_cast<int16_t>(4 * FINGER_PITCH + FINGER_W + 8);
-    const int16_t palmH = static_cast<int16_t>(PALM_BOTTOM - PALM_TOP + 6);
-    tft.fillRect(palmX, PALM_TOP - TALLEST_FINGER - 1, palmW, TALLEST_FINGER - 5, Ui::bg());
-    tft.fillRoundRect(palmX, static_cast<int16_t>(PALM_TOP - 6), palmW, palmH, 8, SKIN_UP);
-    tft.drawRoundRect(palmX, static_cast<int16_t>(PALM_TOP - 6), palmW, palmH, 8, Ui::outline());
+    const int16_t palmW = l.palmW();
+    const int16_t palmH = static_cast<int16_t>(l.palmH + 6);
+    tft.fillRect(palmX, l.clearTop(hand), palmW, static_cast<int16_t>(l.tallest() - 5), Ui::bg());
+    tft.fillRoundRect(palmX, static_cast<int16_t>(palmTop - 6), palmW, palmH, 8, SKIN_UP);
+    tft.drawRoundRect(palmX, static_cast<int16_t>(palmTop - 6), palmW, palmH, 8, Ui::outline());
 
     for (uint8_t d = 0; d < 5; ++d) {
         const uint8_t idx = static_cast<uint8_t>(hand * 5 + d);
-        const int16_t x = fingerX(idx);
-        const int16_t top = fingerTop(idx);
-        const int16_t h = static_cast<int16_t>(PALM_TOP + 4 - top);
+        const int16_t x = fingerX(l, idx);
+        const int16_t top = fingerTop(l, idx, isUp(idx));
+        const int16_t h = static_cast<int16_t>(palmTop + 4 - top);
         const uint16_t col = isUp(idx) ? SKIN_UP : SKIN_DOWN;
-        tft.fillRoundRect(x, top, FINGER_W, h, 9, col);
-        tft.drawRoundRect(x, top, FINGER_W, h, 9, Ui::outline());
+        tft.fillRoundRect(x, top, l.fingerW, h, 9, col);
+        tft.drawRoundRect(x, top, l.fingerW, h, 9, Ui::outline());
         if (isUp(idx)) {
             // A nail on the tip reads as "up" at a glance.
             tft.fillRoundRect(static_cast<int16_t>(x + 5), static_cast<int16_t>(top + 5),
-                              static_cast<int16_t>(FINGER_W - 10), 8, 3, NAIL);
+                              static_cast<int16_t>(l.fingerW - 10), 8, 3, NAIL);
         }
     }
     /* Labels sit ON the palms. Above the hands they collided with the middle
@@ -207,12 +277,14 @@ void FingerCountGame::drawHand(Ui::Renderer& tft, uint8_t hand) const {
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::rgb(150, 90, 88), SKIN_UP);
     tft.drawString(hand == 0 ? "Left" : "Right",
-                   static_cast<int16_t>(x0 + 2 * FINGER_PITCH + FINGER_W / 2), 169, 2);
+                   static_cast<int16_t>(x0 + 2 * l.fingerPitch + l.fingerW / 2),
+                   static_cast<int16_t>(palmTop + l.labelDy), 2);
     tft.setTextDatum(TL_DATUM);
 }
 
 void FingerCountGame::drawPrompt(Ui::Renderer& tft) const {
-    tft.fillRect(0, PROMPT_Y, GAME_CANVAS_WIDTH, PROMPT_H, Ui::bg());
+    const int16_t w = tft.width();
+    tft.fillRect(0, PROMPT_Y, w, PROMPT_H, Ui::bg());
     char text[32];
     switch (q_.ask) {
         case Ask::ShowMe:
@@ -227,17 +299,18 @@ void FingerCountGame::drawPrompt(Ui::Renderer& tft) const {
         case Ask::HowMany:
         default: snprintf(text, sizeof(text), "How many fingers?"); break;
     }
-    const uint8_t font = tft.textWidth(text, 4) <= GAME_CANVAS_WIDTH - 16 ? 4 : 2;
+    const uint8_t font = tft.textWidth(text, 4) <= w - 16 ? 4 : 2;
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(text, GAME_CANVAS_WIDTH / 2, PROMPT_Y + PROMPT_H / 2, font);
+    tft.drawString(text, static_cast<int16_t>(w / 2), PROMPT_Y + PROMPT_H / 2, font);
     tft.setTextDatum(TL_DATUM);
 }
 
 /* The line under the prompt: how to answer, the level just reached, the
  * running count on the first two levels, or whether the answer was right. */
 void FingerCountGame::drawHint(Ui::Renderer& tft) const {
-    tft.fillRect(0, HINT_Y, GAME_CANVAS_WIDTH, HINT_H, Ui::bg());
+    const int16_t w = tft.width();
+    tft.fillRect(0, HINT_Y, w, HINT_H, Ui::bg());
     char text[48];
     uint16_t colour = Ui::muted();
     const uint8_t up = FingersCourse::countUp(raised_);
@@ -274,9 +347,13 @@ void FingerCountGame::drawHint(Ui::Renderer& tft) const {
             default: snprintf(text, sizeof(text), "Count them, then tap the number"); break;
         }
     }
+    /* Every hint fits font 2 on either canvas -- the longest, "That is 10.
+     * It was 10 - tap for next", is 228px against portrait's 228 -- but one
+     * that did not would drop to font 1 rather than lose its ends. */
+    const uint8_t font = tft.textWidth(text, 2) <= w - 12 ? 2 : 1;
     tft.setTextColor(colour, Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(text, GAME_CANVAS_WIDTH / 2, HINT_Y + HINT_H / 2, 2);
+    tft.drawString(text, static_cast<int16_t>(w / 2), HINT_Y + HINT_H / 2, font);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -292,6 +369,8 @@ void FingerCountGame::renderStatic(AppContext& host) {
 
 void FingerCountGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
     const bool hands = FingersCourse::showsWithHands(q_.ask);
 
     if (!drawnQuestion_) {
@@ -304,14 +383,17 @@ void FingerCountGame::renderDynamic(AppContext& host) {
         drawnHint_ = 0xFF;
         drawnUp_ = 0xFF;
         /* The button row: four numbers, or one Done. Cleared whole, since a
-         * question of the other kind leaves the other row behind. */
-        tft.fillRect(0, BUTTON_Y, GAME_CANVAS_WIDTH, BUTTON_H + 2, Ui::bg());
+         * question of the other kind leaves the other row behind. Portrait
+         * clears the shadows' last row as well; landscape keeps the rows it
+         * always cleared. */
+        tft.fillRect(0, l.buttonY, w, static_cast<int16_t>(l.buttonH + (h > w ? Ui::BUTTON_SHADOW_DY + 1 : 2)),
+                     Ui::bg());
         for (uint8_t i = 0; i <= OPTION_COUNT; ++i) drawnButton_[i] = 0xFF;
         drawnQuestion_ = true;
     }
 
     if (score_ != drawnScore_ || rounds_ != drawnRounds_ || ladder_.level() != drawnLevel_) {
-        tft.fillRect(0, HEADER_Y, GAME_CANVAS_WIDTH, HEADER_H, Ui::bg());
+        tft.fillRect(0, HEADER_Y, w, HEADER_H, Ui::bg());
         char text[16];
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
@@ -321,7 +403,7 @@ void FingerCountGame::renderDynamic(AppContext& host) {
                  static_cast<unsigned>(rounds_));
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
-        tft.drawString(text, GAME_CANVAS_WIDTH - 8, HEADER_Y + 2, 2);
+        tft.drawString(text, static_cast<int16_t>(w - 8), HEADER_Y + 2, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
@@ -352,7 +434,7 @@ void FingerCountGame::renderDynamic(AppContext& host) {
         if (state != drawnButton_[OPTION_COUNT]) {
             const uint16_t fill = state == 1 ? Ui::success() : (state == 2 ? Ui::error() : Ui::panel());
             const uint16_t tc = state == 0 ? Ui::text() : TFT_BLACK;
-            Ui::drawButton(tft, doneRect(), "Done", fill, Ui::outline(), tc, false, 4);
+            Ui::drawButton(tft, doneRect(w, h), "Done", fill, Ui::outline(), tc, false, 4);
             drawnButton_[OPTION_COUNT] = state;
         }
         return;
@@ -368,7 +450,7 @@ void FingerCountGame::renderDynamic(AppContext& host) {
         const uint16_t tc = state == 0 ? Ui::text() : TFT_BLACK;
         char label[4];
         snprintf(label, sizeof(label), "%u", static_cast<unsigned>(q_.options[i]));
-        Ui::drawButton(tft, answerRect(i), label, fill, Ui::outline(), tc, false, 4);
+        Ui::drawButton(tft, answerRect(i, w, h), label, fill, Ui::outline(), tc, false, 4);
         drawnButton_[i] = state;
     }
 }

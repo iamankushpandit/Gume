@@ -628,6 +628,7 @@ void BrainoApp::leaveActiveGame() {
     const char* leaving = Watchdog::context();
     noteGameLeft();     // before end(): the question is about the game as it stood
     activeGame_->end(*this);
+    if (practiceOn_) practiceEnd();   // a visit the game did not close is closed for it
     activeGame_ = nullptr;
     activeApp_ = nullptr;
     /* What the screen said about its board goes with the screen. */

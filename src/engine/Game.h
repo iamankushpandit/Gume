@@ -17,6 +17,7 @@
  * first. BoardConfig.h is the board profile and its checks; no driver. */
 #include "BoardConfig.h"
 #include "engine/AppCapabilities.h"
+#include "engine/PracticeLog.h"
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
 #include "ui/Renderer.h"
@@ -154,6 +155,22 @@ public:
     virtual uint8_t consolePlayerActive() = 0;
     virtual void consolePlayerName(uint8_t slot, char* out, size_t cap) = 0;
     virtual bool consolePlayerScore(uint8_t slot, const char* key, uint32_t& out) = 0;
+    /* ---- practice ------------------------------------------------------
+     *
+     * The other way to play a game with levels: pick any level and do it
+     * again, as often as it takes (engine/PracticeLog.h). The game marks a
+     * practice visit with practiceBegin() and practiceEnd(), and reports each
+     * answer; the runtime keeps the active player's record for that game --
+     * which file, which day or session, writing it to storage now and then --
+     * and the game never learns who the player is. Guest practises like
+     * anyone else and keeps nothing, as with everything of Guest's.
+     *
+     * practiceSummary() is every day kept for one level of the active game,
+     * for a level picker to show how that level has gone. */
+    virtual void practiceBegin(uint8_t levelCount) = 0;
+    virtual void practiceAnswer(uint8_t level, bool right, uint32_t ms) = 0;
+    virtual void practiceEnd() = 0;
+    virtual Practice::Summary practiceSummary(uint8_t level) = 0;
 
     /* ---- two-player games on nearby consoles ---------------------------
      *
@@ -261,6 +278,9 @@ public:
      * that is up turns now. A screen never sets a rotation itself: which one
      * it gets is the runtime's decision, made in one place. */
     virtual void applyOrientation() = 0;
+    /* The active player's practice record for any game, for the Scores app.
+     * False, and `out` empty, when there is none (or the player is Guest). */
+    virtual bool practiceLogOf(const char* gameId, uint8_t levelCount, Practice::Log& out) = 0;
 #if GUME_HAS_KEYBOARD
     /* This frame's character from an attached keyboard, or 0: printable
      * ASCII, '\b' for Delete, '\n' for Enter (hal/modules/KeyboardModule.cpp).

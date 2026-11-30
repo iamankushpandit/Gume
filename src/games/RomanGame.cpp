@@ -33,6 +33,59 @@ constexpr AppMetadata ROMAN_METADATA = {
     true,
 };
 
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
+ * one this screen always had, number for number. Portrait is narrower than
+ * the longest key line and the longest numeral, so it is arranged for them:
+ * the key wraps onto as many as four lines, the working shown after an
+ * answer onto three, and the four answers stack as full-width rows, where
+ * MMMDCCCLXXXVIII still fits at font 2 and most numerals at font 4. Every
+ * draw and every hit test asks layoutFor() with the canvas it has now, so a
+ * device pivoted mid-question redraws the same question the other way up. */
+struct Layout {
+    int16_t leftW, rightW;                  // the header's two clears
+    Rect key;
+    uint8_t keyLines;                       // 0: a line each, unwrapped (landscape)
+    Rect question;
+    int16_t buttonX, buttonTop, buttonW, buttonH, colStep, rowStep;
+    uint8_t cols;
+    uint8_t noteLines;                      // the working's lines of font 1
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{60, 160,
+                 Rect{10, 52, static_cast<int16_t>(w - 20), 42}, 4,
+                 Rect{12, 96, static_cast<int16_t>(w - 24), 50},
+                 12, 179, static_cast<int16_t>(w - 24), 32, 0, 35, 1,
+                 3}
+        : Layout{120, 190,
+                 Rect{10, 50, static_cast<int16_t>(w - 20), 22}, 0,
+                 Rect{20, 74, 280, 50},
+                 18, 144, 132, 38, 152, 46, 2,
+                 2};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+/* Portrait, top to bottom: the header (32..50), the key, the question, the
+ * working and the four rows, none over its neighbour or off the canvas. */
+static_assert(32 + 18 <= PORT.key.y && PORT.keyLines * 10 + 2 <= PORT.key.h &&
+                  PORT.key.y + PORT.key.h <= PORT.question.y &&
+                  PORT.question.y + PORT.question.h + 1 + PORT.noteLines * 10 < PORT.buttonTop &&
+                  PORT.buttonTop + 3 * PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
+              "the portrait stack overlaps itself, or leaves the canvas");
+/* "Correct 999   Best 999" is 151px of font 2, "Level 8" 50. */
+static_assert(10 + PORT.leftW <= GAME_CANVAS_HEIGHT - 10 - PORT.rightW && PORT.rightW >= 151 && PORT.leftW >= 50,
+              "the portrait header's two clears would overlap, or cut its text");
+/* MMMDCCCLXXXVIII, the longest option (RomanCourse::OPTION_MAX), is 113px of
+ * font 2, and drawButton() leaves a label 12px less than its button. Font 4
+ * is used where the label measures inside the button. */
+static_assert(113 <= PORT.buttonW - 12, "the longest numeral would not fit a portrait row");
+static_assert(PORT.buttonH >= 28, "a portrait row is too short to tap");
+/* The note's unanswered line is font 2, the level line at most
+ * LEVEL_LINE_MAX characters ("Level 7: The whole notation", 175px). */
+static_assert(175 <= PORT.question.w, "a level line would not fit the portrait note");
+
 /* The notation lives in RomanCourse.h, once: the course builds the
  * questions from it and this screen takes numerals apart with the same
  * table, so a numeral and its explanation cannot disagree. */
@@ -145,26 +198,28 @@ void RomanGame::startLevel() {
     recent_.reset();
 }
 
-Rect RomanGame::answerRect(uint8_t index) const {
-    const int16_t col = index % 2;
-    const int16_t row = index / 2;
-    return Rect{static_cast<int16_t>(18 + col * 152),
-                static_cast<int16_t>(144 + row * 46), 132, 38};
+Rect RomanGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t col = index % l.cols;
+    const int16_t row = index / l.cols;
+    return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
+                static_cast<int16_t>(l.buttonTop + row * l.rowStep), l.buttonW, l.buttonH};
 }
 
-Rect RomanGame::keyRect() const {
-    return Rect{10, 50, static_cast<int16_t>(GAME_CANVAS_WIDTH - 20), 22};
+Rect RomanGame::keyRect(int16_t w, int16_t h) const {
+    return layoutFor(w, h).key;
 }
 
-Rect RomanGame::questionRect() const {
-    return Rect{20, 74, 280, 50};
+Rect RomanGame::questionRect(int16_t w, int16_t h) const {
+    return layoutFor(w, h).question;
 }
 
-Rect RomanGame::noteRect() const {
-    const Rect q = questionRect();
+Rect RomanGame::noteRect(int16_t w, int16_t h) const {
+    const Rect q = questionRect(w, h);
     const int16_t top = static_cast<int16_t>(q.y + q.h + 1);
-    return Rect{14, top, static_cast<int16_t>(GAME_CANVAS_WIDTH - 28),
-                static_cast<int16_t>(answerRect(0).y - top - 1)};
+    const int16_t inset = static_cast<int16_t>(h > w ? q.x : 14);
+    return Rect{inset, top, static_cast<int16_t>(w - 2 * inset),
+                static_cast<int16_t>(answerRect(0, w, h).y - top - 1)};
 }
 
 void RomanGame::newQuestion() {
@@ -215,8 +270,10 @@ void RomanGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             continue;
         }
         selected_ = static_cast<int8_t>(i);
@@ -268,7 +325,8 @@ void RomanGame::renderStatic(AppContext& host) {
 }
 
 void RomanGame::drawKey(Ui::Renderer& tft) {
-    const Rect r = keyRect();
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const Rect r = l.key;
     /* Cleared whole: the symbol line grows a term per level and the rule line
      * is a different length at each of the five, so neither can be relied on
      * to paint over its predecessor. */
@@ -276,15 +334,29 @@ void RomanGame::drawKey(Ui::Renderer& tft) {
     const LevelKey& key = LEVEL_KEYS[level() - 1];
     tft.setTextDatum(TC_DATUM);
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString(key.symbols, cx, r.y, 1);
-    tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString(key.rule, cx, static_cast<int16_t>(r.y + 11), 1);
+    if (l.keyLines == 0) {
+        tft.setTextColor(Ui::text(), Ui::bg());
+        tft.drawString(key.symbols, cx, r.y, 1);
+        tft.setTextColor(Ui::muted(), Ui::bg());
+        tft.drawString(key.rule, cx, static_cast<int16_t>(r.y + 11), 1);
+    } else {
+        /* Portrait: the seven symbols are 222px and the longest rule 294, so
+         * each wraps -- the symbols first, the rule in what is left. */
+        char lines[4][Ui::WRAP_LINE_MAX];
+        const uint8_t symbols = min<uint8_t>(Ui::wrapLines(tft, key.symbols, r.w, 1, lines, 2), 2);
+        const uint8_t rule = min<uint8_t>(
+            Ui::wrapLines(tft, key.rule, r.w, 1, lines + symbols, static_cast<uint8_t>(l.keyLines - symbols)),
+            static_cast<uint8_t>(l.keyLines - symbols));
+        for (uint8_t i = 0; i < symbols + rule; ++i) {
+            tft.setTextColor(i < symbols ? Ui::text() : Ui::muted(), Ui::bg());
+            tft.drawString(lines[i], cx, static_cast<int16_t>(r.y + i * 10 + (i >= symbols ? 1 : 0)), 1);
+        }
+    }
     tft.setTextDatum(TL_DATUM);
 }
 
 void RomanGame::drawQuestion(Ui::Renderer& tft) {
-    const Rect r = questionRect();
+    const Rect r = questionRect(tft.width(), tft.height());
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 8, Ui::panel());
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 8, Ui::outline());
 
@@ -303,7 +375,9 @@ void RomanGame::drawQuestion(Ui::Renderer& tft) {
 }
 
 void RomanGame::drawNote(Ui::Renderer& tft) {
-    const Rect r = noteRect();
+    const int16_t w = tft.width(), h = tft.height();
+    const Rect r = noteRect(w, h);
+    const uint8_t maxLines = layoutFor(w, h).noteLines;
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     tft.setTextDatum(TC_DATUM);
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
@@ -327,9 +401,9 @@ void RomanGame::drawNote(Ui::Renderer& tft) {
         toRoman(value_, roman, sizeof(roman));
         snprintf(working, sizeof(working), "%s = %u", roman, static_cast<unsigned>(value_));
     }
-    char lines[2][Ui::WRAP_LINE_MAX];
-    const uint8_t needed = Ui::wrapLines(tft, working, r.w, 1, lines, 2);
-    const uint8_t shown = min<uint8_t>(needed, 2);
+    char lines[3][Ui::WRAP_LINE_MAX];
+    const uint8_t needed = Ui::wrapLines(tft, working, r.w, 1, lines, maxLines);
+    const uint8_t shown = min<uint8_t>(needed, maxLines);
     tft.setTextColor(selected_ == correctButton_ ? GREEN : RED, Ui::bg());
     for (uint8_t i = 0; i < shown; ++i) {
         tft.drawString(lines[i], cx, static_cast<int16_t>(r.y + i * 10), 1);
@@ -339,6 +413,8 @@ void RomanGame::drawNote(Ui::Renderer& tft) {
 
 void RomanGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     if (drawnKeyLevel_ != level()) {
         drawKey(tft);
@@ -354,8 +430,8 @@ void RomanGame::renderDynamic(AppContext& host) {
      * grows and Level is redrawn beside it, and a right-aligned string that
      * gets narrower leaves its tail at the LEFT. */
     if (!drawnHeader_ || score_ != drawnScore_ || drawnKeyLevel_ != level()) {
-        tft.fillRect(10, 32, 120, 18, Ui::bg());
-        tft.fillRect(GAME_CANVAS_WIDTH - 10 - 190, 32, 190, 18, Ui::bg());
+        tft.fillRect(10, 32, l.leftW, 18, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 10 - l.rightW), 32, l.rightW, 18, Ui::bg());
         char buf[40];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
@@ -368,7 +444,7 @@ void RomanGame::renderDynamic(AppContext& host) {
         } else {
             snprintf(buf, sizeof(buf), "Correct %u", static_cast<unsigned>(score_));
         }
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 33, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 33, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnHeader_ = true;
@@ -385,7 +461,7 @@ void RomanGame::renderDynamic(AppContext& host) {
         }
         const uint16_t fill = state == 1 ? GREEN : (state == 2 ? RED : BLUE);
         const uint16_t ink = state == 0 ? TFT_WHITE : TFT_BLACK;
-        const Rect r = answerRect(i);
+        const Rect r = answerRect(i, w, h);
         const uint8_t font = tft.textWidth(options_[i], 4) <= r.w - 10 ? 4 : 2;
         Ui::drawButton(tft, r, options_[i], fill, TFT_DARKGREY, ink, false, font);
         drawnButton_[i] = state;

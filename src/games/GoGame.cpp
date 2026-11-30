@@ -519,6 +519,7 @@ void GoGame::updateStops() {
 }
 
 void GoGame::update(AppContext& host, const TouchPoint& touch) {
+    takeCanvas(host.display());
     frame(host, touch);
     /* After the frame's work, not before: on the frame a move is played or
      * arrives, or the card goes up, the stops must already say so. */

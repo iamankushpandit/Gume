@@ -55,16 +55,60 @@ constexpr int16_t QUESTION_H = 26;
 constexpr int16_t NOTE_CY = 90;
 constexpr int16_t NOTE_TOP = 81;
 constexpr int16_t NOTE_H = 18;
-constexpr int16_t LINE_Y = 162;
-/* The hop arcs rise 20px and the frog sits 14px up with a radius of 9; the
- * tick labels hang 9px below in font 1. */
-constexpr int16_t LINE_TOP = LINE_Y - 34;
-constexpr int16_t LINE_H = 54;
-constexpr int16_t BUTTON_Y = 194;
+
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the one
+ * this screen always had, number for number. Portrait keeps the line across
+ * the canvas -- a number line runs left to right, and its densest, 0 to 20
+ * labelled every other tick, still leaves 21px a label on the narrow canvas
+ * -- and spends the height on what a young player touches and follows: the
+ * hops arc higher, the frog is larger, and the answers are a two-by-two of
+ * wide buttons. Every draw and hit test asks layoutFor() with the canvas it
+ * has now, so a device pivoted mid-hop redraws the same hops the other way
+ * up. */
+struct Layout {
+    int16_t lineY;                  // the line itself
+    int16_t lineX0, lineSpan;       // where lo and hi sit
+    int16_t arcH;                   // how high a hop rises
+    int16_t frogR, frogDy;          // the frog, and how far above the line
+    int16_t buttonX, buttonY, buttonW, buttonH, colStep, rowStep;
+    uint8_t perRow;
+    int16_t buttonClearH;           // the rows cleared while the frog shows first
+    /* The hop arcs and the frog above the line; the tick labels hang 9px
+     * below it in font 1. */
+    constexpr int16_t lineTop() const {
+        return static_cast<int16_t>(lineY - (arcH > frogDy + frogR ? arcH : frogDy + frogR) - 11);
+    }
+    constexpr int16_t lineH() const { return static_cast<int16_t>(lineY + 20 - lineTop()); }
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{170, 16, static_cast<int16_t>(w - 32), 26, 11, 17,
+                 12, 212, static_cast<int16_t>((w - 36) / 2), 44,
+                 static_cast<int16_t>((w - 36) / 2 + 12), 52, 2,
+                 52 + 44 + Ui::BUTTON_SHADOW_DY}
+        : Layout{162, 22, 276, 20, 9, 14,
+                 14, 194, 64, 38, 74, 0, 4,
+                 38};
+}
+
+/* Both layouts against each other's strips and the canvas. GAME_CANVAS_*
+ * appear here and nowhere else in this file. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
+    const uint8_t rows = static_cast<uint8_t>((4 + l.perRow - 1) / l.perRow);
+    return NOTE_TOP + NOTE_H <= l.lineTop() && l.lineTop() + l.lineH() <= l.buttonY &&
+           l.lineX0 - 4 >= 0 && l.lineX0 + l.lineSpan + 4 <= w &&
+           l.buttonX + (l.perRow - 1) * l.colStep + l.buttonW <= w &&
+           l.buttonY + (rows - 1) * l.rowStep + l.buttonH + Ui::BUTTON_SHADOW_DY <= h &&
+           l.buttonClearH >= (rows - 1) * l.rowStep + l.buttonH && l.buttonY + l.buttonClearH <= h;
+}
 static_assert(HEADER_Y + HEADER_H <= QUESTION_TOP, "header and question overlap");
 static_assert(QUESTION_TOP + QUESTION_H <= NOTE_TOP, "question and note overlap");
-static_assert(NOTE_TOP + NOTE_H <= LINE_TOP, "note and line overlap");
-static_assert(LINE_TOP + LINE_H <= BUTTON_Y, "line and buttons overlap");
+static_assert(LAND.lineTop() == 162 - 34 && LAND.lineH() == 54, "the landscape line strip moved");
+static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), "the landscape layout does not fit");
+static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), "the portrait layout does not fit");
 
 constexpr uint32_t WATCH_PAUSE_MS = 1100;
 constexpr uint32_t HOP_MS = 650;
@@ -72,13 +116,17 @@ constexpr uint32_t RIGHT_HOLD_MS = 1300;
 constexpr uint32_t WRONG_HOLD_MS = 2400;
 }
 
-int16_t NumberLineGame::numToX(int16_t n) const {
-    const int16_t span = static_cast<int16_t>(q_.hi - q_.lo);
-    return static_cast<int16_t>(22 + (static_cast<int32_t>(n - q_.lo) * 276) / span);
+namespace {
+int16_t numToX(const Layout& l, const NLC::Question& q, int16_t n) {
+    const int16_t span = static_cast<int16_t>(q.hi - q.lo);
+    return static_cast<int16_t>(l.lineX0 + (static_cast<int32_t>(n - q.lo) * l.lineSpan) / span);
 }
+}   // namespace
 
-Rect NumberLineGame::answerRect(uint8_t i) const {
-    return Rect{static_cast<int16_t>(14 + i * 74), BUTTON_Y, 64, 38};
+Rect NumberLineGame::answerRect(uint8_t i, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{static_cast<int16_t>(l.buttonX + (i % l.perRow) * l.colStep),
+                static_cast<int16_t>(l.buttonY + (i / l.perRow) * l.rowStep), l.buttonW, l.buttonH};
 }
 
 int16_t NumberLineGame::positionAfter(uint8_t step) const {
@@ -181,8 +229,10 @@ void NumberLineGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
     if (!touch.justPressed || phase_ != Phase::Ask) return;
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
         selected_ = static_cast<int8_t>(i);
         ++rounds_;
         lastCorrect_ = (i == q_.correct);
@@ -235,21 +285,27 @@ void NumberLineGame::renderStatic(AppContext& host) {
  * line's own strip. Every part is drawn opaquely over a filled strip, so it
  * can be called whole for any change in it. */
 void NumberLineGame::drawLine(Ui::Renderer& tft) const {
-    tft.fillRect(0, LINE_TOP, GAME_CANVAS_WIDTH, LINE_H, Ui::bg());
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
+    const int16_t LINE_Y = l.lineY;
+    tft.fillRect(0, l.lineTop(), w, l.lineH(), Ui::bg());
 
     for (uint8_t step = 0; step < animStep_; ++step) {
-        Ui::drawHopArc(tft, numToX(positionAfter(step)), numToX(positionAfter(step + 1)),
-                       LINE_Y, 20, hopColour());
+        Ui::drawHopArc(tft, numToX(l, q_, positionAfter(step)),
+                       numToX(l, q_, positionAfter(step + 1)), LINE_Y, l.arcH, hopColour());
     }
 
-    tft.drawLine(18, LINE_Y, 302, LINE_Y, Ui::text());
-    tft.drawLine(300, static_cast<int16_t>(LINE_Y - 5), 302, LINE_Y, Ui::text());
-    tft.drawLine(300, static_cast<int16_t>(LINE_Y + 5), 302, LINE_Y, Ui::text());
+    const int16_t right = static_cast<int16_t>(l.lineX0 + l.lineSpan + 4);
+    tft.drawLine(static_cast<int16_t>(l.lineX0 - 4), LINE_Y, right, LINE_Y, Ui::text());
+    tft.drawLine(static_cast<int16_t>(right - 2), static_cast<int16_t>(LINE_Y - 5), right, LINE_Y,
+                 Ui::text());
+    tft.drawLine(static_cast<int16_t>(right - 2), static_cast<int16_t>(LINE_Y + 5), right, LINE_Y,
+                 Ui::text());
     tft.setTextDatum(TC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
     uint8_t index = 0;
     for (int16_t v = q_.lo; v <= q_.hi; v = static_cast<int16_t>(v + q_.tick), ++index) {
-        const int16_t tx = numToX(v);
+        const int16_t tx = numToX(l, q_, v);
         const bool labelled = index % q_.labelEvery == 0;
         tft.drawLine(tx, static_cast<int16_t>(LINE_Y - (labelled ? 6 : 4)), tx,
                      static_cast<int16_t>(LINE_Y + (labelled ? 6 : 4)), Ui::text());
@@ -263,20 +319,20 @@ void NumberLineGame::drawLine(Ui::Renderer& tft) const {
     /* How many hops: the mark to hop to is ringed. Nearest ten, once
      * answered: the ten it is nearest is ringed. */
     if (q_.ask == NLC::Ask::Hops) {
-        const int16_t rx = numToX(q_.landing());
+        const int16_t rx = numToX(l, q_, q_.landing());
         tft.drawCircle(rx, LINE_Y, 6, YELLOW);
         tft.drawCircle(rx, LINE_Y, 7, YELLOW);
     } else if (q_.ask == NLC::Ask::Nearest && phase_ == Phase::Feedback) {
-        const int16_t rx = numToX(q_.answer);
+        const int16_t rx = numToX(l, q_, q_.answer);
         tft.drawCircle(rx, LINE_Y, 6, Ui::success());
         tft.drawCircle(rx, LINE_Y, 7, Ui::success());
     }
 
     const int16_t at = positionAfter(animStep_);
-    const int16_t dx = numToX(at);
-    const int16_t fy = static_cast<int16_t>(LINE_Y - 14);
-    tft.fillCircle(dx, fy, 9, frogFill());
-    tft.drawCircle(dx, fy, 9, Ui::text());
+    const int16_t dx = numToX(l, q_, at);
+    const int16_t fy = static_cast<int16_t>(LINE_Y - l.frogDy);
+    tft.fillCircle(dx, fy, l.frogR, frogFill());
+    tft.drawCircle(dx, fy, l.frogR, Ui::text());
     tft.setTextColor(TFT_BLACK, frogFill());
     tft.setTextDatum(MC_DATUM);
     char label[6];
@@ -287,11 +343,13 @@ void NumberLineGame::drawLine(Ui::Renderer& tft) const {
 
 void NumberLineGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
     char buf[32];
 
     if (!drawnHeader_ || score_ != drawnScore_ || rounds_ != drawnRounds_ ||
         questionLevel_ != drawnLevel_) {
-        tft.fillRect(0, HEADER_Y, GAME_CANVAS_WIDTH, HEADER_H, Ui::bg());
+        tft.fillRect(0, HEADER_Y, w, HEADER_H, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
         snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(questionLevel_));
@@ -299,7 +357,7 @@ void NumberLineGame::renderDynamic(AppContext& host) {
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "%u/%u", static_cast<unsigned>(score_),
                  static_cast<unsigned>(rounds_));
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, HEADER_Y, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 8), HEADER_Y, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
@@ -310,7 +368,7 @@ void NumberLineGame::renderDynamic(AppContext& host) {
     /* The question, and once answered the same line solved. */
     const bool solved = phase_ == Phase::Feedback;
     if (!drawnQuestion_ || solved != drawnSolved_) {
-        tft.fillRect(0, QUESTION_TOP, GAME_CANVAS_WIDTH, QUESTION_H, Ui::bg());
+        tft.fillRect(0, QUESTION_TOP, w, QUESTION_H, Ui::bg());
         if (solved) {
             q_.solved(buf, sizeof(buf));
         } else {
@@ -318,7 +376,11 @@ void NumberLineGame::renderDynamic(AppContext& host) {
         }
         tft.setTextColor(solved && lastCorrect_ ? Ui::success() : Ui::text(), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(buf, GAME_CANVAS_WIDTH / 2, QUESTION_CY, 4);
+        /* Every question and answer fits font 4 on either canvas (the
+         * widest, "95 is nearest to 100", is 214px against portrait's 224);
+         * one that did not would drop to font 2 rather than be cut. */
+        const uint8_t font = tft.textWidth(buf, 4) <= w - 16 ? 4 : 2;
+        tft.drawString(buf, static_cast<int16_t>(w / 2), QUESTION_CY, font);
         tft.setTextDatum(TL_DATUM);
         drawnQuestion_ = true;
         drawnSolved_ = solved;
@@ -333,7 +395,7 @@ void NumberLineGame::renderDynamic(AppContext& host) {
     /* One line of instruction, or the new level's name over its first
      * question, or what the answer was. */
     if (phase_ != drawnPhase_) {
-        tft.fillRect(0, NOTE_TOP, GAME_CANVAS_WIDTH, NOTE_H, Ui::bg());
+        tft.fillRect(0, NOTE_TOP, w, NOTE_H, Ui::bg());
         const char* note = nullptr;
         uint16_t colour = Ui::muted();
         switch (phase_) {
@@ -373,7 +435,7 @@ void NumberLineGame::renderDynamic(AppContext& host) {
         }
         tft.setTextColor(colour, Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(note, GAME_CANVAS_WIDTH / 2, NOTE_CY, 2);
+        tft.drawString(note, static_cast<int16_t>(w / 2), NOTE_CY, 2);
         tft.setTextDatum(TL_DATUM);
         drawnPhase_ = phase_;
     }
@@ -383,7 +445,7 @@ void NumberLineGame::renderDynamic(AppContext& host) {
     const uint8_t buttons = phase_ == Phase::Watch ? 0xFF : (phase_ == Phase::Ask ? 0 : 1);
     if (buttons != drawnButtons_) {
         if (buttons == 0xFF) {
-            tft.fillRect(0, BUTTON_Y, GAME_CANVAS_WIDTH, 38, Ui::bg());
+            tft.fillRect(0, l.buttonY, w, l.buttonClearH, Ui::bg());
         } else {
             for (uint8_t i = 0; i < 4; ++i) {
                 uint16_t fill = blueFill();
@@ -398,7 +460,7 @@ void NumberLineGame::renderDynamic(AppContext& host) {
                     }
                 }
                 snprintf(buf, sizeof(buf), "%d", q_.options[i]);
-                Ui::drawButton(tft, answerRect(i), buf, fill, TFT_DARKGREY, tc, false, 4);
+                Ui::drawButton(tft, answerRect(i, w, h), buf, fill, TFT_DARKGREY, tc, false, 4);
             }
         }
         drawnButtons_ = buttons;

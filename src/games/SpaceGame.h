@@ -44,11 +44,13 @@ public:
     Keep keepsGame() const override {
         return (score_ > 0 || answered_) ? Keep::Ask : Keep::No;
     }
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect answerRect(uint8_t index) const;
-    Rect questionRect() const;
-    Rect noteRect() const;
+    /* Geometry of the canvas it is given: landscape or portrait. */
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect questionRect(int16_t w, int16_t h) const;
+    Rect noteRect(int16_t w, int16_t h) const;
     void newQuestion();
     uint8_t level() const;
     void drawQuestion(Ui::Renderer& tft);

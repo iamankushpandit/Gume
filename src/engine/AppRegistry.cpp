@@ -118,15 +118,13 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
      * raw renderer instead of the fixed 320x240 canvas. */
     metadataCatalogApp(pianoAppMetadata(), piano, true),
     metadataCatalogApp(chessAppMetadata(), chess, true),
-    /* Landscape only, so no followsLayout: two grids side by side is the shape
-     * battleships wants, and the fixed canvas upscales on a bigger panel. */
+    /* No followsLayout on these four: they keep the fixed canvas, which
+     * upscales on a bigger panel, and play in portrait on its turned twin
+     * (Game::playsInPortrait()) -- the panel beside the board moves under it. */
     metadataCatalogApp(seaBattleAppMetadata(), seaBattle),
     metadataCatalogApp(cursiveAppMetadata(), cursive),
-    /* Landscape only, like Sea Battle: a square board and a panel beside it. */
     metadataCatalogApp(ludoAppMetadata(), ludo),
-    /* Landscape only: a backgammon board is wider than it is tall. */
     metadataCatalogApp(backgammonAppMetadata(), backgammon),
-    /* Landscape only, like Ludo: a square board and a panel beside it. */
     metadataCatalogApp(goAppMetadata(), go),
     /* Appended, as everything after Elements has been: per-profile game
      * visibility is stored by launcher position, so inserting one anywhere but
@@ -135,8 +133,10 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(romanAppMetadata(), roman),
     metadataCatalogApp(columnsAppMetadata(), columns),
     metadataCatalogApp(signAppMetadata(), signs),
+    /* Follows layout: every rect is measured against the live panel, and the
+     * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "best & worst", LauncherIcon::Scores, scores,
-              APP_CAP_SCORES),
+              APP_CAP_SCORES, true),
     systemApp("settings", "Settings", "device prefs", LauncherIcon::Settings, settings,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS | APP_CAP_FACTORY_RESET |
               APP_CAP_ADMIN_ONLY),

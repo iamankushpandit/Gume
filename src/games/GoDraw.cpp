@@ -139,12 +139,17 @@ void GoGame::drawResult(Ui::Renderer& tft) const {
         const int16_t by = static_cast<int16_t>(score_.half[w] - score_.half[l]);
         snprintf(title, sizeof(title), "%.10s wins by %d.%d", sideName(w), by / 2, (by % 2) * 5);
     }
+    /* On portrait's narrower card a long title ("White wins by 12.5") is
+     * asked again at font 2 rather than running past the card's edge. */
+    const uint8_t titleFont = tall_ && tft.textWidth(title, 4) > r.w - 16 ? 2 : 4;
     Ui::drawLabel(tft, Rect{static_cast<int16_t>(r.x + 8), static_cast<int16_t>(r.y + 6),
                             static_cast<int16_t>(r.w - 16), 22},
-                  title, Ui::warning(), 4, Align::Center);
+                  title, Ui::warning(), titleFont, Align::Center);
 
-    const int16_t colB = static_cast<int16_t>(r.x + 150);
-    const int16_t colW = static_cast<int16_t>(r.x + 215);
+    /* The two columns of numbers, from the card's right edge: 150 and 215
+     * on landscape's 260px card, closer together on portrait's 220. */
+    const int16_t colB = static_cast<int16_t>(r.x + (tall_ ? 140 : 150));
+    const int16_t colW = static_cast<int16_t>(r.x + (tall_ ? 188 : 215));
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::text(), Ui::surface());
     tft.drawString("Black", colB, r.y + 40, 2);
@@ -227,6 +232,7 @@ void GoGame::drawResult(Ui::Renderer& tft) const {
 
 void GoGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    takeCanvas(tft);
     Ui::clear(tft);
     host.drawTopBar(title());
     if (mode_ == Mode::Lobby) {
@@ -248,6 +254,7 @@ void GoGame::renderStatic(AppContext& host) {
 
 void GoGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    takeCanvas(tft);
     if (mode_ == Mode::Lobby) {
         if (lobbyStale_) {
             renderLobby(host);
@@ -277,6 +284,7 @@ void GoGame::renderDynamic(AppContext& host) {
 /* The ring crosses the grid lines at the point's edge, so painting the wood
  * back would cut them: the point is drawn again whole. */
 bool GoGame::repaintUnderRing(AppContext& host, const Rect& box) {
+    takeCanvas(host.display());
     if (mode_ == Mode::Lobby || big()) return false;
     const Rect b = boardRect();
     if (box.x < b.x || box.y < b.y || box.x + box.w > b.x + b.w || box.y + box.h > b.y + b.h) {

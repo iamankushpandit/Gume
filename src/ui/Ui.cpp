@@ -641,13 +641,20 @@ void drawTopBar(Board& board, const String& title) {
      * the time is also on the launcher header and on the Wi-Fi screen, and is
      * never more than one tap away. Both are better than two unreadable
      * things on top of each other. */
+    /* The same reasoning goes one step further on a portrait game: "Guess the
+     * Flag" fits a 240px bar whole once the clock is gone, and was being cut
+     * to "Guess the F" to keep a clock that is on the launcher anyway. So the
+     * clock also gives way when that is what lets the title be read whole.
+     * A title too long even then keeps the clock and is fitted with the
+     * usual mark, rather than losing letters silently. */
     const int16_t titleGap = static_cast<int16_t>(statusLeft - titleLeft - 4);
-    const bool showClock = titleGap >= TOP_BAR_MIN_TITLE_W;
-    const int16_t titleMax = showClock
-        ? titleGap
-        : static_cast<int16_t>(clockRight - titleLeft - 4);
-    while (fitted.length() > 2 && tft.textWidth(fitted, 2) > titleMax) {
-        fitted.remove(fitted.length() - 1);
+    const int16_t wideGap = static_cast<int16_t>(clockRight - titleLeft - 4);
+    const int16_t titleW = tft.textWidth(title, 2);
+    const bool showClock = titleGap >= TOP_BAR_MIN_TITLE_W &&
+                           (titleW <= titleGap || titleW > wideGap);
+    const int16_t titleMax = showClock ? titleGap : wideGap;
+    if (titleW > titleMax) {
+        fitted = Ui::fitted(tft, title, titleMax, 2);
     }
     tft.drawString(fitted, titleLeft, TOP_BAR_HEIGHT / 2, 2);
     tft.setTextDatum(MR_DATUM);

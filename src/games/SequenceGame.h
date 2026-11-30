@@ -33,11 +33,12 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
-    Rect modeBtn(uint8_t m) const;
-    Rect answerTile(uint8_t i) const;
+    Rect modeBtn(uint8_t m, int16_t w, int16_t h) const;
+    Rect answerTile(uint8_t i, int16_t w, int16_t h) const;
     void startTrack(uint8_t track);
     void newQuestion();
 

@@ -531,6 +531,7 @@ void BackgammonGame::updateBoard(AppContext& host, const TouchPoint& touch, uint
 }
 
 void BackgammonGame::update(AppContext& host, const TouchPoint& touch) {
+    takeCanvas(host.display());
     if (mode_ == Mode::Lobby) {
         Ui::clearBoardStops();
         updateLobby(host, touch);
