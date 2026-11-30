@@ -640,6 +640,24 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             strokeDiag(tft, cx - 1, cy - 10, cx + 5, cy + 9, ink());
             strokeDiag(tft, cx + 12, cy - 10, cx + 6, cy + 9, ink());
             break;
+        case LauncherIcon::Spanish:
+            /* A speech bubble holding an n with its tilde -- the one letter
+             * that says Spanish on sight. Rule 5: no other icon in the set is
+             * a bubble with a tail; GRE Words, the other vocabulary game, is
+             * two stacked cards. Rule 2: snow bubble, ink letter, the tilde
+             * the one accent. */
+            tft.fillRoundRect(cx - 17, cy - 16, 34, 26, RADIUS + 2, snow());
+            tft.fillTriangle(cx - 10, cy + 8, cx - 1, cy + 8, cx - 13, cy + 17, snow());
+            tft.setTextColor(ink(), snow());
+            tft.setTextDatum(MC_DATUM);
+            tft.drawString("n", cx, cy + 1, 4);
+            tft.setTextDatum(TL_DATUM);
+            for (int8_t k = 0; k < 2; ++k) {
+                tft.drawLine(cx - 7, cy - 7 + k, cx - 4, cy - 11 + k, amber());
+                tft.drawLine(cx - 4, cy - 11 + k, cx + 3, cy - 7 + k, amber());
+                tft.drawLine(cx + 3, cy - 7 + k, cx + 6, cy - 11 + k, amber());
+            }
+            break;
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

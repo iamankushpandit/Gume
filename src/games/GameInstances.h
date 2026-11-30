@@ -47,6 +47,7 @@
 #include "games/SlidingPuzzleGame.h"
 #include "games/SortGame.h"
 #include "games/SpaceGame.h"
+#include "games/SpanishGame.h"
 #include "games/StateFlagGame.h"
 #include "games/StateMapGame.h"
 #include "games/StatesGame.h"
@@ -100,6 +101,7 @@ struct GameInstances {
     GoGame go;
     SpaceGame space;
     RomanGame roman;
+    SpanishGame spanish;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;

@@ -277,6 +277,8 @@ SCREEN_CAPTIONS = {
     "space-answered": "Space: the fact after an answer",
     "roman": "Roman Numerals: read the numeral",
     "roman-write": "Roman Numerals: write the number",
+    "spanish": "Spanish: what does the word mean?",
+    "spanish-say": "Spanish: say it in Spanish",
     "piano": "Piano: one octave, tap a key",
     "chess": "Chess: tap a piece to see its moves",
     "chess-lobby": "Chess: two levels, either colour, three ways to play",

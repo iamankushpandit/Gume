@@ -215,6 +215,11 @@ def roman():
     return tap(gs.roman(False), gs.roman(), (84, 163))
 
 
+def spanish():
+    return (tap(gs.spanish(), gs.spanish(True), (240, 163))
+            + tap(gs.spanish_say(False), gs.spanish_say(), (84, 209)))
+
+
 def time():
     return tap(gs.time_game(), gs.time_game(True), (84, 169))
 
@@ -565,6 +570,7 @@ SEQUENCES = {
     "multiply": multiply,
     "space": space,
     "roman": roman,
+    "spanish": spanish,
     "time": time,
     "money": lambda: quiz(gs.money, gs.BLUE, gs.TEXT),
     "fractions": lambda: quiz(gs.fractions, gs.BLUE, gs.WHITE),
