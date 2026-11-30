@@ -37,6 +37,7 @@
 #include "games/LudoGame.h"
 #include "games/BackgammonGame.h"
 #include "games/GoGame.h"
+#include "games/MosaicGame.h"
 #include "games/PercentCircleGame.h"
 #include "games/RomanGame.h"
 #include "games/ProfileApp.h"
@@ -100,6 +101,7 @@ struct GameInstances {
     GoGame go;
     SpaceGame space;
     RomanGame roman;
+    MosaicGame mosaic;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;

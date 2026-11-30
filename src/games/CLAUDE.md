@@ -667,6 +667,52 @@ rules as played.
 - **Saved packed**: two bits a point, so 19x19 is a hundred bytes. Undo is
   not saved. The lobby's chips are, and come back whatever else does.
 
+## Mosaic
+
+Split like Backgammon: `MosaicRules` (the rules, the computer and the wire
+encoding) is pure and host-tested by `test/host/mosaic_rules_test.cpp`;
+`MosaicGame.cpp` (flow, timers, touch), `MosaicDraw.cpp` (the table),
+`MosaicScreens.cpp` (the lobby, How to play, the result card),
+`MosaicNet.cpp` (the lobby's consoles and the nearby game) and
+`MosaicSave.cpp`, all over `MosaicArt.h`, which is every rectangle and the
+five tile hues. `MosaicRules.h` states the rules as played.
+
+- **Legality has one definition: `Mo::refusal()`, through `Mo::legal()`**, and
+  one way to change the table: `Mo::play()`, which refuses an illegal move and
+  changes nothing. The row highlights, the computer, every refusal message and
+  every move off the air go through them.
+- **Every random choice is `State::rng`.** Locally the seed is `Entropy`;
+  across consoles `Mo::tableSeed()`, so both deal the same plates. The test
+  plays hundreds of seeded matches on two separate states fed the same moves through the wire
+  encoding and requires them byte-identical after every move.
+- **The tile hues are fixed, and each has a motif** -- a diamond, a sun, a
+  cross, a ring, four dots -- so the tiles can be told apart without the hue.
+  Everything else on the table is a theme role. Do not theme the hues: they
+  are the game, as Cinnamon's pads are.
+- **Repaint is per region**: five plates, the middle, the large board's
+  header, rows, wall and floor, the small board, the status box -- twelve
+  bits in `regions_`, each an idempotent draw that clears its own box from
+  `MosaicArt.h`. A move repaints three or four. `markFullDirty()` is for the
+  lobby, How to play, a new game and the result card.
+- **What a tap will do is drawn before it is done.** A take is ringed on its
+  plate; every row that can hold it is outlined, with the tiles shown faded
+  in the slots they would fill. Only the rows, the floor, plate tiles and the
+  middle's chips are stops; the wall, the small board, the hero picture and
+  the middle's table are not.
+- **The computer and the other console are shown at one pace**: the take
+  ringed for `CPU_SHOW_MS` / `REMOTE_SHOW_MS`, then the move. A move heard
+  from the other console counts as played (`applied_`) only when it lands, so
+  a screen left while it was being shown hears it again rather than losing it.
+- **The end of a round is watched a row at a time** (`tilingStep()`), and is
+  safe to run again from a saved state: a row already on the wall is empty and
+  a floor already charged is empty, so a restored game restarts it.
+- **Nearby is the lobby's third way to play**, as in Backgammon: rows for the
+  consoles in the room, the invitation's coin toss deciding which console
+  starts the first round, the outbox holding a second move until the first is
+  acked, `NearbyWatch` over the table, End game in the status box (asked
+  twice), and the game in the console's slot under `mosaic_game`. A game on
+  one console is not saved; the runtime keeps it, and *Carry on?* asks.
+
 ## Tracing games
 
 `LetterTracer` is the finger-tracing engine: waypoint resampling, hit testing,

@@ -640,6 +640,21 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             strokeDiag(tft, cx - 1, cy - 10, cx + 5, cy + 9, ink());
             strokeDiag(tft, cx + 12, cy - 10, cx + 6, cy + 9, ink());
             break;
+        case LauncherIcon::Mosaic: {
+            /* Colour exemption (rule 2): four tiles in four hues are the game,
+             * like Cinnamon's pads. Rule 5: Cinnamon is four loose discs and
+             * Microku a square plate; four square tiles on a round snow plate
+             * is neither. The tile block's corner is 11 out on each axis, 15.6
+             * on the diagonal, inside the plate's 17. */
+            tft.fillCircle(cx, cy, 17, snow());
+            const uint16_t hue[4] = {sky(), amber(), coral(), mint()};
+            for (uint8_t k = 0; k < 4; ++k) {
+                const int16_t x = static_cast<int16_t>(k % 2 ? cx + 1 : cx - 11);
+                const int16_t y = static_cast<int16_t>(k / 2 ? cy + 1 : cy - 11);
+                tft.fillRoundRect(x, y, 10, 10, 2, hue[k]);
+            }
+            break;
+        }
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

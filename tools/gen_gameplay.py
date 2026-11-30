@@ -502,6 +502,22 @@ def go():
     return tap(gs.go(), gs.go(True), (x, y), wait=1400, after_ms=1600)
 
 
+def mosaic():
+    """Two blue taken from the third plate, then put on the second row: the
+    rows that can take them light up, and the rest of the plate slides to the
+    middle."""
+    start = gs.mosaic(sel=None, status=("Round 2", "Your turn: tap a plate"))
+    picked = gs.mosaic()
+    placed = gs.mosaic(
+        plates=[[4, 4, 2, 0], [3, 1, 1, 3], [], [], [1, 3, 4, 2]],
+        middle={1: 2, 2: 1, 3: 1, 4: 4}, sel=None, my_turn=False,
+        me=dict(score=14, rows=[(3, 1), (0, 2), (1, 2), (4, 1), (2, 3)],
+                wall=[{0, 1}, {2, 3}, {2}, set(), {0}], floor=[2]),
+        status=("Round 2", "The computer is choosing..."))
+    return (tap(start, picked, (27 + 2 * 48 - 8, 49), wait=1200, after_ms=1100)
+            + tap(picked, placed, (90, 132), wait=0, after_ms=1600))
+
+
 def dice():
     rng = random.Random(7)
     frames = tap(gs.dice((6, 2, 4)), gs.dice((6, 2, 4)), (160, 215), after_ms=60)[:-1]
@@ -595,6 +611,7 @@ SEQUENCES = {
     "ludo": ludo,
     "backgammon": backgammon,
     "go": go,
+    "mosaic": mosaic,
     "dice": dice,
     "coinflip": coinflip,
     "elements": elements,
