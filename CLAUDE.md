@@ -834,9 +834,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,022,565 / 3,145,728 bytes,
-**96.1%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 105,292 / 327,680 (32.1%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (3,026,169 / 3,145,728 bytes,
+**96.2%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 105,452 / 327,680 (32.2%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -2069,7 +2069,7 @@ the manifest line naming its own board, never the `*` line, which is the
 newest release -- a release it is not in. `envs.py` refuses an experimental
 environment without the flag and a flag on any other kind, so the two
 cannot drift. Today there is no experimental environment. The Attaky Core
-was one until 5.15.0, and is a product now: its firmware is on Attaky's own
+was one until 5.16.0, and is a product now: its firmware is on Attaky's own
 firmware store, so it is released, offered by the installer and answered by
 the update manifest like every other board. Which board starts experimental
 and when it is published is the maintainer's call.

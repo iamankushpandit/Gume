@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.15.0-SNAPSHOT — Unreleased
+## 5.16.0-SNAPSHOT — Unreleased
 
 In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
