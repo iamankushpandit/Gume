@@ -317,6 +317,22 @@ on the air -- roll, buy, pass, build, pay the fine, end the turn -- and both
 consoles work out the dice, the cards and the money from the shared seed;
 `test/host/micropoly_rules_test.cpp` plays 4,000 games and a twin fed through
 that encoding.
+**Spanish, the forty-first game.** First words of Spanish at an elementary
+school level, both ways round: the Spanish word, pick what it means; the
+English, pick the Spanish. Ten levels, one topic each -- hello and goodbye,
+numbers to ten, colors, animals, family, food, the body, school and home, the
+days of the week -- and then all of them mixed, 91 words in all. The nouns
+carry their article, and the wrong answers are the other words of the same
+topic. Every answer is followed by the pair and a line of grammar for the
+topic. It is a course like Space: each player's level is kept, and every word
+comes up both ways before any repeats.
+
+The panel's fonts are ASCII, so the accents are drawn: each word is folded to
+its plain letters and a list of marks, and the acute, the tilde and the
+diaeresis are drawn over the letter the panel actually put down, measured
+rather than guessed. `test/host/spanish_course_test.cpp` refuses a word that
+cannot be folded, so a capital accented letter or an inverted question mark
+cannot reach the panel as a stray glyph.
 
 ## 5.14.0 — 2026-11-20
 

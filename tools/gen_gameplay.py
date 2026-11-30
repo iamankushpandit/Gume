@@ -239,6 +239,9 @@ def signs():
     return ([(lessons, 1400)] + tap(lessons, j, centre(tile), wait=0)[1:]
             + tap(j, k, centre(gs._sign_key(3)), wait=0)[1:]
             + [(ask, WAIT)] + tap(ask, right, centre(gs._sign_key(1)), wait=0)[1:])
+def spanish():
+    return (tap(gs.spanish(), gs.spanish(True), (240, 163))
+            + tap(gs.spanish_say(False), gs.spanish_say(), (84, 209)))
 
 
 def time():
@@ -717,6 +720,7 @@ SEQUENCES = {
     "signs": signs,
     "circuits": circuits,
     "wordsearch": wordsearch,
+    "spanish": spanish,
     "time": time,
     "money": lambda: quiz(gs.money, gs.BLUE, gs.TEXT),
     "fractions": lambda: quiz(gs.fractions, gs.BLUE, gs.WHITE),

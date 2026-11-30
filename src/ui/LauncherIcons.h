@@ -61,6 +61,7 @@ enum class LauncherIcon : uint8_t {
     Mosaic,
     Mirabble,
     MicroPoly,
+    Spanish,
     Profiles,
     Scores,
     Settings,

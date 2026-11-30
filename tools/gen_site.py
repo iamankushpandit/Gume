@@ -283,6 +283,8 @@ SCREEN_CAPTIONS = {
     "circuits": "Circuits: two bulbs, a path each, powered",
     "wordsearch": "Word Search: two words found, one line being dragged",
     "wordsearch-tall": "Word Search, Tall layout",
+    "spanish": "Spanish: what does the word mean?",
+    "spanish-say": "Spanish: say it in Spanish",
     "piano": "Piano: one octave, tap a key",
     "chess": "Chess: tap a piece to see its moves",
     "chess-lobby": "Chess: two levels, either colour, three ways to play",

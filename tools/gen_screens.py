@@ -3369,6 +3369,62 @@ def space_answered():
     return im
 
 
+def _spanish_screen(prompt, subject, answers, correct, chosen, header, strip, strip_col,
+                    tip=None):
+    """Spanish: SpanishGame.cpp's rects, which are Space's. The prompt at font
+    2 near the top of the panel and the word at font 4 under it; the strip is
+    one line of font 2 before an answer and two of font 1 after one -- the
+    pair, then the topic's tip. The marks over the letters are drawn here by
+    the font, and on the panel by drawWord(); look at the PC build for those."""
+    im, d = blank(); topbar(d, "Spanish")
+    _quiz_header(d, *header)
+    d.rounded_rectangle([20, 66, 300, 124], 8, fill=PANEL, outline=OUTLINE)
+    d.text((W / 2 - d.textlength(prompt, font=F2) / 2, 70), prompt, font=F2, fill=MUTED)
+    d.text((W / 2 - d.textlength(subject, font=F4) / 2, 94), subject, font=F4, fill=TEXT)
+    if tip is None:
+        d.text((W / 2 - d.textlength(strip, font=F2) / 2, 126), strip, font=F2, fill=strip_col)
+    else:
+        d.text((W / 2 - d.textlength(strip, font=F1) / 2, 125), strip, font=F1, fill=strip_col)
+        d.text((W / 2 - d.textlength(tip, font=F1) / 2, 135), tip, font=F1, fill=MUTED)
+    for i, a in enumerate(answers):
+        r = (18 + (i % 2) * 152, QUIZ_BTN_TOP + (i // 2) * 46, 132, QUIZ_BTN_H)
+        fill = ACCENT
+        if correct is not None and a == correct:
+            fill = SUCCESS
+        elif chosen is not None and a == chosen:
+            fill = ERROR
+        f = F2 if d.textlength(a, font=F2) <= r[2] - 12 else F1
+        button(d, r, a, fill, on_fill(fill), f)
+    return im
+
+
+def spanish(answered=False):
+    """Spanish: the Spanish word, pick what it means (level 4, Animals)."""
+    answers = ["the cat", "the bird", "the duck", "the mouse"]
+    if not answered:
+        return _spanish_screen("What does this mean?", "el pájaro", answers, None, None,
+                               ("Level 4", "Correct 9", "Streak 3", "Best 14"),
+                               "Tap the answer", MUTED)
+    return _spanish_screen("What does this mean?", "el pájaro", answers, "the bird", None,
+                           ("Level 4", "Correct 10", "Streak 4", "Best 14"),
+                           "el pájaro = the bird", SUCCESS,
+                           "El and la both mean the. Learn them together.")
+
+
+def spanish_say(answered=True):
+    """Spanish: the other way round, answered wrongly -- the pair still
+    teaches the word (level 9, Days of the week)."""
+    answers = ["martes", "jueves", "miércoles", "sábado"]
+    if not answered:
+        return _spanish_screen("Say it in Spanish:", "Wednesday", answers, None, None,
+                               ("Level 9", "Correct 22", "Streak 5", "Best 31"),
+                               "Tap the answer", MUTED)
+    return _spanish_screen("Say it in Spanish:", "Wednesday", answers, "miércoles", "jueves",
+                           ("Level 9", "Correct 22", "Streak 0", "Best 31"),
+                           "miércoles = Wednesday", ERROR,
+                           "Spanish days start with a small letter.")
+
+
 def _roman_screen(prompt, subject, answers, correct, level, key, rule, note, note_col,
                   note_big=False):
     im, d = blank(); topbar(d, "Roman Numerals")
@@ -6443,6 +6499,8 @@ EXTRA_SCREENS = [
     ("signs-result", signs_result, "Sign ABC: a lesson passed, the next one open"),
     ("circuits", circuits, "Circuits: two bulbs, a path each, powered"),
     ("wordsearch", wordsearch, "Word Search: two words found, one line being dragged"),
+    ("spanish", spanish, "Spanish: what does the word mean?"),
+    ("spanish-say", spanish_say, "Spanish: say it in Spanish"),
     ("piano", piano, "Piano: one octave"),
     ("chess", chess, "Chess: legal moves ringed, captures beside the board"),
     ("seabattle", sea_battle, "Sea Battle: hunting the fleet, your sea beside it"),
