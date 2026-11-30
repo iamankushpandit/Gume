@@ -4,11 +4,11 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.15.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-40-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-41-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-86.0%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-87.1%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -24,7 +24,7 @@
 **Discussion is open on Reddit:** [r/gume_braino](https://www.reddit.com/r/gume_braino/) —
 questions, ideas and feedback, in public, where the next person finds them.
 
-A 40-game learning console for young players. Hand it over and it boots into
+A 41-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. The same firmware runs on three kinds of
 device:
 
@@ -51,9 +51,9 @@ no data collection.** Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 40 |
-| Flash | 2,706,157 / 3,145,728 bytes of the app partition (**86.0%**) |
-| RAM | 95,108 / 327,680 bytes (**29.0%**) |
+| Games | 41 |
+| Flash | 2,739,661 / 3,145,728 bytes of the app partition (**87.1%**) |
+| RAM | 95,868 / 327,680 bytes (**29.3%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -123,7 +123,7 @@ the most valuable of all.
 **Something that needs no hardware at all.** The firmware also builds on a
 Linux computer as a test bench (see
 [The Linux build](#the-linux-build-the-rg40xx-v-and-a-test-bench)), and the pure logic --
-courses, chess, Go, Backgammon, Ludo, the synthesiser, the radio payload and
+courses, chess, Go, Backgammon, Ludo, Mirabble, the synthesiser, the radio payload and
 more -- has host tests in [`test/host/`](test/host/) that CI runs on every pull
 request. More of them are always welcome. The rest of what this firmware does
 not do yet is [on the tracker](https://github.com/iamankushpandit/Gume/issues).
@@ -433,6 +433,7 @@ needs without touching anyone else's. Only the admin can change it.
 | **Cursive** | Joined-up handwriting, traced with a finger: capitals, lowercase, and forty-nine short words a young player knows, covering every letter but q. A word is one unbroken stroke, not a letter at a time, with the stroke order a hand actually uses, drawn a third larger than the first version because young players found it too small to follow. A numbered arrow beside each stroke shows where it starts and which way it goes, the way a handwriting workbook marks it. Five stages: small letters, capitals and joined words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits. The score counts how much has been practised and never stops going up | Cursive is a different skill from printing, not a decoration on it — the joins are the skill, and there is nothing here to win or lose, only practice |
 | **Ludo** | The classic race round the cross-shaped board for two to four — on one console, where each seat is a player or the computer at Easy or Normal, or across up to four consoles in the same room over Bluetooth, with computers filling any empty seats. A 6 brings a token out and rolls again, three 6s in a row lose the turn, landing on a lone token sends it home, and two tokens together make a block nobody can pass. The tokens that can move light up and a tap picks the nearest one; when there is only one move it plays itself. Every colour has its own shape as well, so the game works for a young player who cannot tell red from green, and it is remembered if you put the device down | Counting on from where you stand, and the first real decisions about risk — whether to run a token home or wait on a safe square — against a computer that plays fair: it cannot choose its dice any more than you can |
 | **Backgammon** | The race for two, with the full rules — on one console, against the computer, or against another console in the room over Bluetooth. Roll, tap a checker and the points it can reach light up; take a move back with Undo until you press Done. Every forced-move rule is enforced — as many dice as possible, the higher die when only one can be played — and a game ends as a single, a gammon or a backgammon. The pip count shows how far each side has to go, and the game is remembered if you put the device down | Counting and adding on every turn, then the first real strategy: when to run, when to hold a point, and when a blot is worth the risk |
+| **Mirabble** | A crossword game with letter tiles, for two — on one console, against the computer, or against another console in the room over Bluetooth. Tap a tile on your rack, tap a square; Play shows what the word will score before you press it. An 11×11 board of Braino's own design with bonus squares for a letter or a whole word counted twice or three times, and all seven tiles in one turn is a *Mirabble*, worth 30 more. The console knows about 1,800 everyday words, chosen by hand for young players; a word it does not know is still allowed, after a "Sure?". The computer plays only words it knows and misses some on purpose. Swap tiles or pass when nothing fits, and the game is remembered if you put the device down | Spelling and vocabulary, with arithmetic on every turn: which letters are worth most, and where a short word scores more than a long one |
 | **Go** | The oldest board game there is, on a 9x9 board (19x19 on the 4-inch console), for two on one console, against the computer at Easy or Medium, or against another console in the room over Bluetooth. Five rule sets, chosen before the game: *Capture 1*, *3* or *5* -- first to take that many stones wins, the way it is taught in schools -- *Area*, and *Territory*, which ends with both players marking the groups that cannot live. A stone is placed in two taps, the first a ghost so a misplaced finger costs nothing, and on 19x19 the panel magnifies the five-by-five around it. Undo takes back your move and the computer's reply; the game is remembered if you put the device down | Surrounding rather than attacking, and the idea that a group lives or dies by its liberties -- the computer never fills its own eye, and a young player who watches it learns why |
 
 Flags, Elements and the three US States games all use **spaced repetition**; Flags also
@@ -714,6 +715,8 @@ One screen per game, in launcher order.
 <p align="center">
   <img src="docs/screens/backgammon.png" width="300" alt="Backgammon: a checker picked up, where it can go">
   <img src="docs/screens/backgammon-lobby.png" width="300" alt="Backgammon: one console, the computer, or nearby">
+  <img src="docs/screens/mirabble.png" width="300" alt="Mirabble: tiles laid, and what they will score">
+  <img src="docs/screens/mirabble-lobby.png" width="300" alt="Mirabble: one console, the computer, or nearby">
 </p>
 <p align="center">
   <img src="docs/screens/go.png" width="300" alt="Go: a ghost stone where the finger landed, the panel saying what it takes">
@@ -1407,13 +1410,15 @@ is not derived from anything a player entered. Advertising is **non-connectable*
 there is no GATT server, so there is nothing to connect to.
 
 **Consoles can play each other over it.** When players start a game from the
-Chess, Go, Sea Battle, Ludo or Backgammon lobby, each console advertises its latest turn: a
+Chess, Go, Sea Battle, Ludo, Backgammon or Mirabble lobby, each console advertises its latest turn: a
 session number, a move number, two small numbers saying what was played, and
 how far it has caught up with everyone else. In Chess the two numbers are
 squares; in Ludo they are a seat and a token, in Backgammon the point a checker
 left and the point it reached, and the dice are never sent at all
 -- every console at the table works each roll out for itself and checks every
-move against it. Nothing about the format is specific to one game, which is why
+move against it. In Mirabble they are one tile's letter and square at a time,
+and the racks are never sent: both consoles deal the same bag and refuse any
+tile the other player does not hold. Nothing about the format is specific to one game, which is why
 it talks about turns rather than pieces. That is all — no name, no profile and no
 score travels with a move, and the moves occupy the same four bytes the best
 score normally uses, because the advertisement is already full at 31 bytes.
@@ -1598,7 +1603,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 40 games, the launcher and every system screen run
+On the test bench, all 41 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages. Settings
@@ -1628,7 +1633,7 @@ Home, the padlock, the speaker, the gear, the tabs and the page buttons are
 all on the screen, and the D-pad's selector reaches every one.
 
 **Every game plays from the D-pad, with or without a stick.** The squares of
-every board -- Chess, Go, Sea Battle, Backgammon, Ludo, Tic-Tac-Toe, Whack A
+every board -- Chess, Go, Sea Battle, Backgammon, Ludo, Mirabble, Tic-Tac-Toe, Whack A
 Mole, Maze, Microku, the Elements table and Piano's keys -- are each a stop
 for the selector, and A presses the one it is on. In Maze, A steps the dot
 towards the square selected. In the two tracing games the selector waits on

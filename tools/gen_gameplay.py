@@ -497,6 +497,25 @@ def backgammon():
             + tap(c, e, at(12), wait=0, after_ms=600) + tap(e, f, at(9), wait=0))
 
 
+def mirabble():
+    """RAIN laid off the computer's STAR, a tile at a time, then played."""
+    def slot(i):
+        return centre(gs.mb_slot_rect(i))
+
+    def square(r, c):
+        x, y = gs.mb_cell_xy(r, c)
+        return (x + 8, y + 8)
+    frames = []
+    for k, ((r, c), i) in enumerate(gs.MB_RAIN):
+        before = gs.mirabble(k)
+        picked = gs.mirabble(k, selected=i)
+        frames += tap(before, picked, slot(i), wait=900 if k == 0 else 0, after_ms=300)
+        frames += tap(picked, gs.mirabble(k + 1), square(r, c), wait=0, after_ms=500)
+    play = (gs.MB_PANEL_X + gs.MB_PANEL_W // 2, 163)
+    frames += tap(gs.mirabble(3), gs.mirabble(3, played=True), play, wait=600)
+    return frames
+
+
 def go():
     x, y = gs._go_xy(2, 7)
     return tap(gs.go(), gs.go(True), (x, y), wait=1400, after_ms=1600)
@@ -594,6 +613,7 @@ SEQUENCES = {
     "seabattle": seabattle,
     "ludo": ludo,
     "backgammon": backgammon,
+    "mirabble": mirabble,
     "go": go,
     "dice": dice,
     "coinflip": coinflip,

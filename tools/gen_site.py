@@ -286,6 +286,8 @@ SCREEN_CAPTIONS = {
     "ludo-table": "Ludo: invite up to three consoles nearby",
     "backgammon": "Backgammon: race your checkers home and off",
     "backgammon-lobby": "Backgammon: one console, the computer, or nearby",
+    "mirabble": "Mirabble: lay tiles, see the score, then play",
+    "mirabble-lobby": "Mirabble: one console, the computer, or nearby",
     "go": "Go: surround to capture, on 9x9 or 19x19",
     "go-lobby": "Go: five rule sets, two levels, three ways to play",
     "cursive": "Cursive: trace joined-up letters and words",

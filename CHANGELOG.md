@@ -18,6 +18,25 @@ its update check reads the manifest's newest release as every board's does.
 It drops `-D GUME_EXPERIMENTAL=1`, which made it read only its own line. The
 `experimental` kind stays, for the next board that needs one.
 
+**Mirabble, a crossword game with letter tiles -- one console, the computer,
+or a console nearby.** The 41st game. Tap a tile on the rack, tap a square;
+Play says what the word will score before it is pressed, a tile laid this
+turn goes back with a tap, and Undo takes them all back. The 11x11 board,
+its bonus squares and the 82 tiles with their values are Braino's own. All
+seven tiles in one turn is a Mirabble, worth 30 more. The console knows about
+1,800 everyday words, written out by hand for young players in
+`tools/gen_mirabble_words.py`; a word it does not know is not refused, Play
+just asks "Sure?" first. The computer plays only words it knows, from a
+search spread across frames, and skips a third of the list on purpose so it
+can be beaten. Across consoles a turn is one ply per tile -- its letter and
+its square -- then one that says it is complete; the racks never go on the
+air, because both consoles deal the same bag from the table's seed and refuse
+any tile the other player does not hold. Their tiles appear on the board as
+they arrive. The rules, the word list and the computer are pure C++, tested
+by `test/host/mirabble_rules_test.cpp`, which replays 120 computer games
+through the wire encoding onto a second copy and requires the two to agree
+after every turn.
+
 ## 5.14.0 — 2026-11-20
 
 **Turning the launcher's page leaves nothing of the page before.** On page

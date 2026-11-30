@@ -306,7 +306,7 @@ The other console is playing *this console*, whoever is holding it. So:
   against the computer -- that one stays in the player's slot (`saveBlob()`)
   and is there again when the nearby game is over.
 - **Every game saves under its own key** (`chess_game`, `go_game`, `bg_game`,
-  `sea_game`, `ludo_game`). All five used to save under `"game"`, so leaving a
+  `sea_game`, `ludo_game`, `mb_game`). The first five used to save under `"game"`, so leaving a
   Chess game and then playing Ludo destroyed the Chess game. An old save is
   read from `"game"` once, if it validates as this game's and is not a nearby
   game, and never written there again.
@@ -666,6 +666,47 @@ rules as played.
   size needs to go on the air, and that is a change to what is transmitted.
 - **Saved packed**: two bits a point, so 19x19 is a hundred bytes. Undo is
   not saved. The lobby's chips are, and come back whatever else does.
+
+## Mirabble
+
+A crossword game with letter tiles, split like Backgammon: `MirabbleRules`
+(the rules, the computer's search and the wire encoding) over the generated
+word table, both pure and host-tested by `test/host/mirabble_rules_test.cpp`;
+`MirabbleGame.cpp` (flow and input), `MirabbleDraw.cpp`, `MirabbleNet.cpp`
+(the lobby and the nearby game) and `MirabbleSave.cpp`. `MirabbleRules.h`
+states the rules as played. The board, its bonus squares and the tile set
+are Braino's own, not any published game's.
+
+- **Legality has one definition: `Mb::evaluate()`**, and one way to change
+  the game: `Mb::apply()` / `Mb::swap()`, which refuse and change nothing.
+  The live score on Play, the computer and every turn off the air go through
+  them. Tiles laid but not played are `pending_`, never in `st_`: the rack in
+  the rules' state still holds them, which is why a restored game simply has
+  them back on the rack.
+- **The word list is a helper, not a referee.** About 1,800 everyday words,
+  written out in `tools/gen_mirabble_words.py` -- every one a word a parent
+  would read aloud to a five-year-old; never import a dictionary dump. Edit
+  the script, regenerate `MirabbleWordTable.cpp`, never the output. A word not
+  on it is legal: Play reads "Sure?" once, so a typo is not played by
+  accident, and the other console never consults the list. The computer only
+  plays list words.
+- **The computer runs across frames.** `stepSearch()` tries words until the
+  frame's `CPU_SLICE_US` is spent, and skips a third of the list chosen by the
+  seed so it misses plays a person might. Four turns in a row without a word,
+  by either side, end the game -- without that, two racks that can make
+  nothing swap for ever, which the host test caught.
+- **Two on one console hide the rack between turns** (`Phase::Handover`): the
+  rack area is one "Show tiles" button until the next player taps it. Saved
+  as Handover, so a game reopened never shows the other player's tiles.
+- **Repaint is per square**: 121 dirty bits, each square an idempotent draw
+  of the square, its bonus mark and any tile. Their tiles arriving over the
+  air appear one square at a time, in the "theirs" colour, before the turn is
+  played; the last turn by the other side stays in that colour until the
+  next. The panel is four parts behind hashes. The result card is drawn once,
+  over the board, and is fills only so it is not a stop.
+- **On the air** it is one ply per tile plus one to finish (`Mb::Net`): see
+  the root `CLAUDE.md` and `docs/BLE_BEACON_SPEC.md`. The racks never travel;
+  both consoles deal from `Mb::Net::tableSeed()`.
 
 ## Tracing games
 

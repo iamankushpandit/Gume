@@ -640,6 +640,28 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             strokeDiag(tft, cx - 1, cy - 10, cx + 5, cy + 9, ink());
             strokeDiag(tft, cx + 12, cy - 10, cx + 6, cy + 9, ink());
             break;
+        case LauncherIcon::Mirabble: {
+            /* A rack of letter tiles with the middle one lifted off it, in
+             * the accent, on its way to the board. Rule 5: Sliding Puzzle is
+             * three tiles in a square with a gap; nothing else stands blocks
+             * on a shelf. The letters are strokes, as Roman's are. */
+            tft.fillRoundRect(cx - 18, cy + 10, 36, 7, RADIUS, snow());
+            const int16_t tx[2] = {static_cast<int16_t>(cx - 17), static_cast<int16_t>(cx + 6)};
+            for (uint8_t i = 0; i < 2; ++i) {
+                tft.fillRoundRect(tx[i], cy - 4, 11, 13, 2, snow());
+            }
+            // L on the left tile, T on the right.
+            strokeV(tft, static_cast<int16_t>(tx[0] + 3), static_cast<int16_t>(cy - 2), 8, ink());
+            strokeH(tft, static_cast<int16_t>(tx[0] + 3), static_cast<int16_t>(cy + 5), 6, ink());
+            strokeH(tft, static_cast<int16_t>(tx[1] + 2), static_cast<int16_t>(cy - 2), 7, ink());
+            strokeV(tft, static_cast<int16_t>(tx[1] + 4), static_cast<int16_t>(cy - 2), 9, ink());
+            // The lifted tile: an I.
+            tft.fillRoundRect(cx - 6, cy - 18, 12, 14, 2, amber());
+            strokeH(tft, static_cast<int16_t>(cx - 3), static_cast<int16_t>(cy - 15), 6, ink());
+            strokeV(tft, static_cast<int16_t>(cx - 1), static_cast<int16_t>(cy - 15), 8, ink());
+            strokeH(tft, static_cast<int16_t>(cx - 3), static_cast<int16_t>(cy - 8), 6, ink());
+            break;
+        }
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

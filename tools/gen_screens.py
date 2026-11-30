@@ -950,6 +950,233 @@ def backgammon_lobby():
     return im
 
 
+# Mirabble. Restated from src/games/MirabbleDraw.cpp -- the board origin, the
+# square pitch, the bonus layout (Mb::bonus() in MirabbleRules.cpp), the tile
+# art and the panel. The tile values are MirabbleRules.cpp's VALUE table.
+MB_CELL, MB_BX, MB_BY, MB_FRAME, MB_SIZE = 18, 4, 34, 3, 11
+MB_PANEL_X = MB_BX + MB_SIZE * MB_CELL + MB_FRAME + 6
+MB_PANEL_W = W - MB_PANEL_X - 3
+MB_TILE_W, MB_TILE_H, MB_GAP, MB_RACK_Y, MB_PITCH = 24, 26, 3, 74, 28
+MB_FRAME_C, MB_PLAIN = (24, 66, 72), (220, 231, 218)
+MB_W3, MB_W2, MB_L3, MB_L2 = (224, 86, 70), (244, 166, 150), (44, 116, 196), (148, 202, 238)
+MB_STAR = (255, 204, 64)
+MB_TONES = {   # face, edge
+    0: ((252, 234, 186), (194, 150, 86)), 3: ((252, 234, 186), (194, 150, 86)),
+    1: ((255, 208, 92), (206, 140, 30)), 4: ((255, 208, 92), (206, 140, 30)),
+    2: ((206, 240, 214), (96, 166, 120)), 5: ((186, 186, 190), (120, 120, 126)),
+}
+MB_SHEEN, MB_INK, MB_PICK = (255, 248, 226), (52, 36, 22), (40, 196, 255)
+MB_SACK, MB_SACK_DARK = (196, 148, 92), (124, 84, 46)
+MB_SEAT = [(255, 178, 48), (84, 176, 255)]
+MB_VALUE = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                    [1, 3, 3, 2, 1, 4, 3, 4, 1, 8, 5, 2, 3, 1, 1, 3, 9, 1, 1, 1, 2, 5, 4, 8, 4, 9]))
+MB_DIGITS = [[7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 7, 1, 7], [5, 5, 7, 1, 1],
+             [7, 4, 7, 1, 7], [7, 4, 7, 5, 7], [7, 1, 2, 2, 2], [7, 5, 7, 5, 7], [7, 5, 7, 1, 7]]
+
+
+def _mb_bonus(r, c):
+    r = min(r, MB_SIZE - 1 - r)
+    c = min(c, MB_SIZE - 1 - c)
+    a, b = min(r, c), max(r, c)
+    if (a, b) == (5, 5):
+        return "star"
+    if a == 0 and b in (0, 5):
+        return "3W"
+    if a == b and a in (1, 2):
+        return "2W"
+    if (a, b) in ((3, 3), (1, 5)):
+        return "3L"
+    if (a, b) in ((0, 3), (4, 4), (2, 4)):
+        return "2L"
+    return None
+
+
+def mb_cell_xy(r, c):
+    return MB_BX + c * MB_CELL, MB_BY + r * MB_CELL
+
+
+def mb_slot_rect(i):
+    k, row = (i, 0) if i < 4 else (i - 4, 1)
+    return (MB_PANEL_X + k * (MB_TILE_W + MB_GAP), MB_RACK_Y + row * MB_PITCH, MB_TILE_W, MB_TILE_H)
+
+
+def _mb_star(d, cx, cy, radius, fill):
+    pts = []
+    for k in range(10):
+        rr = radius if k % 2 == 0 else radius * 0.42
+        a = -math.pi / 2 + k * math.pi / 5
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    d.polygon(pts, fill=fill)
+
+
+def mb_tile(d, x, y, w, h, letter, tone):
+    face, edge = MB_TONES[tone]
+    big = h >= MB_TILE_H
+    rad = 4 if big else 3
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], rad, fill=edge)
+    d.rounded_rectangle([x, y, x + w - 2, y + h - 3], rad, fill=face)
+    d.line([(x + rad, y + 1), (x + w - rad - 2, y + 1)], fill=face if tone == 5 else MB_SHEEN)
+    f = F4 if big else F2
+    cx, cy = (x + 11, y + 13) if big else (x + 7, y + 8)
+    tw = d.textlength(letter, font=f)
+    d.text((cx - tw / 2, cy - f.size / 2 - 1), letter, font=f, fill=MB_INK)
+    vx, vy = (x + w - 6, y + h - 9) if big else (x + w - 5, y + h - 8)
+    for rr, bits in enumerate(MB_DIGITS[MB_VALUE[letter]]):
+        for cc in range(3):
+            if bits & (4 >> cc):
+                d.point((vx + cc, vy + rr), fill=MB_INK)
+
+
+MB_LABEL_INK = {"3W": WHITE, "2W": (120, 40, 36), "3L": WHITE, "2L": (22, 70, 120)}
+MB_FILL = {"3W": MB_W3, "2W": MB_W2, "3L": MB_L3, "2L": MB_L2, "star": MB_W2}
+
+
+def _mb_board(d, board, pending, theirs):
+    d.rounded_rectangle([MB_BX - MB_FRAME, MB_BY - MB_FRAME, MB_BX + MB_SIZE * MB_CELL + MB_FRAME - 2,
+                         MB_BY + MB_SIZE * MB_CELL + MB_FRAME - 2], 4, fill=MB_FRAME_C)
+    for r in range(MB_SIZE):
+        for c in range(MB_SIZE):
+            x, y = mb_cell_xy(r, c)
+            b = _mb_bonus(r, c)
+            d.rectangle([x, y, x + 16, y + 16], fill=MB_FILL.get(b, MB_PLAIN))
+            if (r, c) in board:
+                mb_tile(d, x, y, 17, 17, board[(r, c)], 2 if (r, c) in theirs else 0)
+            elif (r, c) in pending:
+                mb_tile(d, x, y, 17, 17, pending[(r, c)], 1)
+            elif b == "star":
+                _mb_star(d, x + 8, y + 8, 7, MB_STAR)
+            elif b:
+                tw = d.textlength(b, font=F1)
+                d.text((x + 9 - tw / 2, y + 3), b, font=F1, fill=MB_LABEL_INK[b])
+
+
+def _mb_panel(d, scores, names, to_move, rack, pending_slots, selected, bag, news, tone,
+              play, recall_on, swap_on, action="End"):
+    px, pw = MB_PANEL_X, MB_PANEL_W
+    for seat in (0, 1):
+        x, y, w, h = px, 33 + seat * 20, pw, 18
+        if seat == to_move:
+            d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 5, fill=SURFACE)
+        cy = y + h // 2
+        d.ellipse([x + 3, cy - 5, x + 13, cy + 5], fill=MB_SEAT[seat])
+        if seat == to_move:
+            d.ellipse([x + 2, cy - 6, x + 14, cy + 6], outline=TEXT)
+        d.text((x + 17, cy - F2.size / 2 - 1), names[seat], font=F2, fill=TEXT)
+        sc = str(scores[seat])
+        d.text((x + w - 4 - d.textlength(sc, font=F2), cy - F2.size / 2 - 1), sc, font=F2, fill=TEXT)
+    for i in range(7):
+        x, y, w, h = mb_slot_rect(i)
+        d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 4, fill=SURFACE)
+        if rack[i] is None or i in pending_slots:
+            continue
+        if i == selected:
+            mb_tile(d, x, y, w, h, rack[i], 4)
+            d.rounded_rectangle([x - 1, y - 1, x + w, y + h], 5, outline=MB_PICK)
+            d.rounded_rectangle([x, y, x + w - 2, y + h - 3], 4, outline=MB_PICK)
+        else:
+            mb_tile(d, x, y, w, h, rack[i], 3)
+    bx, by, bw, bh = px + 3 * (MB_TILE_W + MB_GAP), MB_RACK_Y + MB_PITCH, MB_TILE_W + 1, MB_TILE_H
+    d.rounded_rectangle([bx + 1, by + 7, bx + bw - 2, by + bh - 1], 7, fill=MB_SACK)
+    d.rectangle([bx + 8, by + 2, bx + bw - 9, by + 8], fill=MB_SACK)
+    d.rectangle([bx + 6, by + 6, bx + bw - 7, by + 7], fill=MB_SACK_DARK)
+    n = str(bag)
+    d.text((bx + bw / 2 - d.textlength(n, font=F2) / 2, by + 17 - F2.size / 2 - 1), n, font=F2, fill=MB_INK)
+    ny = MB_RACK_Y + 2 * MB_PITCH
+    col = MUTED if tone == 0 else TEXT
+    if tone >= 2:
+        fill = MB_STAR if tone == 3 else WARN
+        d.rounded_rectangle([px, ny, px + pw - 1, ny + 17], 9, fill=fill)
+        col = MB_INK if tone == 3 else (0, 0, 0)
+    f = F2 if d.textlength(news, font=F2) <= pw - 8 else F1
+    d.text((px + pw / 2 - d.textlength(news, font=f) / 2, ny + 9 - f.size / 2 - 1), news, font=f, fill=col)
+    if play:
+        button(d, (px, 150, pw, 26), play, fill=SUCCESS, tc=(0, 0, 0))
+    else:
+        button(d, (px, 150, pw, 26), "Play", fill=SURFACE, tc=MUTED)
+    half = (pw - 4) // 2
+    if recall_on:
+        button(d, (px, 180, half, 23), "Undo")
+    else:
+        button(d, (px, 180, half, 23), "Undo", fill=SURFACE, tc=MUTED)
+    if swap_on:
+        button(d, (px + pw - half, 180, half, 23), "Swap")
+    else:
+        button(d, (px + pw - half, 180, half, 23), "Swap", fill=SURFACE, tc=MUTED)
+    button(d, (px, 207, pw, 26), action)
+
+
+MB_PLAYED = {}
+for _w, _r, _c, _across in (("PLANET", 5, 2, True), ("CAKE", 4, 4, False), ("STAR", 4, 7, False)):
+    for _i, _ch in enumerate(_w):
+        MB_PLAYED[(_r, _c + _i) if _across else (_r + _i, _c)] = _ch
+MB_THEIRS = {(4, 7), (6, 7), (7, 7)}
+MB_RACK = ["B", "A", "I", "M", "N", "S", "O"]
+MB_RAIN = [((7, 8), 1), ((7, 9), 2), ((7, 10), 4)]   # square, rack slot
+MB_RAIN_SCORE = 1 + 1 + 1 + 2 * 1   # R A I N, the N on a double-letter square
+
+
+def mirabble(laid=3, selected=None, played=False):
+    """Mirabble against the computer: the computer has just played STAR down
+    through PLANET (its tiles in mint), and the player is laying RAIN off its
+    R -- A, I and N on the board in gold, their slots empty on the rack, and
+    Play saying what it scores.
+
+    `laid` tiles of RAIN are down; `selected` is a rack slot picked up;
+    `played` shows the turn after Play (gen_gameplay.py)."""
+    im, d = blank(); topbar(d, "Mirabble")
+    board = dict(MB_PLAYED)
+    pending = {}
+    slots = set()
+    for rc, slot in MB_RAIN[:laid]:
+        pending[rc] = MB_RACK[slot]
+        slots.add(slot)
+    if played:
+        board.update(pending)
+        pending = {}
+    _mb_board(d, board, pending, set(pending) if played else MB_THEIRS)
+    scores = [34 + (MB_RAIN_SCORE if played else 0), 41]
+    bag = 82 - 14 - len(MB_PLAYED) - (3 if played else 0)
+    names = ["You", "CPU"]
+    if played:
+        rack = ["B", "E", "U", "M", "D", "S", "O"]
+        _mb_panel(d, scores, names, 1, rack, set(), None, bag, "RAIN +%d" % MB_RAIN_SCORE, 1,
+                  None, False, False)
+    elif laid:
+        # RA and RAI are not on the list: the news line asks, as the game does.
+        word = "R" + "AIN"[:laid]
+        whole = laid == 3
+        _mb_panel(d, scores, names, 0, MB_RACK, slots, selected, bag,
+                  word if whole else word + "?", 1 if whole else 2,
+                  "Play +%d" % (MB_RAIN_SCORE if whole else laid + 1), True, False)
+    else:
+        _mb_panel(d, scores, names, 0, MB_RACK, slots, selected, bag,
+                  "CPU: STAR +9" if selected is None else "Now tap a square",
+                  1 if selected is None else 0, None, False, True)
+    return im
+
+
+def mirabble_lobby():
+    """Mirabble: the name spelled in tiles, then three ways to play -- one
+    console, the computer, or a console nearby, one of which is asking."""
+    im, d = blank(); topbar(d, "Mirabble")
+    name = "MIRABBLE"
+    w = len(name) * MB_TILE_W + (len(name) - 1) * MB_GAP
+    x0 = (W - w) // 2
+    for i, ch in enumerate(name):
+        mb_tile(d, x0 + i * (MB_TILE_W + MB_GAP), 36 + (2 if i & 1 else 0), MB_TILE_W, MB_TILE_H, ch,
+                1 if i == 0 else 3)
+    rows = [("Two players", PANEL, TEXT), ("Play the computer", PANEL, TEXT),
+            ("A4F2 invites you", SUCCESS, (0, 0, 0)), ("B1C3 is playing 7E09", None, None)]
+    for r, (label, fill, ink) in enumerate(rows):
+        if fill is None:
+            plain_row(d, (10, 68 + r * 34, 300, 30), label)
+        else:
+            button(d, (10, 68 + r * 34, 300, 30), label, fill=fill, tc=ink)
+    note = "Tiles travel by Bluetooth. Anyone near hears them."
+    d.text(((W - d.textlength(note, font=F1)) / 2, H - 14), note, font=F1, fill=MUTED)
+    return im
+
+
 def flags_country():
     im, d = blank(); topbar(d, "Guess the Flag")
     d.text((8, 32), "3/5", font=F2, fill=TEXT)
@@ -4787,6 +5014,8 @@ EXTRA_SCREENS = [
     ("ludo-table", ludo_table, "Ludo: inviting consoles in the room"),
     ("backgammon", backgammon, "Backgammon: a checker picked up, where it can go"),
     ("backgammon-lobby", backgammon_lobby, "Backgammon: one console, the computer, or nearby"),
+    ("mirabble", mirabble, "Mirabble: tiles laid, and what they will score"),
+    ("mirabble-lobby", mirabble_lobby, "Mirabble: one console, the computer, or nearby"),
     ("go", go, "Go: a ghost stone where the finger landed, the panel saying what it takes"),
     ("go-lobby", go_lobby, "Go: rules and level chips, one console, the computer, or nearby"),
     ("chess-lobby", chess_lobby, "Chess: level and colour chips, one console, the computer, or nearby"),

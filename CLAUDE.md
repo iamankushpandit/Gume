@@ -428,7 +428,7 @@ Rules, in the order they bite:
 
 ## One firmware, three kinds of platform
 
-Braino! is a handheld educational console for young players: 40 games, all
+Braino! is a handheld educational console for young players: 41 games, all
 built in, no accounts, no telemetry, no SD card required. One `src/` (C++17,
 written against the Arduino API) builds for every platform below. The rules in
 this file are the product's and hold on all of them; a rule that is true of one
@@ -814,9 +814,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (2,706,157 / 3,145,728 bytes,
-**86.0%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 95,108 / 327,680 (29.0%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (2,739,661 / 3,145,728 bytes,
+**87.1%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 95,868 / 327,680 (29.3%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -1038,7 +1038,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   `Modules::allows(NavKeys)` says the gamepad was found at boot: the
   symbols are a promise about keys that are physically there.
   A real finger puts the selector away. **Every board is drawn as stops**:
-  each square of Chess, Go, Backgammon, Ludo, Sea Battle, Tic-Tac-Toe,
+  each square of Chess, Go, Backgammon, Mirabble, Ludo, Sea Battle, Tic-Tac-Toe,
   Whack A Mole, Maze, Microku, the Elements table and Piano's keys is a
   fill and an outline of one rectangle in the colours already there, and
   the tracing games put one on the next dot (`src/games/CLAUDE.md` has the
@@ -1174,7 +1174,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   and there was physically nothing to press. Anything added to either pad must
   still end above `screenH`.
 - **Each playable game declares its own metadata once.** `AppMetadata` owns id, title, screen title, subtitle, launcher label, blurb, score pointer, launcher icon, launcher index and default visibility. `APP_REGISTRY` only binds that metadata to the concrete static instance.
-- **`APP_REGISTRY` holds the 40 playable games plus 7 launchable system apps.** The launcher itself is not a tile in that table; it is `LauncherApp`, activated by `goHome()`.
+- **`APP_REGISTRY` holds the 41 playable games plus 7 launchable system apps.** The launcher itself is not a tile in that table; it is `LauncherApp`, activated by `goHome()`.
 - **Metadata launcher indices must stay contiguous and index-aligned.** `check_catalog.py` enforces this now, but the failure mode is still the same: a misalignment launches the wrong game from the right tile.
 - **The launcher shows the profile name as plain text, not a button, and a whole name always fits.** `LauncherLayout::profileRect()` is both where it draws and the touch target. In landscape it shares the mark's row, not the copyright's: after the copyright it lost pixels to every control added to the badge row until a nine-letter name ran over the hairline and under the padlock. Beside the mark it runs to 4px short of the header's hairline (`LauncherLayout::headerDividerX()`, 4px before the Bluetooth rune, the status group's leftmost glyph, so it divides both rows) -- 62px on a 320px panel -- and `drawProfileName()` uses font 2 when the name fits and font 1 when it does not -- `PROFILE_NAME_MAX` characters of font 1 always fit -- so a short name reads large and a long one is made smaller rather than cut. In portrait it has the second row to itself up to the gear. **The mark and the copyright never move to make room**; everything else in the header can.
 - **The launcher header is laid out by `LauncherLayout`, in one place, and ordered by how often each thing is there.** Landscape: the mark and the name, then the clock with its sync check and the gear, on the top row; the copyright, then Bluetooth, padlock, speaker, Wi-Fi and battery on the bottom row, right-aligned under the gear. Portrait: the mark and the copyright; the name and the gear; the clock and its sync check on the left of the third row and the same badge group on its right. Four rules hold it together. **The sync check sits with the clock**, because on its own it means nothing. **Bluetooth is outermost**, because it is drawn only while the beacon is on and its absence must leave a gap rather than move the rest. **The gear is the top bar's** -- `Ui::CONTROL_H`, 8px in from the right edge -- because at 26px here and 18px in every app it looked like two controls. **And the gear is kept away from the padlock and the speaker**: the runtime takes their taps before the launcher sees the gear's, so a speaker under the gear would turn taps on the gear's lower edge into Mute; Wi-Fi and the battery sit between them. The battery badge is **one width at every level** -- the width `100` needs, digits centred -- because a badge that shrank from 10% to 9%, just as it turned red, looked like a glitch. The badge group is still laid out right-to-left off `Ui::batteryBadgeWidth()`, which is 0 on a board with no battery sense, and the padlock's position (`screenW-110`) leaves room for it. The clock is `12:41P`, not `12:41 PM`, which is what bought the name its width. Anything new in that header: measure, don't guess.
@@ -1264,6 +1264,15 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   forced-move rules included. A turn goes on the air on Done, one checker per
   ply, each once the other console has acked the last; a turn with no legal
   move sends nothing, because both consoles compute that it has none.
+- **Mirabble's racks do not go on the air, for the same reason.** Both
+  consoles deal one bag from `Mb::Net::tableSeed(session, both tags)`, so each
+  knows every tile the other holds and will draw. A turn is one ply per tile
+  -- letter and square, a twelve-bit word across `from` and `to` -- then a ply
+  that says it is complete (or one per tile swapped, then one saying so), and
+  the receiver applies it only through `Mb::apply()` / `Mb::swap()` against
+  its own copy: a tile the other player does not hold is never played. No new
+  field and no new flag -- a new meaning for the turn's existing bits, as Go's
+  and Ludo's are; neither of the service's reserved words decodes as a ply.
 - **A console that goes quiet pauses the game, and the service says when.**
   The second way a two-player game ends never arrives as a message -- a flat
   battery cannot send `nearbyEnd()` -- so `NearbyPlay::peerSilentMs()` reports
@@ -1289,7 +1298,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   remember an unfinished state.
 - **A game across consoles belongs to the console, and only End game ends
   it.** The other console is playing *this console*, whoever is holding it.
-  So Chess, Go, Backgammon, Sea Battle and Ludo keep a nearby game's state in
+  So Chess, Go, Backgammon, Mirabble, Sea Battle and Ludo keep a nearby game's state in
   the console's own storage slot (`AppContext::saveConsoleBlob()`,
   `Board::CONSOLE_SLOT`), not the player's: it survives a change of player,
   it is kept for Guest through a power cut -- **the one thing written while
@@ -1303,7 +1312,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   word a minute and then takes it down. Nothing but End game, the other
   console's ending, the game's own rules, or Ludo's host playing on without a
   console ends one: not the screen being left, sleep, the saver, a change of
-  player or another game being opened. Each of the five saves under its own
+  player or another game being opened. Each of the six saves under its own
   key; they all used `"game"` once, so playing one destroyed another's save.
 - **The air holds one turn, and the service knows whose it is.** A game left
   in the middle keeps its move on the air, so the turn can belong to an app
@@ -1723,6 +1732,12 @@ src/games/                one .h/.cpp pair per game + GameInstances.h +
                           and GoAi (both computer levels and the dead-stone
                           estimate) are pure and host-tested, like
                           Backgammon's.
+                          Mirabble likewise: MirabbleGame (flow, input),
+                          MirabbleDraw, MirabbleNet (the nearby game),
+                          MirabbleSave, over MirabbleRules (the rules, the
+                          computer's search and the wire encoding) and
+                          MirabbleWordTable (generated by
+                          tools/gen_mirabble_words.py), pure and host-tested.
 src/hal/                  Board bring-up, BleBeacon (the radio) +
                           BleBeaconPayload (the one description of what goes
                           on air, and decode(), its exact inverse),
