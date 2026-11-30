@@ -4,7 +4,7 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.15.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-41-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-43-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
@@ -24,7 +24,7 @@
 **Discussion is open on Reddit:** [r/gume_braino](https://www.reddit.com/r/gume_braino/) —
 questions, ideas and feedback, in public, where the next person finds them.
 
-A 41-game learning console for young players. Hand it over and it boots into
+A 43-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. The same firmware runs on three kinds of
 device:
 
@@ -51,7 +51,7 @@ no data collection.** Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 41 |
+| Games | 43 |
 | Flash | 2,730,421 / 3,145,728 bytes of the app partition (**86.8%**) |
 | RAM | 95,900 / 327,680 bytes (**29.3%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
@@ -428,6 +428,7 @@ needs without touching anyone else's. Only the admin can change it.
 | **Time** | Reading an analogue clock, over ten levels: o'clock, half past, quarter past and quarter to, minutes past and minutes to in fives, then any minute with the minutes marked round the rim; then the same clock said in words (*"quarter to 4"*), in 24-hour time, twenty minutes later or fifteen earlier, and how many minutes until the next o'clock | Telling the time from the hands, then saying it the ways people say it and working with it. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong buttons are the readings players really make: the hands read the wrong way round, the hour hand read as the next number when it is nearly there, 2:20 read as 2:04, "past" and "to" mixed up, 3 p.m. written as 13:00 |
 | **Space** | 176 questions about the solar system and the layers of air above it, over eight levels: the Sun, Earth and Moon; the eight planets, in order (*Which planet is fifth from the Sun?*); rocky worlds and giants; moons and small worlds; the air above us; days, years and seasons; exploring space; stars and beyond. Every answer, right or wrong, is followed by one plain sentence saying why | The sky as one continuous thing: "where does space start" and "how far up does the air go" are the same question, and a quiz that answers one and not the other leaves the join out. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the order of the planets and of the layers of air is asked every way round rather than learned as a list |
 | **Elements** | **Explore** the real 118-cell periodic table, tap any square to read what it is and where you have met it; **Quiz** is a course of nine levels: the 26 famous elements' names, then their symbols and states, then where they sit and their protons; the 63 common elements the same ways, with families and which element comes next; then all 118, names and then places -- row, column and family; then all of it. **Level** follows the player, or pins the easy, common or whole table | The periodic table as a place rather than a list — a player who has never taken chemistry can find Oxygen on the chart, learn that Helium is what makes balloons float, and never be asked about an element they have not seen |
+| **Circuits** | A half-built circuit, a tray of parts and a Power button: fill the sockets, switch on, and see what the circuit does — bulbs glow bright or dim, live wires light up, a short circuit shows red. Twelve levels, from the first idea to the last: close the loop; find the gap that matters; what conducts (a coin, a nail) and what does not (an eraser, a stick); add a switch; add the bulb, and find out that wire alone is a short circuit; two bulbs on one path, then a path each; cells in a row, the right way round; a switch for one path only; resistors that protect a bulb from 6, 9 and 12 V; Ohm's law, read on an ammeter; and resistors side by side. A circuit that does not work is told why (*"Too dim: the bulbs share one path"*), and after three tries the course shows one way | What a circuit is, and then how to design one: closed loops, conductors and insulators, series and parallel, voltage, current and resistance, as far as *amps = volts / ohms*. The answer is built rather than picked from four, and it is judged by working the circuit out, so any design that does the job is right. Each player's level is kept |
 | **Piano** | One octave, C to C, with the note name on every key; tap or hold a key and it sounds for as long as you hold it | The first thing here with no right answer — a young player can make something rather than be tested on it, and the note names are on the keys so the naming comes for free |
 | **Chess** | The full rules, against a friend or against the console — on one device, on two in the same room over Bluetooth, or on your own at Easy or Medium. Tap a piece and every square it may legally move to is ringed, including castling and en passant. Check and checkmate are called out, and so are the draws, each with its reason: stalemate, too few pieces to mate with, and fifty moves without a capture. Captured pieces are shown for both sides, the game is remembered if you put the device down, and either player can end one nobody can finish | Learning chess by seeing what is legal rather than being told when you are wrong — and the one game here two people play against each other — or, on your own, an opponent that is beatable on purpose |
 | **Sea Battle** | Battleships on an 8x8 sea, for two players — passing one console, or against another in the room over Bluetooth. Your fleet is shuffled for you; hunt theirs a square at a time, watching your own sea take damage beside the board | Deduction with a memory: every miss narrows the search, and a young player works out that hits come in lines long before anyone explains it |
@@ -436,7 +437,9 @@ needs without touching anyone else's. Only the admin can change it.
 | **Backgammon** | The race for two, with the full rules — on one console, against the computer, or against another console in the room over Bluetooth. Roll, tap a checker and the points it can reach light up; take a move back with Undo until you press Done. Every forced-move rule is enforced — as many dice as possible, the higher die when only one can be played — and a game ends as a single, a gammon or a backgammon. The pip count shows how far each side has to go, and the game is remembered if you put the device down | Counting and adding on every turn, then the first real strategy: when to run, when to hold a point, and when a blot is worth the risk |
 | **Go** | The oldest board game there is, on a 9x9 board (19x19 on the 4-inch console), for two on one console, against the computer at Easy or Medium, or against another console in the room over Bluetooth. Five rule sets, chosen before the game: *Capture 1*, *3* or *5* -- first to take that many stones wins, the way it is taught in schools -- *Area*, and *Territory*, which ends with both players marking the groups that cannot live. A stone is placed in two taps, the first a ghost so a misplaced finger costs nothing, and on 19x19 the panel magnifies the five-by-five around it. Undo takes back your move and the computer's reply; the game is remembered if you put the device down | Surrounding rather than attacking, and the idea that a group lives or dies by its liberties -- the computer never fills its own eye, and a young player who watches it learns why |
 
-Flags, Elements and the three US States games all use **spaced repetition**; Flags also
+| **Sign ABC** | The American Sign Language (ASL) hand alphabet as a course of seven short lessons, A–D to Y–Z. Each lesson first **teaches** its new hands one at a time, big, beside their letters, then **quizzes** them six times -- a hand, which letter? and a letter, which hand? -- with two questions from earlier lessons from the second lesson on. Five right opens the next lesson; fewer offers the cards again. **Practice** quizzes every letter learnt so far, for as long as you like. J and Z are signed by moving the hand, and their drawings carry the motion as an arrow | Fingerspelling, the way into signing, taught before it is tested. The wrong answers are only ever hands the player has been shown, and more often the ones that look alike -- the six fists A E M N S T, the raised fingers of K R U V -- as the alphabet is learnt |
+
+Flags, Elements, Sign ABC and the three US States games all use **spaced repetition**; Flags also
 uses **adaptive difficulty** — see below.
 
 ### Logic, memory and attention
@@ -490,7 +493,7 @@ overrides by hand, and the choice persists.
 **Number Line**, **Calendar**, **Color Mix**, **Shapes**, **Odd One**,
 **Money**, **Fractions**, **Percent**, **Roman**, **Pencil Math**, **Sorting**, **Memory**,
 **Cinnamon**, **Flags**, **State Flags**, **State Maps**, **US States**,
-**Space**, **GRE Words**, **Elements**, **Trace** and **Cursive** are courses:
+**Space**, **GRE Words**, **Elements**, **Circuits**, **Trace** and **Cursive** are courses:
 twelve levels of adding and taking away, twelve of times tables and division,
 seven of counting, eight of adding and taking away with shapes, six of numbers
 to ten on the hands, ten of reading a clock, nine on the number line, four of
@@ -501,7 +504,7 @@ of putting numbers in order, eight of
 remembering where cards are, six of repeating a sequence, nine of flags and
 capitals, five of state flags, five of state outlines, eight of states,
 capitals and postal codes, eight of the solar system and the sky, six of
-vocabulary, nine of the periodic table, six stages of tracing letters, numbers
+vocabulary, nine of the periodic table, twelve of electric circuits, six stages of tracing letters, numbers
 and words, five stages of joined-up writing. Each
 player's level in each of them is kept between visits, so a player starts
 where they left off, not at the first level.
@@ -709,6 +712,15 @@ One screen per game, in launcher order.
   <img src="docs/screens/cursive.png" width="300" alt="Cursive: tracing the word dog">
 </p>
 <p align="center">
+  <img src="docs/screens/signs.png" width="300" alt="Sign ABC: seven lessons, each opened by passing the last">
+  <img src="docs/screens/signs-teach.png" width="300" alt="Sign ABC: a lesson shows each new hand first">
+  <img src="docs/screens/signs-quiz.png" width="300" alt="Sign ABC: the lesson quiz, which letter is this hand?">
+</p>
+<p align="center">
+  <img src="docs/screens/signs-find.png" width="300" alt="Sign ABC: the lesson quiz, which hand is this letter?">
+  <img src="docs/screens/signs-result.png" width="300" alt="Sign ABC: a lesson passed, the next one open">
+</p>
+<p align="center">
   <img src="docs/screens/ludo.png" width="300" alt="Ludo: tokens racing round the board, the die beside it">
   <img src="docs/screens/ludo-lobby.png" width="300" alt="Ludo: choosing who sits in each seat">
 </p>
@@ -722,6 +734,9 @@ One screen per game, in launcher order.
 <p align="center">
   <img src="docs/screens/go.png" width="300" alt="Go: a ghost stone where the finger landed, the panel saying what it takes">
   <img src="docs/screens/go-lobby.png" width="300" alt="Go: rules and level chips, one console, the computer, or nearby">
+</p>
+<p align="center">
+  <img src="docs/screens/circuits.png" width="300" alt="Circuits: two bulbs, a path each, powered">
 </p>
 
 ### Logic, memory and attention
@@ -1581,7 +1596,7 @@ Dependencies resolve automatically:
 | `bodmer/TFT_eSPI` | Display and touch |
 | `bblanchon/ArduinoJson` | Optional SD content configs |
 | `h2zero/NimBLE-Arduino` | BLE beacon -- ~192 KB for host plus controller, against several times that for the core's Bluedroid stack |
-| [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag and outline artwork |
+| [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork |
 
 The console is on the [web installer](#install-it-without-a-toolchain), one
 firmware per supported board — useful when the board is not on the machine that
@@ -1629,7 +1644,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 41 games, the launcher and every system screen run
+On the test bench, all 43 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages. Settings
@@ -1795,6 +1810,7 @@ src/
     AppRuntimeLock.cpp  hold-to-unlock guard on the way back
     AppRuntimePose.cpp  auto-rotate: the screen turns when the device does
     AppRuntimeKeep.cpp  the game a player left, kept until switch-off
+    AppRuntimePractice.cpp  each player's practice record, kept per game
     CarryOnScreen.cpp  the Carry on? / New game question on the way back in
     AppRuntimeNotify.cpp  the notice strip: battery, update, nearby
     AppRuntimeIdentity.cpp  boot banner: which board, which build
@@ -1813,6 +1829,7 @@ src/
     Progress.cpp        per-item mastery, spaced repetition
     Course.h            a quiz as a course: the kept level, and a deck that
                         deals all of a level before anything repeats
+    PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
   games/                one .cpp/.h pair per game and per system app
     SettingsApp.cpp    Settings: lifecycle, the four tabs, touch routing
@@ -1828,6 +1845,8 @@ src/
     LetterTracer.cpp    finger-tracing engine shared by Trace and Cursive
     LetterTracerArrows.cpp  where the numbered direction arrows go
     LetterTracerWords.cpp   printed words spelled out of the alphabet
+    CircuitSim.h        Circuits' arithmetic: nodal analysis of a small lattice
+    CircuitsCourse.h    its twelve levels, every puzzle, and the verdicts
     MathCourse.h, MultiplicationCourse.h, CountingCourse.h
                         each course's levels, questions and wrong answers;
                         no Arduino, tested on a PC in test/host/
@@ -1860,6 +1879,8 @@ src/
     PanelSizeEsp32.cpp  a board's: the profile's panel
     DevicePose.h        which way up the device is held, where a sensor knows
     DevicePoseEsp32.cpp a board's: no sensor, so no Auto
+    DataFilesEsp32.cpp  a small file store on the spare flash partition
+    SystemFactsEsp32.cpp  what System Info says about the machine: a board's answer
     SystemSuspendEsp32.cpp  Deep sleep: a board cannot be woken from it, so no
     SleepPowerEsp32.cpp what sleep switches off: a slower clock, the station
     BoardFeedback.cpp   RGB LED, BLE and Nearby toggles
@@ -1882,6 +1903,7 @@ src/
     TftRenderer.h       TFT_eSPI adapter used by firmware runtime
     PaintClip.h         the arithmetic of that adapter's paint clip
     LauncherIcons.cpp   launcher tile icon drawing
+    LauncherIconArt.cpp the icons' shared palette and stroke helpers
     LogoMask.cpp        the product mark, generated -- see tools/gen_logo_mask.py
     PanelArt.h          the mark drawn by a platform that can do better than the mask
     PanelArtEsp32.cpp   a board's: it cannot, the mask is the art
@@ -2000,6 +2022,7 @@ them under GPL-3.0 does not relicense them; it licenses *this* work.
 | US state outlines | [Natural Earth](https://www.naturalearthdata.com/) | Public domain (ODC PDDL) |
 | Capitals / regions | [mledoze/countries](https://github.com/mledoze/countries) | ODbL |
 | Chess piece silhouettes | [svgsilh.com](https://svgsilh.com/image/26774.html) | CC0 (public domain) |
+| ASL hand alphabet | WPClipart, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sign_language_A.svg), in map-n-flag | Public domain (CC0) |
 | Cursive letterforms | FRB American Cursive ArrowPath, by Fredrick R. Brennan | GPLv3 — same licence as this project |
 
 **Every asset compiled into this firmware is MIT or public domain.**

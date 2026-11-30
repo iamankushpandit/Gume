@@ -147,7 +147,7 @@ that, so a label that overflows looks perfect in every mock-up.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Circuits, Trace and Cursive keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -718,6 +718,41 @@ rules as played.
   size needs to go on the air, and that is a change to what is transmitted.
 - **Saved packed**: two bits a point, so 19x19 is a hundred bytes. Undo is
   not saved. The lobby's chips are, and come back whatever else does.
+
+## Circuits
+
+The one course where the answer is built, not picked. `CircuitSim.h` works a
+circuit out and `CircuitsCourse.h` holds the levels, the puzzles and what is
+said about a circuit that was powered; both are pure, and
+`test/host/circuits_course_test.cpp` builds EVERY circuit a player can make
+from each puzzle's tray and requires a verdict whose line fits the screen.
+`CircuitsGame.cpp` is the flow, `CircuitsDraw.cpp` every pixel, and
+`CircuitsLayout.h` the one set of rectangles both read.
+
+- **A circuit is judged by working it out, never by comparing it with the
+  answer.** `Circuit::solve()` is nodal analysis over a 4x3 lattice: every
+  part a conductance, a cell a source with a tiny resistance of its own, one
+  linear system. So any design that does the job is right, and the same code
+  answers level 1 (is there a loop?) and level 12 (amps through two resistors
+  side by side). The answer a puzzle carries is only what is shown after
+  three failed tries, and what the test proves is reachable.
+- **A puzzle is a picture.** Five strings of seven characters, read by
+  `make()`; the key is at the top of `CircuitsCourse.h`. Each is dealt four
+  ways round (mirrored), and a mirror turns a cell round with its edge.
+- **Power is the answer, and only the first one moves the ladder.** The
+  player may switch on as often as they like; `tried_` keeps the second and
+  later tries from calling `Ladder::answer()`.
+- **A goal that mentions a switch is judged both ways**, every switch closed
+  and every switch open, and the screen shows both, alternating, while the
+  result is up.
+- **The units are chosen to be read.** A cell is 3 V and a bulb 3 ohms, so a
+  bulb is bright at 1 A; over 1.25 A it burns out. Change one and the puzzles
+  of levels 8 and 10 have to be worked again -- the test will say which.
+- **`drawEdge()` paints the whole box of its part and both leads**, so a part
+  placed, the power going on and the switches moving are each a repaint of
+  the edges whose `edgeCode()` changed and nothing else. Only a new puzzle
+  clears the board's area. A new part needs a case in `drawPart()` that
+  stays inside `REACH` along and `HALF_ACROSS` across.
 
 ## Tracing games
 

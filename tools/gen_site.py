@@ -280,6 +280,7 @@ SCREEN_CAPTIONS = {
     "pencilmath": "Pencil Math: a borrow across a 0",
     "pencilmath-times": "Pencil Math: long multiplication",
     "pencilmath-tall": "Pencil Math, Tall layout",
+    "circuits": "Circuits: two bulbs, a path each, powered",
     "piano": "Piano: one octave, tap a key",
     "chess": "Chess: tap a piece to see its moves",
     "chess-lobby": "Chess: two levels, either colour, three ways to play",

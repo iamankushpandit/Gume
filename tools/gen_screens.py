@@ -25,6 +25,7 @@ Output: docs/screens/*.png
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 import sys
@@ -35,9 +36,25 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "screens"
 
-# map-n-flag pixel data, if the library checkout is available
-MNF_TOOLS = Path(r"C:\Users\Ankus\CppEsp32Lib\tools")
-HAVE_ART = MNF_TOOLS.exists()
+def _linked_library(libdeps: Path, name: str) -> Path:
+    """Where a `symlink://` lib_deps entry points. PlatformIO copies nothing
+    for one, and leaves a <name>.pio-link file naming the folder instead."""
+    try:
+        uri = json.loads((libdeps / (name + ".pio-link")).read_text())["spec"]["uri"]
+    except (OSError, ValueError, KeyError):
+        return libdeps / name
+    return Path(uri.removeprefix("symlink://")) if uri.startswith("symlink://") else libdeps / name
+
+
+# map-n-flag pixel data. The copy `pio run` resolved for env:app comes first,
+# because that is the library the firmware actually links -- a separate
+# checkout can be a version behind and draw artwork the device does not have.
+MNF_TOOLS = next((p for p in (ROOT / ".pio" / "libdeps" / "app" / "map-n-flag" / "tools",
+                              _linked_library(ROOT / ".pio" / "libdeps" / "app",
+                                              "map-n-flag") / "tools",
+                              Path(r"C:\Users\Ankus\CppEsp32Lib\tools"))
+                  if (p / "verify.py").exists()), Path("."))
+HAVE_ART = (MNF_TOOLS / "verify.py").exists()
 if HAVE_ART:
     sys.path.insert(0, str(MNF_TOOLS))
     from verify import decode_i4, parse_generated  # noqa: E402
@@ -2770,6 +2787,129 @@ def roman_write():
                          "Tap the answer", WARN, note_big=True)
 
 
+# --- Sign ABC ----------------------------------------------------------------
+#
+# Geometry restated from SignDraw.cpp's constants, which derive it from the
+# hand size: a 2x hand card at the left (8,54,144,180), letter keys 72x71 in a
+# 2x2 from (160,84), in a Find question four 74x98 hand cards along the bottom
+# at y=136, and on the Lessons screen two rows of four 70x58 tiles from y=60,
+# 82 apart. The hands are the real map-n-flag artwork, tinted in the theme's
+# ink on its panel the way Ui::drawCountryImageTintedScaled() paints them.
+
+F_SIGN_BIG = font(44, True)
+
+
+def _sign_chrome(d, header, chip=True):
+    topbar(d, "Sign ABC")
+    d.text((8, 33), header, font=F2, fill=TEXT)
+    if chip:
+        button(d, (248, 31, 64, 18), "Lessons")
+
+
+def _sign_card(im, d, rect, letter, scale):
+    x, y, w, h = rect
+    d.rectangle([x, y, x + w - 1, y + h - 1], fill=PANEL, outline=OUTLINE)
+    hand = tinted("mnf_asl_%s" % letter.lower(), TEXT)
+    if hand:
+        hand = hand.resize((hand.width * scale, hand.height * scale), Image.NEAREST)
+        im.paste(hand, (x + (w - hand.width) // 2, y + (h - hand.height) // 2), hand)
+
+
+def _sign_letter(d, letter, cx, cy):
+    d.text((cx - d.textlength(letter, font=F_SIGN_BIG) / 2, cy - 26), letter,
+           font=F_SIGN_BIG, fill=TEXT)
+
+
+def _sign_centred(d, text, cx, cy, col, f=F2):
+    d.text((cx - d.textlength(text, font=f) / 2, cy - f.size / 2 - 1), text, font=f, fill=col)
+
+
+def _sign_key(i):
+    return (160 + (i % 2) * 80, 84 + (i // 2) * 79, 72, 71)
+
+
+def signs_lessons():
+    """Sign ABC: the course. Two lessons passed, the third is next."""
+    im, d = blank(); _sign_chrome(d, "2 of 7 lessons done", chip=False)
+    passed = 2
+    for i in range(8):
+        x, y = 8 + (i % 4) * 78, 60 + (i // 4) * 82
+        if i == 7:
+            label, status, is_open = "Practice", "all you know", True
+            fill, ink = PANEL, TEXT
+        else:
+            label = " ".join(chr(65 + c) for c in range(i * 4, min(26, i * 4 + 4)))
+            done, nxt = i < passed, i == passed
+            status = "done" if done else "next" if nxt else "locked"
+            is_open = i <= passed
+            fill = SUCCESS if done else ACCENT if nxt else PANEL
+            ink = (0, 0, 0) if done else (255, 255, 255) if nxt else MUTED
+        button(d, (x, y, 70, 58), label, fill, ink)
+        _sign_centred(d, status, x + 35, y + 58 + 9, TEXT if is_open else MUTED, F1)
+    return im
+
+
+def signs_teach(letter="J", lesson=3):
+    """Sign ABC: a lesson teaching its new hands before any question. The
+    note under the letter is the firmware's: J and Z say they move."""
+    first = (lesson - 1) * 4
+    last = min(25, first + 3)
+    im, d = blank(); _sign_chrome(d, "Lesson %d: %s to %s" % (lesson, chr(65 + first), chr(65 + last)))
+    _sign_card(im, d, (8, 54, 144, 180), letter, 2)
+    _sign_letter(d, letter, 236, 82)
+    index = ord(letter) - 65 - first
+    moves = letter in "JZ"
+    notes = (("This one moves:", ACCENT), ("draw it in the air", ACCENT)) if moves else             (("Make it with", TEXT), ("your own hand", TEXT))
+    _sign_centred(d, "New hand %d of %d" % (index + 1, last - first + 1), 236, 118, MUTED)
+    for (text, col), y in zip(notes, (136, 152)):
+        _sign_centred(d, text, 236, y, col)
+    button(d, _sign_key(2), "< Back", tc=MUTED if index == 0 else TEXT)
+    is_last = index == last - first
+    button(d, _sign_key(3), "Quiz me" if is_last else "Next >",
+           ACCENT if is_last else PANEL, (255, 255, 255) if is_last else TEXT)
+    return im
+
+
+def signs_quiz(letter="M", options="NMAP", chosen="N", header="Lesson 4 quiz: 3 of 6"):
+    """Sign ABC: the lesson's quiz, which letter is this hand? The still is
+    answered wrongly, so the right one is lit and the prompt says which it
+    was; chosen=None draws the question before any answer."""
+    im, d = blank(); _sign_chrome(d, header)
+    _sign_card(im, d, (8, 54, 144, 180), letter, 2)
+    if chosen is None:
+        _sign_centred(d, "Which letter?", 236, 66, TEXT)
+    elif chosen == letter:
+        _sign_centred(d, "Yes! That's %s" % letter, 236, 66, SUCCESS)
+    else:
+        _sign_centred(d, "That's %s" % letter, 236, 66, WARN)
+    for i, lab in enumerate(options):
+        state = 0 if chosen is None else 1 if lab == letter else 2 if lab == chosen else 0
+        fill = SUCCESS if state == 1 else ERROR if state == 2 else PANEL
+        button(d, _sign_key(i), lab, fill, (0, 0, 0) if state else TEXT, F_SIGN_BIG)
+    return im
+
+
+def signs_find():
+    """Sign ABC: the other way round, which hand is this letter?"""
+    im, d = blank(); _sign_chrome(d, "Lesson 6 quiz: 4 of 6")
+    _sign_centred(d, "Which hand is this letter?", W // 2, 66, TEXT)
+    _sign_letter(d, "V", W // 2, 105)
+    for i, letter in enumerate("KVRU"):
+        _sign_card(im, d, (6 + i * 78, 136, 74, 98), letter, 1)
+    return im
+
+
+def signs_result():
+    """Sign ABC: a lesson passed, the next one open."""
+    im, d = blank(); _sign_chrome(d, "Lesson 3")
+    _sign_centred(d, "Well done!", W // 2, 84, SUCCESS, F4)
+    _sign_centred(d, "6 of 6 right", W // 2, 116, TEXT)
+    _sign_centred(d, "Lesson 4 is open", W // 2, 140, MUTED)
+    button(d, (20, 166, 132, 54), "Next lesson", ACCENT, (255, 255, 255))
+    button(d, (168, 166, 132, 54), "Lessons")
+    return im
+
+
 # ------------------------------------------------------------- Shape & Color
 #
 # The point tables are the ones in ShapeColorGame.cpp, as hundredths of the
@@ -3266,6 +3406,131 @@ def colormix(answered=True):
             for k in (2, 3):
                 d.rounded_rectangle([x - k, y - k, x + 119 + k, y + 33 + k], 6 + k,
                                     outline=SUCCESS)
+    return im
+
+
+def _circuit_part(d, across, cx, cy, part, glow=0, wire=None, ground=None):
+    """One part on its edge, as CircuitsDraw.cpp's drawPart() draws it: `a`
+    runs along the edge from its middle and `b` across it."""
+    wire = TEXT if wire is None else wire
+    ground = BG if ground is None else ground
+
+    def box(a0, a1, b0, b1, col):
+        if across:
+            d.rectangle([cx + a0, cy + b0, cx + a1, cy + b1], fill=col)
+        else:
+            d.rectangle([cx + b0, cy + a0, cx + b1, cy + a1], fill=col)
+
+    def pt(a, b):
+        return (cx + a, cy + b) if across else (cx + b, cy + a)
+
+    if part == "wire":
+        box(-14, 14, -1, 1, wire)
+    elif part == "bulb":
+        box(-14, -9, -1, 1, wire); box(9, 14, -1, 1, wire)
+        fill = ((255, 252, 0), (160, 116, 0))[2 - glow] if glow else ground
+        d.ellipse([cx - 8, cy - 8, cx + 8, cy + 8], fill=fill, outline=TEXT)
+        ink = (0, 0, 0) if glow else TEXT
+        d.line([pt(-4, 2), pt(-2, -3), pt(0, 2), pt(2, -3), pt(4, 2)], fill=ink)
+        if glow == 2:
+            for sa in (-1, 1):
+                for sb in (-1, 1):
+                    d.line([pt(sa * 8, sb * 8), pt(sa * 10, sb * 10)], fill=fill)
+    elif part == "cell":
+        box(-14, -5, -1, 1, wire); box(5, 14, -1, 1, wire)
+        box(-4, -3, -9, 9, TEXT); box(2, 4, -5, 5, TEXT)
+        d.line([pt(-11, -8), pt(-7, -8)], fill=TEXT)
+        d.line([pt(-9, -10), pt(-9, -6)], fill=TEXT)
+
+
+def circuits(parts=("bulb", "bulb"), powered=True, selected=1):
+    """Circuits, level 7 (Two paths): a bulb on each of two paths, powered.
+
+    Geometry from CircuitsLayout.h: junctions at (24 + col*64, 96 + row*52),
+    a part's box 30 along its edge and 26 across, sockets drawn as a filled
+    and outlined box, the tray at (244, 76 + i*33, 72, 29) and Power at
+    (244, 208, 72, 28); the header on y=35 and the goal line on
+    (6, 52, 308, 18). The puzzle is CircuitsCourse.h's third PARALLEL
+    picture. `parts` is what the two sockets hold (None for empty), which is
+    how tools/gen_gameplay.py plays it; a path is live when it is powered
+    and has a bulb on it.
+    """
+    live_col = (255, 164, 0)
+    im, d = blank(); topbar(d, "Circuits")
+    d.text((8, 35), "Level 7: Two paths", font=F2, fill=TEXT)
+    solved = powered and all(p == "bulb" for p in parts)
+    tally = "5/6  Best 4" if solved else "4/5  Best 4"
+    d.text((W - 8 - d.textlength(tally, font=F2), 35), tally, font=F2, fill=TEXT)
+    if not powered:
+        line, col = "Light two bulbs, both bright.", TEXT
+    elif solved:
+        line, col = "Each path gets the whole voltage.", SUCCESS
+    else:
+        line, col = "Not enough bulbs are lit.", ERROR
+    d.text((W / 2 - d.textlength(line, font=F2) / 2, 53), line, font=F2, fill=col)
+
+    nx = lambda c: 24 + c * 64
+    ny = lambda r: 96 + r * 52
+    on = [powered and p == "bulb" for p in parts]
+    any_on = any(on)
+    # row, col, across?, what it is (a socket by its number), live
+    edges = [[0, 0, True, "wire", any_on], [0, 1, True, "wire", any_on], [0, 2, True, "wire", on[1]],
+             [0, 0, False, "cell", any_on], [0, 2, False, 0, on[0]], [0, 3, False, 1, on[1]],
+             [1, 0, False, "wire", any_on], [1, 2, False, "wire", on[0]],
+             [1, 3, False, "wire", on[1]],
+             [2, 0, True, "wire", any_on], [2, 1, True, "wire", any_on], [2, 2, True, "wire", on[1]]]
+    hot = set()
+    for r, c, across, what, live in edges:
+        cx, cy = (nx(c) + 32, ny(r)) if across else (nx(c), ny(r) + 26)
+        half = 30 if across else 24
+        wire = live_col if live else TEXT
+        ends = [(r, c), (r, c + 1)] if across else [(r, c), (r + 1, c)]
+        if live:
+            hot.update(ends)
+
+        def bar(a0, a1):
+            if across:
+                d.rectangle([cx + a0, cy - 1, cx + a1, cy + 1], fill=wire)
+            else:
+                d.rectangle([cx - 1, cy + a0, cx + 1, cy + a1], fill=wire)
+
+        if what == "wire":
+            bar(-half, half)
+            continue
+        bar(-half, -15 if what == "cell" else -16); bar(15, half)
+        if what == "cell":
+            _circuit_part(d, across, cx, cy, "cell", wire=wire)
+            continue
+        part = parts[what]
+        d.rounded_rectangle([cx - 13, cy - 15, cx + 12, cy + 14], 4, fill=SURFACE, outline=OUTLINE)
+        if part:
+            _circuit_part(d, across, cx, cy, part, glow=2 if live else 0, wire=wire,
+                          ground=SURFACE)
+        else:
+            for a in (-8, 8):       # an empty socket's two contacts
+                d.ellipse([cx - 2, cy + a - 2, cx + 2, cy + a + 2], fill=MUTED)
+    for r in range(3):
+        for c in range(4):
+            if (r, c) == (1, 1):       # nothing meets there in this puzzle
+                continue
+            col = live_col if (r, c) in hot else TEXT
+            d.rectangle([nx(c) - 1, ny(r) - 1, nx(c) + 1, ny(r) + 1], fill=col)
+
+    for i, (part, name) in enumerate((("wire", "Wire"), ("bulb", "Bulb"))):
+        x, y = 244, 76 + i * 33
+        picked = i == selected
+        fill = PANEL if picked else SURFACE
+        d.rounded_rectangle([x, y, x + 71, y + 28], 4, fill=fill,
+                            outline=ACCENT if picked else OUTLINE)
+        if picked:
+            d.rounded_rectangle([x + 1, y + 1, x + 70, y + 27], 4, outline=ACCENT)
+        _circuit_part(d, True, x + 16, y + 14, part, ground=fill)
+        d.text((x + 34, y + 11), name, font=F1, fill=TEXT)
+    fill = SUCCESS if powered else ACCENT
+    ink = (0, 0, 0) if sum(fill) > 380 else (255, 255, 255)
+    d.rounded_rectangle([244, 208, 315, 235], 6, fill=fill, outline=OUTLINE)
+    lab = "ON" if powered else "Power"
+    d.text((280 - d.textlength(lab, font=F2) / 2, 214), lab, font=F2, fill=ink)
     return im
 
 
@@ -5082,6 +5347,12 @@ EXTRA_SCREENS = [
     ("roman-write", roman_write, "Roman Numerals: write the number"),
     ("pencilmath", pencil_math, "Pencil Math: a borrow across a 0"),
     ("pencilmath-times", pencil_math_times, "Pencil Math: long multiplication"),
+    ("signs", signs_lessons, "Sign ABC: seven lessons, each opened by passing the last"),
+    ("signs-teach", signs_teach, "Sign ABC: a lesson shows each new hand first"),
+    ("signs-quiz", signs_quiz, "Sign ABC: the lesson quiz, which letter is this hand?"),
+    ("signs-find", signs_find, "Sign ABC: the lesson quiz, which hand is this letter?"),
+    ("signs-result", signs_result, "Sign ABC: a lesson passed, the next one open"),
+    ("circuits", circuits, "Circuits: two bulbs, a path each, powered"),
     ("piano", piano, "Piano: one octave"),
     ("chess", chess, "Chess: legal moves ringed, captures beside the board"),
     ("seabattle", sea_battle, "Sea Battle: hunting the fleet, your sea beside it"),

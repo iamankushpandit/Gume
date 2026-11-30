@@ -75,6 +75,20 @@ It plays upright as well as on its side, and turning the device in the
 middle of a sum redraws the same sum the other way up. A digit entered repaints
 the two or three boxes it changed, not the paper.
 
+**Circuits is a new game, and the 43rd: build a circuit, then switch it on.**
+A half-built circuit, a tray of parts and a Power button. The player fills
+the sockets and powers it, and the circuit is worked out, not compared with
+an answer -- bulbs glow bright or dim, live wires light, a short shows red --
+so any design that does the job is right, and one that does not is told why.
+Twelve levels take the ideas in the order they are taught: a closed loop, the
+gap that matters, conductors and insulators, a switch, a bulb (and the short
+circuit without one), bulbs on one path and on two, cells in a row, a switch
+for one path, resistors, Ohm's law on an ammeter, and resistors side by side.
+It is a course like the others: each player's level is kept, only the first
+time the power goes on moves it, and after three tries the course shows one
+way. The arithmetic and every puzzle are pure C++ with a host test that
+builds every circuit each tray allows.
+
 **The Attaky Core is a product, like every other board.** Its firmware is on
 Attaky's own firmware store, so it is no longer built and held back:
 `[env:app_attaky_core]` is `custom_env_kind = product`, every release

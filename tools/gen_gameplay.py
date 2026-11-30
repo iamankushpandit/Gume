@@ -228,6 +228,19 @@ def pencil_math():
     return frames
 
 
+def signs():
+    """The course in four touches: open lesson 3, it teaches J, Next teaches
+    K, and the lesson's quiz asks about a hand from it."""
+    lessons, j, k = gs.signs_lessons(), gs.signs_teach("J"), gs.signs_teach("K")
+    tile = (164, 60, 70, 58)                 # lesson 3, from signs_lessons()
+    header = "Lesson 3 quiz: 1 of 6"
+    ask = gs.signs_quiz("L", "ILKJ", None, header)
+    right = gs.signs_quiz("L", "ILKJ", "L", header)
+    return ([(lessons, 1400)] + tap(lessons, j, centre(tile), wait=0)[1:]
+            + tap(j, k, centre(gs._sign_key(3)), wait=0)[1:]
+            + [(ask, WAIT)] + tap(ask, right, centre(gs._sign_key(1)), wait=0)[1:])
+
+
 def time():
     return tap(gs.time_game(), gs.time_game(True), (84, 169))
 
@@ -423,6 +436,18 @@ def slide():
     return tap(a, b, at(7), after_ms=300) + tap(b, c, at(8), wait=300)
 
 
+def circuits():
+    """Pick up a bulb, put one on each path, switch the power on."""
+    bulb_button, power = (280, 123), (280, 222)
+    left, right = (152, 122), (216, 122)
+    a = gs.circuits((None, None), False, 0)
+    b = gs.circuits((None, None), False, 1)
+    c = gs.circuits(("bulb", None), False, 1)
+    e = gs.circuits(("bulb", "bulb"), False, 1)
+    return (tap(a, b, bulb_button, after_ms=300) + tap(b, c, left, wait=300, after_ms=300)
+            + tap(c, e, right, wait=300, after_ms=300) + tap(e, gs.circuits(), power, wait=300))
+
+
 def oddone():
     return tap(gs.oddone(False, "Right 5"), gs.oddone(True, "Right 6"), (155, 140))
 
@@ -579,6 +604,8 @@ SEQUENCES = {
     "space": space,
     "roman": roman,
     "pencilmath": pencil_math,
+    "signs": signs,
+    "circuits": circuits,
     "time": time,
     "money": lambda: quiz(gs.money, gs.BLUE, gs.TEXT),
     "fractions": lambda: quiz(gs.fractions, gs.BLUE, gs.WHITE),
