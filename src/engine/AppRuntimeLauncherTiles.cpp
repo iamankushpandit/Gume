@@ -56,19 +56,20 @@ bool splitIntoTwoLines(Ui::Renderer& tft, const char* source, char* first, char*
 }
 }
 
-bool LauncherApp::subtitleFits(Ui::Renderer& tft, const char* text, int16_t textW, bool wrap) {
-    if (text == nullptr || tft.textWidth(text, 1) <= textW) {
+bool LauncherApp::subtitleFits(Ui::Renderer& tft, const char* text, int16_t textW, bool wrap,
+                               uint8_t font) {
+    if (text == nullptr || tft.textWidth(text, font) <= textW) {
         return true;
     }
     char first[48];
     char second[48];
     return wrap && strlen(text) < sizeof(first) &&
-           splitIntoTwoLines(tft, text, first, second, sizeof(first), textW, 1);
+           splitIntoTwoLines(tft, text, first, second, sizeof(first), textW, font);
 }
 
 void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry,
                                    const Rect& r, uint16_t fill, bool tall,
-                                   uint8_t titleScale, uint8_t subScale, bool wrapSubtitles) {
+                                   TextStyle title, TextStyle sub, bool wrapSubtitles) {
     /* Place the contents as fractions of the tile, and scale them with it.
      *
      * These offsets used to be constants -- icon at r.x + 24, title at
@@ -87,8 +88,8 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
     const float sy = static_cast<float>(r.h) / (tall ? 96.0f : 46.0f);
     const float s = sx < sy ? sx : sy;
 
-    /* Two sizes, each the same on every tile (see renderDynamic()). */
-    const uint8_t textScale = subScale;
+    /* Two sizes, each the same on every tile and in both orientations
+     * (chooseStyles()). */
 
     /* Icons scale by WHOLE numbers only, or not at all.
      *
@@ -107,7 +108,11 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
      * centred in the tile either way. The same rule the flags follow. A
      * crisp icon in a roomy tile reads better than a smeared one that
      * fills it. */
-    const uint8_t iconScale = (s >= 2.0f) ? 2 : 1;
+    /* And in proportion to the writing: doubled only beside a title of 24px
+     * or more, so an icon is never twice its title's weight on one screen
+     * and half of it on the next. Both follow chooseStyles(), which is the
+     * same in both orientations, so the icon is too. */
+    const uint8_t iconScale = (title.height() >= 24 && s >= 1.6f) ? 2 : 1;
     Ui::ScaledRenderer icon{tft};
     icon.setScale(static_cast<float>(iconScale), static_cast<float>(iconScale));
 
@@ -125,8 +130,8 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
          * EVERY tile, whether its own subtitle wraps or not. A grid
          * implies its cells are alike -- titles at two heights on one page
          * would read as a fault, and would jump as pages turn. */
-        const int16_t textW = static_cast<int16_t>(r.w - 8);
-        const int16_t subPitch = static_cast<int16_t>(10 * textScale);
+        const int16_t textW = static_cast<int16_t>(r.w - 6);   // chooseStyles() measures against the same
+        const int16_t subPitch = static_cast<int16_t>(sub.height() + 2 * sub.size);
         const int16_t subY = static_cast<int16_t>(r.y + r.h * 0.906f);
         const int16_t titleY = static_cast<int16_t>(
             r.y + r.h * 0.708f - (wrapSubtitles ? subPitch : 0));
@@ -136,30 +141,30 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
          * unreadable only on the themes nobody screenshots. */
         tft.setTextColor(Ui::onFill(fill), fill);
         tft.setTextDatum(MC_DATUM);
-        tft.setTextSize(titleScale);
-        copyFittedText(tft, entry.title(), label, sizeof(label), textW, 2);
-        tft.drawString(label, cxT, titleY, 2);
-        tft.setTextSize(textScale);
+        tft.setTextSize(title.size);
+        copyFittedText(tft, entry.title(), label, sizeof(label), textW, title.font);
+        tft.drawString(label, cxT, titleY, title.font);
+        tft.setTextSize(sub.size);
         tft.setTextColor(Ui::onFillSoft(fill), fill);
         char second[sizeof(label)];
         if (!wrapSubtitles) {
-            copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, 1);
-            tft.drawString(label, cxT, subY, 1);
-        } else if (tft.textWidth(entry.subtitle(), 1) > textW &&
+            copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, sub.font);
+            tft.drawString(label, cxT, subY, sub.font);
+        } else if (tft.textWidth(entry.subtitle(), sub.font) > textW &&
                    splitIntoTwoLines(tft, entry.subtitle(), label, second,
-                                     sizeof(label), textW, 1)) {
-            tft.drawString(label, cxT, static_cast<int16_t>(subY - subPitch), 1);
-            tft.drawString(second, cxT, subY, 1);
+                                     sizeof(label), textW, sub.font)) {
+            tft.drawString(label, cxT, static_cast<int16_t>(subY - subPitch), sub.font);
+            tft.drawString(second, cxT, subY, sub.font);
         } else {
             /* One line, centred in the two-line block. Cut with a dot if
              * even wrapping could not save it, so a clipped word never
              * passes for a whole one. */
-            copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, 1);
+            copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, sub.font);
             const size_t kept = strlen(label);
             if (kept > 0 && kept < strlen(entry.subtitle())) {
                 label[kept - 1] = '.';
             }
-            tft.drawString(label, cxT, static_cast<int16_t>(subY - subPitch / 2), 1);
+            tft.drawString(label, cxT, static_cast<int16_t>(subY - subPitch / 2), sub.font);
         }
         tft.setTextSize(1);
     } else {
@@ -180,8 +185,8 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
 
         /* Title above the line and subtitle below it, each by half its own
          * height, so the gap between them does not grow with the tile. */
-        const int16_t titleH = static_cast<int16_t>(16 * titleScale);
-        const int16_t subH = static_cast<int16_t>(8 * textScale);
+        const int16_t titleH = title.height();
+        const int16_t subH = sub.height();
         const int16_t textX = static_cast<int16_t>(r.x + r.w * 0.34f);
         const int16_t textW = static_cast<int16_t>(r.w - (r.x + r.w * 0.34f - r.x) - 8);
 
@@ -191,13 +196,13 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
          * unreadable only on the themes nobody screenshots. */
         tft.setTextColor(Ui::onFill(fill), fill);
         tft.setTextDatum(ML_DATUM);
-        tft.setTextSize(titleScale);
-        copyFittedText(tft, entry.title(), label, sizeof(label), textW, 2);
-        tft.drawString(label, textX, static_cast<int16_t>(midY - subH / 2 - 2), 2);
-        tft.setTextSize(textScale);
+        tft.setTextSize(title.size);
+        copyFittedText(tft, entry.title(), label, sizeof(label), textW, title.font);
+        tft.drawString(label, textX, static_cast<int16_t>(midY - subH / 2 - 2), title.font);
+        tft.setTextSize(sub.size);
         tft.setTextColor(Ui::onFillSoft(fill), fill);
-        copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, 1);
-        tft.drawString(label, textX, static_cast<int16_t>(midY + titleH / 2 + 2), 1);
+        copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, sub.font);
+        tft.drawString(label, textX, static_cast<int16_t>(midY + titleH / 2 + 2), sub.font);
         tft.setTextSize(1);
     }
 }

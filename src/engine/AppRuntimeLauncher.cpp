@@ -160,13 +160,24 @@ void LauncherApp::begin(GameHost& host) {
 
 void LauncherApp::clampPage(GameHost& host) {
     const uint8_t pageSize = host.launcherPageSize();
-    const uint8_t pages = max<uint8_t>(1, (host.launcherEntryCount() + pageSize - 1) / pageSize);
+    buildLetters(host);
+    const uint8_t pages = max<uint8_t>(1, (slotCount(host.launcherEntryCount(), pageSize) + pageSize - 1) / pageSize);
     if (page_ >= pages) {
         page_ = static_cast<uint8_t>(pages - 1);
     }
 }
 
 void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
+    /* A finger on the rail scrubs: every letter it passes turns to that
+     * letter's page, until it lifts. */
+    if (railDown_) {
+        if (!touch.down) {
+            railDown_ = false;
+            return;
+        }
+        scrubRail(host, touch);
+        return;
+    }
     if (!touch.justPressed) {
         return;
     }
@@ -188,7 +199,8 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
     }
 
     const uint8_t pageSize = host.launcherPageSize();
-    const uint8_t pages = max<uint8_t>(1, (host.launcherEntryCount() + pageSize - 1) / pageSize);
+    buildLetters(host);
+    const uint8_t pages = max<uint8_t>(1, (slotCount(host.launcherEntryCount(), pageSize) + pageSize - 1) / pageSize);
     const int16_t pY = static_cast<int16_t>(lH - 28);
     if (Rect{8, pY, 74, 24}.contains(touch.x, touch.y, TOUCH_HIT_SLOP) && page_ > 0) {
         --page_;
@@ -204,15 +216,21 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
         return;
     }
 
+    if (scrubRail(host, touch)) {
+        railDown_ = true;
+        return;
+    }
+
     const uint8_t start = page_ * pageSize;
     const uint8_t count = host.launcherEntryCount();
+    const int16_t railW = LauncherLayout::railWidth(mode, lW, lH, letters_.count);
     for (uint8_t slot = 0; slot < pageSize; ++slot) {
-        const uint8_t index = start + slot;
-        if (index >= count) {
-            break;
+        const int index = slotEntry(static_cast<uint8_t>(start + slot), count, pageSize);
+        if (index < 0) {
+            continue;
         }
-        if (LauncherLayout::tileRect(slot, mode, lW, lH).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            host.openApp(host.launcherEntry(index));
+        if (LauncherLayout::tileRect(slot, mode, lW, lH, railW).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            host.openApp(host.launcherEntry(static_cast<uint8_t>(index)));
             return;
         }
     }
@@ -351,75 +369,16 @@ void LauncherApp::renderDynamic(GameHost& host) {
     const uint8_t start = page_ * pageSize;
     const uint8_t total = host.launcherEntryCount();
     const LauncherLayout::Grid grid = LauncherLayout::grid(mode, lW, lH);
-    /* Three columns in portrait -- the 4-inch panel -- leaves 88px for a
-     * subtitle, and five of them are wider than that at font 1, which is
-     * already the smallest font the firmware carries. So there, and only
-     * there, a subtitle that does not fit goes onto two lines. */
-    const bool wrapSubtitles = tall && grid.cols >= 3;
-
-    /* One title size and one subtitle size for the whole LAUNCHER, each
-     * chosen so every label of its kind fits.
-     *
-     * Deciding per tile produced a grid of mixed sizes -- "Memory" large
-     * beside "Tic-Tac-Toe" small -- which reads as a fault rather than as
-     * fitting, because a grid implies its cells are alike. Deciding per page
-     * was the same fault one step out: on a big landscape panel one page held
-     * a long subtitle and drew small, the next did not and drew large, so the
-     * writing grew and shrank as the pages turned.
-     *
-     * So every title of every tile the launcher can show is measured, and
-     * every subtitle, and each kind takes the larger size only if all of its
-     * kind fit -- uniform and complete beats large and clipped. Titles and
-     * subtitles are decided apart because subtitles are the long ones: one
-     * sentence-length subtitle used to pull every title down with it. The log
-     * says, once per layout, which app held a kind to 1x, so a label can be
-     * shortened rather than guessed at. */
-    const Rect probe = LauncherLayout::tileRect(0, mode, lW, lH);
-    const float probeS = [&]() {
-        const float px = static_cast<float>(probe.w) / (tall ? 108.0f : 145.0f);
-        const float py = static_cast<float>(probe.h) / (tall ? 96.0f : 46.0f);
-        return px < py ? px : py;
-    }();
-    const int16_t titleRoom =
-        static_cast<int16_t>(tall ? probe.w - 8 : probe.w * 0.66f - 8);
-
-    const uint8_t roomy = probeS >= 1.45f ? 2 : 1;
-    uint8_t titleScale = roomy;
-    uint8_t subScale = roomy;
-    const char* titleHeldBy = nullptr;
-    const char* subHeldBy = nullptr;
-    if (roomy > 1) {
-        tft.setTextSize(2);
-        for (uint8_t index = 0; index < total; ++index) {
-            const AppDefinition& e = host.launcherEntry(index);
-            if (titleScale > 1 && tft.textWidth(e.title(), 2) > titleRoom) {
-                titleScale = 1;
-                titleHeldBy = e.id();
-            }
-            /* Measured by the very split the tile draws with, so a size is
-             * kept only if every subtitle comes out whole at it. */
-            if (subScale > 1 && !subtitleFits(tft, e.subtitle(), titleRoom, wrapSubtitles)) {
-                subScale = 1;
-                subHeldBy = e.id();
-            }
-        }
-        tft.setTextSize(1);
-    }
-    const uint32_t layoutKey = (static_cast<uint32_t>(lW) << 16) ^ static_cast<uint32_t>(lH) ^
-                               (static_cast<uint32_t>(mode) << 31) ^ total;
-    if ((titleHeldBy != nullptr || subHeldBy != nullptr) && layoutKey != loggedScaleKey_) {
-        loggedScaleKey_ = layoutKey;
-        Serial.printf("[launcher] %dx%d: titles %ux%s%s, subtitles %ux%s%s\n",
-                      static_cast<int>(lW), static_cast<int>(lH),
-                      static_cast<unsigned>(titleScale), titleHeldBy ? " held by " : "",
-                      titleHeldBy ? titleHeldBy : "",
-                      static_cast<unsigned>(subScale), subHeldBy ? " held by " : "",
-                      subHeldBy ? subHeldBy : "");
-    }
+    buildLetters(host);
+    const int16_t railW = LauncherLayout::railWidth(mode, lW, lH, letters_.count);
+    /* A portrait tile is taller than it is wide, so a subtitle that does not
+     * fit across it goes onto two lines; a landscape tile has one line for it. */
+    const bool wrapSubtitles = tall;
+    const Styles styles = chooseStyles(host, total);
 
     for (uint8_t slot = 0; slot < pageSize; ++slot) {
-        const uint8_t index = start + slot;
-        if (index >= total) {
+        const int index = slotEntry(static_cast<uint8_t>(start + slot), total, pageSize);
+        if (index < 0) {
             /* Erase, do not skip. This used to `break`, which was correct only
              * because the whole screen had just been cleared. Paging from a
              * full page to a shorter last one now has to take the leftover
@@ -433,7 +392,7 @@ void LauncherApp::renderDynamic(GameHost& host) {
              * empty slot on a short last page, belonging to a tile from the
              * page before. Derived from the offsets rather than typed, so the
              * two cannot drift. */
-            const Rect empty = LauncherLayout::tileRect(slot, mode, lW, lH);
+            const Rect empty = LauncherLayout::tileRect(slot, mode, lW, lH, railW);
             tft.fillRect(empty.x, empty.y,
                          static_cast<int16_t>(empty.w + Ui::BUTTON_SHADOW_DX),
                          static_cast<int16_t>(empty.h + Ui::BUTTON_SHADOW_DY),
@@ -443,8 +402,8 @@ void LauncherApp::renderDynamic(GameHost& host) {
             }
             continue;
         }
-        const AppDefinition& entry = host.launcherEntry(index);
-        const Rect r = LauncherLayout::tileRect(slot, mode, lW, lH);
+        const AppDefinition& entry = host.launcherEntry(static_cast<uint8_t>(index));
+        const Rect r = LauncherLayout::tileRect(slot, mode, lW, lH, railW);
         /* From the palette, not from three literals. Every theme that existed
          * before this lists the same three colours, so nothing changed for
          * them -- but a theme made of four shades of green cannot have bright
@@ -490,10 +449,10 @@ void LauncherApp::renderDynamic(GameHost& host) {
                               inner, fill);
         }
 
-        drawTileContents(tft, entry, r, fill, tall, titleScale, subScale, wrapSubtitles);
+        drawTileContents(tft, entry, r, fill, tall, styles.title, styles.sub, wrapSubtitles);
     }
 
-    const uint8_t pages = max<uint8_t>(1, (total + pageSize - 1) / pageSize);
+    const uint8_t pages = max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize);
     if (pages > 1) {
         const int16_t pY = static_cast<int16_t>(lH - 28);
         Ui::drawPagerButton(tft, Rect{8, pY, 74, 24}, "Prev", page_ > 0);
@@ -512,5 +471,6 @@ void LauncherApp::renderDynamic(GameHost& host) {
         tft.setTextDatum(MC_DATUM);
         tft.drawString(pageText, lW / 2, static_cast<int16_t>(pY + 12), 2);
     }
+    drawRail(host, railW, pageSize, slotCount(total, pageSize));
     tft.setTextDatum(TL_DATUM);
 }

@@ -73,7 +73,19 @@ int16_t headerDividerBottom(Board::LayoutMode mode);
  * panel they stopped two-thirds of the way across and left a dead band while
  * the header and pager correctly reached the edges. A default of 320/240 here
  * would be that same literal, just hidden where nobody would look for it. */
-Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t screenH);
+Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t screenH,
+              int16_t railW = 0);
+
+/* The A-Z rail down the right of the grid (ui/LetterRail.h has its
+ * arithmetic). railCellW() is one column of it, from the panel's short side
+ * so it is the same width in both orientations; railWidth() is the whole
+ * rail for `letters` letters -- one column, or two where one would make the
+ * letters too small to press -- and what tileRect() is told to leave;
+ * railArea() is the box it is laid out in, beside the grid, from the
+ * header's foot to the pager's top. */
+int16_t railCellW(int16_t screenW, int16_t screenH);
+int16_t railWidth(Board::LayoutMode mode, int16_t screenW, int16_t screenH, uint8_t letters);
+Rect railArea(Board::LayoutMode mode, int16_t screenW, int16_t screenH, int16_t railW);
 /* The space between tiles, and between the outer tiles and the panel edge.
  * Named because the key-focus ring is drawn in it and has to be proved to
  * fit there; see LauncherApp's focus ring. */
@@ -82,18 +94,16 @@ constexpr int16_t TILE_GAP = 8;
 /* How many columns and rows of tiles the launcher shows. One answer, read by
  * tileRect(), pageSize() and the tile colouring, so the grid that is drawn,
  * the grid that is hit-tested and the number of apps per page cannot disagree.
- *
- * Landscape is 2x3 on every panel. Portrait is 2x2, except on a panel whose
- * short side is at least DENSE_PORTRAIT_MIN_W -- the 4-inch board, and the
- * Android build, which picks its UI scale to leave this much -- where it is
- * 3x3: 96x112 tiles there, still wider than the 2.8-inch
- * board's portrait tiles are tall, and nine apps a page instead of four. It is
- * decided from the glass, not from which board this is, because nothing under
+ * The rule is at its definition: landscape 2x3, portrait from the glass. It is
+ * decided from the panel, not from which board this is, because nothing under
  * src/ may name a board. */
 struct Grid {
     uint8_t cols;
     uint8_t rows;
 };
+/* The short side the Android build lays its frame out to have at least
+ * (HostPlatformAndroid.cpp's findPanel()): room for a portrait grid with
+ * readable tiles. */
 constexpr int16_t DENSE_PORTRAIT_MIN_W = 320;
 /** The most tiles any grid puts on one page. */
 constexpr uint8_t MAX_PAGE_SIZE = 9;

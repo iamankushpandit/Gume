@@ -12,11 +12,17 @@
 #include "BoardConfig.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
+#include "ui/LetterRail.h"
 
 namespace {
 
 constexpr int16_t LAUNCHER_HEADER_H_TALL = 78;
 constexpr int16_t LAUNCHER_HEADER_H_WIDE = 48;
+constexpr int16_t FOOTER_H = 32;              // the pager row
+/* Three portrait columns where each tile is at least this wide: the Android
+ * frames (360 and 384 wide, HostPlatformAndroid.cpp) get 3x3, every ESP32
+ * panel (320 at most) 2x2. A title at font 2 fits it whole. */
+constexpr int16_t MIN_DENSE_TILE_W = 90;
 
 }
 
@@ -244,7 +250,8 @@ int16_t headerDividerBottom(Board::LayoutMode mode) {
     return static_cast<int16_t>(badgeY(mode) + Ui::CONTROL_H);
 }
 
-Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t screenH) {
+Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t screenH,
+              int16_t railW) {
     /* Divide what is actually there rather than stepping by a fixed pitch. The
      * old form -- 10 + col * 155, 145 wide -- was a correct description of a
      * 320px panel and a wrong one of anything else: on 480px it drew the same
@@ -256,14 +263,15 @@ Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t scr
      * board exists to give players who need one a plainer, easier screen, and
      * a target that grows with the glass is easier to hit as well as to read. */
     constexpr int16_t GAP = TILE_GAP;
-    constexpr int16_t FOOTER_H = 32;  // the pager row
 
     const bool tall = mode == Board::LayoutMode::Vertical;
     const int16_t headerH = tall ? LAUNCHER_HEADER_H_TALL : LAUNCHER_HEADER_H_WIDE;
     const Grid g = grid(mode, screenW, screenH);
 
     // One more gap than there are tiles, in each direction.
-    const int16_t tileW = static_cast<int16_t>((screenW - GAP * (g.cols + 1)) / g.cols);
+    /* A rail takes its width and a gap of its own from the grid. */
+    const int16_t railTake = static_cast<int16_t>(railW > 0 ? railW + GAP / 2 : 0);
+    const int16_t tileW = static_cast<int16_t>((screenW - railTake - GAP * (g.cols + 1)) / g.cols);
     const int16_t tileH = static_cast<int16_t>(
         (screenH - headerH - FOOTER_H - GAP * (g.rows + 1)) / g.rows);
 
@@ -276,20 +284,43 @@ Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t scr
 
 namespace {
 constexpr Grid GRID_WIDE{2, 3};
-constexpr Grid GRID_TALL{2, 2};
-constexpr Grid GRID_TALL_DENSE{3, 3};
-static_assert(GRID_WIDE.cols * GRID_WIDE.rows <= MAX_PAGE_SIZE &&
-              GRID_TALL.cols * GRID_TALL.rows <= MAX_PAGE_SIZE &&
-              GRID_TALL_DENSE.cols * GRID_TALL_DENSE.rows <= MAX_PAGE_SIZE,
-              "a launcher grid holds more tiles than MAX_PAGE_SIZE");
 }  // namespace
 
+/* Landscape is 2x3 on every panel. Portrait is square: 3x3 where three
+ * columns still carry a title of the launcher's smallest size whole
+ * (MIN_DENSE_TILE_W) -- the Android frames, on the Portal+ and the Galaxy
+ * Tab A -- and 2x2 on the ESP32 panels. */
 Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH) {
+    (void)screenH;
     if (mode != Board::LayoutMode::Vertical) {
         return GRID_WIDE;
     }
+    const int16_t usableW = static_cast<int16_t>(screenW - railCellW(screenW, screenH) - TILE_GAP);
+    const uint8_t n = (usableW - TILE_GAP * 4) / 3 >= MIN_DENSE_TILE_W ? 3 : 2;
+    return Grid{n, n};
+}
+
+int16_t railCellW(int16_t screenW, int16_t screenH) {
     const int16_t shortSide = screenW < screenH ? screenW : screenH;
-    return shortSide >= DENSE_PORTRAIT_MIN_W ? GRID_TALL_DENSE : GRID_TALL;
+    int16_t w = static_cast<int16_t>(shortSide / 18);
+    if (w < 15) w = 15;
+    if (w > 28) w = 28;
+    return w;
+}
+
+Rect railArea(Board::LayoutMode mode, int16_t screenW, int16_t screenH, int16_t railW) {
+    const bool tall = mode == Board::LayoutMode::Vertical;
+    const int16_t top = static_cast<int16_t>((tall ? LAUNCHER_HEADER_H_TALL : LAUNCHER_HEADER_H_WIDE) + TILE_GAP);
+    const int16_t bottom = static_cast<int16_t>(screenH - FOOTER_H - TILE_GAP);
+    return Rect{static_cast<int16_t>(screenW - TILE_GAP - railW), top, railW,
+                static_cast<int16_t>(bottom - top)};
+}
+
+int16_t railWidth(Board::LayoutMode mode, int16_t screenW, int16_t screenH, uint8_t letters) {
+    if (letters == 0) return 0;
+    const Rect area = railArea(mode, screenW, screenH, 0);
+    const uint8_t cols = LetterRail::Geometry::colsFor(area.h, letters);
+    return static_cast<int16_t>(cols * railCellW(screenW, screenH));
 }
 
 uint8_t pageSize(Board::LayoutMode mode, int16_t screenW, int16_t screenH) {

@@ -11,6 +11,7 @@
 
 #include "games/GameInstances.h"
 #include "hal/Board.h"
+#include "ui/LetterRail.h"
 
 namespace {
 
@@ -240,6 +241,40 @@ const AppDefinition& playableAppAt(uint8_t index) {
     return APP_REGISTRY[index];
 }
 
+namespace {
+/* The launcher's order: the games by title, A to Z, and then the system
+ * apps by title -- About, Settings and the rest are reached from the gear at
+ * the foot of the A-Z rail, and a launcher that opened on About opened on the
+ * wrong thing. The registry's own order
+ * -- each game's launcher index -- is the game's identity (kept games, the
+ * catalogue checks) and no longer where its tile is; with fifty games, and
+ * more to come off a card, a list in the order the games were written is a
+ * list nobody can find anything in. Titles never change, so the order is
+ * worked out once, in place, with no allocation. */
+uint8_t s_byTitle[APP_REGISTRY_COUNT];
+bool s_byTitleReady = false;
+
+bool before(const AppDefinition& a, const AppDefinition& b) {
+    if (a.isCatalogApp() != b.isCatalogApp()) return a.isCatalogApp();
+    return LetterRail::compareTitles(a.title(), b.title()) < 0;
+}
+
+const uint8_t* byTitle() {
+    if (!s_byTitleReady) {
+        for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
+            uint8_t j = i;
+            while (j > 0 && before(APP_REGISTRY[i], APP_REGISTRY[s_byTitle[j - 1]])) {
+                s_byTitle[j] = s_byTitle[j - 1];
+                --j;
+            }
+            s_byTitle[j] = i;
+        }
+        s_byTitleReady = true;
+    }
+    return s_byTitle;
+}
+}  // namespace
+
 uint8_t appVisibleCount(Board& board) {
     uint8_t count = 0;
     for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
@@ -251,13 +286,15 @@ uint8_t appVisibleCount(Board& board) {
 }
 
 const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex) {
+    const uint8_t* order = byTitle();
     uint8_t visibleIndex = 0;
-    for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
-        if (!APP_REGISTRY[i].visible(board)) {
+    for (uint8_t k = 0; k < APP_REGISTRY_COUNT; ++k) {
+        const AppDefinition& app = APP_REGISTRY[order[k]];
+        if (!app.visible(board)) {
             continue;
         }
         if (visibleIndex == filteredIndex) {
-            return APP_REGISTRY[i];
+            return app;
         }
         ++visibleIndex;
     }
