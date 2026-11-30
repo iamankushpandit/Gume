@@ -52,7 +52,7 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 49 |
-| Flash | 3,019,857 / 3,145,728 bytes of the app partition (**96.0%**) |
+| Flash | 3,020,293 / 3,145,728 bytes of the app partition (**96.0%**) |
 | RAM | 105,172 / 327,680 bytes (**32.1%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
