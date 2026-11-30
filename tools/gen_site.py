@@ -281,6 +281,7 @@ SCREEN_CAPTIONS = {
     "pencilmath-times": "Pencil Math: long multiplication",
     "pencilmath-tall": "Pencil Math, Tall layout",
     "circuits": "Circuits: two bulbs, a path each, powered",
+    "wordsearch": "Word Search: two words found, one line being dragged",
     "piano": "Piano: one octave, tap a key",
     "chess": "Chess: tap a piece to see its moves",
     "chess-lobby": "Chess: two levels, either colour, three ways to play",

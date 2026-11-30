@@ -428,7 +428,7 @@ Rules, in the order they bite:
 
 ## One firmware, three kinds of platform
 
-Braino! is a handheld educational console for young players: 43 games, all
+Braino! is a handheld educational console for young players: 44 games, all
 built in, no accounts, no telemetry, no SD card required. One `src/` (C++17,
 written against the Arduino API) builds for every platform below. The rules in
 this file are the product's and hold on all of them; a rule that is true of one
@@ -815,9 +815,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (2,730,421 / 3,145,728 bytes,
-**86.8%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 95,900 / 327,680 (29.3%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (2,905,469 / 3,145,728 bytes,
+**92.4%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 102,676 / 327,680 (31.3%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -1181,7 +1181,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   and there was physically nothing to press. Anything added to either pad must
   still end above `screenH`.
 - **Each playable game declares its own metadata once.** `AppMetadata` owns id, title, screen title, subtitle, launcher label, blurb, score pointer, launcher icon, launcher index and default visibility. `APP_REGISTRY` only binds that metadata to the concrete static instance.
-- **`APP_REGISTRY` holds the 43 playable games plus 7 launchable system apps.** The launcher itself is not a tile in that table; it is `LauncherApp`, activated by `goHome()`.
+- **`APP_REGISTRY` holds the 44 playable games plus 7 launchable system apps.** The launcher itself is not a tile in that table; it is `LauncherApp`, activated by `goHome()`.
 - **Metadata launcher indices must stay contiguous and index-aligned.** `check_catalog.py` enforces this now, but the failure mode is still the same: a misalignment launches the wrong game from the right tile.
 - **The launcher shows the profile name as plain text, not a button, and a whole name always fits.** `LauncherLayout::profileRect()` is both where it draws and the touch target. In landscape it shares the mark's row, not the copyright's: after the copyright it lost pixels to every control added to the badge row until a nine-letter name ran over the hairline and under the padlock. Beside the mark it runs to 4px short of the header's hairline (`LauncherLayout::headerDividerX()`, the status group's left edge, so it divides both rows) and `drawProfileName()` uses font 2 when the name fits and font 1 when it does not -- `PROFILE_NAME_MAX` characters of font 1 always fit -- so a short name reads large and a long one is made smaller rather than cut. In portrait it has the second row up to the same hairline. **The mark and the copyright never move to make room**; everything else in the header can.
 - **The launcher header's status group is packed, not placed.** The clock with its sync check (and the gear, for the admin) on the top row, and the Bluetooth rune, padlock, speaker, Wi-Fi and battery on the badge row, are packed from the right edge out of only what is there -- no gear for a non-admin, no battery on a board without battery sense, no rune while the beacon is off -- so nothing missing leaves a hole. The group is the same shape in both orientations, with the hairline at its left edge in both. All of it is `LauncherLayout` (`clockRight()`, `syncCx()`, `wifiCx()`, `batteryLeft()`, `bleCx()`, `lockRect()`, `speakerRect()`, `gearRect()`, `headerDivider*()`), read by the drawing, the runtime's padlock and speaker hit tests and the d-pad selector alike: **never place a header glyph off a constant of your own.** While the gear is drawn, the speaker's touch slop ends two slops short of it, because the runtime takes padlock and speaker presses before the launcher sees the gear's; the controls therefore move when the gear comes or goes, which is only ever a change of player and a whole repaint. The battery is drawn left-aligned in a slot as wide as its widest reading, so a minute's change of percentage never moves a control. The clock is right-aligned against its check, and the hairline allows for the widest time, so the minute repaint never moves it either.

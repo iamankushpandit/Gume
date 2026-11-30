@@ -3534,6 +3534,68 @@ def circuits(parts=("bulb", "bulb"), powered=True, selected=1):
     return im
 
 
+# Word Search, level 5 (Both slants): a fixed 7x8 puzzle, drawn with the
+# geometry of WordSearchDraw.cpp. Rows of the grid, then each word's first
+# cell, direction (row step, column step) and length.
+_WS_GRID = ("CGROKSYM",
+            "LTUOAWRO",
+            "OFJKBAYT",
+            "UKZYEIQH",
+            "DXWBVTNS",
+            "GJLEMONF",
+            "ZPLANTKC")
+_WS_WORDS = (("BEAR", (4, 3), (-1, 1)), ("CLOUD", (0, 0), (1, 0)),
+             ("LEMON", (5, 2), (0, 1)), ("MOTH", (0, 7), (1, 0)),
+             ("PLANT", (6, 1), (0, 1)), ("ROBIN", (0, 2), (1, 1)))
+
+
+def _ws_cells(word):
+    w, (r, c), (dr, dc) = next(x for x in _WS_WORDS if x[0] == word)
+    return [(r + dr * k, c + dc * k) for k in range(len(w))]
+
+
+def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False):
+    """Word Search, level 5: CLOUD and PLANT found, ROBIN being dragged.
+
+    Geometry from WordSearchDraw.cpp: the grid's area (6, 36, 232, 198), a
+    cell min(28, 198/rows, 232/cols) square and the grid centred in the area,
+    each cell a box one pixel in from its neighbours; the list at x=244, the
+    level on y=34, its name on y=52, the words from y=66 every 17px, Hint at
+    (244, 206, 70, 28). `line` is the two ends held (None for none), which is
+    how tools/gen_gameplay.py plays it.
+    """
+    im, d = blank(); topbar(d, "Word Search")
+    rows, cols = len(_WS_GRID), len(_WS_GRID[0])
+    s = min(28, 198 // rows, 232 // cols)
+    gx, gy = 6 + (232 - s * cols) // 2, 36 + (198 - s * rows) // 2
+    lit = set()
+    if line is not None:
+        (r1, c1), (r2, c2) = line
+        n = max(abs(r2 - r1), abs(c2 - c1))
+        dr, dc = (r2 > r1) - (r2 < r1), (c2 > c1) - (c2 < c1)
+        lit = {(r1 + dr * k, c1 + dc * k) for k in range(n + 1)}
+    green = {cell for w in found for cell in _ws_cells(w)}
+    for r in range(rows):
+        for c in range(cols):
+            fill = ACCENT if (r, c) in lit else SUCCESS if (r, c) in green else SURFACE
+            ink = TEXT if fill == SURFACE else on_fill(fill)
+            x, y = gx + c * s + 1, gy + r * s + 1
+            d.rectangle([x, y, x + s - 3, y + s - 3], fill=fill,
+                        outline=OUTLINE if fill == SURFACE else fill)
+            d.text((x + (s - 2) / 2, y + (s - 2) / 2 + 1), _WS_GRID[r][c], font=F2, fill=ink, anchor="mm")
+    d.text((246, 34), "Level 5", font=F2, fill=TEXT)
+    d.text((246, 54), "All found!" if done else "Both slants", font=F1,
+           fill=SUCCESS if done else MUTED)
+    for i, (w, _, _) in enumerate(_WS_WORDS):
+        y = 66 + i * 17
+        got = w in found
+        d.text((246, y + 8), w, font=F2, fill=MUTED if got else TEXT, anchor="lm")
+        if got:
+            d.rectangle([245, y + 8, 245 + d.textlength(w, font=F2) + 1, y + 9], fill=SUCCESS)
+    button(d, (244, 206, 70, 28), "Hint")
+    return im
+
+
 def slide(layout=None, moves=14):
     im, d = blank(); topbar(d, "Slide Puzzle")
     d.text((10, 36), "Moves %d" % moves, font=F2, fill=TEXT)
@@ -5353,6 +5415,7 @@ EXTRA_SCREENS = [
     ("signs-find", signs_find, "Sign ABC: the lesson quiz, which hand is this letter?"),
     ("signs-result", signs_result, "Sign ABC: a lesson passed, the next one open"),
     ("circuits", circuits, "Circuits: two bulbs, a path each, powered"),
+    ("wordsearch", wordsearch, "Word Search: two words found, one line being dragged"),
     ("piano", piano, "Piano: one octave"),
     ("chess", chess, "Chess: legal moves ringed, captures beside the board"),
     ("seabattle", sea_battle, "Sea Battle: hunting the fleet, your sea beside it"),

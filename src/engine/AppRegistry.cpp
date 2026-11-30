@@ -57,6 +57,7 @@ Game& roman(GameInstances& games) { return games.roman; }
 Game& pencilMath(GameInstances& games) { return games.pencilMath; }
 Game& signs(GameInstances& games) { return games.signs; }
 Game& circuits(GameInstances& games) { return games.circuits; }
+Game& wordSearch(GameInstances& games) { return games.wordSearch; }
 Game& scores(GameInstances& games) { return games.scores; }
 Game& profiles(GameInstances& games) { return games.profile; }
 Game& settings(GameInstances& games) { return games.settings; }
@@ -135,6 +136,7 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(pencilMathAppMetadata(), pencilMath),
     metadataCatalogApp(signAppMetadata(), signs),
     metadataCatalogApp(circuitsAppMetadata(), circuits),
+    metadataCatalogApp(wordSearchAppMetadata(), wordSearch),
     /* Follows layout: every rect is measured against the live panel, and the
      * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "Best & worst", LauncherIcon::Scores, scores,

@@ -6,6 +6,18 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Word Search is a new game, and the 44th: find every word hidden in the
+letters.** Drag from a word's first letter to its last, or tap one end and
+then the other -- which is also how a console with keys plays it. Eight
+levels grow the grid from 5x6 to 8x10 and add the ways a word can run:
+across, then down, the two slants, backwards and upwards, and finally all
+eight. A line that is not a word flashes red; Hint lights the first letter
+of a word still to find. A puzzle found with at most one slip counts
+towards the level, and each player's level is kept. Every puzzle is built
+on the console from a list of 159 words a young player can name, and a
+host test builds 24,000 of them to prove each word reads exactly once and
+that the filler letters never spell anything unkind.
+
 **Every launcher tile's second line starts with a capital.** "Times tables",
 "Read clocks", "Best & worst": the line under each game's and system
 app's name was written in lower case, which read as a fragment under a

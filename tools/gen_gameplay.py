@@ -448,6 +448,24 @@ def circuits():
             + tap(c, e, right, wait=300, after_ms=300) + tap(e, gs.circuits(), power, wait=300))
 
 
+def wordsearch():
+    """Drag ROBIN down its slant, then mark BEAR by tapping its two ends."""
+    def at(r, c):
+        return (10 + c * 28 + 14, 37 + r * 28 + 14)
+    base = gs.wordsearch(line=None)
+    frames = [(base, WAIT), (finger(base, at(0, 2), "hover"), 160)]
+    for k in range(5):
+        held = gs.wordsearch(line=((0, 2), (k, k + 2)))
+        frames.append((finger(held, at(k, k + 2), "press"), 200 if k == 0 else 170))
+    robin = gs.wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=None)
+    frames.append((finger(robin, at(4, 6), "lift"), 140))
+    frames.append((robin, 900))
+    held = gs.wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=((4, 3), (4, 3)))
+    bear = gs.wordsearch(found=("BEAR", "CLOUD", "PLANT", "ROBIN"), line=None)
+    return (frames + tap(robin, held, at(4, 3), wait=300, after_ms=500)
+            + tap(held, bear, at(1, 6), wait=0)[1:])
+
+
 def oddone():
     return tap(gs.oddone(False, "Right 5"), gs.oddone(True, "Right 6"), (155, 140))
 
@@ -606,6 +624,7 @@ SEQUENCES = {
     "pencilmath": pencil_math,
     "signs": signs,
     "circuits": circuits,
+    "wordsearch": wordsearch,
     "time": time,
     "money": lambda: quiz(gs.money, gs.BLUE, gs.TEXT),
     "fractions": lambda: quiz(gs.fractions, gs.BLUE, gs.WHITE),

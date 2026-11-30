@@ -147,7 +147,7 @@ that, so a label that overflows looks perfect in every mock-up.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Circuits, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Circuits, Word Search, Trace and Cursive keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -753,6 +753,34 @@ from each puzzle's tray and requires a verdict whose line fits the screen.
   the edges whose `edgeCode()` changed and nothing else. Only a new puzzle
   clears the board's area. A new part needs a case in `drawPart()` that
   stays inside `REACH` along and `HALF_ACROSS` across.
+
+## Word Search
+
+Find every word hidden in a grid. `WordSearchCourse.h` holds the eight
+levels, the word list and the generator, and is pure: a puzzle is a function
+of (level, seed), and `test/host/word_search_course_test.cpp` builds 24,000
+of them. `WordSearchGame.cpp` is the flow and the input, `WordSearchDraw.cpp`
+every pixel.
+
+- **A word is marked by its two ends, and either way of marking them works.**
+  A drag from one end to the other, or a tap on each. The second is not a
+  convenience: the d-pad's selector presses by tapping, so without it a
+  console with keys could not play at all. The same cell tapped twice lets
+  go of it.
+- **A puzzle is fair or it is not dealt.** Each word reads exactly once in
+  the finished grid, in any of the eight directions -- which is why the list
+  has no palindrome and no two chosen words sit inside each other -- and the
+  filler letters never spell anything on `BLOCKED`, forwards or back. A word
+  added to the list must not contain a blocked string either way round; the
+  test says which, as it did for SHEEP.
+- **One answer per puzzle.** Found with at most `SLIPS_ALLOWED` slips -- a
+  line that is not a word, or a Hint -- it moves the ladder up; otherwise
+  down. Words found along the way are not answers.
+- **Every cell is a stop**, a fill and an outline of one box with the letter
+  over it, and `Ui::setBoardStops()` makes all of them stops while the
+  puzzle is live. `repaintUnderRing()` puts the letter back.
+- **Only a new puzzle clears the grid.** A found word, a line being dragged,
+  a red line or a hint repaints the cells whose look changed (`drawnLook_`).
 
 ## Tracing games
 

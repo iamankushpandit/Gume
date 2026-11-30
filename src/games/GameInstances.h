@@ -47,6 +47,7 @@
 #include "games/ShapeColorGame.h"
 #include "games/SignGame.h"
 #include "games/CircuitsGame.h"
+#include "games/WordSearchGame.h"
 #include "games/SlidingPuzzleGame.h"
 #include "games/SortGame.h"
 #include "games/SpaceGame.h"
@@ -106,6 +107,7 @@ struct GameInstances {
     PencilMathGame pencilMath;
     SignGame signs;
     CircuitsGame circuits;
+    WordSearchGame wordSearch;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;

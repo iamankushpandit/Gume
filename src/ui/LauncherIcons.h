@@ -56,6 +56,7 @@ enum class LauncherIcon : uint8_t {
     PencilMath,
     Signs,
     Circuits,
+    WordSearch,
     Profiles,
     Scores,
     Settings,

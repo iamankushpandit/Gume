@@ -556,6 +556,18 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillCircle(cx, cy - 8, 9, fill);
             tft.fillCircle(cx, cy - 8, 7, amber());
             break;
+        case LauncherIcon::WordSearch:
+            /* A square of letters with one word ringed across its middle row:
+             * the letters are ink dots at this size, the ring the one accent. */
+            tft.fillRoundRect(cx - 17, cy - 17, 34, 34, RADIUS, snow());
+            tft.fillRoundRect(cx - 15, cy - 5, 30, 10, 5, amber());
+            for (int8_t r = -1; r <= 1; ++r) {
+                for (int8_t c = -1; c <= 1; ++c) {
+                    tft.fillRect(static_cast<int16_t>(cx + c * 10 - 2), static_cast<int16_t>(cy + r * 10 - 2),
+                                 4, 4, ink());
+                }
+            }
+            break;
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());
