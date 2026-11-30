@@ -640,6 +640,17 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             strokeDiag(tft, cx - 1, cy - 10, cx + 5, cy + 9, ink());
             strokeDiag(tft, cx + 12, cy - 10, cx + 6, cy + 9, ink());
             break;
+        case LauncherIcon::MicroPoly:
+            /* A little house on its lot and a gold coin beside it: buying and
+             * building. Rule 5: nothing else on the grid is a roof; the
+             * people of Profiles are circles, the board games are boards. */
+            tft.fillTriangle(cx - 18, cy - 1, cx + 6, cy - 1, cx - 6, cy - 16, snow());
+            tft.fillRect(cx - 15, cy - 1, 18, 17, snow());
+            tft.fillRect(cx - 9, cy + 6, 6, 10, ink());
+            tft.fillCircle(cx + 11, cy + 10, 7, amber());
+            tft.drawCircle(cx + 11, cy + 10, 7, ink());
+            strokeV(tft, static_cast<int16_t>(cx + 10), static_cast<int16_t>(cy + 6), 9, ink());
+            break;
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

@@ -18,6 +18,20 @@ its update check reads the manifest's newest release as every board's does.
 It drops `-D GUME_EXPERIMENTAL=1`, which made it read only its own line. The
 `experimental` kind stays, for the next board that needs one.
 
+**MicroPoly, the forty-first game: buy streets, collect rent, build
+houses.** A property-trading board game of its own on a ring of 24
+squares -- sixteen streets in eight colours, two Lucky squares, two Tolls
+that fill a pot for whoever lands on Rest Stop, and Jail. Two to four play on
+one console, each seat a player or the computer, or two consoles play each
+other over Bluetooth. Owning both streets of a colour doubles its rent and
+lets you build three houses and then a tower; a Short game ends after 15
+rounds with the richest player winning, a Long one when one player is left.
+Tap any square for its card. Across consoles only each player's choice goes
+on the air -- roll, buy, pass, build, pay the fine, end the turn -- and both
+consoles work out the dice, the cards and the money from the shared seed;
+`test/host/micropoly_rules_test.cpp` plays 4,000 games and a twin fed through
+that encoding.
+
 ## 5.14.0 — 2026-11-20
 
 **Turning the launcher's page leaves nothing of the page before.** On page

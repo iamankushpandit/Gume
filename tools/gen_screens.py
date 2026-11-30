@@ -950,6 +950,300 @@ def backgammon_lobby():
     return im
 
 
+# MicroPoly. Restated from src/games/MicroPolyDraw.cpp and MicroPolyRules.cpp --
+# the 29px squares of a 7x7 ring, the middle's banner, card and dice, the panel.
+MP_CELL, MP_BX, MP_BY, MP_BAND = 29, 4, 33, 7
+MP_MID_X, MP_MID_Y, MP_MID_W = MP_BX + MP_CELL, MP_BY + MP_CELL, 5 * MP_CELL
+MP_PANEL_X = MP_BX + 7 * MP_CELL + 5
+MP_PANEL_W = W - MP_PANEL_X - 4
+MP_PAPER, MP_INK, MP_FELT, MP_FELT_DARK = (250, 245, 228), (34, 40, 52), (196, 228, 200), (150, 196, 158)
+MP_BANNER, MP_BANNER_LOW = (206, 38, 48), (120, 20, 28)
+MP_GOLD, MP_GOLD_EDGE, MP_LUCKY = (246, 196, 40), (170, 120, 20), (124, 72, 196)
+MP_HILITE, MP_HOUSE, MP_TOWER = (0, 190, 255), (40, 170, 80), (214, 40, 48)
+MP_SEAT = [(228, 58, 58), (58, 118, 232), (36, 168, 80), (240, 190, 30)]
+MP_SEAT_NAME = ["Red", "Blue", "Green", "Gold"]
+MP_GROUP = [(140, 86, 52), (120, 196, 240), (232, 96, 168), (246, 146, 40),
+            (222, 52, 52), (246, 212, 48), (46, 166, 88), (44, 72, 170)]
+# (kind, group, price, name) round the ring -- MicroPolyRules.cpp's BOARD.
+MP_BOARD = [
+    ["start", None, 0, "Start"], ["street", 0, 60, "Pebble Path"], ["street", 0, 70, "Acorn Alley"],
+    ["lucky", None, 0, "Lucky"], ["street", 1, 80, "Kite Hill"], ["street", 1, 90, "Cloud Court"],
+    ["jail", None, 0, "Jail"], ["street", 2, 100, "Candy Lane"], ["street", 2, 110, "Cupcake Row"],
+    ["toll", None, 0, "Toll Bridge"], ["street", 3, 120, "Pumpkin Patch"], ["street", 3, 125, "Marigold Way"],
+    ["rest", None, 0, "Rest Stop"], ["street", 4, 140, "Robin Road"], ["street", 4, 150, "Ruby Square"],
+    ["lucky", None, 0, "Lucky"], ["street", 5, 160, "Sunny Street"], ["street", 5, 170, "Honey Hollow"],
+    ["tojail", None, 0, "Go to Jail"], ["street", 6, 180, "Fern Gardens"], ["street", 6, 190, "Maple Grove"],
+    ["toll", None, 0, "Toll Gate"], ["street", 7, 200, "Starlight Ave"], ["street", 7, 220, "Moon Plaza"],
+]
+
+
+def _mp_rect(q):
+    if q <= 6:
+        col, row = 6 - q, 6
+    elif q <= 12:
+        col, row = 0, 12 - q
+    elif q <= 18:
+        col, row = q - 12, 0
+    else:
+        col, row = 6, q - 18
+    return MP_BX + col * MP_CELL, MP_BY + row * MP_CELL
+
+
+def _mp_token(d, cx, cy, r, c):
+    fill = MP_SEAT[c]
+    if c == 0:
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill, outline=MP_INK)
+    elif c == 1:
+        d.rectangle([cx - r, cy - r, cx + r, cy + r], fill=fill, outline=MP_INK)
+    elif c == 2:
+        d.polygon([(cx - r - 1, cy), (cx, cy - r - 1), (cx + r + 1, cy), (cx, cy + r + 1)],
+                  fill=fill, outline=MP_INK)
+    else:
+        d.polygon([(cx - r - 1, cy + r), (cx + r + 1, cy + r), (cx, cy - r - 1)], fill=fill, outline=MP_INK)
+
+
+def _mp_text_c(d, text, cx, cy, f, fill):
+    d.text((cx - d.textlength(text, font=f) / 2, cy - f.size / 2 - 1), text, font=f, fill=fill)
+
+
+def _mp_coin(d, cx, cy, r):
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=MP_GOLD, outline=MP_GOLD_EDGE)
+    if r >= 5:
+        d.ellipse([cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2], outline=MP_GOLD_EDGE)
+
+
+def _mp_bars(d, x, y, w, h):
+    for i in range(4):
+        bx = x + 1 + i * (w - 2) // 3
+        d.rectangle([bx, y, bx + 1, y + h - 1], fill=MP_INK)
+    d.line([(x, y), (x + w, y)], fill=MP_INK)
+    d.line([(x, y + h - 1), (x + w, y + h - 1)], fill=MP_INK)
+
+
+def _mp_die(d, x, y, s, face):
+    d.rounded_rectangle([x, y, x + s - 1, y + s - 1], 5, fill=MP_INK)
+    d.rounded_rectangle([x + 1, y + 1, x + s - 2, y + s - 2], 4, fill=(252, 252, 250))
+    if not face:
+        return
+    cx, cy, k, p = x + s // 2, y + s // 2, s // 4, 3
+    col = MP_BANNER if face == 1 else MP_INK
+    spots = []
+    if face & 1:
+        spots.append((0, 0))
+    if face >= 2:
+        spots += [(-k, -k), (k, k)]
+    if face >= 4:
+        spots += [(k, -k), (-k, k)]
+    if face == 6:
+        spots += [(-k, 0), (k, 0)]
+    for ox, oy in spots:
+        d.ellipse([cx + ox - p, cy + oy - p, cx + ox + p, cy + oy + p], fill=col)
+
+
+def _mp_wrap(d, text, width, f):
+    words, line, lines = text.split(), "", []
+    for word in words:
+        test = (line + " " + word).strip()
+        if d.textlength(test, font=f) > width and line:
+            lines.append(line)
+            line = word
+        else:
+            line = test
+    lines.append(line)
+    return lines
+
+
+def _mp_square(d, q, owner, level, tokens, focus):
+    x, y = _mp_rect(q)
+    kind, group, price, _ = MP_BOARD[q]
+    side = 4 if q % 6 == 0 else q // 6
+    ground = {"start": (206, 240, 210), "jail": (255, 222, 170), "rest": (200, 232, 250),
+              "tojail": (255, 206, 196), "lucky": (237, 222, 239)}.get(kind, MP_PAPER)
+    d.rectangle([x, y, x + MP_CELL - 1, y + MP_CELL - 1], fill=ground, outline=MP_INK)
+    fx, fy, fw, fh = x + 1, y + 1, MP_CELL - 2, MP_CELL - 2
+    cx, cy = x + MP_CELL // 2, y + MP_CELL // 2
+    if kind == "street":
+        bx, by, bw, bh = fx, fy, fw, fh
+        if side == 0:
+            bh = MP_BAND; fy += MP_BAND; fh -= MP_BAND
+        elif side == 1:
+            bx = x + MP_CELL - 1 - MP_BAND; bw = MP_BAND; fw -= MP_BAND
+        elif side == 2:
+            by = y + MP_CELL - 1 - MP_BAND; bh = MP_BAND; fh -= MP_BAND
+        else:
+            bw = MP_BAND; fx += MP_BAND; fw -= MP_BAND
+        d.rectangle([bx, by, bx + bw - 1, by + bh - 1], fill=MP_GROUP[group])
+        across = side in (0, 2)
+        if level == 4:
+            if across:
+                d.rectangle([bx + 6, by + 1, bx + bw - 7, by + bh - 2], fill=MP_TOWER, outline=WHITE)
+            else:
+                d.rectangle([bx + 1, by + 6, bx + bw - 2, by + bh - 7], fill=MP_TOWER, outline=WHITE)
+        else:
+            for h in range(level):
+                hx, hy = (bx + 3 + h * 8, by + 1) if across else (bx + 1, by + 3 + h * 8)
+                d.rectangle([hx, hy, hx + 4, hy + 4], fill=MP_HOUSE, outline=WHITE)
+        if owner is not None:
+            oc = MP_SEAT[owner]
+            d.rectangle([fx, fy, fx + fw - 1, fy + fh - 1], outline=oc)
+            d.rectangle([fx + 1, fy + 1, fx + fw - 2, fy + fh - 2], outline=oc)
+        else:
+            py = fy + 5 if side == 2 else fy + fh - 5
+            _mp_text_c(d, str(price), fx + fw // 2, py, F1, (110, 110, 110))
+    elif kind == "start":
+        g = (30, 150, 70)
+        d.polygon([(x + 5, cy - 2), (x + 14, cy - 10), (x + 14, cy + 6)], fill=g)
+        d.rectangle([x + 14, cy - 5, x + 23, cy + 1], fill=g)
+        _mp_text_c(d, "+100", cx, y + MP_CELL - 6, F1, (20, 100, 40))
+    elif kind == "jail":
+        d.rectangle([x + 6, y + 3, x + 22, y + 17], fill=(255, 170, 60))
+        _mp_bars(d, x + 6, y + 3, 16, 15)
+        _mp_text_c(d, "Jail", cx, y + MP_CELL - 5, F1, MP_INK)
+    elif kind == "rest":
+        for ox, oy in ((-5, 4), (5, 4), (0, -4)):
+            _mp_coin(d, cx + ox, cy + oy, 6)
+    elif kind == "tojail":
+        _mp_bars(d, x + 9, y + 4, 12, 12)
+        d.polygon([(x + 4, cy + 6), (x + 11, cy + 2), (x + 11, cy + 10)], fill=MP_TOWER)
+        d.rectangle([x + 11, cy + 4, x + 23, cy + 7], fill=MP_TOWER)
+    elif kind == "lucky":
+        d.rounded_rectangle([x + 7, y + 4, x + 21, y + 24], 3, fill=MP_LUCKY)
+        _mp_text_c(d, "?", cx, cy + 1, F2, WHITE)
+    elif kind == "toll":
+        _mp_coin(d, cx, cy - 4, 8)
+        _mp_text_c(d, "$", cx, cy - 3, F2, MP_GOLD_EDGE)
+        _mp_text_c(d, "75", cx, y + MP_CELL - 5, F1, MP_INK)
+    for i, c in enumerate(tokens):
+        tx = fx + fw // 2 + (5 if i & 1 else -5)
+        ty = fy + fh // 2 + (5 if i & 2 else -5)
+        _mp_token(d, tx, ty, 4, c)
+    if focus:
+        d.rectangle([x + 1, y + 1, x + MP_CELL - 2, y + MP_CELL - 2], outline=MP_HILITE)
+        d.rectangle([x + 2, y + 2, x + MP_CELL - 3, y + MP_CELL - 3], outline=MP_HILITE)
+
+
+def _mp_card(d, focus, card, owners, levels, turn_name, turn_colour, rnd):
+    x, y, w, h = MP_MID_X + 4, MP_MID_Y + 31, MP_MID_W - 8, 79
+    if card is not None:
+        d.rounded_rectangle([x + 2, y + 2, x + w + 1, y + h + 1], 6, fill=MP_FELT_DARK)
+        d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 6, fill=MP_LUCKY)
+        d.rounded_rectangle([x + 3, y + 3, x + w - 4, y + h - 4], 4, outline=WHITE)
+        _mp_text_c(d, "Lucky!", x + w // 2, y + 14, F2, MP_GOLD)
+        for i, ln in enumerate(_mp_wrap(d, card, w - 16, F2)[:3]):
+            _mp_text_c(d, ln, x + w // 2, y + 34 + i * 15, F2, WHITE)
+        return
+    if focus is not None:
+        kind, group, price, name = MP_BOARD[focus]
+        band = MP_GROUP[group]
+        d.rounded_rectangle([x + 2, y + 2, x + w + 1, y + h + 1], 5, fill=MP_FELT_DARK)
+        d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 5, fill=WHITE, outline=MP_INK)
+        d.rectangle([x + 3, y + 3, x + w - 4, y + 19], fill=band)
+        _mp_text_c(d, name, x + w // 2, y + 12, F2, on_fill(band))
+        base = price // 10
+        rows = ["Price $%d   Rent $%d" % (price, base), "Both colours: rent $%d" % (base * 2),
+                "Houses $%d/%d/%d" % (base * 5, base * 15, base * 40),
+                "Tower $%d  Build $%d" % (base * 60, 50 * (1 + group // 2))]
+        for i, row in enumerate(rows):
+            d.text((x + 6, y + 24 + i * 10), row, font=F1, fill=MP_INK)
+        if owners.get(focus) is None:
+            d.text((x + 6, y + 66), "For sale", font=F1, fill=(30, 140, 70))
+        else:
+            o = owners[focus]
+            _mp_token(d, x + 10, y + 69, 4, o)
+            d.text((x + 18, y + 66), "%s  %dh  Rent $%d" % (MP_SEAT_NAME[o], levels.get(focus, 0), base), font=F1,
+                   fill=MP_INK)
+        return
+    cx = x + w // 2
+    _mp_token(d, cx, y + 22, 11, turn_colour)
+    label = "Your turn" if turn_name == "You" else "%s's turn" % turn_name
+    _mp_text_c(d, label, cx, y + 46, F4, MP_INK)
+    _mp_text_c(d, rnd, cx, y + 68, F1, (60, 100, 70))
+
+
+def micropoly(tokens=None, owners=None, levels=None, focus=7, card=None, dice=(4, 3), pot=75,
+              cash=(1000, 905, 932), msg="Buy Candy Lane for $100?",
+              primary=("Buy $100", True), secondary=("Pass", True), turn=0, rnd="Round 2 of 15"):
+    """MicroPoly: Red, a player against two computers, has rolled 4 + 3 from
+    Start onto Candy Lane.
+
+    Blue (a computer) owns both sky-blue streets and has built a house on
+    one; Green owns Acorn Alley. The street's card is up in the middle of the
+    board and the panel offers Buy or Pass. Everything here is the firmware's
+    geometry, restated -- including which side of each square the colour band
+    faces."""
+    im, d = blank(); topbar(d, "MicroPoly")
+    tokens = {7: [0], 4: [1], 15: [2]} if tokens is None else tokens
+    owners = {4: 1, 5: 1, 2: 2} if owners is None else owners
+    levels = {4: 1} if levels is None else levels
+    d.rectangle([MP_BX - 1, MP_BY - 1, MP_BX + 7 * MP_CELL, MP_BY + 7 * MP_CELL], outline=MP_INK)
+    d.rectangle([MP_MID_X, MP_MID_Y, MP_MID_X + MP_MID_W - 1, MP_MID_Y + MP_MID_W - 1], fill=MP_FELT)
+    bx, by, bw, bh = MP_MID_X + 4, MP_MID_Y + 3, MP_MID_W - 8, 25
+    d.rounded_rectangle([bx + 2, by + 2, bx + bw + 1, by + bh + 1], 6, fill=MP_FELT_DARK)
+    d.rounded_rectangle([bx, by, bx + bw - 1, by + bh - 1], 6, fill=MP_BANNER, outline=MP_BANNER_LOW)
+    d.line([(bx + 6, by + 2), (bx + bw - 7, by + 2)], fill=(240, 110, 110))
+    _mp_text_c(d, "MicroPoly", bx + bw // 2 + 1, by + bh // 2 + 2, F4, MP_BANNER_LOW)
+    _mp_text_c(d, "MicroPoly", bx + bw // 2, by + bh // 2 + 1, F4, WHITE)
+    for q in range(24):
+        _mp_square(d, q, owners.get(q), levels.get(q, 0), tokens.get(q, []), q == focus)
+    names = [MP_SEAT_NAME[i] for i in range(len(cash))]
+    _mp_card(d, focus, card, owners, levels, names[turn], turn, rnd)
+    # The pot on Rest Stop, then the dice.
+    dx, dy, dw, dh = MP_MID_X + 4, MP_MID_Y + 112, MP_MID_W - 8, 31
+    _mp_coin(d, dx + 9, dy + dh // 2, 8)
+    d.text((dx + 21, dy + dh // 2 - 8), "$%d" % pot, font=F2, fill=MP_INK)
+    _mp_die(d, dx + dw - 62, dy + 1, 28, dice[0])
+    _mp_die(d, dx + dw - 29, dy + 1, 28, dice[1])
+
+    px, pw = MP_PANEL_X, MP_PANEL_W
+    for i, money in enumerate(cash):
+        y = 34 + i * 21
+        if i == turn:
+            d.rounded_rectangle([px, y, px + pw - 1, y + 19], 4, fill=SURFACE)
+            d.rectangle([px, y + 3, px + 2, y + 16], fill=MP_SEAT[i])
+        _mp_token(d, px + 12, y + 10, 5, i)
+        label = names[i] if i == 0 else names[i] + " CPU"
+        d.text((px + 21, y + 1), label, font=F1, fill=TEXT)
+        amount = "$%d" % money
+        d.text((px + pw - 3 - d.textlength(amount, font=F2), y + 2), amount, font=F2, fill=TEXT)
+    ny = 34 + 4 * 21
+    d.line([(px, ny), (px + pw - 1, ny)], fill=OUTLINE)
+    for i, ln in enumerate(_mp_wrap(d, msg, pw, F1)[:3]):
+        d.text((px, ny + 3 + i * 10), ln, font=F1, fill=TEXT)
+    bw2 = pw - 2
+    if primary[1]:
+        button(d, (px, 154, bw2, 24), primary[0], fill=SUCCESS, tc=on_fill(SUCCESS))
+    else:
+        button(d, (px, 154, bw2, 24), primary[0], fill=SURFACE, tc=MUTED)
+    button(d, (px, 182, bw2, 22), secondary[0], fill=PANEL if secondary[1] else SURFACE,
+           tc=TEXT if secondary[1] else MUTED)
+    button(d, (px, 208, bw2, 22), "End game")
+    return im
+
+
+def micropoly_lobby():
+    """MicroPoly: the lobby. Four seats, each tapped round Player, Computer
+    and Off; Short or Long; Start. Below, the consoles in the room, one of
+    them offering a game. Geometry from MicroPolyDraw.cpp."""
+    im, d = blank(); topbar(d, "MicroPoly")
+    kinds = ["Player", "Computer", "Computer", "Off"]
+    for c in range(4):
+        x, y, w, h = 10 + c * 76, 38, 70, 48
+        off = kinds[c] == "Off"
+        button(d, (x, y, w, h), "", fill=SURFACE if off else PANEL)
+        if off:
+            d.ellipse([x + w // 2 - 10, y + 7, x + w // 2 + 10, y + 27], outline=MUTED)
+        else:
+            _mp_token(d, x + w // 2, y + 17, 10, c)
+        _mp_text_c(d, kinds[c], x + w // 2, y + 38, F1, MUTED if off else TEXT)
+    button(d, (10, 94, 147, 26), "Short: 15 rounds", fill=ACCENT, tc=on_fill(ACCENT))
+    button(d, (163, 94, 147, 26), "Long: to the end")
+    button(d, (10, 128, 300, 30), "Start MicroPoly", fill=SUCCESS, tc=on_fill(SUCCESS))
+    note = "Choices travel by Bluetooth. Anyone near hears them."
+    d.text(((W - d.textlength(note, font=F1)) / 2, 164), note, font=F1, fill=MUTED)
+    button(d, (10, 176, 300, 28), "A4F2 invites you", fill=SUCCESS, tc=on_fill(SUCCESS))
+    button(d, (10, 207, 300, 28), "Play 7E09 nearby", fill=SURFACE)
+    return im
+
 def flags_country():
     im, d = blank(); topbar(d, "Guess the Flag")
     d.text((8, 32), "3/5", font=F2, fill=TEXT)
@@ -4787,6 +5081,8 @@ EXTRA_SCREENS = [
     ("ludo-table", ludo_table, "Ludo: inviting consoles in the room"),
     ("backgammon", backgammon, "Backgammon: a checker picked up, where it can go"),
     ("backgammon-lobby", backgammon_lobby, "Backgammon: one console, the computer, or nearby"),
+    ("micropoly", micropoly, "MicroPoly: a street's card, Buy or Pass"),
+    ("micropoly-lobby", micropoly_lobby, "MicroPoly: four seats, Short or Long"),
     ("go", go, "Go: a ghost stone where the finger landed, the panel saying what it takes"),
     ("go-lobby", go_lobby, "Go: rules and level chips, one console, the computer, or nearby"),
     ("chess-lobby", chess_lobby, "Chess: level and colour chips, one console, the computer, or nearby"),
