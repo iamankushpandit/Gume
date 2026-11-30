@@ -814,7 +814,7 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (2,706,157 / 3,145,728 bytes,
+Flash is global and nearly the binding constraint (2,705,105 / 3,145,728 bytes,
 **86.0%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
 at 95,108 / 327,680 (29.0%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
@@ -2050,6 +2050,17 @@ of them fail in someone else's browser rather than here:
    Capture with a headless browser at 1280px wide, convert to JPEG, and record
    the capture time in UTC and the hash. Only pieces by people unconnected to
    the project go in; a page the project posted itself is not coverage.
+
+6. **Raising the Install button's code.** The page runs one script that is
+   not this project's: esp-web-tools, from the unpkg CDN, and it is the code
+   that writes to a visitor's board. Both templates load it through
+   `{{INSTALLER_SCRIPT}}`, and `gen_site.py`'s `INSTALLER_SCRIPT` names **one
+   exact version**. It used to be `@10`, the newest 10.x on the day of each
+   page load, so whatever was last published to npm ran in every visitor's
+   browser unread. Raise the version on purpose, after reading its release
+   notes and flashing a board from a locally generated page. The pin does not
+   cover that package's own dependencies, which the CDN resolves by range;
+   serving a reviewed copy from `site/assets/` would.
 
 `python tools/gen_site.py` writes `site/_build/` locally so you can look at the
 page. The flash button will 404 there — the binaries only exist in CI.

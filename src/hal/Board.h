@@ -20,6 +20,8 @@
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
 
+class WiFiClient;   // readHttpBody() takes one; only the two callers need the type
+
 /* Board headers that wire a speaker to the ESP32 built-in DAC define this to
  * 1. All other boards get 0 here, so the #if guards in BoardAudio.cpp and the
  * hasSound() constexpr below are always valid regardless of which board is
@@ -747,6 +749,12 @@ private:
     void loadNtpEnabled();
     void loadUpdateState();
     bool fetchUpdateManifest();
+    /* The body of an HTTP reply, into the caller's buffer: at most `want`
+     * bytes, and no longer than `withinMs` in all. Both of the firmware's
+     * HTTP requests read their reply through this and nothing else -- see
+     * the definition in BoardNetwork.cpp for what it refuses. */
+    static size_t readHttpBody(WiFiClient* stream, char* out, size_t want,
+                               uint32_t withinMs);
     bool updateStateLoaded_ = false;
     bool updateCheckEnabled_ = true;
     char latestVersion_[VERSION_STR_CAP] = {0};

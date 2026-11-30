@@ -111,6 +111,25 @@ def parts_for(chip):
 # test is a trap for exactly the audience least able to recover from it.
 # Diagnostics belong with the people who build from source; README covers them.
 #
+# The Install button's code, from the unpkg CDN, at ONE EXACT VERSION.
+#
+# This script runs on the installer page with Web Serial in its hands: it is
+# what decides which bytes are written to a visitor's board. The templates
+# used to ask for `esp-web-tools@10`, which is "whatever the newest 10.x is
+# today" -- so a release published to npm, by its maintainers or by somebody
+# holding their token, reached every visitor on their next page load with
+# nobody here having looked at it. An exact version moves only when this line
+# does. It is here rather than in the templates because both pages load it,
+# and check_docs.py refuses a version number typed into a template.
+#
+# Raising it: read the release notes, change the number, and flash a board
+# from a locally generated page. Not covered by the pin: unpkg rewrites the
+# script's own imports to version RANGES of its dependencies, and a `?module`
+# script cannot carry a subresource-integrity hash. Serving a reviewed copy
+# from site/assets/ would close both.
+INSTALLER_SCRIPT = ("https://unpkg.com/esp-web-tools@10.5.2"
+                    "/dist/web/install-button.js?module")
+
 # Adding an entry here is a commitment that .github/workflows/pages.yml builds
 # that environment -- check_docs.py enforces it, because a manifest pointing at
 # binaries CI never produced fails halfway through erasing somebody's board.
@@ -1394,6 +1413,7 @@ def main():
         ("{{GAME_CARDS}}", game_cards),
         ("{{BUY_PICK}}", buy_pick),
         ("{{BUY_TABLE}}", buy_table),
+        ("{{INSTALLER_SCRIPT}}", escape(INSTALLER_SCRIPT)),
         ("{{BUILDS_JSON}}", json.dumps(builds, indent=2)),
         ("{{FEATURED_TEASER}}", render_featured_teaser(
             [e for e in featured if e["id"] in HOME_FEATURED])),
@@ -1435,6 +1455,7 @@ def main():
     experimental_page = read("site", "experimental.template.html")
     for key, value in (
         ("{{VERSION}}", release),
+        ("{{INSTALLER_SCRIPT}}", escape(INSTALLER_SCRIPT)),
         ("{{EXPERIMENTAL_CARDS}}", render_experimental_cards(out, experimental, supported, args.repo)),
         ("{{BUILT}}", datetime.date.today().isoformat()),
         ("{{REPO}}", args.repo),
