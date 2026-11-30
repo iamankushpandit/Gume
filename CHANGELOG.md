@@ -249,6 +249,43 @@ packed from the right edge out of only what is there, the same in both
 orientations, and the hairline that divides it from the mark and the
 player's name is drawn in portrait as well as landscape. The top bar closes
 up where the gear was, too.
+**Mosaic, the 41st game.** A tile-drafting game for two: against the
+computer, passing one console, or against another console in the room over
+Bluetooth. Five plates of tiles in five bright colours
+sit on the table; tap a colour and you take every tile of it, while the rest
+of the plate slides to the middle. Put them on one of your five rows: a full
+row sends one tile to its place on your wall at the end of the round, and a
+tile scores more the more tiles it touches. What does not fit falls to the
+floor and costs points. The game ends after the round in which somebody
+fills a whole row of their wall, with bonuses for full rows, full columns
+and every tile of a colour.
+
+- **What a tap will do is shown before it is done.** Picking up tiles rings
+  them on their plate, outlines every row that can take them, and shows them
+  faded in the slots they would fill; a row that cannot take them says why
+  (*That wall row has red already*).
+- **Every colour has its own shape** -- a diamond, a sun, a cross, a ring and
+  four dots -- so a player who cannot tell two of the hues apart can still
+  tell the tiles apart.
+- **The computer plays at a pace a young player can follow**: a moment's
+  thought, its take ringed on the plate, then the move. The end of a round is
+  watched a row at a time, each tile ringed on the wall as it lands and its
+  points told beside the board.
+- The rules are pure C++ and host-tested (`test/host/mosaic_rules_test.cpp`):
+  every tile accounted for after every move of 4,500 seeded games, the
+  computer only ever playing legal moves, and the computer beating a random
+  player in 400 games out of 400.
+- **Across consoles it is the nearby service's ordinary two-player turn**,
+  with nothing new on the air. The tiles are never sent: both consoles fill
+  the bag from the session and their two tags and deal the same plates every
+  round. A move is which tiles were taken and the row they went to, and every
+  move received is played only if it is legal on the console that receives
+  it. The lobby lists the consoles in the room, a quiet console pauses the
+  game with the same card every nearby game shows, End game is asked twice,
+  and the game is kept in the console's own storage like Chess and Go.
+- Fixed 320x240 landscape canvas; a move repaints three or four of the
+  table's twelve regions rather than the screen. A game under way is kept if
+  Home is pressed by mistake, and *Carry on?* brings it back.
 
 ## 5.14.0 — 2026-11-20
 

@@ -1039,7 +1039,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   `Modules::allows(NavKeys)` says the gamepad was found at boot: the
   symbols are a promise about keys that are physically there.
   A real finger puts the selector away. **Every board is drawn as stops**:
-  each square of Chess, Go, Backgammon, Ludo, Sea Battle, Tic-Tac-Toe,
+  each square of Chess, Go, Backgammon, Ludo, Sea Battle, Mosaic, Tic-Tac-Toe,
   Whack A Mole, Maze, Microku, the Elements table and Piano's keys is a
   fill and an outline of one rectangle in the colours already there, and
   the tracing games put one on the next dot (`src/games/CLAUDE.md` has the
@@ -1272,6 +1272,15 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   forced-move rules included. A turn goes on the air on Done, one checker per
   ply, each once the other console has acked the last; a turn with no legal
   move sends nothing, because both consoles compute that it has none.
+- **Mosaic's tiles do not go on the air, for the same reason.** Both consoles
+  fill the bag from `Mo::tableSeed(session, both tags)` and so deal the same
+  plates every round; a move is a source and a colour in `from` (0..44) and
+  48 plus a row in `to` (48..53), so it can never be `from == to` or the 0/0
+  presence word (`Mo::Net`, static_assert'd). Every move received is played
+  only if `Mo::legal()` allows it here. One move per ply, held in an outbox
+  until the last is acked, because at a round's end the same seat can move
+  twice running. No payload change, and like every nearby game it is the
+  existing turn read by a new game.
 - **A console that goes quiet pauses the game, and the service says when.**
   The second way a two-player game ends never arrives as a message -- a flat
   battery cannot send `nearbyEnd()` -- so `NearbyPlay::peerSilentMs()` reports
@@ -1298,6 +1307,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **A game across consoles belongs to the console, and only End game ends
   it.** The other console is playing *this console*, whoever is holding it.
   So Chess, Go, Backgammon, Sea Battle, Ludo and Mancala keep a nearby game's state in
+  So Chess, Go, Backgammon, Sea Battle, Ludo and Mosaic keep a nearby game's state in
   the console's own storage slot (`AppContext::saveConsoleBlob()`,
   `Board::CONSOLE_SLOT`), not the player's: it survives a change of player,
   it is kept for Guest through a power cut -- **the one thing written while
@@ -1741,6 +1751,13 @@ src/games/                one .h/.cpp pair per game + GameInstances.h +
                           computer) is pure and host-tested too; the
                           screen is MancalaGame (flow), MancalaDraw and
                           MancalaNet (the nearby game) over MancalaLayout.
+                          Mosaic is MosaicGame (flow, input), MosaicDraw
+                          (the table), MosaicScreens (lobby, How to play,
+                          result), MosaicNet (the nearby game) and
+                          MosaicSave, over MosaicArt.h (every rectangle and
+                          the tile hues) and MosaicRules (the rules, the
+                          computer and the wire encoding; pure and
+                          host-tested).
 src/hal/                  Board bring-up, BleBeacon (the radio) +
                           BleBeaconPayload (the one description of what goes
                           on air, and decode(), its exact inverse),

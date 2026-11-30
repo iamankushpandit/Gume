@@ -58,6 +58,7 @@ enum class LauncherIcon : uint8_t {
     Circuits,
     WordSearch,
     Mancala,
+    Mosaic,
     Profiles,
     Scores,
     Settings,

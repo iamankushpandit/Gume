@@ -462,6 +462,7 @@ uses **adaptive difficulty** — see below.
 | **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A puzzle cleared with no more than one slip counts towards the level. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
 | **Dice** | Pick one, two or three dice and throw them | A physical randomiser to play board games with when the real dice are lost. Keeps no score, because a best total would be luck |
 | **Coin Flip** | Spin a coin, best of one, three or five | Settling an argument fairly, and seeing that best-of-five is not the same as one toss. Keeps no score, for the same reason |
+| **Mosaic** | A tile-drafting game for two — against the computer, passing one console, or against another console in the room over Bluetooth. Five plates of bright tiles sit on the table: tap a colour and you take every tile of it, while the rest slide to the middle. Put them on one of your five rows; a full row sends one tile to its place on your wall at the end of the round, scoring more the more it touches. Tiles that do not fit fall to the floor and cost points. The rows that can take your tiles light up, with the tiles shown where they would land, and every colour has its own shape as well as its hue | Planning a turn ahead, weighing a sure point now against a bigger one later, and counting what a choice leaves for the other player. Bonuses for a full row, column or colour reward a plan over a whole game |
 
 ---
 
@@ -772,6 +773,11 @@ One screen per game, in launcher order.
   <img src="docs/screens/coinflip.png" width="300" alt="Coin Flip: best of five">
   <img src="docs/screens/wordsearch.png" width="300" alt="Word Search: two words found, one line being dragged">
   <img src="docs/screens/wordsearch-tall.png" width="225" alt="Word Search, Tall layout">
+</p>
+<p align="center">
+  <img src="docs/screens/mosaic.png" width="300" alt="Mosaic: tiles picked up, the rows that can take them lit">
+  <img src="docs/screens/mosaic-lobby.png" width="300" alt="Mosaic: the computer, two players here, or a console nearby">
+  <img src="docs/screens/mosaic-nearby.png" width="300" alt="Mosaic: against another console in the room">
 </p>
 
 ---
@@ -1464,6 +1470,12 @@ session number, a move number, two small numbers saying what was played, and
 how far it has caught up with everyone else. In Chess the two numbers are
 squares; in Ludo they are a seat and a token, in Backgammon the point a checker
 left and the point it reached, in Mancala the pit that was sown, and the dice are never sent at all
+Chess, Go, Sea Battle, Ludo, Backgammon or Mosaic lobby, each console advertises its latest turn: a
+session number, a move number, two small numbers saying what was played, and
+how far it has caught up with everyone else. In Chess the two numbers are
+squares; in Ludo they are a seat and a token, in Backgammon the point a checker
+left and the point it reached, in Mosaic which tiles were taken and the row they
+went to, and the dice and the tiles are never sent at all
 -- every console at the table works each roll out for itself and checks every
 move against it. Nothing about the format is specific to one game, which is why
 it talks about turns rather than pieces. That is all — no name, no profile and no

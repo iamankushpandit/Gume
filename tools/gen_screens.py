@@ -1670,6 +1670,13 @@ def launcher_icon(d, icon, cx, cy, fill):
         for i in range(2):
             _idisc(d, cx - 6 + i * 12, cy + 6, 5,
                    ICON_AMBER if i == 1 else ICON_SNOW)
+    elif icon == "Mosaic":
+        # Four tiles in four hues on a round snow plate (colour exemption).
+        _idisc(d, cx, cy, 17, ICON_SNOW)
+        for k, c in enumerate((ICON_SKY, ICON_AMBER, ICON_CORAL, (88, 220, 158))):
+            x = cx + 1 if k % 2 else cx - 11
+            y = cy + 1 if k // 2 else cy - 11
+            _irr(d, x, y, 10, 10, 2, c)
     elif icon == "TicTacToe":
         # A grid that has been played in. An empty lattice was Whack.
         _iplate(d, cx, cy, 34, 34, ICON_SNOW)
@@ -5471,6 +5478,384 @@ PORTRAIT_SCREENS = [
 ]
 
 
+
+# --- Mosaic -------------------------------------------------------------------
+#
+# Geometry from src/games/MosaicArt.h and colours from MosaicDraw.cpp, restated
+# number for number: a change to either needs the same change here, or the
+# stills show a table the device does not draw. The five tile hues are fixed
+# (they are the game); everything else is a palette role, so the theme sheets
+# show the table in every theme.
+
+MO_HUES = [(38, 118, 236), (255, 196, 32), (236, 66, 82), (22, 182, 122), (152, 86, 226)]
+MO_TOKEN = -2   # a floor slot holding the start token
+
+
+def _mo_mix(a, b, pct):
+    return tuple(int(x + (y - x) * pct / 100) for x, y in zip(a[:3], b[:3]))
+
+
+def _mo_wall_colour(r, col):
+    return (col + 5 - r) % 5
+
+
+def _mo_motif(d, cx, cy, s, c, ink):
+    u = s // 5
+    if c == 0:
+        d.polygon([(cx - u - 1, cy), (cx, cy - u - 1), (cx + u + 1, cy), (cx, cy + u + 1)], fill=ink)
+    elif c == 1:
+        d.ellipse([cx - u, cy - u, cx + u, cy + u], fill=ink)
+        for dx, dy in ((0, -u - 2), (0, u + 2), (-u - 2, 0), (u + 2, 0)):
+            d.point((cx + dx, cy + dy), fill=ink)
+    elif c == 2:
+        d.rectangle([cx - u - 1, cy - 1, cx + u + 1, cy + 1], fill=ink)
+        d.rectangle([cx - 1, cy - u - 1, cx + 1, cy + u + 1], fill=ink)
+    elif c == 3:
+        d.ellipse([cx - u - 1, cy - u - 1, cx + u + 1, cy + u + 1], outline=ink, width=2)
+    else:
+        for dx, dy in ((-u - 1, -u - 1), (u, -u - 1), (-u - 1, u), (u, u)):
+            d.rectangle([cx + dx, cy + dy, cx + dx + 1, cy + dy + 1], fill=ink)
+
+
+def _mo_motif_ink(c):
+    return (214, 104, 0) if c == 1 else _mo_mix(MO_HUES[c], (255, 255, 255), 62)
+
+
+def _mo_tile(d, x, y, s, c, motif=True):
+    """MosaicArt::drawTile()."""
+    base = MO_HUES[c]
+    dark = _mo_mix(base, (0, 0, 0), 42)
+    light = _mo_mix(base, (255, 255, 255), 48)
+    if s < 12:
+        d.rectangle([x, y, x + s - 1, y + s - 1], fill=base)
+        d.line([(x, y), (x + s - 1, y)], fill=light)
+        d.line([(x, y + s - 1), (x + s - 1, y + s - 1)], fill=dark)
+        return
+    d.rounded_rectangle([x, y, x + s - 1, y + s - 1], 3, fill=base, outline=dark)
+    d.line([(x + 3, y + 1), (x + s - 4, y + 1)], fill=light)
+    d.line([(x + 1, y + 3), (x + 1, y + s - 5)], fill=light)
+    d.line([(x + 3, y + s - 2), (x + s - 4, y + s - 2)], fill=_mo_mix(base, (0, 0, 0), 18))
+    if motif:
+        _mo_motif(d, x + s // 2, y + s // 2, s, c, _mo_motif_ink(c))
+
+
+def _mo_token(d, x, y, s):
+    ivory = (250, 242, 222)
+    if s < 12:
+        d.rectangle([x, y, x + s - 1, y + s - 1], fill=ivory)
+        d.rectangle([x + s // 2 - 1, y + s // 2 - 1, x + s // 2, y + s // 2], fill=(232, 150, 0))
+        return
+    d.rounded_rectangle([x, y, x + s - 1, y + s - 1], 3, fill=ivory)
+    cx, cy, r = x + s / 2, y + s / 2 + 1, s / 2 - 2
+    pts = []
+    for i in range(10):
+        a = math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((cx + rr * math.cos(a), cy - rr * math.sin(a)))
+    d.polygon(pts, fill=(240, 160, 0))
+
+
+def _mo_ghost(d, x, y, s, c, ground):
+    base = MO_HUES[c]
+    if s < 12:
+        d.rectangle([x, y, x + s - 1, y + s - 1], fill=_mo_mix(base, ground, 70))
+        return
+    d.rounded_rectangle([x, y, x + s - 1, y + s - 1], 3, fill=_mo_mix(base, ground, 74))
+    _mo_motif(d, x + s // 2, y + s // 2, s, c, _mo_mix(base, ground, 48))
+
+
+def _mo_slot(d, x, y, s, ground):
+    d.rounded_rectangle([x, y, x + s - 1, y + s - 1], 3, fill=ground)
+    d.line([(x + 3, y), (x + s - 4, y)], fill=_mo_mix(ground, (0, 0, 0), 30))
+
+
+def _mo_button(d, r, label, face):
+    x, y, w, h = r
+    d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 6, fill=_mo_mix(BG, (0, 0, 0), 40))
+    edge = OUTLINE if face in (SURFACE, PANEL, BG) else _mo_mix(face, (0, 0, 0), 35)
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 6, fill=face, outline=edge)
+    d.line([(x + 6, y + 2), (x + w - 7, y + 2)], fill=_mo_mix(face, (255, 255, 255), 40))
+    d.text((x + w / 2, y + h / 2 + 1), label, font=F2, fill=on_fill(face), anchor="mm")
+
+
+def _mo_head(d, r, fill):
+    x, y, w, h = r
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 6, fill=fill)
+    d.rectangle([x, y + h // 2, x + w - 1, y + h - 1], fill=fill)
+
+
+def mosaic(plates=None, middle=None, token=True, sel=(2, 0), me=None, them=None,
+           status=("Round 2", "2 blue: tap a row"), my_turn=True, names=("You", "Computer"),
+           glow=None, remote=False):
+    """Mosaic in play: two blue picked up from the third plate, the rows that
+    can take them outlined with the tiles they would get shown faded."""
+    im, d = blank(); topbar(d, "Mosaic")
+    plates = [[4, 4, 2, 0], [3, 1, 1, 3], [0, 2, 0, 4], [], [1, 3, 4, 2]] if plates is None else plates
+    middle = {1: 2, 3: 1, 4: 3} if middle is None else middle
+    if me is None:
+        me = dict(score=14, rows=[(3, 1), (None, 0), (1, 2), (4, 1), (2, 3)],
+                  wall=[{0, 1}, {2, 3}, {2}, set(), {0}], floor=[2])
+    if them is None:
+        them = dict(score=11, rows=[(None, 0), (2, 1), (None, 0), (3, 2), (1, 4)],
+                    wall=[{2}, {0, 1}, {3}, {4}, set()], floor=[0, 0])
+    face, rim = SURFACE, OUTLINE
+    # ---- the plates
+    for i in range(5):
+        cx, cy = 27 + i * 48, 57
+        d.ellipse([cx + 1 - 23, cy + 1 - 23, cx + 1 + 23, cy + 1 + 23], fill=_mo_mix(BG, (0, 0, 0), 35))
+        d.ellipse([cx - 23, cy - 23, cx + 23, cy + 23], fill=rim)
+        d.ellipse([cx - 21, cy - 21, cx + 21, cy + 21], fill=face)
+        d.ellipse([cx - 19, cy - 19, cx + 19, cy + 19], outline=_mo_mix(face, rim, 30))
+        tiles = plates[i]
+        if not tiles:
+            for c, (dx, dy) in enumerate(((0, -6), (6, -2), (4, 5), (-4, 5), (-6, -2))):
+                d.ellipse([cx + dx - 2, cy + dy - 2, cx + dx + 2, cy + dy + 2],
+                          fill=_mo_mix(MO_HUES[c], face, 55))
+        for k, t in enumerate(tiles):
+            if t is None:
+                continue
+            x, y = cx - 15 + (k % 2) * 16, cy - 15 + (k // 2) * 16
+            _mo_tile(d, x, y, 14, t)
+            if sel and sel[0] == i and sel[1] == t:
+                d.rounded_rectangle([x - 2, y - 2, x + 15, y + 15], 4, outline=TEXT)
+                d.rounded_rectangle([x - 1, y - 1, x + 14, y + 14], 4, outline=BG)
+    # ---- the middle
+    mx, my = 247, 33
+    d.rounded_rectangle([mx, my, mx + 71, my + 47], 5, fill=SURFACE)
+    d.rounded_rectangle([mx + 1, my + 1, mx + 70, my + 46], 5, outline=OUTLINE)
+    dot = _mo_mix(SURFACE, OUTLINE, 60)
+    for slot in range(6):
+        x, y = mx + 3 + (slot % 3) * 23, my + 3 + (slot // 3) * 23
+        if slot == 5:
+            if token:
+                _mo_token(d, x, y, 20)
+            else:
+                d.ellipse([x + 8, y + 8, x + 12, y + 12], fill=dot)
+            continue
+        n = middle.get(slot, 0)
+        if not n:
+            d.ellipse([x + 8, y + 8, x + 12, y + 12], fill=dot)
+            continue
+        _mo_tile(d, x, y, 20, slot, motif=False)
+        dk = _mo_mix(MO_HUES[slot], (0, 0, 0), 42)
+        d.ellipse([x + 4, y + 4, x + 16, y + 16], fill=dk)
+        d.text((x + 10, y + 11), str(n), font=F2, fill=(255, 255, 255), anchor="mm")
+        if sel and sel[0] == 5 and sel[1] == slot:
+            d.rounded_rectangle([x - 2, y - 2, x + 21, y + 21], 4, outline=TEXT)
+    # ---- the large board
+    d.rounded_rectangle([2, 84, 199, 237], 6, fill=PANEL)
+    head = ACCENT if my_turn else SURFACE
+    _mo_head(d, (2, 84, 198, 18), head)
+    d.text((10, 94), names[0], font=F2, fill=on_fill(head), anchor="lm")
+    d.text((192, 94), "%d pts" % me["score"], font=F2, fill=on_fill(head), anchor="rm")
+    ground = _mo_mix(PANEL, TEXT, 10)
+    take = 0
+    if sel:
+        take = (middle.get(sel[1], 0) if sel[0] == 5 else plates[sel[0]].count(sel[1]))
+    for r in range(5):
+        ry = 106 + r * 18
+        rx = 98 - (r + 1) * 18
+        colour, n = me["rows"][r]
+        cap = r + 1
+        ok = bool(sel) and n < cap and (colour is None or colour == sel[1]) \
+            and ((sel[1] + r) % 5) not in me["wall"][r]
+        if ok:
+            d.rectangle([rx, ry - 1, rx + (r + 1) * 18 + 1, ry + 16], outline=TEXT)
+        preview = min(take, cap - n) if ok else 0
+        for i in range(cap):
+            x = rx + 2 + i * 18
+            from_right = cap - 1 - i
+            if from_right < n:
+                _mo_tile(d, x, ry, 16, colour)
+            elif from_right < n + preview:
+                d.rounded_rectangle([x, ry, x + 15, ry + 15], 3, fill=_mo_mix(MO_HUES[sel[1]], PANEL, 45))
+                d.rounded_rectangle([x + 1, ry + 1, x + 14, ry + 14], 3, outline=MO_HUES[sel[1]])
+            else:
+                _mo_slot(d, x, ry, 16, ground)
+        arrow = SUCCESS if n == cap else _mo_mix(PANEL, MUTED, 60)
+        d.polygon([(100, ry + 4), (100, ry + 12), (104, ry + 8)], fill=arrow)
+    wall_ground = _mo_mix(PANEL, BG, 55)
+    d.rounded_rectangle([104, 104, 195, 195], 4, fill=wall_ground)
+    for r in range(5):
+        for col in range(5):
+            x, y = 106 + col * 18, 106 + r * 18
+            c = _mo_wall_colour(r, col)
+            if col in me["wall"][r]:
+                _mo_tile(d, x, y, 16, c)
+            else:
+                _mo_ghost(d, x, y, 16, c, wall_ground)
+    if glow and glow[0] == 0:
+        x, y = 106 + glow[2] * 18, 106 + glow[1] * 18
+        d.rounded_rectangle([x - 2, y - 2, x + 17, y + 17], 4, outline=WARN)
+        d.rounded_rectangle([x - 1, y - 1, x + 16, y + 16], 4, outline=(255, 255, 255))
+    if sel:
+        d.rectangle([6, 198, 133, 227], outline=TEXT)
+    floor_ground = _mo_mix(ground, ERROR, 18)
+    costs = [1, 1, 2, 2, 2, 3, 3]
+    for k in range(7):
+        x = 8 + k * 18
+        t = me["floor"][k] if k < len(me["floor"]) else None
+        if t == MO_TOKEN:
+            _mo_token(d, x, 200, 16)
+        elif t is not None:
+            _mo_tile(d, x, 200, 16, t)
+        else:
+            _mo_slot(d, x, 200, 16, floor_ground)
+        d.text((x + 8, 222), "-%d" % costs[k], font=F1,
+               fill=ERROR if k < len(me["floor"]) else MUTED, anchor="mm")
+    cost = sum(costs[:len(me["floor"])])
+    d.text((167, 203), "Floor", font=F1, fill=MUTED, anchor="mm")
+    d.text((167, 219), ("-%d" % cost) if cost else "0", font=F4, fill=ERROR if cost else MUTED, anchor="mm")
+    # ---- the small board
+    sx, sy, sw, sh = 204, 84, 114, 92
+    d.rounded_rectangle([sx, sy, sx + sw - 1, sy + sh - 1], 6, fill=PANEL)
+    shead = SURFACE if my_turn else ACCENT
+    _mo_head(d, (sx, sy, sw, 16), shead)
+    d.text((sx + 6, sy + 9), names[1], font=F1, fill=on_fill(shead), anchor="lm")
+    d.text((sx + sw - 6, sy + 9), str(them["score"]), font=F2, fill=on_fill(shead), anchor="rm")
+    d.rectangle([264, 103, 314, 153], fill=wall_ground)
+    for r in range(5):
+        y = 104 + r * 10
+        colour, n = them["rows"][r]
+        for i in range(r + 1):
+            x = 261 - (r + 1) * 10 + i * 10
+            if r - i < n:
+                _mo_tile(d, x, y, 8, colour)
+            else:
+                d.rectangle([x, y, x + 7, y + 7], fill=ground)
+        for col in range(5):
+            x = 265 + col * 10
+            c = _mo_wall_colour(r, col)
+            if col in them["wall"][r]:
+                _mo_tile(d, x, y, 8, c)
+            else:
+                _mo_ghost(d, x, y, 8, c, wall_ground)
+    for k in range(7):
+        x = sx + 6 + k * 10
+        t = them["floor"][k] if k < len(them["floor"]) else None
+        if t == MO_TOKEN:
+            _mo_token(d, x, 158, 8)
+        elif t is not None:
+            _mo_tile(d, x, 158, 8, t)
+        else:
+            d.rectangle([x, 158, x + 7, 165], fill=floor_ground)
+    tc = sum(costs[:len(them["floor"])])
+    if tc:
+        d.text((sx + sw - 6, 163), "-%d" % tc, font=F1, fill=ERROR, anchor="rm")
+    # ---- the status box
+    bx, by, bw, bh = 204, 180, 114, 58
+    d.rounded_rectangle([bx, by, bx + bw - 1, by + bh - 1], 6, fill=SURFACE)
+    seg = (bw - 12) // 5
+    for c in range(5):
+        d.rectangle([bx + 6 + c * seg, by + 4, bx + 6 + c * seg + seg - 2, by + 6], fill=MO_HUES[c])
+    d.text((bx + bw / 2, by + 15), status[0], font=F1, fill=MUTED, anchor="mm")
+    if remote:
+        # MosaicGame::drawStatus() in a nearby game: one line, End game below.
+        d.text((bx + bw / 2, by + 29), status[1], font=F2, fill=TEXT, anchor="mm")
+        _mo_button(d, (bx + 8, by + bh - 23, bw - 16, 19), "End game", PANEL)
+        return im
+    words, lines, line = status[1].split(), [], ""
+    for w in words:
+        trial = (line + " " + w).strip()
+        if d.textlength(trial, font=F2) > bw - 10 and line:
+            lines.append(line)
+            line = w
+        else:
+            line = trial
+    lines.append(line)
+    top = by + 24 + (8 if len(lines) == 1 else 0)
+    for i, ln in enumerate(lines[:2]):
+        d.text((bx + bw / 2, top + i * 15 + 7), ln, font=F2, fill=TEXT, anchor="mm")
+    return im
+
+
+def mosaic_tiling():
+    """The end of a round: the third row's yellow has just gone to the wall,
+    ringed for a moment while the points are told in the status box."""
+    return mosaic(plates=[[], [], [], [], []], middle={}, token=False, sel=None, my_turn=False,
+                  me=dict(score=19, rows=[(None, 0), (None, 0), (None, 0), (4, 1), (2, 3)],
+                          wall=[{0, 1, 3}, {2, 3}, {2, 3}, set(), {0}], floor=[MO_TOKEN, 2]),
+                  them=dict(score=13, rows=[(None, 0), (None, 0), (None, 0), (3, 2), (1, 4)],
+                            wall=[{2, 4}, {0, 1}, {3}, {4}, set()], floor=[0, 0]),
+                  status=("Round 2 done", "You +4"), glow=(0, 2, 3))
+
+
+def mosaic_lobby():
+    """Mosaic's lobby: the wall nearly finished, two ways to play and the rules."""
+    im, d = blank(); topbar(d, "Mosaic")
+    hx, hy = 28, 44
+    d.rounded_rectangle([hx - 7, hy - 7, hx + 108 + 6, hy + 108 + 6], 8, fill=PANEL)
+    d.rounded_rectangle([hx - 6, hy - 6, hx + 108 + 5, hy + 108 + 5], 7, outline=OUTLINE)
+    for r in range(5):
+        for col in range(5):
+            x, y = hx + col * 22, hy + r * 22
+            c = _mo_wall_colour(r, col)
+            if (r, col) in ((1, 3), (3, 1)):
+                _mo_ghost(d, x, y, 20, c, PANEL)
+            else:
+                _mo_tile(d, x, y, 20, c)
+    cx = hx + 54
+    d.text((cx, 174), "Mosaic", font=F4, fill=TEXT, anchor="mm")
+    d.text((cx, 194), "Pick tiles. Build a wall.", font=F1, fill=MUTED, anchor="mm")
+    d.text((cx, 210), "Your best: 54", font=F2, fill=WARN, anchor="mm")
+    # MosaicArt.h: LOBBY_CPU, LOBBY_TWO, LOBBY_HELP, lobbyRow(), LOBBY_NOTE.
+    _mo_button(d, (168, 36, 140, 30), "Play the computer", MO_HUES[0])
+    _mo_button(d, (168, 70, 140, 30), "Two players here", MO_HUES[3])
+    _mo_button(d, (168, 104, 140, 26), "How to play", SURFACE)
+    _mo_button(d, (168, 138, 140, 28), "A4F2 invites you", SUCCESS)
+    _mo_button(d, (168, 170, 140, 28), "Play B1C3 nearby", MO_HUES[4])
+    d.text((240, 207), "Moves go by Bluetooth. Anyone", font=F1, fill=MUTED, anchor="mm")
+    d.text((240, 217), "near hears them.", font=F1, fill=MUTED, anchor="mm")
+    for i in range(20):
+        _mo_tile(d, 4 + i * 16, 226, 12, i % 5)
+    return im
+
+
+def mosaic_nearby():
+    """Mosaic against another console: its board small on the right, its turn
+    lit, and End game along the foot of the status box."""
+    return mosaic(sel=None, my_turn=False, names=("You", "A4F2"),
+                  status=("Round 2", "Waiting for A4F2"), remote=True)
+
+
+def mosaic_result():
+    """The end of a game: the wall points, the three bonuses and the total."""
+    im, d = blank(); topbar(d, "Mosaic")
+    for x, y, c in ((4, 36, 0), (6, 70, 1), (3, 108, 2), (7, 146, 3), (4, 186, 4), (5, 218, 0),
+                    (302, 34, 2), (300, 72, 3), (304, 110, 4), (301, 150, 0), (303, 188, 1),
+                    (300, 222, 2)):
+        _mo_tile(d, x, y, 13, c)
+    kx, ky, kw, kh = 24, 40, 272, 194
+    d.rounded_rectangle([kx + 2, ky + 3, kx + kw + 1, ky + kh + 2], 10, fill=_mo_mix(BG, (0, 0, 0), 40))
+    d.rounded_rectangle([kx, ky, kx + kw - 1, ky + kh - 1], 10, fill=PANEL)
+    d.rounded_rectangle([kx + 1, ky + 1, kx + kw - 2, ky + kh - 2], 9, outline=ACCENT)
+    seg = (kw - 40) // 5
+    for c in range(5):
+        d.rectangle([kx + 20 + c * seg, ky + 6, kx + 20 + c * seg + seg - 3, ky + 9], fill=MO_HUES[c])
+    d.text((kx + kw / 2, ky + 28), "You win!", font=F4, fill=SUCCESS, anchor="mm")
+    cols = (kx + 178, kx + 238)
+    y = ky + 48
+    for p, name in enumerate(("You", "Computer")):
+        d.text((cols[p], y), name, font=F2, fill=SUCCESS if p == 0 else MUTED, anchor="mm")
+    values = [(48, 41), (4, 2), (7, 0), (10, 0)]
+    for row, label in enumerate(("Wall", "Full rows  x2", "Full columns  x7", "Every colour  x10")):
+        y += 15
+        d.text((kx + 14, y), label, font=F2, fill=MUTED, anchor="lm")
+        for p in range(2):
+            v = values[row][p]
+            d.text((cols[p], y), str(v) if row == 0 else "+%d" % v, font=F2, fill=TEXT, anchor="mm")
+    y += 10
+    d.line([(kx + 14, y), (kx + kw - 15, y)], fill=OUTLINE)
+    y += 10
+    d.text((kx + 14, y), "Total", font=F2, fill=TEXT, anchor="lm")
+    d.text((cols[0], y), "69", font=F2, fill=SUCCESS, anchor="mm")
+    d.text((cols[1], y), "43", font=F2, fill=TEXT, anchor="mm")
+    d.text((kx + kw / 2, y + 17), "New best score!", font=F1, fill=WARN, anchor="mm")
+    _mo_button(d, (kx + 16, ky + kh - 40, 116, 30), "Play again", SUCCESS)
+    _mo_button(d, (kx + kw - 132, ky + kh - 40, 116, 30), "Menu", SURFACE)
+    return im
+
+
 EXTRA_SCREENS = [
     ("scores-mine", scores_mine, "Scores: this player"),
     ("scores-device", scores_device, "Scores: device best"),
@@ -5551,6 +5936,11 @@ EXTRA_SCREENS = [
     ("chess-lobby", chess_lobby, "Chess: level and colour chips, one console, the computer, or nearby"),
     ("mancala", mancala, "Mancala: the last seed in the store, so it is your turn again"),
     ("mancala-lobby", mancala_lobby, "Mancala: consoles in the room, one inviting you"),
+    ("mosaic", mosaic, "Mosaic: tiles picked up, the rows that can take them lit"),
+    ("mosaic-tiling", mosaic_tiling, "Mosaic: a full row moving to the wall"),
+    ("mosaic-lobby", mosaic_lobby, "Mosaic: the computer, two players here, or a console nearby"),
+    ("mosaic-nearby", mosaic_nearby, "Mosaic: against another console in the room"),
+    ("mosaic-result", mosaic_result, "Mosaic: the wall, the bonuses and the total"),
 ]
 SCREENS.extend(EXTRA_SCREENS)
 SCREENS.extend(PORTRAIT_SCREENS)
