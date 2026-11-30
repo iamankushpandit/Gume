@@ -4,11 +4,11 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.15.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-44-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-49-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-92.4%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-96.0%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -24,7 +24,7 @@
 **Discussion is open on Reddit:** [r/gume_braino](https://www.reddit.com/r/gume_braino/) —
 questions, ideas and feedback, in public, where the next person finds them.
 
-A 44-game learning console for young players. Hand it over and it boots into
+A 49-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. The same firmware runs on three kinds of
 device:
 
@@ -51,9 +51,9 @@ no data collection.** Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 44 |
-| Flash | 2,906,253 / 3,145,728 bytes of the app partition (**92.4%**) |
-| RAM | 102,676 / 327,680 bytes (**31.3%**) |
+| Games | 49 |
+| Flash | 3,019,857 / 3,145,728 bytes of the app partition (**96.0%**) |
+| RAM | 105,172 / 327,680 bytes (**32.1%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -1479,23 +1479,13 @@ is not derived from anything a player entered. Advertising is **non-connectable*
 there is no GATT server, so there is nothing to connect to.
 
 **Consoles can play each other over it.** When players start a game from the
-Chess, Go, Sea Battle, Ludo, Backgammon or Mancala lobby, each console advertises its latest turn: a
-Chess, Go, Sea Battle, Ludo, Backgammon or Mirabble lobby, each console advertises its latest turn: a
+Chess, Go, Sea Battle, Ludo, Backgammon, Mancala, Mosaic, Mirabble or MicroPoly lobby, each console advertises its latest turn: a
 session number, a move number, two small numbers saying what was played, and
 how far it has caught up with everyone else. In Chess the two numbers are
 squares; in Ludo they are a seat and a token, in Backgammon the point a checker
-left and the point it reached, in Mancala the pit that was sown, and the dice are never sent at all
-Chess, Go, Sea Battle, Ludo, Backgammon or Mosaic lobby, each console advertises its latest turn: a
-session number, a move number, two small numbers saying what was played, and
-how far it has caught up with everyone else. In Chess the two numbers are
-squares; in Ludo they are a seat and a token, in Backgammon the point a checker
-left and the point it reached, in Mosaic which tiles were taken and the row they
-went to, and the dice and the tiles are never sent at all
-Chess, Go, Sea Battle, Ludo, Backgammon or MicroPoly lobby, each console advertises its latest turn: a
-session number, a move number, two small numbers saying what was played, and
-how far it has caught up with everyone else. In Chess the two numbers are
-squares; in Ludo they are a seat and a token, in Backgammon the point a checker
-left and the point it reached, in MicroPoly the choice made -- roll, buy,
+left and the point it reached, in Mancala the pit that was sown, in Mosaic
+which tiles were taken and the row they went to (the tiles themselves are never
+sent), in MicroPoly the choice made -- roll, buy,
 pass, build, pay the Jail fine or end the turn -- and the street built on;
 money and Lucky cards are never sent, and the dice are never sent at all
 -- every console at the table works each roll out for itself and checks every
@@ -1686,7 +1676,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 44 games, the launcher and every system screen run
+On the test bench, all 49 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages. Settings

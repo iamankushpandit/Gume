@@ -147,8 +147,7 @@ that, so a label that overflows looks perfect in every mock-up.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Circuits, Word Search, Trace and Cursive keep each player's level between visits and
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, GRE Words, Elements, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, GRE Words, Elements, Circuits, Word Search, Trace and Cursive keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -307,9 +306,8 @@ The other console is playing *this console*, whoever is holding it. So:
   against the computer -- that one stays in the player's slot (`saveBlob()`)
   and is there again when the nearby game is over.
 - **Every game saves under its own key** (`chess_game`, `go_game`, `bg_game`,
-  `sea_game`, `ludo_game`, `mnc_game`). The first five used to save under `"game"`, so leaving a
-  `sea_game`, `ludo_game`, `mb_game`). The first five used to save under `"game"`, so leaving a
-  `sea_game`, `ludo_game`, `mpoly_game`). The first five used to save under `"game"`, so leaving a
+  `sea_game`, `ludo_game`, `mnc_game`, `mosaic_game`, `mb_game`, `mpoly_game`).
+  The first five used to save under `"game"`, so leaving a
   Chess game and then playing Ludo destroyed the Chess game. An old save is
   read from `"game"` once, if it validates as this game's and is not a nearby
   game, and never written there again.
