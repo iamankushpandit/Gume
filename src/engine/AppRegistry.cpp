@@ -240,6 +240,9 @@ bool AppDefinition::visible(Board& board) const {
     if (metadata == nullptr && (adminOnly() || board.isAdminProfile(board.activeProfile()))) {
         return true;
     }
+    /* Guest sees every game (Board::gameVisible()), but no system app: its
+     * ticks are dropped like every Guest write, so none could be given. */
+    if (metadata == nullptr && board.isGuest()) return false;
     return board.gameVisible(visibilityKey(), defaultVisible());
 }
 
