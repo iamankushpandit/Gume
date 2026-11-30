@@ -1152,6 +1152,15 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   everyone: it is the way to become admin. `SettingsApp::update()` still
   returns early for a non-admin, a second lock behind the first; a control
   added below that return is covered by it automatically.
+- **The other system apps are the admin's to give.** About, Nearby, Profiles
+  and Scores are hidden from every player but the admin until the admin
+  ticks them in that player's games list in Profiles, beside the games
+  (`playerChoosableAt()`); the admin always sees them
+  (`AppDefinition::visible()`). They are stored like a game's visibility,
+  under the app's id. Profiles needs no tile to be reached: the player's
+  name in the launcher header opens it, which is how anybody changes who is
+  playing. Guest's ticks are dropped like every Guest write, so Guest sees
+  none of the four.
 - **Boot must not leave the admin profile active.** `BrainoApp::begin()`
   drops to Guest if it finds admin selected. The picker's Done button goes home
   with whatever is already active, so a remembered admin selection is a PIN

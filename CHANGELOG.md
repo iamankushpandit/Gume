@@ -19,6 +19,13 @@ the first tile. Each stop is drawn as a button, so the arrow keys on the
 Attaky Core and the Anbernic reach the rail like everything else. A host test
 covers the rail's arithmetic.
 
+**System apps are the admin's to give.** Settings, Wi-Fi and System Info
+were already the admin's alone; now About, Nearby, Profiles and Scores are
+hidden from every other player too, until the admin ticks them for that
+player in Profiles, where they sit at the end of the player's games list. A
+player still changes who is playing by tapping their name in the launcher's
+header.
+
 **One text size on the launcher, whichever way up.** The sizes are chosen
 against the tiles of both orientations, so on the Portal+ the names no
 longer jump between large in landscape and small in portrait, and an icon is

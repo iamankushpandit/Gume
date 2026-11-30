@@ -14,6 +14,10 @@
 #include "hal/Board.h"
 #include "ui/LauncherLayout.h"
 
+uint8_t ProfileApp::listedApps(Board& board) const {
+    return board.isAdminProfile(menuFor_) ? playableAppCount() : playerChoosableCount();
+}
+
 namespace {
 constexpr uint8_t KEY_COLS = 6;
 constexpr uint8_t KEY_ROWS = 5;
@@ -276,13 +280,13 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
             markFullDirty(); return;
         }
         if (gamesNextRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP) &&
-            gameScroll_ + visible < playableAppCount()) {
+            gameScroll_ + visible < listedApps(board)) {
             gameScroll_ = static_cast<uint8_t>(gameScroll_ + visible);
             markFullDirty(); return;
         }
         for (uint8_t row = 0; row < visible; ++row) {
             const uint8_t gi = gameScroll_ + row;
-            if (gi >= playableAppCount()) break;
+            if (gi >= listedApps(board)) break;
             if (gameCheckRect(row, W).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 /* Who may play what is the admin's decision, for every player
                  * including themselves. Anyone may read the list -- a player
@@ -295,7 +299,7 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
                     board.beepError();
                     return;
                 }
-                const AppDefinition& app = playableAppAt(gi);
+                const AppDefinition& app = playerChoosableAt(gi);
                 board.setGameVisibleFor(app.visibilityKey(), menuFor_,
                     !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible()));
                 markFullDirty(); return;
@@ -543,8 +547,8 @@ void ProfileApp::renderDynamic(GameHost& host) {
         const uint8_t visible = visibleGameRows(H);
         for (uint8_t row = 0; row < visible; ++row) {
             const uint8_t gi = gameScroll_ + row;
-            if (gi >= playableAppCount()) break;
-            const AppDefinition& app = playableAppAt(gi);
+            if (gi >= listedApps(board)) break;
+            const AppDefinition& app = playerChoosableAt(gi);
             const Rect r = gameCheckRect(row, W);
             const bool on = board.gameVisibleFor(app.visibilityKey(), menuFor_,
                                                  app.defaultVisible());
@@ -564,12 +568,12 @@ void ProfileApp::renderDynamic(GameHost& host) {
         }
 
         const bool canPrev = gameScroll_ > 0;
-        const bool canNext = gameScroll_ + visible < playableAppCount();
+        const bool canNext = gameScroll_ + visible < listedApps(board);
         Ui::drawPagerButton(tft, gamesPrevRect(H), "Prev", canPrev);
         Ui::drawPagerButton(tft, gamesNextRect(W, H), "Next", canNext);
 
         const uint8_t page  = static_cast<uint8_t>(gameScroll_ / visible + 1);
-        const uint8_t pages = static_cast<uint8_t>((playableAppCount() + visible - 1) / visible);
+        const uint8_t pages = static_cast<uint8_t>((listedApps(board) + visible - 1) / visible);
         char pager[8];
         snprintf(pager, sizeof(pager), "%u/%u", page, pages);
         tft.setTextColor(Ui::text(), Ui::bg());

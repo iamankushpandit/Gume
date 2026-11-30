@@ -205,8 +205,10 @@ uint8_t AppDefinition::launcherIndex() const {
     return metadata != nullptr ? metadata->launcherIndex : 0xFF;
 }
 
+/* A system app is off by default: a player sees About, Nearby, Profiles or
+ * Scores only once the admin has ticked it for them. See visible(). */
 bool AppDefinition::defaultVisible() const {
-    return metadata == nullptr || metadata->defaultVisible;
+    return metadata != nullptr && metadata->defaultVisible;
 }
 
 bool AppDefinition::hasCapability(uint32_t capability) const {
@@ -227,10 +229,37 @@ bool AppDefinition::availableTo(Board& board) const {
     return !adminOnly() || board.isAdminProfile(board.activeProfile());
 }
 
+/* Who sees what on the launcher. The admin sees every system app; Settings,
+ * Wi-Fi and System Info are the admin's alone (availableTo()); and About,
+ * Nearby, Profiles and Scores are hidden from every other player until the
+ * admin ticks them in that player's games list, the way a game is. A player
+ * still reaches Profiles without its tile -- the name in the launcher's
+ * header opens it -- because that is the way to change who is playing. */
 bool AppDefinition::visible(Board& board) const {
     if (!availableTo(board)) return false;
-    return alwaysVisible ||
-           (metadata != nullptr && board.gameVisible(visibilityKey(), defaultVisible()));
+    if (metadata == nullptr && (adminOnly() || board.isAdminProfile(board.activeProfile()))) {
+        return true;
+    }
+    return board.gameVisible(visibilityKey(), defaultVisible());
+}
+
+uint8_t playerChoosableCount() {
+    uint8_t n = PLAYABLE_APP_COUNT;
+    for (uint8_t i = PLAYABLE_APP_COUNT; i < APP_REGISTRY_COUNT; ++i) {
+        if (!APP_REGISTRY[i].adminOnly()) ++n;
+    }
+    return n;
+}
+
+const AppDefinition& playerChoosableAt(uint8_t index) {
+    if (index < PLAYABLE_APP_COUNT) return APP_REGISTRY[index];
+    uint8_t k = PLAYABLE_APP_COUNT;
+    for (uint8_t i = PLAYABLE_APP_COUNT; i < APP_REGISTRY_COUNT; ++i) {
+        if (APP_REGISTRY[i].adminOnly()) continue;
+        if (k == index) return APP_REGISTRY[i];
+        ++k;
+    }
+    return APP_REGISTRY[APP_REGISTRY_COUNT - 1];
 }
 
 Game& AppDefinition::game(GameInstances& games) const {

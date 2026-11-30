@@ -81,6 +81,11 @@ extern const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT];
 constexpr uint8_t playableAppCount() { return PLAYABLE_APP_COUNT; }
 const AppDefinition& playableAppAt(uint8_t index);
 uint8_t appVisibleCount(Board& board);
+/* What the admin can tick for a player in Profiles: every game, then the
+ * system apps that are not the admin's alone (About, Nearby, Profiles,
+ * Scores). */
+uint8_t playerChoosableCount();
+const AppDefinition& playerChoosableAt(uint8_t index);
 /* The launcher's apps in the order it shows them: by title, A to Z, skipping
  * any this player does not see. */
 const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex);
