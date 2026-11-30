@@ -58,7 +58,7 @@ bool splitIntoTwoLines(Ui::Renderer& tft, const char* source, char* first, char*
 
 void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry,
                                    const Rect& r, uint16_t fill, bool tall,
-                                   uint8_t pageTextScale, bool wrapSubtitles) {
+                                   uint8_t titleScale, uint8_t subScale, bool wrapSubtitles) {
     /* Place the contents as fractions of the tile, and scale them with it.
      *
      * These offsets used to be constants -- icon at r.x + 24, title at
@@ -77,7 +77,8 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
     const float sy = static_cast<float>(r.h) / (tall ? 96.0f : 46.0f);
     const float s = sx < sy ? sx : sy;
 
-    const uint8_t textScale = pageTextScale;
+    /* Two sizes, each the same on every tile (see renderDynamic()). */
+    const uint8_t textScale = subScale;
 
     /* Icons scale by WHOLE numbers only, or not at all.
      *
@@ -122,9 +123,10 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
          * unreadable only on the themes nobody screenshots. */
         tft.setTextColor(Ui::onFill(fill), fill);
         tft.setTextDatum(MC_DATUM);
-        tft.setTextSize(textScale);
+        tft.setTextSize(titleScale);
         copyFittedText(tft, entry.title(), label, sizeof(label), textW, 2);
         tft.drawString(label, cxT, titleY, 2);
+        tft.setTextSize(textScale);
         tft.setTextColor(Ui::onFillSoft(fill), fill);
         char second[sizeof(label)];
         if (!wrapSubtitles) {
@@ -165,7 +167,7 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
 
         /* Title above the line and subtitle below it, each by half its own
          * height, so the gap between them does not grow with the tile. */
-        const int16_t titleH = static_cast<int16_t>(16 * textScale);
+        const int16_t titleH = static_cast<int16_t>(16 * titleScale);
         const int16_t subH = static_cast<int16_t>(8 * textScale);
         const int16_t textX = static_cast<int16_t>(r.x + r.w * 0.34f);
         const int16_t textW = static_cast<int16_t>(r.w - (r.x + r.w * 0.34f - r.x) - 8);
@@ -176,9 +178,10 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
          * unreadable only on the themes nobody screenshots. */
         tft.setTextColor(Ui::onFill(fill), fill);
         tft.setTextDatum(ML_DATUM);
-        tft.setTextSize(textScale);
+        tft.setTextSize(titleScale);
         copyFittedText(tft, entry.title(), label, sizeof(label), textW, 2);
         tft.drawString(label, textX, static_cast<int16_t>(midY - subH / 2 - 2), 2);
+        tft.setTextSize(textScale);
         tft.setTextColor(Ui::onFillSoft(fill), fill);
         copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, 1);
         tft.drawString(label, textX, static_cast<int16_t>(midY + titleH / 2 + 2), 1);

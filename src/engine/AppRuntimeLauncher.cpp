@@ -357,18 +357,23 @@ void LauncherApp::renderDynamic(GameHost& host) {
      * there, a subtitle that does not fit goes onto two lines. */
     const bool wrapSubtitles = tall && grid.cols >= 3;
 
-    /* One text size for the whole page, chosen so every label on it fits.
+    /* One title size and one subtitle size for the whole LAUNCHER, each
+     * chosen so every label of its kind fits.
      *
      * Deciding per tile produced a grid of mixed sizes -- "Memory" large
      * beside "Tic-Tac-Toe" small -- which reads as a fault rather than as
-     * fitting, because a grid implies its cells are alike. Worse, the test
-     * only measured the title, so "Math" qualified for 2x and its subtitle
-     * "addition & subtraction" was then quietly truncated to "addition &".
+     * fitting, because a grid implies its cells are alike. Deciding per page
+     * was the same fault one step out: on a big landscape panel one page held
+     * a long subtitle and drew small, the next did not and drew large, so the
+     * writing grew and shrank as the pages turned.
      *
-     * So: measure BOTH strings of EVERY tile on the page, and take the larger
-     * size only if all of them fit. One tile with a long name holds the page
-     * to 1x, which is the right trade -- uniform and complete beats large and
-     * clipped. */
+     * So every title of every tile the launcher can show is measured, and
+     * every subtitle, and each kind takes the larger size only if all of its
+     * kind fit -- uniform and complete beats large and clipped. Titles and
+     * subtitles are decided apart because subtitles are the long ones: one
+     * sentence-length subtitle used to pull every title down with it. The log
+     * says, once per layout, which app held a kind to 1x, so a label can be
+     * shortened rather than guessed at. */
     const Rect probe = LauncherLayout::tileRect(0, mode, lW, lH);
     const float probeS = [&]() {
         const float px = static_cast<float>(probe.w) / (tall ? 108.0f : 145.0f);
@@ -378,21 +383,39 @@ void LauncherApp::renderDynamic(GameHost& host) {
     const int16_t titleRoom =
         static_cast<int16_t>(tall ? probe.w - 8 : probe.w * 0.66f - 8);
 
-    uint8_t pageTextScale = probeS >= 1.45f ? 2 : 1;
-    if (pageTextScale > 1) {
+    const uint8_t roomy = probeS >= 1.45f ? 2 : 1;
+    uint8_t titleScale = roomy;
+    uint8_t subScale = roomy;
+    const char* titleHeldBy = nullptr;
+    const char* subHeldBy = nullptr;
+    if (roomy > 1) {
         tft.setTextSize(2);
-        for (uint8_t slot = 0; slot < pageSize && pageTextScale > 1; ++slot) {
-            const uint8_t index = start + slot;
-            if (index >= total) {
-                break;
-            }
+        for (uint8_t index = 0; index < total; ++index) {
             const AppDefinition& e = host.launcherEntry(index);
-            if (tft.textWidth(e.title(), 2) > titleRoom ||
-                tft.textWidth(e.subtitle(), 1) > titleRoom) {
-                pageTextScale = 1;
+            if (titleScale > 1 && tft.textWidth(e.title(), 2) > titleRoom) {
+                titleScale = 1;
+                titleHeldBy = e.id();
+            }
+            /* A subtitle that may wrap has two lines to fit in; a word
+             * breaking the split costs up to a word's width, hence the margin. */
+            const int16_t subRoom = static_cast<int16_t>(wrapSubtitles ? 2 * titleRoom - 40 : titleRoom);
+            if (subScale > 1 && tft.textWidth(e.subtitle(), 1) > subRoom) {
+                subScale = 1;
+                subHeldBy = e.id();
             }
         }
         tft.setTextSize(1);
+    }
+    const uint32_t layoutKey = (static_cast<uint32_t>(lW) << 16) ^ static_cast<uint32_t>(lH) ^
+                               (static_cast<uint32_t>(mode) << 31) ^ total;
+    if ((titleHeldBy != nullptr || subHeldBy != nullptr) && layoutKey != loggedScaleKey_) {
+        loggedScaleKey_ = layoutKey;
+        Serial.printf("[launcher] %dx%d: titles %ux%s%s, subtitles %ux%s%s\n",
+                      static_cast<int>(lW), static_cast<int>(lH),
+                      static_cast<unsigned>(titleScale), titleHeldBy ? " held by " : "",
+                      titleHeldBy ? titleHeldBy : "",
+                      static_cast<unsigned>(subScale), subHeldBy ? " held by " : "",
+                      subHeldBy ? subHeldBy : "");
     }
 
     for (uint8_t slot = 0; slot < pageSize; ++slot) {
@@ -468,7 +491,7 @@ void LauncherApp::renderDynamic(GameHost& host) {
                               inner, fill);
         }
 
-        drawTileContents(tft, entry, r, fill, tall, pageTextScale, wrapSubtitles);
+        drawTileContents(tft, entry, r, fill, tall, titleScale, subScale, wrapSubtitles);
     }
 
     const uint8_t pages = max<uint8_t>(1, (total + pageSize - 1) / pageSize);

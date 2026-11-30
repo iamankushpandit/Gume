@@ -41,7 +41,7 @@ private:
      * AppRuntimeLauncherTiles.cpp. */
     void drawTileContents(Ui::Renderer& tft, const AppDefinition& entry,
                           const Rect& r, uint16_t fill, bool tall,
-                          uint8_t pageTextScale, bool wrapSubtitles);
+                          uint8_t titleScale, uint8_t subScale, bool wrapSubtitles);
 
     /* A page turned: repaint the grid and the pager. */
     void requestGridPaint() { markDirty(); }
@@ -55,6 +55,8 @@ private:
     uint8_t clockDatum_ = 0;
 
     uint8_t page_ = 0;
+    /* The layout the 1x fallback was last logged for, so it is said once. */
+    uint32_t loggedScaleKey_ = 0;
 
     /* Whether each slot currently has a tile BUTTON painted in it, as opposed
      * to bare background. renderDynamic() skips the button chrome on a content
