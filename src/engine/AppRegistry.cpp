@@ -61,6 +61,7 @@ Game& wordSearch(GameInstances& games) { return games.wordSearch; }
 Game& mancala(GameInstances& games) { return games.mancala; }
 Game& mosaic(GameInstances& games) { return games.mosaic; }
 Game& mirabble(GameInstances& games) { return games.mirabble; }
+Game& microPoly(GameInstances& games) { return games.microPoly; }
 Game& scores(GameInstances& games) { return games.scores; }
 Game& profiles(GameInstances& games) { return games.profile; }
 Game& settings(GameInstances& games) { return games.settings; }
@@ -145,6 +146,8 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(mosaicAppMetadata(), mosaic),
     /* Landscape only, like Ludo: a square board and a panel beside it. */
     metadataCatalogApp(mirabbleAppMetadata(), mirabble),
+    /* Landscape only, like Ludo: a square board and a panel beside it. */
+    metadataCatalogApp(microPolyAppMetadata(), microPoly),
     /* Follows layout: every rect is measured against the live panel, and the
      * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "Best & worst", LauncherIcon::Scores, scores,

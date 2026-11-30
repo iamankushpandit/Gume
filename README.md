@@ -438,6 +438,7 @@ needs without touching anyone else's. Only the admin can change it.
 | **Mirabble** | A crossword game with letter tiles, for two — on one console, against the computer, or against another console in the room over Bluetooth. Tap a tile on your rack, tap a square; Play shows what the word will score before you press it. An 11×11 board of Braino's own design with bonus squares for a letter or a whole word counted twice or three times, and all seven tiles in one turn is a *Mirabble*, worth 30 more. The console knows about 1,800 everyday words, chosen by hand for young players; a word it does not know is still allowed, after a "Sure?". The computer plays only words it knows and misses some on purpose. Swap tiles or pass when nothing fits, and the game is remembered if you put the device down | Spelling and vocabulary, with arithmetic on every turn: which letters are worth most, and where a short word scores more than a long one |
 | **Go** | The oldest board game there is, on a 9x9 board (19x19 on the 4-inch console), for two on one console, against the computer at Easy or Medium, or against another console in the room over Bluetooth. Five rule sets, chosen before the game: *Capture 1*, *3* or *5* -- first to take that many stones wins, the way it is taught in schools -- *Area*, and *Territory*, which ends with both players marking the groups that cannot live. A stone is placed in two taps, the first a ghost so a misplaced finger costs nothing, and on 19x19 the panel magnifies the five-by-five around it. Undo takes back your move and the computer's reply; the game is remembered if you put the device down | Surrounding rather than attacking, and the idea that a group lives or dies by its liberties -- the computer never fills its own eye, and a young player who watches it learns why |
 | **Mancala** | The seed-sowing game played on boards like this for well over a thousand years, in its Kalah form: two rows of six pits, four seeds in each, a store at either end -- against the computer at Easy or Hard, for two passing one console, or against another console in the room over Bluetooth, each console seeing its own row at the bottom and the other's move sown live. Tap a pit and its seeds are sown one at a time round the board, a glowing ring following each seed and the seeds still in hand counted down above it. Last seed in your own store and you go again; last seed in an empty pit on your side and you capture the seeds opposite | Counting on every move, and planning: working out where a pit's seeds will end before tapping it, which is the first step from counting to thinking ahead |
+| **MicroPoly** | A property-trading board game on a small ring of 24 squares, for two to four on one console -- each seat a player or the computer -- or two consoles in the room over Bluetooth. Roll and walk your token round; buy the streets you land on, pay rent on everybody else's, own both streets of a colour to double the rent and build three houses and then a tower. Two Lucky squares turn over a card, Tolls fill a pot that whoever lands on Rest Stop collects, and Jail waits for three doubles in a row. Tap any square for its card -- price, rent, houses, owner. A Short game ends after 15 rounds and the richest player wins; a Long one is played until one player is left. Every colour of token has its own shape, and the game is remembered if you put the device down | Money as a running total: adding rent, taking away prices, and deciding whether a street is worth what it costs now for what it may earn later -- and keeping enough back to pay your way, because the bank sells your houses for half if you cannot |
 
 | **Sign ABC** | The American Sign Language (ASL) hand alphabet as a course of seven short lessons, A–D to Y–Z. Each lesson first **teaches** its new hands one at a time, big, beside their letters, then **quizzes** them six times -- a hand, which letter? and a letter, which hand? -- with two questions from earlier lessons from the second lesson on. Five right opens the next lesson; fewer offers the cards again. **Practice** quizzes every letter learnt so far, for as long as you like. J and Z are signed by moving the hand, and their drawings carry the motion as an arrow | Fingerspelling, the way into signing, taught before it is tested. The wrong answers are only ever hands the player has been shown, and more often the ones that look alike -- the six fists A E M N S T, the raised fingers of K R U V -- as the alphabet is learnt |
 
@@ -745,6 +746,10 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/circuits.png" width="300" alt="Circuits: two bulbs, a path each, powered">
+</p>
+<p align="center">
+  <img src="docs/screens/micropoly.png" width="300" alt="MicroPoly: a street's card in the middle of the board, Buy or Pass beside it">
+  <img src="docs/screens/micropoly-lobby.png" width="300" alt="MicroPoly: four seats, each a player, the computer or off">
 </p>
 
 ### Logic, memory and attention
@@ -1480,6 +1485,13 @@ how far it has caught up with everyone else. In Chess the two numbers are
 squares; in Ludo they are a seat and a token, in Backgammon the point a checker
 left and the point it reached, in Mosaic which tiles were taken and the row they
 went to, and the dice and the tiles are never sent at all
+Chess, Go, Sea Battle, Ludo, Backgammon or MicroPoly lobby, each console advertises its latest turn: a
+session number, a move number, two small numbers saying what was played, and
+how far it has caught up with everyone else. In Chess the two numbers are
+squares; in Ludo they are a seat and a token, in Backgammon the point a checker
+left and the point it reached, in MicroPoly the choice made -- roll, buy,
+pass, build, pay the Jail fine or end the turn -- and the street built on;
+money and Lucky cards are never sent, and the dice are never sent at all
 -- every console at the table works each roll out for itself and checks every
 move against it. In Mirabble they are one tile's letter and square at a time,
 and the racks are never sent: both consoles deal the same bag and refuse any

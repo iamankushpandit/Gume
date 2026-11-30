@@ -308,6 +308,7 @@ The other console is playing *this console*, whoever is holding it. So:
 - **Every game saves under its own key** (`chess_game`, `go_game`, `bg_game`,
   `sea_game`, `ludo_game`, `mnc_game`). The first five used to save under `"game"`, so leaving a
   `sea_game`, `ludo_game`, `mb_game`). The first five used to save under `"game"`, so leaving a
+  `sea_game`, `ludo_game`, `mpoly_game`). The first five used to save under `"game"`, so leaving a
   Chess game and then playing Ludo destroyed the Chess game. An old save is
   read from `"game"` once, if it validates as this game's and is not a nearby
   game, and never written there again.
@@ -924,6 +925,40 @@ are Braino's own, not any published game's.
 - **On the air** it is one ply per tile plus one to finish (`Mb::Net`): see
   the root `CLAUDE.md` and `docs/BLE_BEACON_SPEC.md`. The racks never travel;
   both consoles deal from `Mb::Net::tableSeed()`.
+## MicroPoly
+
+Split like Backgammon: `MicroPolyRules` (the rules, the Lucky deck, the
+computer and the wire encoding), pure and host-tested by
+`test/host/micropoly_rules_test.cpp`; `MicroPolyGame.cpp` (flow, input, the
+computer's pacing, the hop), `MicroPolyDraw.cpp`, `MicroPolyNet.cpp` (the
+lobby and the nearby game) and `MicroPolySave.cpp`. `MicroPolyRules.h` states
+the rules as played. Every square, street name and card is MicroPoly's own:
+keep it that way, and do not borrow another game's names or art.
+
+- **Legality has one definition: `Mp::legal()`**, and one way to change the
+  game: `Mp::apply()`, which refuses an illegal choice and changes nothing.
+  The buttons, the computer and every choice from the air go through them.
+- **The dice and the Lucky deck are functions of the seed**, as in Ludo, so
+  a turn on the air is only the CHOICE a player made -- Roll, Pay the fine,
+  Buy, Pass, Build (with its street) or End. Money, cards and where a token
+  lands are worked out on each console. The test plays a twin game fed
+  through the wire encoding and requires it identical after every choice.
+- **Debt is settled by the bank, the same way on every console**: houses
+  sold first at half their cost, then streets, cheapest first, at half their
+  price; a player who still cannot pay is out and their money goes to
+  whoever they owed. There is no auction and no trading -- nothing for a
+  young player to be argued out of by a computer.
+- **The screen draws `view_`, not `state_`.** A choice is applied and saved
+  at once; the token walks a square at a time and `view_` becomes `state_`
+  when it arrives. Leaving mid-hop finishes the hop -- the rules already
+  have the move.
+- **Repaint is per square**: 24 squares, each an idempotent draw of its whole
+  box, plus the middle's card and dice and the panel's players, news and
+  buttons, each redrawn only when what it shows changed. `markFullDirty()`
+  is for entering the screen and starting a game.
+- **Nearby is two consoles**, the coin toss deciding who sits in seat 0 and
+  rolls first, and the session's low bit carrying Short or Long. Three or
+  four people play on one console, passing it.
 
 ## Tracing games
 

@@ -60,6 +60,7 @@ enum class LauncherIcon : uint8_t {
     Mancala,
     Mosaic,
     Mirabble,
+    MicroPoly,
     Profiles,
     Scores,
     Settings,

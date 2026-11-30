@@ -304,6 +304,19 @@ they arrive. The rules, the word list and the computer are pure C++, tested
 by `test/host/mirabble_rules_test.cpp`, which replays 120 computer games
 through the wire encoding onto a second copy and requires the two to agree
 after every turn.
+**MicroPoly, the forty-first game: buy streets, collect rent, build
+houses.** A property-trading board game of its own on a ring of 24
+squares -- sixteen streets in eight colours, two Lucky squares, two Tolls
+that fill a pot for whoever lands on Rest Stop, and Jail. Two to four play on
+one console, each seat a player or the computer, or two consoles play each
+other over Bluetooth. Owning both streets of a colour doubles its rent and
+lets you build three houses and then a tower; a Short game ends after 15
+rounds with the richest player winning, a Long one when one player is left.
+Tap any square for its card. Across consoles only each player's choice goes
+on the air -- roll, buy, pass, build, pay the fine, end the turn -- and both
+consoles work out the dice, the cards and the money from the shared seed;
+`test/host/micropoly_rules_test.cpp` plays 4,000 games and a twin fed through
+that encoding.
 
 ## 5.14.0 — 2026-11-20
 

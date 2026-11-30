@@ -628,6 +628,27 @@ def mosaic():
     return (tap(start, picked, (27 + 2 * 48 - 8, 49), wait=1200, after_ms=1100)
             + tap(picked, placed, (90, 132), wait=0, after_ms=1600))
 
+def micropoly():
+    """Red rolls 4 + 3, walks from Start to Candy Lane a square at a time,
+    and buys it."""
+    btn = (gs.MP_PANEL_X + (gs.MP_PANEL_W - 2) // 2, 154 + 12)
+    others = {4: [1], 15: [2]}
+
+    def board(pos, **kw):
+        tokens = dict(others)
+        tokens[pos] = [0]
+        return gs.micropoly(tokens=tokens, **kw)
+    start = board(0, focus=None, dice=(0, 0), msg="Red: tap Roll!",
+                  primary=("Roll", True), secondary=("Build", False), rnd="Round 2 of 15")
+    frames = tap(start, start, btn, after_ms=60)[:-1]
+    for pos in range(1, 7):
+        frames.append((board(pos, focus=None, msg="Red rolled 4 + 3",
+                             primary=("Roll", False), secondary=("Build", False)), 150))
+    landed = gs.micropoly()
+    bought = gs.micropoly(owners={4: 1, 5: 1, 2: 2, 7: 0}, cash=(900, 905, 932),
+                          msg="Red bought Candy Lane!", primary=("End turn", True),
+                          secondary=("Build", False))
+    return frames + tap(landed, bought, btn, wait=1500, after_ms=1700)
 
 def dice():
     rng = random.Random(7)
@@ -729,6 +750,7 @@ SEQUENCES = {
     "mirabble": mirabble,
     "go": go,
     "mosaic": mosaic,
+    "micropoly": micropoly,
     "dice": dice,
     "coinflip": coinflip,
     "elements": elements,

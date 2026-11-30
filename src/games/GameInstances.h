@@ -43,6 +43,7 @@
 #include "games/RomanGame.h"
 #include "games/PencilMathGame.h"
 #include "games/MirabbleGame.h"
+#include "games/MicroPolyGame.h"
 #include "games/ProfileApp.h"
 #include "games/ScoresApp.h"
 #include "games/SequenceGame.h"
@@ -114,6 +115,7 @@ struct GameInstances {
     MancalaGame mancala;
     MosaicGame mosaic;
     MirabbleGame mirabble;
+    MicroPolyGame microPoly;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;
