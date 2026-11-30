@@ -79,6 +79,11 @@ private:
     Rect gamesPrevRect(int16_t screenH) const;
     Rect gamesNextRect(int16_t screenW, int16_t screenH) const;
     uint8_t visibleGameRows(int16_t screenH) const;
+    /* How many rows the games list of the player being edited has: the
+     * games, and for anyone but the admin the system apps the admin can
+     * tick for them too (playerChoosableAt()). The admin's own list is the
+     * games alone -- the admin sees every system app regardless. */
+    uint8_t listedApps(Board& board) const;
     uint8_t rowCount(Board& board) const;
     uint8_t profileForRow(Board& board, uint8_t row) const;
 

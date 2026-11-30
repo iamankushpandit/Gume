@@ -23,6 +23,12 @@ covers the rail's arithmetic.
 dim the picture on top of Android's own brightness, which drifts, so the
 Portal+ came back dim after a while with the slider still at the top. The
 slider now sets the screen's brightness itself while Braino is in front.
+**System apps are the admin's to give.** Settings, Wi-Fi and System Info
+were already the admin's alone; now About, Nearby, Profiles and Scores are
+hidden from every other player too, until the admin ticks them for that
+player in Profiles, where they sit at the end of the player's games list. A
+player still changes who is playing by tapping their name in the launcher's
+header.
 
 **One text size on the launcher, whichever way up.** The sizes are chosen
 against the tiles of both orientations, so on the Portal+ the names no
