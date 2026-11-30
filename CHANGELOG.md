@@ -34,7 +34,7 @@ layout.
 app's name was written in lower case, which read as a fragment under a
 capitalised title.
 
-**Sign ABC: the American Sign Language hand alphabet.** A new game, the 41st,
+**Sign ABC: the American Sign Language hand alphabet.** A new game, the 42nd,
 and a course rather than a quiz, because most players will never have seen a
 sign: a quiz about something nobody has shown you is a test, not a lesson.
 Seven lessons of four letters (Y-Z is two), in alphabetical order. Each first
@@ -55,7 +55,7 @@ flash. `Ui::drawCountryImageTintedScaled()` is new, for drawing a recoloured
 image at 2x, and the launcher icons' shared helpers moved to
 `LauncherIconArt.cpp` so `LauncherIcons.cpp` stays under the size the
 modularity rule allows.
-**Mancala, the forty-first game.** Kalah on a walnut tray: two rows of six
+**Mancala, the forty-fifth game.** Kalah on a walnut tray: two rows of six
 pits, four seeds in each, a store at either end, against the computer at Easy
 or Hard, for two passing one console, or against another console in the room
 over the existing nearby service -- the sixth game that can. A move on the
@@ -249,7 +249,7 @@ packed from the right edge out of only what is there, the same in both
 orientations, and the hairline that divides it from the mark and the
 player's name is drawn in portrait as well as landscape. The top bar closes
 up where the gear was, too.
-**Mosaic, the 41st game.** A tile-drafting game for two: against the
+**Mosaic, the 46th game.** A tile-drafting game for two: against the
 computer, passing one console, or against another console in the room over
 Bluetooth. Five plates of tiles in five bright colours
 sit on the table; tap a colour and you take every tile of it, while the rest
@@ -287,7 +287,7 @@ and every tile of a colour.
   table's twelve regions rather than the screen. A game under way is kept if
   Home is pressed by mistake, and *Carry on?* brings it back.
 **Mirabble, a crossword game with letter tiles -- one console, the computer,
-or a console nearby.** The 41st game. Tap a tile on the rack, tap a square;
+or a console nearby.** The 47th game. Tap a tile on the rack, tap a square;
 Play says what the word will score before it is pressed, a tile laid this
 turn goes back with a tap, and Undo takes them all back. The 11x11 board,
 its bonus squares and the 82 tiles with their values are Braino's own. All
@@ -304,7 +304,7 @@ they arrive. The rules, the word list and the computer are pure C++, tested
 by `test/host/mirabble_rules_test.cpp`, which replays 120 computer games
 through the wire encoding onto a second copy and requires the two to agree
 after every turn.
-**MicroPoly, the forty-first game: buy streets, collect rent, build
+**MicroPoly, the forty-eighth game: buy streets, collect rent, build
 houses.** A property-trading board game of its own on a ring of 24
 squares -- sixteen streets in eight colours, two Lucky squares, two Tolls
 that fill a pot for whoever lands on Rest Stop, and Jail. Two to four play on
@@ -317,7 +317,7 @@ on the air -- roll, buy, pass, build, pay the fine, end the turn -- and both
 consoles work out the dice, the cards and the money from the shared seed;
 `test/host/micropoly_rules_test.cpp` plays 4,000 games and a twin fed through
 that encoding.
-**Spanish, the forty-first game.** First words of Spanish at an elementary
+**Spanish, the forty-ninth game.** First words of Spanish at an elementary
 school level, both ways round: the Spanish word, pick what it means; the
 English, pick the Spanish. Ten levels, one topic each -- hello and goodbye,
 numbers to ten, colors, animals, family, food, the body, school and home, the
