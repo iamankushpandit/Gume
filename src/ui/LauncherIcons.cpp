@@ -585,14 +585,6 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
                 tft.fillCircle(x, static_cast<int16_t>(cy + 5), 2, col == 1 ? amber() : ink());
             }
             break;
-        case LauncherIcon::Profiles:
-            tft.fillCircle(cx - 7, cy - 6, 6, snow());
-            tft.fillCircle(cx - 7, cy + 8, 10, snow());
-            tft.fillRect(cx - 18, cy + 9, 23, 9, fill);
-            tft.fillCircle(cx + 8, cy - 4, 5, amber());
-            tft.fillCircle(cx + 8, cy + 8, 9, amber());
-            tft.fillRect(cx, cy + 9, 18, 9, fill);
-            break;
         case LauncherIcon::Mosaic: {
             /* Colour exemption (rule 2): four tiles in four hues are the game,
              * like Cinnamon's pads. Rule 5: Cinnamon is four loose discs and
@@ -607,6 +599,7 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
                 tft.fillRoundRect(x, y, 10, 10, 2, hue[k]);
             }
             break;
+        }
         case LauncherIcon::Mirabble: {
             /* A rack of letter tiles with the middle one lifted off it, in
              * the accent, on its way to the board. Rule 5: Sliding Puzzle is
@@ -629,14 +622,6 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             strokeH(tft, static_cast<int16_t>(cx - 3), static_cast<int16_t>(cy - 8), 6, ink());
             break;
         }
-        case LauncherIcon::Profiles:
-            tft.fillCircle(cx - 7, cy - 6, 6, snow());
-            tft.fillCircle(cx - 7, cy + 8, 10, snow());
-            tft.fillRect(cx - 18, cy + 9, 23, 9, fill);
-            tft.fillCircle(cx + 8, cy - 4, 5, amber());
-            tft.fillCircle(cx + 8, cy + 8, 9, amber());
-            tft.fillRect(cx, cy + 9, 18, 9, fill);
-            break;
         case LauncherIcon::MicroPoly:
             /* A little house on its lot and a gold coin beside it: buying and
              * building. Rule 5: nothing else on the grid is a roof; the
@@ -647,14 +632,6 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillCircle(cx + 11, cy + 10, 7, amber());
             tft.drawCircle(cx + 11, cy + 10, 7, ink());
             strokeV(tft, static_cast<int16_t>(cx + 10), static_cast<int16_t>(cy + 6), 9, ink());
-            break;
-        case LauncherIcon::Profiles:
-            tft.fillCircle(cx - 7, cy - 6, 6, snow());
-            tft.fillCircle(cx - 7, cy + 8, 10, snow());
-            tft.fillRect(cx - 18, cy + 9, 23, 9, fill);
-            tft.fillCircle(cx + 8, cy - 4, 5, amber());
-            tft.fillCircle(cx + 8, cy + 8, 9, amber());
-            tft.fillRect(cx, cy + 9, 18, 9, fill);
             break;
         case LauncherIcon::Spanish:
             /* A speech bubble holding an n with its tilde -- the one letter
