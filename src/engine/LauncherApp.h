@@ -36,6 +36,10 @@ public:
      * portrait, or a panel too narrow -- and the notice is then the bottom
      * strip. Measured from what the header draws, so it moves with the name. */
     Rect noticeArea(GameHost& host);
+    /* The notice came, went or changed: in portrait it is drawn in the pager
+     * row, so the grid is repainted; in landscape the runtime repaints the
+     * header. */
+    void noticeChanged() { markDirty(); }
     static constexpr int16_t NOTICE_MIN_W = 120;
 
 private:

@@ -343,8 +343,19 @@ picker's `renderChrome()` repaints
 its battery badge, its speaker or its header strip, whichever changed --
 it used to return false, which is a full repaint for every badge tick.
 
-**On the launcher a notice sits in the header's empty space; everywhere
-else it is the bottom strip.** In landscape the launcher's header has room
+**A notice never covers a control.** On every screen with a top bar -- every
+game and system app -- it takes the title's place in the bar
+(`Ui::drawTopBar()`, through `Ui::setTopBarNoticeQuery()`): Home, the
+padlock, the speaker, the gear, Wi-Fi and the battery stay where they are,
+the clock gives way as it does to a long title, and nothing of the screen
+below is covered -- a game's options, answers or board. Coming or going is a
+repaint of the bar alone, and a press on it is taken above the screen
+(`Ui::topBarNoticeRect()`). The runtime knows a screen has a top bar because
+it drew one (`Ui::topBarDraws()`); the bottom strip is left for the one that
+has none, the player picker. In portrait the launcher draws the notice in
+its pager row, between Prev and Next, where only the page number was.
+
+**On the launcher a notice sits in the header's empty space.** In landscape the launcher's header has room
 between the player's name (or the copyright under it) and the status icons'
 hairline; where that is at least `LauncherApp::NOTICE_MIN_W` (120px) wide --
 the Portal+, a tablet -- the notice is drawn there by `drawHeader()` itself,

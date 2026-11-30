@@ -583,6 +583,12 @@ void setSettingsShownQuery(SettingsShownQuery query) { s_settingsShown = query; 
 
 bool settingsShown() { return s_settingsShown == nullptr || s_settingsShown(); }
 
+namespace {
+const char* (*s_topBarNoticeQuery)() = nullptr;
+uint32_t s_topBarDraws = 0;
+Rect s_topBarNoticeRect{0, 0, 0, 0};
+}
+
 void drawTopBar(Board& board, const String& title) {
     TftRenderer tft(board.display());
     const int16_t w = static_cast<int16_t>(tft.width());
@@ -622,6 +628,27 @@ void drawTopBar(Board& board, const String& title) {
     const int16_t wifiCx = static_cast<int16_t>(battRight - (battW > 0 ? battW + 6 : 0) - 8);
     const int16_t syncCx = static_cast<int16_t>(wifiCx - 8 - 6 - 6);
     const int16_t clockRight = static_cast<int16_t>(syncCx - 6 - 6);
+
+    ++s_topBarDraws;
+    /* A NOTICE TAKES THE TITLE'S PLACE, and only the title's: Home, the
+     * padlock, the speaker, the gear, Wi-Fi and the battery are all where
+     * they always are, and nothing on the screen below is covered. The
+     * clock gives way to it as it gives way to a long title. */
+    const char* notice = s_topBarNoticeQuery != nullptr ? s_topBarNoticeQuery() : nullptr;
+    if (notice != nullptr) {
+        const int16_t left = LauncherLayout::topBarTitleLeft(w);
+        s_topBarNoticeRect = Rect{left, 3, static_cast<int16_t>(clockRight - left - 2),
+                                  static_cast<int16_t>(TOP_BAR_HEIGHT - 6)};
+        drawNoticeBox(tft, s_topBarNoticeRect, notice);
+        s_topBarClock = TopBarClock{w, clockRight, tft.textWidth(Clock::timeText(), 2), false};
+        tft.setTextColor(COLOR_BAR_TEXT, COLOR_BAR);
+        Ui::drawWifiBadge(tft, wifiCx, TOP_BAR_HEIGHT / 2, COLOR_BAR);
+        Ui::drawBatteryBadge(tft, battCx, TOP_BAR_HEIGHT / 2, battPct, COLOR_BAR,
+                             board.batteryCharger() == 1);
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
+    s_topBarNoticeRect = Rect{0, 0, 0, 0};
 
     String fitted = title;
     const int16_t statusLeft =
@@ -672,6 +699,63 @@ void drawTopBar(Board& board, const String& title) {
                          board.batteryCharger() == 1);
     tft.setTextDatum(TL_DATUM);
 }
+
+/* A notice drawn into a box of its own -- the launcher header's empty space,
+ * the pager row, or the top bar's title slot: the strip's amber and its bell, the
+ * words on up to two lines, the second cut with a dot if even two cannot
+ * hold them. It paints its whole box, so it needs no erase. */
+void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
+    const uint16_t fill = warning();
+    const uint16_t ink = TFT_BLACK;   // amber is light on every theme, as in drawNotification()
+    tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, fill);
+    const int16_t bx = static_cast<int16_t>(r.x + 12);
+    const int16_t by = static_cast<int16_t>(r.y + r.h / 2);
+    tft.fillCircle(bx, static_cast<int16_t>(by - 1), 5, ink);
+    tft.fillRect(static_cast<int16_t>(bx - 6), static_cast<int16_t>(by + 2), 13, 2, ink);
+    tft.fillRect(static_cast<int16_t>(bx - 1), static_cast<int16_t>(by + 5), 3, 2, ink);
+
+    const int16_t tx = static_cast<int16_t>(r.x + 24);
+    const int16_t tw = static_cast<int16_t>(r.w - 30);
+    /* Font 2 in the header's two rows; font 1 in the pager row, which is one
+     * button high and holds two lines of it. */
+    const uint8_t font = r.h >= 34 ? 2 : 1;
+    const int16_t half = font == 2 ? 8 : 5;
+    tft.setTextColor(ink, fill);
+    tft.setTextDatum(ML_DATUM);
+    char first[64];
+    snprintf(first, sizeof(first), "%s", text);
+    const char* rest = nullptr;
+    if (tft.textWidth(first, font) > tw) {
+        /* Break at the last space that leaves the first line whole. */
+        for (size_t i = strlen(first); i-- > 1;) {
+            if (first[i] != ' ') continue;
+            first[i] = '\0';
+            if (tft.textWidth(first, font) <= tw) {
+                rest = text + i + 1;
+                break;
+            }
+            first[i] = ' ';
+        }
+    }
+    if (rest == nullptr) {
+        char line[64];
+        snprintf(line, sizeof(line), "%s", fitted(tft, text, tw, font).c_str());
+        tft.drawString(line, tx, by, font);
+    } else {
+        char second[64];
+        snprintf(second, sizeof(second), "%s", fitted(tft, rest, tw, font).c_str());
+        if (strlen(second) < strlen(rest) && strlen(second) > 0) second[strlen(second) - 1] = '.';
+        tft.drawString(first, tx, static_cast<int16_t>(by - half), font);
+        tft.drawString(second, tx, static_cast<int16_t>(by + half + 1), font);
+    }
+    tft.setTextDatum(TL_DATUM);
+}
+
+
+
+void setTopBarNoticeQuery(const char* (*query)()) { s_topBarNoticeQuery = query; }
+uint32_t topBarDraws() { return s_topBarDraws; }
+Rect topBarNoticeRect() { return s_topBarNoticeRect; }
 
 bool drawTopBarClock(Board& board) {
     TftRenderer tft(board.display());

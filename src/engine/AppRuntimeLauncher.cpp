@@ -43,52 +43,6 @@ void drawProfileName(Ui::Renderer& tft, const char* name, const Rect& r) {
     tft.drawString(text, r.x, static_cast<int16_t>(r.y + r.h / 2), font);
 }
 
-/* A notice in the header's empty space: the strip's amber and its bell, the
- * words on up to two lines, the second cut with a dot if even two cannot
- * hold them. It paints its whole box, so it needs no erase. */
-void drawHeaderNotice(Ui::Renderer& tft, const Rect& r, const char* text) {
-    const uint16_t fill = Ui::warning();
-    const uint16_t ink = TFT_BLACK;   // amber is light on every theme, as in drawNotification()
-    tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, fill);
-    const int16_t bx = static_cast<int16_t>(r.x + 12);
-    const int16_t by = static_cast<int16_t>(r.y + r.h / 2);
-    tft.fillCircle(bx, static_cast<int16_t>(by - 1), 5, ink);
-    tft.fillRect(static_cast<int16_t>(bx - 6), static_cast<int16_t>(by + 2), 13, 2, ink);
-    tft.fillRect(static_cast<int16_t>(bx - 1), static_cast<int16_t>(by + 5), 3, 2, ink);
-
-    const int16_t tx = static_cast<int16_t>(r.x + 24);
-    const int16_t tw = static_cast<int16_t>(r.w - 30);
-    tft.setTextColor(ink, fill);
-    tft.setTextDatum(ML_DATUM);
-    char first[64];
-    snprintf(first, sizeof(first), "%s", text);
-    const char* rest = nullptr;
-    if (tft.textWidth(first, 2) > tw && r.h >= 34) {
-        /* Break at the last space that leaves the first line whole. */
-        for (size_t i = strlen(first); i-- > 1;) {
-            if (first[i] != ' ') continue;
-            first[i] = '\0';
-            if (tft.textWidth(first, 2) <= tw) {
-                rest = text + i + 1;
-                break;
-            }
-            first[i] = ' ';
-        }
-    }
-    if (rest == nullptr) {
-        char line[64];
-        copyFittedText(tft, text, line, sizeof(line), tw, 2);
-        tft.drawString(line, tx, by, 2);
-    } else {
-        char second[64];
-        copyFittedText(tft, rest, second, sizeof(second), tw, 2);
-        if (strlen(second) < strlen(rest) && strlen(second) > 0) second[strlen(second) - 1] = '.';
-        tft.drawString(first, tx, static_cast<int16_t>(by - 8), 2);
-        tft.drawString(second, tx, static_cast<int16_t>(by + 9), 2);
-    }
-    tft.setTextDatum(TL_DATUM);
-}
-
 /* The header's status group, in both orientations, from LauncherLayout's one
  * packing of it: the clock with its sync check (and the gear, for the admin)
  * on the top row; the rune, padlock, speaker, Wi-Fi and battery on the badge
@@ -373,7 +327,7 @@ void LauncherApp::drawHeader(GameHost& host) {
     noticeW_ = area.w;
     noticeH_ = area.h;
     if (const char* notice = host.headerNotice()) {
-        if (area.w > 0) drawHeaderNotice(tft, area, notice);
+        if (area.w > 0 && !tall) Ui::drawNoticeBox(tft, area, notice);
     }
     drawStatusGroup(tft, board, mode, lW, clockX_, clockY_, clockW_);
     clockScreenW_ = lW;
@@ -389,8 +343,18 @@ Rect LauncherApp::noticeArea(GameHost& host) {
 
 Rect LauncherApp::measureNoticeArea(GameHost& host) {
     Board& board = host.board();
-    if (board.layoutMode() == Board::LayoutMode::Vertical) return Rect{0, 0, 0, 0};
     Ui::Renderer& tft = host.display();
+    if (board.layoutMode() == Board::LayoutMode::Vertical) {
+        /* Portrait has no gap in the header, and the strip along the bottom
+         * would lie over Prev and Next. The pager row's middle, where only
+         * the page number sits, takes it instead. */
+        const int16_t pW = static_cast<int16_t>(tft.width());
+        const int16_t pH = static_cast<int16_t>(tft.height());
+        const int16_t x0 = 8 + 74 + 6;
+        const int16_t x1 = static_cast<int16_t>(pW - 82 - 6);
+        if (x1 - x0 < NOTICE_MIN_W) return Rect{0, 0, 0, 0};
+        return Rect{x0, static_cast<int16_t>(pH - 30), static_cast<int16_t>(x1 - x0), 28};
+    }
     const int16_t lW = static_cast<int16_t>(tft.width());
     const Board::LayoutMode mode = board.layoutMode();
     const Rect name = LauncherLayout::profileRect(mode, lW);
@@ -541,6 +505,13 @@ void LauncherApp::renderDynamic(GameHost& host) {
         Ui::drawPagerButton(tft, Rect{8, pY, 74, 24}, "Prev", page_ > 0);
         Ui::drawPagerButton(tft, Rect{static_cast<int16_t>(lW - 82), pY, 74, 24},
                             "Next", page_ + 1 < pages);
+        const char* notice = host.headerNotice();
+        if (tall && notice != nullptr && noticeW_ > 0) {
+            Ui::drawNoticeBox(tft, noticeArea(host), notice);
+            tft.setTextDatum(TL_DATUM);
+            drawRail(host, railW, pageSize, slotCount(total, pageSize));
+            return;
+        }
         char pageText[8];
         snprintf(pageText, sizeof(pageText), "%u/%u", page_ + 1, pages);
         /* Cleared first, because the string can get NARROWER. drawString with

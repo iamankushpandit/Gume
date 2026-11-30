@@ -59,6 +59,17 @@ void clear(Ui::Renderer& tft);
 using SettingsShownQuery = bool (*)();
 void setSettingsShownQuery(SettingsShownQuery query);
 bool settingsShown();
+/* A notice in the top bar, in the title's place (drawTopBar()): the runtime
+ * says which, if any, through this query. topBarNoticeRect() is where the
+ * last top bar drew it -- where a press on it lands -- and empty when none.
+ * topBarDraws() counts top bars drawn, so the runtime can tell a screen that
+ * has one from a screen that does not. */
+void setTopBarNoticeQuery(const char* (*query)());
+Rect topBarNoticeRect();
+uint32_t topBarDraws();
+/* A notice in a box of its own: the warning amber, the bell, the words on one
+ * line or two (font 2 in a box 34px high or more, font 1 below). */
+void drawNoticeBox(Renderer& tft, const Rect& r, const char* text);
 void drawTopBar(Board& board, const String& title);
 /* The top bar's clock alone, for the minute: the new time over the old one,
  * nothing cleared. False when it cannot be done alone -- the time's width

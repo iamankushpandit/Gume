@@ -647,6 +647,15 @@ private:
      * launcher, where its header has room, a notice is drawn there instead
      * of along the bottom (settleNotice()). */
     const char* headerNotice_ = nullptr;
+    /* The notice the top bar is showing in its title's place, or nullptr:
+     * on any screen that draws a top bar (settleNotice()). */
+    const char* topBarNotice_ = nullptr;
+    /* The screen that last drew a top bar, and the count it was seen at. */
+    const Game* barScreen_ = nullptr;
+    uint32_t barDrawsSeen_ = 0;
+public:
+    const char* topBarNotice() const { return topBarNotice_; }
+private:
     /* Take the bottom strip off the panel, giving the screen the rows it
      * covered back. True if there was one. */
     bool liftStrip();

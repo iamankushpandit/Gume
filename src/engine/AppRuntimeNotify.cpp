@@ -218,12 +218,37 @@ bool BrainoApp::settleNotice() {
         if (want != headerNotice_ || bannerNeedsPaint_) {
             headerNotice_ = want;
             bannerNeedsPaint_ = false;
-            requestChromeRender();
+            if (board_.layoutMode() == Board::LayoutMode::Vertical) {
+                launcher_.noticeChanged();   // drawn in the pager row
+            } else {
+                requestChromeRender();       // drawn in the header
+            }
         }
         return changed;
     }
     headerNotice_ = nullptr;
 
+    /* ANY SCREEN WITH A TOP BAR: the notice takes the title's place in it
+     * (Ui::drawTopBar()), so it covers neither Home and the other controls
+     * up there nor anything of the screen below -- a game's options, its
+     * answers, its board. Coming or going repaints the bar alone. */
+    if (Ui::topBarDraws() != barDrawsSeen_) {
+        barDrawsSeen_ = Ui::topBarDraws();
+        barScreen_ = activeGame_;
+    }
+    if (activeGame_ != nullptr && barScreen_ == activeGame_) {
+        bool changed = liftStrip();
+        if (text != topBarNotice_ || bannerNeedsPaint_) {
+            topBarNotice_ = text;
+            bannerNeedsPaint_ = false;
+            requestChromeRender();
+        }
+        return changed;
+    }
+    topBarNotice_ = nullptr;
+
+    /* The bottom strip is left for a screen with no top bar and no room in
+     * a header of its own -- the player picker. */
     if (text == nullptr) {
         bannerNeedsPaint_ = false;
         return liftStrip();

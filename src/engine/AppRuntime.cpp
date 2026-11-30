@@ -33,6 +33,7 @@ namespace {
  * once; the answer is asked live, so a profile switch is never a frame late. */
 Board* s_settingsBoard = nullptr;
 const AppDefinition* s_settingsApp = nullptr;
+BrainoApp* s_runtime = nullptr;   // for Ui's top-bar notice query
 
 bool settingsOpenToPlayer() {
     return s_settingsBoard == nullptr || s_settingsApp == nullptr ||
@@ -91,6 +92,10 @@ void BrainoApp::begin() {
     s_settingsBoard = &board_;
     s_settingsApp = &appById("settings");
     Ui::setSettingsShownQuery(settingsOpenToPlayer);
+    s_runtime = this;
+    Ui::setTopBarNoticeQuery([]() -> const char* {
+        return s_runtime != nullptr ? s_runtime->topBarNotice() : nullptr;
+    });
     /* Before anything asks which games a player sees: the old per-index
      * visibility keys are read against the game at each index today. Board
      * cannot know the catalogue, so the runtime hands it over. */
@@ -388,6 +393,13 @@ void BrainoApp::loop() {
             goHome();
         } else if (keyMute) {
             toggleMute();
+        } else if (touch.justPressed && topBarNotice_ != nullptr && activeGame_ != &launcher_ &&
+                   Ui::topBarNoticeRect().contains(touch.x, touch.y)) {
+            /* The notice in the top bar's title slot: taken above the screen,
+             * like Home beside it. */
+            pressNotice(nowMs);
+            swallowTouch_ = true;
+            selectorLetGo();
         } else if (touch.justPressed && headerNotice_ != nullptr && activeGame_ == &launcher_ &&
                    launcher_.noticeArea(*this).contains(touch.x, touch.y)) {
             /* The notice in the launcher's header: a press on it is the same
