@@ -59,6 +59,7 @@ enum class LauncherIcon : uint8_t {
     WordSearch,
     Mancala,
     Mosaic,
+    Mirabble,
     Profiles,
     Scores,
     Settings,

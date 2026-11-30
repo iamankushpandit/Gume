@@ -42,6 +42,7 @@
 #include "games/PercentCircleGame.h"
 #include "games/RomanGame.h"
 #include "games/PencilMathGame.h"
+#include "games/MirabbleGame.h"
 #include "games/ProfileApp.h"
 #include "games/ScoresApp.h"
 #include "games/SequenceGame.h"
@@ -112,6 +113,7 @@ struct GameInstances {
     WordSearchGame wordSearch;
     MancalaGame mancala;
     MosaicGame mosaic;
+    MirabbleGame mirabble;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;

@@ -211,6 +211,20 @@ position. Which console starts the first round is the invitation's coin toss;
 who starts each later one follows from the moves. One move per ply, each
 replacing the last on the air only once the other console has acknowledged
 it -- at a round's end the same console can move twice running.
+#### Mirabble
+
+Two consoles, the ordinary two-player turn, several plies to a turn. Each ply
+is a twelve-bit word across `from` (high six bits) and `to` (low six):
+`kind << 7 | value`. Kinds 1–26 are a tile of that letter, `value` its square
+(0–120 on the 11x11 board); 27 says the turn is played, `value` how many tiles
+it laid; 28 is a tile swapped back into the bag, `value` its letter; 29 says
+the swap is done, `value` how many (0 is a pass). The racks are never sent:
+both consoles deal the same bag from the session and their two tags, so each
+knows what the other holds, and a turn is applied only if the receiver's own
+copy of the rules accepts it -- every tile on that player's rack, in one line,
+joined to the board. The word list is not consulted; a word it does not know
+is legal. Kind 0 cannot occur, so the presence word (0, 0) is never a ply, and
+63/63 decodes to kind 31, which is no kind at all (`Mb::Net`, static_assert'd).
 
 None of the above carries a name. Consoles can be given local labels, and those
 labels are what a player sees on screen, but they are resolved on the receiving
