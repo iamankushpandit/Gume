@@ -706,7 +706,9 @@ void drawTopBar(Board& board, const String& title) {
  * hold them. It paints its whole box, so it needs no erase. */
 void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
     const uint16_t fill = warning();
-    const uint16_t ink = TFT_BLACK;   // amber is light on every theme, as in drawNotification()
+    /* The ink follows the fill: warning() is a light amber on most themes and
+     * dark on Classic, Silver and Pocket, where black words could not be read. */
+    const uint16_t ink = onFill(fill);
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, fill);
     const int16_t bx = static_cast<int16_t>(r.x + 12);
     const int16_t by = static_cast<int16_t>(r.y + r.h / 2);
@@ -789,7 +791,7 @@ void drawNotification(Ui::Renderer& tft, const char* text) {
     const uint16_t fill = warning();
     /* The warning colour is a light amber on both themes, so the text on it is
      * always the dark one -- COLOR_BAR_TEXT would vanish. */
-    const uint16_t ink = TFT_BLACK;
+    const uint16_t ink = onFill(fill);
     tft.fillRect(strip.x, strip.y, strip.w, strip.h, fill);
     /* The hairline goes on the edge that meets the screen, which is the upper
      * one now that the strip lies along the bottom. */
