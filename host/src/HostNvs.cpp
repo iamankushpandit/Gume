@@ -32,6 +32,7 @@
 #include <nvs.h>
 
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <cstdio>
@@ -89,8 +90,21 @@ std::string filePath() { return HostPlatform::dataDir() + "/nvs.txt"; }
 void save() {
     const std::string path = filePath();
     const std::string tmp = path + ".tmp";
-    FILE* f = std::fopen(tmp.c_str(), "w");
-    if (!f) return;
+    /* The owner's file and nobody else's. It holds players' names and
+     * scores, and on a desktop its sealed values open with a key any local
+     * account can derive (/etc/machine-id, HostSecret.cpp), so there the
+     * file's mode is what keeps the Wi-Fi password from another account.
+     * fopen("w") made it readable by everyone the umask let in. The mode is
+     * set on the descriptor as well, for a .tmp a crashed run left behind
+     * with the old one; a card's exFAT has no modes and ignores both. */
+    const int fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    if (fd < 0) return;
+    (void)::fchmod(fd, 0600);
+    FILE* f = ::fdopen(fd, "w");
+    if (!f) {
+        ::close(fd);
+        return;
+    }
     for (const auto& ns : store) {
         for (const auto& kv : ns.second) {
             if (const SecretKey* secret = secretFor(kv.first)) {

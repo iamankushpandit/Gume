@@ -55,9 +55,21 @@ jobs:
     steps:
       - name: Work out which tag is being released
         id: which
+        # The tag reaches the script through the environment, never as part
+        # of its text: a tag name may hold `$(...)`, quotes and semicolons,
+        # and written into `run:` those are run by the shell -- here with a
+        # token that can write to the repository. Its shape is checked before
+        # it becomes an output, because every later step does write that
+        # output into its script.
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          tag="$TAG"
+          if ! [[ "$tag" =~ ^v[0-9A-Za-z.-]+$ ]]; then
+            echo "::error::That is not a release tag. A release tag is v<version>: letters, digits, dots and hyphens."
+            exit 1
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Releasing $tag"
 

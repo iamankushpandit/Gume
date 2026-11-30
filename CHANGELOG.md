@@ -154,6 +154,46 @@ It is a course like the others: each player's level is kept, only the first
 time the power goes on moves it, and after three tries the course shows one
 way. The arithmetic and every puzzle are pure C++ with a host test that
 builds every circuit each tray allows.
+**A security review of what the console takes from a network, and what was
+closed.** None of it needed a console to be in somebody's hands; all of it
+needed the attacker to run, or sit on, the network a console had joined.
+
+- **The update notice shows a version number and nothing else.** The
+  manifest is fetched without checking the server's certificate, on the
+  stated ground that a false answer can only be wrong about a number. It
+  could be wrong about more: the value was any 23 characters, it compared
+  newer than every release if it began with a large enough number, and it
+  was drawn as written in the notice strip and on About. A value is now
+  taken only if it is a release version, `a.b.c` in digits, and one stored
+  by an earlier build that is not is forgotten at start.
+- **The timezone lookup reads its answer into fifteen bytes.** It is plain
+  HTTP, and the reply went into a heap `String` for as long as the far end
+  kept sending. A reply that does not state its length, or states more than
+  a number needs, is refused; the whole line has to be the number.
+- **A reply has one deadline.** Both HTTP replies were read with a wait of up
+  to a second for *each* byte, inside a watchdog pause, so a reply dripped
+  out slowly held the console frozen for minutes. The body now has four
+  seconds in all. The status line and headers are read by the HTTP library
+  before that and still have only a timeout between bytes.
+- **Only the server that was asked sets the clock.** The direct NTP query
+  took the first 48 bytes anybody sent to its port as the time, and one
+  short stray datagram left unread cost the whole wait. A reply is now taken
+  only from the address and port that were asked, has to be a server's
+  answer (mode 4, stratum 1 to 15), and anything else is thrown away while
+  the wait goes on. The query itself is unchanged.
+- **On Linux**, a reply past 16 KB stops the transfer, and `nvs.txt` is
+  written readable by its owner only: on a desktop its sealed Wi-Fi password
+  opens with a key every local account can derive.
+- **The installer page loads the Install button's code at one exact
+  version** (`INSTALLER_SCRIPT` in `tools/gen_site.py`) instead of "the
+  newest 10.x", which put any release published to npm in front of every
+  visitor, with Web Serial, unread.
+- **CI.** A pull request's branch name and a release's tag name were written
+  into shell scripts as text, where `$(...)` in a name is run; both now
+  arrive through the environment, and the tag's shape is checked. `ci.yml`
+  states a read-only token instead of inheriting the repository's default.
+- `tools/fetch_release_firmware.py` refuses a release asset whose board part
+  is not a plain word, since that part becomes a directory on the site.
 
 **The Attaky Core is a product, like every other board.** Its firmware is on
 Attaky's own firmware store, so it is no longer built and held back:

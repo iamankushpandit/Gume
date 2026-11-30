@@ -538,7 +538,17 @@ processor-bound key; with none, the Wi-Fi network stays in memory for the run
 and the PIN stays readable, because an unsaved PIN falls back to the public
 default. A desktop build may fall back to `/etc/machine-id` and says so. The
 limit, stated in the README: someone with the whole console and the source
-can derive the key.
+can derive the key. **`nvs.txt` is written mode 0600**: `/etc/machine-id` is
+readable by every account on a desktop, so there the file's mode, not the
+seal, is what keeps the Wi-Fi password from another local account. A card's
+exFAT has no modes, which is the case the processor-bound key is for.
+
+**A reply is bounded here as it is on a board.** `HTTPClient::GET()` stops a
+transfer whose body passes 16 KB (`BODY_CAP` in `HostNet.cpp`): neither of the
+firmware's two requests can trust its answer, and on the card image the whole
+system is in RAM. `WiFiUDP` reports who sent a datagram (`remoteIP()`,
+`remotePort()`), because the firmware takes a time only from the server it
+asked.
 
 `esp_read_mac()` returns random bytes, made once and kept as
 `<data dir>/radio-id`, and never the computer's own MAC, and `WiFi.macAddress()`

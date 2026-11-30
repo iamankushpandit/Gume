@@ -37,8 +37,9 @@ before you weigh how serious something is.
 
 - Anything that lets a remote party reach the device. The attack surface is
   small and enumerated: Wi-Fi association, an NTP exchange, one `ip-api.com`
-  HTTP request, and the BLE advertisement. See
-  [docs/BLE_BEACON_SPEC.md](docs/BLE_BEACON_SPEC.md).
+  HTTP request, the daily update-availability check, and the BLE
+  advertisement. See [docs/BLE_BEACON_SPEC.md](docs/BLE_BEACON_SPEC.md) and
+  [include/UpdateChannel.h](include/UpdateChannel.h).
 - Anything that causes the device to transmit data it is not supposed to. The
   complete list of what leaves the device is in
   [CONTRIBUTING.md](CONTRIBUTING.md#no-data-collection), and a way to make the
@@ -80,6 +81,27 @@ Stated plainly, because two of these look like vulnerabilities and are not:
   deliberately absent from every `Serial` write in the product firmware,
   because a serial log is the artifact of this device most likely to be pasted
   into a public bug report.
+- **Nothing a network sends is trusted, and each reply is bounded twice.** The
+  timezone lookup is plain HTTP and the update check does not verify its
+  server's certificate, both on purpose, so whoever runs the network can write
+  either answer. What an answer can *say* is bounded where it is parsed: an
+  offset in seconds within the range the world's timezones span, or a release
+  version in digits, which is all the update notice will draw. What it can
+  *cost* is bounded where it is read: a fixed buffer and one deadline for the
+  body. A time is taken only from the NTP server that was asked.
+
+## Known limits
+
+- **A network can still hold the console still for a while.** The two HTTP
+  requests run on the main loop behind a watchdog pause, and the HTTP
+  library reads the status line and headers with a timeout between bytes but
+  none overall. Whoever runs the network a console has joined can therefore
+  freeze it for as long as they keep a reply trickling. It needs the network,
+  not the console, and it ends when they stop; closing it means moving those
+  requests off the main loop.
+- **The installer page runs one third-party script**, esp-web-tools from the
+  unpkg CDN, pinned to an exact version but not to a hash, and its own
+  dependencies are resolved by the CDN.
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

@@ -10,8 +10,8 @@ anybody writes code.
 Each entry says **what** it is, **why** it might be worth doing, its
 **status** -- *idea*, *partly done*, or *blocked on the owner* -- and, where it
 matters, what it costs against the two budgets that bind on a board: **flash**
-(2,731,969 of 3,145,728 bytes of the app partition, 86.8%, on the 4 MB boards,
-leaving about 404 KB) and the **20 ms frame budget**.
+(3,022,565 of 3,145,728 bytes of the app partition, 96.1%, on the 4 MB boards,
+leaving about 120 KB) and the **20 ms frame budget**.
 
 Three things are deliberately not repeated here: `docs/FRAMEWORK_PLAN.md` (the
 framework design, summarised in section 3), `docs/RENDER_AUDIT.md` (an
@@ -270,10 +270,10 @@ and no `ota_1`, so `esp_ota_get_next_update_partition()` has nothing to return.
   `app3M_spiffs9M_fact512k_16MB.csv` gives two 3 MB slots -- the size the
   firmware already targets -- plus a 512 KB factory slot for a recovery image.
 - **The 4 MB boards cannot.** The best stock OTA layout, `min_spiffs.csv`, has
-  two slots of 1,966,080 bytes. The firmware is 2,731,969: **765,889 bytes
-  (about 748 KB, 39%) over**. Removing NimBLE and the BT controller saves about
-  192 KB, not a third of the gap.
-- **Over Wi-Fi, never Bluetooth.** A ~2.7 MB image over a BLE connection at a
+  two slots of 1,966,080 bytes. The firmware is 3,022,565: **1,056,485 bytes
+  (about 1,032 KB, 54%) over**. Removing NimBLE and the BT controller saves about
+  192 KB, not a fifth of the gap.
+- **Over Wi-Fi, never Bluetooth.** A ~3 MB image over a BLE connection at a
   realistic 50-100 kbps is four to seven minutes of holding still; it needs a
   connection the beacon deliberately does not accept, and a phone app or Web
   Bluetooth page to drive it.
