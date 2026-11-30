@@ -55,6 +55,24 @@ flash. `Ui::drawCountryImageTintedScaled()` is new, for drawing a recoloured
 image at 2x, and the launcher icons' shared helpers moved to
 `LauncherIconArt.cpp` so `LauncherIcons.cpp` stays under the size the
 modularity rule allows.
+**Mancala, the forty-first game.** Kalah on a walnut tray: two rows of six
+pits, four seeds in each, a store at either end, against the computer at Easy
+or Hard, for two passing one console, or against another console in the room
+over the existing nearby service -- the sixth game that can. A move on the
+air is one pit in the turn fields every nearby game already uses, so nothing
+new is transmitted; each console draws itself at the bottom and sows the
+other's move live, and plies count every move so that an extra turn is two
+in a row rather than a move that went missing. A move is sown one seed at a time --
+a cyan ring follows each seed and the line between the rows counts down the
+seeds still in hand -- because counting round the board is the skill, and
+seeing where a pit's seeds end is the first step to planning a move. Last
+seed in your own store goes again; last seed in an empty pit of your own,
+with seeds opposite, captures them. The rules and the computer are pure C++
+(`MancalaRules`), checked by `test/host/mancala_rules_test.cpp` against
+hand-built positions and thousands of played games: Hard looks five moves
+ahead in at most 2,708 positions, a few milliseconds, and wins 396 of 400
+against a random player. Each pit repaints alone as a seed lands; a full
+repaint is only for entering, New, or changing mode.
 
 `Board::compareVersions()` sorts a pre-release before the release of the same
 number, so a console on this build is correctly told that nothing newer

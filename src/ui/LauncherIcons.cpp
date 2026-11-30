@@ -568,6 +568,23 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
                 }
             }
             break;
+        case LauncherIcon::Mancala:
+            /* The board seen from above: a long tray, a store at each end,
+             * two rows of three pits, and seeds in two of them in the one
+             * accent. Rule 5: Go is lines with stones on them and Microku a
+             * grid of squares; nothing else is round hollows in a tray. */
+            plate(tft, cx, cy, 36, 26, snow());
+            tft.fillRoundRect(static_cast<int16_t>(cx - 15), static_cast<int16_t>(cy - 9),
+                              5, 18, 2, ink());
+            tft.fillRoundRect(static_cast<int16_t>(cx + 10), static_cast<int16_t>(cy - 9),
+                              5, 18, 2, ink());
+            for (int8_t col = -1; col <= 1; ++col) {
+                const int16_t x = static_cast<int16_t>(cx + col * 6);
+                const bool seeded = col == 0;
+                tft.fillCircle(x, static_cast<int16_t>(cy - 5), 2, seeded ? amber() : ink());
+                tft.fillCircle(x, static_cast<int16_t>(cy + 5), 2, col == 1 ? amber() : ink());
+            }
+            break;
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

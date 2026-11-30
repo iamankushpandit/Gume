@@ -184,6 +184,20 @@ included. A turn goes on the air when the player presses Done, one checker per
 ply, each once the other console has acknowledged the last. Nothing here can be
 `from` = `to` = 63.
 
+#### Mancala
+
+Two consoles, the ordinary two-player turn. A move is one pit, counted from the
+mover's own side: `from` is 0–5 and `to` is the same number with bit 5 set
+(32–37), which says nothing new and is there only so that no move can read as
+`from` = `to`. Each console draws itself at the bottom, and the board is
+symmetric under a half turn, so the receiver plays the other console's pit p as
+its own slot 7 + p. Plies number every move of the game, by either console,
+because a seed landing in the mover's store is another move by the same side:
+a console publishes its next move only once the other has acknowledged its
+last, and a received move is played only if it is the very next ply, it is the
+other side's turn, and the pit is legal in the receiver's position. Nothing
+here can be `from` = `to` = 63.
+
 None of the above carries a name. Consoles can be given local labels, and those
 labels are what a player sees on screen, but they are resolved on the receiving
 device from its own NVS and **never transmitted**. `BleBeacon` does not read

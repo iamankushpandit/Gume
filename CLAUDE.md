@@ -1297,7 +1297,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   remember an unfinished state.
 - **A game across consoles belongs to the console, and only End game ends
   it.** The other console is playing *this console*, whoever is holding it.
-  So Chess, Go, Backgammon, Sea Battle and Ludo keep a nearby game's state in
+  So Chess, Go, Backgammon, Sea Battle, Ludo and Mancala keep a nearby game's state in
   the console's own storage slot (`AppContext::saveConsoleBlob()`,
   `Board::CONSOLE_SLOT`), not the player's: it survives a change of player,
   it is kept for Guest through a power cut -- **the one thing written while
@@ -1311,7 +1311,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   word a minute and then takes it down. Nothing but End game, the other
   console's ending, the game's own rules, or Ludo's host playing on without a
   console ends one: not the screen being left, sleep, the saver, a change of
-  player or another game being opened. Each of the five saves under its own
+  player or another game being opened. Each of the six saves under its own
   key; they all used `"game"` once, so playing one destroyed another's save.
 - **The air holds one turn, and the service knows whose it is.** A game left
   in the middle keeps its move on the air, so the turn can belong to an app
@@ -1737,6 +1737,10 @@ src/games/                one .h/.cpp pair per game + GameInstances.h +
                           and GoAi (both computer levels and the dead-stone
                           estimate) are pure and host-tested, like
                           Backgammon's.
+                          MancalaRules (the sowing, captures and the
+                          computer) is pure and host-tested too; the
+                          screen is MancalaGame (flow), MancalaDraw and
+                          MancalaNet (the nearby game) over MancalaLayout.
 src/hal/                  Board bring-up, BleBeacon (the radio) +
                           BleBeaconPayload (the one description of what goes
                           on air, and decode(), its exact inverse),

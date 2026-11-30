@@ -865,7 +865,7 @@ Kept so that nobody re-opens them as ideas.
 | A Space quiz | `SpaceGame` over `SpaceCourse.h`: eight levels, generated questions on the planets and the layers of air. |
 | Roman numerals | `RomanGame` over `RomanCourse.h`. |
 | Chess against the console | `ChessAi.cpp`: two computer levels, searched across frames. |
-| Two-console play over the beacon | Nearby play: Chess, Go, Backgammon, Sea Battle, Ludo (section 5). |
+| Two-console play over the beacon | Nearby play: Chess, Go, Backgammon, Sea Battle, Ludo, Mancala (section 5). |
 | A drill that adapts | 27 courses on `src/engine/Course.h`. |
 | Seven system screens named `*Game` | Renamed `*App` (`AboutApp`, `WifiApp`, ...). |
 | Launcher tile labels failing contrast | `Ui::onFill()` / `onFillSoft()` choose the ink per fill; `check_contrast.py`. |

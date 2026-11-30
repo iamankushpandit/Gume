@@ -35,6 +35,7 @@
 #include "games/SeaBattleGame.h"
 #include "games/CursiveGame.h"
 #include "games/LudoGame.h"
+#include "games/MancalaGame.h"
 #include "games/BackgammonGame.h"
 #include "games/GoGame.h"
 #include "games/PercentCircleGame.h"
@@ -108,6 +109,7 @@ struct GameInstances {
     SignGame signs;
     CircuitsGame circuits;
     WordSearchGame wordSearch;
+    MancalaGame mancala;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;

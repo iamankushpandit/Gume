@@ -484,6 +484,42 @@ def tictactoe():
     return frames
 
 
+def mancala():
+    """Two moves, sown a seed at a time as the game sows them: pit 2's four
+    seeds end in the store (go again), then pit 4's five run round into the
+    top row and the computer's turn comes up. The sowing is MancalaRules'
+    own rule -- next slot, the other store skipped -- restated in three lines."""
+    def at(slot):
+        x, y, w, h = gs._mancala_pit_rect(slot)
+        return (x + w // 2, y + h // 2)
+
+    seeds = [4] * 6 + [0] + [4] * 6 + [0]
+    frames = []
+    last = None
+    for pit, after_turn, after_event in (
+            (2, "Your turn", "Last seed in the store: go again!"),
+            (4, "Computer's turn", "")):
+        before = gs.mancala(list(seeds), "Your turn",
+                            "Tap a pit on your row to sow its seeds." if last is None
+                            else "Last seed in the store: go again!", last=last)
+        hand, seeds[pit], at_slot = seeds[pit], 0, pit
+        picked = gs.mancala(list(seeds), "You: %d seeds in hand" % hand, "", last=pit)
+        frames += tap(before, picked, at(pit), wait=900, after_ms=300)
+        while hand:
+            at_slot = (at_slot + 1) % 14
+            if at_slot == 13:
+                at_slot = 0
+            seeds[at_slot] += 1
+            hand -= 1
+            text = "You: %d %s in hand" % (hand, "seed" if hand == 1 else "seeds") if hand \
+                else "You: all sown"
+            frames.append((gs.mancala(list(seeds), text, "", last=pit, landed=at_slot), 260))
+        frames.append((gs.mancala(list(seeds), after_turn, after_event, last=pit), 1100))
+        last = pit
+    frames[-1] = (frames[-1][0], AFTER)
+    return frames
+
+
 def piano():
     kb_x, kb_w = 4, gs.W - 8
 
@@ -649,6 +685,7 @@ SEQUENCES = {
     "slide": slide,
     "oddone": oddone,
     "tictactoe": tictactoe,
+    "mancala": mancala,
     "piano": piano,
     "chess": chess,
     "seabattle": seabattle,
