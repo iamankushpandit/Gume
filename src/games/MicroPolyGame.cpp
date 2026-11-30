@@ -22,7 +22,7 @@ constexpr AppMetadata MICROPOLY_METADATA = {
     "micropoly",
     "MicroPoly",
     nullptr,
-    "Buy, build, collect",
+    "Buy, build, collect.",
     "MicroPoly",
     "Buy streets, build houses, collect rent.",
     nullptr,

@@ -27,7 +27,7 @@ constexpr AppMetadata CURSIVE_METADATA = {
     "cursive",
     "Cursive",
     nullptr,
-    "Joined-up letters",
+    "Joined-up letters.",
     "Cursive",
     "Trace joined-up letters and words.",
     &CURSIVE_SCORE,

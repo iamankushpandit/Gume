@@ -87,7 +87,7 @@ constexpr AppMetadata COLOR_MIX_METADATA = {
     "colormix",
     "Color Mix",
     nullptr,
-    "Mix colors",
+    "Mix colors.",
     "Color Mix",
     "Mix two colours.",
     &COLOR_MIX_SCORE,

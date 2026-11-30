@@ -307,7 +307,7 @@ SCREEN_CAPTIONS = {
     "grewords": "GRE Words: quiz",
     "grewords-study": "GRE Words: study",
     "launcher-tall": "Launcher: Tall layout",
-    "launcher-tall-dense": "Launcher: Tall layout on a 4-inch panel",
+    "launcher-tall-dense": "Launcher: Tall layout on a tablet",
     "launcher-wide": "Launcher: Wide layout",
     "math": "Math",
     "math-words": "Math: a word problem",

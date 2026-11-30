@@ -16,7 +16,7 @@ constexpr AppMetadata DICE_METADATA = {
     "dice",
     "Dice",
     nullptr,
-    "Roll the dice",
+    "Roll the dice.",
     "Dice",
     "Throw one, two or three dice.",
     nullptr,

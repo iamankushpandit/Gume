@@ -23,7 +23,7 @@ constexpr AppMetadata PENCIL_MATH_METADATA = {
     "pencilmath",
     "Pencil Math",
     "Pencil",
-    "Every step by hand",
+    "Every step by hand.",
     "Pencil Math",
     "Add, take away, times, divide, step by step.",
     &PENCIL_MATH_SCORE,

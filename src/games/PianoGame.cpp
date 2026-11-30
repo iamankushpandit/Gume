@@ -20,7 +20,7 @@ constexpr AppMetadata PIANO_METADATA = {
     "piano",
     "Piano",
     nullptr,
-    "Play a tune",
+    "Play a tune.",
     "Piano",
     "One octave. Tap a key, hear a note.",
     nullptr,

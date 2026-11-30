@@ -63,7 +63,7 @@ constexpr AppMetadata TIC_TAC_TOE_METADATA = {
     "tictactoe",
     "Tic-Tac-Toe",
     nullptr,
-    "Classic grid",
+    "Classic grid.",
     "Tic-Tac-Toe",
     "Play Xs and Os on a 3x3 board.",
     nullptr,

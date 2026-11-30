@@ -28,7 +28,7 @@ constexpr AppMetadata MOSAIC_METADATA = {
     "mosaic",
     "Mosaic",
     nullptr,
-    "Build a tile wall",
+    "Build a tile wall.",
     "Mosaic",
     "Pick tiles, fill rows, build a bright wall.",
     &MOSAIC_SCORE,

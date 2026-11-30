@@ -15,7 +15,7 @@ constexpr AppMetadata SEQUENCE_METADATA = {
     "calendar",
     "Calendar",
     nullptr,
-    "Days & months",
+    "Days & months.",
     "Calendar",
     "Days and months in order.",
     nullptr,

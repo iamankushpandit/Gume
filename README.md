@@ -135,6 +135,16 @@ a plan. Pick one up, argue with one, or add your own.
 Found a security problem instead? Don't open an issue —
 [SECURITY.md](SECURITY.md) has the private route.
 
+**Finding a game.** The launcher lists the games A to Z, and a rail of
+letters runs down its right-hand side, the way a phone's contacts do: press a
+letter, or run a finger down the rail, and the launcher turns to the games
+that start with it. The letters come from the games themselves, so a new game
+adds its own. The last stop, a small computer, opens About, Settings, Wi-Fi,
+Nearby and the other system screens, which sit after the games on a page of
+their own. On the Attaky Core and the Anbernic the arrow keys reach every
+letter like any other button. The writing on the tiles is one size in
+portrait and landscape alike, chosen so that every name fits both ways.
+
 <p align="center">
   <img src="docs/screens/launcher-wide.png" width="420" alt="Home screen, Wide layout">
   <img src="docs/screens/launcher-tall.png" width="315" alt="Home screen, Tall layout">
@@ -1837,6 +1847,7 @@ src/
     AppRuntimeContext.cpp  what screens call: storage, sound, capabilities
     AppRuntimeLauncher.cpp  LauncherApp paging, grid, header UI
     AppRuntimeLauncherTiles.cpp  one tile's icon and labels
+    AppRuntimeLauncherRail.cpp  the A-Z rail, and the one text size
     AppRuntimeSelector.cpp  the d-pad's selector, on a board with keys
     AppRuntimeScreenSaver.cpp  screen saver and panel sleep/wake
     AppRuntimeLock.cpp  hold-to-unlock guard on the way back
@@ -1940,6 +1951,7 @@ src/
     PanelArt.h          the mark drawn by a platform that can do better than the mask
     PanelArtEsp32.cpp   a board's: it cannot, the mask is the art
     LauncherLayout.cpp  launcher header, profile and tile geometry
+    LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
     Ui.cpp              theme, widgets, badges, map-n-flag blitting

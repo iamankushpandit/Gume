@@ -169,7 +169,7 @@ constexpr AppMetadata MONEY_METADATA = {
     "money",
     "Money",
     nullptr,
-    "Count coins",
+    "Count coins.",
     "Money",
     "Count coins and make change.",
     &MONEY_SCORE,

@@ -22,7 +22,7 @@ constexpr AppMetadata MIRABBLE_METADATA = {
     "mirabble",
     "Mirabble",
     nullptr,
-    "Word tiles for two",
+    "Word tiles for two.",
     "Mirabble",
     "Build words from letter tiles, near or far.",
     nullptr,

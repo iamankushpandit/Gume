@@ -33,7 +33,7 @@ constexpr AppMetadata WORD_SEARCH_METADATA = {
     "wordsearch",
     "Word Search",
     nullptr,
-    "Find hidden words",
+    "Find hidden words.",
     "Word Search",
     "Find every word hidden in the letters.",
     &WORD_SEARCH_SCORE,

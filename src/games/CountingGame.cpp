@@ -155,7 +155,7 @@ constexpr AppMetadata COUNTING_METADATA = {
     "counting",
     "Counting",
     nullptr,
-    "Tap number",
+    "Tap number.",
     "Counting",
     "Count objects, tap the number.",
     &COUNTING_SCORE,

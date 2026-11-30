@@ -94,7 +94,7 @@ constexpr AppMetadata PERCENT_METADATA = {
     "percent",
     "Percent",
     nullptr,
-    "Circle parts",
+    "Circle parts.",
     "Percent",
     "Percentages on a circle.",
     &PERCENT_SCORE,

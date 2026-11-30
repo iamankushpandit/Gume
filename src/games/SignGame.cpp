@@ -19,7 +19,7 @@ constexpr AppMetadata SIGN_METADATA = {
     "signs",
     "Sign ABC",
     nullptr,
-    "Hand alphabet A to Z",
+    "Hand alphabet A to Z.",
     "Sign ABC",
     "Learn the ASL hand alphabet, A to Z.",
     &SIGN_SCORE,

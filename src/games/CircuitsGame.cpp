@@ -37,7 +37,7 @@ constexpr AppMetadata CIRCUITS_METADATA = {
     "circuits",
     "Circuits",
     nullptr,
-    "Build & power",
+    "Build & power.",
     "Circuits",
     "Build a circuit, then switch it on.",
     &CIRCUITS_SCORE,

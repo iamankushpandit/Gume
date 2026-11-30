@@ -18,7 +18,7 @@ constexpr AppMetadata TRACE_METADATA = {
     "trace",
     "Trace",
     nullptr,
-    "ABC abc 123",
+    "ABC abc 123.",
     "Trace",
     "Trace letters, numbers and words.",
     nullptr,

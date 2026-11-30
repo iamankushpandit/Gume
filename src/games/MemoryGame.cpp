@@ -70,7 +70,7 @@ constexpr AppMetadata MEMORY_METADATA = {
     "memory",
     "Memory",
     "Memory Match",
-    "Match pairs",
+    "Match pairs.",
     "Memory",
     "Flip cards to find matching pairs.",
     &MEMORY_SCORE,

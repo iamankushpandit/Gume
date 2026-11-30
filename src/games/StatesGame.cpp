@@ -28,7 +28,7 @@ constexpr AppMetadata STATES_METADATA = {
     "states",
     "US States",
     nullptr,
-    "States & capitals",
+    "States & capitals.",
     "US States",
     "US states and their capitals.",
     &STATES_SCORE,

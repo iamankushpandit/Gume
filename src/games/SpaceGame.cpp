@@ -24,7 +24,7 @@ constexpr AppMetadata SPACE_METADATA = {
     "space",
     "Space",
     "Space Quiz",
-    "Planets & the air above",
+    "Planets & the air above.",
     "Space",
     "The solar system, and the air above us.",
     &SPACE_SCORE,

@@ -31,7 +31,7 @@ constexpr AppMetadata SEA_BATTLE_METADATA = {
     "seabattle",
     "Sea Battle",
     nullptr,
-    "Sink the fleet",
+    "Sink the fleet.",
     "Sea Battle",
     "Two players. Hunt the hidden ships.",
     nullptr,

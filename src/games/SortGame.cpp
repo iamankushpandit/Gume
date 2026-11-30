@@ -81,7 +81,7 @@ constexpr AppMetadata SORT_METADATA = {
     "sort",
     "Sorting",
     nullptr,
-    "Order nums",
+    "Order nums.",
     "Sorting",
     "Order numbers up or down.",
     &SORT_SCORE,

@@ -90,6 +90,18 @@ once a list that scrolls that way has had its turn. Without it a lone
 control at one end of a wide row -- Wi-Fi's Show box, beside its field --
 was reachable only from the keys under it. `test/host/focus_math_test.cpp`.
 
+## LetterRail -- the launcher's A-Z rail
+
+`LetterRail.h` is the rail's arithmetic and nothing else: the order titles
+sort in (`compareTitles()`), the letter a title is filed under (`keyOf()`,
+`SYSTEM` for the system apps' stop), the index of stops built from the
+launcher's own entries, which page a stop opens and which stops are lit on
+a page, and where each stop's box goes and which one a finger is over.
+Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
+(`engine/AppRuntimeLauncherRail.cpp`) and `LauncherLayout::railArea()` /
+`railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the
+grid leaves room. Nothing in it lists letters: they come from the titles.
+
 ## Renderer
 
 `Renderer.h` is the app-facing drawing interface. It declares the small RGB565 primitive set used by games and UI helpers without including `TFT_eSPI.h`, so host renderers can implement the same surface later. `TftRenderer.h` is the firmware adapter around the real panel driver and is owned by `BrainoApp`; ordinary games get only `Ui::Renderer&` from `AppContext::display()`.

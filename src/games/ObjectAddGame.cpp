@@ -23,7 +23,7 @@ constexpr AppMetadata OBJECT_ADD_METADATA = {
     "shapearith",
     "Shape Arith",
     nullptr,
-    "Add & subtract",
+    "Add & subtract.",
     "Shape Arith",
     "Add and take away shapes.",
     nullptr,

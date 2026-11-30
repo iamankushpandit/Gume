@@ -22,7 +22,7 @@ constexpr AppMetadata STATE_FLAG_METADATA = {
     "stateflags",
     "State Flags",
     nullptr,
-    "Name the flag",
+    "Name the flag.",
     "State Flags",
     "Name the state flag, then capital.",
     &STATE_FLAG_SCORE,

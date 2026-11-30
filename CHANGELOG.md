@@ -6,6 +6,26 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**The launcher lists the games A to Z, with a rail of letters to find them.**
+With 49 games, finding one meant pressing Next page after page. Now the games
+run A to Z, and a rail down the right of the grid has a stop for each first
+letter there is: press one, or scrub a finger down the rail, and the launcher
+turns to that letter's page, with the letters on the page up now lit. The
+rail is built from the titles every time it is drawn, so a new game adds its
+letter and a hidden one takes it away. The last stop is a small computer: the
+system apps -- About, Nearby, Profiles, Scores, Settings, System Info and
+Wi-Fi -- come after the games on a page of their own instead of About being
+the first tile. Each stop is drawn as a button, so the arrow keys on the
+Attaky Core and the Anbernic reach the rail like everything else. A host test
+covers the rail's arithmetic.
+
+**One text size on the launcher, whichever way up.** The sizes are chosen
+against the tiles of both orientations, so on the Portal+ the names no
+longer jump between large in landscape and small in portrait, and an icon is
+doubled only beside the larger writing. Portrait is 3x3 on the 4-inch board
+and the Android frames, and 2x2 on a 240px panel. Every tile's second line now ends with a
+full stop.
+
 **Word Search is a new game, and the 44th: find every word hidden in the
 letters.** Drag from a word's first letter to its last, or tap one end and
 then the other -- which is also how a console with keys plays it. Eight

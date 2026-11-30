@@ -18,7 +18,7 @@ constexpr AppMetadata COIN_FLIP_METADATA = {
     "coinflip",
     "Coin Flip",
     nullptr,
-    "Heads or tails",
+    "Heads or tails.",
     "Coin Flip",
     "Spin a coin, best of 1, 3 or 5.",
     nullptr,

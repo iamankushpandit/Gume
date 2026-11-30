@@ -2073,13 +2073,13 @@ def cinnamon(lit=(False, True, False, False), status="Watch", score=4):
 def page_label(per_page):
     """"1/N" for a launcher mock-up showing the first page.
 
-    N is derived from the game count, so it cannot say 5 pages while the
-    console has 6. Both launcher mock-ups drew a middle page with a made-up
-    pager; now that they show page 1, the label has to agree.
+    N is derived as the launcher derives it: the games, then empty slots to
+    the end of the games' last page, then the system apps on pages of their
+    own (LauncherApp::slotCount()).
     """
-    from app_registry_parser import playable_apps
-    total = len(playable_apps())
-    return "1/%d" % ((total + per_page - 1) // per_page)
+    games, systems = launcher_order()
+    slots = -(-len(games) // per_page) * per_page + len(systems)
+    return "1/%d" % (-(-slots // per_page))
 
 
 # --- launcher tile artwork -------------------------------------------------
@@ -2208,6 +2208,66 @@ def launcher_icon(d, icon, cx, cy, fill):
         _idiag(d, cx - 13, cy - 13, cx - 9, cy - 9, ICON_CORAL)
         _idiag(d, cx - 9, cy - 13, cx - 13, cy - 9, ICON_CORAL)
         _iring(d, cx, cy, 4, ICON_INK)
+    elif icon == "Backgammon":
+        # Two points of the board, one each way, and a checker on one.
+        d.polygon([(cx - 16, cy - 18), (cx - 2, cy - 18), (cx - 9, cy + 10)], fill=ICON_SNOW)
+        d.polygon([(cx + 2, cy + 18), (cx + 16, cy + 18), (cx + 9, cy - 10)], fill=ICON_SNOW)
+        d.ellipse([cx + 4, cy + 6, cx + 14, cy + 16], fill=ICON_AMBER, outline=ICON_INK)
+    elif icon == "Sequence":
+        # Calendar: a page with a coral band, two rings and today in amber.
+        _iplate(d, cx, cy + 1, 34, 30, ICON_SNOW)
+        d.rectangle([cx - 17, cy - 14, cx + 16, cy - 7], fill=ICON_CORAL)
+        _iv(d, cx - 10, cy - 18, 7, ICON_STEEL)
+        _iv(d, cx + 8, cy - 18, 7, ICON_STEEL)
+        for row in range(2):
+            for col in range(4):
+                c = ICON_AMBER if (row, col) == (1, 2) else ICON_INK
+                x, y = cx - 13 + col * 7, cy - 2 + row * 7
+                d.rectangle([x, y, x + 4, y + 4], fill=c)
+    elif icon == "Chess":
+        # A corner of the board and a piece on it.
+        for row in range(4):
+            for col in range(4):
+                if (row + col) % 2:
+                    x, y = cx - 16 + col * 8, cy - 16 + row * 8
+                    d.rectangle([x, y, x + 7, y + 7], fill=ICON_SNOW)
+        d.rectangle([cx - 16, cy - 16, cx + 15, cy + 15], outline=ICON_INK)
+        d.ellipse([cx - 3, cy - 3, cx + 11, cy + 11], fill=ICON_AMBER, outline=ICON_INK)
+    elif icon == "Cinnamon":
+        # Four pads, the lit one ringed.
+        _idisc(d, cx - 9, cy - 9, 7, shade(ICON_CORAL, 55))
+        _idisc(d, cx + 9, cy - 9, 7, shade(ICON_SKY, 55))
+        _idisc(d, cx - 9, cy + 9, 7, shade((88, 220, 158), 55))
+        _idisc(d, cx + 9, cy + 9, 7, ICON_AMBER)
+        _iring(d, cx + 9, cy + 9, 9, ICON_SNOW)
+    elif icon == "Circuits":
+        # A loop of wire, a lit bulb at the top, a cell at the bottom.
+        for k in range(3):
+            d.rounded_rectangle([cx - 17 + k, cy - 9 + k, cx + 16 - k, cy + 14 - k],
+                                max(1, ICON_RADIUS - k), outline=ICON_SNOW)
+        d.rectangle([cx - 2, cy + 11, cx + 1, cy + 15], fill=fill)
+        d.rectangle([cx - 4, cy + 8, cx - 3, cy + 18], fill=ICON_SNOW)
+        d.rectangle([cx + 2, cy + 10, cx + 4, cy + 16], fill=ICON_SNOW)
+        _idisc(d, cx, cy - 8, 9, fill)
+        _idisc(d, cx, cy - 8, 7, ICON_AMBER)
+    elif icon == "CoinFlip":
+        # A coin face on, and one edge on behind it.
+        _idisc(d, cx + 4, cy - 1, 14, ICON_AMBER)
+        _iring(d, cx + 4, cy - 1, 10, shade(ICON_AMBER, 65))
+        _irr(d, cx - 16, cy - 9, 8, 18, ICON_RADIUS, shade(ICON_AMBER, 130))
+    elif icon == "ColorMix":
+        _idisc(d, cx - 8, cy - 6, 10, ICON_CORAL)
+        _idisc(d, cx + 8, cy - 6, 10, ICON_SKY)
+        _idisc(d, cx, cy + 7, 10, ICON_AMBER)
+    elif icon == "Cursive":
+        # A joined-up i on a writing line, its dot in amber.
+        path = [(-16, 15), (-11, 12), (-7, 9), (-2, 6), (2, 2), (6, -2), (7, -1),
+                (4, 4), (1, 9), (1, 14), (6, 15), (11, 13), (16, 10)]
+        d.line([(cx - 18, cy + 18), (cx + 17, cy + 18)], fill=ICON_INK)
+        for (x0, y0), (x1, y1) in zip(path, path[1:]):
+            d.line([(cx + x0, cy + y0), (cx + x1, cy + y1)], fill=ICON_SNOW)
+            d.line([(cx + x0 + 1, cy + y0), (cx + x1 + 1, cy + y1)], fill=ICON_SNOW)
+        _idisc(d, cx + 12, cy - 13, 3, ICON_AMBER)
     else:
         # Loud, rather than a circle. A silent placeholder is exactly how every
         # launcher still came to show art the device never draws. If a game
@@ -2219,19 +2279,125 @@ def launcher_icon(d, icon, cx, cy, fill):
             "page. Add it to launcher_icon()." % icon)
 
 
-def front_page_tiles(count):
-    """The first `count` launcher tiles, read from the registry.
+def _rail_key(title):
+    """LetterRail::keyOf(): the capital a title is filed under, '#' else."""
+    c = title[:1].upper()
+    return c if "A" <= c <= "Z" else "#"
 
-    Derived rather than typed, for the reason the About game list is derived:
-    these two mock-ups are the picture of the product in the README and on the
-    installer page, and they had drifted to showing page 6 (Number Line, US
-    States, Shape Arith...) while page 1 was something else entirely. A picture
-    of a page the launcher does not open with is worse than no picture, because
-    it is the one a parent forms an impression from.
-    """
-    from app_registry_parser import playable_apps
-    apps = sorted(playable_apps(), key=lambda a: a.index)
-    return [(a.label, a.subtitle, a.icon) for a in apps[:count]]
+
+def launcher_order():
+    """The launcher's order (appVisibleAt()): the games by title A to Z,
+    case aside and '#' last, then the system apps by title."""
+    from app_registry_parser import playable_apps, system_apps
+    key = lambda t: (_rail_key(t) == "#", _rail_key(t), t.upper())
+    games = sorted(playable_apps(), key=lambda a: key(a.title))
+    systems = sorted(system_apps(), key=lambda a: key(a.title))
+    return games, systems
+
+
+def rail_letters():
+    """The rail's stops: one per first letter there is, then the system apps'
+    computer, '*' (LetterRail::SYSTEM)."""
+    games, systems = launcher_order()
+    out = []
+    for a in games:
+        k = _rail_key(a.title)
+        if not out or out[-1] != k:
+            out.append(k)
+    if systems:
+        out.append("*")
+    return out
+
+
+def front_page_tiles(count):
+    """The first `count` launcher tiles, read from the registry and put in
+    the launcher's own order: page 1 is the start of the alphabet."""
+    games, _ = launcher_order()
+    return [(a.title, a.subtitle, a.icon) for a in games[:count]]
+
+
+def draw_rail(d, w, h, tall, lit=None):
+    """The A-Z rail (AppRuntimeLauncherRail.cpp over ui/LetterRail.h): a box a
+    stop down the right of the grid, one column or two when one would make
+    them shorter than MIN_PITCH, the stops on page 1 lit. Returns its width,
+    which the grid leaves free."""
+    letters = rail_letters()
+    header_h = 78 if tall else 48
+    top, bottom = header_h + 8, h - 32 - 8
+    area_h = bottom - top
+    cell_w = max(15, min(28, min(w, h) // 18))
+    n = len(letters)
+    cols = 1
+    while cols < 2 and area_h // (-(-n // cols)) < 13:
+        cols += 1
+    rows = -(-n // cols)
+    pitch = min(40, area_h // rows)
+    rail_w = cols * cell_w
+    x0 = w - 8 - rail_w
+    y0 = top + (area_h - pitch * rows) // 2
+    lit = lit or set()
+    for i, k in enumerate(letters):
+        x = x0 + (i // rows) * cell_w + 1
+        y = y0 + (i % rows) * pitch + 1
+        bw, bh = cell_w - 2, pitch - 2
+        fill = ACCENT if k in lit else SURFACE
+        d.rectangle([x, y, x + bw - 1, y + bh - 1], fill=fill, outline=OUTLINE)
+        ink = on_fill(fill) if k in lit else TEXT
+        if k == "*":
+            side = min(bw, bh) - 4
+            sx, sy = x + (bw - side) // 2, y + (bh - side) // 2
+            sh = side * 2 // 3
+            d.rectangle([sx, sy, sx + side - 1, sy + sh - 1], outline=ink)
+            d.rectangle([sx + side // 2 - 1, sy + sh, sx + side // 2, sy + side - 2], fill=ink)
+            d.line([(sx + side // 4, sy + side - 1), (sx + side * 3 // 4, sy + side - 1)], fill=ink)
+            continue
+        f = F2 if bh >= 18 and bw >= 14 else F1
+        tw = d.textlength(k, font=f)
+        d.text((x + bw / 2 - tw / 2, y + bh / 2 - (8 if f is F2 else 5)), k, font=f, fill=ink)
+    return rail_w
+
+
+def launcher_grid(d, w, h, tall, cols, rows, fills):
+    """Tiles as LauncherLayout::tileRect() places them, beside the rail, with
+    page 1's letters lit on it."""
+    tiles = front_page_tiles(cols * rows)
+    lit = {_rail_key(t) for t, _, _ in tiles}
+    rail_w = draw_rail(d, w, h, tall, lit)
+    gap, header_h, footer_h = 8, 78 if tall else 48, 32
+    tile_w = (w - (rail_w + gap // 2) - gap * (cols + 1)) // cols
+    tile_h = (h - header_h - footer_h - gap * (rows + 1)) // rows
+    for slot, (title, sub, icon) in enumerate(tiles):
+        col, row = slot % cols, slot // cols
+        x = gap + col * (tile_w + gap)
+        y = header_h + gap + row * (tile_h + gap)
+        fill = fills(slot, col, row)
+        d.rounded_rectangle([x + 2, y + 3, x + tile_w + 1, y + tile_h + 2], 6, fill=SHADOW)
+        d.rounded_rectangle([x, y, x + tile_w - 1, y + tile_h - 1], 6, fill=fill)
+        d.line([(x + 4, y + 1), (x + tile_w - 5, y + 1)], fill=shade(fill, 138))
+        if tall:
+            launcher_icon(d, icon, x + tile_w // 2, y + int(tile_h * 0.3125), fill)
+            room = tile_w - 6
+            # drawTileContents(): the title one subtitle line (10px) above
+            # 0.708 of the tile, the subtitle centred in its two-line block.
+            for text, fnt, yy, ink in ((title, F2, int(tile_h * 0.708) - 10, on_fill(fill)),
+                                       (sub, F1, int(tile_h * 0.906) - 5 + 3, on_fill_soft(fill))):
+                t = text
+                while d.textlength(t, font=fnt) > room and len(t) > 2:
+                    t = t[:-1]
+                d.text((x + tile_w / 2 - d.textlength(t, font=fnt) / 2, y + yy - 7), t,
+                       font=fnt, fill=ink)
+        else:
+            mid = y + tile_h // 2
+            launcher_icon(d, icon, x + int(tile_w * 0.18), mid, fill)
+            tx = x + int(tile_w * 0.34)
+            room = tile_w - int(tile_w * 0.34) - 8
+            for text, fnt, yy, ink in ((title, F2, mid - 4 - 15, on_fill(fill)),
+                                       (sub, F1, mid + 10 - 4, on_fill_soft(fill))):
+                t = text
+                while d.textlength(t, font=fnt) > room and len(t) > 2:
+                    t = t[:-1]
+                d.text((tx, yy), t, font=fnt, fill=ink)
+    return cols * rows
 
 
 def on_fill(fill):
@@ -2333,61 +2499,27 @@ def launcher_wide():
     d.line([(0, 0), (W, 0)], fill=shade(SURFACE, 145))
     d.line([(0, 47), (W, 47)], fill=shade(SURFACE, 60))
     launcher_header(d, W, tall=False)
-    tiles = front_page_tiles(6)
-    cols = [BLUE, GREEN, RED]
-    for slot, (title, sub, icon) in enumerate(tiles):
-        x, y = 10 + (slot % 2) * 155, 52 + (slot // 2) * 53
-        fill = cols[slot % 3]
-        d.rounded_rectangle([x + 2, y + 3, x + 146, y + 48], 6, fill=SHADOW)
-        d.rounded_rectangle([x, y, x + 144, y + 45], 6, fill=fill)
-        d.line([(x + 4, y + 1), (x + 140, y + 1)], fill=shade(fill, 138))
-        # drawLauncherIcon() centres the art at (r.x + 24, r.y + 22).
-        launcher_icon(d, icon, x + 24, y + 22, fill)
-        d.text((x + 46, y + 9), title, font=F2, fill=on_fill(fill))
-        d.text((x + 46, y + 28), sub, font=F1, fill=on_fill_soft(fill))
+    cols3 = [BLUE, GREEN, RED]
+    per = launcher_grid(d, W, H, False, 2, 3, lambda s, c, r: cols3[s % 3])
     button(d, (8, 212, 74, 24), "Prev"); button(d, (W - 82, 212, 74, 24), "Next")
-    d.text((W / 2 - 12, 217), page_label(6), font=F2, fill=TEXT)
+    d.text((W / 2 - 12, 217), page_label(per), font=F2, fill=TEXT)
     return im
 
 
 def launcher_tall_dense():
-    """The 3x3 portrait grid, which only a panel 320px on its short side gets.
-
-    LauncherLayout::grid() switches to GRID_TALL_DENSE at DENSE_PORTRAIT_MIN_W,
-    so this is the 4-inch board stood on its end -- nine tiles, and the only
-    launcher layout no still had. Tiles come from the layout's own arithmetic
-    (GAP 8, header 78, footer 32), not from hand-placed rectangles.
-    """
-    w, h = 320, 480
+    """The 3x3 portrait grid, on the Android frames: LauncherLayout::grid()
+    gives three portrait columns where each is at least MIN_DENSE_TILE_W wide
+    beside the rail -- the 4-inch board and the Android frames; the Galaxy
+    Tab A's 384x512 frame is drawn here -- and 2x2 on a 240px panel."""
+    w, h = 384, 512
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
     d.rectangle([0, 0, w - 1, 77], fill=SURFACE)
     launcher_header(d, w, tall=True)
-
-    gap, header_h, footer_h, cols, rows_n = 8, 78, 32, 3, 3
-    tile_w = (w - gap * (cols + 1)) // cols
-    tile_h = (h - header_h - footer_h - gap * (rows_n + 1)) // rows_n
     fills = (BLUE, GREEN, RED)
-    for slot, (title, sub, icon) in enumerate(front_page_tiles(9)):
-        col, row = slot % cols, slot // cols
-        x = gap + col * (tile_w + gap)
-        y = header_h + gap + row * (tile_h + gap)
-        # LauncherLayout::tileFillIndex(): on a three-column grid `slot % 3`
-        # paints every column one colour, so it steps by row as well and the
-        # colours run diagonally. The mock had the striped version.
-        fill = fills[(col + row) % 3]
-        d.rounded_rectangle([x + 2, y + 3, x + tile_w + 1, y + tile_h + 2], 6, fill=SHADOW)
-        d.rounded_rectangle([x, y, x + tile_w - 1, y + tile_h - 1], 6, fill=fill)
-        d.line([(x + 4, y + 1), (x + tile_w - 5, y + 1)], fill=shade(fill, 138))
-        launcher_icon(d, icon, x + tile_w // 2, y + 27, fill)
-        for text, fnt, yy, ink in ((title, F2, tile_h - 40, on_fill(fill)),
-                                   (sub, F1, tile_h - 22, on_fill_soft(fill))):
-            t = text
-            while d.textlength(t, font=fnt) > tile_w - 8 and len(t) > 2:
-                t = t[:-1]
-            d.text((x + tile_w / 2 - d.textlength(t, font=fnt) / 2, y + yy), t,
-                   font=fnt, fill=ink)
+    # LauncherLayout::tileFillIndex(): diagonal on a three-column grid.
+    per = launcher_grid(d, w, h, True, 3, 3, lambda s, c, r: fills[(c + r) % 3])
     button(d, (8, h - 28, 74, 24), "Prev"); button(d, (w - 82, h - 28, 74, 24), "Next")
-    d.text((w / 2 - 12, h - 23), page_label(9), font=F2, fill=TEXT)
+    d.text((w / 2 - 12, h - 23), page_label(per), font=F2, fill=TEXT)
     return im
 
 
@@ -2395,23 +2527,10 @@ def launcher_tall():
     im = Image.new("RGB", (240, 320), BG); d = ImageDraw.Draw(im)
     d.rectangle([0, 0, 239, 77], fill=SURFACE)
     launcher_header(d, 240, tall=True, beacon=True)
-    _fills = (BLUE, GREEN, RED, BLUE)
-    tiles = [(t, sub, ic, _fills[i % 4])
-             for i, (t, sub, ic) in enumerate(front_page_tiles(4))]
-    for slot, (title, sub, icon, fill) in enumerate(tiles):
-        x, y = 8 + (slot % 2) * 116, 86 + (slot // 2) * 104
-        d.rounded_rectangle([x + 2, y + 3, x + 109, y + 98], 6, fill=SHADOW)
-        d.rounded_rectangle([x, y, x + 107, y + 95], 6, fill=fill)
-        d.line([(x + 4, y + 1), (x + 103, y + 1)], fill=shade(fill, 138))
-        launcher_icon(d, icon, x + 54, y + 30, fill)
-        for s, f, yy in ((title, F2, 58), (sub, F1, 78)):
-            s2 = s
-            while d.textlength(s2, font=f) > 100 and len(s2) > 2:
-                s2 = s2[:-1]
-            d.text((x + 54 - d.textlength(s2, font=f) / 2, y + yy), s2, font=f,
-                   fill=on_fill(fill) if f is F2 else on_fill_soft(fill))
+    fills = (BLUE, GREEN, RED, BLUE)
+    per = launcher_grid(d, 240, 320, True, 2, 2, lambda s, c, r: fills[s % 4])
     button(d, (8, 292, 74, 24), "Prev"); button(d, (158, 292, 74, 24), "Next")
-    d.text((110, 297), page_label(4), font=F2, fill=TEXT)
+    d.text((110, 297), page_label(per), font=F2, fill=TEXT)
     return im
 
 
@@ -2996,7 +3115,7 @@ def chess_lobby():
 SCREENS = [
     ("launcher-wide", launcher_wide, "Home screen, Wide layout"),
     ("launcher-tall", launcher_tall, "Home screen, Tall layout"),
-    ("launcher-tall-dense", launcher_tall_dense, "Home screen, Tall layout on a 4-inch panel"),
+    ("launcher-tall-dense", launcher_tall_dense, "Home screen, Tall layout on a tablet"),
     ("flags-country", flags_country, "Flags: name the country"),
     ("flags-capital", flags_capital, "Flags: capital-city bonus"),
     ("states", states, "US States: name the capital"),
@@ -6550,7 +6669,7 @@ SCREENS.extend(PORTRAIT_SCREENS)
 THEME_SHEET_SCREENS = (
     "launcher-wide",        # tiles, header, the badge row
     "launcher-tall",        # PORTRAIT: a different header and a 2x2 grid
-    "launcher-tall-dense",  # PORTRAIT on a big panel: the 3x3 grid
+    "launcher-tall-dense",  # PORTRAIT on a tablet: the 3x3 grid
     "about-intro",          # a card of body text, the mark
     # EVERY Settings tab, not just the first. They are four different layouts
     # -- toggles, a slider, a PIN pad -- and only Device was ever looked at.

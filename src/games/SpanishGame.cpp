@@ -20,7 +20,7 @@ constexpr AppMetadata SPANISH_METADATA = {
     "spanish",
     "Spanish",
     nullptr,
-    "First words",
+    "First words.",
     "Spanish",
     "First words in Spanish, both ways round.",
     &SPANISH_SCORE,

@@ -19,10 +19,10 @@ namespace {
 constexpr int16_t LAUNCHER_HEADER_H_TALL = 78;
 constexpr int16_t LAUNCHER_HEADER_H_WIDE = 48;
 constexpr int16_t FOOTER_H = 32;              // the pager row
-/* Three portrait columns where each tile is at least this wide: the Android
- * frames (360 and 384 wide, HostPlatformAndroid.cpp) get 3x3, every ESP32
- * panel (320 at most) 2x2. A title at font 2 fits it whole. */
-constexpr int16_t MIN_DENSE_TILE_W = 90;
+/* Three portrait columns where each tile is at least this wide: the 4-inch
+ * board (320 wide) and the Android frames (360 and 384) get 3x3, a 240px
+ * panel 2x2. A title at font 2 fits it whole. */
+constexpr int16_t MIN_DENSE_TILE_W = 85;
 
 }
 
@@ -288,8 +288,8 @@ constexpr Grid GRID_WIDE{2, 3};
 
 /* Landscape is 2x3 on every panel. Portrait is square: 3x3 where three
  * columns still carry a title of the launcher's smallest size whole
- * (MIN_DENSE_TILE_W) -- the Android frames, on the Portal+ and the Galaxy
- * Tab A -- and 2x2 on the ESP32 panels. */
+ * (MIN_DENSE_TILE_W) -- the 4-inch board and the Android frames, on the
+ * Portal+ and the Galaxy Tab A -- and 2x2 on a 240px panel. */
 Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH) {
     (void)screenH;
     if (mode != Board::LayoutMode::Vertical) {

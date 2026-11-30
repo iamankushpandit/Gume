@@ -24,7 +24,7 @@ constexpr AppMetadata SHAPE_COLOR_METADATA = {
     "shapecolor",
     "Shapes",
     "Shape & Color",
-    "Match outlines",
+    "Match outlines.",
     "Shapes",
     "Shapes by outline, sides, name and turn.",
     &SHAPE_COLOR_SCORE,

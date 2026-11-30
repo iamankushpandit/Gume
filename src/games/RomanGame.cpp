@@ -24,7 +24,7 @@ constexpr AppMetadata ROMAN_METADATA = {
     "roman",
     "Roman",
     "Roman Numerals",
-    "Read them and write them",
+    "Read them and write them.",
     "Roman",
     "Read and write Roman numerals.",
     &ROMAN_SCORE,

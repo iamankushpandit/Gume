@@ -22,7 +22,7 @@ constexpr AppMetadata BACKGAMMON_METADATA = {
     "backgammon",
     "Backgammon",
     nullptr,
-    "Vs friend or computer",
+    "Vs friend or computer.",
     "Backgammon",
     "Race your 15 checkers home and off.",
     nullptr,

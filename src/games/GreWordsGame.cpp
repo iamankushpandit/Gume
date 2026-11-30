@@ -108,7 +108,7 @@ constexpr AppMetadata GRE_WORDS_METADATA = {
     "grewords",
     "GRE Words",
     nullptr,
-    "Vocabulary",
+    "Vocabulary.",
     "GRE Words",
     "Learn GRE vocabulary.",
     &GRE_WORDS_SCORE,

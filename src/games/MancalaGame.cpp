@@ -23,7 +23,7 @@ constexpr AppMetadata MANCALA_METADATA = {
     "mancala",
     "Mancala",
     nullptr,
-    "Sow & capture",
+    "Sow & capture.",
     "Mancala",
     "Sow seeds round the board; fill your store.",
     nullptr,
