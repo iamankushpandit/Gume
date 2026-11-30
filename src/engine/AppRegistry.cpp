@@ -137,20 +137,20 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(circuitsAppMetadata(), circuits),
     /* Follows layout: every rect is measured against the live panel, and the
      * practice chart is the one screen here that is better tall. */
-    systemApp("scores", "Scores", "best & worst", LauncherIcon::Scores, scores,
+    systemApp("scores", "Scores", "Best & worst", LauncherIcon::Scores, scores,
               APP_CAP_SCORES, true),
-    systemApp("settings", "Settings", "device prefs", LauncherIcon::Settings, settings,
+    systemApp("settings", "Settings", "Device prefs", LauncherIcon::Settings, settings,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS | APP_CAP_FACTORY_RESET |
               APP_CAP_ADMIN_ONLY),
-    systemApp("wifi", "Wi-Fi", "network & time", LauncherIcon::WiFi, wifi,
+    systemApp("wifi", "Wi-Fi", "Network & time", LauncherIcon::WiFi, wifi,
               APP_CAP_DEVICE_STATUS | APP_CAP_NETWORK | APP_CAP_ADMIN_ONLY),
-    systemApp("profiles", "Profiles", "switch player", LauncherIcon::Profiles, profiles,
+    systemApp("profiles", "Profiles", "Switch player", LauncherIcon::Profiles, profiles,
               APP_CAP_PROFILES, true),
-    systemApp("systeminfo", "System Info", "device status", LauncherIcon::SystemInfo, systemInfo,
+    systemApp("systeminfo", "System Info", "Device status", LauncherIcon::SystemInfo, systemInfo,
               APP_CAP_DEVICE_STATUS | APP_CAP_DIAGNOSTICS | APP_CAP_ADMIN_ONLY, true),
-    systemApp("about", "About", "company info", LauncherIcon::About, about,
+    systemApp("about", "About", "Company info", LauncherIcon::About, about,
               APP_CAP_DEVICE_STATUS),
-    systemApp("nearby", "Nearby", "who else is here", LauncherIcon::Nearby, nearby,
+    systemApp("nearby", "Nearby", "Who else is here", LauncherIcon::Nearby, nearby,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS, true),
 };
 

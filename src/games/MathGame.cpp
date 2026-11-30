@@ -96,7 +96,7 @@ constexpr AppMetadata MATH_METADATA = {
     "math",
     "Math",
     nullptr,
-    "sums and word problems",
+    "Sums and word problems",
     "Math",
     "Sums and word problems, timed.",
     &MATH_SCORE,

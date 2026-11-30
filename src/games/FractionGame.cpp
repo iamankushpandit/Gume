@@ -122,7 +122,7 @@ constexpr AppMetadata FRACTION_METADATA = {
     "fractions",
     "Fractions",
     nullptr,
-    "pie slices",
+    "Pie slices",
     "Fractions",
     "Match the pie chart.",
     &FRACTION_SCORE,

@@ -122,7 +122,7 @@ constexpr AppMetadata TIME_GAME_METADATA = {
     "time",
     "Time",
     nullptr,
-    "read clocks",
+    "Read clocks",
     "Time",
     "Read the clock and pick the time.",
     &TIME_GAME_SCORE,

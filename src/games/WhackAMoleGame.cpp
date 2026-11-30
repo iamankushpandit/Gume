@@ -80,7 +80,7 @@ constexpr AppMetadata WHACK_A_MOLE_METADATA = {
     "whack",
     "Whack",
     "Whack A Mole",
-    "hit targets",
+    "Hit targets",
     "Whack",
     "Tap the mole before it escapes.",
     &WHACK_A_MOLE_SCORE,

@@ -28,7 +28,7 @@ constexpr AppMetadata CINNAMON_METADATA = {
     "cinnamon",
     "Cinnamon",
     "Cinnamon Says",
-    "repeat pattern",
+    "Repeat pattern",
     "Cinnamon",
     "Watch the pattern, then repeat it.",
     &CINNAMON_SCORE,

@@ -19,7 +19,7 @@ constexpr AppMetadata LUDO_METADATA = {
     "ludo",
     "Ludo",
     nullptr,
-    "race home",
+    "Race home",
     "Ludo",
     "Race four tokens home. Play friends or CPU.",
     nullptr,

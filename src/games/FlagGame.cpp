@@ -29,7 +29,7 @@ constexpr AppMetadata FLAG_METADATA = {
     "flags",
     "Flags",
     "Guess the Flag",
-    "guess the flag",
+    "Guess the flag",
     "Flags",
     "Name the flag, then its capital.",
     nullptr,

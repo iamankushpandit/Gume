@@ -32,7 +32,7 @@ constexpr AppMetadata GO_METADATA = {
     "go",
     "Go",
     nullptr,
-    "vs friend, computer or nearby",
+    "Vs friend, computer or nearby",
     "Go",
     "Surround to capture. 9x9, five rule sets.",
     &GO_SCORE,

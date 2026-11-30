@@ -30,7 +30,7 @@ constexpr AppMetadata ELEMENTS_METADATA = {
     "elements",
     "Elements",
     nullptr,
-    "periodic table",
+    "Periodic table",
     "Elements",
     "Explore the periodic table.",
     &ELEMENTS_SCORE,

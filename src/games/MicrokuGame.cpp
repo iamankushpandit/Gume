@@ -152,7 +152,7 @@ constexpr AppMetadata MICROKU_METADATA = {
     "microku",
     "Microku",
     nullptr,
-    "mini sudoku",
+    "Mini sudoku",
     "Microku",
     "Solve tiny Sudoku-style boards.",
     &MICROKU_SCORE,

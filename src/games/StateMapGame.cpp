@@ -20,7 +20,7 @@ constexpr AppMetadata STATE_MAP_METADATA = {
     "statemaps",
     "State Maps",
     nullptr,
-    "name the outline",
+    "Name the outline",
     "State Maps",
     "Name the state outline, then capital.",
     &STATE_MAP_SCORE,

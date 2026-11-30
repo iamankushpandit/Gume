@@ -123,7 +123,7 @@ constexpr AppMetadata MULTIPLICATION_METADATA = {
     "multiply",
     "Multiply",
     "Multiplication",
-    "times tables",
+    "Times tables",
     "Multiply",
     "Times tables, then division.",
     &MULTIPLICATION_SCORE,

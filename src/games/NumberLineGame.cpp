@@ -15,7 +15,7 @@ constexpr AppMetadata NUMBER_LINE_METADATA = {
     "numberline",
     "Number Line",
     nullptr,
-    "jump to number",
+    "Jump to number",
     "Number Line",
     "Hop along a number line.",
     nullptr,

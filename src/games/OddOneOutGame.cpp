@@ -35,7 +35,7 @@ constexpr AppMetadata ODD_ONE_OUT_METADATA = {
     "oddone",
     "Odd One",
     "Odd One Out",
-    "find different",
+    "Find different",
     "Odd One",
     "Beat the others; 5 wrong in a row ends it.",
     &ODD_ONE_OUT_SCORE,

@@ -6,6 +6,11 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Every launcher tile's second line starts with a capital.** "Times tables",
+"Read clocks", "Best & worst": the line under each game's and system
+app's name was written in lower case, which read as a fragment under a
+capitalised title.
+
 **Sign ABC: the American Sign Language hand alphabet.** A new game, the 41st,
 and a course rather than a quiz, because most players will never have seen a
 sign: a quiz about something nobody has shown you is a test, not a lesson.

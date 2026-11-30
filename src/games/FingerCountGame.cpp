@@ -21,7 +21,7 @@ constexpr AppMetadata FINGER_COUNT_METADATA = {
     "fingers",
     "Fingers",
     "Finger Counting",
-    "count on hands",
+    "Count on hands",
     "Fingers",
     "Count on two hands.",
     nullptr,

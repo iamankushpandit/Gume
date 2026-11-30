@@ -68,7 +68,7 @@ constexpr AppMetadata SLIDING_PUZZLE_METADATA = {
     "slide",
     "Slide",
     "Slide Puzzle",
-    "number puzzle",
+    "Number puzzle",
     "Slide",
     "Slide tiles into order.",
     nullptr,

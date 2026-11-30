@@ -44,7 +44,7 @@ constexpr AppMetadata CHESS_METADATA = {
     "chess",
     "Chess",
     nullptr,
-    "friend or computer",
+    "Friend or computer",
     "Chess",
     "A friend or the computer. Tap to see moves.",
     nullptr,

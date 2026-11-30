@@ -110,7 +110,7 @@ constexpr AppMetadata MAZE_METADATA = {
     "maze",
     "Maze",
     nullptr,
-    "drag dot",
+    "Drag dot",
     "Maze",
     "Drag the dot to the exit.",
     &MAZE_SCORE,
