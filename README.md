@@ -4,11 +4,11 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.15.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-40-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-41-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-86.0%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-86.5%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -24,7 +24,7 @@
 **Discussion is open on Reddit:** [r/gume_braino](https://www.reddit.com/r/gume_braino/) —
 questions, ideas and feedback, in public, where the next person finds them.
 
-A 40-game learning console for young players. Hand it over and it boots into
+A 41-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. The same firmware runs on three kinds of
 device:
 
@@ -51,9 +51,9 @@ no data collection.** Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 40 |
-| Flash | 2,706,157 / 3,145,728 bytes of the app partition (**86.0%**) |
-| RAM | 95,108 / 327,680 bytes (**29.0%**) |
+| Games | 41 |
+| Flash | 2,721,701 / 3,145,728 bytes of the app partition (**86.5%**) |
+| RAM | 95,628 / 327,680 bytes (**29.2%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -434,6 +434,7 @@ needs without touching anyone else's. Only the admin can change it.
 | **Ludo** | The classic race round the cross-shaped board for two to four — on one console, where each seat is a player or the computer at Easy or Normal, or across up to four consoles in the same room over Bluetooth, with computers filling any empty seats. A 6 brings a token out and rolls again, three 6s in a row lose the turn, landing on a lone token sends it home, and two tokens together make a block nobody can pass. The tokens that can move light up and a tap picks the nearest one; when there is only one move it plays itself. Every colour has its own shape as well, so the game works for a young player who cannot tell red from green, and it is remembered if you put the device down | Counting on from where you stand, and the first real decisions about risk — whether to run a token home or wait on a safe square — against a computer that plays fair: it cannot choose its dice any more than you can |
 | **Backgammon** | The race for two, with the full rules — on one console, against the computer, or against another console in the room over Bluetooth. Roll, tap a checker and the points it can reach light up; take a move back with Undo until you press Done. Every forced-move rule is enforced — as many dice as possible, the higher die when only one can be played — and a game ends as a single, a gammon or a backgammon. The pip count shows how far each side has to go, and the game is remembered if you put the device down | Counting and adding on every turn, then the first real strategy: when to run, when to hold a point, and when a blot is worth the risk |
 | **Go** | The oldest board game there is, on a 9x9 board (19x19 on the 4-inch console), for two on one console, against the computer at Easy or Medium, or against another console in the room over Bluetooth. Five rule sets, chosen before the game: *Capture 1*, *3* or *5* -- first to take that many stones wins, the way it is taught in schools -- *Area*, and *Territory*, which ends with both players marking the groups that cannot live. A stone is placed in two taps, the first a ghost so a misplaced finger costs nothing, and on 19x19 the panel magnifies the five-by-five around it. Undo takes back your move and the computer's reply; the game is remembered if you put the device down | Surrounding rather than attacking, and the idea that a group lives or dies by its liberties -- the computer never fills its own eye, and a young player who watches it learns why |
+| **Mancala** | The seed-sowing game played on boards like this for well over a thousand years, in its Kalah form: two rows of six pits, four seeds in each, a store at either end -- against the computer at Easy or Hard, for two passing one console, or against another console in the room over Bluetooth, each console seeing its own row at the bottom and the other's move sown live. Tap a pit and its seeds are sown one at a time round the board, a glowing ring following each seed and the seeds still in hand counted down above it. Last seed in your own store and you go again; last seed in an empty pit on your side and you capture the seeds opposite | Counting on every move, and planning: working out where a pit's seeds will end before tapping it, which is the first step from counting to thinking ahead |
 
 Flags, Elements and the three US States games all use **spaced repetition**; Flags also
 uses **adaptive difficulty** — see below.
@@ -718,6 +719,8 @@ One screen per game, in launcher order.
 <p align="center">
   <img src="docs/screens/go.png" width="300" alt="Go: a ghost stone where the finger landed, the panel saying what it takes">
   <img src="docs/screens/go-lobby.png" width="300" alt="Go: rules and level chips, one console, the computer, or nearby">
+  <img src="docs/screens/mancala.png" width="300" alt="Mancala: the last seed in the store, so it is your turn again">
+  <img src="docs/screens/mancala-lobby.png" width="300" alt="Mancala: consoles in the room, one inviting you">
 </p>
 
 ### Logic, memory and attention
@@ -1407,11 +1410,11 @@ is not derived from anything a player entered. Advertising is **non-connectable*
 there is no GATT server, so there is nothing to connect to.
 
 **Consoles can play each other over it.** When players start a game from the
-Chess, Go, Sea Battle, Ludo or Backgammon lobby, each console advertises its latest turn: a
+Chess, Go, Sea Battle, Ludo, Backgammon or Mancala lobby, each console advertises its latest turn: a
 session number, a move number, two small numbers saying what was played, and
 how far it has caught up with everyone else. In Chess the two numbers are
 squares; in Ludo they are a seat and a token, in Backgammon the point a checker
-left and the point it reached, and the dice are never sent at all
+left and the point it reached, in Mancala the pit that was sown, and the dice are never sent at all
 -- every console at the table works each roll out for itself and checks every
 move against it. Nothing about the format is specific to one game, which is why
 it talks about turns rather than pieces. That is all — no name, no profile and no
@@ -1598,7 +1601,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 40 games, the launcher and every system screen run
+On the test bench, all 41 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages. Settings

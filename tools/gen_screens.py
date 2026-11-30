@@ -2487,6 +2487,110 @@ def tictactoe(marks=None, status="X turn"):
     return im
 
 
+# Mancala. Geometry is MancalaGame.cpp's constant block, rect for rect: the
+# pits are PIT_X0 + col * (PIT_W + PIT_GAP), two rows at TOP_Y and BOTTOM_Y,
+# the stores either side, the two message lines in the gap between the rows.
+# The tray, the hollows and the beads are board art, fixed in every theme
+# like Go's wood, so their colours are the C++ file's and not the palette's.
+MANCALA_WOOD_FRAME, MANCALA_WOOD, MANCALA_SHEEN = (84, 50, 24), (140, 88, 46), (176, 120, 70)
+MANCALA_HOLLOW, MANCALA_SHADE, MANCALA_RIM = (74, 42, 20), (52, 29, 12), (196, 140, 84)
+MANCALA_CREAM, MANCALA_GOLD, MANCALA_GLOW = (252, 240, 216), (255, 206, 96), (120, 230, 255)
+MANCALA_BEADS = [((222, 52, 72), (255, 176, 184)), ((44, 124, 232), (176, 212, 255)),
+                 ((40, 180, 104), (176, 240, 196)), ((248, 182, 40), (255, 238, 168)),
+                 ((156, 96, 226), (220, 196, 255))]
+
+
+def _mancala_pit_rect(slot):
+    bottom = slot < 6
+    col = slot if bottom else 12 - slot
+    return (53 + col * 36, 172 if bottom else 80, 34, 50)
+
+
+def _mancala_bead(d, x, y, i):
+    body, light = MANCALA_BEADS[i % 5]
+    d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=body)
+    d.ellipse([x - 2, y - 2, x, y], fill=light)
+
+
+def _mancala_hollow(d, r, ring=None):
+    x, y, w, h = r
+    if ring is not None:
+        d.rounded_rectangle([x - 2, y - 2, x + w + 1, y + h + 1], 12, outline=ring, width=2)
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 10, fill=MANCALA_HOLLOW, outline=MANCALA_RIM)
+    d.line([(x + 6, y + 2), (x + w - 7, y + 2)], fill=MANCALA_SHADE)
+    d.rectangle([x + 5, y + 3, x + w - 6, y + 4], fill=MANCALA_SHADE)
+
+
+def mancala(seeds=None, turn="Your turn", event="Last seed in the store: go again!",
+            last=2, landed=None, two_player=False, hard=False, tally=(3, 1)):
+    """Mancala against the computer, one move in: the bottom row is the
+    player's, sown counter-clockwise into the store on the right. The gold
+    ring is the pit the last move came from; a cyan one follows each seed
+    while a move is being sown."""
+    im, d = blank(); topbar(d, "Mancala")
+    seeds = [4, 4, 0, 5, 5, 5, 1, 4, 4, 4, 4, 4, 4, 0] if seeds is None else seeds
+    button(d, (6, 34, 52, 26), "New", ACCENT, on_fill(ACCENT))
+    button(d, (62, 34, 84, 26), "2 players" if two_player else "1 player", SURFACE, TEXT)
+    if not two_player:
+        button(d, (150, 34, 56, 26), "Hard" if hard else "Easy", SURFACE, TEXT)
+        d.text((314, 47), "Won %d  Lost %d" % tally, font=F1, fill=TEXT, anchor="rm")
+    d.rounded_rectangle([4, 63, 4 + 312 - 1, 63 + 175 - 1], 14, fill=MANCALA_WOOD_FRAME)
+    d.rounded_rectangle([6, 65, 6 + 308 - 1, 65 + 171 - 1], 12, fill=MANCALA_WOOD)
+    d.line([(18, 65), (6 + 308 - 13, 65)], fill=MANCALA_SHEEN)
+    for slot in range(14):
+        n = seeds[slot]
+        ring = MANCALA_GLOW if slot == landed else (MANCALA_GOLD if slot == last else None)
+        if slot in (6, 13):
+            r = (274 if slot == 6 else 10, 80, 36, 142)
+            _mancala_hollow(d, r, ring)
+            x, y, w, h = r
+            mine = slot == 6
+            who = ("P1" if mine else "P2") if two_player else ("You" if mine else "CPU")
+            d.text((x + w // 2, y + 8), who, font=F1,
+                   fill=MANCALA_GOLD if mine else MANCALA_CREAM, anchor="mt")
+            for i in range(min(n, 21)):
+                _mancala_bead(d, x + 8 + (i % 3) * 10, y + 26 + (i // 3) * 10, i)
+            d.text((x + w // 2, y + h - 18), str(n), font=F4, fill=MANCALA_CREAM, anchor="mm")
+            continue
+        x, y, w, h = _mancala_pit_rect(slot)
+        _mancala_hollow(d, (x, y, w, h), ring)
+        if n <= 12:
+            rows = (n + 2) // 3
+            top = y + 3 + (h - rows * 10) // 2 + 5
+            for i in range(n):
+                in_row = min(3, n - (i // 3) * 3)
+                left = x + w // 2 - (in_row - 1) * 5
+                _mancala_bead(d, left + (i % 3) * 10, top + (i // 3) * 10, i)
+        else:
+            d.text((x + w // 2, y + h // 2 + 2), str(n), font=F4, fill=MANCALA_CREAM, anchor="mm")
+        ly = y + h + 3 if slot < 6 else y - 3 - 11
+        d.text((x + w // 2, ly + 2), str(n), font=F1, fill=MANCALA_CREAM, anchor="mt")
+    d.text((160, 136), turn, font=F2, fill=MANCALA_CREAM, anchor="mt")
+    d.text((160, 158), event, font=F1, fill=MANCALA_GOLD, anchor="mt")
+    return im
+
+
+def mancala_lobby():
+    """Mancala's Nearby lobby: the mode button reads Nearby, then one row a
+    console. Geometry from MancalaLayout.h: lobbyRowRect() is 308 wide at x 6,
+    30 tall on a 36 pitch from y 70; a row that takes no press is flat, with
+    no outline and no shadow."""
+    im, d = blank(); topbar(d, "Mancala")
+    button(d, (62, 34, 84, 26), "Nearby", SURFACE, TEXT)
+    rows = [("A4F2 invites you", SUCCESS, on_fill(SUCCESS)), ("Play B1C3", PANEL, TEXT),
+            ("7E09 is playing 3C2D", None, None)]
+    for r, (label, fill, ink) in enumerate(rows):
+        box = (6, 70 + r * 36, 308, 30)
+        if fill is None:
+            plain_row(d, box, label)
+        else:
+            button(d, box, label, fill=fill, tc=ink)
+    d.text((W // 2, H - 6), "Moves travel by Bluetooth. Anyone near hears them.",
+           font=F1, fill=MUTED, anchor="ms")
+    return im
+
+
+
 def memory(faces=None, pairs="Moves 3"):
     # The full board (levels 6-8), which keeps a best; below it the second
     # line names the level instead. Header text as MemoryGame draws it.
@@ -4790,6 +4894,8 @@ EXTRA_SCREENS = [
     ("go", go, "Go: a ghost stone where the finger landed, the panel saying what it takes"),
     ("go-lobby", go_lobby, "Go: rules and level chips, one console, the computer, or nearby"),
     ("chess-lobby", chess_lobby, "Chess: level and colour chips, one console, the computer, or nearby"),
+    ("mancala", mancala, "Mancala: the last seed in the store, so it is your turn again"),
+    ("mancala-lobby", mancala_lobby, "Mancala: consoles in the room, one inviting you"),
 ]
 SCREENS.extend(EXTRA_SCREENS)
 SCREENS.extend(PORTRAIT_SCREENS)

@@ -306,7 +306,7 @@ The other console is playing *this console*, whoever is holding it. So:
   against the computer -- that one stays in the player's slot (`saveBlob()`)
   and is there again when the nearby game is over.
 - **Every game saves under its own key** (`chess_game`, `go_game`, `bg_game`,
-  `sea_game`, `ludo_game`). All five used to save under `"game"`, so leaving a
+  `sea_game`, `ludo_game`, `mnc_game`). The first five used to save under `"game"`, so leaving a
   Chess game and then playing Ludo destroyed the Chess game. An old save is
   read from `"game"` once, if it validates as this game's and is not a nearby
   game, and never written there again.
@@ -666,6 +666,64 @@ rules as played.
   size needs to go on the air, and that is a change to what is transmitted.
 - **Saved packed**: two bits a point, so 19x19 is a hundred bytes. Undo is
   not saved. The lobby's chips are, and come back whatever else does.
+
+## Mancala
+
+`MancalaRules` (the rules and the computer, pure, host-tested by
+`test/host/mancala_rules_test.cpp`) under one screen in three files:
+`MancalaGame.cpp` (modes, a move, sowing, the computer), `MancalaDraw.cpp`
+(every pixel, the lobby included) and `MancalaNet.cpp` (the lobby, the
+nearby game and its save), over `MancalaLayout.h` (every rectangle and
+colour). Against the computer, two players passing one console, or another
+console in the room. The mode button cycles 1 player, 2 players and Nearby;
+in a nearby game it is not a button, and End -- asked twice -- is the way out.
+
+- **Across consoles each console draws itself at the bottom.** The board is
+  symmetric under a half turn, so the other console's pit p is our slot 7+p
+  and nothing else is translated. A move on the air is the pit from the
+  mover's side, `from` 0..5 and `to` the same with bit 5 set, so that no
+  move reads as the service's ending (`docs/BLE_BEACON_SPEC.md`).
+- **Plies number every move, by either console.** A seed in the mover's own
+  store is another move by the same side, so a count of only our own moves
+  could not tell an extra turn from a move we never heard. A console sows its
+  next move only once the other has acknowledged its last -- the air holds
+  one turn -- and the board is not a stop for the d-pad until it has. A move
+  off the air is played only if it is the next ply, the other side's turn
+  here, and legal in our position.
+- **The other console is sown live.** Its move arrives as a pit and is sown
+  here a seed at a time, exactly as ours is, while the other console sows the
+  same seeds; the poll waits while a move is being sown.
+- **The nearby game is the console's** (`mnc_game` in its slot), restored by
+  `begin()` and said again on the air. Everything else in the nearby rules
+  above holds as written: the lobby rows, the crossed invitation settled by
+  tag, the pause card from `NearbyWatch`, the low-battery footnote, and a
+  finished game's last word left a minute with `nearbyStopLater()`.
+
+- **A move is sown a seed at a time, and the rules say so.**
+  `startSow()` / `stepSow()` / `finishSow()` are the move in pieces, and
+  `play()` is the same move whole, for the search and the test; the test
+  plays thousands of games both ways and requires them identical. The screen
+  never works out where a seed goes itself.
+- **The computer runs in one call, and that is measured, not hoped.** Hard
+  is a depth-5 alpha-beta with a 6,000-node ceiling; the test records the
+  worst search over hundreds of games (2,708 positions when written), a few
+  milliseconds on the ESP32. Easy looks at its own move only and plays at
+  random one move in three -- a computer a young player can beat by planning.
+- **Repaint is per slot.** Each pit and store is one idempotent paint of its
+  whole box, halo included, keyed on its seed count and its *look* (the gold
+  ring on the pit last sown from, the cyan ring on the slot the latest seed
+  fell into, the gold name on the store whose owner is to move). A seed
+  landing repaints two slots and the message strip.
+- **The board is art, fixed in every theme**, like Go's wood: the walnut
+  tray, the hollows and the beads do not take the palette, and neither does
+  the ink on the wood, which is chosen against it. Only the buttons and the
+  tally above the tray are themed.
+- **Only the rows a person plays are stops.** A pressable pit is a fill and
+  an outline of one rectangle; the computer's pits and both stores are drawn
+  as two fills, which looks the same and is not a stop. Every halo starts
+  with a plain fill a pixel wider than its ring for the same reason. The
+  geometry's `static_assert`s keep every halo off its neighbours: they
+  caught the stores overlapping the end pits by a pixel the first time.
 
 ## Tracing games
 
