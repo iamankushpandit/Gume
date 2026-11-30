@@ -39,6 +39,13 @@ public:
     static constexpr int16_t NOTICE_MIN_W = 120;
 
 private:
+    Rect measureNoticeArea(GameHost& host);
+    /* noticeArea(), as the header last measured it. */
+    int16_t noticeX_ = 0, noticeY_ = 0, noticeW_ = 0, noticeH_ = 0;
+
+public:
+
+private:
     void clampPage(GameHost& host);
 
     /* Everything above the tile grid, in both orientations. Shared by render()

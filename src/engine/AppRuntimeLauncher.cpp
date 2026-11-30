@@ -367,8 +367,12 @@ void LauncherApp::drawHeader(GameHost& host) {
         drawProfileName(tft, board.profileName(board.activeProfile()).c_str(), profileBtn);
 
     }
+    const Rect area = measureNoticeArea(host);
+    noticeX_ = area.x;
+    noticeY_ = area.y;
+    noticeW_ = area.w;
+    noticeH_ = area.h;
     if (const char* notice = host.headerNotice()) {
-        const Rect area = noticeArea(host);
         if (area.w > 0) drawHeaderNotice(tft, area, notice);
     }
     drawStatusGroup(tft, board, mode, lW, clockX_, clockY_, clockW_);
@@ -376,17 +380,26 @@ void LauncherApp::drawHeader(GameHost& host) {
     clockDatum_ = MR_DATUM;
 }
 
+/* Kept from the last header paint: the runtime asks every frame, and
+ * measuring the name needs it as a String. */
 Rect LauncherApp::noticeArea(GameHost& host) {
+    (void)host;
+    return Rect{noticeX_, noticeY_, noticeW_, noticeH_};
+}
+
+Rect LauncherApp::measureNoticeArea(GameHost& host) {
     Board& board = host.board();
     if (board.layoutMode() == Board::LayoutMode::Vertical) return Rect{0, 0, 0, 0};
     Ui::Renderer& tft = host.display();
     const int16_t lW = static_cast<int16_t>(tft.width());
     const Board::LayoutMode mode = board.layoutMode();
     const Rect name = LauncherLayout::profileRect(mode, lW);
-    const char* who = board.profileName(board.activeProfile()).c_str();
     /* drawProfileName()'s choice of font, so the box starts where the name
-     * actually ends. */
-    const int16_t nameW = tft.textWidth(who, 2) <= name.w ? tft.textWidth(who, 2) : tft.textWidth(who, 1);
+     * actually ends. Each width is taken inside one expression, while the
+     * name's temporary is alive. */
+    const int16_t wide = tft.textWidth(board.profileName(board.activeProfile()).c_str(), 2);
+    const int16_t narrow = tft.textWidth(board.profileName(board.activeProfile()).c_str(), 1);
+    const int16_t nameW = wide <= name.w ? wide : narrow;
     const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
     const int16_t copyEnd = static_cast<int16_t>(10 + tft.textWidth(BRAINO_COPYRIGHT_SHORT, 1));
     const int16_t x0 = static_cast<int16_t>((nameEnd > copyEnd ? nameEnd : copyEnd) + 12);
