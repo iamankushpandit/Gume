@@ -786,6 +786,36 @@ reading the panel back.
 
 **Status: idea.**
 
+### 7.4 A case with a built-in handle: a bar that becomes a purse
+
+**What.** A ring built into the case that moves between two positions. Swung
+or slid out, it is a handle, and the console is carried like a small purse --
+on a wrist, or hooked on a bag. Moved back, it folds flush into the case and
+the console is a plain bar again, with nothing sticking out to catch in a
+pocket or get in the way of the screen and the buttons.
+
+**Why.** A console that young players carry from room to room gets dropped. A
+handle that is part of the case is always there, unlike a lanyard that has to
+be threaded and gets lost, and folding it away keeps the bar shape for play.
+
+**Decide first:**
+
+- **How it moves:** a hinge that swings out, a slider, or a ring that snaps
+  into a recess. Each needs a detent, so the handle stays where it is put and
+  does not flop while the console is held.
+- **Strength:** the handle and its pivot take the console's whole weight,
+  battery included, and the force of it being swung. Print orientation, wall
+  thickness and pin size matter; a pivot printed along its layers will split.
+- **Nothing in the way:** folded, it must not cover the screen, a button, the
+  USB socket, the speaker or the reset hole; open, it must not stop the
+  console lying flat on a table.
+- **Safety:** no gap that can pinch a finger as it closes, and no sharp
+  edges (7.1 was told its edges are sharp).
+- **Which case first:** probably the 2.8-inch boards' case, the most printed.
+  Like the other cases it is designed outside this repository (7.1).
+
+**Status: idea.**
+
 ---
 
 ## 8. Accessibility
