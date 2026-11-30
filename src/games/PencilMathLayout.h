@@ -12,7 +12,7 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
-/* Where everything on the Column Sums screen goes, as one function of the
+/* Where everything on the Pencil Math screen goes, as one function of the
  * canvas it has now -- 320x240 landscape or 240x320 portrait. Every draw and
  * every hit test asks layoutFor() with display().width()/height(), so the
  * device can be turned in the middle of a sum and the same sum is drawn the
@@ -23,7 +23,7 @@
  * top, the strip under it, and the pad as two rows of five along the bottom,
  * where a thumb is. The header row -- the operation and level chip that goes
  * back to the choice of sum, the stars, Hint -- is the same in both. */
-namespace ColumnsLayout {
+namespace PencilMathLayout {
 
 struct Layout {
     bool tall;
@@ -113,4 +113,4 @@ static_assert(LAND.strip.h >= 32 && PORT.strip.h >= 32, "the strip cannot hold t
 static_assert(LAND.pick.h / 4 - 7 >= 32 && PORT.pick.h / 4 - 7 >= 50,
               "a choice is too short for its name, or upright for its two lines");
 
-}  // namespace ColumnsLayout
+}  // namespace PencilMathLayout

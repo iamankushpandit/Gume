@@ -56,5 +56,8 @@ namespace HostAndroidPose {
 void begin();
 /* From pump(), when the looper says there are sensor events. */
 void drain();
+/* From the app-command handler, when the window or the configuration may
+ * have turned: reads the display's rotation again. */
+void displayChanged();
 
 }   // namespace HostAndroidPose

@@ -7,33 +7,34 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-#include "ColumnsGame.h"
-#include "ColumnsLayout.h"
+#include "PencilMathGame.h"
+#include "PencilMathLayout.h"
 #include "engine/AppRegistry.h"
 
 namespace {
-constexpr AppScoreInfo COLUMNS_SCORE = {
-    "columns", "Column Sums", "columnsBest", "stars", false
+constexpr AppScoreInfo PENCIL_MATH_SCORE = {
+    "pencilmath", "Pencil Math", "pencilBest", "stars", false
 };
 
-/* The screen's title is "Columns": "Column Sums" is cut short in the top bar
- * upright, where the bar is 240 wide. */
-constexpr AppMetadata COLUMNS_METADATA = {
-    "columns",
-    "Column Sums",
-    "Columns",
-    "on squared paper",
-    "Columns",
-    "Add, take away, times, divide on paper.",
-    &COLUMNS_SCORE,
-    LauncherIcon::Columns,
+/* The screen's title is "Pencil": "Pencil Math" is 73px in the top bar's font,
+ * and upright on a 240-wide panel with a battery badge the title has about 62.
+ * The subtitle stays on one line in the 3x3 launcher's narrow tiles. */
+constexpr AppMetadata PENCIL_MATH_METADATA = {
+    "pencilmath",
+    "Pencil Math",
+    "Pencil",
+    "every step by hand",
+    "Pencil Math",
+    "Add, take away, times, divide, step by step.",
+    &PENCIL_MATH_SCORE,
+    LauncherIcon::PencilMath,
     40,
     true,
 };
 
-namespace CC = ColumnsCourse;
-namespace CS = ColumnsSheet;
-using ColumnsLayout::layoutFor;
+namespace CC = PencilMathCourse;
+namespace CS = PencilMathSheet;
+using PencilMathLayout::layoutFor;
 
 /* A worked example: each box's sources are lit and its words shown for
  * LOOK_MS, then the digit is written and stays for WRITE_MS before the next.
@@ -52,22 +53,22 @@ constexpr uint8_t GHOST_FLASHES = 5;
 static_assert(GHOST_MS * (GHOST_FLASHES + 1) < LOOK_MS, "the carry's flash outlasts the look");
 }
 
-const AppMetadata& columnsAppMetadata() {
-    return COLUMNS_METADATA;
+const AppMetadata& pencilMathAppMetadata() {
+    return PENCIL_MATH_METADATA;
 }
 
-const char* ColumnsGame::title() const {
-    return columnsAppMetadata().screenTitle != nullptr
-        ? columnsAppMetadata().screenTitle
-        : columnsAppMetadata().title;
+const char* PencilMathGame::title() const {
+    return pencilMathAppMetadata().screenTitle != nullptr
+        ? pencilMathAppMetadata().screenTitle
+        : pencilMathAppMetadata().title;
 }
 
 /* A new visit, or New game from the Carry on card: the stars start over, the
  * levels do not, and the player chooses what to practise. */
-void ColumnsGame::begin(AppContext& host) {
+void PencilMathGame::begin(AppContext& host) {
     stars_ = 0;
     bestSaid_ = false;
-    best_ = static_cast<uint16_t>(host.getScore(columnsAppMetadata().score->bestKey, 0));
+    best_ = static_cast<uint16_t>(host.getScore(pencilMathAppMetadata().score->bestKey, 0));
     for (uint8_t o = 0; o < CS::OP_COUNT; ++o) {
         levels_[o] = CC::clampLevel(static_cast<Op>(o), host.courseLevel(o));
     }
@@ -77,19 +78,19 @@ void ColumnsGame::begin(AppContext& host) {
 }
 
 /* Anything begun is something to come back to; the choice screen is not. */
-Game::Keep ColumnsGame::keepsGame() const {
+Game::Keep PencilMathGame::keepsGame() const {
     return phase_ == Phase::Pick ? Keep::No : Keep::Ask;
 }
 
 /* Only a worked example runs on a clock; the time away is not its time. */
-void ColumnsGame::resume(AppContext& host, uint32_t awayMs) {
+void PencilMathGame::resume(AppContext& host, uint32_t awayMs) {
     (void)host;
     movedOn(demoAt_, awayMs);
     movedOn(blinkAt_, awayMs);
     movedOn(ghostAt_, awayMs);
 }
 
-void ColumnsGame::choose(AppContext& host, Op op) {
+void PencilMathGame::choose(AppContext& host, Op op) {
     op_ = op;
     const uint8_t track = static_cast<uint8_t>(op);
     ladder_.start(CC::levelCount(op), host.courseLevel(track));
@@ -102,7 +103,7 @@ void ColumnsGame::choose(AppContext& host, Op op) {
     markFullDirty();
 }
 
-void ColumnsGame::newProblem() {
+void PencilMathGame::newProblem() {
     const uint8_t lvl = ladder_.level();
     for (uint8_t tries = 0; tries < 20; ++tries) {
         CC::make(op_, lvl, esp_random(), prob_);
@@ -129,7 +130,7 @@ void ColumnsGame::newProblem() {
 
 /* The sum on the paper is worked for the player. It is not theirs: it never
  * counts, and when it is done a tap brings a fresh one to do themselves. */
-void ColumnsGame::startDemo(uint32_t now) {
+void PencilMathGame::startDemo(uint32_t now) {
     demoNext_ = false;
     phase_ = Phase::Demo;
     step_ = 0;
@@ -143,7 +144,7 @@ void ColumnsGame::startDemo(uint32_t now) {
     drawnHeader_ = false;
 }
 
-void ColumnsGame::tickDemo(uint32_t now) {
+void PencilMathGame::tickDemo(uint32_t now) {
     if (phase_ != Phase::Demo) return;
     if (now - demoAt_ < (demoStage_ == 0 ? LOOK_MS : WRITE_MS)) return;
     demoAt_ = now;
@@ -169,7 +170,7 @@ void ColumnsGame::tickDemo(uint32_t now) {
 
 /* The boxes a step paints or lights: its own, its sources, and what writing
  * it strikes through or marks. */
-void ColumnsGame::touchStep(uint8_t index) {
+void PencilMathGame::touchStep(uint8_t index) {
     if (index >= prob_.stepCount) return;
     const CS::Step& s = prob_.steps[index];
     touchCell(CS::cell(s.row, s.col));
@@ -178,7 +179,7 @@ void ColumnsGame::touchStep(uint8_t index) {
     touchCell(s.ten);
 }
 
-void ColumnsGame::touchCell(uint8_t packed) {
+void PencilMathGame::touchCell(uint8_t packed) {
     if (packed == CS::NO_CELL) return;
     const uint8_t r = CS::cellRow(packed);
     if (r < CS::MAX_ROWS) {
@@ -188,7 +189,7 @@ void ColumnsGame::touchCell(uint8_t packed) {
 
 /* Whether the boxes the current step comes from are lit: always while a sum
  * is worked for the player, always on a taught level, and on Hint after. */
-bool ColumnsGame::lit() const {
+bool PencilMathGame::lit() const {
     if (phase_ == Phase::Demo) return true;
     if (phase_ != Phase::Working) return false;
     return CC::taught(prob_.level) || hintOn_;
@@ -196,7 +197,7 @@ bool ColumnsGame::lit() const {
 
 /* Only while a digit is awaited: a worked example lights its own boxes, and
  * a written-in digit waits for a tap anywhere. */
-void ColumnsGame::tickBlink(uint32_t now) {
+void PencilMathGame::tickBlink(uint32_t now) {
     if (phase_ != Phase::Working || step_ >= prob_.stepCount) return;
     if (now - blinkAt_ < BLINK_MS) return;
     blinkAt_ = now;
@@ -205,12 +206,12 @@ void ColumnsGame::tickBlink(uint32_t now) {
     markDirty();
 }
 
-void ColumnsGame::restartBlink() {
+void PencilMathGame::restartBlink() {
     blinkOn_ = true;
     blinkAt_ = millis();
 }
 
-void ColumnsGame::nextStep() {
+void PencilMathGame::nextStep() {
     touchStep(step_);
     clearGhost();
     ++step_;
@@ -230,7 +231,7 @@ void ColumnsGame::nextStep() {
  * lands its ten in the corner of the column that needed it, flashing before
  * it settles. It shows what the player did, not what to do, so it never
  * gives anything away. True when it started. */
-bool ColumnsGame::showArrival(uint8_t done, uint32_t now) {
+bool PencilMathGame::showArrival(uint8_t done, uint32_t now) {
     if (done >= prob_.stepCount || prob_.steps[done].ten == CS::NO_CELL) return false;
     const uint8_t at = prob_.steps[done].ten;
     startGhost(at, at, 1, true, true, now);
@@ -243,7 +244,7 @@ bool ColumnsGame::showArrival(uint8_t done, uint32_t now) {
  * written in the answer row starts in the carry row above and drops into
  * its box. What a division leaves over flashes in the corner of the next
  * digit, where it is written. */
-void ColumnsGame::showNext(uint32_t now) {
+void PencilMathGame::showNext(uint32_t now) {
     if (step_ >= prob_.stepCount) return;
     const CS::Step& next = prob_.steps[step_];
     const uint8_t to = CS::cell(next.row, next.col);
@@ -264,7 +265,7 @@ void ColumnsGame::showNext(uint32_t now) {
     startGhost(from, to, next.digit, false, false, now);
 }
 
-void ColumnsGame::startGhost(uint8_t from, uint8_t to, uint8_t digit, bool corner, bool ends,
+void PencilMathGame::startGhost(uint8_t from, uint8_t to, uint8_t digit, bool corner, bool ends,
                              uint32_t now) {
     ghostCell_ = from;
     ghostTo_ = to;
@@ -278,7 +279,7 @@ void ColumnsGame::startGhost(uint8_t from, uint8_t to, uint8_t digit, bool corne
     markDirty();
 }
 
-void ColumnsGame::tickGhost(uint32_t now) {
+void PencilMathGame::tickGhost(uint32_t now) {
     if (ghostCell_ == CS::NO_CELL || ghostStage_ > GHOST_FLASHES) return;
     if (now - ghostAt_ < GHOST_MS) return;
     ghostAt_ = now;
@@ -300,7 +301,7 @@ void ColumnsGame::tickGhost(uint32_t now) {
     markDirty();
 }
 
-void ColumnsGame::clearGhost() {
+void PencilMathGame::clearGhost() {
     touchCell(ghostCell_);
     ghostCell_ = CS::NO_CELL;
     ghostTo_ = CS::NO_CELL;
@@ -309,7 +310,7 @@ void ColumnsGame::clearGhost() {
     ghostEnds_ = false;
 }
 
-void ColumnsGame::enter(AppContext& host, uint8_t digit) {
+void PencilMathGame::enter(AppContext& host, uint8_t digit) {
     const CS::Step& s = prob_.steps[step_];
     const uint8_t total = CC::columnTotal(s);
     tensTyped_ = false;
@@ -346,7 +347,7 @@ void ColumnsGame::enter(AppContext& host, uint8_t digit) {
     }
 }
 
-void ColumnsGame::finishProblem(AppContext& host) {
+void PencilMathGame::finishProblem(AppContext& host) {
     phase_ = Phase::Solved;
     drawnStrip_ = false;
     drawnHeader_ = false;
@@ -354,7 +355,7 @@ void ColumnsGame::finishProblem(AppContext& host) {
     const bool right = misses_ == 0;
     if (right) {
         ++stars_;
-        if (host.saveBestScore(columnsAppMetadata().score->bestKey, stars_, false)) {
+        if (host.saveBestScore(pencilMathAppMetadata().score->bestKey, stars_, false)) {
             if (best_ > 0 && !bestSaid_) {
                 host.playSound(Sound::HighScore);
                 bestSaid_ = true;
@@ -381,7 +382,7 @@ void ColumnsGame::finishProblem(AppContext& host) {
     }
 }
 
-void ColumnsGame::update(AppContext& host, const TouchPoint& touch) {
+void PencilMathGame::update(AppContext& host, const TouchPoint& touch) {
     tickDemo(millis());
     tickBlink(millis());
     tickGhost(millis());
@@ -389,12 +390,12 @@ void ColumnsGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
     Ui::Renderer& tft = host.display();
-    const ColumnsLayout::Layout l = layoutFor(static_cast<int16_t>(tft.width()),
+    const PencilMathLayout::Layout l = layoutFor(static_cast<int16_t>(tft.width()),
                                               static_cast<int16_t>(tft.height()));
 
     if (phase_ == Phase::Pick) {
         for (uint8_t o = 0; o < CS::OP_COUNT; ++o) {
-            if (ColumnsLayout::pickRect(l, o).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            if (PencilMathLayout::pickRect(l, o).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 choose(host, static_cast<Op>(o));
                 return;
             }
@@ -452,7 +453,7 @@ void ColumnsGame::update(AppContext& host, const TouchPoint& touch) {
     }
 
     for (uint8_t d = 0; d <= 9; ++d) {
-        if (ColumnsLayout::keyRect(l, d).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (PencilMathLayout::keyRect(l, d).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             enter(host, d);
             markDirty();
             return;

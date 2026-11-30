@@ -32,7 +32,7 @@ modularity rule allows.
 number, so a console on this build is correctly told that nothing newer
 exists rather than being nagged all cycle to install a version it is ahead of.
 
-**Column Sums: the written methods, on squared paper.** The catalogue is 41.
+**Pencil Math: the written methods, on squared paper.** The catalogue is 41.
 Adding, taking away, times and dividing are worked out the way they are in an
 exercise book -- one digit to a box, on a sheet of squares in the theme's own
 paper and ink -- and every step of the method is a box of its own that is
@@ -88,8 +88,9 @@ the same host program -- `src/` unchanged -- into an APK whose only code is
 `libbraino.so`, run by the system's own `NativeActivity`, and whose manifest
 makes it the device's home screen. The Portal's bootloader takes only
 Meta-signed images, so an APK is the one way on; as the home activity it is
-still what the device boots into. The panel lays out at 480x270 (UI scale 4
-on 1920x1080), audio is AAudio, Bluetooth reports no controller because
+still what the device boots into. The panel lays out at 640x360 (UI scale 3
+on 1920x1080, the largest that leaves 320 on the short side, so portrait has
+the 3x3 launcher), audio is AAudio, Bluetooth reports no controller because
 Android gives an app none, and libcurl is built HTTP-only, so the update
 check (HTTPS) does not run there. The Wi-Fi network and the admin PIN are
 sealed with a key kept in the app's private storage, since an app can read
@@ -125,7 +126,10 @@ the Portal shows none, from one build. `build.ps1` loses `-Abi`, `-MinSdk`
 and `-Battery`, and `-Install` installs on every device on `adb`. Both
 devices also had the background services Braino does not need removed for
 their user -- Meta's analytics, Samsung's diagnostics, push and update
-agents and their like -- in the same reversible way as their apps.
+agents and their like -- in the same reversible way as their apps. And the
+beacon now comes on at boot on the Tab A: Android is still switching
+Bluetooth on when Braino starts, and Braino gave up after 5 seconds where
+the tablet takes about 9; it now waits for Android rather than asking again.
 
 **Sleep on Android switches the screen off.** An asleep Braino used to draw
 black under a lit screen on a device that never slept, because an app may not

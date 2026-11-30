@@ -18,16 +18,19 @@
  * is the same shape as the RG40XX V's DRM path (host/src/HostDrm.h), which
  * also draws the frame into a buffer it was handed and flips it.
  *
- * The layout follows host/src/HostPlatform.cpp's findPanel() exactly: the
+ * The layout starts from host/src/HostPlatform.cpp's findPanel() -- the
  * largest whole UI scale that still leaves the firmware the 320x240 game
- * canvas. On the Portal+ (1920x1080) that is 4, so the firmware lays out on
- * 480x270 -- the launcher and the system screens use all of it, and a game
- * is its 320x240 canvas centred, as on every other panel larger than the
- * canvas. */
+ * canvas -- and then steps the scale down until the short side is at least
+ * LauncherLayout::DENSE_PORTRAIT_MIN_W, where a panel has the room for the
+ * 3x3 portrait launcher the 4-inch board has. On the Portal+ (1920x1080)
+ * that is 3, a 640x360 layout rather than 480x270; on the Galaxy Tab A
+ * (1024x768) 2, 512x384. A game is no smaller for it: its canvas is fitted
+ * to the panel's height either way. */
 
 #include "HostAndroid.h"
 #include "HostPlatform.h"
 #include "BoardConfig.h"
+#include "ui/LauncherLayout.h"
 
 #include <android/log.h>
 #include <android/native_window.h>
@@ -114,12 +117,16 @@ uint32_t nowMs() {
 }
 
 /* findPanel() from host/src/HostPlatform.cpp, minus BRAINO_PANEL: on a
- * device, the panel is the window and nothing overrides it. */
+ * device, the panel is the window and nothing overrides it. Then the scale
+ * comes down while the short side is under DENSE_PORTRAIT_MIN_W and there is
+ * a smaller scale to come down to: a panel too small for it at any scale
+ * keeps the canvas fit, as before. */
 void findPanel(int w, int h) {
     if (h > w) std::swap(w, h);
     if (w < GAME_CANVAS_WIDTH) w = GAME_CANVAS_WIDTH;
     if (h < GAME_CANVAS_HEIGHT) h = GAME_CANVAS_HEIGHT;
     int d = std::min(w / GAME_CANVAS_WIDTH, h / GAME_CANVAS_HEIGHT);
+    while (d > 1 && h / d < LauncherLayout::DENSE_PORTRAIT_MIN_W) --d;
     if (d < 1) d = 1;
     density = d;
     FRAME_W = w / d;
@@ -209,6 +216,7 @@ void onAppCmd(android_app* app, int32_t cmd) {
             window = app->window;
             geometry = Geometry::None;
             shownOnce = false;   // a new window: draw it whole
+            HostAndroidPose::displayChanged();
             break;
         case APP_CMD_TERM_WINDOW:
             window = nullptr;
@@ -218,6 +226,10 @@ void onAppCmd(android_app* app, int32_t cmd) {
         case APP_CMD_WINDOW_REDRAW_NEEDED:
         case APP_CMD_CONTENT_RECT_CHANGED:
             shownOnce = false;
+            HostAndroidPose::displayChanged();
+            break;
+        case APP_CMD_CONFIG_CHANGED:
+            HostAndroidPose::displayChanged();
             break;
         case APP_CMD_DESTROY:
             quit = true;

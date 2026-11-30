@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "ColumnsSheet.h"
-#include "ColumnsAddSub.h"
+#include "PencilMathSheet.h"
+#include "PencilMathAddSub.h"
 
 /* Multiplying and dividing on squared paper.
  *
@@ -52,7 +52,7 @@
  *   DivCarry     x the number divided, y the divisor, z the quotient digit,
  *                v the next digit of the dividend
  *   DivRemainder x the number divided, y the divisor, z the quotient digit */
-namespace ColumnsSheet {
+namespace PencilMathSheet {
 
 /* One line of a multiplication: `top` times the digit in `multCell`, into
  * `row` with its ones `shift` columns left of the last, carrying in `markRow`.
@@ -207,4 +207,4 @@ inline void buildDiv(Problem& p, bool withRemainder) {
     }
 }
 
-}  // namespace ColumnsSheet
+}  // namespace PencilMathSheet

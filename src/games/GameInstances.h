@@ -39,13 +39,14 @@
 #include "games/GoGame.h"
 #include "games/PercentCircleGame.h"
 #include "games/RomanGame.h"
-#include "games/ColumnsGame.h"
+#include "games/PencilMathGame.h"
 #include "games/ProfileApp.h"
 #include "games/ScoresApp.h"
 #include "games/SequenceGame.h"
 #include "games/SettingsApp.h"
 #include "games/ShapeColorGame.h"
 #include "games/SignGame.h"
+#include "games/CircuitsGame.h"
 #include "games/SlidingPuzzleGame.h"
 #include "games/SortGame.h"
 #include "games/SpaceGame.h"
@@ -102,8 +103,9 @@ struct GameInstances {
     GoGame go;
     SpaceGame space;
     RomanGame roman;
-    ColumnsGame columns;
+    PencilMathGame pencilMath;
     SignGame signs;
+    CircuitsGame circuits;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;

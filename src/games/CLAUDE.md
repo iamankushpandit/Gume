@@ -147,7 +147,7 @@ that, so a label that overflows looks perfect in every mock-up.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Column Sums, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Trace and Cursive keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -442,17 +442,17 @@ Who can use it:
 - **Naming a peer stays admin-only.** It is a device-wide label, not a personal
   one, and it is what every screen then calls that console.
 
-## Column Sums
+## Pencil Math
 
 The written methods on squared paper. Four courses in one game -- adding,
 taking away, times, dividing -- each on its own course **track**
 (`courseLevel(track)` / `setCourseLevel(level, track)`, the op's number), so a
 player can be on level 5 of one and level 2 of another. Split by the
-modularity rule: `ColumnsSheet.h` (the sheet: rows, columns, fixed glyphs,
-steps), `ColumnsAddSub.h` and `ColumnsMulDiv.h` (the methods), `ColumnsCourse.h`
+modularity rule: `PencilMathSheet.h` (the sheet: rows, columns, fixed glyphs,
+steps), `PencilMathAddSub.h` and `PencilMathMulDiv.h` (the methods), `PencilMathCourse.h`
 (levels, the draw, the words), all pure and proved by
-`test/host/columns_course_test.cpp`; then `ColumnsLayout.h` (both orientations,
-static_asserted), `ColumnsGame.cpp` (flow) and `ColumnsDraw.cpp` (pixels).
+`test/host/pencil_math_course_test.cpp`; then `PencilMathLayout.h` (both orientations,
+static_asserted), `PencilMathGame.cpp` (flow) and `PencilMathDraw.cpp` (pixels).
 
 - **The screen knows no arithmetic.** A sum is a sheet of boxes plus a list of
   steps, each naming the box it fills, its digit, the boxes it is worked FROM
@@ -473,7 +473,7 @@ static_asserted), `ColumnsGame.cpp` (flow) and `ColumnsDraw.cpp` (pixels).
   never size, repaints that one box, and comes back lit on every new box and
   every wrong digit. Those two clocks are the only `millis()` in the game, and
   `resume()` moves both on.
-- **A shorter number gets 0s in front** (`ColumnsSheet::PAD`, drawn as a
+- **A shorter number gets 0s in front** (`PencilMathSheet::PAD`, drawn as a
   muted 0): addition both numbers, subtraction the bottom, multiplication the
   top and the two lines being added. So no carry is ever written out in front
   as a special case -- the course test proves `CarryOut`/`MulCarryOut` are

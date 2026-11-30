@@ -475,12 +475,26 @@ void NimBLEDevice::init(const std::string&) {
     }
 
     /* Bluetooth switched off in Android: the owner turned the beacon on, so
-     * turn the radio on, as the desktop build powers its controller up. */
+     * turn the radio on, as the desktop build powers its controller up.
+     *
+     * At boot Braino starts while Android is still bringing Bluetooth up
+     * itself (STATE_TURNING_ON). Asking again then is not needed, and the
+     * Galaxy Tab A took 9 s from there, past its own first enable timeout:
+     * a 5 s wait gave up a second before the radio came on, and the beacon
+     * stayed off until the next boot. So: no second enable while it is
+     * already turning on, and up to 15 s, inside the beacon's
+     * Watchdog::Pause. */
     if (!adapterBool(e, "isEnabled")) {
-        std::printf("[ble] host: Android's Bluetooth is off; turning it on\n");
+        jclass ac = e->GetObjectClass(adapter);
+        const jint state = e->CallIntMethod(adapter, e->GetMethodID(ac, "getState", "()I"));
+        e->DeleteLocalRef(ac);
+        constexpr jint STATE_TURNING_ON = 11;
+        const bool turningOn = !failed(e, "getState") && state == STATE_TURNING_ON;
+        std::printf("[ble] host: Android's Bluetooth is %s\n",
+                    turningOn ? "still coming on; waiting for it" : "off; turning it on");
         std::fflush(stdout);
-        adapterBool(e, "enable");
-        for (int i = 0; i < 50 && !adapterBool(e, "isEnabled"); ++i) {
+        if (!turningOn) adapterBool(e, "enable");
+        for (int i = 0; i < 150 && !adapterBool(e, "isEnabled"); ++i) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
         if (!adapterBool(e, "isEnabled")) {

@@ -10,6 +10,7 @@
 #pragma once
 
 #include "FingersCourse.h"
+#include "PracticeFront.h"
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
@@ -41,8 +42,17 @@ public:
     /* Endless: worth coming back to once a point is scored. */
     Keep keepsGame() const override;
     bool playsInPortrait() const override { return true; }
+    void end(AppContext& host) override;
 
 private:
+    /* The level questions come from: the ladder's when playing, the one the
+     * player picked when practising. */
+    uint8_t level() const { return front_.practising() ? front_.level() : ladder_.level(); }
+    /* Play or Practice has been chosen: a fresh round at level(). */
+    void startRound();
+    /* Practising, the Levels button holds the right-hand end of the header
+     * and the prompt line: how far across those two rows may draw. */
+    int16_t rowSpan(int16_t w, int16_t h) const;
     static constexpr uint8_t FINGER_COUNT = FingersCourse::FINGERS;
     static constexpr uint8_t OPTION_COUNT = 4;
 
@@ -59,6 +69,11 @@ private:
 
     Course::Ladder ladder_;
     Course::QuestionDeck deck_;
+    /* Play or Practice, on the way in (games/PracticeFront.h). */
+    PracticeFront front_;
+    /* When the question on screen was dealt: practice records how long each
+     * answer took. */
+    uint32_t questionAt_ = 0;
     FingersCourse::Question q_;
     uint16_t item_ = 0;
     uint16_t raised_ = 0;          // the hands as they are now

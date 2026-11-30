@@ -84,8 +84,9 @@ constexpr int16_t TILE_GAP = 8;
  * the grid that is hit-tested and the number of apps per page cannot disagree.
  *
  * Landscape is 2x3 on every panel. Portrait is 2x2, except on a panel whose
- * short side is at least DENSE_PORTRAIT_MIN_W -- today only the 4-inch board
- * -- where it is 3x3: 96x112 tiles there, still wider than the 2.8-inch
+ * short side is at least DENSE_PORTRAIT_MIN_W -- the 4-inch board, and the
+ * Android build, which picks its UI scale to leave this much -- where it is
+ * 3x3: 96x112 tiles there, still wider than the 2.8-inch
  * board's portrait tiles are tall, and nine apps a page instead of four. It is
  * decided from the glass, not from which board this is, because nothing under
  * src/ may name a board. */

@@ -501,20 +501,32 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             strokeDiag(tft, cx - 1, cy - 10, cx + 5, cy + 9, ink());
             strokeDiag(tft, cx + 12, cy - 10, cx + 6, cy + 9, ink());
             break;
-        case LauncherIcon::Columns:
-            /* A sum written in columns: a plus, two digits over a rule, and
-             * the carry box in amber above the tens. Rule 5: Math's plate is
-             * a bare plus over a minus; the rule and the box are what this
-             * game is about, and nothing else in the set has either. */
-            plate(tft, cx, cy, 34, 32, snow());
-            tft.fillRect(static_cast<int16_t>(cx - 1), static_cast<int16_t>(cy - 14), 7, 7, amber());
-            strokeV(tft, static_cast<int16_t>(cx + 1), static_cast<int16_t>(cy - 5), 8, ink());
-            strokeV(tft, static_cast<int16_t>(cx + 9), static_cast<int16_t>(cy - 5), 8, ink());
-            strokeH(tft, static_cast<int16_t>(cx - 14), static_cast<int16_t>(cy - 2), 8, ink());
-            strokeV(tft, static_cast<int16_t>(cx - 11), static_cast<int16_t>(cy - 5), 8, ink());
-            strokeH(tft, static_cast<int16_t>(cx - 14), static_cast<int16_t>(cy + 5), 28, ink());
-            strokeV(tft, static_cast<int16_t>(cx + 1), static_cast<int16_t>(cy + 8), 7, ink());
-            strokeV(tft, static_cast<int16_t>(cx + 9), static_cast<int16_t>(cy + 8), 7, ink());
+        case LauncherIcon::PencilMath:
+            /* Pencil Math: a sum written on a sheet -- a plus, two digits over
+             * a rule, two under it -- and an amber pencil across the sheet's
+             * corner, point down, with an ink point and an ink ferrule. Rule
+             * 5: Math's plate is a bare plus over a minus; the pencil is what
+             * this game is about, and nothing else in the set has one. The
+             * sheet sits up and left so the pencil's point does not land on
+             * the digits. */
+            plate(tft, static_cast<int16_t>(cx - 5), static_cast<int16_t>(cy - 4), 26, 26, snow());
+            strokeH(tft, static_cast<int16_t>(cx - 16), static_cast<int16_t>(cy - 9), 7, ink());
+            strokeV(tft, static_cast<int16_t>(cx - 13), static_cast<int16_t>(cy - 12), 7, ink());
+            strokeV(tft, static_cast<int16_t>(cx - 6), static_cast<int16_t>(cy - 13), 8, ink());
+            strokeV(tft, static_cast<int16_t>(cx + 0), static_cast<int16_t>(cy - 13), 8, ink());
+            strokeH(tft, static_cast<int16_t>(cx - 16), static_cast<int16_t>(cy - 2), 19, ink());
+            strokeV(tft, static_cast<int16_t>(cx - 6), static_cast<int16_t>(cy + 1), 6, ink());
+            strokeV(tft, static_cast<int16_t>(cx + 0), static_cast<int16_t>(cy + 1), 6, ink());
+            // The body: a parallelogram from the top end (17,-6)/(12,-10)
+            // down to (10,7)/(5,3), as two triangles.
+            tft.fillTriangle(cx + 17, cy - 6, cx + 12, cy - 10, cx + 5, cy + 3, amber());
+            tft.fillTriangle(cx + 17, cy - 6, cx + 5, cy + 3, cx + 10, cy + 7, amber());
+            // The ferrule, a band across the top end.
+            tft.fillTriangle(cx + 17, cy - 6, cx + 12, cy - 10, cx + 11, cy - 7, ink());
+            tft.fillTriangle(cx + 17, cy - 6, cx + 11, cy - 7, cx + 16, cy - 3, ink());
+            // The point.
+            tft.fillTriangle(cx + 10, cy + 7, cx + 5, cy + 3, cx + 4, cy + 13, ink());
+            break;
         case LauncherIcon::Signs:
             /* The ASL "L": index finger up, thumb out, the rest folded. Rule 5:
              * Finger Counting is three fingers up with the thumb ACROSS the
@@ -528,6 +540,21 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             strokeH(tft, static_cast<int16_t>(cx - 3), static_cast<int16_t>(cy + 3), 9, ink());
             strokeH(tft, static_cast<int16_t>(cx - 3), static_cast<int16_t>(cy + 8), 9, ink());
             tft.fillRoundRect(cx - 12, cy + 14, 20, 4, 2, amber());
+            break;
+        case LauncherIcon::Circuits:
+            /* One loop of wire with a lit bulb at the top and a cell at the
+             * bottom. Colour exemption (rule 2): the bulb is lit, and that
+             * it is lit is the subject. */
+            for (uint8_t k = 0; k < 3; ++k) {
+                tft.drawRoundRect(static_cast<int16_t>(cx - 17 + k), static_cast<int16_t>(cy - 9 + k),
+                                  static_cast<int16_t>(34 - 2 * k), static_cast<int16_t>(24 - 2 * k),
+                                  static_cast<int16_t>(RADIUS - k > 1 ? RADIUS - k : 1), snow());
+            }
+            tft.fillRect(cx - 2, cy + 11, 4, 5, fill);
+            tft.fillRect(cx - 4, cy + 8, 2, 11, snow());
+            tft.fillRect(cx + 2, cy + 10, 3, 7, snow());
+            tft.fillCircle(cx, cy - 8, 9, fill);
+            tft.fillCircle(cx, cy - 8, 7, amber());
             break;
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());

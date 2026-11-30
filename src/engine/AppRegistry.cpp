@@ -54,8 +54,9 @@ Game& backgammon(GameInstances& games) { return games.backgammon; }
 Game& go(GameInstances& games) { return games.go; }
 Game& space(GameInstances& games) { return games.space; }
 Game& roman(GameInstances& games) { return games.roman; }
-Game& columns(GameInstances& games) { return games.columns; }
+Game& pencilMath(GameInstances& games) { return games.pencilMath; }
 Game& signs(GameInstances& games) { return games.signs; }
+Game& circuits(GameInstances& games) { return games.circuits; }
 Game& scores(GameInstances& games) { return games.scores; }
 Game& profiles(GameInstances& games) { return games.profile; }
 Game& settings(GameInstances& games) { return games.settings; }
@@ -131,8 +132,9 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
      * the end silently reassigns every player's hidden-game choices. */
     metadataCatalogApp(spaceAppMetadata(), space),
     metadataCatalogApp(romanAppMetadata(), roman),
-    metadataCatalogApp(columnsAppMetadata(), columns),
+    metadataCatalogApp(pencilMathAppMetadata(), pencilMath),
     metadataCatalogApp(signAppMetadata(), signs),
+    metadataCatalogApp(circuitsAppMetadata(), circuits),
     /* Follows layout: every rect is measured against the live panel, and the
      * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "best & worst", LauncherIcon::Scores, scores,

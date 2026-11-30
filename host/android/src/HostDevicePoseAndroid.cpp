@@ -58,8 +58,12 @@ constexpr float SMOOTH = 0.3f;
 ASensorEventQueue* queue = nullptr;
 bool haveSensor = false;
 /* The display's rotation from the device's natural orientation, in quarter
- * turns (Surface.ROTATION_0..270). Read once: the activity is locked to
- * landscape, so it never changes while Braino runs. */
+ * turns (Surface.ROTATION_0..270). Not read once: the activity is locked to
+ * landscape, but it can start while the system is still in another rotation
+ * and be turned into landscape a moment later. The Portal+ on its stand in
+ * portrait reported 1 at start and 0 half a second on, and the one read
+ * stood every pose a quarter turn off for the whole run. It is read again
+ * whenever the window or configuration changes (displayChanged()). */
 int quarterTurns = 0;
 float gx = 0.0f, gy = 0.0f;
 bool primed = false;
@@ -137,6 +141,19 @@ int readQuarterTurns() {
 }   // namespace
 
 namespace HostAndroidPose {
+
+void displayChanged() {
+    const int turns = readQuarterTurns();
+    if (turns == quarterTurns) return;
+    quarterTurns = turns;
+    /* The filtered gravity is in the old axes: start it again from the
+     * next sample, and let a pose settle afresh. */
+    primed = false;
+    candidate = DevicePose::Pose::Unknown;
+    if (haveSensor) {
+        std::printf("[pose] display now turned %d quarter(s) from natural\n", quarterTurns);
+    }
+}
 
 void begin() {
     quarterTurns = readQuarterTurns();

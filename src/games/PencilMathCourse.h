@@ -9,11 +9,11 @@
 
 #pragma once
 
-#include "ColumnsAddSub.h"
-#include "ColumnsMulDiv.h"
-#include "ColumnsSheet.h"
+#include "PencilMathAddSub.h"
+#include "PencilMathMulDiv.h"
+#include "PencilMathSheet.h"
 
-/* The course of Column Sums: four operations, each a ladder of its own (a
+/* The course of Pencil Math: four operations, each a ladder of its own (a
  * course track each, so a player can be on level 5 of adding and level 2 of
  * dividing), each starting from one digit.
  *
@@ -25,11 +25,11 @@
  * borrow, placeholder and remainder as well as the answer -- went in right
  * first time.
  *
- * Pure C++; test/host/columns_course_test.cpp proves the arithmetic of every
+ * Pure C++; test/host/pencil_math_course_test.cpp proves the arithmetic of every
  * sheet, the level shapes and the length of every word. */
-namespace ColumnsCourse {
+namespace PencilMathCourse {
 
-using namespace ColumnsSheet;
+using namespace PencilMathSheet;
 
 constexpr uint8_t DEMO_LEVELS = 3;
 constexpr uint8_t LEVEL_COUNTS[OP_COUNT] = {6, 7, 7, 7};
@@ -388,4 +388,4 @@ inline void working(const Step& s, char* out, size_t len) {
     }
 }
 
-}  // namespace ColumnsCourse
+}  // namespace PencilMathCourse

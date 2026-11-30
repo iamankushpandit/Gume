@@ -78,11 +78,14 @@ Everything else in `host/src/` and `host/shim/` is the desktop's own file.
 
 ## The panel
 
-`HostPlatformAndroid.cpp` repeats `HostPlatform.cpp`'s `findPanel()`: the
-largest whole UI scale that still leaves the 320x240 game canvas. On the
-Portal+ that is **4**, so the firmware lays out on **480x270** -- the launcher
-and the system screens use all of it, and a game is its canvas centred, as on
-every panel larger than the canvas.
+`HostPlatformAndroid.cpp` starts from `HostPlatform.cpp`'s `findPanel()` --
+the largest whole UI scale that still leaves the 320x240 game canvas -- and
+then lowers the scale until the short side is at least
+`LauncherLayout::DENSE_PORTRAIT_MIN_W` (320), so a big screen gets the 3x3
+portrait launcher the 4-inch board has. On the Portal+ that is **3**, a
+**640x360** layout (it was 4 and 480x270, which held portrait to 2x2); on the
+Galaxy Tab A **2**, **512x384**. A game is no smaller for it: its canvas is
+fitted to the panel's height at either scale.
 
 The window is given the frame's own size and format (`RGB_565`), so a present
 is a row copy into the buffer `ANativeWindow_lock()` hands back -- the same
@@ -255,7 +258,12 @@ system never finishes the activity on it.
   be on: the Tab A, with location off, hears consoles. Braino never reads a
   location. If the
   owner turns the beacon on while Android's Bluetooth is off, Braino turns it
-  on, as the desktop build powers its controller up.
+  on, as the desktop build powers its controller up. **At boot Android is
+  usually still turning it on** (`STATE_TURNING_ON`), and on the Tab A its own
+  first attempt times out and its retry lands about 9 s in. So Braino does not
+  ask a second time while it is coming on, and waits up to 15 s, inside the
+  beacon's `Watchdog::Pause`. It waited 5 s once, and the beacon stayed off
+  until the next boot.
 - **Wi-Fi is Android's, asked through `WifiManager`.**
   `src/HostWifiOsAndroid.cpp` replaces `HostWifiOs.cpp` and answers the same
   contract over JNI: the link (name, signal, address, gateway) refreshed once
@@ -393,12 +401,26 @@ exists up to Android 10); the second boots past the swipe lock screen.
 Then every background service Braino does not need, as on the Portal, from
 `host/android/tab-a-removed.txt`: Samsung's extras, its account, cloud,
 push, diagnostics, security-log and update agents, the factory test apps,
-ANT+, printing, the extra fonts and both keyboards. Android's core,
-Settings, the system UI, Bluetooth, Wi-Fi and the network helpers,
-location, telephony's core, the key chain and certificates, the package
-installer, Samsung's framework and its Knox and TrustZone core, the setup
-wizards and Google's WebView stay. As on the Portal, `install-existing`
-brings any package back and a factory reset restores the lot.
+ANT+, printing, the extra fonts and both keyboards, and Google's services
+framework, account login, backup, sync, feedback, speech and config
+updater. Google Play services itself refuses an uninstall -- it is a device
+administrator, for Find My Device, and Android will not remove one -- so it
+is disabled instead, which is just as reversible:
+
+```powershell
+adb shell pm disable-user --user 0 com.google.android.gms   # back: pm enable
+```
+
+Android's core, Settings, the system UI, Bluetooth, Wi-Fi and the network
+helpers, location, telephony's core, the key chain and certificates, the
+package installer, Samsung's framework and its Knox and TrustZone core, the
+setup wizards and Google's WebView stay. As on the Portal,
+`install-existing` brings any package back and a factory reset restores the
+lot.
+
+**After a reboot this tablet drops off USB** until its cable is pulled and
+put back: Windows loses it entirely, not just `adb`. Replug before deciding
+anything is wrong with the build.
 
 ## Signing
 

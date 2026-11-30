@@ -14,13 +14,13 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
-#include "ColumnsCourse.h"
+#include "PencilMathCourse.h"
 
 struct AppMetadata;
 
-const AppMetadata& columnsAppMetadata();
+const AppMetadata& pencilMathAppMetadata();
 
-/* Column Sums: adding, taking away, times and dividing, written out on
+/* Pencil Math: adding, taking away, times and dividing, written out on
  * squared paper one digit to a box, the way they are in an exercise book.
  *
  * The point is the method, so every step of it is a box of its own and is
@@ -30,7 +30,7 @@ const AppMetadata& columnsAppMetadata();
  * that only checked the answer would never notice a player who can get the
  * answer but has not got the method.
  *
- * Each operation is a course track of its own (ColumnsCourse.h). Its first
+ * Each operation is a course track of its own (PencilMathCourse.h). Its first
  * DEMO_LEVELS levels are taught: a sum is worked through first, box by box,
  * with the boxes each step comes from lit; then the player works sums with
  * the question for each box on the screen. After that the player works every
@@ -40,9 +40,9 @@ const AppMetadata& columnsAppMetadata();
  * towards the level, only if every box went in right first time.
  *
  * Plays in portrait: the whole state is the sum and the boxes filled, and the
- * layout is a function of the canvas (ColumnsLayout.h), so turning the device
+ * layout is a function of the canvas (PencilMathLayout.h), so turning the device
  * redraws the same sum upright. */
-class ColumnsGame : public AppGame {
+class PencilMathGame : public AppGame {
 public:
     const char* title() const override;
     void begin(AppContext& host) override;
@@ -54,7 +54,7 @@ public:
     bool playsInPortrait() const override { return true; }
 
 private:
-    using Op = ColumnsSheet::Op;
+    using Op = PencilMathSheet::Op;
 
     /* Pick: choosing the operation. Demo: a sum being worked through for the
      * player to watch; DemoDone: it has been, waiting for a tap. Working: a
@@ -63,7 +63,7 @@ private:
     enum class Phase : uint8_t { Pick, Demo, DemoDone, Working, Shown, Solved };
     enum class Cell : uint8_t { Empty, Right, Given };
 
-    // ColumnsGame.cpp: what happens.
+    // PencilMathGame.cpp: what happens.
     void choose(AppContext& host, Op op);
     void newProblem();
     void startDemo(uint32_t now);
@@ -83,7 +83,7 @@ private:
     bool lit() const;
     uint8_t level() const { return ladder_.level(); }
 
-    // ColumnsDraw.cpp: every pixel.
+    // PencilMathDraw.cpp: every pixel.
     void drawPicker(AppContext& host);
     void drawHeader(Ui::Renderer& tft);
     void drawKeys(Ui::Renderer& tft);
@@ -95,10 +95,10 @@ private:
 
     Course::Ladder ladder_;
     RecentQuestions recent_;
-    ColumnsSheet::Problem prob_{};
-    Cell cell_[ColumnsSheet::MAX_STEPS] = {};
+    PencilMathSheet::Problem prob_{};
+    Cell cell_[PencilMathSheet::MAX_STEPS] = {};
     Op op_ = Op::Add;
-    uint8_t levels_[ColumnsSheet::OP_COUNT] = {};
+    uint8_t levels_[PencilMathSheet::OP_COUNT] = {};
     Phase phase_ = Phase::Pick;
     uint8_t step_ = 0;
     uint8_t tries_ = 0;     // misses on the box up now
@@ -122,8 +122,8 @@ private:
      * ghostCell_ is where the 1 is drawn now (NO_CELL: none), ghostTo_ where
      * it ends up. Drawn in the warning colour and never as a written digit:
      * the player still writes the carry. */
-    uint8_t ghostCell_ = ColumnsSheet::NO_CELL;
-    uint8_t ghostTo_ = ColumnsSheet::NO_CELL;
+    uint8_t ghostCell_ = PencilMathSheet::NO_CELL;
+    uint8_t ghostTo_ = PencilMathSheet::NO_CELL;
     uint8_t ghostDigit_ = 0;
     uint8_t ghostStage_ = 0;
     bool ghostShown_ = false;
@@ -143,12 +143,12 @@ private:
 
     /* The paper's geometry for the sum and canvas it was measured for. */
     int16_t sheetX_ = 0, sheetY_ = 0, cellW_ = 0, bigH_ = 0, smallH_ = 0;
-    int16_t rowY_[ColumnsSheet::MAX_ROWS + 1] = {};
+    int16_t rowY_[PencilMathSheet::MAX_ROWS + 1] = {};
     /* The whole sheet of squared paper the sum is written on. */
     int16_t paperX_ = 0, paperY_ = 0, paperW_ = 0, paperH_ = 0;
 
     /* What needs painting: one bit a box, and the other parts whole. */
-    uint8_t dirtyCells_[ColumnsSheet::MAX_ROWS] = {};
+    uint8_t dirtyCells_[PencilMathSheet::MAX_ROWS] = {};
     bool drawnSheet_ = false;
     bool drawnKeys_ = false;
     bool drawnStrip_ = false;

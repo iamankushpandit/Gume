@@ -4449,15 +4449,15 @@ def blank_tall():
     return blank(PW, PH)
 
 
-# ---------------------------------------------------------------- Column Sums
+# ---------------------------------------------------------------- Pencil Math
 #
-# Mirrors src/games/ColumnsLayout.h and ColumnsDraw.cpp: the same layout
+# Mirrors src/games/PencilMathLayout.h and PencilMathDraw.cpp: the same layout
 # numbers, the same squares measured the same way (measureSheet()), and each
 # box drawn as drawCell() draws it. A sheet here is written out by hand rather
-# than built by ColumnsCourse.h -- this file cannot include a C header -- so
+# than built by PencilMathCourse.h -- this file cannot include a C header -- so
 # the three sums below were checked against the host build's screenshots.
 
-def _columns_layout(tall):
+def _pencil_math_layout(tall):
     if tall:
         return dict(chip=(8, 32, 120, 24), hint=(PW - 74, 32, 66, 24), stars=PW - 80,
                     sheet=(8, 60, PW - 16, 148), strip=(8, 210, PW - 16, 36),
@@ -4467,7 +4467,7 @@ def _columns_layout(tall):
                 keys=(194, 60, 36, 31, 4), w=W, h=H)
 
 
-def _columns_key(l, digit, tall):
+def _pencil_math_key(l, digit, tall):
     kx, ky, kw, kh, gap = l["keys"]
     if tall:
         i = (digit + 9) % 10
@@ -4477,7 +4477,7 @@ def _columns_key(l, digit, tall):
     return (kx + ((digit - 1) % 3) * (kw + gap), ky + (2 - (digit - 1) // 3) * (kh + gap), kw, kh)
 
 
-def _columns_star(d, cx, cy, colour):
+def _pencil_math_star(d, cx, cy, colour):
     out = [(0, -7), (7, -2), (4, 6), (-4, 6), (-7, -2)]
     inn = [(2, -2), (3, 1), (0, 3), (-3, 1), (-2, -2)]
     pts = []
@@ -4486,7 +4486,7 @@ def _columns_star(d, cx, cy, colour):
     d.polygon(pts, fill=colour)
 
 
-def _columns_sign(d, ch, cx, cy, half, ink):
+def _pencil_math_sign(d, ch, cx, cy, half, ink):
     if ch in "+-":
         d.rectangle([cx - half, cy - 1, cx + half, cy], fill=ink)
     if ch == "+":
@@ -4501,27 +4501,27 @@ def _columns_sign(d, ch, cx, cy, half, ink):
         d.ellipse([cx - 2, cy + half - 3, cx + 2, cy + half + 1], fill=ink)
 
 
-def _columns_screen(sheet, label, stars, hint_label, strip, strip_col, tall=False):
-    """One Column Sums screen.
+def _pencil_math_screen(sheet, label, stars, hint_label, strip, strip_col, tall=False):
+    """One Pencil Math screen.
 
     `sheet`: rows (list of small flags), cols, fixed {(r, c): glyph}, rules
     {row: (from, to)}, written {(r, c): (digit, colour)}, corner {(r, c):
     (digit, colour)}, struck, tens (sets of (r, c)), active (r, c) or None,
     lit (set of (r, c)), bracket (r, c) or None.
     """
-    l = _columns_layout(tall)
+    l = _pencil_math_layout(tall)
     im, d = blank_tall() if tall else blank()
     w = l["w"]
-    topbar(d, "Columns", w=w)
+    topbar(d, "Pencil", w=w)
     button(d, l["chip"], label, fill=BLUE, tc=on_fill(BLUE))
     button(d, l["hint"], hint_label, fill=ACCENT, tc=on_fill(ACCENT))
     count = str(stars)
     cy = l["chip"][1] + l["chip"][3] // 2
     tw = d.textlength(count, font=F2)
     d.text((l["stars"] - tw, cy - 7), count, font=F2, fill=TEXT)
-    _columns_star(d, l["stars"] - tw - 10, cy, WARN)
+    _pencil_math_star(d, l["stars"] - tw - 10, cy, WARN)
     for digit in range(10):
-        button(d, _columns_key(l, digit, tall), str(digit), fill=ACCENT, tc=on_fill(ACCENT), f=F4)
+        button(d, _pencil_math_key(l, digit, tall), str(digit), fill=ACCENT, tc=on_fill(ACCENT), f=F4)
 
     # measureSheet()
     rows, cols = sheet["rows"], sheet["cols"]
@@ -4584,7 +4584,7 @@ def _columns_screen(sheet, label, stars, hint_label, strip, strip_col, tall=Fals
             elif g == "r":
                 put(g, TEXT, F2, mx)
             elif g:
-                _columns_sign(d, g, mx, my, b // 4, TEXT)
+                _pencil_math_sign(d, g, mx, my, b // 4, TEXT)
             if sheet.get("bracket") == (r, c):
                 d.rectangle([x0, y0, x0 + 2, y0 + h0], fill=TEXT)
             if struck:
@@ -4620,59 +4620,59 @@ def _columns_screen(sheet, label, stars, hint_label, strip, strip_col, tall=Fals
 
 # 405 - 366, borrowing across the 0: the hundreds lend to the tens, the tens
 # (now 10) lend on to the ones as 9, then 15 - 6, 9 - 6, and 3 - 3 is not
-# asked because 39 has no hundreds. Steps in order, as ColumnsAddSub.h has
+# asked because 39 has no hundreds. Steps in order, as PencilMathAddSub.h has
 # them: (row, col, digit, kind).
-_COLUMNS_SUB = [(0, 1, 3, "mark"), (0, 2, 9, "mark"), (3, 3, 9, "answer"), (3, 2, 3, "answer")]
-_COLUMNS_SUB_WORDS = [
+_PENCIL_MATH_SUB = [(0, 1, 3, "mark"), (0, 2, 9, "mark"), (3, 3, 9, "answer"), (3, 2, 3, "answer")]
+_PENCIL_MATH_SUB_WORDS = [
     "5 is less than 6 and the tens are 0. Borrow from the hundreds: the 4 becomes?",
     "The 0 took a ten and lends one on. What does it become?",
     "Ones: 15 - 6",
     "Tens: 9 - 6",
 ]
-_COLUMNS_SUB_LIT = [{(1, 1), (1, 3)}, {(1, 2)}, {(1, 3), (2, 3)}, {(0, 2), (2, 2)}]
+_PENCIL_MATH_SUB_LIT = [{(1, 1), (1, 3)}, {(1, 2)}, {(1, 3), (2, 3)}, {(0, 2), (2, 2)}]
 
 
-def columns_sub_sheet(done, active=True, lit=False):
+def pencil_math_sub_sheet(done, active=True, lit=False):
     sheet = dict(rows=[True, False, False, False], cols=4,
                  fixed={(1, 1): "4", (1, 2): "0", (1, 3): "5", (2, 0): "-",
                         (2, 1): "3", (2, 2): "6", (2, 3): "6"},
                  rules={3: (0, 3)}, written={}, corner={}, struck=set(), tens=set(),
                  lit=set(), active=None, bracket=None)
-    for i, (r, c, digit, kind) in enumerate(_COLUMNS_SUB[:done]):
+    for i, (r, c, digit, kind) in enumerate(_PENCIL_MATH_SUB[:done]):
         sheet["written"][(r, c)] = (digit, SUCCESS if kind == "mark" else TEXT)
     if done >= 1:
         sheet["struck"].add((1, 1))
     if done >= 2:
         sheet["struck"].add((1, 2))
         sheet["tens"].add((1, 3))
-    if active and done < len(_COLUMNS_SUB):
-        sheet["active"] = _COLUMNS_SUB[done][:2]
+    if active and done < len(_PENCIL_MATH_SUB):
+        sheet["active"] = _PENCIL_MATH_SUB[done][:2]
         if lit:
-            sheet["lit"] = _COLUMNS_SUB_LIT[done]
+            sheet["lit"] = _PENCIL_MATH_SUB_LIT[done]
     return sheet
 
 
-def columns(done=2, tall=False):
-    """Column Sums: a borrow across a 0, half worked, with Hint pressed.
+def pencil_math(done=2, tall=False):
+    """Pencil Math: a borrow across a 0, half worked, with Hint pressed.
 
     The 4 and the 0 are struck through and rewritten above as 3 and 9, the
     ones carry the small 1 they took, and the tens' box is up next with its
     sources lit -- the state the method is about."""
-    if done >= len(_COLUMNS_SUB):
-        return _columns_screen(columns_sub_sheet(done), "Take away L6", 4, "Hint",
+    if done >= len(_PENCIL_MATH_SUB):
+        return _pencil_math_screen(pencil_math_sub_sheet(done), "Take away L6", 4, "Hint",
                                "Right! A star. 405 - 366 = 39. Tap for the next.", SUCCESS, tall)
-    return _columns_screen(columns_sub_sheet(done, lit=True), "Take away L6", 3, "Hint",
-                           _COLUMNS_SUB_WORDS[done], TEXT, tall)
+    return _pencil_math_screen(pencil_math_sub_sheet(done, lit=True), "Take away L6", 3, "Hint",
+                           _PENCIL_MATH_SUB_WORDS[done], TEXT, tall)
 
 
-def columns_tall():
-    """Column Sums, upright: the paper on top, the words, the pad along the
+def pencil_math_tall():
+    """Pencil Math, upright: the paper on top, the words, the pad along the
     bottom where a thumb is."""
-    return columns(2, tall=True)
+    return pencil_math(2, tall=True)
 
 
-def columns_times():
-    """Column Sums: long multiplication finished, 24 x 36 = 864.
+def pencil_math_times():
+    """Pencil Math: long multiplication finished, 24 x 36 = 864.
 
     The ones' line (24 x 6 = 144, carrying 2 over the tens and 1 over the 0
     written in front of 24), the 0 under the ones, the tens' line (24 x 3 =
@@ -4686,7 +4686,7 @@ def columns_times():
                           (6, 1): (7, TEXT), (6, 2): (2, TEXT), (6, 3): (0, TEXT),
                           (7, 1): (8, TEXT), (7, 2): (6, TEXT), (7, 3): (4, TEXT)},
                  corner={}, struck=set(), tens=set(), lit=set(), active=None, bracket=None)
-    return _columns_screen(sheet, "Times L6", 5, "Hint",
+    return _pencil_math_screen(sheet, "Times L6", 5, "Hint",
                            "Right! A star. 24 x 36 = 864. Tap for the next.", SUCCESS)
 
 
@@ -5019,7 +5019,7 @@ PORTRAIT_SCREENS = [
     ("about-tall", about_tall, "About: the intro page, Tall layout"),
     ("systeminfo-tall", systeminfo_tall, "System Info: board, Tall layout"),
     ("profiles-tall", profiles_tall, "Profiles: who is playing, Tall layout"),
-    ("columns-tall", columns_tall, "Column Sums, Tall layout"),
+    ("pencilmath-tall", pencil_math_tall, "Pencil Math, Tall layout"),
 ]
 
 
@@ -5080,8 +5080,8 @@ EXTRA_SCREENS = [
     ("space-answered", space_answered, "Space: the fact after an answer"),
     ("roman", roman, "Roman Numerals: read the numeral"),
     ("roman-write", roman_write, "Roman Numerals: write the number"),
-    ("columns", columns, "Column Sums: a borrow across a 0"),
-    ("columns-times", columns_times, "Column Sums: long multiplication"),
+    ("pencilmath", pencil_math, "Pencil Math: a borrow across a 0"),
+    ("pencilmath-times", pencil_math_times, "Pencil Math: long multiplication"),
     ("piano", piano, "Piano: one octave"),
     ("chess", chess, "Chess: legal moves ringed, captures beside the board"),
     ("seabattle", sea_battle, "Sea Battle: hunting the fleet, your sea beside it"),
@@ -5132,7 +5132,7 @@ THEME_SHEET_SCREENS = (
     "systeminfo-memory",    # dense rows, meters, muted labels
     "scores-mine",          # a list with values
     "math",                 # a game: big text and answer buttons
-    "columns",              # a game drawn on squared paper in the theme's colours
+    "pencilmath",           # a game drawn on squared paper in the theme's colours
     "trace",                # a game with its own canvas colours
     "wakelock",             # chrome on the bare ground
 )

@@ -17,6 +17,7 @@
 #include "hal/Board.h"
 #include "hal/Clock.h"
 #include "hal/PowerMonitor.h"
+#include "hal/SystemFacts.h"
 #include "hal/Watchdog.h"
 
 #include <WiFi.h>
@@ -38,6 +39,10 @@ constexpr int16_t TAB_STRIP_H = 28;
 int16_t tabStripY() {
     return static_cast<int16_t>(TOP_BAR_HEIGHT + 2);
 }
+
+static_assert(SystemFacts::LABEL_MAX <= RowList::LABEL_MAX &&
+              SystemFacts::VALUE_MAX <= RowList::VALUE_MAX,
+              "a platform's row is wider than the list it is shown in");
 
 String formatBytes(uint32_t bytes) {
     if (bytes >= 1024UL * 1024UL) return String(bytes / (1024.0f * 1024.0f), 1) + " MB";
@@ -271,11 +276,13 @@ void SystemInfoApp::buildBoardRows(GameHost& host) {
     const int8_t pct = board.getBatteryPercent();
 
     rows_.clear();
-    rows_.addSection("Chip");
+    /* What this is and what runs it, in the platform's own words: a chip and
+     * an SDK on a board, a device and its operating system elsewhere. */
+    SystemFacts::Section facts;
+    SystemFacts::device(facts);
+    rows_.addSection(facts.title);
     rows_.addRow("Board", BOARD_NAME);
-    rows_.addRow("Chip", String(ESP.getChipModel()) + " r" + ESP.getChipRevision());
-    rows_.addRow("CPU", String(ESP.getChipCores()) + "x " + ESP.getCpuFreqMHz() + " MHz");
-    rows_.addRow("SDK", ESP.getSdkVersion());
+    addFactRows(facts);
     rows_.addRow("Firmware", FIRMWARE_VERSION);
     /* Which build, not just which release: BRAINO_VERSION is identical
      * across every flash of 5.0.0.
@@ -299,7 +306,7 @@ void SystemInfoApp::buildBoardRows(GameHost& host) {
     /* No battery hardware (the dual-USB CYD): say so, rather than a zero
      * volts that reads as a flat pack or a sensor fault. */
     if (!Board::batterySensed()) {
-        rows_.addRow("Battery", "None - use USB power");
+        rows_.addRow("Battery", SystemFacts::noBatteryText());
     } else if (BOARD.hasFuelGauge()) {
         /* A gauge reports charge itself, so there is no ADC to show; and one
          * that does not answer is most likely a power module that is not
@@ -327,17 +334,27 @@ void SystemInfoApp::buildBoardRows(GameHost& host) {
                                     : board.isBatteryCritical() ? String("Critical - charge now")
                                     : board.isBatteryLow() ? String("Low - charge soon")
                                     : String("OK"));
-        rows_.addRow("BAT ADC", String(battery.rawAdc) + " raw");
-        rows_.addRow("ADC pin", String(battery.adcVoltage, 2) + " V");
+        /* The raw reading, where there is a pin to read it from. */
+        if (SystemFacts::batteryIsAdc()) {
+            rows_.addRow("BAT ADC", String(battery.rawAdc) + " raw");
+            rows_.addRow("ADC pin", String(battery.adcVoltage, 2) + " V");
+        }
     }
 
     addModuleRows();
 
-    rows_.addSection("Flash");
-    rows_.addRow("Chip size", formatBytes(ESP.getFlashChipSize()));
-    rows_.addRow("Clock", String(ESP.getFlashChipSpeed() / 1000000UL) + " MHz");
-    rows_.addRow("Sketch", formatBytes(ESP.getSketchSize()));
-    rows_.addRow("Free app", formatBytes(ESP.getFreeSketchSpace()));
+    SystemFacts::Section storage;
+    SystemFacts::storage(storage);
+    if (storage.count > 0) {
+        rows_.addSection(storage.title);
+        addFactRows(storage);
+    }
+}
+
+void SystemInfoApp::addFactRows(const SystemFacts::Section& section) {
+    for (uint8_t i = 0; i < section.count; ++i) {
+        rows_.addRow(section.rows[i].label, section.rows[i].value);
+    }
 }
 
 void SystemInfoApp::buildMemoryRows(GameHost& host) {
@@ -348,12 +365,16 @@ void SystemInfoApp::buildMemoryRows(GameHost& host) {
     const uint32_t heapFree = ESP.getFreeHeap();
     const uint32_t heapUsed = heapTotal > heapFree ? heapTotal - heapFree : 0;
     const uint8_t heapPct = percentOf(heapUsed, heapTotal);
-    const uint32_t psramTotal = ESP.getPsramSize();
-    const uint32_t psramFree = ESP.getFreePsram();
     const uint32_t frameMs = max<uint32_t>(1, stats.lastFrameMs);
     const uint8_t loopPct = percentOf(stats.lastWorkMs, frameMs);
 
     rows_.clear();
+    SystemFacts::Section memory;
+    SystemFacts::memory(memory);
+    /* The heap figures are a board's: a fixed heap that can fragment. Where
+     * the operating system owns memory there is none to report, and the
+     * platform's own rows stand in their place. */
+    if (SystemFacts::heapMeasured()) {
     rows_.addSection("Heap");
     rows_.addRow("Used", formatBytes(heapUsed) + " / " + formatBytes(heapTotal));
     rows_.addMeter(heapPct, heapPct > 80 ? Ui::warning() : Ui::success());
@@ -368,9 +389,11 @@ void SystemInfoApp::buildMemoryRows(GameHost& host) {
     rows_.addRow("Fragmented", fragText,
                  frag >= 60 ? Ui::error() : (frag >= 35 ? Ui::warning() : Ui::success()));
     rows_.addMeter(frag, frag >= 60 ? Ui::error() : (frag >= 35 ? Ui::warning() : Ui::success()));
-    rows_.addRow("PSRAM", psramTotal > 0 ? formatBytes(psramFree) + " free" : "Not present");
+    }
+    if (memory.title[0] != '\0') rows_.addSection(memory.title);
+    addFactRows(memory);
 
-    rows_.addSection("NVS");
+    rows_.addSection(SystemFacts::savedDataTitle());
     if (storage.available) {
         const uint8_t nvsPct = percentOf(storage.usedEntries, storage.totalEntries);
         const uint16_t nvsColor = nvsPct >= Board::STORAGE_CRITICAL_PERCENT
@@ -401,14 +424,14 @@ void SystemInfoApp::buildMemoryRows(GameHost& host) {
     } else {
         snprintf(namespaceValue, sizeof(namespaceValue), "No namespace");
     }
-    rows_.addRow("App NVS", namespaceValue);
+    rows_.addRow("App data", namespaceValue);
     if (storage.watchdogNamespaceAvailable) {
         snprintf(namespaceValue, sizeof(namespaceValue), "%lu data entries",
                  static_cast<unsigned long>(storage.watchdogEntries));
     } else {
         snprintf(namespaceValue, sizeof(namespaceValue), "No namespace");
     }
-    rows_.addRow("cydwdt", namespaceValue);
+    rows_.addRow("Watchdog", namespaceValue);
 
     rows_.addSection("CPU");
     /* One buffer, reused down the block. These are the rows a reader watches
@@ -477,8 +500,10 @@ void SystemInfoApp::buildNetworkRows(GameHost& host) {
     rows_.addSection("Traffic");
     rows_.addRow("RX", trafficAvailable_ ? formatRate(rxRate_, trafficBytes_) : "Counters off");
     rows_.addRow("TX", trafficAvailable_ ? formatRate(txRate_, trafficBytes_) : "Counters off");
-    rows_.addRow("Counters", trafficAvailable_ ? (trafficBytes_ ? "lwIP bytes" : "lwIP packets")
-                                         : "lwIP stats disabled");
+    char counters[32];
+    snprintf(counters, sizeof(counters), "%s %s", SystemFacts::trafficSource(),
+             !trafficAvailable_ ? "stats disabled" : trafficBytes_ ? "bytes" : "packets");
+    rows_.addRow("Counters", counters);
 
     rows_.addSection("Recent calls");
     if (board.networkActivityCount() == 0) {

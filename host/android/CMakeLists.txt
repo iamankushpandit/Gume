@@ -59,7 +59,7 @@ endif()
 
 include(../cmake/BrainoSources.cmake)
 
-list(FILTER HOST_SOURCES EXCLUDE REGEX "/host/src/(HostPlatform|HostI2s|HostDrm|HostDevicePose|HostWifiOs|HostNimBLE|HostScreenPower)\\.cpp$")
+list(FILTER HOST_SOURCES EXCLUDE REGEX "/host/src/(HostPlatform|HostI2s|HostDrm|HostDevicePose|HostWifiOs|HostNimBLE|HostScreenPower|HostDeviceIdentity)\\.cpp$")
 
 # libcurl for HostNet.cpp's HTTPClient, built here because Android ships none.
 # HTTP only: the time zone lookup (ip-api.com) is plain HTTP, and the update
@@ -106,7 +106,7 @@ add_library(braino SHARED
   ${FIRMWARE_SOURCES} ${HOST_SOURCES} ${MAP_N_FLAG_SOURCES} ${ANDROID_SOURCES})
 # This build's own files, then host/src/ for the interfaces they implement
 # (HostPlatform.h, HostI2s.h, HostMain.h), then the shared roots.
-braino_firmware_target(braino "Portal+"
+braino_firmware_target(braino "Android"
   "${CMAKE_CURRENT_SOURCE_DIR}/src" "${BRAINO_HOST_DIR}/src")
 
 # The device part of the version (include/FirmwareVersion.h). The sealing

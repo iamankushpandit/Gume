@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "ColumnsSheet.h"
+#include "PencilMathSheet.h"
 
 /* Adding and taking away in columns, as written on squared paper.
  *
@@ -32,7 +32,7 @@
  *   Borrow     x the lending digit, y the column that needs the ten, z, v
  *              that column's top and bottom digits, u the lending column
  *   BorrowZero a 0 crossed on the way: it takes a ten and lends one on */
-namespace ColumnsSheet {
+namespace PencilMathSheet {
 
 /* The column counted from the ones, as a paper column. */
 inline uint8_t paperCol(uint8_t width, uint8_t fromRight) {
@@ -137,4 +137,4 @@ inline void buildSub(Problem& p) {
     }
 }
 
-}  // namespace ColumnsSheet
+}  // namespace PencilMathSheet

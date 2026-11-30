@@ -90,3 +90,14 @@ com.wssyncmldm
 com.samsung.knox.appsupdateagent
 com.samsung.android.securitylogagent
 com.sec.android.inputmethod
+com.google.android.gsf
+com.google.android.gsf.login
+com.google.android.backuptransport
+com.google.android.configupdater
+com.google.android.feedback
+com.google.android.partnersetup
+com.google.android.printservice.recommendation
+com.google.android.syncadapters.calendar
+com.google.android.syncadapters.contacts
+com.google.android.tts
+com.google.android.onetimeinitializer

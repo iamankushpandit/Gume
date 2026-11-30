@@ -7,13 +7,13 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-// Host-side test of src/games/ColumnsCourse.h and the sheets under it: the
-// written methods of Column Sums. The headers are pure C++, and this file is
+// Host-side test of src/games/PencilMathCourse.h and the sheets under it: the
+// written methods of Pencil Math. The headers are pure C++, and this file is
 // what proves it, since it will not compile otherwise.
 //
 // Build and run it with any host C++17 compiler:
 //
-//   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/columns_course_test.cpp -o columns_course_test && ./columns_course_test
+//   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/pencil_math_course_test.cpp -o pencil_math_course_test && ./pencil_math_course_test
 //
 // For EVERY pair of numbers up to three digits added and taken away (every
 // seventh bottom number once both have three), every number to 999 times
@@ -30,13 +30,13 @@
 // prompt and working fits
 // HINT_MAX and no prompt ends by giving its digit. And the ladder climbs to
 // the top of each track.
-#include "ColumnsCourse.h"
+#include "PencilMathCourse.h"
 #include "engine/Course.h"
 
 #include <cstdio>
 #include <cstring>
 
-using namespace ColumnsCourse;
+using namespace PencilMathCourse;
 
 static int failures = 0;
 static long checks = 0;

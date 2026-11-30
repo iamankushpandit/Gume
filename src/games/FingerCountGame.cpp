@@ -10,6 +10,7 @@
 #include "FingerCountGame.h"
 #include <esp_system.h>   // esp_random(), for the deck and the options
 #include "engine/AppRegistry.h"
+#include "games/PracticeGames.h"
 
 namespace {
 constexpr uint16_t SKIN_UP   = 0xFDB6;   // warm skin tone, raised
@@ -164,10 +165,31 @@ void FingerCountGame::begin(AppContext& host) {
     score_ = 0;
     rounds_ = 0;
     ladder_.start(FingersCourse::LEVEL_COUNT, host.courseLevel());
-    deck_.reset(FingersCourse::poolSize(ladder_.level()));
+    /* Play or Practice first. Nothing is dealt until the player chooses:
+     * the card covers the whole canvas, and dealing once, in startRound(),
+     * keeps Play's questions the ones it always drew. */
+    front_.open(FingersCourse::LEVEL_COUNT, practiceGame(FINGER_COUNT_METADATA.id)->name,
+                ladder_.level());
+    announce_ = false;
+    selected_ = -1;
+    markFullDirty();
+}
+
+void FingerCountGame::startRound() {
+    score_ = 0;
+    rounds_ = 0;
+    deck_.reset(FingersCourse::poolSize(level()));
     announce_ = false;
     newQuestion();
-    markDirty();
+    markFullDirty();
+}
+
+void FingerCountGame::end(AppContext& host) {
+    front_.end(host);
+}
+
+int16_t FingerCountGame::rowSpan(int16_t w, int16_t h) const {
+    return front_.practising() ? static_cast<int16_t>(PracticeFront::levelsRect(w, h).x - 4) : w;
 }
 
 Game::Keep FingerCountGame::keepsGame() const {
@@ -176,13 +198,14 @@ Game::Keep FingerCountGame::keepsGame() const {
 
 void FingerCountGame::newQuestion() {
     item_ = deck_.next(esp_random());
-    FingersCourse::make(ladder_.level(), item_, esp_random(), q_);
+    FingersCourse::make(level(), item_, esp_random(), q_);
     raised_ = q_.raised;
     showLevel_ = announce_;
     announce_ = false;
     selected_ = -1;
     lastCorrect_ = false;
     drawnQuestion_ = false;
+    questionAt_ = millis();
 }
 
 void FingerCountGame::judge(AppContext& host, bool right) {
@@ -192,6 +215,16 @@ void FingerCountGame::judge(AppContext& host, bool right) {
         ++score_;
     } else {
         deck_.missed(item_);            // before the ladder can reset the deck
+    }
+    /* Practice stands still: the answer goes into the practice record and
+     * the ladder does not hear it. Judged here, on the number or on Done,
+     * so a finger raised and lowered on the way is not an answer. */
+    if (front_.practising()) {
+        host.practiceAnswer(level(), right, millis() - questionAt_);
+        if (right) host.beepOk();
+        else host.beepError();
+        markDirty();
+        return;
     }
     const Course::Ladder::Step step = ladder_.answer(right);
     if (step != Course::Ladder::Step::Stay) {
@@ -211,14 +244,27 @@ void FingerCountGame::judge(AppContext& host, bool right) {
 }
 
 void FingerCountGame::update(AppContext& host, const TouchPoint& touch) {
+    if (front_.choosing()) {
+        if (front_.update(host, touch)) {
+            if (front_.choosing()) markFullDirty();
+            else startRound();
+        }
+        return;
+    }
     if (!touch.justPressed) return;
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    if (front_.practising() &&
+        PracticeFront::levelsRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        front_.backToLevels();
+        markFullDirty();
+        return;
+    }
     if (answered()) {
         newQuestion();
         markDirty();
         return;
     }
-    Ui::Renderer& tft = host.display();
-    const int16_t w = tft.width(), h = tft.height();
     if (!FingersCourse::showsWithHands(q_.ask)) {
         for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
             if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
@@ -283,7 +329,7 @@ void FingerCountGame::drawHand(Ui::Renderer& tft, uint8_t hand) const {
 }
 
 void FingerCountGame::drawPrompt(Ui::Renderer& tft) const {
-    const int16_t w = tft.width();
+    const int16_t w = rowSpan(tft.width(), tft.height());
     tft.fillRect(0, PROMPT_Y, w, PROMPT_H, Ui::bg());
     char text[32];
     switch (q_.ask) {
@@ -325,7 +371,7 @@ void FingerCountGame::drawHint(Ui::Renderer& tft) const {
             snprintf(text, sizeof(text), "It was %u - tap for next", static_cast<unsigned>(q_.answer));
         }
     } else if (showLevel_) {
-        FingersCourse::levelLine(ladder_.level(), text, sizeof(text));
+        FingersCourse::levelLine(level(), text, sizeof(text));
         colour = Ui::accent();
     } else {
         switch (q_.ask) {
@@ -358,6 +404,10 @@ void FingerCountGame::drawHint(Ui::Renderer& tft) const {
 }
 
 void FingerCountGame::renderStatic(AppContext& host) {
+    if (front_.choosing()) {
+        front_.render(host, title());
+        return;
+    }
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
@@ -368,6 +418,7 @@ void FingerCountGame::renderStatic(AppContext& host) {
 }
 
 void FingerCountGame::renderDynamic(AppContext& host) {
+    if (front_.choosing()) return;
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
     const Layout l = layoutFor(w, h);
@@ -375,6 +426,7 @@ void FingerCountGame::renderDynamic(AppContext& host) {
 
     if (!drawnQuestion_) {
         drawPrompt(tft);
+        if (front_.practising()) PracticeFront::drawLevelsButton(tft, w, h);
         /* Both hands, whatever they show: comparing against a "nothing
          * drawn" value would miss a hand that starts with all five up. */
         drawHand(tft, 0);
@@ -392,22 +444,26 @@ void FingerCountGame::renderDynamic(AppContext& host) {
         drawnQuestion_ = true;
     }
 
-    if (score_ != drawnScore_ || rounds_ != drawnRounds_ || ladder_.level() != drawnLevel_) {
-        tft.fillRect(0, HEADER_Y, w, HEADER_H, Ui::bg());
+    if (score_ != drawnScore_ || rounds_ != drawnRounds_ || level() != drawnLevel_) {
+        /* Practising, the row stops short of the Levels button, and the
+         * score sits against it rather than against the edge. */
+        const int16_t span = rowSpan(w, h);
+        tft.fillRect(0, HEADER_Y, span, HEADER_H, Ui::bg());
         char text[16];
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(text, sizeof(text), "Level %u", static_cast<unsigned>(ladder_.level()));
+        snprintf(text, sizeof(text), front_.practising() ? "Practice L%u" : "Level %u",
+                 static_cast<unsigned>(level()));
         tft.drawString(text, 8, HEADER_Y + 2, 2);
         snprintf(text, sizeof(text), "%u/%u", static_cast<unsigned>(score_),
                  static_cast<unsigned>(rounds_));
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
-        tft.drawString(text, static_cast<int16_t>(w - 8), HEADER_Y + 2, 2);
+        tft.drawString(text, static_cast<int16_t>(span - 8), HEADER_Y + 2, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
-        drawnLevel_ = ladder_.level();
+        drawnLevel_ = level();
     }
 
     /* A hand is repainted when any of its five fingers changed. */

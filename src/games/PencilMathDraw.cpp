@@ -7,18 +7,18 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-#include "ColumnsGame.h"
-#include "ColumnsLayout.h"
+#include "PencilMathGame.h"
+#include "PencilMathLayout.h"
 
 #include <string.h>
 
-/* Every pixel of Column Sums.
+/* Every pixel of Pencil Math.
  *
  * The paper is drawn a box at a time. drawCell() paints one box whole --
  * paper, its four grid lines, a rule along its top if it has one, whatever is
  * written in it, a strike, a corner mark, a ring -- so it can be re-run on
  * its own whenever anything about that box changed, and the flow
- * (ColumnsGame.cpp) only has to say WHICH boxes changed (touchStep()). A
+ * (PencilMathGame.cpp) only has to say WHICH boxes changed (touchStep()). A
  * digit entered repaints two or three boxes, not the paper and never the
  * screen.
  *
@@ -29,9 +29,9 @@
  * literal in this file, so the nine themes need nothing from it. */
 
 namespace {
-namespace CC = ColumnsCourse;
-namespace CS = ColumnsSheet;
-using ColumnsLayout::layoutFor;
+namespace CC = PencilMathCourse;
+namespace CS = PencilMathSheet;
+using PencilMathLayout::layoutFor;
 
 /* A small row (carries) is this share of a big one, and never under 12px. */
 constexpr int16_t SMALL_PCT = 55;
@@ -93,8 +93,8 @@ void centred(Ui::Renderer& tft, const char* text, int16_t cx, int16_t cy, uint8_
 
 /* The squares' size for this sum on this canvas: as big as fits, up to
  * CELL_MAX, every box square except the carry rows, which are shorter. */
-void ColumnsGame::measureSheet(int16_t w, int16_t h) {
-    const ColumnsLayout::Layout l = layoutFor(w, h);
+void PencilMathGame::measureSheet(int16_t w, int16_t h) {
+    const PencilMathLayout::Layout l = layoutFor(w, h);
     uint8_t big = 0, small = 0;
     for (uint8_t r = 0; r < prob_.rows; ++r) {
         if (prob_.row[r].small) ++small;
@@ -134,14 +134,14 @@ void ColumnsGame::measureSheet(int16_t w, int16_t h) {
     rowY_[prob_.rows] = y;
 }
 
-Rect ColumnsGame::cellRect(uint8_t row, uint8_t col) const {
+Rect PencilMathGame::cellRect(uint8_t row, uint8_t col) const {
     return Rect{static_cast<int16_t>(sheetX_ + col * cellW_), rowY_[row], cellW_,
                 static_cast<int16_t>(rowY_[row + 1] - rowY_[row])};
 }
 
 /* ---------------------------------------------------------------- the paper */
 
-void ColumnsGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
+void PencilMathGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
     const Rect r = cellRect(row, col);
     const uint16_t paper = Ui::panel();
     const uint16_t line = Ui::outline();
@@ -303,12 +303,12 @@ void ColumnsGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
     else if (lighted || ghostHere) ring(tft, r, Ui::warning());
 }
 
-void ColumnsGame::drawSheet(Ui::Renderer& tft, bool whole) {
+void PencilMathGame::drawSheet(Ui::Renderer& tft, bool whole) {
     const int16_t w = static_cast<int16_t>(tft.width());
     const int16_t h = static_cast<int16_t>(tft.height());
     measureSheet(w, h);
     if (whole) {
-        const ColumnsLayout::Layout l = layoutFor(w, h);
+        const PencilMathLayout::Layout l = layoutFor(w, h);
         tft.fillRect(l.sheet.x, l.sheet.y, l.sheet.w, l.sheet.h, Ui::bg());
         tft.fillRect(paperX_, paperY_, paperW_ + 1, paperH_ + 1, Ui::panel());
         /* The squares beyond the sum: every column line top to bottom, the
@@ -340,10 +340,10 @@ void ColumnsGame::drawSheet(Ui::Renderer& tft, bool whole) {
 
 /* ------------------------------------------------------- around the paper */
 
-void ColumnsGame::drawHeader(Ui::Renderer& tft) {
+void PencilMathGame::drawHeader(Ui::Renderer& tft) {
     const int16_t w = static_cast<int16_t>(tft.width());
-    const ColumnsLayout::Layout l = layoutFor(w, static_cast<int16_t>(tft.height()));
-    tft.fillRect(0, ColumnsLayout::HEADER_Y, w, ColumnsLayout::HEADER_H + Ui::BUTTON_SHADOW_DY,
+    const PencilMathLayout::Layout l = layoutFor(w, static_cast<int16_t>(tft.height()));
+    tft.fillRect(0, PencilMathLayout::HEADER_Y, w, PencilMathLayout::HEADER_H + Ui::BUTTON_SHADOW_DY,
                  Ui::bg());
 
     char label[24];
@@ -363,26 +363,26 @@ void ColumnsGame::drawHeader(Ui::Renderer& tft) {
     tft.setTextDatum(TL_DATUM);
 }
 
-void ColumnsGame::drawKeys(Ui::Renderer& tft) {
-    const ColumnsLayout::Layout l = layoutFor(static_cast<int16_t>(tft.width()),
+void PencilMathGame::drawKeys(Ui::Renderer& tft) {
+    const PencilMathLayout::Layout l = layoutFor(static_cast<int16_t>(tft.width()),
                                               static_cast<int16_t>(tft.height()));
     char label[2] = {0, 0};
     const uint16_t fill = Ui::accent();
     for (uint8_t d = 0; d <= 9; ++d) {
         label[0] = static_cast<char>('0' + d);
-        Ui::drawButton(tft, ColumnsLayout::keyRect(l, d), label, fill, Ui::outline(), Ui::onFill(fill),
+        Ui::drawButton(tft, PencilMathLayout::keyRect(l, d), label, fill, Ui::outline(), Ui::onFill(fill),
                        false, 4);
     }
 }
 
-void ColumnsGame::drawStrip(Ui::Renderer& tft) {
-    const ColumnsLayout::Layout l = layoutFor(static_cast<int16_t>(tft.width()),
+void PencilMathGame::drawStrip(Ui::Renderer& tft) {
+    const PencilMathLayout::Layout l = layoutFor(static_cast<int16_t>(tft.width()),
                                               static_cast<int16_t>(tft.height()));
     const Rect r = l.strip;
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
 
     char sum[40];
-    if (prob_.op == ColumnsSheet::Op::Div && prob_.remainder) {
+    if (prob_.op == PencilMathSheet::Op::Div && prob_.remainder) {
         snprintf(sum, sizeof(sum), "%lu / %lu = %lu r %u", static_cast<unsigned long>(prob_.a),
                  static_cast<unsigned long>(prob_.b), static_cast<unsigned long>(prob_.result),
                  static_cast<unsigned>(prob_.remainder));
@@ -477,15 +477,15 @@ void ColumnsGame::drawStrip(Ui::Renderer& tft) {
 /* The choice of sum: four tiles in the launcher's own fills, each with its
  * sign drawn large, its name, and the player's level in it -- beside the
  * name on a wide short tile, under it on a tall one. */
-void ColumnsGame::drawPicker(AppContext& host) {
+void PencilMathGame::drawPicker(AppContext& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = static_cast<int16_t>(tft.width());
-    const ColumnsLayout::Layout l = layoutFor(w, static_cast<int16_t>(tft.height()));
+    const PencilMathLayout::Layout l = layoutFor(w, static_cast<int16_t>(tft.height()));
     tft.setTextDatum(TC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString("What shall we work on?", w / 2, ColumnsLayout::HEADER_Y + 4, 2);
+    tft.drawString("What shall we work on?", w / 2, PencilMathLayout::HEADER_Y + 4, 2);
     for (uint8_t o = 0; o < CS::OP_COUNT; ++o) {
-        const Rect r = ColumnsLayout::pickRect(l, o);
+        const Rect r = PencilMathLayout::pickRect(l, o);
         const uint16_t fill = Ui::tileFill(o);
         const uint16_t onInk = Ui::onFill(fill);
         Ui::drawButton(tft, r, "", fill, Ui::outline(), onInk, false, 2);
@@ -510,7 +510,7 @@ void ColumnsGame::drawPicker(AppContext& host) {
 
 /* ------------------------------------------------------------------ render */
 
-void ColumnsGame::renderStatic(AppContext& host) {
+void PencilMathGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
@@ -521,7 +521,7 @@ void ColumnsGame::renderStatic(AppContext& host) {
     drawnPicker_ = false;
 }
 
-void ColumnsGame::renderDynamic(AppContext& host) {
+void PencilMathGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     if (phase_ == Phase::Pick) {
         if (!drawnPicker_) {

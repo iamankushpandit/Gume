@@ -13,11 +13,11 @@
 #include <stdint.h>
 #include <stdio.h>
 
-/* Column Sums' worksheet: a sum written out on squared paper, and the list of
+/* Pencil Math' worksheet: a sum written out on squared paper, and the list of
  * boxes the player fills in to work it.
  *
  * Pure C++ -- no Arduino, no drawing, no heap -- so the host test
- * (test/host/columns_course_test.cpp) compiles it as it is, which is what
+ * (test/host/pencil_math_course_test.cpp) compiles it as it is, which is what
  * proves it stays that way.
  *
  * The sheet is in PAPER coordinates: rows top to bottom, columns left to
@@ -28,7 +28,7 @@
  * the digit that belongs there, the boxes it is worked FROM (lit while it is
  * asked, so a player can see where the numbers come from), and the numbers
  * its words are made of. The screen knows nothing about arithmetic. */
-namespace ColumnsSheet {
+namespace PencilMathSheet {
 
 constexpr uint8_t MAX_ROWS = 8;
 constexpr uint8_t MAX_COLS = 8;
@@ -64,7 +64,7 @@ struct Step {
     uint8_t digit;     // what belongs in the box
     bool corner;       // written small in the box's top-left corner
     /* The numbers the step's words are made of; what each means is said
-     * where the step is built (ColumnsAddSub.h, ColumnsMulDiv.h). */
+     * where the step is built (PencilMathAddSub.h, PencilMathMulDiv.h). */
     uint8_t x, y, z, v, u;
     uint8_t focus[3];  // the boxes it is worked from, NO_CELL when unused
     uint8_t strike;    // a box struck through once this is written
@@ -169,4 +169,4 @@ inline void focus(Step& s, uint8_t a, uint8_t b = NO_CELL, uint8_t c = NO_CELL) 
     s.focus[2] = c;
 }
 
-}  // namespace ColumnsSheet
+}  // namespace PencilMathSheet
