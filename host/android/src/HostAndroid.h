@@ -46,6 +46,10 @@ bool cameBackOn(uint32_t nowMs);
  * the home screen as a HOME intent (java/.../BrainoActivity.java). */
 bool takeHomePress();
 
+/* The firmware's brightness, 0..1, as the window's screen brightness
+ * (BrainoScreen.brightness()). Called only when it changes. */
+void setBrightness(float level);
+
 }   // namespace HostAndroidScreen
 
 /* The accelerometer behind DevicePose (HostDevicePoseAndroid.cpp). Its

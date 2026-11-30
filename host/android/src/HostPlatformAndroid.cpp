@@ -406,7 +406,19 @@ bool homeHeld() {
     return backHeld || wakePressing;
 }
 
-void setBacklight(float level) { backlight = level; }
+/* The firmware's lamp. On a board it is a PWM on the backlight; here it is
+ * the screen's own brightness (HostAndroidScreen::setBrightness()), so the
+ * Settings slider and what Android shows are one number. The picture is only
+ * darkened for the lamp going out -- panel sleep, black -- never to dim it,
+ * which used to stack on top of whatever brightness Android had drifted to. */
+void setBacklight(float level) {
+    backlight = level > 0.02f ? 1.0f : 0.0f;
+    static float sent = -1.0f;
+    if (level > 0.02f && (level - sent > 0.005f || sent - level > 0.005f)) {
+        sent = level;
+        HostAndroidScreen::setBrightness(level);
+    }
+}
 
 bool screenAsleep() { return panel && panel->asleep(); }
 

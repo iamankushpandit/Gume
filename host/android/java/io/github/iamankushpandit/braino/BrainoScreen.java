@@ -72,6 +72,25 @@ public final class BrainoScreen {
         return TIMEOUT != null;
     }
 
+    /* The screen's brightness while Braino is in front, 0..1: the firmware's
+     * brightness setting, made the window's. Android otherwise keeps its own
+     * system brightness, which drifts (adaptive brightness, the power button)
+     * while Braino's slider only dimmed the picture, so the two disagreed:
+     * a dim screen with the slider at the top. A window's screenBrightness
+     * overrides the system's while that window is in front and needs no
+     * permission. */
+    public static void brightness(final Activity activity, final float level) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Window w = activity.getWindow();
+                WindowManager.LayoutParams lp = w.getAttributes();
+                lp.screenBrightness = Math.max(0.01f, Math.min(1.0f, level));
+                w.setAttributes(lp);
+            }
+        });
+    }
+
     private static PowerManager power;
 
     /* Whether Android has the screen on. Asked while Braino sleeps, to see

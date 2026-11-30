@@ -44,6 +44,7 @@ jclass screenClass = nullptr;
 jmethodID releaseMethod = nullptr;
 jmethodID holdMethod = nullptr;
 jmethodID interactiveMethod = nullptr;
+jmethodID brightnessMethod = nullptr;
 bool released = false;
 /* Since release(): whether Android has been seen with the screen off. The
  * screen stays on for a few seconds after release(), and that is not it
@@ -132,6 +133,9 @@ void begin() {
         interactiveMethod =
             e->GetStaticMethodID(screenClass, "interactive", "(Landroid/app/Activity;)Z");
         if (cleared(e)) releaseMethod = holdMethod = interactiveMethod = nullptr;
+        brightnessMethod =
+            e->GetStaticMethodID(screenClass, "brightness", "(Landroid/app/Activity;F)V");
+        if (cleared(e)) brightnessMethod = nullptr;
     }
     if (releaseMethod && holdMethod && interactiveMethod) {
         std::printf("[display] host: the screen goes off through Android while Braino sleeps\n");
@@ -175,6 +179,16 @@ int16_t lampPercent() { return -1; }
 namespace HostAndroidScreen {
 
 bool takeHomePress() { return homeRequested.exchange(false); }
+
+void setBrightness(float level) {
+    JNIEnv* e = env();
+    jobject a = activity();
+    if (!e || !a || !brightnessMethod) return;
+    e->CallStaticVoidMethod(screenClass, brightnessMethod, a, static_cast<jfloat>(level));
+    if (cleared(e)) return;
+    std::printf("[display] host: screen brightness %d%%\n", static_cast<int>(level * 100.0f + 0.5f));
+    std::fflush(stdout);
+}
 
 bool cameBackOn(uint32_t nowMs) {
     if (!released || !interactiveMethod) return false;

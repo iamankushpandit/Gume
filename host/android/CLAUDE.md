@@ -90,8 +90,15 @@ fitted to the panel's height at either scale.
 The window is given the frame's own size and format (`RGB_565`), so a present
 is a row copy into the buffer `ANativeWindow_lock()` hands back -- the same
 shape as `HostDrm`'s back buffer. An unchanged frame is not presented again.
-The emulated backlight dims the picture, because the window has no lamp of its
-own to turn down. The activity is locked to landscape: every game is authored
+**The brightness setting is the screen's brightness.** The firmware's lamp
+becomes the window's `screenBrightness` (`BrainoScreen.brightness()`, from
+`HostAndroidScreen::setBrightness()`), which overrides Android's system
+brightness while Braino is in front and needs no permission. It used to dim
+the picture instead, on top of whatever Android's own brightness had drifted
+to -- adaptive brightness, or the level left after the screen went off -- so
+on the Portal+ the screen came back dim with the slider at the top, and
+lowering the slider made it dimmer still. The picture is now darkened only
+for the lamp going out, which is black. The activity is locked to landscape: every game is authored
 against the landscape canvas.
 
 ## Sleep

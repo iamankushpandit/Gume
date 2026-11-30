@@ -19,6 +19,11 @@ the first tile. Each stop is drawn as a button, so the arrow keys on the
 Attaky Core and the Anbernic reach the rail like everything else. A host test
 covers the rail's arithmetic.
 
+**On Android the brightness slider is the screen's brightness.** It used to
+dim the picture on top of Android's own brightness, which drifts, so the
+Portal+ came back dim after a while with the slider still at the top. The
+slider now sets the screen's brightness itself while Braino is in front.
+
 **One text size on the launcher, whichever way up.** The sizes are chosen
 against the tiles of both orientations, so on the Portal+ the names no
 longer jump between large in landscape and small in portrait, and an icon is
