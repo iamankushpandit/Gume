@@ -56,6 +56,16 @@ bool splitIntoTwoLines(Ui::Renderer& tft, const char* source, char* first, char*
 }
 }
 
+bool LauncherApp::subtitleFits(Ui::Renderer& tft, const char* text, int16_t textW, bool wrap) {
+    if (text == nullptr || tft.textWidth(text, 1) <= textW) {
+        return true;
+    }
+    char first[48];
+    char second[48];
+    return wrap && strlen(text) < sizeof(first) &&
+           splitIntoTwoLines(tft, text, first, second, sizeof(first), textW, 1);
+}
+
 void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry,
                                    const Rect& r, uint16_t fill, bool tall,
                                    uint8_t titleScale, uint8_t subScale, bool wrapSubtitles) {
@@ -101,7 +111,10 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
     Ui::ScaledRenderer icon{tft};
     icon.setScale(static_cast<float>(iconScale), static_cast<float>(iconScale));
 
-    char label[24];
+    /* Room for the longest subtitle whole. At 24 a 29-character subtitle
+     * was cut before it was measured, and the split then put its first 23
+     * characters on one line and nothing on the other. */
+    char label[48];
     if (tall) {
         const int16_t cxT = static_cast<int16_t>(r.x + r.w / 2);
         const int16_t iconY = static_cast<int16_t>(r.y + r.h * 0.3125f);

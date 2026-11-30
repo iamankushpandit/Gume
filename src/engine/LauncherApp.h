@@ -43,6 +43,12 @@ private:
                           const Rect& r, uint16_t fill, bool tall,
                           uint8_t titleScale, uint8_t subScale, bool wrapSubtitles);
 
+    /* Whether a subtitle is drawn whole in `textW` at the renderer's current
+     * text size: on one line, or -- with wrapping on -- on two broken at a
+     * space. The same test drawTileContents() draws by, so the size chosen
+     * for the launcher is one at which nothing is cut. */
+    static bool subtitleFits(Ui::Renderer& tft, const char* text, int16_t textW, bool wrap);
+
     /* A page turned: repaint the grid and the pager. */
     void requestGridPaint() { markDirty(); }
 

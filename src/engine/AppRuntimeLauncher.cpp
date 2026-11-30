@@ -396,10 +396,9 @@ void LauncherApp::renderDynamic(GameHost& host) {
                 titleScale = 1;
                 titleHeldBy = e.id();
             }
-            /* A subtitle that may wrap has two lines to fit in; a word
-             * breaking the split costs up to a word's width, hence the margin. */
-            const int16_t subRoom = static_cast<int16_t>(wrapSubtitles ? 2 * titleRoom - 40 : titleRoom);
-            if (subScale > 1 && tft.textWidth(e.subtitle(), 1) > subRoom) {
+            /* Measured by the very split the tile draws with, so a size is
+             * kept only if every subtitle comes out whole at it. */
+            if (subScale > 1 && !subtitleFits(tft, e.subtitle(), titleRoom, wrapSubtitles)) {
                 subScale = 1;
                 subHeldBy = e.id();
             }
