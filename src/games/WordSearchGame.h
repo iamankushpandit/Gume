@@ -40,6 +40,8 @@ public:
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
     void resume(AppContext& host, uint32_t awayMs) override;
+    /* Laid out for either canvas, from its width and height (WordSearchDraw.cpp). */
+    bool playsInPortrait() const override { return true; }
 #if GUME_HAS_NAV_KEYS
     bool repaintUnderRing(AppContext& host, const Rect& box) override;
 #endif
@@ -61,8 +63,8 @@ private:
     Rect gridRect() const;
     Rect cellRect(uint8_t row, uint8_t col) const;
     uint8_t cellAt(int16_t x, int16_t y) const;   // row * MAX_COLS + col, or NONE
-    static Rect wordRowRect(uint8_t index);
-    static Rect hintRect();
+    Rect wordRowRect(uint8_t index) const;
+    Rect hintRect() const;
 
     bool onLine(uint8_t from, uint8_t to, uint8_t row, uint8_t col) const;
     Look lookOf(uint8_t row, uint8_t col) const;
@@ -70,6 +72,12 @@ private:
     void drawWordRow(Ui::Renderer& tft, uint8_t index) const;
     void drawLevel(Ui::Renderer& tft) const;
     void drawHint(Ui::Renderer& tft) const;
+
+    /* The canvas this frame has: 320x240, or 240x320 in portrait. Read from
+     * the display at every entry point, since a pivot can turn it between
+     * two frames of one puzzle. */
+    int16_t canvasW_ = GAME_CANVAS_WIDTH;
+    int16_t canvasH_ = GAME_CANVAS_HEIGHT;
 
     Course::Ladder ladder_;
     WordSearch::Puzzle puzzle_;

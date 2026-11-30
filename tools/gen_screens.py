@@ -3554,27 +3554,37 @@ def _ws_cells(word):
     return [(r + dr * k, c + dc * k) for k in range(len(w))]
 
 
-def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False):
+def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall=False):
     """Word Search, level 5: CLOUD and PLANT found, ROBIN being dragged.
 
-    Geometry from WordSearchDraw.cpp: the grid's area (6, 36, 232, 198), a
-    cell min(28, 198/rows, 232/cols) square and the grid centred in the area,
-    each cell a box one pixel in from its neighbours; the list at x=244, the
-    level on y=34, its name on y=52, the words from y=66 every 17px, Hint at
-    (244, 206, 70, 28). `line` is the two ends held (None for none), which is
-    how tools/gen_gameplay.py plays it.
+    Geometry from WordSearchDraw.cpp's layoutFor(). Landscape: the grid's area
+    (6, 36, 232, 198), the level at (244, 34), its name at (244, 52), the words
+    from (244, 66) every 17px, Hint at (244, 206, 70, 28). Portrait (240x320):
+    the grid's area (6, 36, 228, 180), the level at (6, 218), its name at
+    (64, 222), the words in two columns of four from (6, 238), 80px apart,
+    Hint at (166, 276, 68, 28). A cell is min(28, area.h/rows, area.w/cols),
+    the grid centred in its area, each cell a box a pixel in from its
+    neighbours. `line` is the two ends held (None for none), which is how
+    tools/gen_gameplay.py plays it.
     """
-    im, d = blank(); topbar(d, "Word Search")
+    w, h = (PW, PH) if tall else (W, H)
+    im, d = blank(w, h); topbar(d, "Word Search", w=w)
+    if tall:
+        area, level, name = (6, 36, w - 12, 180), (6, 218), (64, 222)
+        words_x, words_y, word_w, per_col, hint = 6, 238, 80, 4, (w - 74, 276, 68, 28)
+    else:
+        area, level, name = (6, 36, 232, 198), (244, 34), (244, 52)
+        words_x, words_y, word_w, per_col, hint = 244, 66, w - 250, 8, (244, 206, w - 250, 28)
     rows, cols = len(_WS_GRID), len(_WS_GRID[0])
-    s = min(28, 198 // rows, 232 // cols)
-    gx, gy = 6 + (232 - s * cols) // 2, 36 + (198 - s * rows) // 2
+    s = min(28, area[3] // rows, area[2] // cols)
+    gx, gy = area[0] + (area[2] - s * cols) // 2, area[1] + (area[3] - s * rows) // 2
     lit = set()
     if line is not None:
         (r1, c1), (r2, c2) = line
         n = max(abs(r2 - r1), abs(c2 - c1))
         dr, dc = (r2 > r1) - (r2 < r1), (c2 > c1) - (c2 < c1)
         lit = {(r1 + dr * k, c1 + dc * k) for k in range(n + 1)}
-    green = {cell for w in found for cell in _ws_cells(w)}
+    green = {cell for wd in found for cell in _ws_cells(wd)}
     for r in range(rows):
         for c in range(cols):
             fill = ACCENT if (r, c) in lit else SUCCESS if (r, c) in green else SURFACE
@@ -3583,17 +3593,23 @@ def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False):
             d.rectangle([x, y, x + s - 3, y + s - 3], fill=fill,
                         outline=OUTLINE if fill == SURFACE else fill)
             d.text((x + (s - 2) / 2, y + (s - 2) / 2 + 1), _WS_GRID[r][c], font=F2, fill=ink, anchor="mm")
-    d.text((246, 34), "Level 5", font=F2, fill=TEXT)
-    d.text((246, 54), "All found!" if done else "Both slants", font=F1,
+    d.text((level[0] + 2, level[1]), "Level 5", font=F2, fill=TEXT)
+    d.text((name[0] + 2, name[1] + 2), "All found!" if done else "Both slants", font=F1,
            fill=SUCCESS if done else MUTED)
-    for i, (w, _, _) in enumerate(_WS_WORDS):
-        y = 66 + i * 17
-        got = w in found
-        d.text((246, y + 8), w, font=F2, fill=MUTED if got else TEXT, anchor="lm")
+    for i, (wd, _, _) in enumerate(_WS_WORDS):
+        x = words_x + (i // per_col) * word_w
+        y = words_y + (i % per_col) * 17
+        got = wd in found
+        d.text((x + 2, y + 8), wd, font=F2, fill=MUTED if got else TEXT, anchor="lm")
         if got:
-            d.rectangle([245, y + 8, 245 + d.textlength(w, font=F2) + 1, y + 9], fill=SUCCESS)
-    button(d, (244, 206, 70, 28), "Hint")
+            d.rectangle([x + 1, y + 8, x + 1 + d.textlength(wd, font=F2) + 1, y + 9], fill=SUCCESS)
+    button(d, hint, "Hint")
     return im
+
+
+def wordsearch_tall():
+    """Word Search, upright: the grid on top, the words in two columns below."""
+    return wordsearch(tall=True)
 
 
 def slide(layout=None, moves=14):
@@ -5347,6 +5363,7 @@ PORTRAIT_SCREENS = [
     ("systeminfo-tall", systeminfo_tall, "System Info: board, Tall layout"),
     ("profiles-tall", profiles_tall, "Profiles: who is playing, Tall layout"),
     ("pencilmath-tall", pencil_math_tall, "Pencil Math, Tall layout"),
+    ("wordsearch-tall", wordsearch_tall, "Word Search, Tall layout"),
 ]
 
 

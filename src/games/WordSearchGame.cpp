@@ -171,6 +171,8 @@ void WordSearchGame::hint(AppContext& host) {
 
 void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
     const uint32_t now = millis();
+    canvasW_ = static_cast<int16_t>(host.display().width());
+    canvasH_ = static_cast<int16_t>(host.display().height());
     Ui::setBoardStops(gridRect(), phase_ == Phase::Play);
 
     if (phase_ == Phase::Done) {
@@ -241,6 +243,8 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
 /* The ring is drawn inside a cell, across its letter; painting the cell
  * again puts the letter back. */
 bool WordSearchGame::repaintUnderRing(AppContext& host, const Rect& box) {
+    canvasW_ = static_cast<int16_t>(host.display().width());
+    canvasH_ = static_cast<int16_t>(host.display().height());
     const uint8_t cell = cellAt(static_cast<int16_t>(box.x + box.w / 2),
                                 static_cast<int16_t>(box.y + box.h / 2));
     if (cell == NONE) return false;

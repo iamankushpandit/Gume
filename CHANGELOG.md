@@ -16,7 +16,18 @@ of a word still to find. A puzzle found with at most one slip counts
 towards the level, and each player's level is kept. Every puzzle is built
 on the console from a list of 159 words a young player can name, and a
 host test builds 24,000 of them to prove each word reads exactly once and
-that the filler letters never spell anything unkind.
+that the filler letters never spell anything unkind. It plays upright as well as on
+its side: turned, the grid sits on top and the words go in two columns
+beside Hint, and a device pivoted mid-puzzle redraws the same puzzle.
+
+**The launcher's writing stays one size as the pages turn.** On a large
+landscape panel the text size was chosen page by page -- double size only
+if every label on that page fitted -- so one page with a long subtitle drew
+small and the next drew large. Each size is now chosen once for the whole
+launcher, and titles and subtitles are chosen apart, since the subtitles are
+the long ones: on the Portal+ every name is large and every subtitle the
+same smaller size. The log names the app that held a size down, once per
+layout.
 
 **Every launcher tile's second line starts with a capital.** "Times tables",
 "Read clocks", "Best & worst": the line under each game's and system

@@ -14,45 +14,76 @@
 namespace {
 namespace WS = WordSearch;
 
-/* The canvas: the grid on the left, the word list on the right. The grid's
- * area is fixed and a puzzle's cells are sized to fill it, so the list never
- * moves whatever the level. */
-constexpr int16_t GRID_X = 6;
-constexpr int16_t GRID_Y = 36;
-constexpr int16_t GRID_W = 232;
-constexpr int16_t GRID_H = 198;
-constexpr int16_t MAX_CELL = 28;
-constexpr int16_t PANEL_X = GRID_X + GRID_W + 6;
-constexpr int16_t PANEL_W = GAME_CANVAS_WIDTH - 6 - PANEL_X;
-constexpr Rect LEVEL_RECT = {PANEL_X, 34, PANEL_W, 18};
-constexpr Rect NAME_RECT = {PANEL_X, 52, PANEL_W, 12};
-constexpr int16_t WORDS_Y = 66;
+/* Two arrangements, one per canvas (Game::playsInPortrait()). Landscape: the
+ * grid on the left, the level and the word list in a column on the right,
+ * Hint at its foot. Portrait: the grid on top, the level under it, and the
+ * words in two columns beside Hint. In both the grid's area is fixed and a
+ * puzzle's cells are sized to fill it, so nothing else moves whatever the
+ * level. Every rectangle on the screen comes from here, with the canvas the
+ * frame has -- a device pivoted mid-puzzle redraws the same puzzle. */
+struct Layout {
+    Rect area;              // where the grid may go
+    Rect level;             // "Level 5"
+    Rect name;              // the level's name, or "All found!"
+    int16_t wordsX, wordsY; // the first word's row
+    int16_t wordW;          // one column of words
+    uint8_t perColumn;      // words before the list turns a column
+    Rect hint;
+};
 constexpr int16_t WORD_STEP = 17;
-constexpr Rect HINT_RECT = {PANEL_X, 206, PANEL_W, 28};
+constexpr int16_t MAX_CELL = 28;
 
-static_assert(PANEL_W >= 64, "a six-letter word at font 2 must fit the list");
-static_assert(WORDS_Y + WS::MAX_WORDS * WORD_STEP <= HINT_RECT.y,
-              "the longest word list runs into Hint");
-static_assert(GRID_Y + GRID_H <= GAME_CANVAS_HEIGHT, "the grid runs off the canvas");
-static_assert(GRID_W / WS::MAX_COLS >= 12 && GRID_H / WS::MAX_ROWS >= 12,
-              "a cell under 12px is too small to press or to stop on");
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{Rect{6, 36, static_cast<int16_t>(w - 12), 180},
+                 Rect{6, 218, 56, 18}, Rect{64, 222, static_cast<int16_t>(w - 70), 12},
+                 6, 238, 80, 4,
+                 Rect{static_cast<int16_t>(w - 6 - 68), 276, 68, 28}}
+        : Layout{Rect{6, 36, 232, 198},
+                 Rect{244, 34, static_cast<int16_t>(w - 250), 18},
+                 Rect{244, 52, static_cast<int16_t>(w - 250), 12},
+                 244, 66, static_cast<int16_t>(w - 250), WS::MAX_WORDS,
+                 Rect{244, 206, static_cast<int16_t>(w - 250), 28}};
+}
+
+/* Both arrangements against their canvases: a six-letter word at font 2
+ * (about 50px) in its column, the list clear of Hint and of the canvas, the
+ * grid on the canvas, and no cell under 12px -- too small to press, and
+ * under the d-pad's smallest stop. */
+constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
+    const uint8_t columns = static_cast<uint8_t>((WS::MAX_WORDS + l.perColumn - 1) / l.perColumn);
+    const int16_t listBottom = static_cast<int16_t>(l.wordsY + l.perColumn * WORD_STEP);
+    const int16_t listRight = static_cast<int16_t>(l.wordsX + columns * l.wordW);
+    const bool clearOfHint = columns == 1 ? listBottom <= l.hint.y : listRight <= l.hint.x;
+    return l.wordW >= 64 && clearOfHint && listBottom <= h && l.hint.y + l.hint.h <= h &&
+           l.area.x + l.area.w <= w &&
+           (h > w ? l.area.y + l.area.h <= l.level.y : l.area.x + l.area.w <= l.level.x) &&
+           l.area.y + l.area.h <= h &&
+           l.area.w / WS::MAX_COLS >= 12 && l.area.h / WS::MAX_ROWS >= 12;
+}
+static_assert(fits(layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT),
+              "the landscape layout does not fit");
+static_assert(fits(layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
+              "the portrait layout does not fit");
 }
 
 int16_t WordSearchGame::cellSize() const {
+    const Rect a = layoutFor(canvasW_, canvasH_).area;
     int16_t s = MAX_CELL;
-    if (puzzle_.rows > 0 && GRID_H / puzzle_.rows < s) s = static_cast<int16_t>(GRID_H / puzzle_.rows);
-    if (puzzle_.cols > 0 && GRID_W / puzzle_.cols < s) s = static_cast<int16_t>(GRID_W / puzzle_.cols);
+    if (puzzle_.rows > 0 && a.h / puzzle_.rows < s) s = static_cast<int16_t>(a.h / puzzle_.rows);
+    if (puzzle_.cols > 0 && a.w / puzzle_.cols < s) s = static_cast<int16_t>(a.w / puzzle_.cols);
     return s;
 }
 
 /* The cells, centred in the grid's area both ways, so a small early grid
  * does not leave a gap between itself and the word list. */
 Rect WordSearchGame::gridRect() const {
+    const Rect a = layoutFor(canvasW_, canvasH_).area;
     const int16_t s = cellSize();
     const int16_t w = static_cast<int16_t>(s * puzzle_.cols);
     const int16_t h = static_cast<int16_t>(s * puzzle_.rows);
-    return Rect{static_cast<int16_t>(GRID_X + (GRID_W - w) / 2),
-                static_cast<int16_t>(GRID_Y + (GRID_H - h) / 2), w, h};
+    return Rect{static_cast<int16_t>(a.x + (a.w - w) / 2),
+                static_cast<int16_t>(a.y + (a.h - h) / 2), w, h};
 }
 
 /* One cell's box, a pixel in from its neighbours on every side. */
@@ -73,12 +104,16 @@ uint8_t WordSearchGame::cellAt(int16_t x, int16_t y) const {
     return static_cast<uint8_t>(r * WS::MAX_COLS + c);
 }
 
-Rect WordSearchGame::wordRowRect(uint8_t index) {
-    return Rect{PANEL_X, static_cast<int16_t>(WORDS_Y + index * WORD_STEP), PANEL_W, WORD_STEP};
+Rect WordSearchGame::wordRowRect(uint8_t index) const {
+    const Layout l = layoutFor(canvasW_, canvasH_);
+    const uint8_t col = static_cast<uint8_t>(index / l.perColumn);
+    const uint8_t row = static_cast<uint8_t>(index % l.perColumn);
+    return Rect{static_cast<int16_t>(l.wordsX + col * l.wordW),
+                static_cast<int16_t>(l.wordsY + row * WORD_STEP), l.wordW, WORD_STEP};
 }
 
-Rect WordSearchGame::hintRect() {
-    return HINT_RECT;
+Rect WordSearchGame::hintRect() const {
+    return layoutFor(canvasW_, canvasH_).hint;
 }
 
 /* Is (row, col) on the straight line from one cell to another? */
@@ -151,6 +186,9 @@ void WordSearchGame::drawWordRow(Ui::Renderer& tft, uint8_t index) const {
 /* The level, and under it its name -- or, for a finished puzzle, that it is. */
 void WordSearchGame::drawLevel(Ui::Renderer& tft) const {
     char buf[16];
+    const Layout l = layoutFor(canvasW_, canvasH_);
+    const Rect& LEVEL_RECT = l.level;
+    const Rect& NAME_RECT = l.name;
     tft.fillRect(LEVEL_RECT.x, LEVEL_RECT.y, LEVEL_RECT.w, LEVEL_RECT.h, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
     snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(puzzle_.level));
@@ -169,10 +207,12 @@ void WordSearchGame::drawLevel(Ui::Renderer& tft) const {
 }
 
 void WordSearchGame::drawHint(Ui::Renderer& tft) const {
-    Ui::drawButton(tft, HINT_RECT, "Hint", Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawButton(tft, hintRect(), "Hint", Ui::panel(), Ui::outline(), Ui::text());
 }
 
 void WordSearchGame::renderStatic(AppContext& host) {
+    canvasW_ = static_cast<int16_t>(host.display().width());
+    canvasH_ = static_cast<int16_t>(host.display().height());
     Ui::clear(host.display());
     host.drawTopBar(title());
     drawnGrid_ = false;
@@ -181,9 +221,12 @@ void WordSearchGame::renderStatic(AppContext& host) {
 
 void WordSearchGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    canvasW_ = static_cast<int16_t>(tft.width());
+    canvasH_ = static_cast<int16_t>(tft.height());
 
     if (!drawnGrid_) {
-        tft.fillRect(GRID_X, GRID_Y, GRID_W, GRID_H, Ui::bg());
+        const Rect a = layoutFor(canvasW_, canvasH_).area;
+        tft.fillRect(a.x, a.y, a.w, a.h, Ui::bg());
         for (uint8_t r = 0; r < puzzle_.rows; ++r) {
             for (uint8_t c = 0; c < puzzle_.cols; ++c) {
                 const Look look = lookOf(r, c);
