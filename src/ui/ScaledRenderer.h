@@ -174,6 +174,44 @@ public:
         inner_.fillTriangle(sx(x0), sy(y0), sx(x1), sy(y1), sx(x2), sy(y2), color);
     }
 
+    /* The product mark on a scaled canvas (a game's splash). Drawn as its
+     * mask's runs, but each run covers from where its edge lands to where the
+     * next one does: as one-pixel drawFastHLine()s -- Ui::drawLogo()'s own
+     * fallback -- a scale of 1.5 left every third row of the panel blank and
+     * the mark came out striped. Edges rather than sizes, so neighbouring
+     * runs meet exactly at any scale. */
+    bool drawLogoArt(uint8_t which, int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,
+                     int16_t height, int16_t stride, uint16_t colour) override {
+        (void)which;
+        if (bits == nullptr) {
+            return false;
+        }
+        drawMask(x0, y0, bits, width, height, stride, colour);
+        return true;
+    }
+    void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width, int16_t height,
+                  int16_t stride, uint16_t colour) override {
+        for (int16_t y = 0; y < height; ++y) {
+            const uint8_t* row = bits + y * stride;
+            const int32_t top = sy(y0 + y);
+            const int32_t rows = sy(y0 + y + 1) - top;
+            if (rows <= 0) {
+                continue;
+            }
+            int16_t start = -1;
+            for (int16_t x = 0; x <= width; ++x) {
+                const bool on = x < width && ((row[x >> 3] >> (7 - (x & 7))) & 1u) != 0;
+                if (on && start < 0) {
+                    start = x;
+                } else if (!on && start >= 0) {
+                    const int32_t left = sx(x0 + start);
+                    inner_.fillRect(left, top, sx(x0 + x) - left, rows, colour);
+                    start = -1;
+                }
+            }
+        }
+    }
+
     void setTextDatum(uint8_t datum) override { inner_.setTextDatum(datum); }
     void setTextColor(uint16_t fg) override { inner_.setTextColor(fg); }
     void setTextColor(uint16_t fg, uint16_t bg, bool bgFill = false) override {

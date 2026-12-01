@@ -3698,8 +3698,8 @@ def game_splash(app=None, progress=0.4):
         app = next(a for a in playable_apps() if a.id == "chess")
     im, d = blank(); topbar(d, app.title)
     scale, tile = 2, 88
-    text_h = 26 + 6 + 16 + 6 + 8
-    gap = max(4, (H - 30 - tile - text_h) // 5)
+    text_h = 26 + 6 + 16 + 6 + 8 + 16
+    gap = max(4, (H - 30 - tile - text_h) // 6)
     cx = (W // 2) // scale * scale
     ty = 30 + gap
     fill = (BLUE, GREEN, RED)[app.index % 3]
@@ -3721,7 +3721,32 @@ def game_splash(app=None, progress=0.4):
     y += 6 + gap
     hint = "Tap to start"
     d.text((cx - d.textlength(hint, font=F1) / 2, y), hint, font=F1, fill=MUTED)
+    y += 8 + gap
+    # drawFooter(): the small wordmark, a drawn five-row TM level with its
+    # top, a drawn copyright sign and the holder, as one centred muted row.
+    mw, mh, _, centre = _logo_mask("WORD_SMALL")
+    holder = COPYRIGHT_SHORT[4:] if COPYRIGHT_SHORT.startswith("(C) ") else COPYRIGHT_SHORT
+    hw = int(d.textlength(holder, font=F1))
+    x0 = int(cx - (mw + 1 + 9 + 8 + 7 + 3 + hw) // 2)
+    _draw_logo(d, x0 + centre, y + mh // 2, MUTED, "WORD_SMALL")
+    _draw_bits(d, x0 + mw + 1, y + 1, SPLASH_TM, MUTED)
+    text_y = y + (mh - 8) // 2 + 1
+    copy_x = x0 + mw + 1 + 9 + 8
+    _draw_bits(d, copy_x, text_y, SPLASH_COPY, MUTED)
+    d.text((copy_x + 7 + 3, text_y - 1), holder, font=F1, fill=MUTED)
     return im
+
+
+# SplashScreen.cpp's TM_BITS and COPY_BITS, as rows of pixels.
+SPLASH_TM = ["111.1...1", ".1..11.11", ".1..1.1.1", ".1..1...1", ".1..1...1"]
+SPLASH_COPY = ["..111..", ".1...1.", "1.111.1", "1.1...1", "1.111.1", ".1...1.", "..111.."]
+
+
+def _draw_bits(d, x, y, rows, colour):
+    for j, row in enumerate(rows):
+        for i, c in enumerate(row):
+            if c == "1":
+                d.point((x + i, y + j), fill=colour)
 
 
 def space():

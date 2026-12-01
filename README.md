@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.0%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.1%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -52,7 +52,7 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 49 |
-| Flash | 3,052,225 / 3,145,728 bytes of the app partition (**97.0%**) |
+| Flash | 3,053,205 / 3,145,728 bytes of the app partition (**97.1%**) |
 | RAM | 110,916 / 327,680 bytes (**33.8%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
@@ -555,10 +555,11 @@ serial console reads or sets the level of the player in use (`level
 
 Pressing a game's tile shows its card first: the game's icon, large, on its
 tile's colour, with its name, what it is in a sentence, and a bar that fills
-for a second and a half. Then the game starts; a tap starts it straight away.
+for a second and a half, over the Braino!™ mark and the copyright line. Then
+the game starts; a tap starts it straight away.
 
 <p>
-  <img src="docs/screens/game-splash.png" width="280" alt="Chess's opening card: the chessboard icon large on a red tile, Chess, Friend or computer, and a bar filling">
+  <img src="docs/screens/game-splash.png" width="280" alt="Chess's opening card: the chessboard icon large on a red tile, Chess, Friend or computer, a bar filling, and the Braino mark with the copyright line at the foot">
 </p>
 
 ### A game left by mistake is still there

@@ -136,6 +136,26 @@ public:
         return false;
     }
 
+    /* A one-bit picture (bit 7 of each byte leftmost) in `colour`, as its
+     * runs. ScaledRenderer overrides it so a run covers every panel row its
+     * logical row reaches: one-pixel lines at a fractional scale leave gaps. */
+    virtual void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,
+                          int16_t height, int16_t stride, uint16_t colour) {
+        for (int16_t y = 0; y < height; ++y) {
+            const uint8_t* row = bits + y * stride;
+            int16_t start = -1;
+            for (int16_t x = 0; x <= width; ++x) {
+                const bool on = x < width && ((row[x >> 3] >> (7 - (x & 7))) & 1u) != 0;
+                if (on && start < 0) {
+                    start = x;
+                } else if (!on && start >= 0) {
+                    drawFastHLine(x0 + start, y0 + y, x - start, colour);
+                    start = -1;
+                }
+            }
+        }
+    }
+
     /* Where the canvas's origin sits on the physical panel: non-zero only
      * when ScaledRenderer has centred the canvas on a panel bigger than a
      * whole multiple of it. Image helpers add it to the origin they compute. */

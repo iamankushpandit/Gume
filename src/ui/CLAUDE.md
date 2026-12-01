@@ -104,6 +104,8 @@ grid leaves room. Nothing in it lists letters: they come from the titles.
 
 ## Renderer
 
+`Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**: `ScaledRenderer` overrides it, and `drawLogoArt()`, so each run covers from where its top edge lands to where the next row's does -- the product mark drawn on a game's splash at 1.5x came out striped, every third panel row blank, through one-pixel `drawFastHLine()`s.
+
 `Renderer.h` is the app-facing drawing interface. It declares the small RGB565 primitive set used by games and UI helpers without including `TFT_eSPI.h`, so host renderers can implement the same surface later. `TftRenderer.h` is the firmware adapter around the real panel driver and is owned by `BrainoApp`; ordinary games get only `Ui::Renderer&` from `AppContext::display()`.
 
 ## Theme

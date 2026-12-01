@@ -10,8 +10,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
 - **Every game opens on a splash**: its launcher icon, twice the size, on its
   tile's colour, with its name and its one-line description, and a bar that
-  fills for a second and a half before the game starts. A tap starts it at
-  once. It is drawn from what each game already declares, so every game has
+  fills for a second and a half before the game starts, over the Braino!™
+  mark and the copyright line. A tap starts it at once. It is drawn from what each game already declares, so every game has
   one and a new game cannot be added without one being looked at.
 
 - **The clocks are drawn at the panel's own resolution** on the PC build, the
