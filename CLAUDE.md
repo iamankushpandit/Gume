@@ -117,7 +117,7 @@ rule; the last group is the part only reading catches.
 | Players are players, young players or the administrator: no word for an age group in a rulebook, the README, `docs/`, the site templates or any string under `src/` | `check_docs.py` |
 | `AGENTS.md` links every rulebook in the tree | `check_docs.py` |
 | A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree | `check_boards.py` |
-| Launcher indices contiguous; no two game ids share a course or visibility key | `check_catalog.py` |
+| Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of | `check_catalog.py` |
 | Every theme's colour pairs meet the contrast floors | `check_contrast.py` |
 | No `new`/`malloc`, no `String` per frame, no `delay()` under `src/` (a ratchet: counts may only fall) | `check_frame_rules.py` |
 | No MAC address or public IP anywhere in the repository | `check_identifiers.py` |
@@ -845,9 +845,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,049,645 / 3,145,728 bytes,
-**96.9%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 110,892 / 327,680 (33.8%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (3,052,225 / 3,145,728 bytes,
+**97.0%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 110,916 / 327,680 (33.8%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -1127,6 +1127,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **Which way up the screen sits is decided in one function, from two facts with two owners.** `BrainoApp::effectiveRotation()` takes the board profile's landscape or portrait rotation -- a fact about where the USB socket is -- and adds half a turn when `Board::screenFlipped()` is set, which is a fact about the enclosure the board was put in and therefore the owner's to state, not the profile's. Every caller goes through it (launch, home, the saver, resume), so no screen calls `setRotation()` and a new caller cannot forget the flip. A screen or console command that changes either setting calls `applyOrientation()`, which turns the screen that is up only when its rotation actually changed -- Settings is always landscape, so choosing Portrait from it must not repaint anything. The flip turns games as well as menus; the layout still turns only the menus. Settings shows the two as ONE four-position control and stores them as two, because the layout is what the launcher and every `followsLayout` screen already read. **Rotations 1 and 2 were never reached by the product before this**, so a new board has to be checked for drawing and touch in all four positions, not two. The touch calibration wizard is the one thing that still draws in a fixed rotation of its own.
 - **Every screen is a `Game`.** Launcher, Settings, Wi-Fi, Profiles, Scores, System Info and About are all `Game` subclasses with the same `begin`/`update`/`render`/`end` lifecycle.
 - **`end()` is called on every screen change** via `BrainoApp::leaveActiveGame()`, before the next screen's `begin()`. Add new transitions through that funnel, not by assigning `activeGame_` directly. Override `end()` for anything a screen holds that outlives a frame; nothing here runs off a task or timer, and the hook is what keeps that true.
+- **Every game opens on a splash, and it is the runtime's, made of the game's metadata.** A tile press on a playable game (`BrainoApp::openApp()`, which the d-pad's selector also reaches) shows `SplashScreen` -- the launcher icon twice its tile size on that tile's colour, the title, the subtitle, a bar filling for `SplashScreen::SHOW_MS` (1.5s) -- with the game's title in the top bar and its canvas and rotation, then goes on exactly as the press always did: Carry on? for a kept game, straight back, or `begin()` (`proceedInto()`). A press starts it at once. Nothing else shows it: coming back from the lock screen, the saver or sleep is not opening a game, and nor is Join, which has just asked its own question. **No game draws its own splash**, so a new game cannot forget one; what it can get wrong is its metadata, which `check_catalog.py` checks and step 5b of the checklist below has looked at.
 - **Leaving a game does not lose it, and that is the runtime's doing, not forty games'.** Home is one press, on a key beside the one that answers, and players pressed it by mistake and lost their game. Every screen is a static instance, so the game was still in memory: it was `begin()`, run again on the way back in, that threw it away. So `leaveActiveGame()` asks the game `keepsGame()` before `end()`, and the next `launch()` of it by the same player calls `resume()` INSTEAD of `begin()` (`AppRuntimeKeep.cpp`). Three answers: **Ask** -- the default, a game with a round, a score or a puzzle in it, and the runtime asks *Carry on? / New game* first on its own screen (`CarryOnScreen`), because leaving and coming back used to be how a player started again and for most games it is the only way there is; **Quietly** -- straight back, for a screen that holds a place rather than a game (the letter being traced, the tab that was open) and for a game with its own way to end one, which is every board game; **No** -- a result screen, a menu, a tool. Five things are load-bearing:
   - **Kept until the console is switched off, and never across a change of player.** The table is RAM, tagged with the player and with `Board::playersEpoch()`, which counts removals -- removing a player moves the ones after down a slot, and a slot number alone would hand the game to whoever sits there now. Another player opening the game gets `begin()`, and that is what ends the kept one: there is one instance of each game.
   - **A game opened and left untouched is never kept.** The runtime requires a press since `begin()` (`pressedInGame_`), so a game does not have to test for it.
@@ -1583,6 +1584,20 @@ Work through all four groups. Nothing here is optional for a screen that ships.
 3c. If it asks questions at levels, make it a course rather than working a level out of the score: a `Course::Ladder` started from `courseLevel()` in `begin()`, `setCourseLevel()` when the ladder moves, a `QuestionDeck` for a level that can be numbered or `RecentQuestions` for one that cannot, and the level's real mistakes as the wrong options -- in a pure `<Game>Course.h` with a test in `test/host/`. The wiring is in `src/games/CLAUDE.md`, the invariant under "A quiz that teaches is a course" above.
 4. `src/games/GameInstances.h` — the game's instance as a member; `src/engine/AppRegistry.cpp` — its one-line accessor, and a `metadataCatalogApp(...AppMetadata(), instance)` entry at the intended playable position.
 5. `src/engine/AppRegistry.h` — update `PLAYABLE_APP_COUNT`.
+5b. **The splash comes before the game is added, not after.** Every game
+    opens on its own splash (`src/engine/SplashScreen.h`): its launcher icon
+    doubled on its tile colour, its title, its subtitle and a bar that fills
+    for 1.5 seconds; a press starts it at once. It is drawn from the metadata
+    in step 2 and nothing else, so no game draws its own -- but that makes
+    the metadata the splash, and a new game is not added to the bunch until
+    its splash has been seen: open the game from its launcher tile on the PC
+    build (step 14) and **look at it** in landscape and portrait, on the
+    320x240 canvas and a large panel. The icon has to hold up at twice the
+    tile's size, the title has to fit at font 4 and the subtitle at font 2
+    (each drops one size before it is cut). `tools/check_catalog.py` refuses
+    a game with no icon, an empty title or a subtitle that is not a sentence
+    ending in a full stop, or either too long to fit; it cannot tell whether
+    the icon looks right twice as big, which is why the look is a step.
 
 ### 2. Docs — the part that actually gets forgotten
 
@@ -1757,7 +1772,8 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry, NearbyPla
                           AppRuntimeConsole (+Settings, +Profiles),
                           AppRuntimeKeep (the game a player left) +
                           CarryOnScreen (the question asked on the way
-                          back into it),
+                          back into it), SplashScreen (the card a game
+                          opens with, made of its metadata),
                           ConsoleText,
                           ScoreCatalog, Progress,
                           Savers (the screen savers beside Pong),

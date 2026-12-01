@@ -3687,6 +3687,43 @@ def carry_on(title="Math"):
     return im
 
 
+def game_splash(app=None, progress=0.4):
+    """The card a game opens with (SplashScreen.cpp's layoutFor()) on the
+    320x240 game canvas: the top bar, then -- with one gap above, between and
+    below -- the launcher icon doubled on a 44*2 tile of fill tileFill(index
+    % 3), the title at font 4, the subtitle at font 2 six under it, the bar
+    and "Tap to start". Everything on it is the game's AppMetadata."""
+    if app is None:
+        from app_registry_parser import playable_apps
+        app = next(a for a in playable_apps() if a.id == "chess")
+    im, d = blank(); topbar(d, app.title)
+    scale, tile = 2, 88
+    text_h = 26 + 6 + 16 + 6 + 8
+    gap = max(4, (H - 30 - tile - text_h) // 5)
+    cx = (W // 2) // scale * scale
+    ty = 30 + gap
+    fill = (BLUE, GREEN, RED)[app.index % 3]
+    d.rounded_rectangle([cx - tile // 2, ty, cx + tile // 2 - 1, ty + tile - 1], tile // 8, fill=fill)
+    icon = Image.new("RGBA", (44, 44), (0, 0, 0, 0))
+    launcher_icon(ImageDraw.Draw(icon), app.icon, 22, 22, fill)
+    icon = icon.resize((88, 88), Image.LANCZOS)
+    im.paste(icon, (cx - 44, ty + tile // 2 - 44), icon)
+    y = ty + tile + gap
+    for text, big, small, ink, h in ((app.title, F4, F2, TEXT, 26 + 6),
+                                     (app.subtitle, F2, F1, MUTED, 16 + gap)):
+        font = big if d.textlength(text, font=big) <= W - 16 else small
+        d.text((cx - d.textlength(text, font=font) / 2, y), text, font=font, fill=ink)
+        y += h
+    bw = min(200, W - 80)
+    bx = (W - bw) // 2
+    d.rounded_rectangle([bx, y, bx + bw - 1, y + 5], 3, fill=SURFACE, outline=OUTLINE)
+    d.rounded_rectangle([bx, y, bx + max(6, int(bw * progress)) - 1, y + 5], 3, fill=ACCENT)
+    y += 6 + gap
+    hint = "Tap to start"
+    d.text((cx - d.textlength(hint, font=F1) / 2, y), hint, font=F1, fill=MUTED)
+    return im
+
+
 def space():
     """Space: a question, unanswered."""
     im, d = blank(); topbar(d, "Space Quiz")
@@ -6804,7 +6841,7 @@ EXTRA_SCREENS = [
     ("math", math_game, "Math"),
     ("math-words", math_words, "Math: a word problem"),
     ("carry-on", carry_on, "Carry on? -- the question on the way back into a game"),
-    ("notice", notice, "A notice: one line along the bottom, the header left whole"),
+    ("game-splash", game_splash, "A game's splash: its icon, title and subtitle as it opens"),    ("notice", notice, "A notice: one line along the bottom, the header left whole"),
     ("multiply", multiply, "Multiplication"),
     ("time", time_game, "Time"),
     ("whack", whack, "Whack A Mole"),

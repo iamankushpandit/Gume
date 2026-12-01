@@ -230,6 +230,7 @@ The full checklist lives in the root `CLAUDE.md` under "Adding a game or an app"
 2c. `GameInstances.h`: add the game's static instance as a member, and in `../engine/AppRegistry.cpp` the one-line accessor that returns it.
 3. `../engine/AppRegistry.cpp`: add a `metadataCatalogApp(...AppMetadata(), instance)` line at the same playable position as the metadata launcher index. `tools/check_catalog.py` verifies the index, icon binding and `AppGame` subclass.
 4. `../engine/AppRegistry.h`: update `PLAYABLE_APP_COUNT`.
+5. **Look at its splash before it joins the others.** Every game opens on a splash the runtime draws from that metadata -- the icon doubled on its tile colour, the title, the subtitle -- so the game draws none, and the metadata has to stand being shown that large. Open it from its tile on the PC build, both orientations, small panel and large, and look. `tools/check_catalog.py` refuses an empty icon, title or subtitle, a subtitle with no full stop, and either too long to fit; the look is yours. Step 5b in the root `CLAUDE.md`.
 
 Then the part that gets forgotten: a README table row and gallery image, a `tools/gen_screens.py` render function, regenerated screens, a changelog entry, and `python tools/check_docs.py` clean. A game that launches correctly and is invisible in every document describing the product is not finished.
 

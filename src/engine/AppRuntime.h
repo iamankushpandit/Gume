@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include "engine/AppRegistry.h"
 #include "engine/CarryOnScreen.h"
+#include "engine/SplashScreen.h"
 #include "engine/ContentLoader.h"
 #include "engine/Game.h"
 #include "engine/LauncherApp.h"
@@ -224,6 +225,13 @@ private:
     const AppDefinition* joinApp_ = nullptr;
     void resumeKept(const AppDefinition& app);
     void settleCarryOn();
+    /* A tile press on a game shows its splash first (SplashScreen.h);
+     * settleSplash() goes on into the game once it is done. */
+    void showSplash(const AppDefinition& app);
+    void settleSplash();
+    /* What launch() does once the screen that was up has been left: Carry
+     * on?, straight back into a kept game, or begin(). */
+    void proceedInto(const AppDefinition& app);
     void syncCourse();
     /* The active player's level in the game called `id`. By id and not "the
      * game that is open", because the console reads and sets the level of a
@@ -423,6 +431,7 @@ private:
     GameInstances games_;
     LauncherApp launcher_;
     CarryOnScreen carryOn_;
+    SplashScreen splash_;
     KeptGame kept_[PLAYABLE_APP_COUNT];
     /* A press has reached the game since it was begun. A game opened and
      * left untouched has nothing in it to keep. */

@@ -480,6 +480,7 @@ void BrainoApp::loop() {
          * the game it stands in front of; this is where it reads the answer.
          * A no-op on every other screen, and after a press the chrome took. */
         settleCarryOn();
+        settleSplash();
         /* Whether the screen, or its chrome, painted this frame: the
          * selector's ring was painted over if so, and goes back on after. */
         bool repainted = false;

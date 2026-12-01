@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-96.9%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.0%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -52,8 +52,8 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 49 |
-| Flash | 3,049,645 / 3,145,728 bytes of the app partition (**96.9%**) |
-| RAM | 110,892 / 327,680 bytes (**33.8%**) |
+| Flash | 3,052,225 / 3,145,728 bytes of the app partition (**97.0%**) |
+| RAM | 110,916 / 327,680 bytes (**33.8%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -550,6 +550,16 @@ another player takes the console. Starting a new game on the *Carry on?*
 question starts the score again and keeps the level. With the admin PIN, the
 serial console reads or sets the level of the player in use (`level
 <game-id>`, see [Diagnostics](#diagnostics)).
+
+### Every game opens on its own card
+
+Pressing a game's tile shows its card first: the game's icon, large, on its
+tile's colour, with its name, what it is in a sentence, and a bar that fills
+for a second and a half. Then the game starts; a tap starts it straight away.
+
+<p>
+  <img src="docs/screens/game-splash.png" width="280" alt="Chess's opening card: the chessboard icon large on a red tile, Chess, Friend or computer, and a bar filling">
+</p>
 
 ### A game left by mistake is still there
 
@@ -1877,6 +1887,7 @@ src/
     AppRuntimeKeep.cpp  the game a player left, kept until switch-off
     AppRuntimePractice.cpp  each player's practice record, kept per game
     CarryOnScreen.cpp  the Carry on? / New game question on the way back in
+    SplashScreen.cpp  the card every game opens with: icon, title, subtitle
     AppRuntimeNotify.cpp  the notice strip: battery, update, nearby
     AppRuntimeIdentity.cpp  boot banner: which board, which build
     AppRuntimeLights.cpp  the console's light test: each light, by name
