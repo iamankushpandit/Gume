@@ -723,8 +723,9 @@
         Web Serial works in desktop Chrome, Edge and Opera; Firefox and Safari cannot
         flash from a page, and the terminal route works everywhere. Flashing replaces
         the firmware and leaves your players, scores and touch calibration alone
-        &mdash; those live in the ESP32's NVS partition, and only <i>Erase device</i>
-        throws them away. A board that is not on this list is not supported: a
+        &mdash; those live in the ESP32's NVS partition. The installer asks before
+        it writes; leave <i>Erase device</i> unticked to keep them, because ticking
+        it throws them away. A board that is not on this list is not supported: a
         mismatched image gives a blank or wrongly coloured screen rather than an
         error. To add one, see
         <a href="{{REPO}}/blob/main/docs/PORTING.md">docs/PORTING.md</a>.
@@ -779,7 +780,15 @@
 
   <div class="method" id="flash-handheld">
     <h3>The RG40XX V, on a card.</h3>
-    <p><b>The card.</b> Any microSD card of 1&nbsp;GB or more, in a card reader on a computer. Braino uses about 100&nbsp;MB of it, and writing replaces everything that was on the card.</p>
+    <p><b>Already have Braino on the card?</b> Update it instead of writing it again, and the players, their scores and levels and the Wi-Fi network stay. Put the card in a reader. On Windows, paste this into PowerShell (no administrator needed), and eject the card when it says done:</p>
+    <pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
+Invoke-WebRequest {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv-update.zip -OutFile braino-rg40xxv-update.zip
+Invoke-WebRequest {{REPO}}/releases/download/{{CARD_TAG}}/update-card.ps1 -OutFile update-card.ps1
+powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rg40xxv-update.zip</code></pre>
+    <p>On Linux or macOS, unzip it over the card's <code>BRAINO</code> drive, then eject the card:</p>
+    <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv-update.zip
+unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO</code></pre>
+    <p><b>The card.</b> For a new card: any microSD card of 1&nbsp;GB or more, in a card reader on a computer. Braino uses about 100&nbsp;MB of it, and writing replaces everything that was on the card, players included.</p>
     <p><b>The download.</b> Braino {{VERSION}} for the RG40XX V is on GitHub, with nothing to sign in to: <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz">the card image</a> (17&nbsp;MB), <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.sha256">its checksums</a> and <a href="{{REPO}}/releases/download/{{CARD_TAG}}/write-card.ps1">write-card.ps1</a>, the script that writes it from Windows. <a href="{{REPO}}/releases/tag/{{CARD_TAG}}">The release</a> also carries the corresponding source of everything on the card.</p>
     <p><b>Windows.</b> Use <code>write-card.ps1</code> rather than an ordinary image writer: with some card readers Windows writes over the start of a card the moment it mounts it, and the card then does not start. Put the card in the reader, open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>), and paste this. It downloads both files into your Downloads folder and lists the cards it can write to:</p>
     <pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
