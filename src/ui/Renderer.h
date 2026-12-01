@@ -114,6 +114,15 @@ public:
      * means "paint the mask": every renderer but the panel's own says so. */
     /* Draw an arc itself, if this renderer's platform can do better than the
      * pixels its caller plots (ui/PanelArt.h). False means "plot them". */
+    /* Round-ended strokes drawn finer than a logical pixel where the
+     * platform can (PanelArt::drawCapsules); false to have the caller fill
+     * them itself. Five floats a piece: two ends and a radius. */
+    virtual bool drawCapsulesArt(const float* pieces, uint16_t count, uint16_t colour) {
+        (void)pieces;
+        (void)count;
+        (void)colour;
+        return false;
+    }
     virtual bool drawArcArt(int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg,
                             int16_t toDeg, uint16_t colour) {
         (void)cx; (void)cy; (void)radius; (void)fromDeg; (void)toDeg; (void)colour;

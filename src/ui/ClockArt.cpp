@@ -160,6 +160,11 @@ public:
     void fill(Ui::Renderer& tft, uint16_t ink, uint16_t bgTop, uint16_t bgBottom,
               int16_t splitY) const {
         if (n_ == 0) return;
+        /* Finer than a logical pixel where the platform can: on a panel
+         * drawn at twice the layout or more, this shape filled a logical
+         * pixel at a time is a staircase of 2x2 blocks. */
+        static_assert(sizeof(Piece) == 5 * sizeof(float), "pieces are handed over as floats");
+        if (tft.drawCapsulesArt(reinterpret_cast<const float*>(pieces_), n_, ink)) return;
         float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
         for (uint16_t i = 0; i < n_; ++i) {
             const Piece& p = pieces_[i];

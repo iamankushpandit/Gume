@@ -8,6 +8,11 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
 
+- **The clocks are drawn at the panel's own resolution** on the PC build, the
+  RG40XX V and Android. Their figures and hands were filled a logical pixel
+  at a time, which at twice the layout came out as 2x2 steps; they now go
+  through `PanelArt::drawCapsules`, as the mark goes through `drawLogo`. A
+  board declines and draws as before.
 - **The flip clock is drawn in lines, like the Braino mark**: each card an
   outline, its hinge a short notch at each side, each figure one even line.
   No fills, no shading. It still folds as it turns.

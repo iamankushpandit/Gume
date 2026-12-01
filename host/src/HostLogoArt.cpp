@@ -22,6 +22,8 @@
 
 #include <TFT_eSPI.h>
 
+#include <algorithm>
+#include <cmath>
 #include <map>
 #include <vector>
 
@@ -98,6 +100,56 @@ void findSign(Drawn& d, const uint8_t* bits, int16_t w, int16_t h, int16_t strid
 }
 
 }   // namespace
+
+/* ClockArt's strokes at the real resolution: every real pixel in their box
+ * asks how far it lies from the nearest piece's centre line, in real pixels,
+ * and is covered by how far inside the stroke that is -- the same test
+ * ClockArt makes a logical pixel at a time, made s times finer each way. */
+bool PanelArt::drawCapsules(TFT_eSPI& panel, const float* p, uint16_t count, uint16_t colour) {
+    const int s = panel.frameScale();
+    if (s < 2 || !p || count == 0) return false;   // at 1:1 the board's own fill is exact
+    float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
+    for (uint16_t i = 0; i < count; ++i) {
+        const float* q = p + i * 5;
+        minX = std::min(minX, std::min(q[0], q[2]) - q[4]);
+        maxX = std::max(maxX, std::max(q[0], q[2]) + q[4]);
+        minY = std::min(minY, std::min(q[1], q[3]) - q[4]);
+        maxY = std::max(maxY, std::max(q[1], q[3]) + q[4]);
+    }
+    const int x0 = static_cast<int>(std::floor(minX)) - 1;
+    const int y0 = static_cast<int>(std::floor(minY)) - 1;
+    const int w = (static_cast<int>(std::ceil(maxX)) + 2 - x0) * s;
+    const int h = (static_cast<int>(std::ceil(maxY)) + 2 - y0) * s;
+    if (w <= 0 || h <= 0 || w > 8192 || h > 8192) return false;
+    std::vector<uint8_t> alpha(static_cast<size_t>(w) * h, 0);
+    for (int j = 0; j < h; ++j) {
+        const float ly = y0 + (j + 0.5f) / s;
+        for (int i = 0; i < w; ++i) {
+            const float lx = x0 + (i + 0.5f) / s;
+            float best = 1e9f;
+            for (uint16_t k = 0; k < count; ++k) {
+                const float* q = p + k * 5;
+                if (ly < std::min(q[1], q[3]) - q[4] - 1.0f || ly > std::max(q[1], q[3]) + q[4] + 1.0f) {
+                    continue;
+                }
+                const float dx = q[2] - q[0], dy = q[3] - q[1];
+                const float len2 = dx * dx + dy * dy;
+                float t = len2 > 0.0f ? ((lx - q[0]) * dx + (ly - q[1]) * dy) / len2 : 0.0f;
+                t = std::max(0.0f, std::min(1.0f, t));
+                const float ex = q[0] + dx * t - lx, ey = q[1] + dy * t - ly;
+                const float d = std::sqrt(ex * ex + ey * ey) - q[4];
+                if (d < best) best = d;
+            }
+            const float cover = 0.5f - best * s;   // in real pixels
+            if (cover > 0.0f) {
+                alpha[static_cast<size_t>(j) * w + i] =
+                    static_cast<uint8_t>(std::min(1.0f, cover) * 255.0f + 0.5f);
+            }
+        }
+    }
+    panel.blendArt(x0, y0, 0, 0, alpha.data(), w, h, colour);
+    return true;
+}
 
 bool PanelArt::drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg,
                        int16_t toDeg, uint16_t colour) {
