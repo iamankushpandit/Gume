@@ -154,7 +154,7 @@ void RowList::drawScrollBar(Ui::Renderer& tft, const Rect& r, int16_t totalH, in
         (static_cast<int32_t>(offset) * travel) / max<int16_t>(1, maxScroll));
     tft.fillRoundRect(static_cast<int16_t>(trackX + 1), static_cast<int16_t>(thumbY + 1),
                       static_cast<int16_t>(SCROLLBAR_W - 2), static_cast<int16_t>(thumbH - 2),
-                      2, Ui::rgb(88, 164, 224));
+                      2, Ui::accent());   // the theme's, not a chosen blue
     /* Where the d-pad scrolls when it runs out of controls (FocusRecorder.h). */
     Focus::noteScroll(r, offset > 0, offset < maxScroll);
 }
@@ -231,10 +231,15 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
                 tft.setTextDatum(TL_DATUM);
                 tft.setTextColor(Ui::muted(), Ui::surface());
                 tft.drawString(row.label, labelX, y, 2);
-                tft.drawFastHLine(static_cast<int16_t>(labelX + 54),
-                                  static_cast<int16_t>(y + 7),
-                                  static_cast<int16_t>(max<int16_t>(10, right - labelX - 56)),
-                                  Ui::outline());
+                /* The rule starts where the heading ends. It started a fixed
+                 * 54px in, so a heading longer than about six characters --
+                 * "Saved data", "Display sleep" -- was struck through. */
+                const int16_t ruleX = static_cast<int16_t>(
+                    labelX + max<int16_t>(54, tft.textWidth(row.label, 2) + 8));
+                if (right - ruleX - 2 >= 10) {
+                    tft.drawFastHLine(ruleX, static_cast<int16_t>(y + 7),
+                                      static_cast<int16_t>(right - ruleX - 2), Ui::outline());
+                }
             }
         } else if (row.kind == Kind::Text) {
             if (changed) {

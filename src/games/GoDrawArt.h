@@ -62,7 +62,11 @@ static_assert(BACTION_Y + BACTION_H + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT
               "End's shadow falls off the canvas on 19x19");
 
 /* The lobby. */
-inline constexpr int16_t CHIP_Y = 36, CHIP_H = 26;
+/* A chip is Ui::CHIP_H tall: the least that holds its label and its value
+ * clear of its own outline (Ui::drawChip). It was 26, and the value's cell
+ * ran out of the bottom of the box. Two rows up from where it was, so the
+ * rows below keep their place. */
+inline constexpr int16_t CHIP_Y = 34, CHIP_H = Ui::CHIP_H;
 inline constexpr int16_t ROW_Y = 70, ROW_H = 31, ROW_PITCH = 36;
 
 /* The result card, over the board. */

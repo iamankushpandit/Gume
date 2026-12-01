@@ -145,7 +145,8 @@ bool BrainoApp::storeCourseLevel(const char* id, uint8_t track, uint8_t level) {
  * Asked as the screen is left, before end(): end() is where a game hands
  * things back, and the answer is about the game as it stood. */
 void BrainoApp::noteGameLeft() {
-    if (activeApp_ == nullptr || !activeApp_->isCatalogApp() || activeGame_ == &carryOn_) {
+    if (activeApp_ == nullptr || !activeApp_->isCatalogApp() || activeGame_ == &carryOn_ ||
+        activeGame_ == &splash_) {
         return;
     }
     KeptGame& kept = kept_[activeApp_->launcherIndex()];
@@ -255,6 +256,36 @@ void BrainoApp::askCarryOn(const AppDefinition& app) {
     activeGame_->requestRender();
     activeGame_->render(*this);
     activeGame_->clearDirty();
+}
+
+/* The game's splash, in front of it the same way as the question: the game
+ * is the active app, untouched until the splash is done. */
+void BrainoApp::showSplash(const AppDefinition& app) {
+    leaveActiveGame();
+    splash_.offer(app, app.game(games_));
+    activeGame_ = &splash_;
+    view_ = View::Game;
+    activeApp_ = &app;
+    NearbyPlay::setActiveApp(board_, &app);
+    Watchdog::setContext(app.title());
+    applyRotation(rotationForActiveScreen());
+    heapAtLaunch_ = ESP.getFreeHeap();
+    activeGame_->begin(*this);
+    pressedInGame_ = false;
+    activeGame_->requestRender();
+    activeGame_->render(*this);
+    activeGame_->clearDirty();
+}
+
+/* Read after every update() of the splash. Home, the padlock and the speaker
+ * are taken above it, as on any screen with a top bar. */
+void BrainoApp::settleSplash() {
+    if (activeGame_ != &splash_ || activeApp_ == nullptr || !splash_.done()) {
+        return;
+    }
+    const AppDefinition& app = *activeApp_;
+    leaveActiveGame();      // the splash is a screen like any other
+    proceedInto(app);
 }
 
 /* "Play Chess? -- ANNA wants to play." in front of the game, on the same

@@ -38,7 +38,7 @@ const PracticeGame PRACTICE_GAMES[] = {
     {"math", MathCourse::LEVEL_COUNT, mathName},
     {"multiply", MultiplicationCourse::LEVEL_COUNT, multiplyName},
     {"fractions", FractionsCourse::LEVEL_COUNT, FractionsCourse::levelName},
-    {"money", MoneyCourse::LEVEL_COUNT, MoneyCourse::levelName},
+    {"money", MoneyCourse::LEVEL_COUNT, MoneyCourse::stepName},
     {"percent", PercentCourse::LEVEL_COUNT, PercentCourse::levelName},
     {"numberline", NumberLineCourse::LEVEL_COUNT, NumberLineCourse::levelName},
     {"counting", CountingCourse::LEVEL_COUNT, CountingCourse::levelName},

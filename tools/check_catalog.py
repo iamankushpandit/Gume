@@ -56,6 +56,12 @@ EXCEPTIONS = {
 }
 
 
+# What a splash can carry on the 320px game canvas less 8px a side: font 2
+# is at most ~10px a character, font 1 6px.
+SPLASH_TITLE_MAX = 30
+SPLASH_SUBTITLE_MAX = 50
+
+
 def read(*parts):
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as handle:
         return handle.read()
@@ -157,6 +163,23 @@ def check(problems):
                 "if that pairing is intended, add it to EXCEPTIONS in "
                 "tools/check_catalog.py; otherwise the metadata has drifted and "
                 "this tile launches the wrong game" % (i, app.id, app.icon))
+        # 3b. Every game opens on a splash made of its metadata alone
+        # (src/engine/SplashScreen.h): its icon, its title at font 4 (font 2
+        # when that is too wide) and its subtitle at font 2 (font 1). One
+        # missing, or too long for the 304px the canvas leaves, is a splash
+        # with a hole in it or a line cut short.
+        if not app.icon:
+            problems.append("index %d: app '%s' has no launcher icon for its splash" % (i, app.id))
+        if not app.title or len(app.title) > SPLASH_TITLE_MAX:
+            problems.append(
+                "index %d: app '%s' title %r must be 1..%d characters to fit its splash"
+                % (i, app.id, app.title, SPLASH_TITLE_MAX))
+        if not app.subtitle or len(app.subtitle) > SPLASH_SUBTITLE_MAX \
+                or not app.subtitle.endswith("."):
+            problems.append(
+                "index %d: app '%s' subtitle %r must be a sentence ending in a full "
+                "stop, 1..%d characters, to fit its splash"
+                % (i, app.id, app.subtitle, SPLASH_SUBTITLE_MAX))
         if not app.default_visible:
             problems.append(
                 "index %d: app '%s' is hidden by default; make that an explicit "

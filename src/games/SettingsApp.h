@@ -11,6 +11,7 @@
 
 #include "BoardConfig.h"
 #include "engine/Game.h"
+#include "engine/Savers.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
 
@@ -112,6 +113,9 @@ private:
 
     Rect idleActionRect() const;
     Rect idleAfterRect() const;
+    Rect saverStyleRect() const;   // the preview: right column, rows 1-3
+    Rect saverPreviewArea() const; // where the saver plays, inside it
+    Rect saverNameRect() const;    // the name strip along its foot
     Rect sleepAfterRect() const;
     Rect wakeLockRect() const;
     /* Only where SystemSuspend::supported(); elsewhere Hold to unlock keeps
@@ -121,6 +125,7 @@ private:
     void cycleScreenSaver(Board& board);
     void cycleSleepSeconds(Board& board);
     void cycleIdleAction(Board& board);
+    void cycleSaverStyle(Board& board, bool back);
     void cycleNtpResyncHours(Board& board);
     void renderDeviceTab(GameHost& host);
     void renderPowerTab(GameHost& host);
@@ -178,6 +183,14 @@ private:
      * that actually changed reaches the panel. That is why a control can be
      * repainted without any renderer knowing it is being repainted alone. */
     Rect dirtyRect_{0, 0, 0, 0};
+    /* The live picture of the chosen saver on the Power tab. It moves every
+     * frame, so a frame that changes nothing else asks for a render that
+     * draws the preview and nothing more (previewOnly_). */
+    Savers::Preview preview_;
+    bool previewOnly_ = false;
+    bool previewRunning_ = false;
+    void updateControls(GameHost& host, const TouchPoint& touch);
+    bool previewShown(Board& board) const;
 
     /* Repaint just this control's box. Pass the same Rect the control was
      * drawn from -- never a typed-in rectangle -- so the two cannot drift.

@@ -10,8 +10,8 @@ anybody writes code.
 Each entry says **what** it is, **why** it might be worth doing, its
 **status** -- *idea*, *partly done*, or *blocked on the owner* -- and, where it
 matters, what it costs against the two budgets that bind on a board: **flash**
-(3,027,293 of 3,145,728 bytes of the app partition, 96.2%, on the 4 MB boards,
-leaving about 116 KB) and the **20 ms frame budget**.
+(3,065,521 of 3,145,728 bytes of the app partition, 97.5%, on the 4 MB boards,
+leaving about 102 KB) and the **20 ms frame budget**.
 
 Three things are deliberately not repeated here: `docs/FRAMEWORK_PLAN.md` (the
 framework design, summarised in section 3), `docs/RENDER_AUDIT.md` (an
@@ -270,8 +270,8 @@ and no `ota_1`, so `esp_ota_get_next_update_partition()` has nothing to return.
   `app3M_spiffs9M_fact512k_16MB.csv` gives two 3 MB slots -- the size the
   firmware already targets -- plus a 512 KB factory slot for a recovery image.
 - **The 4 MB boards cannot.** The best stock OTA layout, `min_spiffs.csv`, has
-  two slots of 1,966,080 bytes. The firmware is 3,027,293: **1,061,213 bytes
-  (about 1,036 KB, 54%) over**. Removing NimBLE and the BT controller saves about
+  two slots of 1,966,080 bytes. The firmware is 3,065,521: **1,099,441 bytes
+  (about 1,050 KB, 55%) over**. Removing NimBLE and the BT controller saves about
   192 KB, not a fifth of the gap.
 - **Over Wi-Fi, never Bluetooth.** A ~3 MB image over a BLE connection at a
   realistic 50-100 kbps is four to seven minutes of holding still; it needs a

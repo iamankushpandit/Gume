@@ -11,6 +11,7 @@
 
 #include "engine/ConsoleText.h"
 #include "engine/NearbyPlay.h"
+#include "engine/Savers.h"
 #include "hal/SystemSuspend.h"
 
 using namespace ConsoleText;
@@ -181,6 +182,21 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
                  }
              }
              return "range idle is saver-then-sleep|sleep|saver";
+         }},
+        /* Which saver: the same choices, in the same order, as Settings'
+         * button (engine/Savers.h). `saver` is how long until it starts. */
+        {"saver_style", "pong-clock|pong|flip|analog|digital|bounce|stars", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             snprintf(o, n, "%s", Savers::key(Savers::fromStored(a.board_.saverStyle())));
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             for (uint8_t i = 0; i < static_cast<uint8_t>(Savers::Style::Count); ++i) {
+                 if (strcasecmp(v, Savers::key(static_cast<Savers::Style>(i))) == 0) {
+                     a.board_.setSaverStyle(i);
+                     return nullptr;
+                 }
+             }
+             return "range saver_style is pong-clock|pong|flip|analog|digital|bounce|stars";
          }},
         {"wakelock", "on|off", nullptr,
          [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.wakeLockEnabled()); },

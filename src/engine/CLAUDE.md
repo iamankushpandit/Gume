@@ -27,6 +27,8 @@ The default `end()` does nothing, which is right for the games: they hold only t
 
 `CarryOnScreen` is the question. It is a `Game` the runtime owns, like the launcher; it is made the active game with the app it asks about as the active app, so the top bar, the canvas, the rotation and the touch mapping are that game's, and it lays itself out against `display().width()`/`height()` so that it is right for a fixed-canvas game and for one that follows the owner's orientation. It decides nothing: `settleCarryOn()` runs after every `update()`, reads `take()`, leaves the question through `leaveActiveGame()` like any screen and enters the game. `noteGameLeft()` ignores the question itself, so leaving it by Home keeps the game waiting.
 
+`SplashScreen` is the card a game opens with, the same kind of runtime-owned `Game` in front of the game: `openApp()` (a tile press, never a return from the lock or the saver) calls `showSplash()` for a playable app, which makes it the active game with that app as the active app; `settleSplash()`, beside `settleCarryOn()` after every `update()`, waits for `done()` -- the bar filled after `SHOW_MS`, or a press -- leaves it through `leaveActiveGame()` and calls `proceedInto()`, which is what `launch()` does after leaving the screen that was up (Carry on?, `resumeKept()` or `enterApp()`). It is drawn entirely from the app's metadata -- plus one footer, the same on every game: the small wordmark, a five-row trade mark sign and a seven-row copyright sign drawn as bits (font 1 is too big for the first and has no glyph for the second; `tools/gen_screens.py` restates both as `SPLASH_TM` / `SPLASH_COPY`) and the holder from `BRAINO_COPYRIGHT_SHORT` -- and follows the game's orientation (`playsInPortrait()` forwards to the game's own), so no game draws one. `noteGameLeft()` ignores it, as it ignores the question.
+
 `resumeUnderlyingScreen()` -- the tail of the screen saver, sleep and the lock screen -- also calls `resume()`, with the time since `idleSinceMs_`. The screen stayed up there and nothing was lost, but nothing updated it either, and a game's deadlines are in `millis()`.
 
 Invalidation is two-level because a full 320x240 wipe is ~150 KB over SPI / ~30 ms of blanking:
@@ -159,6 +161,12 @@ Policy half of Nearby play: resolves a peer's game index against `AppRegistry`, 
 ## Progress.{h,cpp}
 
 Per-item spaced repetition, one signed byte per item (-6..+6) in a single NVS blob. Correct `+1`, miss `-2`. Selection weights: heavily missed 8x, unseen 3x, mastered 1x. `pickWeighted()` takes a filter callback; `masteryPercent()` feeds auto-difficulty. Used by the flag/state games, which track recognition and capitals separately.
+
+## Savers.{h,cpp} -- the screen savers beside Pong
+
+Seven styles, a device setting (`Board::saverStyle()`, RAM-mirrored; Settings -> Power beside *Idle after*; the console's `saver_style`), stored as the `Savers::Style` number, so entries are appended and never reordered. Pong and Pong + clock are drawn by `renderScreenSaver()` in `AppRuntimeScreenSaver.cpp`; Flip, Analog, Digital, Bounce and Stars by `Savers::frame()`. Every saver draws on black, repaints only what moved, and the still ones drift a few pixels every `DRIFT_MS` -- the one full repaint they make. The clocks read `Clock::now()`; the date comes through `Clock::dateText(char*, size_t)` once a minute, never a `String`. A still saver is the whole mark at the top, the clock under it and the date at the foot, with the same gap above, between and below (`layoutStill()`); Pong + clock has the mark at the top and the clock along the bottom, each the same distance from its edge. On Bounce's card too it is the whole mark (brain and name), never the wordmark alone.
+
+`Savers::Preview` is the same savers at the size of a box, for Settings -> Power: `previewBegin()` paints one into a rect, `previewFrame()` moves it on and clips itself to it, and it never touches the LED, which belongs to the real saver. Settings asks for a preview-only render on a frame where nothing else changed (`previewOnly_`) and starts the preview over wherever a repaint reached its box.
 
 ## Course.h
 

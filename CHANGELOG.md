@@ -17,6 +17,107 @@ image, each release now carries an update -- `braino-rg40xxv-update.zip` and
 players' partition alone; the Install tab shows it first. The card update has
 not yet been tried on a card.
 
+**A clock on the lock screen, six more screen savers, and fourteen more themes.**
+
+- **Money counts notes as well as coins, in six currencies.** The first time
+  it opens it asks which money the player uses -- the US dollar, the euro,
+  the Japanese yen, the British pound, the Chinese yuan or the Indian rupee
+  -- and every question after is asked in it; a chip at the top changes it.
+  Every coin and note is drawn in the colour it has in circulation, two-tone
+  and holed coins included, as plain cards and discs with their value rather
+  than copies of any design. Notes arrive at level 4, change is paid with a
+  note, and the fewest-pieces level uses notes too. The level is the
+  player's, the same in every currency.
+
+- **Every game opens on a splash**: its launcher icon, twice the size, on its
+  tile's colour, with its name and its one-line description, and a bar that
+  fills for a second and a half before the game starts, over the Braino!™
+  mark and the copyright line. A tap starts it at once. It is drawn from what each game already declares, so every game has
+  one and a new game cannot be added without one being looked at.
+
+- **The clocks are drawn at the panel's own resolution** on the PC build, the
+  RG40XX V and Android. Their figures and hands were filled a logical pixel
+  at a time, which at twice the layout came out as 2x2 steps; they now go
+  through `PanelArt::drawCapsules`, as the mark goes through `drawLogo`. A
+  board declines and draws as before.
+- **The flip clock is drawn in lines, like the Braino mark**: each card an
+  outline, its hinge a short notch at each side, each figure one even line.
+  No fills, no shading. It still folds as it turns.
+- **The Analog clock is a numbered dial**, light on dark: every hour in the
+  flip clock's line figures, a dot a minute, plain hands with round ends and
+  a fine amber seconds hand that sweeps rather than ticks.
+- **The mark is on top and things are evenly spaced.** The lock screen reads
+  mark, clock, "Locked", button, with the same gap above and between them;
+  the clock savers are mark, clock, date the same way; Pong + clock has the
+  mark at the top and the clock along the bottom.
+
+- **Settings → Power shows the chosen saver playing**, in a window beside
+  *Idle after*; its left half steps back through the savers, its right half
+  on. The sleep delay and *Hold unlock* moved into the left column for it.
+- **The flip clock has a card per digit**, as a real one does: 08:21:45 is
+  six cards in three pairs, the hours with their leading zero, and only a
+  digit that changes turns. It was a card per pair, so the tens flipped with
+  every change of the units and a single-digit hour sat alone on a wide card.
+- **A flip card now turns**: the old upper leaf folds down onto the hinge in
+  four pictures, then the new lower leaf falls in four more. It was the top
+  half changing 110ms before the bottom, which nobody could see.
+- **The flip clock is centred as a group**, AM/PM card included; it hung off
+  the right of the three cards and read as pushed right of the mark below.
+- **The clock is sized from the mark, not the panel**, on the lock screen
+  and every saver: the whole badge wherever it fits (a lock-screen clock gives
+  up height for it), and the clock then no wider than twice the mark on the
+  lock screen and 2.75 times on the Flip saver; the digital figures about two
+  thirds of the mark's height, the analog face one and a half marks across.
+  Sized from the panel, a six-card clock made the brand a footnote.
+  The battery badge follows the charger while the lock is up.
+- **Android: the charging bolt goes when the cable comes out.** The battery
+  badge took "plugged" from sysfs, and a Galaxy Tab A's `usb/online` stays 1
+  after unplugging, so the bolt stayed on a discharging battery. Android's own
+  battery broadcast now decides, read in-process and sent nowhere.
+- **Every saver shows the whole mark**, brain and name, never the wordmark
+  alone. Below ten pixels the AM/PM card says AM or PM in the UI font,
+  because drawn letters that small came out as two bars.
+
+- **The lock screen opens with a flip clock** -- hours, minutes and seconds
+  on three cards with a hinge, the upper leaf turning a moment before the
+  lower -- and the mark sits under it, lower than it was. The figures are
+  drawn, not typeset: a geometric face stroked as with a broad nib, full
+  weight upright and finer across, so it is the same on a 2.8-inch board, a
+  4-inch one, a handheld and a tablet.
+- **Seven screen savers**, chosen in Settings -> Power beside *Idle after*,
+  or with the console's `saver_style`: Pong with a flip clock across the top
+  (the default), Pong alone, a large flip clock, an analog clock, a digital
+  clock whose colour changes each minute, the wordmark bouncing off the
+  edges, and a field of stars. The still ones move a few pixels every few
+  minutes so that nothing stands on the same pixels all night.
+- **Fourteen new themes**, twenty-three in all: Ocean, Forest, Aurora, Mocha,
+  Slate, Plum, Ember and Neon among the dark ones; Sunset, Candy, Rose,
+  Arctic, Mint and Sand among the light. Every one passes the contrast check.
+
+**Every theme now draws the system screens in its own colours.** Photographed
+off the PC build's own frames in every theme, which showed what the mock-ups
+could not:
+
+- The accent was never switched with the theme, so every theme's primary
+  buttons, sliders, scroll bars and launcher letters were Dark's blue.
+- Tabs lost their corners -- the outline stopped short of each rounded corner,
+  which on Classic and High Contrast read as missing pixels -- were rounded
+  on the square themes, and did not join their page. They are redrawn whole,
+  and System Info's tabs share the strip by label so "Network" is no longer
+  cut to "Networ".
+- The gear was outlined teeth on a ring, slightly lopsided at every size, and
+  read as a dotted cookie; it is a solid wheel with eight teeth now.
+- The sync tick, the Wi-Fi fan, the battery and the notices took black or a
+  fixed grey whatever they sat on, and vanished on Classic, Silver and
+  Pocket; each takes the ink its ground can carry now. A button's shadow is
+  the theme's ground darkened rather than black.
+- OK, DEL, Add, Remove and Sync were one green and one red typed into six
+  screens, with the theme's text on top; they are the theme's own panel
+  taken towards its green or red, labelled in the ink that reads there.
+- Chess's and Go's lobby chips put their value's text cell through the
+  chip's own outline; they are one shared chip now, tall enough to hold both
+  lines.
+
 **The launcher lists the games A to Z, with a rail of letters to find them.**
 With 49 games, finding one meant pressing Next page after page. Now the games
 run A to Z, and a rail down the right of the grid has a stop for each first

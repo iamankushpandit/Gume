@@ -27,6 +27,7 @@
  * screen, if the owner keeps it on. */
 
 #include "HostAndroid.h"
+#include "HostBattery.h"
 #include "HostScreenPower.h"
 
 #include <android_native_app_glue.h>
@@ -104,17 +105,34 @@ std::atomic<bool> homeRequested{false};
 
 void JNICALL nativeHomePressed(JNIEnv*, jclass) { homeRequested = true; }
 
-/* BrainoActivity.homePressed(), bound to the activity's own class: it is the
- * object the system started, so no class loader is needed to find it. */
+/* Android's own word on the charger, from BrainoActivity's battery receiver
+ * (on the main thread); HostBattery keeps it in an atomic. */
+void JNICALL nativeBatteryPlugged(JNIEnv*, jclass, jboolean plugged) {
+    HostBattery::setPluggedBySystem(plugged == JNI_TRUE);
+}
+
+/* BrainoActivity.homePressed() and batteryPlugged(), bound to the activity's
+ * own class: it is the object the system started, so no class loader is
+ * needed to find it. Then BrainoActivity.watchBattery() starts the receiver,
+ * which answers at once with the current state (the broadcast is sticky). */
 void bindHome(JNIEnv* e, jobject a) {
     jclass cls = e->GetObjectClass(a);
-    static const JNINativeMethod method = {"homePressed", "()V",
-                                           reinterpret_cast<void*>(nativeHomePressed)};
-    const bool ok = e->RegisterNatives(cls, &method, 1) == JNI_OK;
-    e->DeleteLocalRef(cls);
+    static const JNINativeMethod methods[] = {
+        {"homePressed", "()V", reinterpret_cast<void*>(nativeHomePressed)},
+        {"batteryPlugged", "(Z)V", reinterpret_cast<void*>(nativeBatteryPlugged)},
+    };
+    const bool ok = e->RegisterNatives(cls, methods, 2) == JNI_OK;
     if (cleared(e) || !ok) {
         std::printf("[display] host: the Home key is not wired (not BrainoActivity?)\n");
+        e->DeleteLocalRef(cls);
+        return;
     }
+    const jmethodID watch = e->GetStaticMethodID(cls, "watchBattery", "(Landroid/app/Activity;)V");
+    if (!cleared(e) && watch) {
+        e->CallStaticVoidMethod(cls, watch, a);
+        if (cleared(e)) std::printf("[battery] host: the battery receiver did not start\n");
+    }
+    e->DeleteLocalRef(cls);
 }
 
 }   // namespace

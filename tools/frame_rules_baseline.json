@@ -135,7 +135,7 @@
       "heap": 0
     },
     "src/hal/Clock.cpp": {
-      "String": 5,
+      "String": 4,
       "delay": 0,
       "heap": 0
     },

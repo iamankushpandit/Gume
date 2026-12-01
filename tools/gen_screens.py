@@ -80,6 +80,7 @@ ACCENT = (28, 142, 216)
 TEXT, MUTED, OUTLINE = (232, 236, 242), (140, 148, 162), (86, 94, 110)
 SUCCESS, ERROR, WARN = (52, 254, 128), (247, 61, 82), (255, 230, 110)
 BLUE, GREEN, RED, SHADOW = (36, 132, 204), (45, 154, 96), (222, 83, 83), (10, 11, 15)
+RADIUS = 6   # Ui::cornerRadius(): the theme's; apply_theme() sets it
 GOLD, INK, WHITE = (255, 200, 0), (24, 60, 136), (255, 255, 255)
 
 
@@ -105,7 +106,7 @@ def button(d, r, label, fill=None, tc=None, f=F2):
     fill = PANEL if fill is None else fill
     tc = TEXT if tc is None else tc
     x, y, w, h = r
-    d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 6, fill=SHADOW)
+    d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 6, fill=shade(BG, 45))
     d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 6, fill=fill)
     if w > 10 and h > 8:
         d.line([(x + 4, y + 1), (x + w - 5, y + 1)], fill=shade(fill, 138))
@@ -240,26 +241,31 @@ def home_icon(d, r, colour, bg):
                  cx - door_w // 2 + door_w - 1, y + h - 12 + 7 - 1], fill=bg)
 
 
-def gear_icon(d, r, colour):
-    """Ui::drawGearIcon: eight teeth on a hub, drawn as outlines like the
-    firmware does, so it reads the same at 18px as it does on the panel."""
+def gear_icon(d, r, colour, bg=None):
+    """Ui::drawGearIcon: a wheel, four rectangular teeth on the axes and four
+    diamond teeth between them, and a bore punched out in the ground -- all
+    fills, all integer offsets from the centre, so it is symmetric."""
+    bg = BAR if bg is None else bg
     x, y, w, h = r
-    cx, cy = x + w / 2.0, y + h / 2.0
-    outer = min(w, h) / 2.0 - 3
-    hub_outer = max(4.0, outer - 4)
-    hub_inner = max(2.0, hub_outer - 4)
-    for i in range(8):
-        a = i * math.pi / 4.0
-        dx, dy = math.cos(a), math.sin(a)
-        px, py = -dy, dx
-        pts = [(cx + dx * hub_outer + px * 2.0, cy + dy * hub_outer + py * 2.0),
-               (cx + dx * (outer + 1) + px * 2.0, cy + dy * (outer + 1) + py * 2.0),
-               (cx + dx * (outer + 1) - px * 2.0, cy + dy * (outer + 1) - py * 2.0),
-               (cx + dx * hub_outer - px * 2.0, cy + dy * hub_outer - py * 2.0)]
-        d.polygon(pts, outline=colour)
-    for rr in (hub_outer, hub_outer - 1, hub_inner):
-        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=colour)
-    d.ellipse([cx - 1, cy - 1, cx + 1, cy + 1], fill=colour)
+    cx, cy = x + w // 2, y + h // 2
+    outer = (min(w, h) - 1) // 2
+    wheel = outer * 3 // 4
+    bore = max(2, outer * 3 // 8)
+    half = max(1, (outer + 2) // 6)
+    wide = 2 * half + 1
+    ln = outer - wheel + 1
+    d.rectangle([cx - half, cy - outer, cx - half + wide - 1, cy - outer + ln - 1], fill=colour)
+    d.rectangle([cx - half, cy + outer - ln + 1, cx - half + wide - 1, cy + outer], fill=colour)
+    d.rectangle([cx - outer, cy - half, cx - outer + ln - 1, cy - half + wide - 1], fill=colour)
+    d.rectangle([cx + outer - ln + 1, cy - half, cx + outer, cy - half + wide - 1], fill=colour)
+    dd = ((wheel + outer) * 181 + 256) // 512
+    tip = half + 1
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            tx, ty = cx + sx * dd, cy + sy * dd
+            d.polygon([(tx - tip, ty), (tx, ty - tip), (tx + tip, ty), (tx, ty + tip)], fill=colour)
+    d.ellipse([cx - wheel, cy - wheel, cx + wheel, cy + wheel], fill=colour)
+    d.ellipse([cx - bore, cy - bore, cx + bore, cy + bore], fill=bg)
 
 
 def topbar(d, title, synced=True, bars=3, muted=False, w=W):
@@ -2483,7 +2489,7 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
     sync_badge(d, sync_cx, top_cy)
     d.text((clock_right - d.textlength(t, font=F2), top_cy - 8), t, font=F2, fill=TEXT)
     if admin:
-        gear_icon(d, gear, TEXT)
+        gear_icon(d, gear, TEXT, SURFACE)
     if beacon:
         ble_badge(d, ble_cx, badge_cy)
     lock_icon(d, (lock_x, badge_y, CONTROL_H, CONTROL_H))
@@ -2534,43 +2540,61 @@ def launcher_tall():
     return im
 
 
+TAB_DROP = 3
+
+
+def ui_tab(d, r, label, active, page=None, f=F2):
+    """Ui::drawTab: the selected tab in the page's colour with a bar of the
+    accent under its top edge, the others lower in the panel colour; three
+    outlined sides with their corners, open at the foot; a pixel of ground
+    either side; square on the square themes."""
+    page = BG if page is None else page
+    x0, y0, w0, h0 = r
+    top = y0 if active else y0 + TAB_DROP
+    h = h0 if active else h0 - TAB_DROP
+    x, w = x0 + 1, w0 - 2
+    fill = page if active else PANEL
+    rad = RADIUS and 6
+    d.rounded_rectangle([x, top, x + w - 1, top + h + rad], rad, fill=fill, outline=OUTLINE)
+    d.rectangle([x + 1, top + h - 1, x + w - 2, top + h + rad], fill=fill)
+    d.rectangle([x, top + h, x + w - 1, top + h + rad + 1], fill=BG)
+    if active:
+        inset = 1 if rad == 0 else 4
+        d.rectangle([x + inset, top + 1, x + w - 1 - inset, top + 2], fill=ACCENT)
+    if d.textlength(label, font=f) > w - 8:
+        f = F1
+    d.text((x + w / 2 - d.textlength(label, font=f) / 2, top + h / 2 - f.size / 2 + (1 if active else 0)),
+           label, font=f, fill=TEXT if active else MUTED)
+
+
+def ui_tab_baseline(d, y, x0, x1, active_r):
+    """Ui::drawTabBaseline: the rule, open under the selected tab."""
+    d.line([(x0, y), (active_r[0] + 1, y)], fill=OUTLINE)
+    d.line([(active_r[0] + active_r[2] - 2, y), (x1, y)], fill=OUTLINE)
+
+
 def tabs(d, active_device):
-    """Mirrors Ui::drawTab: active tab is page-coloured with rounded top only."""
-    for i, (lab, x) in enumerate([("Device / Wi-Fi", 4), ("Games", 160)]):
-        active = (i == 0) == active_device
-        top = 32 if active else 36
-        h = 28 if active else 24
-        fill = SURFACE if active else PANEL
-        d.rounded_rectangle([x, top, x + 151, top + h], 6, fill=fill, outline=OUTLINE)
-        d.rectangle([x, top + h - 7, x + 151, top + h], fill=fill)
-        if active:
-            d.line([(x + 6, top + 1), (x + 145, top + 1)], fill=shade(fill, 150))
-        d.text((x + 76 - d.textlength(lab, font=F2) / 2, top + h / 2 - 7), lab,
-               font=F2, fill=TEXT if active else MUTED)
-    ax = 4 if active_device else 160
-    d.line([(4, 60), (ax, 60)], fill=OUTLINE)
-    d.line([(ax + 152, 60), (316, 60)], fill=OUTLINE)
+    """Two tabs, as Ui::drawTab draws them."""
+    rects = [(4, 32, 152, 28), (160, 32, 152, 28)]
+    for i, lab in enumerate(("Device / Wi-Fi", "Games")):
+        ui_tab(d, rects[i], lab, (i == 0) == active_device)
+    ui_tab_baseline(d, 60, 4, 316, rects[0 if active_device else 1])
 
 
 SETTINGS_TABS = ("Device", "Power", "Sound", "Admin")
 
 
 def settings_tabs(d, active_index):
-    """Four tabs, each SCREEN_WIDTH/4 wide -- mirrors SettingsApp::tabRect(),
-    which divides the live width rather than assuming fixed halves, and gives
-    the last tab the rounding so the strip reaches the right edge."""
+    """Four tabs, each SCREEN_WIDTH/4 wide, the last taking the remainder --
+    SettingsApp::tabRect() -- drawn by Ui::drawTab, baseline at 52."""
     each = 320 // len(SETTINGS_TABS)
+    rects = []
     for i, lab in enumerate(SETTINGS_TABS):
         x = i * each
         w = (320 - x) if i == len(SETTINGS_TABS) - 1 else each
-        active = (i == active_index)
-        top = 30 if active else 34
-        h = 22 if active else 18
-        fillc = SURFACE if active else PANEL
-        d.rounded_rectangle([x, top, x + w - 1, top + h], 4, fill=fillc, outline=OUTLINE)
-        d.text((x + w / 2 - d.textlength(lab, font=F2) / 2, top + h / 2 - 6), lab,
-               font=F2, fill=TEXT if active else MUTED)
-    d.line([(0, 52), (319, 52)], fill=OUTLINE)
+        rects.append((x, 30, w, 22))
+        ui_tab(d, rects[-1], lab, i == active_index)
+    ui_tab_baseline(d, 52, 0, 319, rects[active_index])
 
 
 def settings_device(position="Landscape"):
@@ -2617,77 +2641,256 @@ def settings_device_180():
 
 
 def settings_power():
-    """Settings tab: what happens when nobody is touching the device."""
+    """Settings tab: what happens when nobody is touching the device. The left
+    column is the delays and the lock; the right column, rows 1-3, is the
+    chosen saver playing in a box with its name along the foot
+    (saverStyleRect() / saverPreviewArea() / saverNameRect())."""
     im, d = blank(); topbar(d, "Settings")
     settings_tabs(d, 1)
     button(d, (8, 58, 304, 30), "When idle: Saver then sleep")
-    button(d, (8, 92, 304, 30), "Idle after: 1m")
-    button(d, (8, 126, 304, 30), "Sleep after: 1m")
-    button(d, (8, 160, 304, 30), "Hold to unlock: On")
-    d.text((8, 196), "Saver at 60s, screen off at 120s.", font=F1, fill=MUTED)
+    button(d, (8, 92, 144, 30), "Idle after: 5m")
+    button(d, (8, 126, 144, 30), "Sleep after: 1m")
+    button(d, (8, 160, 144, 30), "Hold unlock: On")
+    box = (164, 92, 144, 98)
+    d.rounded_rectangle([box[0], box[1], box[0] + box[2] - 1, box[1] + box[3] - 1], RADIUS,
+                        fill=(0, 0, 0), outline=OUTLINE)
+    name = (box[0] + 3, box[1] + box[3] - 3 - 18, box[2] - 6, 18)
+    area = (box[0] + 3, box[1] + 3, box[2] - 6, name[1] - 1 - (box[1] + 3))
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
+    pch = min(area[3] * 2 // 5, int((area[2] - 16) / per_h))
+    ck = flip_clock(d, area[0] + area[2] // 2, area[1] + area[3] - 3 - pch, area[2] - 16,
+                    area[3] * 2 // 5, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
+    court_top = area[1] + 4
+    rally = rally_colour(1)
+    d.rectangle([area[0] + 2, court_top + 10, area[0] + 4, court_top + 19], fill=(226, 228, 236))
+    d.rectangle([area[0] + area[2] - 5, court_top + 20, area[0] + area[2] - 3, court_top + 29],
+                fill=(226, 228, 236))
+    for y in range(court_top + 1, area[1] + area[3] - 1, 5):
+        d.rectangle([area[0] + area[2] // 2, y, area[0] + area[2] // 2, y + 1], fill=(70, 74, 86))
+    d.rectangle([area[0] + 40, court_top + 16, area[0] + 42, court_top + 18], fill=rally)
+    d.rectangle([name[0], name[1], name[0] + name[2] - 1, name[1] + name[3] - 1], fill=(28, 30, 38))
+    label = "< Pong + clock >"
+    d.text((name[0] + name[2] / 2 - d.textlength(label, font=F2) / 2, name[1] + 1), label,
+           font=F2, fill=(236, 236, 242))
+    d.text((8, 196), "Saver at 300s, screen off at 360s.", font=F1, fill=MUTED)
     d.text((8, 212), "A touch lights the screen; hold to go back.",
            font=F1, fill=MUTED)
     return im
 
 
-def wakelock(w=W, h=H):
-    """The unlock screen the saver and panel sleep hand you, not the screen
-    underneath. Geometry from BrainoApp::lockButtonRect().
+def rally_colour(i):
+    return [(80, 180, 255), (80, 240, 160), (255, 226, 90),
+            (255, 160, 60), (255, 96, 96), (220, 120, 255)][i % 6]
 
-    Drawn in both orientations, because the landscape still is what hid a
-    real defect: the footer sentence is at its tightest on the 240px portrait
-    panel, and only the wide one was ever pictured. The mock still cannot
-    prove the device: PIL has its own font metrics and clips nothing, where
-    TFT_eSPI drops characters at the viewport edge. It shows the layout, not
-    the widths -- see LOCK_FOOTERS in AppRuntimeLock.cpp.
+
+# ---- ClockArt: figures and the flip clock --------------------------------
+# The same strokes as src/ui/ClockArt.cpp, on its 60 x 100 grid.
+CLOCK_FIGURES = {
+    0: [("A", 30, 50, 30, 50, 0, 360)],
+    1: [("M", 14, 22), ("L", 36, 0), ("L", 36, 100)],
+    2: [("A", 30, 29, 29, 29, 185, 400), ("L", 0, 100), ("L", 60, 100)],
+    3: [("A", 30, 25, 27, 25, 205, 450), ("A", 30, 75, 30, 25, 270, 515)],
+    4: [("M", 46, 100), ("L", 46, 0), ("L", 0, 70), ("L", 60, 70)],
+    5: [("M", 56, 0), ("L", 9, 0), ("L", 4, 45), ("A", 30, 69, 30, 31, 222, 500)],
+    6: [("A", 30, 70, 30, 30, 0, 360), ("A", 62, 70, 62, 70, 180, 253)],
+    7: [("M", 0, 0), ("L", 60, 0), ("L", 20, 100)],
+    8: [("A", 30, 24, 25, 24, 0, 360), ("A", 30, 74, 30, 26, 0, 360)],
+}
+
+
+def clock_digit(d, x, y, w, h, digit, ink):
+    """ClockArt::drawDigit: the centre line stroked with a broad nib --
+    full weight upright, two thirds across."""
+    if digit is None or digit < 0:
+        return
+    turned = digit == 9
+    strokes = CLOCK_FIGURES[6 if turned else digit]
+    weight = max(2.0, min(w * 0.24, h * 0.13))
+    x0, y0 = x + weight / 2, y + weight / 2
+    sx, sy = (w - weight) / 60.0, (h - weight) / 100.0
+    pos = [0.0, 0.0]
+
+    def place(gx, gy):
+        if turned:
+            gx, gy = 60 - gx, 100 - gy
+        return x0 + gx * sx, y0 + gy * sy
+
+    def seg(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dy)
+        up = abs(dy) / ln if ln else 1.0
+        r = weight * (0.66 + 0.34 * up) / 2
+        if ln:
+            nx, ny = -dy / ln * r, dx / ln * r
+            d.polygon([(a[0] + nx, a[1] + ny), (a[0] - nx, a[1] - ny),
+                       (b[0] - nx, b[1] - ny), (b[0] + nx, b[1] + ny)], fill=ink)
+        d.ellipse([b[0] - r, b[1] - r, b[0] + r, b[1] + r], fill=ink)
+
+    for st in strokes:
+        if st[0] == "M":
+            pos = list(place(st[1], st[2]))
+            seg(pos, pos)
+        elif st[0] == "L":
+            nxt = place(st[1], st[2])
+            seg(pos, nxt)
+            pos = list(nxt)
+        else:
+            _, cx, cy, rx, ry, a0, a1 = st
+            n = max(10, int(abs(a1 - a0) / 360 * 6.2832 * max(rx * sx, ry * sy) / max(1.5, weight * 0.6)))
+            for i in range(n + 1):
+                t = math.radians(a0 + (a1 - a0) * i / n)
+                nxt = place(cx + rx * math.cos(t), cy + ry * math.sin(t))
+                if i:
+                    seg(pos, nxt)
+                pos = list(nxt)
+
+
+def clock_figure_paths(digit):
+    """A figure's centre lines as point lists, from CLOCK_FIGURES."""
+    turned = digit == 9
+    strokes = CLOCK_FIGURES[6 if turned else digit]
+    paths, cur = [], []
+    for st in strokes:
+        if st[0] == "M":
+            if len(cur) > 1:
+                paths.append(cur)
+            cur = [(st[1], st[2])]
+        elif st[0] == "L":
+            cur.append((st[1], st[2]))
+        else:
+            if len(cur) > 1:
+                paths.append(cur)
+            _, cx, cy, rx, ry, a0, a1 = st
+            n = 40
+            cur = [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+                    cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+            paths.append(cur)
+            cur = [cur[-1]]
+    if len(cur) > 1:
+        paths.append(cur)
+    if turned:
+        paths = [[(60 - x, 100 - y) for x, y in pth] for pth in paths]
+    return paths
+
+
+def clock_digit_line(d, x, y, w, h, digit, ink, weight):
+    """ClockArt::drawGlyph with a line weight: the figure as ONE even line."""
+    sx, sy = (w - weight) / 60.0, (h - weight) / 100.0
+    r = weight / 2
+    for pth in clock_figure_paths(digit):
+        pts = [(x + r + px * sx, y + r + py * sy) for px, py in pth]
+        d.line(pts, fill=ink, width=max(1, int(round(weight))))
+        for qx, qy in pts:
+            d.ellipse([qx - r, qy - r, qx + r, qy + r], fill=ink)
+
+
+def flip_clock(d, cx, y, width, max_h, hms, ground, card, ink, dim):
+    """ClockArt::FlipClock, DRAWN IN LINES like the mark: one outlined card
+    per digit, HH:MM:SS with the hours' leading zero, a pair 0.05 apart, a
+    colon of 0.22 between pairs, a short notch in from each side at the
+    hinge, each figure one even line; a small outlined AM/PM card -- the
+    whole group centred on cx. `card` is unused: a line card is the ground
+    inside an outline. Returns the group's box."""
+    hour24, minute, second = hms
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
+    card_h = min(max_h, int(width / per_h))
+    card_w = card_h * 68 // 100
+    pair_gap = max(1, card_h * 5 // 100)
+    colon = max(6, card_h * 22 // 100)
+    pair_w = 2 * card_w + pair_gap
+    total = 3 * pair_w + 2 * colon
+    small_h = max(12, card_h * 42 // 100)
+    small_w = card_h * 70 // 100
+    small_gap = max(3, card_h * 8 // 100)
+    x0 = cx - (total + small_gap + small_w) // 2
+    hour12 = hour24 % 12 or 12
+    digits = [hour12 // 10, hour12 % 10, minute // 10, minute % 10, second // 10, second % 10]
+    t = max(1, int(card_h * 0.045 + 0.5))
+    rad = max(2, card_h * 16 // 100)
+    hinge = y + card_h // 2
+    dh = card_h * 54 // 100
+    dw = dh * 58 // 100
+    top = y + (card_h - dh) // 2
+    lw = max(1.4, card_h * 0.065)
+    for i, digit in enumerate(digits):
+        pair, unit = divmod(i, 2)
+        x = x0 + pair * (pair_w + colon) + unit * (card_w + pair_gap)
+        d.rounded_rectangle([x, y, x + card_w - 1, y + card_h - 1], rad, outline=ink, width=t)
+        clock_digit_line(d, x + (card_w - dw) // 2, top, dw, dh, digit, ink, lw)
+        notch = max(2, card_w * 9 // 100)
+        d.rectangle([x + t, hinge - t // 2, x + t + notch - 1, hinge - t // 2 + t - 1], fill=ink)
+        d.rectangle([x + card_w - t - notch, hinge - t // 2, x + card_w - t - 1, hinge - t // 2 + t - 1],
+                    fill=ink)
+        if unit == 1 and pair < 2:
+            dot = max(2, card_h * 9 // 100)
+            gx = x + card_w + (colon - dot) // 2
+            for fy in (card_h // 3, card_h * 2 // 3):
+                d.ellipse([gx, y + fy - dot // 2, gx + dot, y + fy - dot // 2 + dot], fill=ink)
+    sx = x0 + total + small_gap
+    d.rounded_rectangle([sx, y, sx + small_w - 1, y + small_h - 1], max(2, small_h * 16 // 100),
+                        outline=ink, width=t)
+    word = "PM" if hour24 >= 12 else "AM"
+    d.text((sx + small_w / 2 - d.textlength(word, font=F1) / 2, y + small_h / 2 - 6), word,
+           font=F1, fill=ink)
+    return (x0, y, sx + small_w - x0, card_h)
+
+
+def wakelock(w=W, h=H):
+    """The unlock screen the saver and panel sleep hand you, from lockLayout()
+    in AppRuntimeLock.cpp: top down the mark, the clock, "Locked" (and the
+    hint on a panel 300 or more tall), the button and its bar, the footer 8px
+    from the bottom -- the gap above the mark and between each the same. The
+    mark is the largest that leaves gaps of 6 or more; the clock is no wider
+    than twice it, never under 150. The battery is top right.
+
+    The mock cannot prove the device: PIL has its own font metrics and clips
+    nothing, where TFT_eSPI drops characters at the viewport edge.
     """
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
     W, H = w, h
-    bw, bh = min(200, W - 48), 58
-    bx, by = (W - bw) // 2, (H - bh) // 2 + 37
+    tall = H >= 300
     text_max = W - 16
-
-    # The mark, centred and at two thirds size, with the copyright under it --
-    # this is what the device shows sitting on a table, so it says what it is.
-    # The padlock is NOT here: it moved onto the "Locked" line below, where it
-    # labels the state instead of being a fourth stacked object. Mirrors
-    # AppRuntimeLock.cpp.
-    header_pad = 10
-    badge_w, badge_h, _, badge_cx = _logo_mask("BADGE_MID")
-    _draw_logo(d, W // 2, header_pad + badge_h // 2, TEXT, "BADGE_MID")
-
-    # The padlock and the word as one centred group, measured together.
-    glyph, gap = 24, 8
-    locked_w = d.textlength("Locked", font=F4)
-    group_x = W / 2 - (glyph + gap + locked_w) / 2
-    lock_icon(d, (int(group_x), by - 44, glyph, glyph), MUTED, BG)
-    d.text((group_x + glyph + gap, by - 44), "Locked", font=F4, fill=TEXT)
-    centered_fitted(d, "Press and hold the button", W / 2, by - 16, text_max, F1, MUTED)
-    button(d, (bx, by, bw, bh), "Hold to unlock", fill=ACCENT,
-           tc=on_fill(ACCENT))
-    # The battery is top right, level with the middle of the mark. It spent a
-    # release in the bottom corner, which put it in the way of the footer --
-    # that sentence is centred across the full width and deliberately picks
-    # the widest wording that fits. Up here the corner is empty, because the
-    # mark is only 50px wide and centred. Centred on the mark rather than at
-    # a typed-in y, as in AppRuntimeLock.cpp. Not drawn at all when there is
-    # no reading, where it used to show an empty shell that reads as an SD card.
+    footer_y = H - 8 - 8
+    bw = min(200, W - 48)
+    bh = 58 if tall else 40
+    locked_h = 26 + (16 if tall else 0)
+    button_h = bh + 18
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
+    for mark in ("BADGE", "BADGE_MID", "WORD"):
+        mw, mh = _logo_mask(mark)[0], _logo_mask(mark)[1]
+        clock_w = max(150, min(mw * 2, W - 40, 300))
+        ch = clock_w * 100 // 540
+        gap = (H - 8 - (mh + ch + locked_h + button_h + 8)) // 5
+        if gap >= 6:
+            break
+    gap = max(6, gap)
+    y = gap
+    _draw_logo(d, W // 2, y + mh // 2, TEXT, mark)
+    y += mh + gap
+    flip_clock(d, W // 2, y, clock_w, 80, (16, 42, 7), BG, PANEL, TEXT, MUTED)
+    y += int(clock_w / per_h) + gap
     batt_w = battery_width()
-    battery_badge(d, W - header_pad - batt_w // 2, header_pad + badge_h // 2)
-    barx, bary, barh = bx, by + bh + 10, 10
-    d.rounded_rectangle([barx, bary, barx + bw - 1, bary + barh - 1], 4, outline=OUTLINE)
-    d.rectangle([barx + 2, bary + 2, barx + 2 + (bw - 4) * 62 // 100, bary + barh - 3],
-                fill=SUCCESS)
-    # The longest form that fits whole, never a truncated sentence. Mirrors
-    # LOCK_FOOTERS in AppRuntimeLock.cpp.
-    footer = next((s for s in ("Nothing under here can be touched yet",
+    battery_badge(d, W - 10 - batt_w // 2, 16)
+    glyph, gg = 24, 8
+    locked_w = d.textlength("Locked", font=F4)
+    group_x = W / 2 - (glyph + gg + locked_w) / 2
+    lock_icon(d, (int(group_x), y, glyph, glyph), MUTED, BG)
+    d.text((group_x + glyph + gg, y), "Locked", font=F4, fill=TEXT)
+    if tall:
+        centered_fitted(d, "Press and hold the button", W / 2, y + 28, text_max, F1, MUTED)
+    y += locked_h + gap
+    btn = ((W - bw) // 2, y, bw, bh)
+    button(d, btn, "Hold to unlock", fill=ACCENT, tc=on_fill(ACCENT))
+    bar_y = y + bh + 8
+    d.rounded_rectangle([btn[0], bar_y, btn[0] + bw - 1, bar_y + 9], 4, outline=OUTLINE)
+    d.rectangle([btn[0] + 2, bar_y + 2, btn[0] + 2 + (bw - 4) * 62 // 100, bar_y + 7], fill=SUCCESS)
+    footer = next((t for t in ("Nothing under here can be touched yet",
                                "Nothing under here can be touched",
                                "Nothing below can be touched",
                                "Nothing below is live")
-                   if d.textlength(s, font=F1) <= text_max),
+                   if d.textlength(t, font=F1) <= text_max),
                   "Nothing below is live")
-    d.text((W / 2 - d.textlength(footer, font=F1) / 2, H - 16), footer,
-           font=F1, fill=MUTED)
+    d.text((W / 2 - d.textlength(footer, font=F1) / 2, footer_y), footer, font=F1, fill=MUTED)
     return im
 
 
@@ -2937,33 +3140,58 @@ def _draw_logo(d, cx, cy, colour, name="BADGE"):
     return w, h
 
 
+SAVER_CARD, SAVER_INK, SAVER_DIM = (36, 38, 46), (242, 236, 222), (128, 132, 146)
+
+
 def screensaver():
-    """Mirrors BrainoApp::renderScreenSaver(): the product MARK still and
-    centred, in a 60% shade of the rally colour, the battery at top centre,
-    and a net that skips the stretches behind both."""
+    """Mirrors BrainoApp::renderScreenSaver() in its default style, Pong +
+    clock: the MARK at the top in a 60% shade of the rally colour, the flip
+    clock along the bottom as far in from that edge as the mark is from the
+    top, the battery in the top right corner, and a net between."""
     im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
     rally = (255, 160, 60)
-    mid_x, mid_y = W // 2, H // 2
-    logo_w, logo_h, _, logo_cx = _logo_mask("BADGE")
-    copy_gap = 8
-    block_h = logo_h + copy_gap + 8
-    text_y, text_h = mid_y - block_h // 2, block_h
-    text_w = int(max(logo_w, d.textlength(COPYRIGHT_SHORT, font=F1))) + 8
-    bat_y, bat_h = 14 - 8, 16
+    mid_x = W // 2
+    batt_w = battery_width()
+    edge = max(6, H // 30)
+    mark = "BADGE_MID" if H < 300 else "BADGE"
+    mw, mh = _logo_mask(mark)[0], _logo_mask(mark)[1]
+    clock_w = min(260, W - 2 * (batt_w + 22))
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
+    ch = min(36, int(clock_w / per_h))
+    ck = flip_clock(d, mid_x, H - edge - ch, clock_w, 36, (16, 42, 7), (0, 0, 0), SAVER_CARD,
+                    SAVER_INK, SAVER_DIM)
     for y in range(0, H, 14):
-        behind_text = y + 8 > text_y and y < text_y + text_h
-        behind_bat = y + 8 > bat_y and y < bat_y + bat_h
-        if not behind_text and not behind_bat:
+        behind_mark = y + 8 > edge and y < edge + mh
+        behind_clock = y + 8 > ck[1] and y < ck[1] + ck[3]
+        if not behind_mark and not behind_clock:
             d.rectangle([mid_x - 1, y, mid_x, y + 8], fill=(40, 40, 40))
-    name = tuple(c * 60 // 100 for c in rally)
-    _draw_logo(d, mid_x, text_y + logo_h // 2, name)
-    d.text((mid_x - d.textlength(COPYRIGHT_SHORT, font=F1) / 2, text_y + logo_h + copy_gap - 4),
-           COPYRIGHT_SHORT, font=F1, fill=(70, 76, 92))
-    battery_badge(d, mid_x, 14, 72)
+    _draw_logo(d, mid_x, edge + mh // 2, tuple(c * 60 // 100 for c in rally), mark)
+    battery_badge(d, W - 10 - batt_w // 2, 14, 72)
     d.rounded_rectangle([7, 70, 13, 110], 3, fill=rally)
-    d.rounded_rectangle([307, 130, 313, 170], 3, fill=rally)
-    d.rounded_rectangle([230, 180, 242, 192], 2, fill=rally)
-    d.rounded_rectangle([233, 183, 239, 189], 1, fill=WHITE)
+    d.rounded_rectangle([307, 120, 313, 160], 3, fill=rally)
+    d.rounded_rectangle([230, 130, 242, 142], 2, fill=rally)
+    d.rounded_rectangle([233, 133, 239, 139], 1, fill=WHITE)
+    return im
+
+
+def screensaver_flip():
+    """The Flip clock saver (engine/Savers.cpp): the whole mark at the top,
+    the line flip clock under it, the date at the foot, with the same gap
+    above, between and below; the battery in the corner."""
+    im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
+    mark = "BADGE" if H >= 300 else "BADGE_MID"
+    mw, mh, _, _ = _logo_mask(mark)
+    width = max(150, min(W - 48, mw * 275 // 100))
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
+    card_h = min(H // 3, int(width / per_h))
+    gap = max(6, (H - mh - card_h - 16) // 4)
+    dim = (110, 116, 130)
+    _draw_logo(d, W // 2, gap + mh // 2, dim, mark)
+    top = gap + mh + gap
+    flip_clock(d, W // 2, top, width, H // 3, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
+    date = "Mon Nov 30 2026"
+    d.text((W / 2 - d.textlength(date, font=F2) / 2, top + card_h + gap), date, font=F2, fill=dim)
+    battery_badge(d, W - 10 - battery_width() // 2, 13, 72)
     return im
 
 
@@ -3140,6 +3368,7 @@ SCREENS = [
     ("screensaver", screensaver, "Pong screen saver"),
     ("wakelock-tall", wakelock_tall, "Hold to unlock, Tall layout"),
     ("wakelock", wakelock, "Hold to unlock, after the saver or sleep"),
+    ("screensaver-flip", screensaver_flip, "The Flip clock screen saver"),
 ]
 
 
@@ -3456,6 +3685,68 @@ def carry_on(title="Math"):
     button(d, (18, button_y, bw, 46), "Carry on", fill=ACCENT, tc=on_fill(ACCENT))
     button(d, (18 + bw + 20, button_y, bw, 46), "New game")
     return im
+
+
+def game_splash(app=None, progress=0.4):
+    """The card a game opens with (SplashScreen.cpp's layoutFor()) on the
+    320x240 game canvas: the top bar, then -- with one gap above, between and
+    below -- the launcher icon doubled on a 44*2 tile of fill tileFill(index
+    % 3), the title at font 4, the subtitle at font 2 six under it, the bar
+    and "Tap to start". Everything on it is the game's AppMetadata."""
+    if app is None:
+        from app_registry_parser import playable_apps
+        app = next(a for a in playable_apps() if a.id == "chess")
+    im, d = blank(); topbar(d, app.title)
+    scale, tile = 2, 88
+    text_h = 26 + 6 + 16 + 6 + 8 + 16
+    gap = max(4, (H - 30 - tile - text_h) // 6)
+    cx = (W // 2) // scale * scale
+    ty = 30 + gap
+    fill = (BLUE, GREEN, RED)[app.index % 3]
+    d.rounded_rectangle([cx - tile // 2, ty, cx + tile // 2 - 1, ty + tile - 1], tile // 8, fill=fill)
+    icon = Image.new("RGBA", (44, 44), (0, 0, 0, 0))
+    launcher_icon(ImageDraw.Draw(icon), app.icon, 22, 22, fill)
+    icon = icon.resize((88, 88), Image.LANCZOS)
+    im.paste(icon, (cx - 44, ty + tile // 2 - 44), icon)
+    y = ty + tile + gap
+    for text, big, small, ink, h in ((app.title, F4, F2, TEXT, 26 + 6),
+                                     (app.subtitle, F2, F1, MUTED, 16 + gap)):
+        font = big if d.textlength(text, font=big) <= W - 16 else small
+        d.text((cx - d.textlength(text, font=font) / 2, y), text, font=font, fill=ink)
+        y += h
+    bw = min(200, W - 80)
+    bx = (W - bw) // 2
+    d.rounded_rectangle([bx, y, bx + bw - 1, y + 5], 3, fill=SURFACE, outline=OUTLINE)
+    d.rounded_rectangle([bx, y, bx + max(6, int(bw * progress)) - 1, y + 5], 3, fill=ACCENT)
+    y += 6 + gap
+    hint = "Tap to start"
+    d.text((cx - d.textlength(hint, font=F1) / 2, y), hint, font=F1, fill=MUTED)
+    y += 8 + gap
+    # drawFooter(): the small wordmark, a drawn five-row TM level with its
+    # top, a drawn copyright sign and the holder, as one centred muted row.
+    mw, mh, _, centre = _logo_mask("WORD_SMALL")
+    holder = COPYRIGHT_SHORT[4:] if COPYRIGHT_SHORT.startswith("(C) ") else COPYRIGHT_SHORT
+    hw = int(d.textlength(holder, font=F1))
+    x0 = int(cx - (mw + 1 + 9 + 8 + 7 + 3 + hw) // 2)
+    _draw_logo(d, x0 + centre, y + mh // 2, MUTED, "WORD_SMALL")
+    _draw_bits(d, x0 + mw + 1, y + 1, SPLASH_TM, MUTED)
+    text_y = y + (mh - 8) // 2 + 1
+    copy_x = x0 + mw + 1 + 9 + 8
+    _draw_bits(d, copy_x, text_y, SPLASH_COPY, MUTED)
+    d.text((copy_x + 7 + 3, text_y - 1), holder, font=F1, fill=MUTED)
+    return im
+
+
+# SplashScreen.cpp's TM_BITS and COPY_BITS, as rows of pixels.
+SPLASH_TM = ["111.1...1", ".1..11.11", ".1..1.1.1", ".1..1...1", ".1..1...1"]
+SPLASH_COPY = ["..111..", ".1...1.", "1.111.1", "1.1...1", "1.111.1", ".1...1.", "..111.."]
+
+
+def _draw_bits(d, x, y, rows, colour):
+    for j, row in enumerate(rows):
+        for i, c in enumerate(row):
+            if c == "1":
+                d.point((x + i, y + j), fill=colour)
 
 
 def space():
@@ -4032,57 +4323,203 @@ def counting(picture="rods", shown=43, ask="How many dots?",
     return im
 
 
-# MoneyGame::coinFill / coinText -- the mint colours, per denomination.
-COIN_FILL = {1: (184, 96, 52), 5: (160, 170, 176), 10: (210, 218, 224),
-             25: (128, 146, 166), 50: (222, 184, 82)}
+# MoneyArt.h's ART, as RGB: every coin and note of the six currencies in its
+# colour in circulation, index-aligned with MoneyCourse.h's denominations.
+# A coin is (body, centre or None, holed); a note is its colour.
+_COPPER, _BRONZE, _BRASS = (184, 104, 64), (170, 112, 72), (214, 176, 86)
+_STEEL, _ALU, _PALE = (196, 202, 208), (214, 218, 222), (226, 196, 120)
+MONEY_CURRENCIES = [
+    # code, name, sign, decimals, minor, denoms, first note, art
+    ("USD", "US Dollar", "$", 2, "c", [1, 5, 10, 25, 50, 100, 500, 1000, 2000, 5000, 10000], 5,
+     [(_COPPER, None, False), (_STEEL, None, False), (_STEEL, None, False), (_STEEL, None, False),
+      (_STEEL, None, False), (150, 172, 140), (176, 160, 196), (226, 176, 120), (170, 196, 160),
+      (210, 160, 176), (130, 190, 200)]),
+    ("EUR", "Euro", "€", 2, "c", [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000], 8,
+     [(_COPPER, None, False)] * 3 + [(_BRASS, None, False)] * 3 +
+     [(_BRASS, _STEEL, False), (_STEEL, _BRASS, False), (170, 172, 176), (214, 98, 92), (96, 140, 206),
+      (236, 150, 72), (110, 178, 120), (220, 184, 96)]),
+    ("JPY", "Japanese Yen", "¥", 0, "", [1, 5, 10, 50, 100, 500, 1000, 5000, 10000], 6,
+     [(_ALU, None, False), (_BRASS, None, True), (_BRONZE, None, False), (_STEEL, None, True),
+      (_STEEL, None, False), (_BRASS, _PALE, False), (100, 150, 206), (176, 140, 190), (176, 140, 100)]),
+    ("GBP", "British Pound", "£", 2, "p", [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000], 8,
+     [(_COPPER, None, False)] * 2 + [(_STEEL, None, False)] * 4 +
+     [(_BRASS, _STEEL, False), (_STEEL, _BRASS, False), (96, 176, 170), (232, 150, 76), (150, 110, 180),
+      (210, 90, 90)]),
+    ("CNY", "Chinese Yuan", "¥", 2, "", [10, 50, 100, 500, 1000, 2000, 5000, 10000], 3,
+     [(_ALU, None, False), (_BRASS, None, False), (_STEEL, None, False), (160, 110, 170), (80, 110, 160),
+      (170, 120, 90), (90, 150, 110), (214, 90, 96)]),
+    ("INR", "Indian Rupee", "₹", 0, "", [1, 2, 5, 10, 20, 50, 100, 200, 500], 5,
+     [(_STEEL, None, False), (_STEEL, None, False), (_BRASS, None, False), (_BRASS, _STEEL, False),
+      (_BRASS, _STEEL, False), (110, 200, 220), (176, 160, 210), (236, 196, 80), (170, 170, 162)]),
+]
 COIN_OUTLINE = (8, 8, 24)
 
 
-def cents_text(cents):
-    """MoneyGame::centsText -- '42c' under a dollar, '$1.25' at or above."""
-    return "%dc" % cents if cents < 100 else "$%d.%02d" % (cents // 100, cents % 100)
+def _money_font(size):
+    """The signs are drawn on the device (ClockArt's stroked figures); here a
+    font that has all five stands in for them."""
+    for name in ("arialbd.ttf", "arial.ttf", "seguisym.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return F2
 
 
-def draw_coin(d, cx, cy, value):
-    """MoneyGame::drawCoin -- radius 12, denomination inside, white ink on the
-    penny and the quarter."""
-    d.ellipse([cx - 12, cy - 12, cx + 12, cy + 12],
-              fill=COIN_FILL[value], outline=COIN_OUTLINE)
-    label = cents_text(value)
-    d.text((cx - d.textlength(label, font=F1) / 2, cy - F1.size / 2 - 1), label,
-           font=F1, fill=WHITE if value in (1, 25) else (0, 0, 0))
+def _ink_on(c):
+    return (20, 20, 28) if 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 120 else (245, 245, 245)
 
 
-def money():
-    im, d = blank(); topbar(d, "Money")
-    # MoneyGame::render -- the score header, then the mode name, then the coin
-    # group panel, then the options. The coins live in a panel at y78..148 and
-    # the buttons start at y160; the old mock-up put loose coins at y146 with
-    # no panel, so they collided with the answers and lost their labels.
-    d.text((8, 35), "Level 3", font=F2, fill=TEXT)
-    d.text((8, 51), "Score 40", font=F1, fill=TEXT)
-    streak, best = "Streak 4", "Best 7"
+def _shade(c, k):
+    return tuple(min(255, int(v * k)) for v in c)
+
+
+def money_amount(cur, v):
+    """MoneyCourse::amountText with its sign: '35c', '$6.45', '¥1,765'."""
+    code, _, sign, dec, minor, _, _, _ = MONEY_CURRENCIES[cur]
+    if dec == 2:
+        if v < 100 and minor:
+            return "%d%s" % (v, minor)
+        return "%s%d.%02d" % (sign, v // 100, v % 100)
+    return "%s%s" % (sign, "{:,}".format(v))
+
+
+def money_piece_text(cur, i):
+    """MoneyCourse::pieceText: what is written on a piece."""
+    _, _, _, dec, minor, denoms, _, _ = MONEY_CURRENCIES[cur]
+    v = denoms[i]
+    if dec == 2 and v >= 100:
+        return "%d" % (v // 100)
+    if dec == 2 and not minor:
+        return "0.%d" % (v // 10)
+    if dec == 2:
+        return "%d%s" % (v, minor)
+    return "%d" % v
+
+
+def money_coin(d, cx, cy, cur, i, r=12):
+    """MoneyDraw.cpp's drawCoin: the metal, a centre for a two-tone coin or a
+    line inside the rim, the edge, the value; a holed coin has its value
+    under the hole."""
+    body, centre, hole = MONEY_CURRENCIES[cur][7][i]
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=body)
+    if centre:
+        c = int(r * 0.66)
+        d.ellipse([cx - c, cy - c, cx + c, cy + c], fill=centre)
+    elif r > 8:
+        d.ellipse([cx - r + 3, cy - r + 3, cx + r - 3, cy + r - 3], outline=_shade(body, 0.75))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=COIN_OUTLINE)
+    label = money_piece_text(cur, i)
+    ink = _ink_on(centre or body)
+    if hole:
+        h = max(2, r // 4)
+        d.ellipse([cx - h, cy - r // 4 - h, cx + h, cy - r // 4 + h], fill=SURFACE)
+        d.text((cx - d.textlength(label, font=F1) / 2, cy + r // 2 - 5), label, font=F1, fill=ink)
+        return
+    f = F2 if d.textlength(label, font=F2) <= 2 * r - 4 else F1
+    d.text((cx - d.textlength(label, font=f) / 2, cy - f.size / 2 - 1), label, font=f, fill=ink)
+
+
+def money_note(d, x, y, w, h, cur, i):
+    """MoneyDraw.cpp's drawNote: a plain card in the note's colour, a frame
+    inside, a blank oval, the value."""
+    fill = MONEY_CURRENCIES[cur][7][i]
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 3, fill=fill, outline=COIN_OUTLINE)
+    if h > 14:
+        d.rounded_rectangle([x + 2, y + 2, x + w - 3, y + h - 3], 2, outline=_shade(fill, 0.75))
+    ow = 9 if w >= 50 else 6
+    if h - 10 > 4:
+        ox = x + w - ow - 5
+        d.rounded_rectangle([ox, y + 5, ox + ow - 1, y + h - 6], ow // 2,
+                            fill=tuple(v + (255 - v) // 3 for v in fill), outline=_shade(fill, 0.75))
+    label = money_piece_text(cur, i)
+    f = F2 if h >= 24 and d.textlength(label, font=F2) <= w - ow - 12 else F1
+    d.text((x + 5, y + h / 2 - f.size / 2 - 1), label, font=f, fill=_ink_on(fill))
+
+
+def money_header(d, cur, level=4, score="Score 40", streak="Streak 4", best="Best 7"):
+    """The score header, and the money in play as a chip between."""
+    d.text((8, 35), "Level %d" % level, font=F2, fill=TEXT)
+    d.text((8, 51), score, font=F1, fill=TEXT)
     d.text((W - 8 - d.textlength(streak, font=F2), 35), streak, font=F2, fill=TEXT)
     d.text((W - 8 - d.textlength(best, font=F1), 51), best, font=F1, fill=TEXT)
+    button(d, ((W - 64) // 2, 33, 64, 20), "")
+    code, _, sign = MONEY_CURRENCIES[cur][:3]
+    sf = _money_font(12)
+    tw = d.textlength(sign, font=sf) + 4 + d.textlength(code, font=F2)
+    x = (W - tw) / 2
+    d.text((x, 36), sign, font=sf, fill=TEXT)
+    d.text((x + d.textlength(sign, font=sf) + 4, 35), code, font=F2, fill=TEXT)
 
-    q = "How much is this?"           # drawLabel(Rect{8,58,304,12}, muted, 1)
-    d.text((160 - d.textlength(q, font=F1) / 2, 64 - F1.size / 2 - 1), q,
-           font=F1, fill=MUTED)
 
-    px, py, pw, ph = 18, 78, 284, 70  # drawCoinGroup(Rect{18,78,284,70})
-    d.rounded_rectangle([px, py, px + pw - 1, py + ph - 1], 6,
-                        fill=SURFACE, outline=OUTLINE)
-    coins = [25, 10, 5, 1, 1]         # 42c, the highlighted answer
-    cols = pw // 34
-    for i, v in enumerate(coins):
-        draw_coin(d, px + 18 + (i % cols) * 34, py + 14 + (i // cols) * 30, v)
+def money_pile(d, cur, pieces, box=(18, 78, 284, 70)):
+    """MoneyGame::drawPile at the landscape total box's own size: the notes in
+    a row over the coins, a pile with notes centred down the box."""
+    px, py, pw, ph = box
+    d.rounded_rectangle([px, py, px + pw - 1, py + ph - 1], 6, fill=SURFACE, outline=OUTLINE)
+    first = MONEY_CURRENCIES[cur][6]
+    notes = [i for i in pieces if i >= first]
+    coins = [i for i in pieces if i < first]
+    height = (28 + (6 if coins else 0) if notes else 0) + (24 if coins else 0)
+    y = py + (ph - height) // 2 if notes else py + 2
+    for k, i in enumerate(notes):
+        money_note(d, px + 6 + k * 68, y, 62, 28, cur, i)
+    if notes:
+        y += 28 + 6
+    for k, i in enumerate(coins):
+        money_coin(d, px + 18 + (k % 8) * 34, y + 12 + (k // 8) * 30, cur, i)
 
-    # MoneyCourse's slips for 42c: the quarter missed (17c), a cent counted
-    # twice (43c), every coin counted as one (5c).
-    for i, a in enumerate(["42c", "17c", "43c", "5c"]):
+
+def money_answers(d, cur, amounts, right):
+    for i, a in enumerate(amounts):
         r = (18 + (i % 2) * 152, 160 + (i // 2) * 36, 132, 30)   # optionRect
-        button(d, r, a,
-               SUCCESS if a == "42c" else BLUE, (0, 0, 0) if a == "42c" else TEXT)
+        label = money_amount(cur, a)
+        ok = a == right
+        button(d, r, label, SUCCESS if ok else BLUE, (0, 0, 0) if ok else TEXT, _money_font(14))
+
+
+def money(cur=0, level=4, pieces=(6, 5, 3, 2, 2), amounts=(645, 145, 655, 25), right=645):
+    """Money, as the course asks on the dollar's level 4: a five-dollar and a
+    one-dollar note over a quarter and two dimes, $6.45. The wrong amounts are
+    the course's slips: the five missed, a dime counted twice, every piece
+    counted as five cents."""
+    im, d = blank(); topbar(d, "Money")
+    money_header(d, cur, level)
+    q = "How much is this?"
+    d.text((160 - d.textlength(q, font=F1) / 2, 62 - F1.size / 2 - 1), q, font=F1, fill=MUTED)
+    money_pile(d, cur, list(pieces))
+    money_answers(d, cur, amounts, right)
+    return im
+
+
+def money_rupee():
+    """The rupee's level 4: 500, 100 and 50 notes over a twenty and two tens,
+    690 rupees."""
+    return money(5, 4, (8, 6, 5, 4, 3, 3), (690, 190, 700, 60), 690)
+
+
+def money_picker():
+    """The first time Money is opened: which money the player uses, each with
+    one of its notes behind one of its coins."""
+    im, d = blank(); topbar(d, "Money")
+    q = "Which money do you use?"
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 44 - F2.size / 2 - 1), q, font=F2, fill=TEXT)
+    for i, cur in enumerate(MONEY_CURRENCIES):
+        code, name, sign, _, _, denoms, first, art = cur
+        x, y = 12 + (i % 2) * 152, 62 + (i // 2) * 56
+        button(d, (x, y, 144, 48), "")
+        mid = y + 24
+        money_note(d, x + 8, mid - 13, 30, 18, i, first + (len(denoms) - first) // 2)
+        body, centre, _ = art[first - 1]
+        cx, cy = x + 36, mid + 5
+        d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill=body)
+        if centre:
+            d.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=centre)
+        d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], outline=COIN_OUTLINE)
+        sf = _money_font(12)
+        d.text((cx - d.textlength(sign, font=sf) / 2, cy - 8), sign, font=sf, fill=_ink_on(centre or body))
+        d.text((x + 54, mid - 14), name, font=F2, fill=TEXT)
+        d.text((x + 54, mid + 6), code, font=F1, fill=MUTED)
     return im
 
 
@@ -4618,22 +5055,20 @@ def numberline(answered=True):
 
 
 def _si_tabs(d, active):
-    """Mirrors SystemInfoApp: strip at TOP_BAR_HEIGHT+2, 28px tall, W/6 each."""
+    """Mirrors SystemInfoApp: a 24px strip at TOP_BAR_HEIGHT+2 on the ground,
+    the width shared out by label length (7, 8, 9, 5, 6, 5 of 40)."""
     labels = ["Board", "Memory", "Network", "BLE", "Batt", "App"]
-    y, tw = 32, W // 6
-    d.rectangle([0, y, W - 1, y + 27], fill=PANEL)
+    weights = [7, 8, 9, 5, 6, 5]
+    y = 32
+    d.rectangle([0, y, W - 1, y + 24], fill=BG)
+    rects, before = [], 0
     for i, lab in enumerate(labels):
-        x = i * tw
-        w = (W - x) if i == 5 else tw
-        on = i == active
-        top = y if on else y + 4
-        h = 28 if on else 24
-        fill = SURFACE if on else PANEL
-        d.rounded_rectangle([x, top, x + w - 1, top + h], 6, fill=fill, outline=OUTLINE)
-        d.rectangle([x, top + h - 7, x + w - 1, top + h], fill=fill)
-        d.text((x + w / 2 - d.textlength(lab, font=F1) / 2, top + h / 2 - 6), lab,
-               font=F1, fill=TEXT if on else MUTED)
-    d.line([(0, y + 28), (W, y + 28)], fill=OUTLINE)
+        x = W * before // 40
+        before += weights[i]
+        nx = W if i == 5 else W * before // 40
+        rects.append((x, y, nx - x, 24))
+        ui_tab(d, rects[-1], lab, i == active, page=SURFACE)
+    ui_tab_baseline(d, y + 24, 0, W, rects[active])
 
 
 def _si_rows(d, rows, top=66, right=300):
@@ -6577,7 +7012,7 @@ EXTRA_SCREENS = [
     ("math", math_game, "Math"),
     ("math-words", math_words, "Math: a word problem"),
     ("carry-on", carry_on, "Carry on? -- the question on the way back into a game"),
-    ("notice", notice, "A notice: one line along the bottom, the header left whole"),
+    ("game-splash", game_splash, "A game's splash: its icon, title and subtitle as it opens"),    ("notice", notice, "A notice: one line along the bottom, the header left whole"),
     ("multiply", multiply, "Multiplication"),
     ("time", time_game, "Time"),
     ("whack", whack, "Whack A Mole"),
@@ -6586,6 +7021,8 @@ EXTRA_SCREENS = [
     ("shapes-concave", shapes_concave, "Shape & Color: concave against convex"),
     ("counting", counting, "Counting"),
     ("money", money, "Money"),
+    ("money-picker", money_picker, "Money: which money the player uses, asked first"),
+    ("money-rupee", money_rupee, "Money: rupee notes and coins"),
     ("fractions", fractions, "Fractions"),
     ("maze", maze, "Maze"),
     ("sorting", sorting, "Sorting"),
@@ -6662,7 +7099,7 @@ SCREENS.extend(PORTRAIT_SCREENS)
 # chose.
 #
 # So: `python tools/gen_screens.py --themes` re-renders a representative set of
-# screens in each of the nine palettes and writes one contact sheet per theme
+# screens in each of the palettes and writes one contact sheet per theme
 # to docs/theme-sheets/. Look at them. They are the only place a chrome colour
 # that ignores the theme shows up before the device does.
 
@@ -6700,7 +7137,7 @@ def apply_theme(palette):
     value of the sheet is that it shows what the device will draw.
     """
     global BG, SURFACE, PANEL, TEXT, MUTED, OUTLINE, SUCCESS, ERROR, WARN
-    global BAR, BAR_TEXT, BLUE, GREEN, RED, ACCENT
+    global BAR, BAR_TEXT, BLUE, GREEN, RED, ACCENT, RADIUS
     BG = _palette_rgb(palette["bg"])
     SURFACE = _palette_rgb(palette["surface"])
     PANEL = _palette_rgb(palette["panel"])
@@ -6714,6 +7151,7 @@ def apply_theme(palette):
     BAR_TEXT = _palette_rgb(palette["barText"])
     BLUE, GREEN, RED = (_palette_rgb(t) for t in palette["tile"])
     ACCENT = _palette_rgb(palette["accent"])
+    RADIUS = palette["radius"]
 
 
 def theme_sheets():

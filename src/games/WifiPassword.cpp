@@ -213,7 +213,7 @@ void WifiApp::renderPassword(GameHost& host) {
                 }
             }
             Ui::Typing::drawToggle(tft, baseRect(2, 208, 52, 24));
-            Ui::drawButton(tft, baseRect(246, 208, 72, 24), "JOIN", Ui::accent(), Ui::outline(), TFT_WHITE, false, 2);
+            Ui::drawButton(tft, baseRect(246, 208, 72, 24), "JOIN", Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
             keyboardPainted_ = true;
         }
     } else if (!keyboardPainted_) {
@@ -228,12 +228,12 @@ void WifiApp::renderPassword(GameHost& host) {
     if (!keypad_.hidden()) {
         Ui::drawButton(tft, baseRect(2, 208, 52, 24), "CAPS",
                        capsLock_ ? Ui::accent() : Ui::surface(), Ui::outline(),
-                       capsLock_ ? TFT_WHITE : Ui::text(), false, 1);
+                       capsLock_ ? Ui::onFill(Ui::accent()) : Ui::text(), false, 1);
         Ui::drawButton(tft, baseRect(58, 208, 52, 24), symbols_ ? "abc" : "!#$",
                        symbols_ ? Ui::accent() : Ui::surface(), Ui::outline(),
-                       symbols_ ? TFT_WHITE : Ui::text(), false, 1);
+                       symbols_ ? Ui::onFill(Ui::accent()) : Ui::text(), false, 1);
         Ui::drawButton(tft, baseRect(114, 208, 74, 24), "SPACE", Ui::surface(), Ui::outline(), Ui::text(), false, 1);
         Ui::drawButton(tft, baseRect(192, 208, 50, 24), "DEL", Ui::panel(), Ui::outline(), Ui::text(), false, 1);
-        Ui::drawButton(tft, baseRect(246, 208, 72, 24), "JOIN", Ui::accent(), Ui::outline(), TFT_WHITE, false, 2);
+        Ui::drawButton(tft, baseRect(246, 208, 72, 24), "JOIN", Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
     }
 }

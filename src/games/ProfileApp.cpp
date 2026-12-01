@@ -469,8 +469,8 @@ void ProfileApp::renderDynamic(GameHost& host) {
             const bool guest = (prof == Board::GUEST_INDEX);
             const Rect slot = slotRect(r, W, H);
             Ui::drawButton(tft, slot, board.profileName(prof),
-                           sel ? Ui::rgb(36, 132, 204) : (guest ? Ui::surface() : Ui::panel()),
-                           Ui::outline(), sel ? TFT_WHITE : Ui::text(), false, 2);
+                           sel ? Ui::accent() : (guest ? Ui::surface() : Ui::panel()),
+                           Ui::outline(), sel ? Ui::onFill(Ui::accent()) : Ui::text(), false, 2);
 
             /* A padlock on the admin's row. This is the only cue in the picker
              * that the row will ask for a PIN, so it has to be visible before
@@ -479,7 +479,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
             if (board.isAdminProfile(prof)) {
                 drawLockBadge(tft, static_cast<int16_t>(slot.x + slot.w - 14),
                               static_cast<int16_t>(slot.y + slot.h / 2),
-                              sel ? TFT_WHITE : Ui::muted());
+                              sel ? Ui::onFill(Ui::accent()) : Ui::muted());
             }
 
             if (!guest) {
@@ -494,8 +494,8 @@ void ProfileApp::renderDynamic(GameHost& host) {
                  static_cast<unsigned>(Board::MAX_PLAYERS));
         const int16_t slot = batterySlot(tft);
         Ui::drawButton(tft, addRect(W, H, slot), label,
-                       canAdd ? Ui::rgb(45, 154, 96) : Ui::surface(),
-                       Ui::outline(), canAdd ? TFT_WHITE : Ui::muted(), false, 2);
+                       canAdd ? Ui::goFill() : Ui::surface(),
+                       Ui::outline(), canAdd ? Ui::inkFor(Ui::goFill()) : Ui::muted(), false, 2);
         Ui::drawButton(tft, doneRect(W, H, slot), "Done", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
         drawBatterySlot(tft, W, H, board.getBatteryPercent(), board.batteryCharger());
 
@@ -514,11 +514,12 @@ void ProfileApp::renderDynamic(GameHost& host) {
         tft.drawString(board.profileName(menuFor_) + (targetIsAdmin ? " (Admin)" : ""),
                        W / 2, tall ? 28 : 24, 4);
         Ui::drawButton(tft, menuActionRect(0, W, H), "Rename", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
-        Ui::drawButton(tft, menuActionRect(1, W, H), "Games", Ui::rgb(36, 132, 204),
-                       Ui::outline(), TFT_WHITE, false, 2);
+        Ui::drawButton(tft, menuActionRect(1, W, H), "Games", Ui::accent(),
+                       Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
         Ui::drawButton(tft, menuActionRect(2, W, H), "Remove",
-                       canRemove ? Ui::rgb(178, 58, 58) : Ui::rgb(80, 80, 80),
-                       Ui::outline(), canRemove ? TFT_WHITE : Ui::muted(), false, 2);
+                       canRemove ? Ui::stopFill() : Ui::surface(),
+                       Ui::outline(), canRemove ? Ui::inkFor(Ui::stopFill()) : Ui::muted(),
+                       false, 2);
         Ui::drawButton(tft, menuActionRect(3, W, H), "Cancel", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
@@ -552,15 +553,17 @@ void ProfileApp::renderDynamic(GameHost& host) {
             const Rect r = gameCheckRect(row, W);
             const bool on = board.gameVisibleFor(app.visibilityKey(), menuFor_,
                                                  app.defaultVisible());
-            const uint16_t tick = canEdit ? Ui::success() : Ui::rgb(70, 96, 78);
+            /* The theme's green, or that green most of the way back to the
+             * surface where the list is only being read. */
+            const uint16_t tick = canEdit ? Ui::success()
+                                          : Ui::mix(Ui::surface(), Ui::success(), 45);
             tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, Ui::surface());
             tft.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
             tft.fillRoundRect(r.x + 4, r.y + 6, 16, 16, 3, on ? tick : Ui::panel());
             tft.drawRoundRect(r.x + 4, r.y + 6, 16, 16, 3, Ui::outline());
             if (on) {
-                tft.setTextColor(canEdit ? TFT_WHITE : Ui::muted(), tick);
-                tft.setTextDatum(MC_DATUM);
-                tft.drawString("v", r.x + 12, r.y + 14, 1);
+                Ui::drawTick(tft, static_cast<int16_t>(r.x + 12), static_cast<int16_t>(r.y + 13),
+                             Ui::onFill(tick));
             }
             tft.setTextColor(canEdit ? Ui::text() : Ui::muted(), Ui::surface());
             tft.setTextDatum(ML_DATUM);

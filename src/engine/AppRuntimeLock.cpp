@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "AppVersion.h"
+#include "hal/Clock.h"
 #include "hal/Watchdog.h"
 #include "ui/LauncherLayout.h"
 
@@ -58,21 +59,7 @@ const char* lockFooterText(Ui::Renderer& tft, int16_t maxW, uint8_t font) {
 
 constexpr int16_t GLCD_FONT_H = 8;
 
-/* The header row: the wordmark on the left, the battery on the right, a
- * hairline under both. Someone who finds the device locked in a bag wants
- * two things answered without unlocking it -- what it is, and whether it is
- * about to die -- and this is the only screen they can see without touching
- * anything.
- *
- * Unlike the screen saver, nothing here drifts. The saver moves its wordmark
- * because it is up for hours and the panel would burn; the lock is up for
- * LOCK_TIMEOUT_MS and then hands back to the saver or to sleep, so a fixed
- * header costs nothing and reads as a header rather than as an animation. It
- * is painted once, inside the lockFullPaint_ branch, and never touched again
- * -- the progress bar stays the only thing this screen repaints per frame. */
-constexpr int16_t HEADER_H = 40;      // y of the hairline under the header
-constexpr int16_t HEADER_ROW1_CY = 14;  // wordmark and battery, centred
-constexpr int16_t HEADER_ROW2_Y = 26;   // copyright, top-aligned
+/* Inset of the battery badge from the panel's right edge. */
 constexpr int16_t HEADER_PAD = 10;
 
 int16_t lockFooterY(Ui::Renderer& tft) {
@@ -132,6 +119,69 @@ void drawSentence(Ui::Renderer& tft, const char* text, int16_t cx, int16_t y,
 
     drawClamped(first, static_cast<int16_t>(y - GLCD_FONT_H - 2));
     drawClamped(second, y);
+}
+
+/* THE WHOLE STACK, IN ONE PLACE, EVENLY SPACED.
+ *
+ * Top down: the mark, the clock, "Locked" (with the hint under it on a panel
+ * 300 or more tall), the button (with its bar under it), and the footer 8px
+ * from the bottom edge. The gap above the mark and every gap between those
+ * five is the same, so nothing on the screen sits closer to one neighbour
+ * than another.
+ *
+ * The mark is the largest that leaves those gaps at least MIN_GAP: the whole
+ * badge on a tall panel, the mid-size one on the 2.8- and 4-inch boards, the
+ * wordmark only where neither fits. The clock is sized from the mark -- no
+ * wider than twice it, never under 150 -- because a six-card clock is several
+ * times a mark's area at the same height. Measured for the tight case,
+ * landscape at 240 tall: gaps of 9, mid-size badge 9..73, clock 82..110,
+ * "Locked" 119..145, button 154..194, bar 202..212, footer 224. */
+struct LockLayout {
+    Ui::Logo mark;
+    int16_t markCy;
+    int16_t clockTop;
+    int16_t clockW;
+    int16_t lockedY;
+    int16_t hintY;        // -1: not drawn
+    Rect button;
+    Rect bar;
+    int16_t footerY;
+};
+
+LockLayout lockLayout(int16_t w, int16_t h) {
+    constexpr int16_t MIN_GAP = 6;
+    constexpr int16_t CLOCK_FLOOR_W = 150;
+    LockLayout l{};
+    const bool tall = h >= 300;
+    l.footerY = static_cast<int16_t>(h - 8 - GLCD_FONT_H);
+    const int16_t bw = min<int16_t>(200, static_cast<int16_t>(w - 48));
+    const int16_t bh = tall ? 58 : 40;
+    const int16_t lockedH = static_cast<int16_t>(26 + (tall ? 16 : 0));
+    const int16_t buttonH = static_cast<int16_t>(bh + 8 + 10);
+    int16_t markH = 0, clockH = 0, gap = MIN_GAP;
+    static const Ui::Logo MARKS[] = {Ui::Logo::Badge, Ui::Logo::BadgeMid, Ui::Logo::Word};
+    for (Ui::Logo m : MARKS) {
+        l.mark = m;
+        markH = Ui::logoHeight(m);
+        l.clockW = max<int16_t>(CLOCK_FLOOR_W, min<int16_t>(
+            static_cast<int16_t>(Ui::logoWidth(m) * 2), min<int16_t>(static_cast<int16_t>(w - 40), 300)));
+        clockH = static_cast<int16_t>(l.clockW * 100 / 540);   // FlipClock: 5.4 heights wide
+        const int16_t content = static_cast<int16_t>(markH + clockH + lockedH + buttonH + GLCD_FONT_H);
+        gap = static_cast<int16_t>((h - 8 - content) / 5);
+        if (gap >= MIN_GAP) break;
+    }
+    if (gap < MIN_GAP) gap = MIN_GAP;
+    int16_t y = gap;
+    l.markCy = static_cast<int16_t>(y + markH / 2);
+    y = static_cast<int16_t>(y + markH + gap);
+    l.clockTop = y;
+    y = static_cast<int16_t>(y + clockH + gap);
+    l.lockedY = y;
+    l.hintY = tall ? static_cast<int16_t>(y + 28) : static_cast<int16_t>(-1);
+    y = static_cast<int16_t>(y + lockedH + gap);
+    l.button = Rect{static_cast<int16_t>((w - bw) / 2), y, bw, bh};
+    l.bar = Rect{l.button.x, static_cast<int16_t>(y + bh + 8), bw, 10};
+    return l;
 }
 }
 
@@ -227,31 +277,15 @@ void BrainoApp::lockAndSleepNow() {
     enterSleep();
 }
 
-/* Everything above the button hangs off this rect, so the whole stack is
- * stated here in one place and measured for the worst case, which is
- * landscape at 240px tall. The nudge below centre used to be +12; it became
- * +25 when the header arrived, because the padlock sits 82px above this y
- * and at +12 it would have collided with the hairline.
- *
- * Landscape, top to bottom: header 0..40 (two rows plus the hairline),
- * padlock 46..76, "Locked" 84..110, the hint 112..120, this button 128..186,
- * the progress bar 196..206, the footer at 224. That is the whole 240 with
- * 18px spare above the footer. Portrait has 80px more and every gap simply
- * grows. Move any of it and re-measure against 240, not against what looks
- * right in portrait -- and remember the mock-ups cannot prove text fits (see
- * the note on LOCK_FOOTERS). */
+/* Both rects come from lockLayout(), which states the whole stack. */
 Rect BrainoApp::lockButtonRect() {
-    const int16_t w = static_cast<int16_t>(renderer_.width());
-    const int16_t h = static_cast<int16_t>(renderer_.height());
-    const int16_t bw = min<int16_t>(200, static_cast<int16_t>(w - 48));
-    constexpr int16_t BH = 58;
-    return Rect{static_cast<int16_t>((w - bw) / 2),
-                static_cast<int16_t>((h - BH) / 2 + 37), bw, BH};
+    return lockLayout(static_cast<int16_t>(renderer_.width()),
+                      static_cast<int16_t>(renderer_.height())).button;
 }
 
 Rect BrainoApp::lockProgressRect() {
-    const Rect b = lockButtonRect();
-    return Rect{b.x, static_cast<int16_t>(b.y + b.h + 10), b.w, 10};
+    return lockLayout(static_cast<int16_t>(renderer_.width()),
+                      static_cast<int16_t>(renderer_.height())).bar;
 }
 
 uint8_t BrainoApp::lockProgressPercent(uint32_t nowMs) const {
@@ -363,55 +397,31 @@ void BrainoApp::renderLock() {
          * across a room -- but it moves onto the "Locked" line beside the
          * word, which is where it reads as a label rather than as a fourth
          * stacked object. Everything below still hangs off lockButtonRect(). */
-        const int16_t badgeH = Ui::logoHeight(Ui::Logo::BadgeMid);
-        Ui::drawLogo(tft, static_cast<int16_t>(W / 2),
-                     static_cast<int16_t>(HEADER_PAD + badgeH / 2),
-                     Ui::text(), Ui::Logo::BadgeMid);
+        const int16_t H = static_cast<int16_t>(tft.height());
+        const LockLayout l = lockLayout(W, H);
 
-        /* NO COPYRIGHT LINE ON THIS SCREEN, and that is a measurement rather
-         * than a preference. The stack is badge, then the Locked row, then the
-         * hint, the button, the bar and the footer, and on a 240px panel it
-         * comes to exactly 240: a line between the badge and Locked put the
-         * copyright's descenders through the padlock. The mark carries its
-         * trade mark sign, and the launcher, Profiles and About all still
-         * carry the copyright in full. */
+        /* THE BATTERY IS TOP RIGHT, beside the mark (drawn below with the
+         * clock, so a charger pulled out while the lock is up shows). */
+        lockClock_.layout(static_cast<int16_t>(W / 2), l.clockTop, l.clockW, 80);
+        lockBattDrawn_ = -2;   // drawn below, whenever it changes
 
-        /* THE BATTERY IS TOP RIGHT, level with the middle of the mark.
-         *
-         * It spent one release in the bottom corner beside the footer, on the
-         * reasoning that a status badge should not compete with the brand.
-         * Asked for back up here, and the measurement agrees: the footer is
-         * drawn CENTRED ACROSS THE FULL WIDTH (textMaxW below), and
-         * lockFooterText() deliberately picks the widest wording that
-         * measures whole -- so a badge parked at the right-hand end of that
-         * same row is in the footer's way, on a narrow panel especially.
-         * Up here there is nothing to collide with: the mark is 50px wide
-         * and centred, which leaves the right-hand corner empty on every
-         * panel this builds for (240px portrait is the tight case and still
-         * clears it by about 39px).
-         *
-         * Centred on the mark rather than at a typed-in y, so it cannot
-         * drift if the logo size changes. Draws nothing at all when there is
-         * no reading -- see Ui::batteryBadgeWidth(). */
-        const int8_t battPct = board_.getBatteryPercent();
-        const int16_t battW = Ui::batteryBadgeWidth(tft, battPct);
-        if (battW > 0) {
-            Ui::drawBatteryBadge(tft,
-                                 static_cast<int16_t>(W - HEADER_PAD - battW / 2),
-                                 static_cast<int16_t>(HEADER_PAD + badgeH / 2), battPct,
-                                 Ui::bg(), board_.batteryCharger() == 1);
-        }
+        /* THE MARK, AT THE TOP, in the theme's text colour. No copyright line
+         * on this screen: the mark carries its trade mark sign, and the
+         * launcher, Profiles and About carry the copyright in full. */
+        Ui::drawLogo(tft, static_cast<int16_t>(W / 2), l.markCy, Ui::text(), l.mark);
 
         /* The padlock and the word as ONE centred group, measured rather than
          * placed: the glyph sits to the left of the text and the pair is
          * centred together, so neither drifts when the font or the panel
-         * changes. */
+         * changes. THE PADLOCK STAYS: it is the glyph that says what state
+         * the thing is in, and a heading alone does not carry that across a
+         * room. */
         constexpr int16_t GLYPH = 24;
         constexpr int16_t GLYPH_GAP = 8;
         const int16_t lockedW = static_cast<int16_t>(tft.textWidth("Locked", 4));
         const int16_t groupW = static_cast<int16_t>(GLYPH + GLYPH_GAP + lockedW);
         const int16_t groupX = static_cast<int16_t>(W / 2 - groupW / 2);
-        const int16_t lockedY = static_cast<int16_t>(btn.y - 44);
+        const int16_t lockedY = l.lockedY;
         Ui::drawLockIcon(tft, Rect{groupX, lockedY, GLYPH, GLYPH},
                          Ui::muted(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
@@ -419,10 +429,11 @@ void BrainoApp::renderLock() {
         tft.drawString("Locked",
                        static_cast<int16_t>(groupX + GLYPH + GLYPH_GAP),
                        lockedY, 4);
-        tft.setTextDatum(TC_DATUM);
-        tft.setTextColor(Ui::muted(), Ui::bg());
-        drawCenteredFitted(tft, "Press and hold the button", W / 2,
-                           static_cast<int16_t>(btn.y - 16), textMaxW, 1);
+        if (l.hintY >= 0) {
+            tft.setTextDatum(TC_DATUM);
+            tft.setTextColor(Ui::muted(), Ui::bg());
+            drawCenteredFitted(tft, "Press and hold the button", W / 2, l.hintY, textMaxW, 1);
+        }
 
         Ui::drawButton(tft, btn, "Hold to unlock", Ui::accent(), Ui::outline(),
                        Ui::onFill(Ui::accent()), false, 2);
@@ -444,8 +455,38 @@ void BrainoApp::renderLock() {
         lockPaintedPct_ = -1;
     }
 
-    /* The bar is the only thing that moves, and it is repainted only when its
-     * width actually changes. Repainting the button and its label at frame
+    /* The clock: only a card whose value changed is repainted, and only its
+     * halves -- see ClockArt::FlipClock. */
+    {
+        uint8_t hour = 0, minute = 0, second = 0;
+        Clock::now(hour, minute, second);
+        lockClock_.tick(tft, hour, minute, second, millis(),
+                        ClockArt::Colours{Ui::bg(), Ui::panel(), Ui::text(), Ui::muted()});
+    }
+
+    /* The battery badge, whenever its reading or the charger changes. It was
+     * painted once with the screen, so a charger pulled out while the lock was
+     * up left the bolt on it until the next full paint. Both reads are of the
+     * published snapshot, never the gauge. */
+    {
+        const int8_t battPct = board_.getBatteryPercent();
+        const int8_t chg = board_.batteryCharger();
+        const int8_t drawn = static_cast<int8_t>(chg == 1 ? battPct | 0x80 : battPct);
+        if (drawn != lockBattDrawn_) {
+            const int16_t battW = Ui::batteryBadgeWidth(tft, battPct);
+            if (battW > 0) {
+                const int16_t cy = 16;   // the top right corner, beside the mark
+                tft.fillRect(static_cast<int16_t>(W - HEADER_PAD - battW - 4),
+                             static_cast<int16_t>(cy - 11), static_cast<int16_t>(battW + 8), 22,
+                             Ui::bg());
+                Ui::drawBatteryBadge(tft, static_cast<int16_t>(W - HEADER_PAD - battW / 2), cy,
+                                     battPct, Ui::bg(), chg == 1);
+            }
+            lockBattDrawn_ = drawn;
+        }
+    }
+
+    /* The bar is repainted only when its width actually changes. Repainting the button and its label at frame
      * rate would spend milliseconds a frame redrawing text that has not moved
      * -- and the whole frame allowance is 20ms. */
     if (lockPaintedPct_ == static_cast<int16_t>(pct)) {

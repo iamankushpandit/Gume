@@ -185,7 +185,7 @@ Rect ChessGame::lobbyChipRect(AppContext& host, uint8_t index) const {
     Ui::Renderer& tft = host.display();
     const int16_t w = static_cast<int16_t>((tft.width() - 20 - 6) / 2);
     return Rect{static_cast<int16_t>(10 + index * (w + 6)),
-                static_cast<int16_t>(TOP_BAR_H + 6), w, 26};
+                static_cast<int16_t>(TOP_BAR_H + 4), w, Ui::CHIP_H};
 }
 
 Rect ChessGame::lobbyRowRect(AppContext& host, uint8_t row) const {

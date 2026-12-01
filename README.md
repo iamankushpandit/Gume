@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-96.2%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.5%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -41,6 +41,13 @@ questions, ideas and feedback, in public, where the next person finds them.
 - **Updating keeps the players.** An update from the browser, or the RG40XX
   V's new card update, keeps every player, score and level.
 
+- **Every game opens on its own card** -- its icon, name and what it is --
+  and **Money counts notes as well as coins, in six currencies**, the player's
+  own picked first.
+- **Seven screen savers and twenty-three themes**, a clock on the lock
+  screen, and clocks drawn in lines like the mark. See them moving under
+  [Screen saver and sleep](#screen-saver-and-sleep) and [Settings](#settings).
+
 The rest, change by change, is in [CHANGELOG.md](CHANGELOG.md).
 
 A 49-game learning console for young players. Hand it over and it boots into
@@ -71,8 +78,8 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 49 |
-| Flash | 3,027,293 / 3,145,728 bytes of the app partition (**96.2%**) |
-| RAM | 105,484 / 327,680 bytes (**32.2%**) |
+| Flash | 3,065,521 / 3,145,728 bytes of the app partition (**97.5%**) |
+| RAM | 112,844 / 327,680 bytes (**34.4%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -439,7 +446,7 @@ needs without touching anyone else's. Only the admin can change it.
 | **Math** | "Tap the answer" — adding and taking away in twelve levels, numerals only: sums to ten, number bonds (4 + ? = 10), crossing ten, tens and ones, carrying, borrowing, three-digit sums and two-digit missing numbers (? + 38 = 75). From level 4 about a third of the questions arrive as **word problems**: "Nia has 21 shells and gives 8 away. How many are left?" | Quick, sure recall of the adding and taking-away facts, then carrying, borrowing and finding a missing number, and working out which sum a sentence is asking for. Each player's level is kept: it goes up with steady right answers and quietly back down after repeated misses. On the first five levels every question comes up before any repeats and a missed one comes back a few questions later, and the wrong buttons are the mistakes players really make, such as forgetting to carry |
 | **Multiply** | "Tap the product" — the times tables in teaching order, twelve levels: twos, fives and tens; threes and fours; 0 and 1; sixes and eights; sevens and nines; elevens and twelves; all of them mixed. Then missing numbers (? x 7 = 56) and division as the same facts backwards, up to 144 ÷ 12 | Fluent recall of the multiplication facts, then the link between multiplying and dividing. Each player's level is kept and goes up or down with their answers, every fact in a level comes up before any repeats, and a missed one comes back a few questions later. The wrong buttons are the neighbouring facts, such as 49 offered for 7 x 8 |
 | **Fractions** | Twelve levels, from pies to written sums: name a pie and find the pie for a fraction, in halves and quarters, then thirds, then fifths, sixths and eighths; which of two is bigger — one piece each, the same bottom number, the same top number; equal fractions (*6/8 is 3/4*); comparing any two, with pies and then without; a fraction of a number (*3/4 of 12*); adding and taking away with the same bottom number; and more than one whole (*7/4 = 1 3/4*) | Connects the written fraction to the amount it represents, then the reasoning that comes after: that a bigger bottom number means a smaller piece, that two fractions can be the same amount, and how fractions add. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong answers are the misreadings players make — the empty slices counted, the bottom numbers added (*3/8 + 2/8 = 5/16*) — never a second right answer |
-| **Money** | Counting coins over eight levels: ones and fives; tens, and making an amount from a tray of coins; quarters, and which of two piles is worth more; a whole dollar; change in fives; change to the cent; making an amount with the fewest coins; and change from two prices | Coin values and everyday arithmetic — and that more coins is not more money, which the piles are built to show. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong amounts are the slips players make: a coin missed or counted twice, every coin counted as one cent, the price given back as the change |
+| **Money** | Coins and notes in the money the player uses -- the US dollar, the euro, the Japanese yen, the British pound, the Chinese yuan or the Indian rupee, picked the first time and changed from the chip at the top -- every coin and note in the colour it has in circulation. Eight levels in each: the smallest coins; more coins, and making an amount from a tray; all the coins, and which of two piles is worth more; notes; change in round steps; change exactly; making an amount with the fewest coins and notes; and change from two prices at the shop | Coin and note values and everyday arithmetic in the player's own money -- and that more pieces is not more money, which the piles are built to show. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong amounts are the slips players make: a piece missed or counted twice, every piece counted as the smallest, the price given back as the change |
 | **Percent** | Ten levels on a circle and then off it: read and shade quarters, tens and fives (from fives on the shaded amount is not printed, so the circle is what is read); fractions as percents (*3/4 = 75%*); 50% and 10% of a number, then 25% and 75%, then any ten percent, then the fives; what percent one number is of another; and adding or taking a percent off | Percentage as a portion of a whole, before it is an algorithm, then the arithmetic built on it. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, every answer is a whole number, and the wrong answers are the mistakes players make — the top of a fraction taken as the percent, the part left over, the other direction |
 | **Sorting** | "Tap smallest to largest" (or the reverse), over ten levels: three small numbers, to twenty, both ways round, two digits, look-alikes (*36* and *63*), three digits made of the same three digits, below zero, decimals (*0.45* is less than *0.5*), fractions, and decimals and fractions together | Ordering and magnitude comparison, then place value, negative numbers and the size of a decimal or a fraction. Each player's level is kept between visits and moves on a board sorted with no wrong tap, and from level 3 the direction is chosen at random, never three boards the same way |
 | **Roman** | Roman numerals, both ways round: read one, or write a number as one. The symbol key and the rule for the level stay on the screen, and every answer is followed by the number taken apart — `XIV = X + IV = 10 + 4`. The wrong answers are the real mistakes: reading XIV as 10 + 1 + 5, or writing 4 as IIII | Place value in a system that has none, and the habit of checking a smaller symbol before a bigger one. Eight levels, one sign at a time — I V X, tens, L, C, D, M — then the whole notation, with small numbers still coming back, and last, spotting the numeral written wrongly (*IC* for 99, *XXXX* for 40). Each player's level is kept between visits and moves up or down with their answers, and numbers with a 4 or a 9, the subtractive pairs, come up more often |
@@ -569,6 +576,17 @@ another player takes the console. Starting a new game on the *Carry on?*
 question starts the score again and keeps the level. With the admin PIN, the
 serial console reads or sets the level of the player in use (`level
 <game-id>`, see [Diagnostics](#diagnostics)).
+
+### Every game opens on its own card
+
+Pressing a game's tile shows its card first: the game's icon, large, on its
+tile's colour, with its name, what it is in a sentence, and a bar that fills
+for a second and a half, over the Braino!™ mark and the copyright line. Then
+the game starts; a tap starts it straight away.
+
+<p>
+  <img src="docs/screens/game-splash.png" width="280" alt="Chess's opening card: the chessboard icon large on a red tile, Chess, Friend or computer, a bar filling, and the Braino mark with the copyright line at the foot">
+</p>
 
 ### A game left by mistake is still there
 
@@ -704,7 +722,9 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/fractions.png" width="300" alt="Fractions">
-  <img src="docs/screens/money.png" width="300" alt="Money">
+  <img src="docs/screens/money.png" width="300" alt="Money: a five and a one dollar note over a quarter and two dimes">
+  <img src="docs/screens/money-picker.png" width="300" alt="Money: which money do you use? Six currencies to choose from">
+  <img src="docs/screens/money-rupee.png" width="300" alt="Money: rupee notes and coins">
   <img src="docs/screens/percent.png" width="300" alt="Percent">
   <img src="docs/screens/percent-make.png" width="300" alt="Percent: shade the circle">
 </p>
@@ -835,6 +855,13 @@ One screen per game, in launcher order.
   <img src="docs/screens/settings-power.png" width="360" alt="Settings: power and sleep">
   <img src="docs/screens/settings-sound.png" width="360" alt="Settings: sound and volume">
   <img src="docs/screens/settings-admin.png" width="360" alt="Settings: the admin PIN">
+</p>
+
+**Twenty-three themes**, chosen with the button beside *Theme* on the
+**Device** tab; every screen follows the one chosen:
+
+<p align="center">
+  <img src="docs/showcase/themes.gif" width="480" alt="The home screen in each of the twenty-three themes in turn">
 </p>
 
 Four tabs. **Device** holds theme, the screen position, the case light, the BLE beacon,
@@ -1113,17 +1140,48 @@ anyone touching it in March and November.
 ### Screen saver and sleep
 
 <p align="center">
-  <img src="docs/screens/screensaver.png" width="360" alt="Pong screen saver">
+  <img src="docs/screens/screensaver.png" width="360" alt="Pong screen saver, with its clock">
+  <img src="docs/screens/screensaver-flip.png" width="360" alt="The Flip clock screen saver">
   <img src="docs/screens/wakelock.png" width="360" alt="Hold to unlock">
   <img src="docs/screens/wakelock-tall.png" width="200" alt="Hold to unlock, Tall layout">
 </p>
 
-Pong that plays itself. Paddles sweep opposite ways; every rally speeds the ball
-up and advances the colour, mirrored on the case LED. The **product mark** sits
-still in the middle, in a dim shade of the rally colour, so it changes with
-every paddle hit; it is the same artwork the case badge is cut from, carried in
-the firmware as a one-bit mask. Touching it returns you to **whatever you were
-doing** — not the home screen.
+Seven savers, chosen in **Settings → Power**, where the one chosen plays in
+a small window beside *Idle after* -- tap its left half for the previous one,
+its right half for the next (or use the console's `saver_style`):
+
+| Saver | What it shows |
+|---|---|
+| **Pong + clock** (the default) | Pong that plays itself, the mark at the top and a flip clock along the bottom |
+| **Pong** | The rally alone |
+| **Flip clock** | A flip clock drawn in lines like the mark, one outlined card per digit (08:21:45) |
+| **Analog clock** | A numbered dial, light on dark, with plain hands and a seconds hand that sweeps |
+| **Digital clock** | Large figures in a colour that changes each minute, mirrored on the case LED |
+| **Bounce** | The product mark on a card, bouncing off the edges and changing colour at each one |
+| **Stars** | Flying through a field of stars |
+
+<p align="center">
+  <img src="docs/showcase/saver-pong-clock.gif" width="260" alt="Pong + clock: the rally, the mark at the top and a flip clock along the bottom">
+  <img src="docs/showcase/saver-pong.gif" width="260" alt="Pong: the rally alone">
+  <img src="docs/showcase/saver-flip.gif" width="260" alt="Flip clock: one outlined card per digit, the seconds card folding over">
+  <img src="docs/showcase/saver-analog.gif" width="260" alt="Analog clock: a numbered dial with a sweeping seconds hand">
+  <img src="docs/showcase/saver-digital.gif" width="260" alt="Digital clock: large figures with the seconds beside them">
+  <img src="docs/showcase/saver-bounce.gif" width="260" alt="Bounce: the mark on a card, bouncing off the edges and changing colour">
+  <img src="docs/showcase/saver-stars.gif" width="260" alt="Stars: flying through a field of stars">
+</p>
+
+In Pong the paddles sweep opposite ways; every rally speeds the ball up and
+advances the colour, mirrored on the case LED. The **product mark** sits still,
+in a dim shade of the rally colour, so it changes with every paddle hit; it is
+the same artwork the case badge is cut from, carried in the firmware as a
+one-bit mask. The clocks are drawn rather than typeset -- figures stroked with
+a broad nib, full weight upright and finer across -- and only the card or the
+figure that changed is repainted. A flip card turns as a flip card does: the
+old upper leaf folds down onto the hinge, then the new lower leaf falls over
+the old one. Under every clock is the whole mark, the brain with the name,
+and the date; the still savers move a few pixels every few
+minutes so that nothing stands on the same pixels all night. Touching any of
+them returns you to **whatever you were doing** — not the home screen.
 
 After the saver, the device **sleeps**: the backlight goes off and the panel
 drops into its low-power state, which is what actually saves the battery — a
@@ -1159,9 +1217,10 @@ A console in a bag or a coat pocket gets pressed constantly. A touch therefore
 **lights the screen and nothing else**: it lands on a lock screen, and only a
 deliberate **press-and-hold of about a second** on the unlock button hands the
 device back to the screen underneath. A progress bar fills while you hold, so
-it is obvious what the device is waiting for. The screen carries the
-**Braino!** wordmark and the **battery level** in a header, so somebody who
-finds the device locked can see what it is and whether it is about to die
+it is obvious what the device is waiting for. The screen carries a **flip
+clock** across the top -- hours, minutes and seconds -- the **Braino!** mark
+under it, and the **battery level** in the corner, so somebody who finds the
+device locked can see the time, what it is and whether it is about to die
 without touching anything. Neither drifts around the panel the way the
 screen saver's wordmark does — this screen is up for seconds, not hours.
 
@@ -1806,7 +1865,7 @@ PIN: after `unlock <PIN>`,
 
 | What | Commands |
 |---|---|
-| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, brightness, layout, flip, sound, volume, saver, sleep, idle, wakelock, deep_sleep (only where the device can suspend), light, beacon, nearby, ntp, ntp_hours, timezone |
+| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
@@ -1874,6 +1933,7 @@ src/
     AppRuntimeKeep.cpp  the game a player left, kept until switch-off
     AppRuntimePractice.cpp  each player's practice record, kept per game
     CarryOnScreen.cpp  the Carry on? / New game question on the way back in
+    SplashScreen.cpp  the card every game opens with: icon, title, subtitle
     AppRuntimeNotify.cpp  the notice strip: battery, update, nearby
     AppRuntimeIdentity.cpp  boot banner: which board, which build
     AppRuntimeLights.cpp  the console's light test: each light, by name
@@ -1889,6 +1949,7 @@ src/
     NearbyPlay.cpp      anonymous peer scores, notifications, sharing switch
     NearbySession.cpp   games on nearby consoles: seats, invites, turns
     Progress.cpp        per-item mastery, spaced repetition
+    Savers.cpp          the screen savers beside Pong: flip, analog, digital, bounce, stars
     Course.h            a quiz as a course: the kept level, and a deck that
                         deals all of a level before anything repeats
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
@@ -1974,6 +2035,7 @@ src/
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
     Ui.cpp              theme, widgets, badges, map-n-flag blitting
+    ClockArt.cpp        drawn clocks: the stroked figures, flip, analog and digital
     Keypad.cpp          the one on-screen QWERTY keyboard, bottom-anchored
     TypingPanel.cpp     a text field with a clip-on keyboard typing: no keypad
     RowList.cpp         scrolling label/value list; fixed buffers, no heap

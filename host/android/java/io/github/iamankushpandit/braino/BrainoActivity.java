@@ -9,8 +9,13 @@
 
 package io.github.iamankushpandit.braino;
 
+import android.app.Activity;
 import android.app.NativeActivity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
 
 /* The system's NativeActivity, plus the Home key.
  *
@@ -23,6 +28,33 @@ import android.content.Intent;
 public class BrainoActivity extends NativeActivity {
     /* Registered by host/android/src/HostScreenPowerAndroid.cpp. */
     static native void homePressed();
+    /* Registered there too: whether a charger is in, as Android says it. */
+    static native void batteryPlugged(boolean plugged);
+
+    /* Called once by libbraino.so after it has bound batteryPlugged(). The
+     * battery broadcast is what Android's own status bar draws its bolt
+     * from; Braino read sysfs instead, and a Galaxy Tab A's usb/online stays
+     * 1 after the cable is pulled. Nothing is sent anywhere: this is a read
+     * of the device's own state, handed to the firmware in-process. */
+    static void watchBattery(Activity activity) {
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                report(intent);
+            }
+        };
+        report(activity.registerReceiver(receiver,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
+    }
+
+    private static void report(Intent intent) {
+        if (intent == null) return;
+        try {
+            batteryPlugged(intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0);
+        } catch (UnsatisfiedLinkError notYet) {
+            // Before the firmware has bound it: the next broadcast will do.
+        }
+    }
 
     @Override
     protected void onNewIntent(Intent intent) {

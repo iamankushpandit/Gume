@@ -524,6 +524,20 @@ bool Board::wakeLockEnabled() {
     return cachedWakeLock_;
 }
 
+uint8_t Board::saverStyle() {
+    if (!saverStyleCached_) {
+        cachedSaverStyle_ = prefs_.getUChar("saverStyle", 0);
+        saverStyleCached_ = true;
+    }
+    return cachedSaverStyle_;
+}
+
+void Board::setSaverStyle(uint8_t style) {
+    prefs_.putUChar("saverStyle", style);
+    cachedSaverStyle_ = style;
+    saverStyleCached_ = true;
+}
+
 void Board::setWakeLockEnabled(bool enabled) {
     prefs_.putBool("wakeLock", enabled);
     cachedWakeLock_ = enabled;

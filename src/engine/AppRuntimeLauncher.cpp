@@ -61,7 +61,7 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     clockY = topCy;
     clockW = tft.textWidth(Clock::timeText(), 2);
     tft.drawString(Clock::timeText(), clockX, topCy, 2);
-    if (Ui::settingsShown()) Ui::drawGearIcon(tft, LauncherLayout::gearRect(mode, lW), Ui::text());
+    if (Ui::settingsShown()) Ui::drawGearIcon(tft, LauncherLayout::gearRect(mode, lW), Ui::text(), Ui::surface());
 
     if (BleBeacon::active()) {
         Ui::drawBleBadge(tft, LauncherLayout::bleCx(mode, lW), badgeCy, Ui::surface());
@@ -116,6 +116,13 @@ void BrainoApp::openApp(const AppDefinition& app) {
      * waking a device that has been in a bag is not a confirmation of
      * anything. */
     board_.playSound(Sound::Select);
+    /* A game opens on its splash -- here, not in launch(), for the same
+     * reason as the chirp: a return to a game after the lock or the saver
+     * is not an opening. */
+    if (app.isCatalogApp() && app.availableTo(board_)) {
+        showSplash(app);
+        return;
+    }
     launch(app);
 }
 
@@ -131,7 +138,10 @@ void BrainoApp::launch(const AppDefinition& app) {
         return;
     }
     leaveActiveGame();
+    proceedInto(app);
+}
 
+void BrainoApp::proceedInto(const AppDefinition& app) {
     /* A game this player left with something in it is still in memory:
      * bring it back, or ask, before begin() throws it away. See
      * Game::keepsGame() and AppRuntimeKeep.cpp. */

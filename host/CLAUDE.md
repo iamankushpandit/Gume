@@ -410,6 +410,12 @@ firmware's picture:
 - **At a UI scale of 1 none of it runs**, so a 320x240 window draws its
   shapes exactly as a board does.
 
+**Nor are the clocks' strokes.** ClockArt fills its figures and a dial's
+hands as one shape a logical pixel at a time; it offers them to the renderer
+first (`Renderer::drawCapsulesArt()` -> `PanelArt::drawCapsules()`), and here
+`HostLogoArt.cpp` fills the same shape a real pixel at a time through
+`blendArt()`. A board declines.
+
 Two glyphs plot their arcs pixel by pixel rather than as shapes -- the
 speaker's two waves and the Wi-Fi badge's fan -- and they are offered to
 the platform first, as the mark is: `Renderer::drawArcArt()` ->

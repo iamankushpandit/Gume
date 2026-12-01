@@ -20,8 +20,11 @@ struct AppMetadata;
 
 const AppMetadata& moneyAppMetadata();
 
-/* Money: a course in counting coins and making change. The levels, the
- * piles and the wrong amounts are in MoneyCourse.h; this is the screen. */
+/* Money: a course in counting coins and notes and making change, in the
+ * money the player uses -- picked the first time the game is opened, and
+ * again from the chip in its header. The levels, the piles and the wrong
+ * amounts are in MoneyCourse.h, the colours in MoneyArt.h; this is the
+ * screen. */
 class MoneyGame : public AppGame {
 public:
     const char* title() const override;
@@ -51,18 +54,27 @@ private:
     Rect doneRect(int16_t w, int16_t h) const;
     Rect moreRect(uint8_t index, int16_t w, int16_t h) const;
 
-    /* A coin of `radius`, its value in `font`. */
-    void drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t value, int16_t radius,
-                  uint8_t font) const;
-    /* Coins `pitch` apart across and `rowPitch` down; `centred` puts the grid
-     * in the middle of the box rather than hard against its top left. */
-    void drawCoinGroup(Ui::Renderer& tft, const Rect& r, const uint8_t* coins, uint8_t count,
-                       int16_t rowPitch, int16_t radius, int16_t pitch, bool centred,
-                       uint8_t font) const;
+    /* The money in play: chosen, stored for the player, and the picker. */
+    void chooseCurrency(AppContext& host, uint8_t currency);
+
+    /* A pile in its box: the notes in a row (or two) over the coins, the
+     * box's own size first and a smaller one where that does not fit.
+     * `centred` puts it in the middle of the box rather than its top left. */
+    void drawPile(Ui::Renderer& tft, const Rect& r, const uint8_t* pieces, uint8_t count,
+                  int16_t rowPitch, int16_t radius, int16_t pitch, bool centred, uint8_t font) const;
     void drawOptions(Ui::Renderer& tft) const;
     void drawMake(Ui::Renderer& tft) const;
     void drawMore(Ui::Renderer& tft) const;
+    void drawChange(Ui::Renderer& tft) const;
+    void drawPicker(Ui::Renderer& tft) const;
+    void drawHeader(Ui::Renderer& tft) const;
 
+    uint8_t currency_ = 0;
+    /* The picker is up: the first visit, or the chip was pressed. */
+    bool picking_ = true;
+    /* Chosen in this power-up. Guest's choice is dropped from storage like
+     * every Guest write, and asking again each visit would be a nuisance. */
+    bool chosen_ = false;
     Course::Ladder ladder_;
     Course::QuestionDeck deck_;
     RecentQuestions recent_;

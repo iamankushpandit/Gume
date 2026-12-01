@@ -221,7 +221,7 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             break;
         case LauncherIcon::Settings:
             Ui::drawGearIcon(tft, Rect{static_cast<int16_t>(cx - 17),
-                                       static_cast<int16_t>(cy - 17), 34, 34}, snow());
+                                       static_cast<int16_t>(cy - 17), 34, 34}, snow(), fill);
             break;
         case LauncherIcon::WiFi:
             // Real arcs, not circles with their bottoms painted out.
