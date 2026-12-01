@@ -71,23 +71,47 @@ constexpr Stroke FIG_6[] = {{'A', 30, 70, 30, 30, 0, 360}, {'A', 62, 70, 62, 70,
 constexpr Stroke FIG_7[] = {{'M', 0, 0, 0, 0, 0, 0}, {'L', 60, 0, 0, 0, 0, 0},
                             {'L', 20, 100, 0, 0, 0, 0}};
 constexpr Stroke FIG_8[] = {{'A', 30, 24, 25, 24, 0, 360}, {'A', 30, 74, 30, 26, 0, 360}};
+// The three letters a clock needs, on the same grid and with the same pen.
+constexpr Stroke FIG_A[] = {{'M', 0, 100, 0, 0, 0, 0}, {'L', 30, 0, 0, 0, 0, 0},
+                            {'L', 60, 100, 0, 0, 0, 0}, {'M', 12, 64, 0, 0, 0, 0},
+                            {'L', 48, 64, 0, 0, 0, 0}};
+constexpr Stroke FIG_P[] = {{'M', 4, 100, 0, 0, 0, 0}, {'L', 4, 0, 0, 0, 0, 0},
+                            {'L', 32, 0, 0, 0, 0, 0}, {'A', 32, 27, 27, 27, 270, 450},
+                            {'L', 4, 54, 0, 0, 0, 0}};
+constexpr Stroke FIG_M[] = {{'M', 0, 100, 0, 0, 0, 0}, {'L', 4, 0, 0, 0, 0, 0},
+                            {'L', 30, 64, 0, 0, 0, 0}, {'L', 56, 0, 0, 0, 0, 0},
+                            {'L', 60, 100, 0, 0, 0, 0}};
 
 struct Figure {
     const Stroke* strokes;
     uint8_t count;
     bool turned;   // drawn as another figure turned half round: 9 is 6
 };
-constexpr Figure FIGURES[10] = {
+constexpr Figure FIGURES[13] = {
     {FIG_0, 1, false}, {FIG_1, 3, false}, {FIG_2, 3, false}, {FIG_3, 2, false},
     {FIG_4, 4, false}, {FIG_5, 4, false}, {FIG_6, 2, false}, {FIG_7, 3, false},
-    {FIG_8, 2, false}, {FIG_6, 2, true},
+    {FIG_8, 2, false}, {FIG_6, 2, true},  {FIG_A, 5, false}, {FIG_P, 5, false},
+    {FIG_M, 5, false},
 };
 
-/* Lays the pen down along a figure's centre line. */
-class Pen {
+/* THE OUTLINE OF ONE FIGURE: its centre line as straight pieces, each with the
+ * half-width the nib gives it -- full upright, two thirds across.
+ *
+ * It used to be drawn by stamping a hundred small filled shapes along the
+ * line. Where a platform smooths shapes each of those was blended on its own
+ * and the blends stacked, which left specks of half-tone all along the edges;
+ * where it does not, every stamp's own staircase showed. Now the figure is
+ * one shape: every pixel in its box asks how far it lies from the nearest
+ * piece of the line, is lit where that is inside the stroke, and on the edge
+ * takes a blend of the ink and whatever is behind it, once. Static storage,
+ * not stack: a figure is up to MAX pieces of five floats. */
+class Outline {
 public:
-    Pen(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, bool turned, uint16_t ink)
-        : tft_(tft), ink_(ink), turned_(turned) {
+    static constexpr uint16_t MAX = 180;
+
+    void begin(int16_t x, int16_t y, int16_t w, int16_t h, bool turned) {
+        n_ = 0;
+        turned_ = turned;
         weight_ = max<float>(2.0f, min<float>(w * 0.24f, h * 0.13f));
         x0_ = x + weight_ / 2.0f;
         y0_ = y + weight_ / 2.0f;
@@ -96,12 +120,15 @@ public:
         step_ = max<float>(1.5f, weight_ * 0.6f);
     }
 
-    void moveTo(float gx, float gy) { place(gx, gy, px_, py_); }
+    void moveTo(float gx, float gy) {
+        place(gx, gy, px_, py_);
+        add(px_, py_, px_, py_);   // a dot where a stroke begins
+    }
 
     void lineTo(float gx, float gy) {
         float nx, ny;
         place(gx, gy, nx, ny);
-        segment(px_, py_, nx, ny);
+        add(px_, py_, nx, ny);
         px_ = nx;
         py_ = ny;
     }
@@ -114,11 +141,77 @@ public:
             const float t = (from + span * i / n) * 3.14159265f / 180.0f;
             const float gx = cx + rx * cosf(t);
             const float gy = cy + ry * sinf(t);
-            if (i == 0) moveTo(gx, gy); else lineTo(gx, gy);
+            if (i == 0) {
+                place(gx, gy, px_, py_);
+            } else {
+                lineTo(gx, gy);
+            }
+        }
+    }
+
+    void fill(Ui::Renderer& tft, uint16_t ink, uint16_t bgTop, uint16_t bgBottom,
+              int16_t splitY) const {
+        if (n_ == 0) return;
+        float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
+        for (uint16_t i = 0; i < n_; ++i) {
+            const Piece& p = pieces_[i];
+            minX = min<float>(minX, min<float>(p.ax, p.bx) - p.r);
+            maxX = max<float>(maxX, max<float>(p.ax, p.bx) + p.r);
+            minY = min<float>(minY, min<float>(p.ay, p.by) - p.r);
+            maxY = max<float>(maxY, max<float>(p.ay, p.by) + p.r);
+        }
+        const int16_t x0 = static_cast<int16_t>(floorf(minX)), x1 = static_cast<int16_t>(ceilf(maxX));
+        const int16_t y0 = static_cast<int16_t>(floorf(minY)), y1 = static_cast<int16_t>(ceilf(maxY));
+        for (int16_t y = y0; y <= y1; ++y) {
+            const float cy = y + 0.5f;
+            const uint16_t bg = y < splitY ? bgTop : bgBottom;
+            int16_t runStart = -1;
+            for (int16_t x = x0; x <= x1 + 1; ++x) {
+                float cover = 0.0f;
+                if (x <= x1) {
+                    const float cx = x + 0.5f;
+                    float best = 1e9f;
+                    for (uint16_t i = 0; i < n_; ++i) {
+                        const Piece& p = pieces_[i];
+                        if (cy < min<float>(p.ay, p.by) - p.r - 1.0f ||
+                            cy > max<float>(p.ay, p.by) + p.r + 1.0f) continue;
+                        const float d = distance(p, cx, cy) - p.r;
+                        if (d < best) best = d;
+                    }
+                    cover = 0.5f - best;
+                    if (cover < 0.0f) cover = 0.0f;
+                    if (cover > 1.0f) cover = 1.0f;
+                }
+                if (cover >= 0.97f) {
+                    if (runStart < 0) runStart = x;
+                    continue;
+                }
+                if (runStart >= 0) {
+                    tft.drawFastHLine(runStart, y, static_cast<int16_t>(x - runStart), ink);
+                    runStart = -1;
+                }
+                if (cover > 0.06f) {
+                    tft.drawPixel(x, y, Ui::mix(bg, ink, static_cast<uint8_t>(cover * 100.0f)));
+                }
+            }
         }
     }
 
 private:
+    struct Piece {
+        float ax, ay, bx, by, r;
+    };
+
+    static float distance(const Piece& p, float x, float y) {
+        const float dx = p.bx - p.ax, dy = p.by - p.ay;
+        const float len2 = dx * dx + dy * dy;
+        float t = len2 > 0.0f ? ((x - p.ax) * dx + (y - p.ay) * dy) / len2 : 0.0f;
+        if (t < 0.0f) t = 0.0f;
+        if (t > 1.0f) t = 1.0f;
+        const float ex = p.ax + dx * t - x, ey = p.ay + dy * t - y;
+        return sqrtf(ex * ex + ey * ey);
+    }
+
     void place(float gx, float gy, float& ox, float& oy) const {
         if (turned_) {
             gx = 60.0f - gx;
@@ -128,49 +221,46 @@ private:
         oy = y0_ + gy * sy_;
     }
 
-    /* The nib: full weight travelling up or down, about two thirds of it
-     * travelling across. Each step of the line is a solid quadrilateral --
-     * two triangles -- with a round joint at its end, so the edge is one
-     * clean line rather than the scalloped rim a row of dots leaves. */
-    void segment(float ax, float ay, float bx, float by) {
+    void add(float ax, float ay, float bx, float by) {
+        if (n_ >= MAX) return;
         const float dx = bx - ax, dy = by - ay;
         const float len = sqrtf(dx * dx + dy * dy);
         const float upright = len > 0.0f ? fabsf(dy) / len : 1.0f;
-        const float r = weight_ * (0.66f + 0.34f * upright) / 2.0f;
-        if (len > 0.0f) {
-            const float nx = -dy / len * r, ny = dx / len * r;
-            const int16_t x1 = static_cast<int16_t>(lroundf(ax + nx)), y1 = static_cast<int16_t>(lroundf(ay + ny));
-            const int16_t x2 = static_cast<int16_t>(lroundf(ax - nx)), y2 = static_cast<int16_t>(lroundf(ay - ny));
-            const int16_t x3 = static_cast<int16_t>(lroundf(bx + nx)), y3 = static_cast<int16_t>(lroundf(by + ny));
-            const int16_t x4 = static_cast<int16_t>(lroundf(bx - nx)), y4 = static_cast<int16_t>(lroundf(by - ny));
-            tft_.fillTriangle(x1, y1, x2, y2, x3, y3, ink_);
-            tft_.fillTriangle(x2, y2, x4, y4, x3, y3, ink_);
-        }
-        tft_.fillCircle(static_cast<int16_t>(lroundf(bx)), static_cast<int16_t>(lroundf(by)),
-                        static_cast<int16_t>(max<float>(1.0f, r - 0.2f)), ink_);
+        pieces_[n_++] = Piece{ax, ay, bx, by, weight_ * (0.66f + 0.34f * upright) / 2.0f};
     }
 
-    Ui::Renderer& tft_;
-    uint16_t ink_;
-    bool turned_;
-    float weight_, x0_, y0_, sx_, sy_, step_;
+    Piece pieces_[MAX];
+    uint16_t n_ = 0;
+    bool turned_ = false;
+    float weight_ = 2.0f, x0_ = 0.0f, y0_ = 0.0f, sx_ = 1.0f, sy_ = 1.0f, step_ = 1.5f;
     float px_ = 0.0f, py_ = 0.0f;
 };
 
-void drawDigit(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, int8_t digit,
-               uint16_t ink) {
-    if (digit < 0 || digit > 9 || w < 4 || h < 7) return;
-    const Figure& f = FIGURES[digit];
-    Pen pen(tft, x, y, w, h, f.turned, ink);
+Outline s_outline;
+
+int8_t glyphIndex(int8_t glyph) {
+    if (glyph >= 0 && glyph <= 9) return glyph;
+    if (glyph == 'A') return 10;
+    if (glyph == 'P') return 11;
+    if (glyph == 'M') return 12;
+    return -1;
+}
+
+void drawGlyph(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, int8_t glyph,
+               uint16_t ink, uint16_t bgTop, uint16_t bgBottom, int16_t splitY) {
+    const int8_t index = glyphIndex(glyph);
+    if (index < 0 || w < 4 || h < 7) return;
+    const Figure& f = FIGURES[index];
+    s_outline.begin(x, y, w, h, f.turned);
     for (uint8_t i = 0; i < f.count; ++i) {
         const Stroke& st = f.strokes[i];
         switch (st.op) {
-            case 'M': pen.moveTo(st.a, st.b); break;
-            case 'L': pen.lineTo(st.a, st.b); break;
-            default: pen.arc(st.a, st.b, st.c, st.d, st.e, st.f); break;
+            case 'M': s_outline.moveTo(st.a, st.b); break;
+            case 'L': s_outline.lineTo(st.a, st.b); break;
+            default: s_outline.arc(st.a, st.b, st.c, st.d, st.e, st.f); break;
         }
-        if (st.op == 'M') pen.lineTo(st.a, st.b);   // a dot where a stroke begins
     }
+    s_outline.fill(tft, ink, bgTop, bgBottom, splitY);
 }
 
 /* ---- the flip clock --------------------------------------------------- */
@@ -185,9 +275,10 @@ void drawDigit(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, in
  * The cards are centred on `cx`; AM or PM, small, hangs off the right of the
  * seconds card, outside the centring, so the three cards sit square. */
 void FlipClock::layout(int16_t cx, int16_t y, int16_t width, int16_t maxH) {
-    const float perH = 3.0f * 1.12f + 2.0f * 0.22f;
-    const int16_t suffix = 16;   // room for "PM" at font 1
-    int16_t cardH = static_cast<int16_t>((width - suffix) / perH);
+    /* The AM/PM card is 0.42 of a card tall and 0.62 as wide, top-aligned
+     * beside the seconds a third of a colon away. */
+    const float perH = 3.0f * 1.12f + 2.0f * 0.22f + 0.08f + 0.62f * 1.12f;
+    int16_t cardH = static_cast<int16_t>(width / perH);
     if (cardH > maxH) cardH = maxH;
     const int16_t cardW = static_cast<int16_t>(cardH * 112 / 100);
     const int16_t colonW = max<int16_t>(6, static_cast<int16_t>(cardH * 22 / 100));
@@ -196,12 +287,16 @@ void FlipClock::layout(int16_t cx, int16_t y, int16_t width, int16_t maxH) {
     for (uint8_t i = 0; i < 3; ++i) {
         cards_[i] = Rect{static_cast<int16_t>(x0 + i * (cardW + colonW)), y, cardW, cardH};
     }
-    bounds_ = Rect{x0, y, static_cast<int16_t>(total + suffix), cardH};
+    const int16_t smallH = max<int16_t>(12, static_cast<int16_t>(cardH * 42 / 100));
+    const int16_t smallW = static_cast<int16_t>(cardW * 62 / 100);
+    const int16_t smallX = static_cast<int16_t>(x0 + total + max<int16_t>(3, static_cast<int16_t>(cardH * 8 / 100)));
+    cards_[3] = Rect{smallX, y, smallW, smallH};
+    bounds_ = Rect{x0, y, static_cast<int16_t>(smallX + smallW - x0), cardH};
     invalidate();
 }
 
 void FlipClock::invalidate() {
-    for (uint8_t i = 0; i < 3; ++i) {
+    for (uint8_t i = 0; i < CARDS; ++i) {
         shown_[i] = -1;
         target_[i] = -1;
         settleAt_[i] = 0;
@@ -210,7 +305,7 @@ void FlipClock::invalidate() {
 }
 
 void FlipClock::repairUnder(const Rect& r) {
-    for (uint8_t i = 0; i < 3; ++i) {
+    for (uint8_t i = 0; i < CARDS; ++i) {
         if (meets(cards_[i], r)) {
             shown_[i] = -1;
             target_[i] = -1;
@@ -237,20 +332,29 @@ void FlipClock::paintCard(Ui::Renderer& tft, uint8_t card, int16_t value, bool t
                           static_cast<int16_t>(r.w - 2 * radius), Ui::shade(c.card, 135));
     }
 
-    const uint8_t digits = static_cast<uint8_t>(value % 100);
-    const int8_t tens = static_cast<int8_t>(digits / 10);
-    const int8_t ones = static_cast<int8_t>(digits % 10);
-    const int16_t dh = static_cast<int16_t>(r.h * 60 / 100);
-    const int16_t dw = static_cast<int16_t>(dh * 58 / 100);
-    const int16_t space = max<int16_t>(2, static_cast<int16_t>(dh * 14 / 100));
+    const int16_t dh = static_cast<int16_t>(r.h * (card == 3 ? 52 : 60) / 100);
+    const int16_t dw = static_cast<int16_t>(dh * (card == 3 ? 66 : 58) / 100);
+    const int16_t space = max<int16_t>(1, static_cast<int16_t>(dh * 14 / 100));
     const int16_t top = static_cast<int16_t>(r.y + (r.h - dh) / 2);
-    if (card == 0 && tens == 0) {
-        /* One figure, centred: "9", not " 9" hanging to the right. */
-        drawDigit(tft, static_cast<int16_t>(r.x + (r.w - dw) / 2), top, dw, dh, ones, c.ink);
+    const int16_t left = static_cast<int16_t>(r.x + (r.w - 2 * dw - space) / 2);
+    if (card == 3) {
+        /* "AM" or "PM" in the clock's own letters. */
+        drawGlyph(tft, left, top, dw, dh, value ? 'P' : 'A', c.ink, c.card, lower, hinge);
+        drawGlyph(tft, static_cast<int16_t>(left + dw + space), top, dw, dh, 'M', c.ink, c.card,
+                  lower, hinge);
     } else {
-        const int16_t left = static_cast<int16_t>(r.x + (r.w - 2 * dw - space) / 2);
-        drawDigit(tft, left, top, dw, dh, tens, c.ink);
-        drawDigit(tft, static_cast<int16_t>(left + dw + space), top, dw, dh, ones, c.ink);
+        const uint8_t digits = static_cast<uint8_t>(value % 100);
+        const int8_t tens = static_cast<int8_t>(digits / 10);
+        const int8_t ones = static_cast<int8_t>(digits % 10);
+        if (card == 0 && tens == 0) {
+            /* One figure, centred: "9", not " 9" hanging to the right. */
+            drawGlyph(tft, static_cast<int16_t>(r.x + (r.w - dw) / 2), top, dw, dh, ones, c.ink,
+                      c.card, lower, hinge);
+        } else {
+            drawGlyph(tft, left, top, dw, dh, tens, c.ink, c.card, lower, hinge);
+            drawGlyph(tft, static_cast<int16_t>(left + dw + space), top, dw, dh, ones, c.ink,
+                      c.card, lower, hinge);
+        }
     }
 
     /* The hinge: the ground showing through between the leaves, and a bite
@@ -261,14 +365,6 @@ void FlipClock::paintCard(Ui::Renderer& tft, uint8_t card, int16_t value, bool t
     tft.fillCircle(static_cast<int16_t>(r.x + r.w - 1), hinge, notch, c.ground);
     if (topOnly) tft.resetViewport();
 
-    if (card == 2 && !topOnly) {
-        /* AM or PM beside the seconds, from the hour card's value. */
-        const int16_t lx = static_cast<int16_t>(r.x + r.w + 4);
-        tft.fillRect(lx, r.y, 14, 9, c.ground);
-        tft.setTextDatum(TL_DATUM);
-        tft.setTextColor(c.dim);
-        tft.drawString(target_[0] >= 100 ? "PM" : "AM", lx, static_cast<int16_t>(r.y + 1), 1);
-    }
 }
 
 void FlipClock::paintColons(Ui::Renderer& tft, const Colours& c) {
@@ -292,12 +388,12 @@ void FlipClock::tick(Ui::Renderer& tft, uint8_t hour24, uint8_t minute, uint8_t 
     uint8_t hour12 = 12;
     bool pm = false;
     hourParts(hour24, hour12, pm);
-    const int16_t values[3] = {static_cast<int16_t>(hour12 + (pm ? 100 : 0)), minute, second};
+    const int16_t values[CARDS] = {hour12, minute, second, static_cast<int16_t>(pm ? 1 : 0)};
     if (!colonsDrawn_) {
         paintColons(tft, c);
         colonsDrawn_ = true;
     }
-    for (uint8_t i = 0; i < 3; ++i) {
+    for (uint8_t i = 0; i < CARDS; ++i) {
         if (values[i] != target_[i]) {
             target_[i] = values[i];
             if (shown_[i] < 0) {
@@ -451,7 +547,7 @@ void DigitalClock::tick(Ui::Renderer& tft, uint8_t hour24, uint8_t minute, uint8
         const int16_t m = 3;
         tft.fillRect(static_cast<int16_t>(b.x - m), static_cast<int16_t>(b.y - m),
                      static_cast<int16_t>(b.w + 2 * m), static_cast<int16_t>(b.h + 2 * m), c.ground);
-        drawDigit(tft, b.x, b.y, b.w, b.h, want[i], i < 4 ? c.ink : c.dim);
+        drawDigit(tft, b.x, b.y, b.w, b.h, want[i], i < 4 ? c.ink : c.dim, c.ground);
         shown_[i] = want[i];
     }
     if (!colonDrawn_) {
@@ -465,16 +561,16 @@ void DigitalClock::tick(Ui::Renderer& tft, uint8_t hour24, uint8_t minute, uint8
     }
     if (!pmDrawn_ || pm != pmShown_) {
         const Rect& s = boxes_[4];
-        /* Over the seconds, in the half of their column the big digits
-         * leave empty: font 2 where it fits, font 1 where it does not. */
-        const uint8_t font = s.h >= 24 ? 2 : 1;
-        const int16_t labelH = font == 2 ? 16 : 8;
+        /* Over the seconds, in the half of their column the big figures
+         * leave empty, in the clock's own letters. */
+        const int16_t lh = static_cast<int16_t>(s.h * 55 / 100);
+        const int16_t lw = static_cast<int16_t>(lh * 66 / 100);
         const int16_t labelY = static_cast<int16_t>(bounds_.y + 2);
-        tft.fillRect(s.x, labelY, static_cast<int16_t>(boxes_[5].x + boxes_[5].w - s.x), labelH,
-                     c.ground);
-        tft.setTextDatum(TL_DATUM);
-        tft.setTextColor(c.dim);
-        tft.drawString(pm ? "PM" : "AM", s.x, labelY, font);
+        tft.fillRect(static_cast<int16_t>(s.x - 2), static_cast<int16_t>(labelY - 2),
+                     static_cast<int16_t>(boxes_[5].x + boxes_[5].w - s.x + 4),
+                     static_cast<int16_t>(lh + 4), c.ground);
+        drawDigit(tft, s.x, labelY, lw, lh, pm ? 'P' : 'A', c.dim, c.ground);
+        drawDigit(tft, static_cast<int16_t>(s.x + lw + 3), labelY, lw, lh, 'M', c.dim, c.ground);
         pmShown_ = pm;
         pmDrawn_ = true;
     }

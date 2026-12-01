@@ -40,10 +40,18 @@ struct Colours {
     uint16_t dim;   // a second hand, the AM/PM word, a colon's dots
 };
 
-/* One digit, 0-9, as segments in the box (x, y, w, h). Only the lit segments
- * are drawn: the caller has filled the box. `digit` < 0 draws nothing. */
-void drawDigit(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, int8_t digit,
-               uint16_t ink);
+/* One figure, 0-9, or one of the letters 'A', 'P' and 'M', in the box
+ * (x, y, w, h). The figure is filled as ONE shape: each pixel is lit by how
+ * far it lies inside the stroke, and the pixels on its edge are blended with
+ * the colour behind them -- `bgTop` above `splitY`, `bgBottom` from it down,
+ * which is how a flip card's two leaves are told apart. `glyph` < 0 or
+ * unknown draws nothing. */
+void drawGlyph(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, int8_t glyph,
+               uint16_t ink, uint16_t bgTop, uint16_t bgBottom, int16_t splitY);
+inline void drawDigit(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, int8_t digit,
+                      uint16_t ink, uint16_t bg) {
+    drawGlyph(tft, x, y, w, h, digit, ink, bg, bg, static_cast<int16_t>(y + h));
+}
 
 /* A FLIP CLOCK: three cards -- hours, minutes, seconds -- each holding two
  * digits, split across the middle by a hinge, with a colon between them.
@@ -75,10 +83,13 @@ private:
     void paintColons(Ui::Renderer& tft, const Colours& c);
 
     Rect bounds_{0, 0, 0, 0};
-    Rect cards_[3];
-    int16_t shown_[3] = {-1, -1, -1};    // value on the panel; -1 nothing
-    int16_t target_[3] = {-1, -1, -1};   // value the bottom half is to show
-    uint32_t settleAt_[3] = {0, 0, 0};
+    /* Hours, minutes, seconds, and the small AM/PM card beside the seconds,
+     * which flips like the others when the morning turns into afternoon. */
+    static constexpr uint8_t CARDS = 4;
+    Rect cards_[CARDS];
+    int16_t shown_[CARDS] = {-1, -1, -1, -1};    // value on the panel; -1 nothing
+    int16_t target_[CARDS] = {-1, -1, -1, -1};   // value the bottom half is to show
+    uint32_t settleAt_[CARDS] = {0, 0, 0, 0};
     bool colonsDrawn_ = false;
 };
 
