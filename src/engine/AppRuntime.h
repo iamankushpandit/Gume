@@ -621,6 +621,7 @@ private:
     bool lockHolding_ = false;
     bool lockFullPaint_ = true;
     int16_t lockPaintedPct_ = -1;
+    int8_t lockBattDrawn_ = -2;   // the badge on the lock screen: percent, top bit for the charger
     uint8_t ssav_hits_ = 0;
     uint16_t ssav_color_ = 0;
     uint32_t ssav_lastFrameMs_ = 0;

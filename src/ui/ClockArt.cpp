@@ -272,8 +272,10 @@ void drawGlyph(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, in
  *   with a little more air either side than between them;
  *   the colon between cards is 0.22 of the card's height.
  *
- * The cards are centred on `cx`; AM or PM, small, hangs off the right of the
- * seconds card, outside the centring, so the three cards sit square. */
+ * The whole group -- three cards, two colons and the small AM/PM card -- is
+ * centred on `cx`, so it sits square under whatever is centred beneath it.
+ * (The AM/PM card used to hang outside the centring, and the clock read as
+ * pushed to the right of the mark and the date below it.) */
 void FlipClock::layout(int16_t cx, int16_t y, int16_t width, int16_t maxH) {
     /* The AM/PM card is 0.42 of a card tall and 0.62 as wide, top-aligned
      * beside the seconds a third of a colon away. */
@@ -283,13 +285,14 @@ void FlipClock::layout(int16_t cx, int16_t y, int16_t width, int16_t maxH) {
     const int16_t cardW = static_cast<int16_t>(cardH * 112 / 100);
     const int16_t colonW = max<int16_t>(6, static_cast<int16_t>(cardH * 22 / 100));
     const int16_t total = static_cast<int16_t>(3 * cardW + 2 * colonW);
-    const int16_t x0 = static_cast<int16_t>(cx - total / 2);
+    const int16_t smallH = max<int16_t>(12, static_cast<int16_t>(cardH * 42 / 100));
+    const int16_t smallW = static_cast<int16_t>(cardW * 62 / 100);
+    const int16_t smallGap = max<int16_t>(3, static_cast<int16_t>(cardH * 8 / 100));
+    const int16_t x0 = static_cast<int16_t>(cx - (total + smallGap + smallW) / 2);
     for (uint8_t i = 0; i < 3; ++i) {
         cards_[i] = Rect{static_cast<int16_t>(x0 + i * (cardW + colonW)), y, cardW, cardH};
     }
-    const int16_t smallH = max<int16_t>(12, static_cast<int16_t>(cardH * 42 / 100));
-    const int16_t smallW = static_cast<int16_t>(cardW * 62 / 100);
-    const int16_t smallX = static_cast<int16_t>(x0 + total + max<int16_t>(3, static_cast<int16_t>(cardH * 8 / 100)));
+    const int16_t smallX = static_cast<int16_t>(x0 + total + smallGap);
     cards_[3] = Rect{smallX, y, smallW, smallH};
     bounds_ = Rect{x0, y, static_cast<int16_t>(smallX + smallW - x0), cardH};
     invalidate();
@@ -299,7 +302,7 @@ void FlipClock::invalidate() {
     for (uint8_t i = 0; i < CARDS; ++i) {
         shown_[i] = -1;
         target_[i] = -1;
-        settleAt_[i] = 0;
+        flipStart_[i] = 0;
     }
     colonsDrawn_ = false;
 }
@@ -309,62 +312,144 @@ void FlipClock::repairUnder(const Rect& r) {
         if (meets(cards_[i], r)) {
             shown_[i] = -1;
             target_[i] = -1;
-            settleAt_[i] = 0;
+            flipStart_[i] = 0;
         }
     }
     if (meets(bounds_, r)) colonsDrawn_ = false;
+}
+
+namespace {
+
+/* The figures on a card -- two digits, one centred digit, or AM/PM -- in a
+ * box `dh` tall whose top is `top`. A leaf part-way through its turn passes
+ * a shorter box, squashed towards the hinge; the width never changes, which
+ * is what a leaf seen edge-on looks like. */
+void drawFigures(Ui::Renderer& tft, const Rect& r, uint8_t card, int16_t value, int16_t top,
+                 int16_t dh, uint16_t ink, uint16_t bgTop, uint16_t bgBottom, int16_t splitY) {
+    const int16_t fullH = static_cast<int16_t>(r.h * (card == 3 ? 52 : 60) / 100);
+    const int16_t dw = static_cast<int16_t>(fullH * (card == 3 ? 66 : 58) / 100);
+    const int16_t space = max<int16_t>(1, static_cast<int16_t>(fullH * 14 / 100));
+    const int16_t left = static_cast<int16_t>(r.x + (r.w - 2 * dw - space) / 2);
+    if (dh < 2) return;
+    if (card == 3 && fullH < 10) {
+        /* Too small for drawn letters, which come out as two bars below
+         * about ten pixels: the UI font's AM/PM, and only once the leaf
+         * lies flat (a squashed word is not worth drawing). */
+        if (dh < fullH) return;
+        tft.setTextDatum(MC_DATUM);
+        tft.setTextColor(ink, bgTop);
+        tft.drawString(value ? "PM" : "AM", static_cast<int16_t>(r.x + r.w / 2),
+                       static_cast<int16_t>(r.y + r.h / 2), 1);
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
+    if (card == 3) {
+        /* "AM" or "PM" in the clock's own letters. */
+        drawGlyph(tft, left, top, dw, dh, value ? 'P' : 'A', ink, bgTop, bgBottom, splitY);
+        drawGlyph(tft, static_cast<int16_t>(left + dw + space), top, dw, dh, 'M', ink, bgTop,
+                  bgBottom, splitY);
+        return;
+    }
+    const uint8_t digits = static_cast<uint8_t>(value % 100);
+    const int8_t tens = static_cast<int8_t>(digits / 10);
+    const int8_t ones = static_cast<int8_t>(digits % 10);
+    if (card == 0 && tens == 0) {
+        /* One figure, centred: "9", not " 9" hanging to the right. */
+        drawGlyph(tft, static_cast<int16_t>(r.x + (r.w - dw) / 2), top, dw, dh, ones, ink, bgTop,
+                  bgBottom, splitY);
+    } else {
+        drawGlyph(tft, left, top, dw, dh, tens, ink, bgTop, bgBottom, splitY);
+        drawGlyph(tft, static_cast<int16_t>(left + dw + space), top, dw, dh, ones, ink, bgTop,
+                  bgBottom, splitY);
+    }
+}
+
+int16_t figureH(const Rect& r, uint8_t card) {
+    return static_cast<int16_t>(r.h * (card == 3 ? 52 : 60) / 100);
+}
+
+}   // namespace
+
+/* Both faces of a card at rest, drawn only inside rows clipY..clipY+clipH. */
+void FlipClock::paintFaces(Ui::Renderer& tft, uint8_t card, int16_t value, int16_t clipY,
+                           int16_t clipH, uint16_t upperFill, uint16_t lowerFill, const Colours& c) {
+    const Rect& r = cards_[card];
+    if (clipH <= 0) return;
+    const int16_t hinge = static_cast<int16_t>(r.y + r.h / 2);
+    tft.setViewport(r.x, clipY, r.w, clipH, false);
+    const int16_t radius = max<int16_t>(2, static_cast<int16_t>(r.h / 8));
+    /* Two leaves: the upper lit from above, the lower a step darker, and a
+     * hairline of light along the top edge. */
+    tft.fillRoundRect(r.x, r.y, r.w, r.h, radius, upperFill);
+    tft.fillRoundRect(r.x, hinge, r.w, static_cast<int16_t>(r.y + r.h - hinge), radius, lowerFill);
+    tft.fillRect(r.x, hinge, r.w, radius, lowerFill);
+    if (r.w > 2 * radius) {
+        tft.drawFastHLine(static_cast<int16_t>(r.x + radius), static_cast<int16_t>(r.y + 1),
+                          static_cast<int16_t>(r.w - 2 * radius), Ui::shade(upperFill, 135));
+    }
+    const int16_t dh = figureH(r, card);
+    drawFigures(tft, r, card, value, static_cast<int16_t>(r.y + (r.h - dh) / 2), dh, c.ink,
+                upperFill, lowerFill, hinge);
+
+    /* The hinge: the ground showing through between the leaves, and a bite
+     * out of each side where the pivot is. Not through a word in the UI
+     * font (a card too small for drawn letters), which it would cross out. */
+    if (!(card == 3 && dh < 10)) {
+        tft.drawFastHLine(r.x, hinge, r.w, c.ground);
+        const int16_t notch = max<int16_t>(1, static_cast<int16_t>(r.h / 20));
+        tft.fillCircle(r.x, hinge, notch, c.ground);
+        tft.fillCircle(static_cast<int16_t>(r.x + r.w - 1), hinge, notch, c.ground);
+    }
+    tft.resetViewport();
 }
 
 void FlipClock::paintCard(Ui::Renderer& tft, uint8_t card, int16_t value, bool topOnly,
                           const Colours& c) {
     const Rect& r = cards_[card];
     const int16_t hinge = static_cast<int16_t>(r.y + r.h / 2);
-    if (topOnly) tft.setViewport(r.x, r.y, r.w, static_cast<int16_t>(hinge - r.y), false);
+    paintFaces(tft, card, value, r.y, topOnly ? static_cast<int16_t>(hinge - r.y) : r.h, c.card,
+               Ui::shade(c.card, 84), c);
+}
+
+/* A leaf mid-turn. The upper leaf folds DOWN from the top of the card onto
+ * the hinge, so at k% it covers the k% of the upper half nearest the hinge
+ * and everything on it is squashed towards the hinge by the same amount; the
+ * lower leaf falls the other way. Both darken as they turn edge-on, which is
+ * most of what makes the eye read a fold rather than a shrink. */
+void FlipClock::paintLeaf(Ui::Renderer& tft, uint8_t card, int16_t value, bool upper, uint8_t k,
+                          const Colours& c) {
+    const Rect& r = cards_[card];
+    const int16_t hinge = static_cast<int16_t>(r.y + r.h / 2);
+    const int16_t half = upper ? static_cast<int16_t>(hinge - r.y)
+                               : static_cast<int16_t>(r.y + r.h - hinge);
+    const int16_t lh = static_cast<int16_t>(half * k / 100);
+    if (lh <= 0) return;
+    const int16_t y0 = upper ? static_cast<int16_t>(hinge - lh) : hinge;
+    const uint8_t light = static_cast<uint8_t>(55 + 45 * k / 100);   // 55% edge-on, 100% flat
+    const uint16_t base = upper ? c.card : Ui::shade(c.card, 84);
+    const uint16_t fill = Ui::shade(base, light);
+    const uint16_t ink = Ui::shade(c.ink, static_cast<uint8_t>(70 + 30 * k / 100));
     const int16_t radius = max<int16_t>(2, static_cast<int16_t>(r.h / 8));
-    /* Two leaves: the upper lit from above, the lower a step darker, and a
-     * hairline of light along the top edge. */
-    tft.fillRoundRect(r.x, r.y, r.w, r.h, radius, c.card);
-    const uint16_t lower = Ui::shade(c.card, 84);
-    tft.fillRoundRect(r.x, hinge, r.w, static_cast<int16_t>(r.y + r.h - hinge), radius, lower);
-    tft.fillRect(r.x, hinge, r.w, radius, lower);
-    if (r.w > 2 * radius) {
-        tft.drawFastHLine(static_cast<int16_t>(r.x + radius), static_cast<int16_t>(r.y + 1),
-                          static_cast<int16_t>(r.w - 2 * radius), Ui::shade(c.card, 135));
-    }
+    const int16_t rr = max<int16_t>(1, static_cast<int16_t>(radius * k / 100));
 
-    const int16_t dh = static_cast<int16_t>(r.h * (card == 3 ? 52 : 60) / 100);
-    const int16_t dw = static_cast<int16_t>(dh * (card == 3 ? 66 : 58) / 100);
-    const int16_t space = max<int16_t>(1, static_cast<int16_t>(dh * 14 / 100));
-    const int16_t top = static_cast<int16_t>(r.y + (r.h - dh) / 2);
-    const int16_t left = static_cast<int16_t>(r.x + (r.w - 2 * dw - space) / 2);
-    if (card == 3) {
-        /* "AM" or "PM" in the clock's own letters. */
-        drawGlyph(tft, left, top, dw, dh, value ? 'P' : 'A', c.ink, c.card, lower, hinge);
-        drawGlyph(tft, static_cast<int16_t>(left + dw + space), top, dw, dh, 'M', c.ink, c.card,
-                  lower, hinge);
+    tft.setViewport(r.x, y0, r.w, lh, false);
+    tft.fillRect(r.x, y0, r.w, lh, c.ground);
+    if (upper) {
+        /* Rounded at its far edge, square at the hinge. */
+        tft.fillRoundRect(r.x, y0, r.w, lh, rr, fill);
+        tft.fillRect(r.x, static_cast<int16_t>(hinge - rr), r.w, rr, fill);
     } else {
-        const uint8_t digits = static_cast<uint8_t>(value % 100);
-        const int8_t tens = static_cast<int8_t>(digits / 10);
-        const int8_t ones = static_cast<int8_t>(digits % 10);
-        if (card == 0 && tens == 0) {
-            /* One figure, centred: "9", not " 9" hanging to the right. */
-            drawGlyph(tft, static_cast<int16_t>(r.x + (r.w - dw) / 2), top, dw, dh, ones, c.ink,
-                      c.card, lower, hinge);
-        } else {
-            drawGlyph(tft, left, top, dw, dh, tens, c.ink, c.card, lower, hinge);
-            drawGlyph(tft, static_cast<int16_t>(left + dw + space), top, dw, dh, ones, c.ink,
-                      c.card, lower, hinge);
-        }
+        tft.fillRect(r.x, hinge, r.w, rr, fill);
+        tft.fillRoundRect(r.x, hinge, r.w, lh, rr, fill);
     }
-
-    /* The hinge: the ground showing through between the leaves, and a bite
-     * out of each side where the pivot is. */
+    /* The figures, squashed about the hinge by the leaf's own k. */
+    const int16_t dh = figureH(r, card);
+    const int16_t top = static_cast<int16_t>(r.y + (r.h - dh) / 2);
+    const int16_t sTop = static_cast<int16_t>(hinge - static_cast<int32_t>(hinge - top) * k / 100);
+    const int16_t sH = static_cast<int16_t>(static_cast<int32_t>(dh) * k / 100);
+    drawFigures(tft, r, card, value, sTop, sH, ink, fill, fill, static_cast<int16_t>(y0 + lh));
     tft.drawFastHLine(r.x, hinge, r.w, c.ground);
-    const int16_t notch = max<int16_t>(1, static_cast<int16_t>(r.h / 20));
-    tft.fillCircle(r.x, hinge, notch, c.ground);
-    tft.fillCircle(static_cast<int16_t>(r.x + r.w - 1), hinge, notch, c.ground);
-    if (topOnly) tft.resetViewport();
-
+    tft.resetViewport();
 }
 
 void FlipClock::paintColons(Ui::Renderer& tft, const Colours& c) {
@@ -395,22 +480,51 @@ void FlipClock::tick(Ui::Renderer& tft, uint8_t hour24, uint8_t minute, uint8_t 
     }
     for (uint8_t i = 0; i < CARDS; ++i) {
         if (values[i] != target_[i]) {
-            target_[i] = values[i];
-            if (shown_[i] < 0) {
+            if (shown_[i] < 0 || target_[i] < 0) {
+                /* Nothing on the panel to turn from: just show it. */
+                target_[i] = shown_[i] = values[i];
                 paintCard(tft, i, values[i], false, c);
-                shown_[i] = values[i];
-                settleAt_[i] = 0;
-            } else {
-                paintCard(tft, i, values[i], true, c);   // the upper leaf turns first
-                settleAt_[i] = nowMs + FLIP_MS;
-                if (settleAt_[i] == 0) settleAt_[i] = 1;
+                flipStart_[i] = 0;
+                continue;
             }
+            if (flipStart_[i] != 0) {
+                /* A new value while still turning: finish that one at once. */
+                paintCard(tft, i, target_[i], false, c);
+            }
+            shown_[i] = target_[i];
+            target_[i] = values[i];
+            flipStart_[i] = nowMs == 0 ? 1 : nowMs;
+            stepDrawn_[i] = 0;
         }
-        if (settleAt_[i] != 0 && static_cast<int32_t>(nowMs - settleAt_[i]) >= 0) {
+        if (flipStart_[i] == 0) continue;
+
+        const uint32_t into = nowMs - flipStart_[i];
+        const uint8_t half = FLIP_STEPS / 2;
+        uint8_t step = static_cast<uint8_t>(into * FLIP_STEPS / FLIP_MS + 1);
+        if (into >= FLIP_MS) step = static_cast<uint8_t>(FLIP_STEPS + 1);
+        if (step == stepDrawn_[i]) continue;
+        const Rect& r = cards_[i];
+        const int16_t hinge = static_cast<int16_t>(r.y + r.h / 2);
+        if (step > FLIP_STEPS) {
+            /* Settled: the whole card, flat, at its new value. */
             paintCard(tft, i, target_[i], false, c);
             shown_[i] = target_[i];
-            settleAt_[i] = 0;
+            flipStart_[i] = 0;
+        } else if (step <= half) {
+            /* The old upper leaf folding down; the new value uncovered above it. */
+            const uint8_t k = static_cast<uint8_t>(100 - 100 * step / (half + 1));
+            const int16_t lh = static_cast<int16_t>((hinge - r.y) * k / 100);
+            paintFaces(tft, i, target_[i], r.y, static_cast<int16_t>(hinge - r.y - lh), c.card,
+                       Ui::shade(c.card, 84), c);
+            paintLeaf(tft, i, shown_[i], true, k, c);
+        } else {
+            /* The new lower leaf falling over the old one. The upper half is
+             * the new value, whole, from the first picture of this half on. */
+            if (stepDrawn_[i] <= half) paintCard(tft, i, target_[i], true, c);
+            const uint8_t k = static_cast<uint8_t>(100 * (step - half) / (half + 1));
+            paintLeaf(tft, i, target_[i], false, k, c);
         }
+        stepDrawn_[i] = step;
     }
 }
 

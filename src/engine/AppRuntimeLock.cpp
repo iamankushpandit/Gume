@@ -143,6 +143,7 @@ struct LockLayout {
     Rect button;
     Rect bar;
     int16_t footerY;
+    Ui::Logo mark;        // the largest that fits; the wordmark if even BadgeMid does not
 };
 
 LockLayout lockLayout(int16_t w, int16_t h) {
@@ -156,8 +157,23 @@ LockLayout lockLayout(int16_t w, int16_t h) {
     l.hintY = tall ? static_cast<int16_t>(l.button.y - 16) : static_cast<int16_t>(-1);
     l.lockedY = static_cast<int16_t>((tall ? l.hintY - 6 : l.button.y - 10) - 26);
     l.clockTop = 6;
-    l.clockMaxH = max<int16_t>(40, static_cast<int16_t>(h / 6));
-    l.clockMaxW = min<int16_t>(360, static_cast<int16_t>(w * 3 / 4));
+    /* THE CLOCK IS NEVER BIGGER THAN THE MARK. It sat at a sixth of the
+     * panel's height, which on a tall panel made it the loudest thing on the
+     * screen and the brand a small picture under it. Now the mark is chosen
+     * first -- the full badge where the stack has room for it under a 56px
+     * clock, the mid-size badge under a 40px one otherwise -- and the clock is
+     * capped at half the mark's height. */
+    constexpr int16_t BIG_CLOCK_H = 56;
+    constexpr int16_t SMALL_CLOCK_H = 40;
+    const int16_t roomUnderBig = static_cast<int16_t>(l.lockedY - 4 - (l.clockTop + BIG_CLOCK_H + 8));
+    if (roomUnderBig >= Ui::logoHeight(Ui::Logo::Badge) + 8) {
+        l.mark = Ui::Logo::Badge;
+        l.clockMaxH = BIG_CLOCK_H;
+    } else {
+        l.mark = Ui::Logo::BadgeMid;
+        l.clockMaxH = SMALL_CLOCK_H;
+    }
+    l.clockMaxW = min<int16_t>(300, static_cast<int16_t>(w * 3 / 4));
     return l;
 }
 }
@@ -393,12 +409,7 @@ void BrainoApp::renderLock() {
             l.clockMaxW, static_cast<int16_t>(W - 2 * (max<int16_t>(battW, 0) + 16)));
         lockClock_.layout(static_cast<int16_t>(W / 2), l.clockTop, clockW, l.clockMaxH);
         const Rect clock = lockClock_.bounds();
-        if (battW > 0) {
-            Ui::drawBatteryBadge(tft,
-                                 static_cast<int16_t>(W - HEADER_PAD - battW / 2),
-                                 static_cast<int16_t>(clock.y + clock.h / 2), battPct,
-                                 Ui::bg(), board_.batteryCharger() == 1);
-        }
+        lockBattDrawn_ = -2;   // drawn below, with the clock, whenever it changes
 
         /* THE MARK, CENTRED BETWEEN THE CLOCK AND "LOCKED". It used to open
          * the screen; the clock is above it now, so it sits lower, at two
@@ -408,8 +419,7 @@ void BrainoApp::renderLock() {
          * About carry the copyright in full. */
         const int16_t logoTop = static_cast<int16_t>(clock.y + clock.h + 4);
         const int16_t logoRoom = static_cast<int16_t>(l.lockedY - 4 - logoTop);
-        const Ui::Logo mark = logoRoom >= Ui::logoHeight(Ui::Logo::BadgeMid)
-                                  ? Ui::Logo::BadgeMid : Ui::Logo::Word;
+        const Ui::Logo mark = logoRoom >= Ui::logoHeight(l.mark) ? l.mark : Ui::Logo::Word;
         if (logoRoom >= Ui::logoHeight(mark)) {
             Ui::drawLogo(tft, static_cast<int16_t>(W / 2),
                          static_cast<int16_t>(logoTop + logoRoom / 2), Ui::text(), mark);
@@ -467,6 +477,29 @@ void BrainoApp::renderLock() {
         Clock::now(hour, minute, second);
         lockClock_.tick(tft, hour, minute, second, millis(),
                         ClockArt::Colours{Ui::bg(), Ui::panel(), Ui::text(), Ui::muted()});
+    }
+
+    /* The battery badge, whenever its reading or the charger changes. It was
+     * painted once with the screen, so a charger pulled out while the lock was
+     * up left the bolt on it until the next full paint. Both reads are of the
+     * published snapshot, never the gauge. */
+    {
+        const int8_t battPct = board_.getBatteryPercent();
+        const int8_t chg = board_.batteryCharger();
+        const int8_t drawn = static_cast<int8_t>(chg == 1 ? battPct | 0x80 : battPct);
+        if (drawn != lockBattDrawn_) {
+            const int16_t battW = Ui::batteryBadgeWidth(tft, battPct);
+            const Rect clock = lockClock_.bounds();
+            if (battW > 0) {
+                const int16_t cy = static_cast<int16_t>(clock.y + clock.h / 2);
+                tft.fillRect(static_cast<int16_t>(W - HEADER_PAD - battW - 4),
+                             static_cast<int16_t>(cy - 11), static_cast<int16_t>(battW + 8), 22,
+                             Ui::bg());
+                Ui::drawBatteryBadge(tft, static_cast<int16_t>(W - HEADER_PAD - battW / 2), cy,
+                                     battPct, Ui::bg(), chg == 1);
+            }
+            lockBattDrawn_ = drawn;
+        }
     }
 
     /* The bar is repainted only when its width actually changes. Repainting the button and its label at frame

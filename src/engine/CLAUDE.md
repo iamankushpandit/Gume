@@ -162,7 +162,9 @@ Per-item spaced repetition, one signed byte per item (-6..+6) in a single NVS bl
 
 ## Savers.{h,cpp} -- the screen savers beside Pong
 
-Seven styles, a device setting (`Board::saverStyle()`, RAM-mirrored; Settings -> Power beside *Idle after*; the console's `saver_style`), stored as the `Savers::Style` number, so entries are appended and never reordered. Pong and Pong + clock are drawn by `renderScreenSaver()` in `AppRuntimeScreenSaver.cpp`; Flip, Analog, Digital, Bounce and Stars by `Savers::frame()`. Every saver draws on black, repaints only what moved, and the still ones drift a few pixels every `DRIFT_MS` -- the one full repaint they make. The clocks read `Clock::now()`; the date comes through `Clock::dateText(char*, size_t)` once a minute, never a `String`.
+Seven styles, a device setting (`Board::saverStyle()`, RAM-mirrored; Settings -> Power beside *Idle after*; the console's `saver_style`), stored as the `Savers::Style` number, so entries are appended and never reordered. Pong and Pong + clock are drawn by `renderScreenSaver()` in `AppRuntimeScreenSaver.cpp`; Flip, Analog, Digital, Bounce and Stars by `Savers::frame()`. Every saver draws on black, repaints only what moved, and the still ones drift a few pixels every `DRIFT_MS` -- the one full repaint they make. The clocks read `Clock::now()`; the date comes through `Clock::dateText(char*, size_t)` once a minute, never a `String`. Under a clock, and on Bounce's card, is the whole mark (brain and name), never the wordmark alone.
+
+`Savers::Preview` is the same savers at the size of a box, for Settings -> Power: `previewBegin()` paints one into a rect, `previewFrame()` moves it on and clips itself to it, and it never touches the LED, which belongs to the real saver. Settings asks for a preview-only render on a frame where nothing else changed (`previewOnly_`) and starts the preview over wherever a repaint reached its box.
 
 ## Course.h
 

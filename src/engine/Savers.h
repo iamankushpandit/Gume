@@ -72,6 +72,37 @@ struct State {
     uint32_t batteryAtMs = 0;
 };
 
+/* A SMALL LIVE COPY OF A SAVER, for Settings to show beside the button that
+ * picks one. It runs the same idea at the size of a box -- the clocks are the
+ * same ClockArt classes laid out smaller, the rally and the stars are the
+ * same motions -- and draws nothing outside `area`. It never touches the LED:
+ * the console's light belongs to the real saver, not to a picture of it. */
+struct Preview {
+    Style style = Style::PongClock;
+    Rect area{0, 0, 0, 0};
+    bool live = false;
+    ClockArt::FlipClock flip;
+    ClockArt::AnalogClock analog;
+    ClockArt::DigitalClock digital;
+    // The rally: a ball and two paddles, in the part of the area under any clock.
+    Rect court{0, 0, 0, 0};
+    int16_t ballX = 0, ballY = 0, ballDx = 2, ballDy = 1;
+    int16_t padL = 0, padR = 0;          // paddle tops
+    int16_t drawnBallX = -1, drawnBallY = -1, drawnPadL = -1, drawnPadR = -1;
+    // Bounce
+    int16_t bx = 0, by = 0, bdx = 1, bdy = 1, bw = 0, bh = 0;
+    uint8_t colour = 0;
+    int16_t lastMinute = -1;
+    uint32_t nextStepMs = 0;
+    static constexpr uint8_t STAR_COUNT = 22;
+    State::Star stars[STAR_COUNT];
+};
+
+/* Paint `style` into `area` from scratch: the box is cleared to black first. */
+void previewBegin(Preview& p, Ui::Renderer& tft, const Rect& area, Style style, uint32_t nowMs);
+/* Move it on; call every frame while the box is on the panel. Clips itself. */
+void previewFrame(Preview& p, Ui::Renderer& tft, uint32_t nowMs);
+
 /* A non-Pong saver's first frame, after the panel was cleared to black. */
 void begin(State& s, Ui::Renderer& tft, Board& board, uint32_t nowMs);
 /* Every frame while it is up. */

@@ -45,18 +45,23 @@ constexpr uint8_t RALLY_LED[6][3] = {
     {255, 110, 0}, {255, 0, 40},  {200, 0, 255},
 };
 
-/* The mark and the date under a clock, once a minute or after a drift. */
+/* The mark and the date under a clock, once a minute or after a drift.
+ * The whole mark -- the brain and the name together -- never the name alone:
+ * a saver is the device saying what it is while nobody is using it. */
+constexpr Ui::Logo CAPTION_MARK = Ui::Logo::BadgeMid;
+int16_t captionH() { return static_cast<int16_t>(Ui::logoHeight(CAPTION_MARK) + 26); }
+
 void drawCaption(Ui::Renderer& tft, int16_t cx, int16_t top, int16_t width) {
     const uint16_t dim = Ui::rgb(110, 116, 130);
-    tft.fillRect(static_cast<int16_t>(cx - width / 2), top, width, 42, BLACK);
-    Ui::drawLogo(tft, cx, static_cast<int16_t>(top + Ui::logoHeight(Ui::Logo::WordSmall) / 2), dim,
-                 Ui::Logo::WordSmall);
+    const int16_t markH = Ui::logoHeight(CAPTION_MARK);
+    tft.fillRect(static_cast<int16_t>(cx - width / 2), top, width, captionH(), BLACK);
+    Ui::drawLogo(tft, cx, static_cast<int16_t>(top + markH / 2), dim, CAPTION_MARK);
     char date[24];
     Clock::dateText(date, sizeof(date));   // once a minute: see frame()
     if (strcmp(date, "--") != 0) {
         tft.setTextDatum(TC_DATUM);
         tft.setTextColor(dim, BLACK);
-        tft.drawString(date, cx, static_cast<int16_t>(top + Ui::logoHeight(Ui::Logo::WordSmall) + 6), 2);
+        tft.drawString(date, cx, static_cast<int16_t>(top + markH + 6), 2);
         tft.setTextDatum(TL_DATUM);
     }
 }
@@ -72,17 +77,19 @@ void layoutStill(State& s, Ui::Renderer& tft) {
             const int16_t width = min<int16_t>(static_cast<int16_t>(w - 48), 460);
             s.flip.layout(cx, 0, width, static_cast<int16_t>(h / 3));
             const Rect b = s.flip.bounds();
-            s.flip.layout(cx, static_cast<int16_t>(cy - (b.h + 48) / 2), width, static_cast<int16_t>(h / 3));
+            s.flip.layout(cx, static_cast<int16_t>(cy - (b.h + 12 + captionH()) / 2), width,
+                          static_cast<int16_t>(h / 3));
             break;
         }
         case Style::Analog: {
-            const int16_t r = static_cast<int16_t>(min<int16_t>(w, static_cast<int16_t>(h - 56)) * 42 / 100);
-            s.analog.layout(cx, static_cast<int16_t>(cy - 22), r);
+            const int16_t r = static_cast<int16_t>(
+                min<int16_t>(w, static_cast<int16_t>(h - 12 - captionH() - 8)) * 46 / 100);
+            s.analog.layout(cx, static_cast<int16_t>(cy - (12 + captionH()) / 2), r);
             break;
         }
         case Style::Digital: {
             const int16_t width = min<int16_t>(static_cast<int16_t>(w - 40), 440);
-            s.digital.layout(cx, static_cast<int16_t>(cy - 20), width);
+            s.digital.layout(cx, static_cast<int16_t>(cy - (12 + captionH()) / 2), width);
             break;
         }
         default:
@@ -115,20 +122,23 @@ void seedStar(State::Star& st, bool anywhere) {
     st.px = st.py = -1;
 }
 
-void frameStars(State& s, Ui::Renderer& tft, const Rect& keepOut) {
-    const int16_t w = static_cast<int16_t>(tft.width());
-    const int16_t h = static_cast<int16_t>(tft.height());
-    const int16_t cx = static_cast<int16_t>(w / 2), cy = static_cast<int16_t>(h / 2);
-    for (State::Star& st : s.stars) {
+/* The star field over `field`; the whole panel for the saver, a box for the
+ * preview. `reach` is how far out a star is when it looks fastest. */
+void frameStarsIn(State::Star* stars, uint8_t count, Ui::Renderer& tft, const Rect& field,
+                  const Rect& keepOut, int16_t reach) {
+    const int16_t cx = static_cast<int16_t>(field.x + field.w / 2);
+    const int16_t cy = static_cast<int16_t>(field.y + field.h / 2);
+    for (uint8_t i = 0; i < count; ++i) {
+        State::Star& st = stars[i];
         if (st.px >= 0) tft.fillRect(st.px, st.py, 2, 2, BLACK);
         /* Faster the further out: the field opens up as it passes. */
         const int16_t dist = static_cast<int16_t>((abs(st.x) + abs(st.y)) / 16);
-        const int16_t boost = static_cast<int16_t>(1 + dist / 40);
+        const int16_t boost = static_cast<int16_t>(1 + dist / reach);
         st.x = static_cast<int16_t>(st.x + st.vx * boost / 4);
         st.y = static_cast<int16_t>(st.y + st.vy * boost / 4);
         const int16_t x = static_cast<int16_t>(cx + st.x / 16);
         const int16_t y = static_cast<int16_t>(cy + st.y / 16);
-        if (x < 0 || y < 0 || x >= w - 1 || y >= h - 1) {
+        if (x < field.x || y < field.y || x >= field.x + field.w - 1 || y >= field.y + field.h - 1) {
             seedStar(st, false);
             continue;
         }
@@ -136,9 +146,9 @@ void frameStars(State& s, Ui::Renderer& tft, const Rect& keepOut) {
             st.px = st.py = -1;
             continue;
         }
-        const uint8_t level = static_cast<uint8_t>(min<int16_t>(255, 60 + dist * 2));
+        const uint8_t level = static_cast<uint8_t>(min<int16_t>(255, 60 + dist * 80 / reach));
         const uint16_t ink = Ui::rgb(level, level, static_cast<uint8_t>(min<int16_t>(255, level + 30)));
-        if (dist > 70) {
+        if (dist > reach * 7 / 4) {
             tft.fillRect(x, y, 2, 2, ink);
         } else {
             tft.drawPixel(x, y, ink);
@@ -148,12 +158,26 @@ void frameStars(State& s, Ui::Renderer& tft, const Rect& keepOut) {
     }
 }
 
+/* The saver's own field: the whole panel, with the speed and brightness it
+ * always had (40px of reach). */
+void frameStars(State& s, Ui::Renderer& tft, const Rect& keepOut) {
+    frameStarsIn(s.stars, State::STAR_COUNT, tft,
+                 Rect{0, 0, static_cast<int16_t>(tft.width()), static_cast<int16_t>(tft.height())},
+                 keepOut, 40);
+}
+
+/* The whole badge where the panel is tall enough to bounce it about, the
+ * mid-size one where it is not. */
+Ui::Logo bounceMark(int16_t h) {
+    return h >= 300 ? Ui::Logo::Badge : Ui::Logo::BadgeMid;
+}
+
 void paintBounceCard(State& s, Ui::Renderer& tft) {
     const uint16_t fill = rallyColour(s.colour);
     const int16_t radius = 10;
     tft.fillRoundRect(s.bx, s.by, s.bw, s.bh, radius, fill);
     Ui::drawLogo(tft, static_cast<int16_t>(s.bx + s.bw / 2), static_cast<int16_t>(s.by + s.bh / 2),
-                 Ui::onFill(fill), Ui::Logo::Word);
+                 Ui::onFill(fill), bounceMark(static_cast<int16_t>(tft.height())));
 }
 
 void frameBounce(State& s, Ui::Renderer& tft, Board& board, int16_t topLimit) {
@@ -236,8 +260,9 @@ void begin(State& s, Ui::Renderer& tft, Board& board, uint32_t nowMs) {
     s.batteryDrawn = s.chargerDrawn = -2;
     switch (s.style) {
         case Style::Bounce: {
-            s.bw = static_cast<int16_t>(Ui::logoWidth(Ui::Logo::Word) + 36);
-            s.bh = static_cast<int16_t>(Ui::logoHeight(Ui::Logo::Word) + 28);
+            const Ui::Logo mark = bounceMark(static_cast<int16_t>(tft.height()));
+            s.bw = static_cast<int16_t>(Ui::logoWidth(mark) + 28);
+            s.bh = static_cast<int16_t>(Ui::logoHeight(mark) + 20);
             s.bx = static_cast<int16_t>((tft.width() - s.bw) / 2);
             s.by = static_cast<int16_t>((tft.height() - s.bh) / 2);
             s.bdx = random(2) ? 1 : -1;
@@ -306,6 +331,222 @@ void frame(State& s, Ui::Renderer& tft, Board& board, uint32_t nowMs) {
         drawCaption(tft, static_cast<int16_t>(b.x + b.w / 2), static_cast<int16_t>(b.y + b.h + 12),
                     static_cast<int16_t>(max<int16_t>(b.w, 200)));
     }
+}
+
+/* ---- The preview ------------------------------------------------------- */
+
+namespace {
+
+constexpr int16_t PAD_W = 3;
+constexpr int16_t BALL = 3;
+/* How often the digital preview takes its next colour: the saver does it once
+ * a minute, which a person looking at Settings would never see. */
+constexpr uint32_t PREVIEW_COLOUR_MS = 2500;
+
+int16_t padH(const Preview& p) { return static_cast<int16_t>(max<int16_t>(6, p.court.h / 4)); }
+
+void drawNet(const Preview& p, Ui::Renderer& tft) {
+    const int16_t x = static_cast<int16_t>(p.court.x + p.court.w / 2);
+    const uint16_t ink = Ui::rgb(70, 74, 86);
+    for (int16_t y = static_cast<int16_t>(p.court.y + 1); y < p.court.y + p.court.h - 1; y += 5) {
+        tft.fillRect(x, y, 1, 2, ink);
+    }
+}
+
+void beginRally(Preview& p) {
+    p.ballX = static_cast<int16_t>(p.court.x + p.court.w / 2);
+    p.ballY = static_cast<int16_t>(p.court.y + p.court.h / 2);
+    p.ballDx = random(2) ? 2 : -2;
+    p.ballDy = random(2) ? 1 : -1;
+    p.padL = p.padR = static_cast<int16_t>(p.court.y + (p.court.h - padH(p)) / 2);
+    p.drawnBallX = p.drawnBallY = p.drawnPadL = p.drawnPadR = -1;
+}
+
+/* One paddle: a column the height of the court, of which only the paddle is
+ * lit. Moving it a pixel repaints the strip it left and the paddle. */
+void drawPaddle(const Preview& p, Ui::Renderer& tft, int16_t x, int16_t top, int16_t& drawn) {
+    if (top == drawn) return;
+    const int16_t h = padH(p);
+    if (drawn >= 0) tft.fillRect(x, drawn, PAD_W, h, BLACK);
+    tft.fillRect(x, top, PAD_W, h, Ui::rgb(226, 228, 236));
+    drawn = top;
+}
+
+void stepRally(Preview& p, Ui::Renderer& tft) {
+    const Rect& c = p.court;
+    const int16_t ph = padH(p);
+    const int16_t leftX = static_cast<int16_t>(c.x + 2);
+    const int16_t rightX = static_cast<int16_t>(c.x + c.w - 2 - PAD_W);
+
+    p.ballX = static_cast<int16_t>(p.ballX + p.ballDx);
+    p.ballY = static_cast<int16_t>(p.ballY + p.ballDy);
+    if (p.ballY <= c.y) { p.ballY = c.y; p.ballDy = static_cast<int16_t>(-p.ballDy); }
+    if (p.ballY + BALL >= c.y + c.h) {
+        p.ballY = static_cast<int16_t>(c.y + c.h - BALL);
+        p.ballDy = static_cast<int16_t>(-p.ballDy);
+    }
+    /* Both sides always return it: this is a picture of a rally, not a game. */
+    if (p.ballX <= leftX + PAD_W) {
+        p.ballX = static_cast<int16_t>(leftX + PAD_W);
+        p.ballDx = 2;
+        p.colour = static_cast<uint8_t>((p.colour + 1) % 6);
+    }
+    if (p.ballX + BALL >= rightX) {
+        p.ballX = static_cast<int16_t>(rightX - BALL);
+        p.ballDx = -2;
+        p.colour = static_cast<uint8_t>((p.colour + 1) % 6);
+    }
+    /* The paddle the ball is heading for follows it, a pixel a frame. */
+    int16_t& chase = p.ballDx < 0 ? p.padL : p.padR;
+    const int16_t want = static_cast<int16_t>(p.ballY + BALL / 2 - ph / 2);
+    if (chase < want) ++chase;
+    if (chase > want) --chase;
+    chase = constrain(chase, c.y, static_cast<int16_t>(c.y + c.h - ph));
+
+    if (p.drawnBallX >= 0) tft.fillRect(p.drawnBallX, p.drawnBallY, BALL, BALL, BLACK);
+    drawNet(p, tft);
+    drawPaddle(p, tft, leftX, p.padL, p.drawnPadL);
+    drawPaddle(p, tft, rightX, p.padR, p.drawnPadR);
+    tft.fillRect(p.ballX, p.ballY, BALL, BALL, rallyColour(p.colour));
+    p.drawnBallX = p.ballX;
+    p.drawnBallY = p.ballY;
+}
+
+/* The whole mark on the card, as on the saver: the mid-size badge where the
+ * box has room to bounce it, the brain alone where it has not. */
+Ui::Logo previewMark(const Rect& area) {
+    return area.h >= Ui::logoHeight(Ui::Logo::BadgeMid) + 8 ? Ui::Logo::BadgeMid : Ui::Logo::Icon;
+}
+
+void paintPreviewCard(const Preview& p, Ui::Renderer& tft) {
+    const uint16_t fill = rallyColour(p.colour);
+    tft.fillRoundRect(p.bx, p.by, p.bw, p.bh, 5, fill);
+    Ui::drawLogo(tft, static_cast<int16_t>(p.bx + p.bw / 2), static_cast<int16_t>(p.by + p.bh / 2),
+                 Ui::onFill(fill), previewMark(p.area));
+}
+
+void stepBounce(Preview& p, Ui::Renderer& tft) {
+    const Rect& a = p.area;
+    const int16_t ox = p.bx, oy = p.by;
+    p.bx = static_cast<int16_t>(p.bx + p.bdx);
+    p.by = static_cast<int16_t>(p.by + p.bdy);
+    bool hit = false;
+    if (p.bx <= a.x) { p.bx = a.x; p.bdx = 1; hit = true; }
+    if (p.bx + p.bw >= a.x + a.w) { p.bx = static_cast<int16_t>(a.x + a.w - p.bw); p.bdx = -1; hit = true; }
+    if (p.by <= a.y) { p.by = a.y; p.bdy = 1; hit = true; }
+    if (p.by + p.bh >= a.y + a.h) { p.by = static_cast<int16_t>(a.y + a.h - p.bh); p.bdy = -1; hit = true; }
+    if (p.bx > ox) tft.fillRect(ox, oy, static_cast<int16_t>(p.bx - ox), p.bh, BLACK);
+    if (p.bx < ox) tft.fillRect(static_cast<int16_t>(p.bx + p.bw), oy, static_cast<int16_t>(ox - p.bx), p.bh, BLACK);
+    if (p.by > oy) tft.fillRect(ox, oy, p.bw, static_cast<int16_t>(p.by - oy), BLACK);
+    if (p.by < oy) tft.fillRect(ox, static_cast<int16_t>(p.by + p.bh), p.bw, static_cast<int16_t>(oy - p.by), BLACK);
+    if (hit) p.colour = static_cast<uint8_t>((p.colour + 1) % 6);
+    paintPreviewCard(p, tft);
+}
+
+}   // namespace
+
+void previewBegin(Preview& p, Ui::Renderer& tft, const Rect& area, Style style, uint32_t nowMs) {
+    p.style = style;
+    p.area = area;
+    p.live = area.w > 20 && area.h > 20;
+    p.colour = 0;
+    p.lastMinute = -1;
+    p.nextStepMs = nowMs + PREVIEW_COLOUR_MS;
+    if (!p.live) return;
+    tft.setViewport(area.x, area.y, area.w, area.h, false);
+    tft.fillRect(area.x, area.y, area.w, area.h, BLACK);
+    const int16_t cx = static_cast<int16_t>(area.x + area.w / 2);
+    const int16_t cy = static_cast<int16_t>(area.y + area.h / 2);
+    switch (style) {
+        case Style::PongClock: {
+            p.flip.invalidate();
+            p.flip.layout(cx, static_cast<int16_t>(area.y + 3), static_cast<int16_t>(area.w - 16),
+                          static_cast<int16_t>(area.h * 2 / 5));
+            const Rect b = p.flip.bounds();
+            const int16_t top = static_cast<int16_t>(b.y + b.h + 3);
+            p.court = Rect{area.x, top, area.w, static_cast<int16_t>(area.y + area.h - top)};
+            beginRally(p);
+            break;
+        }
+        case Style::Pong:
+            p.court = area;
+            beginRally(p);
+            break;
+        case Style::Flip: {
+            const int16_t width = static_cast<int16_t>(area.w - 12);
+            const int16_t maxH = static_cast<int16_t>(area.h - 10);
+            p.flip.invalidate();
+            p.flip.layout(cx, area.y, width, maxH);
+            const Rect b = p.flip.bounds();
+            p.flip.layout(cx, static_cast<int16_t>(cy - b.h / 2), width, maxH);
+            break;
+        }
+        case Style::Analog:
+            p.analog.invalidate();
+            p.analog.layout(cx, cy, static_cast<int16_t>(min(area.w, area.h) / 2 - 4));
+            break;
+        case Style::Digital:
+            p.digital.invalidate();
+            p.digital.layout(cx, cy, static_cast<int16_t>(area.w - 14));
+            break;
+        case Style::Bounce:
+            p.bw = static_cast<int16_t>(Ui::logoWidth(previewMark(area)) + 10);
+            p.bh = static_cast<int16_t>(Ui::logoHeight(previewMark(area)) + 8);
+            p.bx = static_cast<int16_t>(cx - p.bw / 2);
+            p.by = static_cast<int16_t>(cy - p.bh / 2);
+            p.bdx = random(2) ? 1 : -1;
+            p.bdy = random(2) ? 1 : -1;
+            paintPreviewCard(p, tft);
+            break;
+        case Style::Stars:
+            for (State::Star& st : p.stars) seedStar(st, true);
+            break;
+        default:
+            break;
+    }
+    tft.resetViewport();
+}
+
+void previewFrame(Preview& p, Ui::Renderer& tft, uint32_t nowMs) {
+    if (!p.live) return;
+    tft.setViewport(p.area.x, p.area.y, p.area.w, p.area.h, false);
+    uint8_t hour = 0, minute = 0, second = 0;
+    Clock::now(hour, minute, second);
+    ClockArt::Colours c = saverClockColours();
+    switch (p.style) {
+        case Style::PongClock:
+            p.flip.tick(tft, hour, minute, second, nowMs, c);
+            stepRally(p, tft);
+            break;
+        case Style::Pong:
+            stepRally(p, tft);
+            break;
+        case Style::Flip:
+            p.flip.tick(tft, hour, minute, second, nowMs, c);
+            break;
+        case Style::Analog:
+            p.analog.tick(tft, hour, minute, second, c);
+            break;
+        case Style::Digital:
+            if (static_cast<int32_t>(nowMs - p.nextStepMs) >= 0) {
+                p.nextStepMs = nowMs + PREVIEW_COLOUR_MS;
+                p.colour = static_cast<uint8_t>((p.colour + 1) % 6);
+                p.digital.invalidate();
+            }
+            c.ink = rallyColour(p.colour);
+            c.dim = Ui::shade(c.ink, 60);
+            p.digital.tick(tft, hour, minute, second, c);
+            break;
+        case Style::Bounce:
+            stepBounce(p, tft);
+            break;
+        case Style::Stars:
+            frameStarsIn(p.stars, Preview::STAR_COUNT, tft, p.area, Rect{0, 0, 0, 0}, 14);
+            break;
+        default:
+            break;
+    }
+    tft.resetViewport();
 }
 
 }   // namespace Savers

@@ -2641,18 +2641,44 @@ def settings_device_180():
 
 
 def settings_power():
-    """Settings tab: what happens when nobody is touching the device."""
+    """Settings tab: what happens when nobody is touching the device. The left
+    column is the delays and the lock; the right column, rows 1-3, is the
+    chosen saver playing in a box with its name along the foot
+    (saverStyleRect() / saverPreviewArea() / saverNameRect())."""
     im, d = blank(); topbar(d, "Settings")
     settings_tabs(d, 1)
     button(d, (8, 58, 304, 30), "When idle: Saver then sleep")
-    button(d, (8, 92, 144, 30), "Idle after: 1m")
-    button(d, (164, 92, 144, 30), "Pong + clock")
-    button(d, (8, 126, 304, 30), "Sleep after: 1m")
-    button(d, (8, 160, 304, 30), "Hold to unlock: On")
-    d.text((8, 196), "Saver at 60s, screen off at 120s.", font=F1, fill=MUTED)
+    button(d, (8, 92, 144, 30), "Idle after: 5m")
+    button(d, (8, 126, 144, 30), "Sleep after: 1m")
+    button(d, (8, 160, 144, 30), "Hold unlock: On")
+    box = (164, 92, 144, 98)
+    d.rounded_rectangle([box[0], box[1], box[0] + box[2] - 1, box[1] + box[3] - 1], RADIUS,
+                        fill=(0, 0, 0), outline=OUTLINE)
+    name = (box[0] + 3, box[1] + box[3] - 3 - 18, box[2] - 6, 18)
+    area = (box[0] + 3, box[1] + 3, box[2] - 6, name[1] - 1 - (box[1] + 3))
+    ck = flip_clock(d, area[0] + area[2] // 2, area[1] + 3, area[2] - 16, area[3] * 2 // 5,
+                    (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
+    court_top = ck[1] + ck[3] + 3
+    rally = rally_colour(1)
+    d.rectangle([area[0] + 2, court_top + 10, area[0] + 4, court_top + 19], fill=(226, 228, 236))
+    d.rectangle([area[0] + area[2] - 5, court_top + 20, area[0] + area[2] - 3, court_top + 29],
+                fill=(226, 228, 236))
+    for y in range(court_top + 1, area[1] + area[3] - 1, 5):
+        d.rectangle([area[0] + area[2] // 2, y, area[0] + area[2] // 2, y + 1], fill=(70, 74, 86))
+    d.rectangle([area[0] + 40, court_top + 16, area[0] + 42, court_top + 18], fill=rally)
+    d.rectangle([name[0], name[1], name[0] + name[2] - 1, name[1] + name[3] - 1], fill=(28, 30, 38))
+    label = "< Pong + clock >"
+    d.text((name[0] + name[2] / 2 - d.textlength(label, font=F2) / 2, name[1] + 1), label,
+           font=F2, fill=(236, 236, 242))
+    d.text((8, 196), "Saver at 300s, screen off at 360s.", font=F1, fill=MUTED)
     d.text((8, 212), "A touch lights the screen; hold to go back.",
            font=F1, fill=MUTED)
     return im
+
+
+def rally_colour(i):
+    return [(80, 180, 255), (80, 240, 160), (255, 226, 90),
+            (255, 160, 60), (255, 96, 96), (220, 120, 255)][i % 6]
 
 
 # ---- ClockArt: figures and the flip clock --------------------------------
@@ -2719,14 +2745,19 @@ def clock_digit(d, x, y, w, h, digit, ink):
 
 def flip_clock(d, cx, y, width, max_h, hms, ground, card, ink, dim):
     """ClockArt::FlipClock: three cards 1.12 times as wide as tall, colons of
-    0.22, figures 0.60 of the card, two leaves and a hinge with notches, AM or
-    PM beside the seconds. Returns the cards' box."""
+    0.22, figures 0.60 of the card, two leaves and a hinge with notches, and a
+    small AM/PM card beside the seconds -- the whole group centred on cx.
+    Returns the cards' box, AM/PM card included."""
     hour24, minute, second = hms
-    card_h = min(max_h, int((width - 16) / (3 * 1.12 + 2 * 0.22)))
+    per_h = 3 * 1.12 + 2 * 0.22 + 0.08 + 0.62 * 1.12
+    card_h = min(max_h, int(width / per_h))
     card_w = card_h * 112 // 100
     colon = max(6, card_h * 22 // 100)
     total = 3 * card_w + 2 * colon
-    x0 = cx - total // 2
+    small_h = max(12, card_h * 42 // 100)
+    small_w = card_w * 62 // 100
+    small_gap = max(3, card_h * 8 // 100)
+    x0 = cx - (total + small_gap + small_w) // 2
     hour12 = hour24 % 12 or 12
     values = [hour12, minute, second]
     for i in range(3):
@@ -2757,8 +2788,13 @@ def flip_clock(d, cx, y, width, max_h, hms, ground, card, ink, dim):
             gx = x + card_w + (colon - dot) // 2
             for fy in (card_h // 3, card_h * 2 // 3):
                 d.ellipse([gx, y + fy - dot // 2, gx + dot, y + fy - dot // 2 + dot], fill=dim)
-    d.text((x0 + total + 4, y + 1), "PM" if hour24 >= 12 else "AM", font=F1, fill=dim)
-    return (x0, y, total, card_h)
+    sx = x0 + total + small_gap
+    rad = max(2, small_h // 8)
+    d.rounded_rectangle([sx, y, sx + small_w - 1, y + small_h - 1], rad, fill=card)
+    word = "PM" if hour24 >= 12 else "AM"
+    d.text((sx + small_w / 2 - d.textlength(word, font=F1) / 2, y + small_h / 2 - 6), word,
+           font=F1, fill=ink)
+    return (x0, y, sx + small_w - x0, card_h)
 
 
 def wakelock(w=W, h=H):
@@ -2785,15 +2821,20 @@ def wakelock(w=W, h=H):
     hint_y = btn[1] - 16 if tall else None
     locked_y = (hint_y - 6 if tall else btn[1] - 10) - 26
 
+    # The mark is chosen first and the clock is never bigger than it: the
+    # whole badge under a 56px clock where the stack has room, else the
+    # mid-size badge under a 40px one.
+    big = locked_y - 4 - (6 + 56 + 8) >= _logo_mask("BADGE")[1] + 8
+    want_mark, clock_h = ("BADGE", 56) if big else ("BADGE_MID", 40)
     batt_w = battery_width()
-    clock_w = min(min(360, W * 3 // 4), W - 2 * (batt_w + 16))
-    cx, cy_, cw, ch = flip_clock(d, W // 2, 6, clock_w, max(40, H // 6), (16, 42, 7),
+    clock_w = min(min(300, W * 3 // 4), W - 2 * (batt_w + 16))
+    cx, cy_, cw, ch = flip_clock(d, W // 2, 6, clock_w, clock_h, (16, 42, 7),
                                  BG, PANEL, TEXT, MUTED)
     battery_badge(d, W - 10 - batt_w // 2, 6 + ch // 2)
 
     logo_top = 6 + ch + 4
     room = locked_y - 4 - logo_top
-    mark = "BADGE_MID" if room >= _logo_mask("BADGE_MID")[1] else "WORD"
+    mark = want_mark if room >= _logo_mask(want_mark)[1] else "WORD"
     _draw_logo(d, W // 2, logo_top + room // 2, TEXT, mark)
 
     glyph, gap = 24, 8
@@ -3101,15 +3142,18 @@ def screensaver():
 
 def screensaver_flip():
     """The Flip clock saver (engine/Savers.cpp): the clock centred, the
-    wordmark and the date under it, the battery in the corner."""
+    whole mark (brain and name) and the date under it, the battery in the
+    corner."""
     im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
     width = min(W - 48, 460)
-    card_h = min(H // 3, int((width - 16) / (3 * 1.12 + 2 * 0.22)))
-    top = H // 2 - (card_h + 48) // 2
+    per_h = 3 * 1.12 + 2 * 0.22 + 0.08 + 0.62 * 1.12
+    card_h = min(H // 3, int(width / per_h))
+    _, wh, _, _ = _logo_mask("BADGE_MID")
+    caption_h = wh + 26
+    top = H // 2 - (card_h + 12 + caption_h) // 2
     ck = flip_clock(d, W // 2, top, width, H // 3, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
     cap = ck[1] + ck[3] + 12
-    _, wh, _, _ = _logo_mask("WORD_SMALL")
-    _draw_logo(d, ck[0] + ck[2] // 2, cap + wh // 2, (110, 116, 130), "WORD_SMALL")
+    _draw_logo(d, ck[0] + ck[2] // 2, cap + wh // 2, (110, 116, 130), "BADGE_MID")
     date = "Mon Nov 30 2026"
     d.text((ck[0] + ck[2] / 2 - d.textlength(date, font=F2) / 2, cap + wh + 6), date, font=F2,
            fill=(110, 116, 130))

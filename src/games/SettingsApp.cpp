@@ -73,6 +73,17 @@ void SettingsApp::syncPanel(GameHost& host) {
 }
 
 void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
+    updateControls(host, touch);
+    /* The saver's preview moves every frame. A frame in which nothing else
+     * changed asks for a render that draws the preview alone; any other
+     * repaint draws it too, after the controls. */
+    if (previewShown(host.board()) && !needsRender()) {
+        previewOnly_ = true;
+        markDirty();
+    }
+}
+
+void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     syncPanel(host);
     /* The keyboard came off with the PIN pad up and its keys left off: put
      * them back, or the PIN could not be finished. */
@@ -238,9 +249,11 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
             cycleScreenSaver(board); markDirty(); return;   // footnote restates it
         }
         if (saverStyleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            /* Split like the theme button: the left half steps back. */
             if (board.idleAction() != Board::IdleAction::SleepOnly) {
-                cycleSaverStyle(board);
-                markControl(saverStyleRect());
+                const Rect r = saverStyleRect();
+                cycleSaverStyle(board, touch.x < r.x + r.w / 2);
+                markControl(r);
             }
             return;
         }
@@ -442,6 +455,17 @@ void SettingsApp::markControl(const Rect& r) {
 void SettingsApp::renderDynamic(GameHost& host) {
     syncPanel(host);
     Ui::Renderer& tft = host.display();
+    const bool previewFrame = previewOnly_;
+    previewOnly_ = false;
+    const bool showPreview = previewShown(host.board());
+    if (!showPreview) previewRunning_ = false;
+
+    /* Nothing changed but the preview: move it on and touch nothing else. */
+    if (previewFrame && showPreview && previewRunning_ && !needsFullRender() &&
+        dirtyRect_.w <= 0) {
+        Savers::previewFrame(preview_, tft, millis());
+        return;
+    }
 
     /* A keypress changes four dots. It does not need the body cleared, and
      * clearing it is precisely what the flicker was -- so this returns before
@@ -501,4 +525,18 @@ void SettingsApp::renderDynamic(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     if (!whole) tft.resetViewport();
     dirtyRect_ = Rect{0, 0, 0, 0};
+
+    /* Start the preview over wherever the repaint reached its box: the tab
+     * renderer has just painted the box black under it. A repaint clipped
+     * to another control leaves it running. */
+    if (showPreview) {
+        const Rect saver = saverStyleRect();
+        const bool reached = whole || !(box.x + box.w <= saver.x || saver.x + saver.w <= box.x ||
+                                        box.y + box.h <= saver.y || saver.y + saver.h <= box.y);
+        if (reached || !previewRunning_) {
+            Savers::previewBegin(preview_, tft, saverPreviewArea(),
+                                 Savers::fromStored(host.board().saverStyle()), millis());
+            previewRunning_ = true;
+        }
+    }
 }

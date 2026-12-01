@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-96.7%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-96.9%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -52,8 +52,8 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 49 |
-| Flash | 3,040,905 / 3,145,728 bytes of the app partition (**96.7%**) |
-| RAM | 106,516 / 327,680 bytes (**32.5%**) |
+| Flash | 3,047,325 / 3,145,728 bytes of the app partition (**96.9%**) |
+| RAM | 110,740 / 327,680 bytes (**33.8%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -1100,8 +1100,9 @@ anyone touching it in March and November.
   <img src="docs/screens/wakelock-tall.png" width="200" alt="Hold to unlock, Tall layout">
 </p>
 
-Seven savers, chosen in **Settings → Power** beside *Idle after* (or with the
-console's `saver_style`):
+Seven savers, chosen in **Settings → Power**, where the one chosen plays in
+a small window beside *Idle after* -- tap its left half for the previous one,
+its right half for the next (or use the console's `saver_style`):
 
 | Saver | What it shows |
 |---|---|
@@ -1110,7 +1111,7 @@ console's `saver_style`):
 | **Flip clock** | A large flip clock, hours, minutes and seconds, with the date under it |
 | **Analog clock** | A face with hour, minute and seconds hands |
 | **Digital clock** | Large figures in a colour that changes each minute, mirrored on the case LED |
-| **Bounce** | The wordmark on a card, bouncing off the edges and changing colour at each one |
+| **Bounce** | The product mark on a card, bouncing off the edges and changing colour at each one |
 | **Stars** | Flying through a field of stars |
 
 In Pong the paddles sweep opposite ways; every rally speeds the ball up and
@@ -1119,7 +1120,10 @@ in a dim shade of the rally colour, so it changes with every paddle hit; it is
 the same artwork the case badge is cut from, carried in the firmware as a
 one-bit mask. The clocks are drawn rather than typeset -- figures stroked with
 a broad nib, full weight upright and finer across -- and only the card or the
-figure that changed is repainted; the still savers move a few pixels every few
+figure that changed is repainted. A flip card turns as a flip card does: the
+old upper leaf folds down onto the hinge, then the new lower leaf falls over
+the old one. Under every clock is the whole mark, the brain with the name,
+and the date; the still savers move a few pixels every few
 minutes so that nothing stands on the same pixels all night. Touching any of
 them returns you to **whatever you were doing** — not the home screen.
 

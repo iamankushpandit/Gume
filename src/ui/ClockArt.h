@@ -54,15 +54,19 @@ inline void drawDigit(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_
 }
 
 /* A FLIP CLOCK: three cards -- hours, minutes, seconds -- each holding two
- * digits, split across the middle by a hinge, with a colon between them.
+ * digits, split across the middle by a hinge, with a colon between them, and
+ * a small AM/PM card.
  *
- * When a card's value changes it flips: the top half takes the new value at
- * once and the bottom half follows FLIP_MS later, which is the half-turned
- * leaf every flip clock shows for a moment. Only that card is repainted, and
- * only its halves; the other two are not touched. */
+ * When a card's value changes it FLIPS, and the flip is drawn: the old upper
+ * leaf folds down onto the hinge, uncovering the new value behind it, then
+ * the new lower leaf falls from the hinge over the old one -- FLIP_STEPS
+ * pictures across FLIP_MS, each leaf squashed towards the hinge and darkened
+ * as it turns edge-on. Only that card is repainted, and only the leaf that is
+ * moving; the other cards are not touched. */
 class FlipClock {
 public:
-    static constexpr uint32_t FLIP_MS = 110;
+    static constexpr uint32_t FLIP_MS = 320;
+    static constexpr uint8_t FLIP_STEPS = 8;   // four folding down, four falling
 
     /* Lay out in a box `width` wide with its top at `y`, centred on `cx`. The
      * height follows from the width, up to `maxH`. */
@@ -80,6 +84,12 @@ public:
 private:
     void paintCard(Ui::Renderer& tft, uint8_t card, int16_t value, bool topOnly,
                    const Colours& c);
+    /* One picture of a turning leaf: `upper` folding down (or the lower one
+     * falling), showing `value`, at `k` hundredths of its full height. */
+    void paintLeaf(Ui::Renderer& tft, uint8_t card, int16_t value, bool upper, uint8_t k,
+                   const Colours& c);
+    void paintFaces(Ui::Renderer& tft, uint8_t card, int16_t value, int16_t clipY, int16_t clipH,
+                    uint16_t upperFill, uint16_t lowerFill, const Colours& c);
     void paintColons(Ui::Renderer& tft, const Colours& c);
 
     Rect bounds_{0, 0, 0, 0};
@@ -87,9 +97,10 @@ private:
      * which flips like the others when the morning turns into afternoon. */
     static constexpr uint8_t CARDS = 4;
     Rect cards_[CARDS];
-    int16_t shown_[CARDS] = {-1, -1, -1, -1};    // value on the panel; -1 nothing
-    int16_t target_[CARDS] = {-1, -1, -1, -1};   // value the bottom half is to show
-    uint32_t settleAt_[CARDS] = {0, 0, 0, 0};
+    int16_t shown_[CARDS] = {-1, -1, -1, -1};    // value the card had before this flip; -1 nothing
+    int16_t target_[CARDS] = {-1, -1, -1, -1};   // value it is turning to
+    uint32_t flipStart_[CARDS] = {0, 0, 0, 0};   // 0: not turning
+    uint8_t stepDrawn_[CARDS] = {0, 0, 0, 0};
     bool colonsDrawn_ = false;
 };
 

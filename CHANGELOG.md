@@ -8,6 +8,21 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
 
+- **Settings → Power shows the chosen saver playing**, in a window beside
+  *Idle after*; its left half steps back through the savers, its right half
+  on. The sleep delay and *Hold unlock* moved into the left column for it.
+- **A flip card now turns**: the old upper leaf folds down onto the hinge in
+  four pictures, then the new lower leaf falls in four more. It was the top
+  half changing 110ms before the bottom, which nobody could see.
+- **The flip clock is centred as a group**, AM/PM card included; it hung off
+  the right of the three cards and read as pushed right of the mark below.
+- **On the lock screen the clock is never bigger than the mark**: the whole
+  badge under a 56px clock where it fits, the mid-size badge under a 40px one.
+  The battery badge follows the charger while the lock is up.
+- **Every saver shows the whole mark**, brain and name, never the wordmark
+  alone. Below ten pixels the AM/PM card says AM or PM in the UI font,
+  because drawn letters that small came out as two bars.
+
 - **The lock screen opens with a flip clock** -- hours, minutes and seconds
   on three cards with a hinge, the upper leaf turning a moment before the
   lower -- and the mark sits under it, lower than it was. The figures are

@@ -845,9 +845,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,040,905 / 3,145,728 bytes,
-**96.7%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 106,516 / 327,680 (32.5%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (3,047,325 / 3,145,728 bytes,
+**96.9%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 110,740 / 327,680 (33.8%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -956,8 +956,11 @@ this one's -- see the invariant below. Three things about it are load-bearing:
 - **The header is a flip clock, and the vertical stack is measured against
   240px.** `lockLayout()` states it from both ends: the clock at the top, the
   footer, bar, button and (from 300px tall) the hint from the bottom, and the
-  mark in what is left above "Locked" -- the mid-size badge where it fits,
-  the wordmark where it does not. The clock, the mark and the battery badge
+  mark in what is left above "Locked". **The clock is never bigger than the
+  mark**: the mark is chosen first -- the whole badge where the stack has
+  room for it under a 56px clock, the mid-size badge under a 40px one -- and
+  the wordmark only where neither fits. The battery badge is repainted
+  whenever its reading or the charger changes, not only with the screen. The clock, the mark and the battery badge
   answer what a person finding a locked device wants to know without
   touching it. Nothing drifts: the saver moves
   its wordmark because it is up for hours, this screen for
