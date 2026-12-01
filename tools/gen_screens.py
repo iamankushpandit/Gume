@@ -4323,57 +4323,203 @@ def counting(picture="rods", shown=43, ask="How many dots?",
     return im
 
 
-# MoneyGame::coinFill / coinText -- the mint colours, per denomination.
-COIN_FILL = {1: (184, 96, 52), 5: (160, 170, 176), 10: (210, 218, 224),
-             25: (128, 146, 166), 50: (222, 184, 82)}
+# MoneyArt.h's ART, as RGB: every coin and note of the six currencies in its
+# colour in circulation, index-aligned with MoneyCourse.h's denominations.
+# A coin is (body, centre or None, holed); a note is its colour.
+_COPPER, _BRONZE, _BRASS = (184, 104, 64), (170, 112, 72), (214, 176, 86)
+_STEEL, _ALU, _PALE = (196, 202, 208), (214, 218, 222), (226, 196, 120)
+MONEY_CURRENCIES = [
+    # code, name, sign, decimals, minor, denoms, first note, art
+    ("USD", "US Dollar", "$", 2, "c", [1, 5, 10, 25, 50, 100, 500, 1000, 2000, 5000, 10000], 5,
+     [(_COPPER, None, False), (_STEEL, None, False), (_STEEL, None, False), (_STEEL, None, False),
+      (_STEEL, None, False), (150, 172, 140), (176, 160, 196), (226, 176, 120), (170, 196, 160),
+      (210, 160, 176), (130, 190, 200)]),
+    ("EUR", "Euro", "€", 2, "c", [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000], 8,
+     [(_COPPER, None, False)] * 3 + [(_BRASS, None, False)] * 3 +
+     [(_BRASS, _STEEL, False), (_STEEL, _BRASS, False), (170, 172, 176), (214, 98, 92), (96, 140, 206),
+      (236, 150, 72), (110, 178, 120), (220, 184, 96)]),
+    ("JPY", "Japanese Yen", "¥", 0, "", [1, 5, 10, 50, 100, 500, 1000, 5000, 10000], 6,
+     [(_ALU, None, False), (_BRASS, None, True), (_BRONZE, None, False), (_STEEL, None, True),
+      (_STEEL, None, False), (_BRASS, _PALE, False), (100, 150, 206), (176, 140, 190), (176, 140, 100)]),
+    ("GBP", "British Pound", "£", 2, "p", [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000], 8,
+     [(_COPPER, None, False)] * 2 + [(_STEEL, None, False)] * 4 +
+     [(_BRASS, _STEEL, False), (_STEEL, _BRASS, False), (96, 176, 170), (232, 150, 76), (150, 110, 180),
+      (210, 90, 90)]),
+    ("CNY", "Chinese Yuan", "¥", 2, "", [10, 50, 100, 500, 1000, 2000, 5000, 10000], 3,
+     [(_ALU, None, False), (_BRASS, None, False), (_STEEL, None, False), (160, 110, 170), (80, 110, 160),
+      (170, 120, 90), (90, 150, 110), (214, 90, 96)]),
+    ("INR", "Indian Rupee", "₹", 0, "", [1, 2, 5, 10, 20, 50, 100, 200, 500], 5,
+     [(_STEEL, None, False), (_STEEL, None, False), (_BRASS, None, False), (_BRASS, _STEEL, False),
+      (_BRASS, _STEEL, False), (110, 200, 220), (176, 160, 210), (236, 196, 80), (170, 170, 162)]),
+]
 COIN_OUTLINE = (8, 8, 24)
 
 
-def cents_text(cents):
-    """MoneyGame::centsText -- '42c' under a dollar, '$1.25' at or above."""
-    return "%dc" % cents if cents < 100 else "$%d.%02d" % (cents // 100, cents % 100)
+def _money_font(size):
+    """The signs are drawn on the device (ClockArt's stroked figures); here a
+    font that has all five stands in for them."""
+    for name in ("arialbd.ttf", "arial.ttf", "seguisym.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return F2
 
 
-def draw_coin(d, cx, cy, value):
-    """MoneyGame::drawCoin -- radius 12, denomination inside, white ink on the
-    penny and the quarter."""
-    d.ellipse([cx - 12, cy - 12, cx + 12, cy + 12],
-              fill=COIN_FILL[value], outline=COIN_OUTLINE)
-    label = cents_text(value)
-    d.text((cx - d.textlength(label, font=F1) / 2, cy - F1.size / 2 - 1), label,
-           font=F1, fill=WHITE if value in (1, 25) else (0, 0, 0))
+def _ink_on(c):
+    return (20, 20, 28) if 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 120 else (245, 245, 245)
 
 
-def money():
-    im, d = blank(); topbar(d, "Money")
-    # MoneyGame::render -- the score header, then the mode name, then the coin
-    # group panel, then the options. The coins live in a panel at y78..148 and
-    # the buttons start at y160; the old mock-up put loose coins at y146 with
-    # no panel, so they collided with the answers and lost their labels.
-    d.text((8, 35), "Level 3", font=F2, fill=TEXT)
-    d.text((8, 51), "Score 40", font=F1, fill=TEXT)
-    streak, best = "Streak 4", "Best 7"
+def _shade(c, k):
+    return tuple(min(255, int(v * k)) for v in c)
+
+
+def money_amount(cur, v):
+    """MoneyCourse::amountText with its sign: '35c', '$6.45', '¥1,765'."""
+    code, _, sign, dec, minor, _, _, _ = MONEY_CURRENCIES[cur]
+    if dec == 2:
+        if v < 100 and minor:
+            return "%d%s" % (v, minor)
+        return "%s%d.%02d" % (sign, v // 100, v % 100)
+    return "%s%s" % (sign, "{:,}".format(v))
+
+
+def money_piece_text(cur, i):
+    """MoneyCourse::pieceText: what is written on a piece."""
+    _, _, _, dec, minor, denoms, _, _ = MONEY_CURRENCIES[cur]
+    v = denoms[i]
+    if dec == 2 and v >= 100:
+        return "%d" % (v // 100)
+    if dec == 2 and not minor:
+        return "0.%d" % (v // 10)
+    if dec == 2:
+        return "%d%s" % (v, minor)
+    return "%d" % v
+
+
+def money_coin(d, cx, cy, cur, i, r=12):
+    """MoneyDraw.cpp's drawCoin: the metal, a centre for a two-tone coin or a
+    line inside the rim, the edge, the value; a holed coin has its value
+    under the hole."""
+    body, centre, hole = MONEY_CURRENCIES[cur][7][i]
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=body)
+    if centre:
+        c = int(r * 0.66)
+        d.ellipse([cx - c, cy - c, cx + c, cy + c], fill=centre)
+    elif r > 8:
+        d.ellipse([cx - r + 3, cy - r + 3, cx + r - 3, cy + r - 3], outline=_shade(body, 0.75))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=COIN_OUTLINE)
+    label = money_piece_text(cur, i)
+    ink = _ink_on(centre or body)
+    if hole:
+        h = max(2, r // 4)
+        d.ellipse([cx - h, cy - r // 4 - h, cx + h, cy - r // 4 + h], fill=SURFACE)
+        d.text((cx - d.textlength(label, font=F1) / 2, cy + r // 2 - 5), label, font=F1, fill=ink)
+        return
+    f = F2 if d.textlength(label, font=F2) <= 2 * r - 4 else F1
+    d.text((cx - d.textlength(label, font=f) / 2, cy - f.size / 2 - 1), label, font=f, fill=ink)
+
+
+def money_note(d, x, y, w, h, cur, i):
+    """MoneyDraw.cpp's drawNote: a plain card in the note's colour, a frame
+    inside, a blank oval, the value."""
+    fill = MONEY_CURRENCIES[cur][7][i]
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 3, fill=fill, outline=COIN_OUTLINE)
+    if h > 14:
+        d.rounded_rectangle([x + 2, y + 2, x + w - 3, y + h - 3], 2, outline=_shade(fill, 0.75))
+    ow = 9 if w >= 50 else 6
+    if h - 10 > 4:
+        ox = x + w - ow - 5
+        d.rounded_rectangle([ox, y + 5, ox + ow - 1, y + h - 6], ow // 2,
+                            fill=tuple(v + (255 - v) // 3 for v in fill), outline=_shade(fill, 0.75))
+    label = money_piece_text(cur, i)
+    f = F2 if h >= 24 and d.textlength(label, font=F2) <= w - ow - 12 else F1
+    d.text((x + 5, y + h / 2 - f.size / 2 - 1), label, font=f, fill=_ink_on(fill))
+
+
+def money_header(d, cur, level=4, score="Score 40", streak="Streak 4", best="Best 7"):
+    """The score header, and the money in play as a chip between."""
+    d.text((8, 35), "Level %d" % level, font=F2, fill=TEXT)
+    d.text((8, 51), score, font=F1, fill=TEXT)
     d.text((W - 8 - d.textlength(streak, font=F2), 35), streak, font=F2, fill=TEXT)
     d.text((W - 8 - d.textlength(best, font=F1), 51), best, font=F1, fill=TEXT)
+    button(d, ((W - 64) // 2, 33, 64, 20), "")
+    code, _, sign = MONEY_CURRENCIES[cur][:3]
+    sf = _money_font(12)
+    tw = d.textlength(sign, font=sf) + 4 + d.textlength(code, font=F2)
+    x = (W - tw) / 2
+    d.text((x, 36), sign, font=sf, fill=TEXT)
+    d.text((x + d.textlength(sign, font=sf) + 4, 35), code, font=F2, fill=TEXT)
 
-    q = "How much is this?"           # drawLabel(Rect{8,58,304,12}, muted, 1)
-    d.text((160 - d.textlength(q, font=F1) / 2, 64 - F1.size / 2 - 1), q,
-           font=F1, fill=MUTED)
 
-    px, py, pw, ph = 18, 78, 284, 70  # drawCoinGroup(Rect{18,78,284,70})
-    d.rounded_rectangle([px, py, px + pw - 1, py + ph - 1], 6,
-                        fill=SURFACE, outline=OUTLINE)
-    coins = [25, 10, 5, 1, 1]         # 42c, the highlighted answer
-    cols = pw // 34
-    for i, v in enumerate(coins):
-        draw_coin(d, px + 18 + (i % cols) * 34, py + 14 + (i // cols) * 30, v)
+def money_pile(d, cur, pieces, box=(18, 78, 284, 70)):
+    """MoneyGame::drawPile at the landscape total box's own size: the notes in
+    a row over the coins, a pile with notes centred down the box."""
+    px, py, pw, ph = box
+    d.rounded_rectangle([px, py, px + pw - 1, py + ph - 1], 6, fill=SURFACE, outline=OUTLINE)
+    first = MONEY_CURRENCIES[cur][6]
+    notes = [i for i in pieces if i >= first]
+    coins = [i for i in pieces if i < first]
+    height = (28 + (6 if coins else 0) if notes else 0) + (24 if coins else 0)
+    y = py + (ph - height) // 2 if notes else py + 2
+    for k, i in enumerate(notes):
+        money_note(d, px + 6 + k * 68, y, 62, 28, cur, i)
+    if notes:
+        y += 28 + 6
+    for k, i in enumerate(coins):
+        money_coin(d, px + 18 + (k % 8) * 34, y + 12 + (k // 8) * 30, cur, i)
 
-    # MoneyCourse's slips for 42c: the quarter missed (17c), a cent counted
-    # twice (43c), every coin counted as one (5c).
-    for i, a in enumerate(["42c", "17c", "43c", "5c"]):
+
+def money_answers(d, cur, amounts, right):
+    for i, a in enumerate(amounts):
         r = (18 + (i % 2) * 152, 160 + (i // 2) * 36, 132, 30)   # optionRect
-        button(d, r, a,
-               SUCCESS if a == "42c" else BLUE, (0, 0, 0) if a == "42c" else TEXT)
+        label = money_amount(cur, a)
+        ok = a == right
+        button(d, r, label, SUCCESS if ok else BLUE, (0, 0, 0) if ok else TEXT, _money_font(14))
+
+
+def money(cur=0, level=4, pieces=(6, 5, 3, 2, 2), amounts=(645, 145, 655, 25), right=645):
+    """Money, as the course asks on the dollar's level 4: a five-dollar and a
+    one-dollar note over a quarter and two dimes, $6.45. The wrong amounts are
+    the course's slips: the five missed, a dime counted twice, every piece
+    counted as five cents."""
+    im, d = blank(); topbar(d, "Money")
+    money_header(d, cur, level)
+    q = "How much is this?"
+    d.text((160 - d.textlength(q, font=F1) / 2, 62 - F1.size / 2 - 1), q, font=F1, fill=MUTED)
+    money_pile(d, cur, list(pieces))
+    money_answers(d, cur, amounts, right)
+    return im
+
+
+def money_rupee():
+    """The rupee's level 4: 500, 100 and 50 notes over a twenty and two tens,
+    690 rupees."""
+    return money(5, 4, (8, 6, 5, 4, 3, 3), (690, 190, 700, 60), 690)
+
+
+def money_picker():
+    """The first time Money is opened: which money the player uses, each with
+    one of its notes behind one of its coins."""
+    im, d = blank(); topbar(d, "Money")
+    q = "Which money do you use?"
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 44 - F2.size / 2 - 1), q, font=F2, fill=TEXT)
+    for i, cur in enumerate(MONEY_CURRENCIES):
+        code, name, sign, _, _, denoms, first, art = cur
+        x, y = 12 + (i % 2) * 152, 62 + (i // 2) * 56
+        button(d, (x, y, 144, 48), "")
+        mid = y + 24
+        money_note(d, x + 8, mid - 13, 30, 18, i, first + (len(denoms) - first) // 2)
+        body, centre, _ = art[first - 1]
+        cx, cy = x + 36, mid + 5
+        d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill=body)
+        if centre:
+            d.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=centre)
+        d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], outline=COIN_OUTLINE)
+        sf = _money_font(12)
+        d.text((cx - d.textlength(sign, font=sf) / 2, cy - 8), sign, font=sf, fill=_ink_on(centre or body))
+        d.text((x + 54, mid - 14), name, font=F2, fill=TEXT)
+        d.text((x + 54, mid + 6), code, font=F1, fill=MUTED)
     return im
 
 
@@ -6875,6 +7021,8 @@ EXTRA_SCREENS = [
     ("shapes-concave", shapes_concave, "Shape & Color: concave against convex"),
     ("counting", counting, "Counting"),
     ("money", money, "Money"),
+    ("money-picker", money_picker, "Money: which money the player uses, asked first"),
+    ("money-rupee", money_rupee, "Money: rupee notes and coins"),
     ("fractions", fractions, "Fractions"),
     ("maze", maze, "Maze"),
     ("sorting", sorting, "Sorting"),

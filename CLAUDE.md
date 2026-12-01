@@ -845,9 +845,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,053,205 / 3,145,728 bytes,
-**97.1%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 110,916 / 327,680 (33.8%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (3,064,265 / 3,145,728 bytes,
+**97.4%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 110,924 / 327,680 (33.9%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -1795,6 +1795,11 @@ src/games/                one .h/.cpp pair per game + GameInstances.h +
                           levels, questions and wrong options -- pure
                           headers, host-tested beside Course in
                           test/host/.
+                          Money is MoneyGame (flow, input, the money a
+                          player picks) and MoneyDraw over MoneyLayout,
+                          MoneyArt (every coin's and note's colour in
+                          circulation) and MoneyCourse (six currencies'
+                          coins, notes and levels; pure, host-tested).
                           Circuits is two .cpp against one header --
                           CircuitsGame (flow, input) and CircuitsDraw,
                           sharing CircuitsLayout.h -- over CircuitSim (the

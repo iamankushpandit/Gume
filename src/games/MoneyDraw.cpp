@@ -7,56 +7,245 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-
 #include "MoneyGame.h"
+#include "MoneyArt.h"
 #include "MoneyLayout.h"
+#include "ui/ClockArt.h"
 
 using namespace MoneyLayout;
 
-/* Money's drawing: coins, piles, the four amounts, Make and More, and the
- * screen itself. The flow and the input are in MoneyGame.cpp. */
+/* Money's drawing: coins and notes, piles of them, amounts with their sign,
+ * the picker, and the screen itself. The flow and the input are in
+ * MoneyGame.cpp. */
 
-void MoneyGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t value, int16_t radius,
-                         uint8_t font) const {
-    char label[8];
-    MC::cents(value, label, sizeof(label));
-    tft.fillCircle(cx, cy, radius, coinFill(value));
-    tft.drawCircle(cx, cy, radius, COIN_OUTLINE);
-    tft.setTextColor(coinText(value), coinFill(value));
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString(label, cx, cy, font);
+namespace {
+
+/* ---- amounts ---------------------------------------------------------
+ *
+ * An amount is its sign, drawn (ClockArt's stroked figures: the panel fonts
+ * have none but the dollar), and its number in the font. "35c" and "40p"
+ * carry their letter and no sign. */
+
+int16_t signHeight(uint8_t font) {
+    return font >= 4 ? 18 : (font == 2 ? 11 : 7);
+}
+int16_t signWidth(uint8_t font) {
+    return static_cast<int16_t>(signHeight(font) * 0.62f + 0.5f);
+}
+
+void drawSign(Ui::Renderer& tft, int16_t x, int16_t cy, uint8_t cur, uint8_t font, uint16_t ink,
+              uint16_t bg) {
+    const int16_t h = signHeight(font);
+    const float weight = h * 0.13f > 1.2f ? h * 0.13f : 1.2f;
+    const int16_t y = static_cast<int16_t>(cy - h / 2);
+    ClockArt::drawGlyph(tft, x, y, signWidth(font), h, MC::currency(cur).sign, ink, bg, bg,
+                        static_cast<int16_t>(y + h), weight);
+}
+
+/* A run of words and amounts on one line. `amount` < 0 is words alone. */
+struct Part {
+    const char* text;
+    int32_t amount;
+};
+
+int16_t partWidth(Ui::Renderer& tft, uint8_t cur, const Part& p, uint8_t font) {
+    if (p.amount < 0) return static_cast<int16_t>(tft.textWidth(p.text, font));
+    char buf[16];
+    const bool sign = MC::amountText(cur, static_cast<uint32_t>(p.amount), buf, sizeof(buf));
+    return static_cast<int16_t>(tft.textWidth(buf, font) + (sign ? signWidth(font) + 2 : 0));
+}
+
+int16_t partsWidth(Ui::Renderer& tft, uint8_t cur, const Part* parts, uint8_t n, uint8_t font) {
+    int16_t w = 0;
+    for (uint8_t i = 0; i < n; ++i) w = static_cast<int16_t>(w + partWidth(tft, cur, parts[i], font));
+    return w;
+}
+
+/* Centred on (cx, cy). */
+void drawParts(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t cur, const Part* parts, uint8_t n,
+               uint8_t font, uint16_t ink, uint16_t bg) {
+    int16_t x = static_cast<int16_t>(cx - partsWidth(tft, cur, parts, n, font) / 2);
+    tft.setTextColor(ink, bg);
+    tft.setTextDatum(ML_DATUM);
+    for (uint8_t i = 0; i < n; ++i) {
+        if (parts[i].amount < 0) {
+            tft.drawString(parts[i].text, x, cy, font);
+            x = static_cast<int16_t>(x + tft.textWidth(parts[i].text, font));
+            continue;
+        }
+        char buf[16];
+        if (MC::amountText(cur, static_cast<uint32_t>(parts[i].amount), buf, sizeof(buf))) {
+            drawSign(tft, x, cy, cur, font, ink, bg);
+            x = static_cast<int16_t>(x + signWidth(font) + 2);
+        }
+        tft.setTextColor(ink, bg);
+        tft.setTextDatum(ML_DATUM);
+        tft.drawString(buf, x, cy, font);
+        x = static_cast<int16_t>(x + tft.textWidth(buf, font));
+    }
     tft.setTextDatum(TL_DATUM);
 }
 
-/* A row is drawn only if its coins fit inside the box: the Make box used to
- * show the first eight coins built and hide the rest. Landscape's grid starts
- * hard against the box's top left; portrait's is centred in the box, across
- * by the columns the box holds and down by the rows this pile needs. */
-void MoneyGame::drawCoinGroup(Ui::Renderer& tft, const Rect& r, const uint8_t* coins,
-                              uint8_t count, int16_t rowPitch, int16_t radius, int16_t pitch,
-                              bool centred, uint8_t font) const {
+void drawAmount(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t cur, uint32_t v, uint8_t font,
+                uint16_t ink, uint16_t bg) {
+    const Part p{nullptr, static_cast<int32_t>(v)};
+    drawParts(tft, cx, cy, cur, &p, 1, font, ink, bg);
+}
+
+/* ---- coins and notes ------------------------------------------------- */
+
+/* The largest font of the two that writes `text` within `room`. */
+uint8_t fitFont(Ui::Renderer& tft, const char* text, int16_t room, uint8_t font) {
+    return font > 1 && tft.textWidth(text, font) > room ? 1 : font;
+}
+
+void drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t cur, uint8_t index, int16_t r,
+              uint8_t font) {
+    const MoneyArt::Piece& a = MoneyArt::piece(cur, index);
+    tft.fillCircle(cx, cy, r, a.body);
+    if (a.centre != 0) {
+        tft.fillCircle(cx, cy, static_cast<int16_t>(r * 0.66f), a.centre);
+    } else if (r > 8) {
+        tft.drawCircle(cx, cy, static_cast<int16_t>(r - 3), MoneyArt::darker(a.body));
+    }
+    tft.drawCircle(cx, cy, r, MoneyArt::EDGE);
+    char label[8];
+    MC::pieceText(cur, index, label, sizeof(label));
+    const uint16_t ground = a.centre != 0 ? a.centre : a.body;
+    tft.setTextColor(MoneyArt::inkOn(ground), ground);
+    tft.setTextDatum(MC_DATUM);
+    if (a.hole) {
+        /* The hole, and the value under it. */
+        tft.fillCircle(cx, static_cast<int16_t>(cy - r / 4), static_cast<int16_t>(r / 4 > 2 ? r / 4 : 2),
+                       Ui::surface());
+        tft.drawString(label, cx, static_cast<int16_t>(cy + r / 2), 1);
+    } else {
+        tft.drawString(label, cx, cy, fitFont(tft, label, static_cast<int16_t>(2 * r - 4), font));
+    }
+    tft.setTextDatum(TL_DATUM);
+}
+
+/* A plain card in the note's colour, a frame inside it, a blank oval where
+ * a portrait would be, and the value. */
+void drawNote(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, uint8_t cur, uint8_t index,
+              uint8_t font) {
+    const uint16_t fill = MoneyArt::piece(cur, index).body;
+    tft.fillRoundRect(x, y, w, h, 3, fill);
+    tft.drawRoundRect(x, y, w, h, 3, MoneyArt::EDGE);
+    if (h > 14) {
+        tft.drawRoundRect(static_cast<int16_t>(x + 2), static_cast<int16_t>(y + 2), static_cast<int16_t>(w - 4),
+                          static_cast<int16_t>(h - 4), 2, MoneyArt::darker(fill));
+    }
+    const int16_t ovalW = w >= 50 ? 9 : 6;
+    const int16_t ovalH = static_cast<int16_t>(h - 10);
+    if (ovalH > 4) {
+        const int16_t ox = static_cast<int16_t>(x + w - ovalW - 5);
+        tft.fillRoundRect(ox, static_cast<int16_t>(y + 5), ovalW, ovalH, ovalW / 2, MoneyArt::lighter(fill));
+        tft.drawRoundRect(ox, static_cast<int16_t>(y + 5), ovalW, ovalH, ovalW / 2, MoneyArt::darker(fill));
+    }
+    char label[8];
+    MC::pieceText(cur, index, label, sizeof(label));
+    tft.setTextColor(MoneyArt::inkOn(fill), fill);
+    tft.setTextDatum(ML_DATUM);
+    tft.drawString(label, static_cast<int16_t>(x + 5), static_cast<int16_t>(y + h / 2),
+                   fitFont(tft, label, static_cast<int16_t>(w - ovalW - 12), font));
+    tft.setTextDatum(TL_DATUM);
+}
+
+/* ---- piles ------------------------------------------------------------ */
+
+struct PileStyle {
+    int16_t r, pitch, rowPitch, noteW, noteH, gap;
+    uint8_t font;
+};
+
+/* The box's own size, and a smaller one for a pile that does not fit it. */
+PileStyle styleFor(int16_t radius, int16_t pitch, int16_t rowPitch, uint8_t font) {
+    const int16_t noteW = static_cast<int16_t>(4 * radius + 14 < 62 ? 4 * radius + 14 : 62);
+    const int16_t noteH = static_cast<int16_t>(2 * radius + 4 < 30 ? 2 * radius + 4 : 30);
+    return PileStyle{radius, pitch, rowPitch, noteW, noteH, 6, font};
+}
+constexpr PileStyle COMPACT = {11, 28, 24, 40, 22, 4, 1};
+
+struct PileShape {
+    uint8_t notesPerRow, coinsPerRow, noteRows, coinRows;
+    int16_t height;
+};
+
+PileShape shapeOf(const PileStyle& s, const Rect& box, uint8_t notes, uint8_t coins) {
+    PileShape p{};
+    p.notesPerRow = static_cast<uint8_t>((box.w - 8 + s.gap) / (s.noteW + s.gap));
+    p.coinsPerRow = static_cast<uint8_t>(box.w / s.pitch);
+    if (p.notesPerRow == 0) p.notesPerRow = 1;
+    if (p.coinsPerRow == 0) p.coinsPerRow = 1;
+    p.noteRows = static_cast<uint8_t>((notes + p.notesPerRow - 1) / p.notesPerRow);
+    p.coinRows = static_cast<uint8_t>((coins + p.coinsPerRow - 1) / p.coinsPerRow);
+    p.height = 0;
+    if (p.noteRows > 0) p.height = static_cast<int16_t>(p.noteRows * s.noteH + (p.noteRows - 1) * s.gap);
+    if (p.noteRows > 0 && p.coinRows > 0) p.height = static_cast<int16_t>(p.height + s.gap);
+    if (p.coinRows > 0) p.height = static_cast<int16_t>(p.height + (p.coinRows - 1) * s.rowPitch + 2 * s.r);
+    return p;
+}
+
+}   // namespace
+
+/* The notes in rows over the coins, largest first as the course lays them
+ * out. Built pieces come in the order they were pressed, so the two kinds
+ * are walked separately. */
+void MoneyGame::drawPile(Ui::Renderer& tft, const Rect& r, const uint8_t* pieces, uint8_t count,
+                         int16_t rowPitch, int16_t radius, int16_t pitch, bool centred, uint8_t font) const {
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, Ui::surface());
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
-    const uint8_t cols = max<uint8_t>(1, r.w / pitch);
-    int16_t left = static_cast<int16_t>(r.x + pitch / 2 + 1);
-    int16_t top = static_cast<int16_t>(r.y + radius + 2);
-    if (centred && count > 0) {
-        const uint8_t across = min<uint8_t>(cols, count);
-        const uint8_t rows = static_cast<uint8_t>((count + cols - 1) / cols);
-        left = static_cast<int16_t>(r.x + (r.w - (across - 1) * pitch) / 2);
-        top = static_cast<int16_t>(max<int16_t>(top, r.y + (r.h - (rows - 1) * rowPitch) / 2));
+    const uint8_t cur = round_.currency;
+    uint8_t notes = 0;
+    for (uint8_t i = 0; i < count; ++i) notes = static_cast<uint8_t>(notes + (MC::isNote(cur, pieces[i]) ? 1 : 0));
+    const uint8_t coins = static_cast<uint8_t>(count - notes);
+    PileStyle s = styleFor(radius, pitch, rowPitch, font);
+    PileShape shape = shapeOf(s, r, notes, coins);
+    if (shape.height > r.h - 6) {
+        s = COMPACT;
+        shape = shapeOf(s, r, notes, coins);
     }
-    for (uint8_t i = 0; i < count; ++i) {
-        const int16_t x = static_cast<int16_t>(left + (i % cols) * pitch);
-        const int16_t y = static_cast<int16_t>(top + (i / cols) * rowPitch);
-        if (y + radius <= r.y + r.h) {
-            drawCoin(tft, x, y, coins[i], radius, font);
+    int16_t y = static_cast<int16_t>(centred || notes > 0 ? r.y + (r.h - shape.height) / 2 : r.y + 2);
+    if (y < r.y + 2) y = static_cast<int16_t>(r.y + 2);
+
+    uint8_t k = 0;
+    for (uint8_t i = 0; i < count && notes > 0; ++i) {
+        if (!MC::isNote(cur, pieces[i])) continue;
+        const uint8_t row = static_cast<uint8_t>(k / shape.notesPerRow);
+        const uint8_t col = static_cast<uint8_t>(k % shape.notesPerRow);
+        const uint8_t inRow = static_cast<uint8_t>(
+            notes - row * shape.notesPerRow < shape.notesPerRow ? notes - row * shape.notesPerRow : shape.notesPerRow);
+        const int16_t rowW = static_cast<int16_t>(inRow * s.noteW + (inRow - 1) * s.gap);
+        const int16_t left = centred ? static_cast<int16_t>(r.x + (r.w - rowW) / 2) : static_cast<int16_t>(r.x + 6);
+        const int16_t ny = static_cast<int16_t>(y + row * (s.noteH + s.gap));
+        if (ny + s.noteH <= r.y + r.h) {
+            drawNote(tft, static_cast<int16_t>(left + col * (s.noteW + s.gap)), ny, s.noteW, s.noteH, cur, pieces[i],
+                     s.noteH >= 24 ? 2 : 1);
         }
+        ++k;
+    }
+    if (shape.noteRows > 0) y = static_cast<int16_t>(y + shape.noteRows * (s.noteH + s.gap));
+    const int16_t top = static_cast<int16_t>(y + s.r);
+    k = 0;
+    for (uint8_t i = 0; i < count; ++i) {
+        if (MC::isNote(cur, pieces[i])) continue;
+        const uint8_t row = static_cast<uint8_t>(k / shape.coinsPerRow);
+        const uint8_t col = static_cast<uint8_t>(k % shape.coinsPerRow);
+        const uint8_t inRow = static_cast<uint8_t>(
+            coins - row * shape.coinsPerRow < shape.coinsPerRow ? coins - row * shape.coinsPerRow : shape.coinsPerRow);
+        const int16_t left = centred ? static_cast<int16_t>(r.x + (r.w - (inRow - 1) * s.pitch) / 2)
+                                     : static_cast<int16_t>(r.x + s.pitch / 2 + 1);
+        const int16_t cy = static_cast<int16_t>(top + row * s.rowPitch);
+        if (cy + s.r <= r.y + r.h) {
+            drawCoin(tft, static_cast<int16_t>(left + col * s.pitch), cy, cur, pieces[i], s.r, s.font);
+        }
+        ++k;
     }
 }
 
 void MoneyGame::drawOptions(Ui::Renderer& tft) const {
-    char label[12];
+    const uint8_t font = layoutFor(tft.width(), tft.height()).optFont;
     for (uint8_t i = 0; i < 4; ++i) {
         uint16_t fill = BLUE;
         uint16_t text = TFT_WHITE;
@@ -67,60 +256,55 @@ void MoneyGame::drawOptions(Ui::Renderer& tft) const {
             fill = RED;
             text = TFT_BLACK;
         }
-        MC::cents(round_.options[i], label, sizeof(label));
-        Ui::drawButton(tft, optionRect(i, tft.width(), tft.height()), label, fill, Ui::outline(), text,
-                       false, layoutFor(tft.width(), tft.height()).optFont);
+        const Rect r = optionRect(i, tft.width(), tft.height());
+        Ui::drawButton(tft, r, "", fill, Ui::outline(), text, false, font);
+        drawAmount(tft, static_cast<int16_t>(r.x + r.w / 2), static_cast<int16_t>(r.y + r.h / 2), round_.currency,
+                   round_.options[i], font, text, fill);
     }
 }
 
 void MoneyGame::drawMake(Ui::Renderer& tft) const {
     const int16_t w = tft.width(), h = tft.height();
     const Layout l = layoutFor(w, h);
-    /* Landscape: two rows of eight, the box 54 tall and the rows 25 apart.
-     * Portrait: three rows of six. */
     const CoinStyle& c = l.makeCoins;
-    drawCoinGroup(tft, l.makeBox, makeCoins_, makeCount_, l.makeRowPitch, c.radius, c.pitch, c.centred,
-                  c.font);
-    char want[12];
-    char have[12];
-    char line[40];
-    MC::cents(round_.target, want, sizeof(want));
-    MC::cents(built_, have, sizeof(have));
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.setTextDatum(MC_DATUM);
+    drawPile(tft, l.makeBox, makeCoins_, makeCount_, l.makeRowPitch, c.radius, c.pitch, c.centred, c.font);
+    const uint8_t cur = round_.currency;
     if (l.builtY == 0) {
-        snprintf(line, sizeof(line), "Make %s   Built %s", want, have);
-        tft.drawString(line, static_cast<int16_t>(w / 2), l.makeLineY, l.makeLineFont);
+        const Part parts[4] = {{"Make ", -1}, {nullptr, round_.target}, {"   Built ", -1}, {nullptr, built_}};
+        drawParts(tft, static_cast<int16_t>(w / 2), l.makeLineY, cur, parts, 4, l.makeLineFont, Ui::text(), Ui::bg());
     } else {
-        /* Portrait: the target large, what is built so far under it. One
-         * line of font 4 does not hold both once the coins pass a dollar. */
-        snprintf(line, sizeof(line), "Make %s", want);
-        tft.drawString(line, static_cast<int16_t>(w / 2), l.makeLineY, l.makeLineFont);
-        snprintf(line, sizeof(line), "Built %s", have);
-        tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(line, static_cast<int16_t>(w / 2), l.builtY, 2);
+        /* Portrait: the target large, what is built so far under it. */
+        const Part make[2] = {{"Make ", -1}, {nullptr, round_.target}};
+        drawParts(tft, static_cast<int16_t>(w / 2), l.makeLineY, cur, make, 2, l.makeLineFont, Ui::text(), Ui::bg());
+        const Part built[2] = {{"Built ", -1}, {nullptr, built_}};
+        drawParts(tft, static_cast<int16_t>(w / 2), l.builtY, cur, built, 2, 2, Ui::muted(), Ui::bg());
     }
 
-    const uint8_t kinds = MC::levelOf(round_.level).coinKinds;
-    for (uint8_t i = 0; i < kinds; ++i) {
+    const MC::Level& lv = MC::levelOf(cur, round_.level);
+    for (uint8_t i = 0; i < lv.kinds; ++i) {
         const Rect r = trayRect(i, w, h);
+        const uint8_t piece = static_cast<uint8_t>(lv.from + i);
         Ui::drawButton(tft, r, "", Ui::panel(), Ui::outline(), Ui::text(), false, 1);
-        drawCoin(tft, r.x + r.w / 2, r.y + r.h / 2, MC::COINS[i], l.trayCoins.radius, l.trayCoins.font);
+        if (MC::isNote(cur, piece)) {
+            const int16_t nh = static_cast<int16_t>(r.h - 12 < 26 ? r.h - 12 : 26);
+            drawNote(tft, static_cast<int16_t>(r.x + 4), static_cast<int16_t>(r.y + (r.h - nh) / 2),
+                     static_cast<int16_t>(r.w - 8), nh, cur, piece, 1);
+        } else {
+            drawCoin(tft, static_cast<int16_t>(r.x + r.w / 2), static_cast<int16_t>(r.y + r.h / 2), cur, piece,
+                     l.trayCoins.radius, l.trayCoins.font);
+        }
     }
     Ui::drawButton(tft, l.clear, "Clear", Ui::surface(), Ui::outline(), Ui::text(), false, 2);
     const bool done = roundComplete_;
-    Ui::drawButton(tft, l.done, "Done", done ? GREEN : BLUE, Ui::outline(),
-                   done ? TFT_BLACK : TFT_WHITE, false, 2);
+    Ui::drawButton(tft, l.done, "Done", done ? GREEN : BLUE, Ui::outline(), done ? TFT_BLACK : TFT_WHITE, false, 2);
 }
 
 void MoneyGame::drawMore(Ui::Renderer& tft) const {
     const int16_t w = tft.width(), h = tft.height();
     const Layout l = layoutFor(w, h);
     const CoinStyle& c = l.moreCoins;
-    drawCoinGroup(tft, l.moreLeft, round_.a, round_.aCount, l.moreRowPitch, c.radius, c.pitch, c.centred,
-                  c.font);
-    drawCoinGroup(tft, l.moreRight, round_.b, round_.bCount, l.moreRowPitch, c.radius, c.pitch, c.centred,
-                  c.font);
+    drawPile(tft, l.moreLeft, round_.a, round_.aCount, l.moreRowPitch, c.radius, c.pitch, c.centred, c.font);
+    drawPile(tft, l.moreRight, round_.b, round_.bCount, l.moreRowPitch, c.radius, c.pitch, c.centred, c.font);
     for (uint8_t i = 0; i < 2; ++i) {
         uint16_t fill = BLUE;
         uint16_t text = TFT_WHITE;
@@ -136,21 +320,96 @@ void MoneyGame::drawMore(Ui::Renderer& tft) const {
     }
 }
 
-void MoneyGame::renderStatic(AppContext& host) {
-    Ui::Renderer& tft = host.display();
-    Ui::clear(tft);
-    host.drawTopBar(title());
+/* How much change: the price on a tag, and what is paid as the pieces a
+ * player hands over -- side by side in landscape, the tag over the pieces in
+ * portrait. */
+void MoneyGame::drawChange(Ui::Renderer& tft) const {
+    const int16_t w = tft.width(), h = tft.height();
+    const Rect card = layoutFor(w, h).card;
+    const uint8_t cur = round_.currency;
+    tft.fillRoundRect(card.x, card.y, card.w, card.h, 6, Ui::surface());
+    tft.drawRoundRect(card.x, card.y, card.w, card.h, 6, Ui::outline());
+    const bool side = card.w >= 240;
+    const Rect tag = side ? Rect{static_cast<int16_t>(card.x + 10), static_cast<int16_t>(card.y + 12),
+                                 static_cast<int16_t>(card.w / 2 - 20), 30}
+                          : Rect{static_cast<int16_t>(card.x + (card.w - 150) / 2), static_cast<int16_t>(card.y + 8),
+                                 150, 30};
+    /* A tag: a point at the left with a hole in it. */
+    const uint16_t paper = MoneyArt::rgb565(236, 226, 196);
+    const int16_t mid = static_cast<int16_t>(tag.y + tag.h / 2);
+    tft.fillRect(static_cast<int16_t>(tag.x + 12), tag.y, static_cast<int16_t>(tag.w - 12), tag.h, paper);
+    tft.fillTriangle(tag.x, mid, static_cast<int16_t>(tag.x + 12), tag.y, static_cast<int16_t>(tag.x + 12),
+                     static_cast<int16_t>(tag.y + tag.h - 1), paper);
+    tft.fillCircle(static_cast<int16_t>(tag.x + 9), mid, 3, Ui::surface());
+    const uint16_t ink = MoneyArt::inkOn(paper);
+    if (round_.price2 > 0) {
+        const Part parts[3] = {{nullptr, round_.price}, {" + ", -1}, {nullptr, round_.price2}};
+        const uint8_t font = partsWidth(tft, cur, parts, 3, 2) <= tag.w - 22 ? 2 : 1;
+        drawParts(tft, static_cast<int16_t>(tag.x + 8 + tag.w / 2), mid, cur, parts, 3, font, ink, paper);
+    } else {
+        drawAmount(tft, static_cast<int16_t>(tag.x + 8 + tag.w / 2), mid, cur, round_.price, 2, ink, paper);
+    }
+    tft.setTextColor(Ui::muted(), Ui::surface());
+    tft.setTextDatum(TL_DATUM);
+    tft.drawString("Price", static_cast<int16_t>(tag.x + 2), static_cast<int16_t>(tag.y + tag.h + 4), 1);
+
+    uint8_t paid[MC::MAX_PILE];
+    const uint8_t n = MC::paidPieces(cur, round_.paid, paid, MC::MAX_PILE);
+    const Rect pay = side ? Rect{static_cast<int16_t>(card.x + card.w / 2), static_cast<int16_t>(card.y + 4),
+                                 static_cast<int16_t>(card.w / 2 - 6), static_cast<int16_t>(card.h - 20)}
+                          : Rect{static_cast<int16_t>(card.x + 6), static_cast<int16_t>(card.y + 52),
+                                 static_cast<int16_t>(card.w - 12), static_cast<int16_t>(card.h - 66)};
+    drawPile(tft, pay, paid, n <= MC::MAX_PILE ? n : MC::MAX_PILE, 26, 12, 30, true, 1);
+    /* The pile's own box is part of the card: draw it in the card's colour. */
+    tft.drawRoundRect(pay.x, pay.y, pay.w, pay.h, 6, Ui::surface());
+    tft.setTextColor(Ui::muted(), Ui::surface());
+    tft.drawString("You pay", static_cast<int16_t>(pay.x + 4), static_cast<int16_t>(pay.y + pay.h + 2), 1);
 }
 
-void MoneyGame::renderDynamic(AppContext& host) {
-    Ui::Renderer& tft = host.display();
+/* "Which money do you use?" and the six, each with one of its notes behind
+ * one of its coins, its name and its code. */
+void MoneyGame::drawPicker(Ui::Renderer& tft) const {
     const int16_t w = tft.width(), h = tft.height();
-    const Layout l = layoutFor(w, h);
-    /* Still the whole content area on every change, as before: a tray tap
-     * repaints the coins, the line and the tray. */
-    tft.fillRect(0, TOP_BAR_HEIGHT, w, static_cast<int16_t>(h - TOP_BAR_HEIGHT), Ui::bg());
+    const bool tall = h > w;
+    tft.setTextColor(Ui::text(), Ui::bg());
+    tft.setTextDatum(MC_DATUM);
+    tft.drawString("Which money do you use?", static_cast<int16_t>(w / 2), PICK_TITLE_Y, 2);
+    for (uint8_t i = 0; i < MC::CURRENCY_COUNT; ++i) {
+        const Rect r = pickerRect(i, w, h);
+        const MC::Currency& c = MC::currency(i);
+        Ui::drawButton(tft, r, "", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+        const uint8_t noteIndex = static_cast<uint8_t>(c.firstNote + (c.count - c.firstNote) / 2);
+        const uint8_t coinIndex = static_cast<uint8_t>(c.firstNote - 1);
+        const int16_t iconY = static_cast<int16_t>(r.y + r.h / 2);
+        drawNote(tft, static_cast<int16_t>(r.x + 8), static_cast<int16_t>(iconY - 13), 30, 18, i, noteIndex, 1);
+        /* The coin wears the sign rather than its value. */
+        const MoneyArt::Piece& a = MoneyArt::piece(i, coinIndex);
+        const int16_t cx = static_cast<int16_t>(r.x + 36), cy = static_cast<int16_t>(iconY + 5), cr = 11;
+        tft.fillCircle(cx, cy, cr, a.body);
+        if (a.centre != 0) tft.fillCircle(cx, cy, 7, a.centre);
+        tft.drawCircle(cx, cy, cr, MoneyArt::EDGE);
+        const uint16_t ground = a.centre != 0 ? a.centre : a.body;
+        drawSign(tft, static_cast<int16_t>(cx - signWidth(2) / 2), cy, i, 2, MoneyArt::inkOn(ground), ground);
+        tft.setTextColor(Ui::text(), Ui::panel());
+        tft.setTextDatum(ML_DATUM);
+        const int16_t tx = static_cast<int16_t>(r.x + 54);
+        if (tall) {
+            tft.drawString(c.name, tx, iconY, 2);
+            tft.setTextColor(Ui::muted(), Ui::panel());
+            tft.setTextDatum(MR_DATUM);
+            tft.drawString(c.code, static_cast<int16_t>(r.x + r.w - 10), iconY, 1);
+        } else {
+            tft.drawString(c.name, tx, static_cast<int16_t>(iconY - 7), 2);
+            tft.setTextColor(Ui::muted(), Ui::panel());
+            tft.drawString(c.code, tx, static_cast<int16_t>(iconY + 11), 1);
+        }
+    }
+    tft.setTextDatum(TL_DATUM);
+}
 
-    char buf[40];
+void MoneyGame::drawHeader(Ui::Renderer& tft) const {
+    const int16_t w = tft.width();
+    char buf[24];
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
     snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(round_.level));
@@ -162,85 +421,92 @@ void MoneyGame::renderDynamic(AppContext& host) {
     tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
     snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
+    /* The chip: the sign and the code, pressed to choose again. */
+    const Rect chip = chipRect(w);
+    Ui::drawButton(tft, chip, "", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+    const MC::Currency& c = MC::currency(currency_);
+    const int16_t textW = static_cast<int16_t>(tft.textWidth(c.code, 2));
+    const int16_t x = static_cast<int16_t>(chip.x + (chip.w - (signWidth(2) + 4 + textW)) / 2);
+    const int16_t cy = static_cast<int16_t>(chip.y + chip.h / 2);
+    drawSign(tft, x, cy, currency_, 2, Ui::text(), Ui::panel());
+    tft.setTextColor(Ui::text(), Ui::panel());
+    tft.setTextDatum(ML_DATUM);
+    tft.drawString(c.code, static_cast<int16_t>(x + signWidth(2) + 4), cy, 2);
+    tft.setTextDatum(TL_DATUM);
+}
+
+void MoneyGame::renderStatic(AppContext& host) {
+    Ui::Renderer& tft = host.display();
+    Ui::clear(tft);
+    host.drawTopBar(title());
+}
+
+void MoneyGame::renderDynamic(AppContext& host) {
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
+    /* Still the whole content area on every change, as before: a tray tap
+     * repaints the pieces, the line and the tray. */
+    tft.fillRect(0, TOP_BAR_HEIGHT, w, static_cast<int16_t>(h - TOP_BAR_HEIGHT), Ui::bg());
+    if (picking_) {
+        drawPicker(tft);
+        return;
+    }
+    drawHeader(tft);
 
     /* The line under the header: the question, a new level's name over its
-     * first question, or how the answer went. It replaces the panel that
-     * used to cover the top of the answer buttons. */
-    uint16_t colour = Ui::muted();
-    const char* text = MC::prompt(round_);
+     * first question, or how the answer went. */
+    const int16_t cx = static_cast<int16_t>(w / 2);
+    char buf[40];
     switch (line_) {
-        case Line::Right:
-            text = "Correct - tap for the next";
-            colour = GREEN;
-            break;
-        case Line::Wrong: {
-            char amount[12];
-            if (round_.mode == MC::Mode::More) {
-                snprintf(buf, sizeof(buf), "The %s pile is worth more - tap",
-                         round_.more == 0 ? "left" : "right");
-            } else {
-                MC::cents(round_.target, amount, sizeof(amount));
-                snprintf(buf, sizeof(buf), "It is %s - tap for the next", amount);
-            }
-            text = buf;
-            colour = RED;
+        case Line::Right: {
+            const Part p{"Correct - tap for the next", -1};
+            drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, GREEN, Ui::bg());
             break;
         }
-        case Line::MakeShort:
-            text = "Not that amount - try again";
-            colour = RED;
+        case Line::Wrong:
+            if (round_.mode == MC::Mode::More) {
+                snprintf(buf, sizeof(buf), "The %s pile is worth more - tap", round_.more == 0 ? "left" : "right");
+                const Part p{buf, -1};
+                drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, RED, Ui::bg());
+            } else {
+                const Part parts[3] = {{"It is ", -1}, {nullptr, round_.target}, {" - tap for the next", -1}};
+                drawParts(tft, cx, l.lineY, currency_, parts, 3, 1, RED, Ui::bg());
+            }
             break;
-        case Line::MakeFewer:
-            text = "Right amount - now with fewer coins";
-            colour = RED;
+        case Line::MakeShort: {
+            const Part p{"Not that amount - try again", -1};
+            drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, RED, Ui::bg());
             break;
+        }
+        case Line::MakeFewer: {
+            const Part p{"Right amount - now use fewer", -1};
+            drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, RED, Ui::bg());
+            break;
+        }
         case Line::Prompt:
         default:
             if (banner_) {
-                MC::levelLine(round_.level, buf, sizeof(buf));
-                text = buf;
-                colour = YELLOW;
+                MC::levelLine(currency_, round_.level, buf, sizeof(buf));
+                const Part p{buf, -1};
+                drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, YELLOW, Ui::bg());
+            } else {
+                const Part p{MC::prompt(round_), -1};
+                drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, Ui::muted(), Ui::bg());
             }
             break;
     }
-    tft.setTextColor(colour, Ui::bg());
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString(text, static_cast<int16_t>(w / 2), l.lineY, 1);
 
     if (round_.mode == MC::Mode::Total) {
         const CoinStyle& c = l.totalCoins;
-        drawCoinGroup(tft, l.totalBox, round_.a, round_.aCount, l.totalRowPitch, c.radius, c.pitch, c.centred,
-                      c.font);
+        drawPile(tft, l.totalBox, round_.a, round_.aCount, l.totalRowPitch, c.radius, c.pitch, c.centred, c.font);
         drawOptions(tft);
     } else if (round_.mode == MC::Mode::Make) {
         drawMake(tft);
     } else if (round_.mode == MC::Mode::More) {
         drawMore(tft);
     } else {
-        char price[12];
-        char price2[12];
-        char paid[12];
-        MC::cents(round_.price, price, sizeof(price));
-        MC::cents(round_.paid, paid, sizeof(paid));
-        if (round_.price2 > 0) {
-            MC::cents(round_.price2, price2, sizeof(price2));
-            snprintf(buf, sizeof(buf), "Price %s + %s", price, price2);
-        } else {
-            snprintf(buf, sizeof(buf), "Price %s", price);
-        }
-        const Rect& card = l.card;
-        tft.fillRoundRect(card.x, card.y, card.w, card.h, 6, Ui::surface());
-        tft.drawRoundRect(card.x, card.y, card.w, card.h, 6, Ui::outline());
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.setTextDatum(MC_DATUM);
-        /* Portrait asks for font 4 and is measured: two prices may not fit
-         * it, and drop to font 2. */
-        const int16_t room = static_cast<int16_t>(card.w - 16);
-        const uint8_t priceFont = l.cardFont == 2 || tft.textWidth(buf, l.cardFont) <= room ? l.cardFont : 2;
-        tft.drawString(buf, static_cast<int16_t>(w / 2), l.priceY, priceFont);
-        snprintf(buf, sizeof(buf), "Pay %s", paid);
-        const uint8_t payFont = l.cardFont == 2 || tft.textWidth(buf, l.cardFont) <= room ? l.cardFont : 2;
-        tft.drawString(buf, static_cast<int16_t>(w / 2), l.payY, payFont);
+        drawChange(tft);
         drawOptions(tft);
     }
     tft.setTextDatum(TL_DATUM);

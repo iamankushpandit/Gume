@@ -82,16 +82,40 @@ constexpr Stroke FIG_M[] = {{'M', 0, 100, 0, 0, 0, 0}, {'L', 4, 0, 0, 0, 0, 0},
                             {'L', 30, 64, 0, 0, 0, 0}, {'L', 56, 0, 0, 0, 0, 0},
                             {'L', 60, 100, 0, 0, 0, 0}};
 
+/* The currency signs Money writes amounts with, on the same grid and with
+ * the same pen. Each is the sign's ordinary shape, drawn in lines: the
+ * dollar an S with a stroke through it, the euro a C with two bars, the yen
+ * a Y with two, the pound a hooked L with a bar, the rupee two bars over a
+ * bowl that leaves on a diagonal. */
+constexpr Stroke FIG_DOLLAR[] = {{'A', 30, 30, 24, 20, 330, 90}, {'A', 30, 70, 24, 20, 270, 510},
+                                 {'M', 30, 0, 0, 0, 0, 0}, {'L', 30, 100, 0, 0, 0, 0}};
+constexpr Stroke FIG_EURO[] = {{'A', 38, 50, 26, 48, 40, 320}, {'M', 0, 40, 0, 0, 0, 0},
+                               {'L', 42, 40, 0, 0, 0, 0}, {'M', 0, 60, 0, 0, 0, 0},
+                               {'L', 38, 60, 0, 0, 0, 0}};
+constexpr Stroke FIG_YEN[] = {{'M', 0, 0, 0, 0, 0, 0}, {'L', 30, 50, 0, 0, 0, 0},
+                              {'L', 60, 0, 0, 0, 0, 0}, {'M', 30, 50, 0, 0, 0, 0},
+                              {'L', 30, 100, 0, 0, 0, 0}, {'M', 8, 58, 0, 0, 0, 0},
+                              {'L', 52, 58, 0, 0, 0, 0}, {'M', 8, 78, 0, 0, 0, 0},
+                              {'L', 52, 78, 0, 0, 0, 0}};
+constexpr Stroke FIG_POUND[] = {{'A', 38, 26, 20, 24, 180, 385}, {'M', 18, 26, 0, 0, 0, 0},
+                                {'L', 18, 74, 0, 0, 0, 0}, {'L', 4, 100, 0, 0, 0, 0},
+                                {'L', 60, 100, 0, 0, 0, 0}, {'M', 2, 58, 0, 0, 0, 0},
+                                {'L', 42, 58, 0, 0, 0, 0}};
+constexpr Stroke FIG_RUPEE[] = {{'M', 0, 0, 0, 0, 0, 0}, {'L', 60, 0, 0, 0, 0, 0},
+                                {'M', 0, 26, 0, 0, 0, 0}, {'L', 60, 26, 0, 0, 0, 0},
+                                {'A', 8, 26, 30, 26, 270, 450}, {'L', 48, 100, 0, 0, 0, 0}};
+
 struct Figure {
     const Stroke* strokes;
     uint8_t count;
     bool turned;   // drawn as another figure turned half round: 9 is 6
 };
-constexpr Figure FIGURES[13] = {
+constexpr Figure FIGURES[18] = {
     {FIG_0, 1, false}, {FIG_1, 3, false}, {FIG_2, 3, false}, {FIG_3, 2, false},
     {FIG_4, 4, false}, {FIG_5, 4, false}, {FIG_6, 2, false}, {FIG_7, 3, false},
     {FIG_8, 2, false}, {FIG_6, 2, true},  {FIG_A, 5, false}, {FIG_P, 5, false},
-    {FIG_M, 5, false},
+    {FIG_M, 5, false}, {FIG_DOLLAR, 4, false}, {FIG_EURO, 5, false}, {FIG_YEN, 9, false},
+    {FIG_POUND, 7, false}, {FIG_RUPEE, 6, false},
 };
 
 /* THE OUTLINE OF ONE FIGURE: its centre line as straight pieces, each with the
@@ -258,6 +282,11 @@ int8_t glyphIndex(int8_t glyph) {
     if (glyph == 'A') return 10;
     if (glyph == 'P') return 11;
     if (glyph == 'M') return 12;
+    if (glyph == 'D') return 13;
+    if (glyph == 'E') return 14;
+    if (glyph == 'Y') return 15;
+    if (glyph == 'L') return 16;
+    if (glyph == 'R') return 17;
     return -1;
 }
 

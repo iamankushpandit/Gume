@@ -9,94 +9,271 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 
-/* WHAT MONEY TEACHES, LEVEL BY LEVEL.
+/* WHAT MONEY TEACHES, LEVEL BY LEVEL, IN SIX CURRENCIES.
  *
- * The game worked its level out of the visit's score and took its kind of
- * question from the score too -- Total, Make, More, Change in that order for
- * ever -- and a wrong tap could be tried again without limit, so the level
- * measured rounds played. Its wrong amounts were noise round the answer: in
- * Change the answer was the only one ending in 0 or 5.
+ * The player picks the money they use -- the US dollar, the euro, the
+ * Japanese yen, the British pound, the Chinese yuan or the Indian rupee --
+ * and every question is asked in it: its coins, and from level 3 or 4 its
+ * notes. Each currency has the same eight steps: the smallest coins; more
+ * coins, and making an amount; all the coins (or the first notes), and which
+ * of two piles is worth more -- built so the pile with more pieces is often
+ * worth less; notes; change in round steps; change exactly; making an amount
+ * with the fewest pieces; and change from two prices at the shop.
  *
- * This course counts coins: ones and fives; tens, and making an amount;
- * quarters, and which of two piles is worth more -- built so the pile with
- * more coins is often worth less; a whole dollar; change in fives; change to
- * the cent; making an amount with the fewest coins; and change from two
- * prices. The coins are labelled by value, not by name: the names belong to
- * one country.
+ * Amounts are whole numbers of the currency's smallest unit: cents, pence,
+ * fen or whole yen and rupees. A pile is a list of DENOMINATION INDICES into
+ * the currency's table, not of values, so a note and a coin are told apart
+ * by what they are. Only one denomination of each value is used -- the
+ * rupee's 10 and 20 are its coins, the yuan's 1 is its coin -- so no two
+ * pieces on a screen have the same value and a different look.
  *
- * A level's questions are numbered across its kinds, so the deck mixes them
- * and every one comes up before any comes back. Wrong amounts are the slips
- * players make: a coin missed, a coin counted twice, every coin counted as
- * one, the price given back as the change, ten out.
+ * Wrong amounts are the slips players make: a piece missed, a piece counted
+ * twice, every piece counted as one, the price given back as the change, a
+ * step out either way.
  *
  * Pure C++, no Arduino and no heap: test/host/money_course_test.cpp compiles
  * this file as it is. Randomness comes in as a number. */
 namespace MoneyCourse {
 
-constexpr uint8_t COINS[5] = {1, 5, 10, 25, 50};
 constexpr uint8_t LEVEL_COUNT = 8;
+constexpr uint8_t CURRENCY_COUNT = 6;
+constexpr uint8_t MAX_DENOMS = 14;
+/* What a level has in play at once, and so the most buttons Make's tray
+ * shows. */
+constexpr uint8_t MAX_KINDS = 5;
 constexpr uint8_t MAX_PILE = 12;
 /* Make holds up to two rows of eight. */
 constexpr uint8_t MAX_BUILT = 16;
+/* What a box shows, which is what a pile may hold (MoneyLayout.h): a row of
+ * notes over the coins, or coins alone in more rows. */
+struct PileBox {
+    uint8_t notes;          // with notes: at most this many of them
+    uint8_t coins;          // ... and this many coins under them
+    uint8_t coinsAlone;     // with no notes, this many coins
+};
+/* How much is this?: four notes over a row of eight, or two rows of eight. */
+constexpr PileBox TOTAL_BOX = {4, 8, MAX_PILE};
+/* A pile to compare has half the width: three notes over two rows of four,
+ * or three rows of four. */
+constexpr PileBox MORE_BOX = {3, 8, 12};
 
 enum class Mode : uint8_t { Total, Make, More, Change };
 
+/* What a level asks. */
+enum class Mix : uint8_t {
+    Totals,             // How much is this?
+    TotalsMakes,        // ... and Make this amount
+    TotalsMakesMores,   // ... and Which is worth more?
+    Change,             // change from what is paid, every price numbered
+    ChangeDrawn,        // change to the smallest unit, drawn at random
+    Fewest,             // make an amount with the fewest pieces
+    Shop,               // change from two prices, drawn
+};
+
 struct Level {
     const char* name;
-    uint8_t coinKinds;      // the first n of COINS are in play
-    uint16_t lo;            // amounts asked run lo..hi cents
+    Mix mix;
+    uint8_t from;           // the denominations in play: `kinds` of them from `from`
+    uint8_t kinds;
+    uint16_t lo;            // amounts asked run lo..hi in steps of `step`
     uint16_t hi;
-    uint8_t totals;         // numbered items of each kind; 0 = none
-    uint8_t makes;
-    uint8_t mores;
-    uint8_t changes;
-    bool drawn;             // too many to number: change drawn at random
+    uint16_t step;
+    uint16_t moreLo;        // More: the left pile's least value
+    uint16_t moreHi;        // ... and its most
+    uint16_t paid[3];       // Change, ChangeDrawn and Shop: what is paid
+    uint16_t priceStep;     // ... and prices are whole multiples of this
 };
 
-/* Pools: 13, 67, 207, 225, 32, drawn, 99, drawn. The test checks each item
- * is a question of the kind its range says. */
-constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Ones and fives", 2, 3, 15, 13, 0, 0, 0, false},
-    {"Tens", 3, 3, 35, 33, 34, 0, 0, false},
-    {"Quarters", 4, 4, 75, 72, 74, 61, 0, false},
-    {"A whole dollar", 5, 26, 100, 75, 75, 75, 0, false},
-    {"Change in fives", 5, 5, 95, 0, 0, 0, 32, false},
-    {"Change to the cent", 5, 1, 149, 0, 0, 0, 0, true},
-    {"Fewest coins", 5, 1, 99, 0, 99, 0, 0, false},
-    {"At the shop", 5, 5, 195, 0, 0, 0, 0, true},
+/* Signs are drawn, not typeset: the panel fonts have none but the dollar.
+ * The letters are ClockArt's figures for them. */
+enum Sign : char { DOLLAR = 'D', EURO = 'E', YEN = 'Y', POUND = 'L', RUPEE = 'R' };
+
+struct Currency {
+    const char* code;       // "INR"
+    const char* name;       // "Indian Rupee"
+    char sign;              // a ClockArt figure (Sign)
+    uint8_t decimals;       // 2: hundredths shown, 0: whole units
+    char minor;             // 'c', 'p' or 0: an amount under one unit as "35c"
+    uint16_t denoms[MAX_DENOMS];   // ascending: the coins, then the notes
+    uint8_t count;
+    uint8_t firstNote;      // denoms[firstNote..] are notes
+    Level levels[LEVEL_COUNT];
 };
 
+constexpr uint16_t NONE[3] = {0, 0, 0};
+
+/* The order the picker offers them in, which is also the number stored for
+ * a player's choice: append, never reorder. */
+constexpr Currency CURRENCIES[CURRENCY_COUNT] = {
+    {"USD", "US Dollar", DOLLAR, 2, 'c',
+     {1, 5, 10, 25, 50, 100, 500, 1000, 2000, 5000, 10000}, 11, 5,
+     {{"Ones and fives", Mix::Totals, 0, 2, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {"Tens", Mix::TotalsMakes, 0, 3, 3, 35, 1, 0, 0, {0, 0, 0}, 0},
+      {"Quarters", Mix::TotalsMakesMores, 0, 4, 4, 75, 1, 14, 75, {0, 0, 0}, 0},
+      {"Dollar notes", Mix::TotalsMakesMores, 2, 5, 100, 975, 25, 150, 700, {0, 0, 0}, 0},
+      {"Change in fives", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {25, 50, 100}, 5},
+      {"Change to the cent", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {50, 100, 150}, 1},
+      {"Fewest coins", Mix::Fewest, 0, 5, 1, 99, 1, 0, 0, {0, 0, 0}, 0},
+      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 25}}},
+    {"EUR", "Euro", EURO, 2, 'c',
+     {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000}, 14, 8,
+     {{"Small coins", Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {"Up to twenty cents", Mix::TotalsMakes, 0, 5, 3, 50, 1, 0, 0, {0, 0, 0}, 0},
+      {"Up to a euro", Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
+      {"Euro notes", Mix::TotalsMakesMores, 5, 5, 500, 2000, 50, 700, 2000, {0, 0, 0}, 0},
+      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
+      {"Change to the cent", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 1},
+      {"Fewest coins", Mix::Fewest, 3, 5, 10, 400, 10, 0, 0, {0, 0, 0}, 0},
+      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {2000, 5000, 10000}, 50}}},
+    {"JPY", "Japanese Yen", YEN, 0, 0,
+     {1, 5, 10, 50, 100, 500, 1000, 5000, 10000}, 9, 6,
+     {{"One and five yen", Mix::Totals, 0, 2, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {"Ten yen", Mix::TotalsMakes, 0, 3, 3, 40, 1, 0, 0, {0, 0, 0}, 0},
+      {"Up to five hundred", Mix::TotalsMakesMores, 1, 5, 20, 800, 10, 100, 800, {0, 0, 0}, 0},
+      {"Yen notes", Mix::TotalsMakesMores, 3, 5, 1000, 8000, 100, 2000, 7000, {0, 0, 0}, 0},
+      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {100, 500, 1000}, 10},
+      {"Change to the yen", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 5000}, 1},
+      {"Fewest pieces", Mix::Fewest, 2, 5, 10, 2500, 10, 0, 0, {0, 0, 0}, 0},
+      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {1000, 5000, 10000}, 10}}},
+    {"GBP", "British Pound", POUND, 2, 'p',
+     {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000}, 12, 8,
+     {{"Small coins", Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {"Up to twenty pence", Mix::TotalsMakes, 0, 5, 3, 50, 1, 0, 0, {0, 0, 0}, 0},
+      {"Up to a pound", Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
+      {"Pound notes", Mix::TotalsMakesMores, 5, 5, 500, 2000, 50, 700, 2000, {0, 0, 0}, 0},
+      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
+      {"Change to the penny", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 1},
+      {"Fewest coins", Mix::Fewest, 3, 5, 10, 400, 10, 0, 0, {0, 0, 0}, 0},
+      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 50}}},
+    {"CNY", "Chinese Yuan", YEN, 2, 0,
+     {10, 50, 100, 500, 1000, 2000, 5000, 10000}, 8, 3,
+     {{"Jiao coins", Mix::Totals, 0, 2, 30, 150, 10, 0, 0, {0, 0, 0}, 0},
+      {"Yuan coins", Mix::TotalsMakes, 0, 3, 30, 500, 10, 0, 0, {0, 0, 0}, 0},
+      {"Yuan notes", Mix::TotalsMakesMores, 1, 4, 200, 3000, 50, 500, 3000, {0, 0, 0}, 0},
+      {"Bigger notes", Mix::TotalsMakesMores, 2, 5, 1000, 9500, 100, 2000, 7000, {0, 0, 0}, 0},
+      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
+      {"Change to the jiao", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 10},
+      {"Fewest pieces", Mix::Fewest, 0, 5, 10, 2500, 10, 0, 0, {0, 0, 0}, 0},
+      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {2000, 5000, 10000}, 50}}},
+    {"INR", "Indian Rupee", RUPEE, 0, 0,
+     {1, 2, 5, 10, 20, 50, 100, 200, 500}, 9, 5,
+     {{"Small coins", Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {"Tens and twenties", Mix::TotalsMakes, 0, 5, 3, 60, 1, 0, 0, {0, 0, 0}, 0},
+      {"Rupee notes", Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
+      {"Bigger notes", Mix::TotalsMakesMores, 4, 5, 200, 1000, 50, 250, 700, {0, 0, 0}, 0},
+      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {50, 100, 500}, 5},
+      {"Change to the rupee", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {100, 200, 500}, 1},
+      {"Fewest pieces", Mix::Fewest, 2, 5, 5, 500, 5, 0, 0, {0, 0, 0}, 0},
+      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {200, 500, 1000}, 5}}},
+};
+
+inline uint8_t clampCurrency(uint8_t c) { return c < CURRENCY_COUNT ? c : 0; }
+inline const Currency& currency(uint8_t c) { return CURRENCIES[clampCurrency(c)]; }
 inline uint8_t clampLevel(uint8_t level) {
     return level == 0 ? 1 : (level > LEVEL_COUNT ? LEVEL_COUNT : level);
 }
-inline const Level& levelOf(uint8_t level) { return LEVELS[clampLevel(level) - 1]; }
-inline uint16_t poolSize(uint8_t level) {
-    const Level& l = levelOf(level);
-    return static_cast<uint16_t>(l.totals + l.makes + l.mores + l.changes);
+inline const Level& levelOf(uint8_t cur, uint8_t level) {
+    return currency(cur).levels[clampLevel(level) - 1];
 }
-inline bool numbered(uint8_t level) { return !levelOf(level).drawn; }
-inline const char* levelName(uint8_t level) { return levelOf(level).name; }
+inline uint16_t denom(uint8_t cur, uint8_t index) { return currency(cur).denoms[index]; }
+inline bool isNote(uint8_t cur, uint8_t index) { return index >= currency(cur).firstNote; }
+
+inline uint16_t rangeCount(uint16_t lo, uint16_t hi, uint16_t step) {
+    return step == 0 || hi < lo ? 0 : static_cast<uint16_t>((hi - lo) / step + 1);
+}
+inline uint16_t totalsIn(const Level& l) {
+    return l.mix == Mix::Totals || l.mix == Mix::TotalsMakes || l.mix == Mix::TotalsMakesMores
+        ? rangeCount(l.lo, l.hi, l.step) : 0;
+}
+inline uint16_t makesIn(const Level& l) {
+    return l.mix == Mix::TotalsMakes || l.mix == Mix::TotalsMakesMores || l.mix == Mix::Fewest
+        ? rangeCount(l.lo, l.hi, l.step) : 0;
+}
+inline uint16_t moresIn(const Level& l) {
+    return l.mix == Mix::TotalsMakesMores ? rangeCount(l.moreLo, l.moreHi, l.step) : 0;
+}
+inline uint16_t changesIn(const Level& l) {
+    if (l.mix != Mix::Change) return 0;
+    uint16_t n = 0;
+    for (uint8_t i = 0; i < 3; ++i) n = static_cast<uint16_t>(n + l.paid[i] / l.priceStep - 1);
+    return n;
+}
+inline uint16_t poolSize(uint8_t cur, uint8_t level) {
+    const Level& l = levelOf(cur, level);
+    return static_cast<uint16_t>(totalsIn(l) + makesIn(l) + moresIn(l) + changesIn(l));
+}
+inline bool numbered(uint8_t cur, uint8_t level) {
+    const Mix m = levelOf(cur, level).mix;
+    return m != Mix::ChangeDrawn && m != Mix::Shop;
+}
+inline const char* levelName(uint8_t cur, uint8_t level) { return levelOf(cur, level).name; }
+/* The eight steps by what they teach in any money, for lists drawn before
+ * a currency is known -- Practice's list of levels. */
+inline const char* stepName(uint8_t level) {
+    static constexpr const char* NAMES[LEVEL_COUNT] = {
+        "Small coins", "More coins", "All the coins", "Notes",
+        "Change", "Change exactly", "Fewest pieces", "At the shop"};
+    return NAMES[clampLevel(level) - 1];
+}
+/* Notes are in play on a level. */
+inline bool notesInPlay(uint8_t cur, uint8_t level) {
+    const Level& l = levelOf(cur, level);
+    return l.from + l.kinds > currency(cur).firstNote;
+}
 
 constexpr uint8_t LEVEL_LINE_MAX = 28;
-inline int levelLine(uint8_t level, char* out, size_t len) {
+inline int levelLine(uint8_t cur, uint8_t level, char* out, size_t len) {
     return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+                    levelName(cur, level));
 }
 
-/* "35c", or "$1.25" from a dollar up. */
-inline int cents(uint16_t c, char* out, size_t len) {
-    if (c < 100) return snprintf(out, len, "%uc", static_cast<unsigned>(c));
-    return snprintf(out, len, "$%u.%02u", static_cast<unsigned>(c / 100),
-                    static_cast<unsigned>(c % 100));
+/* An amount as a player reads it, without the sign: "35" and true for 35c
+ * (the minor letter follows, and no sign goes before), "1.25", "1,765". The
+ * return is whether the sign goes in front. */
+inline bool amountText(uint8_t cur, uint32_t v, char* out, size_t len) {
+    const Currency& c = currency(cur);
+    if (c.decimals == 2) {
+        if (v < 100 && c.minor != 0) {
+            snprintf(out, len, "%u%c", static_cast<unsigned>(v), c.minor);
+            return false;
+        }
+        snprintf(out, len, "%u.%02u", static_cast<unsigned>(v / 100), static_cast<unsigned>(v % 100));
+        return true;
+    }
+    if (v >= 1000) {
+        snprintf(out, len, "%u,%03u", static_cast<unsigned>(v / 1000), static_cast<unsigned>(v % 1000));
+    } else {
+        snprintf(out, len, "%u", static_cast<unsigned>(v));
+    }
+    return true;
+}
+
+/* What is written on a piece: its value in the units a player says it in --
+ * "25" for a quarter, "5" for a five-euro note, "0.5" for the yuan's 5 jiao. */
+inline void pieceText(uint8_t cur, uint8_t index, char* out, size_t len) {
+    const Currency& c = currency(cur);
+    const uint16_t v = c.denoms[index];
+    if (c.decimals == 2 && v >= 100) {
+        snprintf(out, len, "%u", static_cast<unsigned>(v / 100));
+    } else if (c.decimals == 2 && c.minor == 0) {
+        snprintf(out, len, "0.%u", static_cast<unsigned>(v / 10));
+    } else if (c.decimals == 2) {
+        snprintf(out, len, "%u%c", static_cast<unsigned>(v), c.minor);
+    } else {
+        snprintf(out, len, "%u", static_cast<unsigned>(v));
+    }
 }
 
 struct Round {
+    uint8_t currency = 0;
     uint8_t level = 1;
     Mode mode = Mode::Total;
-    /* Total: the pile. More: the left pile and the right. */
+    /* Total: the pile. More: the left pile and the right. Denomination
+     * indices, largest first. */
     uint8_t a[MAX_PILE] = {};
     uint8_t aCount = 0;
     uint8_t b[MAX_PILE] = {};
@@ -107,7 +284,7 @@ struct Round {
     uint16_t price = 0;
     uint16_t price2 = 0;
     uint16_t paid = 0;
-    /* Make on Fewest coins: Done is right only with the fewest coins. */
+    /* Make on a Fewest level: Done is right only with the fewest pieces. */
     bool fewest = false;
     /* More: 0 if the left pile is worth more, 1 the right. */
     uint8_t more = 0;
@@ -115,28 +292,54 @@ struct Round {
     uint8_t correct = 0;
 };
 
-inline uint16_t value(const uint8_t* coins, uint8_t n) {
-    uint16_t t = 0;
-    for (uint8_t i = 0; i < n; ++i) t = static_cast<uint16_t>(t + coins[i]);
+inline uint32_t value(uint8_t cur, const uint8_t* pieces, uint8_t n) {
+    uint32_t t = 0;
+    for (uint8_t i = 0; i < n; ++i) t += denom(cur, pieces[i]);
     return t;
 }
 
-/* The fewest coins that make `c`: largest first is the least for these five. */
-inline uint8_t fewestCoins(uint16_t c) {
+/* The fewest pieces of the level's kinds that make `v` -- largest first,
+ * which is the least for every window these tables use (the test searches).
+ * `out`, if given, receives them. 255 when `v` cannot be made. */
+inline uint8_t fewestPieces(uint8_t cur, uint8_t from, uint8_t kinds, uint32_t v, uint8_t* out = nullptr,
+                            uint8_t room = 0) {
     uint8_t n = 0;
-    for (int8_t k = 4; k >= 0; --k) {
-        while (c >= COINS[k]) {
-            c = static_cast<uint16_t>(c - COINS[k]);
+    for (int8_t k = static_cast<int8_t>(from + kinds - 1); k >= static_cast<int8_t>(from); --k) {
+        const uint16_t d = denom(cur, static_cast<uint8_t>(k));
+        while (v >= d) {
+            v -= d;
+            if (out != nullptr && n < room) out[n] = static_cast<uint8_t>(k);
             ++n;
         }
     }
-    return n;
+    return v == 0 ? n : 255;
+}
+inline uint8_t fewestPieces(uint8_t cur, uint8_t level, uint32_t v) {
+    const Level& l = levelOf(cur, level);
+    return fewestPieces(cur, l.from, l.kinds, v);
+}
+
+/* What is paid, as the pieces a player would hand over: the fewest of all
+ * the currency's denominations. */
+inline uint8_t paidPieces(uint8_t cur, uint32_t v, uint8_t* out, uint8_t room) {
+    return fewestPieces(cur, 0, currency(cur).count, v, out, room);
+}
+
+/* A pile holds no more notes and coins than its box shows. */
+inline bool pileFits(uint8_t cur, const uint8_t* pieces, uint8_t n, const PileBox& box) {
+    uint8_t notes = 0;
+    for (uint8_t i = 0; i < n; ++i) notes = static_cast<uint8_t>(notes + (isNote(cur, pieces[i]) ? 1 : 0));
+    const uint8_t coins = static_cast<uint8_t>(n - notes);
+    return notes == 0 ? coins <= box.coinsAlone : notes <= box.notes && coins <= box.coins;
 }
 
 /* The question line. */
 inline const char* prompt(const Round& r) {
     switch (r.mode) {
-        case Mode::Make: return r.fewest ? "Make it with the fewest coins" : "Make this amount";
+        case Mode::Make:
+            if (!r.fewest) return "Make this amount";
+            return notesInPlay(r.currency, r.level) ? "Use the fewest coins and notes"
+                                                    : "Make it with the fewest coins";
         case Mode::More: return "Which is worth more?";
         case Mode::Change: return "How much change?";
         case Mode::Total:
@@ -153,27 +356,28 @@ inline uint32_t stir(uint32_t& s) {
     return s;
 }
 
-/* A pile worth exactly `total`, of between `minN` and `maxN` coins from the
- * first `kinds`, largest coins chosen at random first. False when none was
- * found -- the caller tries again with other numbers. */
-inline bool pileOf(uint16_t total, uint8_t kinds, uint8_t minN, uint8_t maxN, uint32_t& s,
-                   uint8_t* out, uint8_t& n) {
+/* A pile worth exactly `total`, of between `minN` and `maxN` pieces of the
+ * level's kinds that fits its box, larger pieces chosen at random first.
+ * False when none was found -- the caller tries other numbers. */
+inline bool pileOf(uint8_t cur, const Level& l, uint32_t total, uint8_t minN, uint8_t maxN, const PileBox& box,
+                   uint32_t& s, uint8_t* out, uint8_t& n) {
     for (uint8_t attempt = 0; attempt < 60; ++attempt) {
         n = 0;
-        uint16_t left = total;
+        uint32_t left = total;
         while (left > 0 && n < MAX_PILE) {
-            uint8_t fit[5];
+            uint8_t fit[MAX_KINDS];
             uint8_t f = 0;
-            for (uint8_t k = 0; k < kinds; ++k) {
-                if (COINS[k] <= left) fit[f++] = COINS[k];
+            for (uint8_t k = l.from; k < l.from + l.kinds; ++k) {
+                if (denom(cur, k) <= left) fit[f++] = k;
             }
-            /* One of the three largest that fit: small coins only, and a
-             * pile of 75c is a fistful nobody counts. */
-            const uint8_t c = fit[f - 1 - stir(s) % (f < 3 ? f : 3)];
-            out[n++] = c;
-            left = static_cast<uint16_t>(left - c);
+            if (f == 0) break;
+            /* One of the three largest that fit: small pieces only, and a
+             * pile is a fistful nobody counts. */
+            const uint8_t k = fit[f - 1 - stir(s) % (f < 3 ? f : 3)];
+            out[n++] = k;
+            left -= denom(cur, k);
         }
-        if (left == 0 && n >= minN && n <= maxN) {
+        if (left == 0 && n >= minN && n <= maxN && pileFits(cur, out, n, box)) {
             /* Largest first, as a player would lay them out. */
             for (uint8_t i = 1; i < n; ++i) {
                 for (uint8_t j = i; j > 0 && out[j] > out[j - 1]; --j) {
@@ -185,17 +389,30 @@ inline bool pileOf(uint16_t total, uint8_t kinds, uint8_t minN, uint8_t maxN, ui
             return true;
         }
     }
-    return false;
+    /* Chance found nothing: the fewest pieces, largest first, if they do. */
+    n = fewestPieces(cur, l.from, l.kinds, total, out, MAX_PILE);
+    return n != 255 && n >= minN && n <= maxN && n <= MAX_PILE && pileFits(cur, out, n, box);
+}
+
+/* The amounts a slip can come to share a step with the answer: a quarter
+ * missed from $1.25 is $1.00, which steps of 10 would refuse. */
+inline uint16_t gcd(uint16_t a, uint16_t b) {
+    while (b != 0) {
+        const uint16_t t = static_cast<uint16_t>(a % b);
+        a = b;
+        b = t;
+    }
+    return a == 0 ? 1 : a;
 }
 
 struct Options {
     uint16_t v[4] = {};
     uint8_t n = 0;
     uint16_t lo = 1;
-    uint16_t hi = 400;
-    uint8_t step = 1;
+    uint16_t hi = 60000;
+    uint16_t step = 1;
 
-    bool add(int value) {
+    bool add(long value) {
         if (n >= 4 || value < lo || value > hi || value % step != 0) return false;
         for (uint8_t i = 0; i < n; ++i) {
             if (v[i] == value) return false;
@@ -205,21 +422,21 @@ struct Options {
     }
 };
 
-inline void place(Round& r, Options& o, int key, const int* more, uint8_t moreCount, uint32_t& s) {
-    const int answer = r.target;
+inline void place(Round& r, Options& o, long key, const long* more, uint8_t moreCount, uint32_t& s) {
+    const long answer = r.target;
     o.add(answer);
     o.add(key);
-    int pick[6];
+    long pick[6];
     for (uint8_t i = 0; i < moreCount; ++i) pick[i] = more[i];
     for (uint8_t i = moreCount; i > 1; --i) {
         const uint8_t j = static_cast<uint8_t>(stir(s) % i);
-        const int t = pick[i - 1];
+        const long t = pick[i - 1];
         pick[i - 1] = pick[j];
         pick[j] = t;
     }
     for (uint8_t i = 0; i < moreCount && o.n < 4; ++i) o.add(pick[i]);
     const bool up = (stir(s) & 1U) != 0;
-    for (int d = o.step; o.n < 4 && d < 400; d += o.step) {
+    for (long d = o.step; o.n < 4 && d < 400L * o.step; d += o.step) {
         o.add(answer + (up ? d : -d));
         o.add(answer + (up ? -d : d));
     }
@@ -235,153 +452,160 @@ inline void place(Round& r, Options& o, int key, const int* more, uint8_t moreCo
     }
 }
 
-inline void totalOptions(Round& r, uint32_t& s) {
-    /* A coin missed -- the biggest is the one most often skipped -- a coin
-     * counted twice, every coin counted as one cent. */
+inline void totalOptions(Round& r, const Level& l, uint32_t& s) {
+    /* A piece missed -- the biggest is the one most often skipped -- a piece
+     * counted twice, every piece counted as one. Steps of the level's
+     * smallest piece, so a slip is an amount the pile could have been. */
     Options o;
-    const int t = r.target;
-    int more[5];
+    o.step = gcd(l.step, denom(r.currency, l.from));
+    o.lo = o.step;
+    const long t = r.target;
+    const long big = denom(r.currency, r.a[0]);
+    const long small = denom(r.currency, r.a[r.aCount - 1]);
+    long more[5];
     uint8_t m = 0;
-    more[m++] = t + r.a[r.aCount - 1];
-    more[m++] = r.aCount;
-    more[m++] = t - r.a[r.aCount - 1];
-    more[m++] = t + r.a[0];
-    place(r, o, t - r.a[0], more, m, s);
+    more[m++] = t + small;
+    more[m++] = static_cast<long>(r.aCount) * o.step;
+    more[m++] = t - small;
+    more[m++] = t + big;
+    place(r, o, t - big, more, m, s);
 }
 
-inline void changeOptions(Round& r, uint32_t& s, bool fives) {
-    /* The price given back, ten out either way, one out; from two prices,
+inline void changeOptions(Round& r, const Level& l, uint32_t& s) {
+    /* The price given back, a step or ten out either way; from two prices,
      * one of them left out. */
     Options o;
-    o.step = fives ? 5 : 1;
-    const int t = r.target;
-    int more[5];
+    o.step = l.priceStep;
+    o.lo = l.priceStep;
+    const long t = r.target;
+    const long out = l.priceStep == 1 ? 10 : 2L * l.priceStep;
+    long more[5];
     uint8_t m = 0;
-    more[m++] = t + 10;
-    more[m++] = t - 10;
-    if (!fives) {
+    more[m++] = t + out;
+    more[m++] = t - out;
+    if (l.priceStep == 1) {
         more[m++] = t + 1;
         more[m++] = t - 1;
     }
-    int key = r.price;
+    long key = r.price;
     if (r.price2 > 0) {
-        key = r.paid - r.price;
-        more[m++] = r.price + r.price2;
+        key = static_cast<long>(r.paid) - r.price;
+        more[m++] = static_cast<long>(r.price) + r.price2;
     }
     place(r, o, key, more, m, s);
 }
 
 }   // namespace detail
 
-/* Question `item` of a numbered level. */
-inline bool make(uint8_t level, uint16_t item, uint32_t rnd, Round& r) {
+/* Question `item` of a numbered level, in currency `cur`. */
+inline bool make(uint8_t cur, uint8_t level, uint16_t item, uint32_t rnd, Round& r) {
+    cur = clampCurrency(cur);
     level = clampLevel(level);
-    const Level& l = levelOf(level);
-    if (l.drawn || item >= poolSize(level)) return false;
+    const Level& l = levelOf(cur, level);
+    if (!numbered(cur, level) || item >= poolSize(cur, level)) return false;
     uint32_t s = rnd ^ 0x2C1B3C6DUL;
     if (s == 0) s = 1;
     detail::stir(s);
     r = Round{};
+    r.currency = cur;
     r.level = level;
 
-    if (item < l.totals) {
+    if (item < totalsIn(l)) {
         r.mode = Mode::Total;
-        r.target = static_cast<uint16_t>(l.lo + item);
-        const uint8_t minN = level <= 2 ? 3 : 4;
+        r.target = static_cast<uint16_t>(l.lo + item * l.step);
+        const uint8_t minN = level <= 2 ? 3 : (level == 3 ? 4 : 2);
         const uint8_t maxN = level <= 3 ? 6 : 8;
-        if (!detail::pileOf(r.target, l.coinKinds, minN, maxN, s, r.a, r.aCount)) {
-            /* Largest first: the fewest coins, which always fits. */
-            r.aCount = 0;
-            uint16_t left = r.target;
-            for (int8_t k = static_cast<int8_t>(l.coinKinds - 1); k >= 0; --k) {
-                while (left >= COINS[k] && r.aCount < MAX_PILE) {
-                    r.a[r.aCount++] = COINS[k];
-                    left = static_cast<uint16_t>(left - COINS[k]);
-                }
-            }
+        if (!detail::pileOf(cur, l, r.target, minN, maxN, TOTAL_BOX, s, r.a, r.aCount)) {
+            /* Largest first: the fewest pieces, which always fits. */
+            r.aCount = fewestPieces(cur, l.from, l.kinds, r.target, r.a, MAX_PILE);
         }
-        detail::totalOptions(r, s);
+        detail::totalOptions(r, l, s);
         return true;
     }
-    item = static_cast<uint16_t>(item - l.totals);
-    if (item < l.makes) {
+    item = static_cast<uint16_t>(item - totalsIn(l));
+    if (item < makesIn(l)) {
         r.mode = Mode::Make;
-        r.target = static_cast<uint16_t>((level == 7 ? 1 : 2) + item);
-        if (level == 4) r.target = static_cast<uint16_t>(l.lo + item);
-        r.fewest = level == 7;
+        r.target = static_cast<uint16_t>(l.lo + item * l.step);
+        r.fewest = l.mix == Mix::Fewest;
         return true;
     }
-    item = static_cast<uint16_t>(item - l.makes);
-    if (item < l.mores) {
+    item = static_cast<uint16_t>(item - makesIn(l));
+    if (item < moresIn(l)) {
         /* Two piles a little apart, and half the time the one with more
-         * coins is worth less: "more coins is more money" is the trap. */
+         * pieces is worth less: "more pieces is more money" is the trap. */
         r.mode = Mode::More;
-        const uint16_t left = static_cast<uint16_t>((level == 3 ? 14 : l.lo) + item);
+        const long left = static_cast<long>(l.moreLo) + static_cast<long>(item) * l.step;
         for (uint8_t attempt = 0; attempt < 80; ++attempt) {
-            const int delta = 1 + static_cast<int>(detail::stir(s) % 10);
-            const int right = (detail::stir(s) & 1U) ? left + delta : left - delta;
-            if (right < 2 || right > l.hi + 10) continue;
+            const long delta = (1 + static_cast<long>(detail::stir(s) % 10)) * l.step;
+            const long right = (detail::stir(s) & 1U) ? left + delta : left - delta;
+            if (right < 2L * denom(cur, l.from) || right > static_cast<long>(l.moreHi) + 10L * l.step) continue;
             uint8_t na = 0;
             uint8_t nb = 0;
-            if (!detail::pileOf(left, l.coinKinds, 2, 9, s, r.a, na)) continue;
-            if (!detail::pileOf(static_cast<uint16_t>(right), l.coinKinds, 2, 9, s, r.b, nb)) continue;
+            if (!detail::pileOf(cur, l, static_cast<uint32_t>(left), 2, MAX_PILE, MORE_BOX, s, r.a, na)) {
+                continue;
+            }
+            if (!detail::pileOf(cur, l, static_cast<uint32_t>(right), 2, MAX_PILE, MORE_BOX, s, r.b, nb)) {
+                continue;
+            }
             r.aCount = na;
             r.bCount = nb;
             const bool leftMore = left > right;
             const bool trap = (detail::stir(s) & 1U) != 0;
-            const bool moreCoinsWins = leftMore ? na > nb : nb > na;
-            if (trap && moreCoinsWins && attempt < 60) continue;
+            const bool morePiecesWins = leftMore ? na > nb : nb > na;
+            if (trap && morePiecesWins && attempt < 60) continue;
             r.more = leftMore ? 0 : 1;
-            r.target = left;
+            r.target = static_cast<uint16_t>(left);
             return true;
         }
         return false;
     }
-    item = static_cast<uint16_t>(item - l.mores);
-    /* Change in fives: paid 25c, 50c or $1.00, any price in fives below. */
+    item = static_cast<uint16_t>(item - moresIn(l));
+    /* Change in round steps: each of the three amounts paid, every price
+     * below it in steps of priceStep. */
     r.mode = Mode::Change;
-    static constexpr uint16_t PAID[3] = {25, 50, 100};
     uint8_t row = 0;
-    while (row < 2 && item >= PAID[row] / 5 - 1) {
-        item = static_cast<uint16_t>(item - (PAID[row] / 5 - 1));
+    while (row < 2 && item >= l.paid[row] / l.priceStep - 1) {
+        item = static_cast<uint16_t>(item - (l.paid[row] / l.priceStep - 1));
         ++row;
     }
-    r.paid = PAID[row];
-    r.price = static_cast<uint16_t>(5 * (1 + item));
+    r.paid = l.paid[row];
+    r.price = static_cast<uint16_t>(l.priceStep * (1 + item));
     r.target = static_cast<uint16_t>(r.paid - r.price);
-    detail::changeOptions(r, s, true);
+    detail::changeOptions(r, l, s);
     return true;
 }
 
-/* A question of a drawn level: change to the cent, or from two prices. */
-inline void makeDrawn(uint8_t level, uint32_t rnd, Round& r) {
+/* A question of a drawn level: change exactly, or from two prices. */
+inline void makeDrawn(uint8_t cur, uint8_t level, uint32_t rnd, Round& r) {
+    cur = clampCurrency(cur);
     level = clampLevel(level);
+    const Level& l = levelOf(cur, level);
     uint32_t s = rnd ^ 0x19E3779BUL;
     if (s == 0) s = 1;
     detail::stir(s);
     r = Round{};
+    r.currency = cur;
     r.level = level;
     r.mode = Mode::Change;
-    if (level == 8) {
-        static constexpr uint16_t PAID[3] = {100, 150, 200};
-        r.paid = PAID[detail::stir(s) % 3];
+    r.paid = l.paid[detail::stir(s) % 3];
+    const uint32_t steps = r.paid / l.priceStep;
+    if (l.mix == Mix::Shop) {
+        /* Two prices, each up to half of what is paid, and less together. */
+        const uint32_t half = steps / 2 > 1 ? steps / 2 : 1;
         do {
-            r.price = static_cast<uint16_t>(5 * (1 + detail::stir(s) % 16));
-            r.price2 = static_cast<uint16_t>(5 * (1 + detail::stir(s) % 16));
+            r.price = static_cast<uint16_t>(l.priceStep * (1 + detail::stir(s) % half));
+            r.price2 = static_cast<uint16_t>(l.priceStep * (1 + detail::stir(s) % half));
         } while (r.price + r.price2 >= r.paid);
         r.target = static_cast<uint16_t>(r.paid - r.price - r.price2);
-        detail::changeOptions(r, s, true);
     } else {
-        static constexpr uint16_t PAID[3] = {50, 100, 150};
-        r.paid = PAID[detail::stir(s) % 3];
-        r.price = static_cast<uint16_t>(1 + detail::stir(s) % (r.paid - 1));
+        r.price = static_cast<uint16_t>(l.priceStep * (1 + detail::stir(s) % (steps - 1)));
         r.target = static_cast<uint16_t>(r.paid - r.price);
-        detail::changeOptions(r, s, false);
     }
+    detail::changeOptions(r, l, s);
 }
 
 inline uint32_t token(const Round& r) {
-    return (static_cast<uint32_t>(r.paid) << 16) | (static_cast<uint32_t>(r.price) << 8) ^ r.price2;
+    return (static_cast<uint32_t>(r.paid) << 16) ^ (static_cast<uint32_t>(r.price) << 8) ^ r.price2;
 }
 
 }   // namespace MoneyCourse

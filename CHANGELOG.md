@@ -8,6 +8,16 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
 
+- **Money counts notes as well as coins, in six currencies.** The first time
+  it opens it asks which money the player uses -- the US dollar, the euro,
+  the Japanese yen, the British pound, the Chinese yuan or the Indian rupee
+  -- and every question after is asked in it; a chip at the top changes it.
+  Every coin and note is drawn in the colour it has in circulation, two-tone
+  and holed coins included, as plain cards and discs with their value rather
+  than copies of any design. Notes arrive at level 4, change is paid with a
+  note, and the fewest-pieces level uses notes too. The level is the
+  player's, the same in every currency.
+
 - **Every game opens on a splash**: its launcher icon, twice the size, on its
   tile's colour, with its name and its one-line description, and a bar that
   fills for a second and a half before the game starts, over the Braino!™

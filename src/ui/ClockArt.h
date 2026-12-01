@@ -42,7 +42,9 @@ struct Colours {
     uint16_t accent = 0xFD48;
 };
 
-/* One figure, 0-9, or one of the letters 'A', 'P' and 'M', in the box
+/* One figure, 0-9, one of the letters 'A', 'P' and 'M', or a currency sign
+ * -- 'D' dollar, 'E' euro, 'Y' yen and yuan, 'L' pound, 'R' rupee: the
+ * panel fonts have the dollar alone, and Money asks in six -- in the box
  * (x, y, w, h). The figure is filled as ONE shape: each pixel is lit by how
  * far it lies inside the stroke, and the pixels on its edge are blended with
  * the colour behind them -- `bgTop` above `splitY`, `bgBottom` from it down,

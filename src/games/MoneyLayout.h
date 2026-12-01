@@ -23,26 +23,28 @@ constexpr uint16_t YELLOW = 0xFEC0;
 constexpr uint16_t BLUE = 0x24BD;
 constexpr uint16_t GREEN = 0x05D1;
 constexpr uint16_t RED = 0xE8E4;
-constexpr uint16_t COIN_OUTLINE = 0x0843;
 
-inline uint16_t coinFill(uint8_t value) {
-    switch (value) {
-        case 1:
-            return Ui::rgb(184, 96, 52);
-        case 5:
-            return Ui::rgb(160, 170, 176);
-        case 10:
-            return Ui::rgb(210, 218, 224);
-        case 25:
-            return Ui::rgb(128, 146, 166);
-        default:
-            return Ui::rgb(222, 184, 82);
+/* The picker: "Which money do you use?" and one button a currency -- two
+ * columns of three in landscape, one column of six in portrait. */
+constexpr int16_t PICK_TITLE_Y = 44;
+inline Rect pickerRect(uint8_t index, int16_t w, int16_t h) {
+    if (h > w) {
+        return Rect{12, static_cast<int16_t>(60 + index * 42), static_cast<int16_t>(w - 24), 38};
     }
+    return Rect{static_cast<int16_t>(12 + (index % 2) * 152), static_cast<int16_t>(62 + (index / 2) * 56),
+                144, 48};
 }
+static_assert(60 + 5 * 42 + 38 + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH, "six currencies fit portrait");
+static_assert(62 + 2 * 56 + 48 + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT, "six currencies fit landscape");
 
-inline uint16_t coinText(uint8_t value) {
-    return value == 1 || value == 25 ? TFT_WHITE : TFT_BLACK;
+/* The money in play, as a chip in the middle of the header: pressing it
+ * brings the picker back. Between "Level 8" and "Streak 99" on the 240px
+ * portrait canvas. */
+constexpr int16_t CHIP_W = 64;
+inline Rect chipRect(int16_t w) {
+    return Rect{static_cast<int16_t>((w - CHIP_W) / 2), 33, CHIP_W, 20};
 }
+static_assert(8 + 56 + 6 < (GAME_CANVAS_HEIGHT - CHIP_W) / 2, "the chip clears Level in portrait");
 
 /* Coins: a radius, how far apart they stand, and the font their value is
  * written in. */
@@ -118,7 +120,7 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  Rect{14, 72, 140, 88}, Rect{166, 72, 140, 88}, 28, LAND_COINS,
                  Rect{32, 176, 110, 34}, Rect{178, 176, 110, 34},
                  2,
-                 Rect{32, 82, 256, 56}, 99, 123, 2};
+                 Rect{18, 72, 284, 80}, 99, 123, 2};
 }
 
 /* How many rows of `style` coins a box holds, and how many across. */
