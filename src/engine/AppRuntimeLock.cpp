@@ -163,17 +163,26 @@ LockLayout lockLayout(int16_t w, int16_t h) {
      * first -- the full badge where the stack has room for it under a 56px
      * clock, the mid-size badge under a 40px one otherwise -- and the clock is
      * capped at half the mark's height. */
-    constexpr int16_t BIG_CLOCK_H = 56;
-    constexpr int16_t SMALL_CLOCK_H = 40;
-    const int16_t roomUnderBig = static_cast<int16_t>(l.lockedY - 4 - (l.clockTop + BIG_CLOCK_H + 8));
-    if (roomUnderBig >= Ui::logoHeight(Ui::Logo::Badge) + 8) {
+    /* And not wider than twice the mark: a six-card clock is several times
+     * a mark's area at the same height, so height alone let it dwarf the
+     * brand. 150 is the floor below which the clock stops being read. */
+    /* The whole badge wins over a bigger clock: where it fits only if the
+     * clock gives up some height, the clock gives it up, down to its floor. */
+    constexpr int16_t CLOCK_FLOOR_W = 150;
+    const int16_t bigW = static_cast<int16_t>(Ui::logoWidth(Ui::Logo::Badge) * 2);
+    const int16_t clockRoomH = static_cast<int16_t>(
+        l.lockedY - 4 - (l.clockTop + 8) - Ui::logoHeight(Ui::Logo::Badge) - 4);
+    const int16_t fitW = static_cast<int16_t>(clockRoomH * 540 / 100);   // FlipClock: 5.4 heights wide
+    if (fitW >= CLOCK_FLOOR_W) {
         l.mark = Ui::Logo::Badge;
-        l.clockMaxH = BIG_CLOCK_H;
+        l.clockMaxW = min<int16_t>(bigW, fitW);
     } else {
         l.mark = Ui::Logo::BadgeMid;
-        l.clockMaxH = SMALL_CLOCK_H;
+        l.clockMaxW = max<int16_t>(CLOCK_FLOOR_W,
+                                   static_cast<int16_t>(Ui::logoWidth(Ui::Logo::BadgeMid) * 2));
     }
-    l.clockMaxW = min<int16_t>(300, static_cast<int16_t>(w * 3 / 4));
+    l.clockMaxW = min<int16_t>(l.clockMaxW, static_cast<int16_t>(w * 3 / 4));
+    l.clockMaxH = 80;   // the width decides; this only stops a runaway
     return l;
 }
 }

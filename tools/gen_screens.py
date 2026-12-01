@@ -2744,53 +2744,51 @@ def clock_digit(d, x, y, w, h, digit, ink):
 
 
 def flip_clock(d, cx, y, width, max_h, hms, ground, card, ink, dim):
-    """ClockArt::FlipClock: three cards 1.12 times as wide as tall, colons of
-    0.22, figures 0.60 of the card, two leaves and a hinge with notches, and a
-    small AM/PM card beside the seconds -- the whole group centred on cx.
-    Returns the cards' box, AM/PM card included."""
+    """ClockArt::FlipClock: ONE CARD PER DIGIT, HH:MM:SS with the hours'
+    leading zero -- six cards 0.68 of their height wide, a pair 0.05 apart, a
+    colon of 0.22 between pairs, figures 0.60 of the card, two leaves and a
+    hinge with notches -- and a small AM/PM card beside the seconds, the whole
+    group centred on cx. Returns the group's box."""
     hour24, minute, second = hms
-    per_h = 3 * 1.12 + 2 * 0.22 + 0.08 + 0.62 * 1.12
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
     card_h = min(max_h, int(width / per_h))
-    card_w = card_h * 112 // 100
+    card_w = card_h * 68 // 100
+    pair_gap = max(1, card_h * 5 // 100)
     colon = max(6, card_h * 22 // 100)
-    total = 3 * card_w + 2 * colon
+    pair_w = 2 * card_w + pair_gap
+    total = 3 * pair_w + 2 * colon
     small_h = max(12, card_h * 42 // 100)
-    small_w = card_w * 62 // 100
+    small_w = card_h * 70 // 100
     small_gap = max(3, card_h * 8 // 100)
     x0 = cx - (total + small_gap + small_w) // 2
     hour12 = hour24 % 12 or 12
-    values = [hour12, minute, second]
-    for i in range(3):
-        x = x0 + i * (card_w + colon)
-        rad = max(2, card_h // 8)
-        hinge = y + card_h // 2
+    digits = [hour12 // 10, hour12 % 10, minute // 10, minute % 10, second // 10, second % 10]
+    rad = max(2, card_h // 8)
+    hinge = y + card_h // 2
+    dh = card_h * 60 // 100
+    dw = dh * 58 // 100
+    top = y + (card_h - dh) // 2
+    for i, digit in enumerate(digits):
+        pair, unit = divmod(i, 2)
+        x = x0 + pair * (pair_w + colon) + unit * (card_w + pair_gap)
         d.rounded_rectangle([x, y, x + card_w - 1, y + card_h - 1], rad, fill=card)
         d.rounded_rectangle([x, hinge, x + card_w - 1, y + card_h - 1], rad, fill=shade(card, 84))
         d.rectangle([x, hinge, x + card_w - 1, hinge + rad], fill=shade(card, 84))
-        d.line([(x + rad, y + 1), (x + card_w - 1 - rad, y + 1)], fill=tuple(min(255, v * 135 // 100) for v in card))
-        dh = card_h * 60 // 100
-        dw = dh * 58 // 100
-        space = max(2, dh * 14 // 100)
-        top = y + (card_h - dh) // 2
-        tens, ones = divmod(values[i], 10)
-        if i == 0 and tens == 0:
-            clock_digit(d, x + (card_w - dw) // 2, top, dw, dh, ones, ink)
-        else:
-            left = x + (card_w - 2 * dw - space) // 2
-            clock_digit(d, left, top, dw, dh, tens, ink)
-            clock_digit(d, left + dw + space, top, dw, dh, ones, ink)
+        d.line([(x + rad, y + 1), (x + card_w - 1 - rad, y + 1)],
+               fill=tuple(min(255, v * 135 // 100) for v in card))
+        clock_digit(d, x + (card_w - dw) // 2, top, dw, dh, digit, ink)
         d.line([(x, hinge), (x + card_w - 1, hinge)], fill=ground)
         notch = max(1, card_h // 20)
         for nx in (x, x + card_w - 1):
             d.ellipse([nx - notch, hinge - notch, nx + notch, hinge + notch], fill=ground)
-        if i < 2:
+        if unit == 1 and pair < 2:
             dot = max(2, card_h * 9 // 100)
             gx = x + card_w + (colon - dot) // 2
             for fy in (card_h // 3, card_h * 2 // 3):
                 d.ellipse([gx, y + fy - dot // 2, gx + dot, y + fy - dot // 2 + dot], fill=dim)
     sx = x0 + total + small_gap
-    rad = max(2, small_h // 8)
-    d.rounded_rectangle([sx, y, sx + small_w - 1, y + small_h - 1], rad, fill=card)
+    srad = max(2, small_h // 8)
+    d.rounded_rectangle([sx, y, sx + small_w - 1, y + small_h - 1], srad, fill=card)
     word = "PM" if hour24 >= 12 else "AM"
     d.text((sx + small_w / 2 - d.textlength(word, font=F1) / 2, y + small_h / 2 - 6), word,
            font=F1, fill=ink)
@@ -2824,11 +2822,14 @@ def wakelock(w=W, h=H):
     # The mark is chosen first and the clock is never bigger than it: the
     # whole badge under a 56px clock where the stack has room, else the
     # mid-size badge under a 40px one.
-    big = locked_y - 4 - (6 + 56 + 8) >= _logo_mask("BADGE")[1] + 8
-    want_mark, clock_h = ("BADGE", 56) if big else ("BADGE_MID", 40)
+    big_w = _logo_mask("BADGE")[0] * 2
+    fit_w = (locked_y - 4 - (6 + 8) - _logo_mask("BADGE")[1] - 4) * 540 // 100
+    big = fit_w >= 150
+    want_mark = "BADGE" if big else "BADGE_MID"
+    cap_w = min(big_w, fit_w) if big else max(150, _logo_mask("BADGE_MID")[0] * 2)
     batt_w = battery_width()
-    clock_w = min(min(300, W * 3 // 4), W - 2 * (batt_w + 16))
-    cx, cy_, cw, ch = flip_clock(d, W // 2, 6, clock_w, clock_h, (16, 42, 7),
+    clock_w = min(min(cap_w, W * 3 // 4), W - 2 * (batt_w + 16))
+    cx, cy_, cw, ch = flip_clock(d, W // 2, 6, clock_w, 80, (16, 42, 7),
                                  BG, PANEL, TEXT, MUTED)
     battery_badge(d, W - 10 - batt_w // 2, 6 + ch // 2)
 
@@ -3145,15 +3146,16 @@ def screensaver_flip():
     whole mark (brain and name) and the date under it, the battery in the
     corner."""
     im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
-    width = min(W - 48, 460)
-    per_h = 3 * 1.12 + 2 * 0.22 + 0.08 + 0.62 * 1.12
+    mark = "BADGE" if H >= 300 else "BADGE_MID"
+    mw, wh, _, _ = _logo_mask(mark)
+    width = max(150, min(W - 48, mw * 275 // 100))
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
     card_h = min(H // 3, int(width / per_h))
-    _, wh, _, _ = _logo_mask("BADGE_MID")
     caption_h = wh + 26
     top = H // 2 - (card_h + 12 + caption_h) // 2
     ck = flip_clock(d, W // 2, top, width, H // 3, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
     cap = ck[1] + ck[3] + 12
-    _draw_logo(d, ck[0] + ck[2] // 2, cap + wh // 2, (110, 116, 130), "BADGE_MID")
+    _draw_logo(d, ck[0] + ck[2] // 2, cap + wh // 2, (110, 116, 130), mark)
     date = "Mon Nov 30 2026"
     d.text((ck[0] + ck[2] / 2 - d.textlength(date, font=F2) / 2, cap + wh + 6), date, font=F2,
            fill=(110, 116, 130))

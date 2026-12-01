@@ -11,13 +11,21 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **Settings → Power shows the chosen saver playing**, in a window beside
   *Idle after*; its left half steps back through the savers, its right half
   on. The sleep delay and *Hold unlock* moved into the left column for it.
+- **The flip clock has a card per digit**, as a real one does: 08:21:45 is
+  six cards in three pairs, the hours with their leading zero, and only a
+  digit that changes turns. It was a card per pair, so the tens flipped with
+  every change of the units and a single-digit hour sat alone on a wide card.
 - **A flip card now turns**: the old upper leaf folds down onto the hinge in
   four pictures, then the new lower leaf falls in four more. It was the top
   half changing 110ms before the bottom, which nobody could see.
 - **The flip clock is centred as a group**, AM/PM card included; it hung off
   the right of the three cards and read as pushed right of the mark below.
-- **On the lock screen the clock is never bigger than the mark**: the whole
-  badge under a 56px clock where it fits, the mid-size badge under a 40px one.
+- **The clock is sized from the mark, not the panel**, on the lock screen
+  and every saver: the whole badge wherever it fits (a lock-screen clock gives
+  up height for it), and the clock then no wider than twice the mark on the
+  lock screen and 2.75 times on the Flip saver; the digital figures about two
+  thirds of the mark's height, the analog face one and a half marks across.
+  Sized from the panel, a six-card clock made the brand a footnote.
   The battery badge follows the charger while the lock is up.
 - **Every saver shows the whole mark**, brain and name, never the wordmark
   alone. Below ten pixels the AM/PM card says AM or PM in the UI font,

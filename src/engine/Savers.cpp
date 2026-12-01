@@ -47,15 +47,27 @@ constexpr uint8_t RALLY_LED[6][3] = {
 
 /* The mark and the date under a clock, once a minute or after a drift.
  * The whole mark -- the brain and the name together -- never the name alone:
- * a saver is the device saying what it is while nobody is using it. */
-constexpr Ui::Logo CAPTION_MARK = Ui::Logo::BadgeMid;
-int16_t captionH() { return static_cast<int16_t>(Ui::logoHeight(CAPTION_MARK) + 26); }
+ * a saver is the device saying what it is while nobody is using it.
+ *
+ * THE MARK IS CHOSEN FIRST AND THE CLOCK IS SIZED FROM IT. A six-card clock
+ * is several times the area of a mark of the same height, so a clock sized
+ * from the panel alone made the brand a footnote under it. The whole badge
+ * wherever the panel is 300 tall, the mid-size one below that; then each
+ * clock is capped by the mark's own size (see layoutStill). */
+Ui::Logo captionMark(int16_t panelH) {
+    return panelH >= 300 ? Ui::Logo::Badge : Ui::Logo::BadgeMid;
+}
+int16_t captionH(int16_t panelH) {
+    return static_cast<int16_t>(Ui::logoHeight(captionMark(panelH)) + 26);
+}
 
 void drawCaption(Ui::Renderer& tft, int16_t cx, int16_t top, int16_t width) {
     const uint16_t dim = Ui::rgb(110, 116, 130);
-    const int16_t markH = Ui::logoHeight(CAPTION_MARK);
-    tft.fillRect(static_cast<int16_t>(cx - width / 2), top, width, captionH(), BLACK);
-    Ui::drawLogo(tft, cx, static_cast<int16_t>(top + markH / 2), dim, CAPTION_MARK);
+    const Ui::Logo mark = captionMark(static_cast<int16_t>(tft.height()));
+    const int16_t markH = Ui::logoHeight(mark);
+    tft.fillRect(static_cast<int16_t>(cx - width / 2), top, width,
+                 captionH(static_cast<int16_t>(tft.height())), BLACK);
+    Ui::drawLogo(tft, cx, static_cast<int16_t>(top + markH / 2), dim, mark);
     char date[24];
     Clock::dateText(date, sizeof(date));   // once a minute: see frame()
     if (strcmp(date, "--") != 0) {
@@ -72,24 +84,37 @@ void layoutStill(State& s, Ui::Renderer& tft) {
     const int16_t h = static_cast<int16_t>(tft.height());
     const int16_t cx = static_cast<int16_t>(w / 2 + s.driftX);
     const int16_t cy = static_cast<int16_t>(h / 2 + s.driftY);
+    const int16_t capH = captionH(h);
+    const int16_t markW = Ui::logoWidth(captionMark(h));
+    const int16_t markH = Ui::logoHeight(captionMark(h));
     switch (s.style) {
         case Style::Flip: {
-            const int16_t width = min<int16_t>(static_cast<int16_t>(w - 48), 460);
+            /* The clock is the subject here, so it may be wider than the
+             * mark -- 2.75 times, which keeps a card about half the mark's
+             * height -- and never narrower than 150, where it stops being
+             * read across a room. */
+            const int16_t width = max<int16_t>(150, min<int16_t>(
+                static_cast<int16_t>(w - 48), static_cast<int16_t>(markW * 275 / 100)));
             s.flip.layout(cx, 0, width, static_cast<int16_t>(h / 3));
             const Rect b = s.flip.bounds();
-            s.flip.layout(cx, static_cast<int16_t>(cy - (b.h + 12 + captionH()) / 2), width,
+            s.flip.layout(cx, static_cast<int16_t>(cy - (b.h + 12 + capH) / 2), width,
                           static_cast<int16_t>(h / 3));
             break;
         }
         case Style::Analog: {
-            const int16_t r = static_cast<int16_t>(
-                min<int16_t>(w, static_cast<int16_t>(h - 12 - captionH() - 8)) * 46 / 100);
-            s.analog.layout(cx, static_cast<int16_t>(cy - (12 + captionH()) / 2), r);
+            /* A face no wider than one and a half marks are tall. */
+            const int16_t room = static_cast<int16_t>(
+                min<int16_t>(w, static_cast<int16_t>(h - 12 - capH - 8)) * 46 / 100);
+            const int16_t r = min<int16_t>(room, static_cast<int16_t>(markH * 75 / 100));
+            s.analog.layout(cx, static_cast<int16_t>(cy - (12 + capH) / 2), r);
             break;
         }
         case Style::Digital: {
-            const int16_t width = min<int16_t>(static_cast<int16_t>(w - 40), 440);
-            s.digital.layout(cx, static_cast<int16_t>(cy - (12 + captionH()) / 2), width);
+            /* Three marks wide: its figures come out about two thirds of
+             * the mark's height. */
+            const int16_t width = min<int16_t>(static_cast<int16_t>(w - 40),
+                                               static_cast<int16_t>(markW * 3));
+            s.digital.layout(cx, static_cast<int16_t>(cy - (12 + capH) / 2), width);
             break;
         }
         default:

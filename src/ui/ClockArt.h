@@ -53,9 +53,9 @@ inline void drawDigit(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_
     drawGlyph(tft, x, y, w, h, digit, ink, bg, bg, static_cast<int16_t>(y + h));
 }
 
-/* A FLIP CLOCK: three cards -- hours, minutes, seconds -- each holding two
- * digits, split across the middle by a hinge, with a colon between them, and
- * a small AM/PM card.
+/* A FLIP CLOCK: one card per digit, as on a real one -- HH:MM:SS is six
+ * cards in three pairs, the hours with a leading zero, each split across the
+ * middle by a hinge, with a colon between the pairs, and a small AM/PM card.
  *
  * When a card's value changes it FLIPS, and the flip is drawn: the old upper
  * leaf folds down onto the hinge, uncovering the new value behind it, then
@@ -67,6 +67,11 @@ class FlipClock {
 public:
     static constexpr uint32_t FLIP_MS = 320;
     static constexpr uint8_t FLIP_STEPS = 8;   // four folding down, four falling
+    /* Six digit cards -- hours, minutes and seconds, tens then units -- and
+     * the small AM/PM card beside the seconds, which flips like the others
+     * when the morning turns into afternoon. */
+    static constexpr uint8_t CARDS = 7;
+    static constexpr uint8_t AMPM = 6;
 
     /* Lay out in a box `width` wide with its top at `y`, centred on `cx`. The
      * height follows from the width, up to `maxH`. */
@@ -93,14 +98,11 @@ private:
     void paintColons(Ui::Renderer& tft, const Colours& c);
 
     Rect bounds_{0, 0, 0, 0};
-    /* Hours, minutes, seconds, and the small AM/PM card beside the seconds,
-     * which flips like the others when the morning turns into afternoon. */
-    static constexpr uint8_t CARDS = 4;
-    Rect cards_[CARDS];
-    int16_t shown_[CARDS] = {-1, -1, -1, -1};    // value the card had before this flip; -1 nothing
-    int16_t target_[CARDS] = {-1, -1, -1, -1};   // value it is turning to
-    uint32_t flipStart_[CARDS] = {0, 0, 0, 0};   // 0: not turning
-    uint8_t stepDrawn_[CARDS] = {0, 0, 0, 0};
+    Rect cards_[7];
+    int16_t shown_[7] = {-1, -1, -1, -1, -1, -1, -1};    // value before this flip; -1 nothing
+    int16_t target_[7] = {-1, -1, -1, -1, -1, -1, -1};   // value it is turning to
+    uint32_t flipStart_[7] = {0, 0, 0, 0, 0, 0, 0};      // 0: not turning
+    uint8_t stepDrawn_[7] = {0, 0, 0, 0, 0, 0, 0};
     bool colonsDrawn_ = false;
 };
 
