@@ -831,6 +831,13 @@ One screen per game, in launcher order.
   <img src="docs/screens/settings-admin.png" width="360" alt="Settings: the admin PIN">
 </p>
 
+**Twenty-three themes**, chosen with the button beside *Theme* on the
+**Device** tab; every screen follows the one chosen:
+
+<p align="center">
+  <img src="docs/showcase/themes.gif" width="480" alt="The home screen in each of the twenty-three themes in turn">
+</p>
+
 Four tabs. **Device** holds theme, the screen position, the case light, the BLE beacon,
 the Network button, the NTP resync interval, the Nearby switch, screen
 brightness, and a factory reset behind a two-tap confirm. Nearby greys out and
@@ -1126,6 +1133,16 @@ its right half for the next (or use the console's `saver_style`):
 | **Digital clock** | Large figures in a colour that changes each minute, mirrored on the case LED |
 | **Bounce** | The product mark on a card, bouncing off the edges and changing colour at each one |
 | **Stars** | Flying through a field of stars |
+
+<p align="center">
+  <img src="docs/showcase/saver-pong-clock.gif" width="260" alt="Pong + clock: the rally, the mark at the top and a flip clock along the bottom">
+  <img src="docs/showcase/saver-pong.gif" width="260" alt="Pong: the rally alone">
+  <img src="docs/showcase/saver-flip.gif" width="260" alt="Flip clock: one outlined card per digit, the seconds card folding over">
+  <img src="docs/showcase/saver-analog.gif" width="260" alt="Analog clock: a numbered dial with a sweeping seconds hand">
+  <img src="docs/showcase/saver-digital.gif" width="260" alt="Digital clock: large figures with the seconds beside them">
+  <img src="docs/showcase/saver-bounce.gif" width="260" alt="Bounce: the mark on a card, bouncing off the edges and changing colour">
+  <img src="docs/showcase/saver-stars.gif" width="260" alt="Stars: flying through a field of stars">
+</p>
 
 In Pong the paddles sweep opposite ways; every rally speeds the ball up and
 advances the colour, mirrored on the case LED. The **product mark** sits still,
