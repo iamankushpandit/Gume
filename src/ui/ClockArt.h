@@ -37,7 +37,9 @@ struct Colours {
     uint16_t ground;
     uint16_t card;
     uint16_t ink;
-    uint16_t dim;   // a second hand, the AM/PM word, a colon's dots
+    uint16_t dim;   // the dial's ring and minute dots, the digital clock's seconds
+    /* The seconds hand: a warm amber unless a caller says otherwise. */
+    uint16_t accent = 0xFD48;
 };
 
 /* One figure, 0-9, or one of the letters 'A', 'P' and 'M', in the box
@@ -47,15 +49,26 @@ struct Colours {
  * which is how a flip card's two leaves are told apart. `glyph` < 0 or
  * unknown draws nothing. */
 void drawGlyph(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, int8_t glyph,
-               uint16_t ink, uint16_t bgTop, uint16_t bgBottom, int16_t splitY);
+               uint16_t ink, uint16_t bgTop, uint16_t bgBottom, int16_t splitY,
+               float lineWeight = 0.0f);
+/* `lineWeight` > 0 draws the figure as ONE LINE of that width -- no nib, the
+ * same weight all the way round, as the product mark is drawn. 0 keeps the
+ * broad nib. */
+
+/* A straight stroke with round ends, `width` across, smooth on every
+ * platform; `bg` is what its edge is blended with. */
+void strokeLine(Ui::Renderer& tft, float x0, float y0, float x1, float y1, float width,
+                uint16_t ink, uint16_t bg);
 inline void drawDigit(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, int8_t digit,
                       uint16_t ink, uint16_t bg) {
     drawGlyph(tft, x, y, w, h, digit, ink, bg, bg, static_cast<int16_t>(y + h));
 }
 
-/* A FLIP CLOCK: one card per digit, as on a real one -- HH:MM:SS is six
- * cards in three pairs, the hours with a leading zero, each split across the
- * middle by a hinge, with a colon between the pairs, and a small AM/PM card.
+/* A FLIP CLOCK, DRAWN IN LINES like the product mark: one card per digit, as
+ * on a real one -- HH:MM:SS is six cards in three pairs, the hours with a
+ * leading zero -- each card an outline with a notch at each side for its
+ * hinge, its figure one line of even weight, and a small AM/PM card. No fill,
+ * no shading: a card is the ground inside an outline.
  *
  * When a card's value changes it FLIPS, and the flip is drawn: the old upper
  * leaf folds down onto the hinge, uncovering the new value behind it, then
@@ -106,26 +119,40 @@ private:
     bool colonsDrawn_ = false;
 };
 
-/* A FACE WITH HANDS. The face -- a disc, twelve marks and the four numerals
- * where there is room -- is painted once; after that a tick() takes the old
- * hands off by drawing them again in the face's colour and puts the new ones
- * on. The hands stop short of the marks, so nothing else is ever erased. */
+/* A NUMBERED DIAL, light on dark: a thin ring, a dot for every minute, every
+ * hour numbered in the flip clock's line figures, plain straight hands with
+ * round ends, and a fine seconds hand in the accent that SWEEPS -- it moves
+ * every frame, not once a second.
+ *
+ * The face is painted once. After that a tick() takes off only the hands that
+ * moved (drawing them again in the ground), puts back whatever they crossed --
+ * a numeral, a dot, the other hands -- and draws the hands. Nothing else on
+ * the panel is touched, so a sweep at the frame rate is a strip of pixels a
+ * frame, not a repaint. */
 class AnalogClock {
 public:
     void layout(int16_t cx, int16_t cy, int16_t radius);
     Rect bounds() const;
     void invalidate() { faceDrawn_ = false; }
     void tick(Ui::Renderer& tft, uint8_t hour24, uint8_t minute, uint8_t second,
-              const Colours& c);
+              uint32_t nowMs, const Colours& c);
 
 private:
-    void hands(Ui::Renderer& tft, int16_t hourDeg10, int16_t minuteDeg10, int16_t secondDeg10,
-               uint16_t hourInk, uint16_t minuteInk, uint16_t secondInk, uint16_t hub);
+    struct Hand {
+        float x0, y0, x1, y1, w;
+    };
+    Hand hourHand(int16_t deg10) const;
+    Hand minuteHand(int16_t deg10) const;
+    Hand secondHand(int16_t deg10) const;
+    Rect numeralBox(uint8_t hour) const;
+    void paintFace(Ui::Renderer& tft, const Colours& c);
+    void repairUnder(Ui::Renderer& tft, const Hand& gone, const Colours& c);
 
     int16_t cx_ = 0, cy_ = 0, r_ = 0;
     bool faceDrawn_ = false;
-    int16_t drawnSecond_ = -1;
-    int16_t drawnAngles_[3] = {0, 0, 0};   // hour, minute, second, in tenths of a degree
+    int16_t drawn_[3] = {-1, -1, -1};   // hour, minute, second, in tenths of a degree
+    int16_t lastSecond_ = -1;
+    uint32_t secondStartMs_ = 0;
 };
 
 /* A DIGITAL CLOCK: HH:MM in big segments and the seconds smaller beside

@@ -2656,9 +2656,11 @@ def settings_power():
                         fill=(0, 0, 0), outline=OUTLINE)
     name = (box[0] + 3, box[1] + box[3] - 3 - 18, box[2] - 6, 18)
     area = (box[0] + 3, box[1] + 3, box[2] - 6, name[1] - 1 - (box[1] + 3))
-    ck = flip_clock(d, area[0] + area[2] // 2, area[1] + 3, area[2] - 16, area[3] * 2 // 5,
-                    (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
-    court_top = ck[1] + ck[3] + 3
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
+    pch = min(area[3] * 2 // 5, int((area[2] - 16) / per_h))
+    ck = flip_clock(d, area[0] + area[2] // 2, area[1] + area[3] - 3 - pch, area[2] - 16,
+                    area[3] * 2 // 5, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
+    court_top = area[1] + 4
     rally = rally_colour(1)
     d.rectangle([area[0] + 2, court_top + 10, area[0] + 4, court_top + 19], fill=(226, 228, 236))
     d.rectangle([area[0] + area[2] - 5, court_top + 20, area[0] + area[2] - 3, court_top + 29],
@@ -2743,12 +2745,52 @@ def clock_digit(d, x, y, w, h, digit, ink):
                 pos = list(nxt)
 
 
+def clock_figure_paths(digit):
+    """A figure's centre lines as point lists, from CLOCK_FIGURES."""
+    turned = digit == 9
+    strokes = CLOCK_FIGURES[6 if turned else digit]
+    paths, cur = [], []
+    for st in strokes:
+        if st[0] == "M":
+            if len(cur) > 1:
+                paths.append(cur)
+            cur = [(st[1], st[2])]
+        elif st[0] == "L":
+            cur.append((st[1], st[2]))
+        else:
+            if len(cur) > 1:
+                paths.append(cur)
+            _, cx, cy, rx, ry, a0, a1 = st
+            n = 40
+            cur = [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+                    cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+            paths.append(cur)
+            cur = [cur[-1]]
+    if len(cur) > 1:
+        paths.append(cur)
+    if turned:
+        paths = [[(60 - x, 100 - y) for x, y in pth] for pth in paths]
+    return paths
+
+
+def clock_digit_line(d, x, y, w, h, digit, ink, weight):
+    """ClockArt::drawGlyph with a line weight: the figure as ONE even line."""
+    sx, sy = (w - weight) / 60.0, (h - weight) / 100.0
+    r = weight / 2
+    for pth in clock_figure_paths(digit):
+        pts = [(x + r + px * sx, y + r + py * sy) for px, py in pth]
+        d.line(pts, fill=ink, width=max(1, int(round(weight))))
+        for qx, qy in pts:
+            d.ellipse([qx - r, qy - r, qx + r, qy + r], fill=ink)
+
+
 def flip_clock(d, cx, y, width, max_h, hms, ground, card, ink, dim):
-    """ClockArt::FlipClock: ONE CARD PER DIGIT, HH:MM:SS with the hours'
-    leading zero -- six cards 0.68 of their height wide, a pair 0.05 apart, a
-    colon of 0.22 between pairs, figures 0.60 of the card, two leaves and a
-    hinge with notches -- and a small AM/PM card beside the seconds, the whole
-    group centred on cx. Returns the group's box."""
+    """ClockArt::FlipClock, DRAWN IN LINES like the mark: one outlined card
+    per digit, HH:MM:SS with the hours' leading zero, a pair 0.05 apart, a
+    colon of 0.22 between pairs, a short notch in from each side at the
+    hinge, each figure one even line; a small outlined AM/PM card -- the
+    whole group centred on cx. `card` is unused: a line card is the ground
+    inside an outline. Returns the group's box."""
     hour24, minute, second = hms
     per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
     card_h = min(max_h, int(width / per_h))
@@ -2763,32 +2805,30 @@ def flip_clock(d, cx, y, width, max_h, hms, ground, card, ink, dim):
     x0 = cx - (total + small_gap + small_w) // 2
     hour12 = hour24 % 12 or 12
     digits = [hour12 // 10, hour12 % 10, minute // 10, minute % 10, second // 10, second % 10]
-    rad = max(2, card_h // 8)
+    t = max(1, int(card_h * 0.045 + 0.5))
+    rad = max(2, card_h * 16 // 100)
     hinge = y + card_h // 2
-    dh = card_h * 60 // 100
+    dh = card_h * 54 // 100
     dw = dh * 58 // 100
     top = y + (card_h - dh) // 2
+    lw = max(1.4, card_h * 0.065)
     for i, digit in enumerate(digits):
         pair, unit = divmod(i, 2)
         x = x0 + pair * (pair_w + colon) + unit * (card_w + pair_gap)
-        d.rounded_rectangle([x, y, x + card_w - 1, y + card_h - 1], rad, fill=card)
-        d.rounded_rectangle([x, hinge, x + card_w - 1, y + card_h - 1], rad, fill=shade(card, 84))
-        d.rectangle([x, hinge, x + card_w - 1, hinge + rad], fill=shade(card, 84))
-        d.line([(x + rad, y + 1), (x + card_w - 1 - rad, y + 1)],
-               fill=tuple(min(255, v * 135 // 100) for v in card))
-        clock_digit(d, x + (card_w - dw) // 2, top, dw, dh, digit, ink)
-        d.line([(x, hinge), (x + card_w - 1, hinge)], fill=ground)
-        notch = max(1, card_h // 20)
-        for nx in (x, x + card_w - 1):
-            d.ellipse([nx - notch, hinge - notch, nx + notch, hinge + notch], fill=ground)
+        d.rounded_rectangle([x, y, x + card_w - 1, y + card_h - 1], rad, outline=ink, width=t)
+        clock_digit_line(d, x + (card_w - dw) // 2, top, dw, dh, digit, ink, lw)
+        notch = max(2, card_w * 9 // 100)
+        d.rectangle([x + t, hinge - t // 2, x + t + notch - 1, hinge - t // 2 + t - 1], fill=ink)
+        d.rectangle([x + card_w - t - notch, hinge - t // 2, x + card_w - t - 1, hinge - t // 2 + t - 1],
+                    fill=ink)
         if unit == 1 and pair < 2:
             dot = max(2, card_h * 9 // 100)
             gx = x + card_w + (colon - dot) // 2
             for fy in (card_h // 3, card_h * 2 // 3):
-                d.ellipse([gx, y + fy - dot // 2, gx + dot, y + fy - dot // 2 + dot], fill=dim)
+                d.ellipse([gx, y + fy - dot // 2, gx + dot, y + fy - dot // 2 + dot], fill=ink)
     sx = x0 + total + small_gap
-    srad = max(2, small_h // 8)
-    d.rounded_rectangle([sx, y, sx + small_w - 1, y + small_h - 1], srad, fill=card)
+    d.rounded_rectangle([sx, y, sx + small_w - 1, y + small_h - 1], max(2, small_h * 16 // 100),
+                        outline=ink, width=t)
     word = "PM" if hour24 >= 12 else "AM"
     d.text((sx + small_w / 2 - d.textlength(word, font=F1) / 2, y + small_h / 2 - 6), word,
            font=F1, fill=ink)
@@ -2796,16 +2836,15 @@ def flip_clock(d, cx, y, width, max_h, hms, ground, card, ink, dim):
 
 
 def wakelock(w=W, h=H):
-    """The unlock screen the saver and panel sleep hand you. Geometry from
-    lockLayout() in AppRuntimeLock.cpp: from the top a flip clock, the mark in
-    what is left above "Locked"; from the bottom the footer, the bar, the
-    button and -- on a panel 300 or more tall -- the hint. The battery sits
-    in the top right corner, level with the clock, which is laid out to
-    leave that corner clear.
+    """The unlock screen the saver and panel sleep hand you, from lockLayout()
+    in AppRuntimeLock.cpp: top down the mark, the clock, "Locked" (and the
+    hint on a panel 300 or more tall), the button and its bar, the footer 8px
+    from the bottom -- the gap above the mark and between each the same. The
+    mark is the largest that leaves gaps of 6 or more; the clock is no wider
+    than twice it, never under 150. The battery is top right.
 
     The mock cannot prove the device: PIL has its own font metrics and clips
-    nothing, where TFT_eSPI drops characters at the viewport edge. It shows
-    the layout, not the widths -- see LOCK_FOOTERS in AppRuntimeLock.cpp.
+    nothing, where TFT_eSPI drops characters at the viewport edge.
     """
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
     W, H = w, h
@@ -2814,40 +2853,37 @@ def wakelock(w=W, h=H):
     footer_y = H - 8 - 8
     bw = min(200, W - 48)
     bh = 58 if tall else 40
-    bar = ((W - bw) // 2, footer_y - 20, bw, 10)
-    btn = (bar[0], bar[1] - 8 - bh, bw, bh)
-    hint_y = btn[1] - 16 if tall else None
-    locked_y = (hint_y - 6 if tall else btn[1] - 10) - 26
-
-    # The mark is chosen first and the clock is never bigger than it: the
-    # whole badge under a 56px clock where the stack has room, else the
-    # mid-size badge under a 40px one.
-    big_w = _logo_mask("BADGE")[0] * 2
-    fit_w = (locked_y - 4 - (6 + 8) - _logo_mask("BADGE")[1] - 4) * 540 // 100
-    big = fit_w >= 150
-    want_mark = "BADGE" if big else "BADGE_MID"
-    cap_w = min(big_w, fit_w) if big else max(150, _logo_mask("BADGE_MID")[0] * 2)
+    locked_h = 26 + (16 if tall else 0)
+    button_h = bh + 18
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
+    for mark in ("BADGE", "BADGE_MID", "WORD"):
+        mw, mh = _logo_mask(mark)[0], _logo_mask(mark)[1]
+        clock_w = max(150, min(mw * 2, W - 40, 300))
+        ch = clock_w * 100 // 540
+        gap = (H - 8 - (mh + ch + locked_h + button_h + 8)) // 5
+        if gap >= 6:
+            break
+    gap = max(6, gap)
+    y = gap
+    _draw_logo(d, W // 2, y + mh // 2, TEXT, mark)
+    y += mh + gap
+    flip_clock(d, W // 2, y, clock_w, 80, (16, 42, 7), BG, PANEL, TEXT, MUTED)
+    y += int(clock_w / per_h) + gap
     batt_w = battery_width()
-    clock_w = min(min(cap_w, W * 3 // 4), W - 2 * (batt_w + 16))
-    cx, cy_, cw, ch = flip_clock(d, W // 2, 6, clock_w, 80, (16, 42, 7),
-                                 BG, PANEL, TEXT, MUTED)
-    battery_badge(d, W - 10 - batt_w // 2, 6 + ch // 2)
-
-    logo_top = 6 + ch + 4
-    room = locked_y - 4 - logo_top
-    mark = want_mark if room >= _logo_mask(want_mark)[1] else "WORD"
-    _draw_logo(d, W // 2, logo_top + room // 2, TEXT, mark)
-
-    glyph, gap = 24, 8
+    battery_badge(d, W - 10 - batt_w // 2, 16)
+    glyph, gg = 24, 8
     locked_w = d.textlength("Locked", font=F4)
-    group_x = W / 2 - (glyph + gap + locked_w) / 2
-    lock_icon(d, (int(group_x), locked_y, glyph, glyph), MUTED, BG)
-    d.text((group_x + glyph + gap, locked_y), "Locked", font=F4, fill=TEXT)
-    if hint_y is not None:
-        centered_fitted(d, "Press and hold the button", W / 2, hint_y, text_max, F1, MUTED)
+    group_x = W / 2 - (glyph + gg + locked_w) / 2
+    lock_icon(d, (int(group_x), y, glyph, glyph), MUTED, BG)
+    d.text((group_x + glyph + gg, y), "Locked", font=F4, fill=TEXT)
+    if tall:
+        centered_fitted(d, "Press and hold the button", W / 2, y + 28, text_max, F1, MUTED)
+    y += locked_h + gap
+    btn = ((W - bw) // 2, y, bw, bh)
     button(d, btn, "Hold to unlock", fill=ACCENT, tc=on_fill(ACCENT))
-    d.rounded_rectangle([bar[0], bar[1], bar[0] + bw - 1, bar[1] + 9], 4, outline=OUTLINE)
-    d.rectangle([bar[0] + 2, bar[1] + 2, bar[0] + 2 + (bw - 4) * 62 // 100, bar[1] + 7], fill=SUCCESS)
+    bar_y = y + bh + 8
+    d.rounded_rectangle([btn[0], bar_y, btn[0] + bw - 1, bar_y + 9], 4, outline=OUTLINE)
+    d.rectangle([btn[0] + 2, bar_y + 2, btn[0] + 2 + (bw - 4) * 62 // 100, bar_y + 7], fill=SUCCESS)
     footer = next((t for t in ("Nothing under here can be touched yet",
                                "Nothing under here can be touched",
                                "Nothing below can be touched",
@@ -3109,56 +3145,52 @@ SAVER_CARD, SAVER_INK, SAVER_DIM = (36, 38, 46), (242, 236, 222), (128, 132, 146
 
 def screensaver():
     """Mirrors BrainoApp::renderScreenSaver() in its default style, Pong +
-    clock: a flip clock across the top, the battery in the corner beside it,
-    the MARK in a 60% shade of the rally colour centred in what is left
-    below, and a net that skips all three."""
+    clock: the MARK at the top in a 60% shade of the rally colour, the flip
+    clock along the bottom as far in from that edge as the mark is from the
+    top, the battery in the top right corner, and a net between."""
     im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
     rally = (255, 160, 60)
     mid_x = W // 2
     batt_w = battery_width()
+    edge = max(6, H // 30)
+    mark = "BADGE_MID" if H < 300 else "BADGE"
+    mw, mh = _logo_mask(mark)[0], _logo_mask(mark)[1]
     clock_w = min(260, W - 2 * (batt_w + 22))
-    ck = flip_clock(d, mid_x, 6, clock_w, 36, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
-    mid_y = (ck[1] + ck[3] + H) // 2
-    logo_w, logo_h, _, logo_cx = _logo_mask("BADGE")
-    copy_gap = 8
-    block_h = logo_h + copy_gap + 8
-    text_y, text_h = mid_y - block_h // 2, block_h
-    bat_cy = ck[1] + ck[3] // 2
+    per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
+    ch = min(36, int(clock_w / per_h))
+    ck = flip_clock(d, mid_x, H - edge - ch, clock_w, 36, (16, 42, 7), (0, 0, 0), SAVER_CARD,
+                    SAVER_INK, SAVER_DIM)
     for y in range(0, H, 14):
-        behind_text = y + 8 > text_y and y < text_y + text_h
+        behind_mark = y + 8 > edge and y < edge + mh
         behind_clock = y + 8 > ck[1] and y < ck[1] + ck[3]
-        if not behind_text and not behind_clock:
+        if not behind_mark and not behind_clock:
             d.rectangle([mid_x - 1, y, mid_x, y + 8], fill=(40, 40, 40))
-    name = tuple(c * 60 // 100 for c in rally)
-    _draw_logo(d, mid_x, text_y + logo_h // 2, name)
-    d.text((mid_x - d.textlength(COPYRIGHT_SHORT, font=F1) / 2, text_y + logo_h + copy_gap - 4),
-           COPYRIGHT_SHORT, font=F1, fill=(70, 76, 92))
-    battery_badge(d, W - 10 - batt_w // 2, bat_cy, 72)
+    _draw_logo(d, mid_x, edge + mh // 2, tuple(c * 60 // 100 for c in rally), mark)
+    battery_badge(d, W - 10 - batt_w // 2, 14, 72)
     d.rounded_rectangle([7, 70, 13, 110], 3, fill=rally)
-    d.rounded_rectangle([307, 130, 313, 170], 3, fill=rally)
-    d.rounded_rectangle([230, 180, 242, 192], 2, fill=rally)
-    d.rounded_rectangle([233, 183, 239, 189], 1, fill=WHITE)
+    d.rounded_rectangle([307, 120, 313, 160], 3, fill=rally)
+    d.rounded_rectangle([230, 130, 242, 142], 2, fill=rally)
+    d.rounded_rectangle([233, 133, 239, 139], 1, fill=WHITE)
     return im
 
 
 def screensaver_flip():
-    """The Flip clock saver (engine/Savers.cpp): the clock centred, the
-    whole mark (brain and name) and the date under it, the battery in the
-    corner."""
+    """The Flip clock saver (engine/Savers.cpp): the whole mark at the top,
+    the line flip clock under it, the date at the foot, with the same gap
+    above, between and below; the battery in the corner."""
     im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
     mark = "BADGE" if H >= 300 else "BADGE_MID"
-    mw, wh, _, _ = _logo_mask(mark)
+    mw, mh, _, _ = _logo_mask(mark)
     width = max(150, min(W - 48, mw * 275 // 100))
     per_h = 6 * 0.68 + 3 * 0.05 + 2 * 0.22 + 0.08 + 0.70
     card_h = min(H // 3, int(width / per_h))
-    caption_h = wh + 26
-    top = H // 2 - (card_h + 12 + caption_h) // 2
-    ck = flip_clock(d, W // 2, top, width, H // 3, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
-    cap = ck[1] + ck[3] + 12
-    _draw_logo(d, ck[0] + ck[2] // 2, cap + wh // 2, (110, 116, 130), mark)
+    gap = max(6, (H - mh - card_h - 16) // 4)
+    dim = (110, 116, 130)
+    _draw_logo(d, W // 2, gap + mh // 2, dim, mark)
+    top = gap + mh + gap
+    flip_clock(d, W // 2, top, width, H // 3, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
     date = "Mon Nov 30 2026"
-    d.text((ck[0] + ck[2] / 2 - d.textlength(date, font=F2) / 2, cap + wh + 6), date, font=F2,
-           fill=(110, 116, 130))
+    d.text((W / 2 - d.textlength(date, font=F2) / 2, top + card_h + gap), date, font=F2, fill=dim)
     battery_badge(d, W - 10 - battery_width() // 2, 13, 72)
     return im
 

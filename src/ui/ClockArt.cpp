@@ -109,10 +109,11 @@ class Outline {
 public:
     static constexpr uint16_t MAX = 180;
 
-    void begin(int16_t x, int16_t y, int16_t w, int16_t h, bool turned) {
+    void begin(int16_t x, int16_t y, int16_t w, int16_t h, bool turned, float lineWeight = 0.0f) {
         n_ = 0;
         turned_ = turned;
-        weight_ = max<float>(2.0f, min<float>(w * 0.24f, h * 0.13f));
+        even_ = lineWeight > 0.0f;
+        weight_ = even_ ? lineWeight : max<float>(2.0f, min<float>(w * 0.24f, h * 0.13f));
         x0_ = x + weight_ / 2.0f;
         y0_ = y + weight_ / 2.0f;
         sx_ = (w - weight_) / 60.0f;
@@ -147,6 +148,13 @@ public:
                 lineTo(gx, gy);
             }
         }
+    }
+
+    /* One straight piece in panel coordinates, of radius `r`: for strokes
+     * that are not figures, such as a clock's hands. */
+    void beginRaw() { n_ = 0; }
+    void segment(float ax, float ay, float bx, float by, float r) {
+        if (n_ < MAX) pieces_[n_++] = Piece{ax, ay, bx, by, r};
     }
 
     void fill(Ui::Renderer& tft, uint16_t ink, uint16_t bgTop, uint16_t bgBottom,
@@ -226,12 +234,14 @@ private:
         const float dx = bx - ax, dy = by - ay;
         const float len = sqrtf(dx * dx + dy * dy);
         const float upright = len > 0.0f ? fabsf(dy) / len : 1.0f;
-        pieces_[n_++] = Piece{ax, ay, bx, by, weight_ * (0.66f + 0.34f * upright) / 2.0f};
+        pieces_[n_++] = Piece{ax, ay, bx, by,
+                              even_ ? weight_ / 2.0f : weight_ * (0.66f + 0.34f * upright) / 2.0f};
     }
 
     Piece pieces_[MAX];
     uint16_t n_ = 0;
     bool turned_ = false;
+    bool even_ = false;
     float weight_ = 2.0f, x0_ = 0.0f, y0_ = 0.0f, sx_ = 1.0f, sy_ = 1.0f, step_ = 1.5f;
     float px_ = 0.0f, py_ = 0.0f;
 };
@@ -247,11 +257,11 @@ int8_t glyphIndex(int8_t glyph) {
 }
 
 void drawGlyph(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, int8_t glyph,
-               uint16_t ink, uint16_t bgTop, uint16_t bgBottom, int16_t splitY) {
+               uint16_t ink, uint16_t bgTop, uint16_t bgBottom, int16_t splitY, float lineWeight) {
     const int8_t index = glyphIndex(glyph);
     if (index < 0 || w < 4 || h < 7) return;
     const Figure& f = FIGURES[index];
-    s_outline.begin(x, y, w, h, f.turned);
+    s_outline.begin(x, y, w, h, f.turned, lineWeight);
     for (uint8_t i = 0; i < f.count; ++i) {
         const Stroke& st = f.strokes[i];
         switch (st.op) {
@@ -261,6 +271,13 @@ void drawGlyph(Ui::Renderer& tft, int16_t x, int16_t y, int16_t w, int16_t h, in
         }
     }
     s_outline.fill(tft, ink, bgTop, bgBottom, splitY);
+}
+
+void strokeLine(Ui::Renderer& tft, float x0, float y0, float x1, float y1, float width,
+                uint16_t ink, uint16_t bg) {
+    s_outline.beginRaw();
+    s_outline.segment(x0, y0, x1, y1, width / 2.0f);
+    s_outline.fill(tft, ink, bg, bg, 32767);
 }
 
 /* ---- the flip clock --------------------------------------------------- */
@@ -330,8 +347,13 @@ namespace {
  * squashed towards the hinge; the width never changes, which is what a leaf
  * seen edge-on looks like. */
 int16_t figureH(const Rect& r, uint8_t card) {
-    return static_cast<int16_t>(r.h * (card == FlipClock::AMPM ? 52 : 60) / 100);
+    return static_cast<int16_t>(r.h * (card == FlipClock::AMPM ? 50 : 54) / 100);
 }
+
+/* The weight of every line on a card: its outline, its notches and its
+ * figure, about the weight of the product mark's own lines beside it. */
+float lineOf(const Rect& r) { return max<float>(1.4f, r.h * 0.065f); }
+int16_t outlineOf(const Rect& r) { return max<int16_t>(1, static_cast<int16_t>(r.h * 0.045f + 0.5f)); }
 
 void drawFigures(Ui::Renderer& tft, const Rect& r, uint8_t card, int16_t value, int16_t top,
                  int16_t dh, uint16_t ink, uint16_t bgTop, uint16_t bgBottom, int16_t splitY) {
@@ -355,46 +377,49 @@ void drawFigures(Ui::Renderer& tft, const Rect& r, uint8_t card, int16_t value, 
         /* "AM" or "PM" in the clock's own letters. */
         const int16_t space = max<int16_t>(1, static_cast<int16_t>(fullH * 14 / 100));
         const int16_t left = static_cast<int16_t>(r.x + (r.w - 2 * dw - space) / 2);
-        drawGlyph(tft, left, top, dw, dh, value ? 'P' : 'A', ink, bgTop, bgBottom, splitY);
+        const float lw = max<float>(1.2f, fullH * 0.11f);
+        drawGlyph(tft, left, top, dw, dh, value ? 'P' : 'A', ink, bgTop, bgBottom, splitY, lw);
         drawGlyph(tft, static_cast<int16_t>(left + dw + space), top, dw, dh, 'M', ink, bgTop,
-                  bgBottom, splitY);
+                  bgBottom, splitY, lw);
         return;
     }
     drawGlyph(tft, static_cast<int16_t>(r.x + (r.w - dw) / 2), top, dw, dh,
-              static_cast<int8_t>(value % 10), ink, bgTop, bgBottom, splitY);
+              static_cast<int8_t>(value % 10), ink, bgTop, bgBottom, splitY, lineOf(r));
 }
 
 }   // namespace
 
-/* Both faces of a card at rest, drawn only inside rows clipY..clipY+clipH. */
+/* Both faces of a card at rest, drawn only inside rows clipY..clipY+clipH:
+ * the ground inside, the outline, a notch in from each side at the hinge, and
+ * the figure. The two fills are kept for the call's shape and are both the
+ * ground now -- a line card has no leaves to tell apart by shade. */
 void FlipClock::paintFaces(Ui::Renderer& tft, uint8_t card, int16_t value, int16_t clipY,
                            int16_t clipH, uint16_t upperFill, uint16_t lowerFill, const Colours& c) {
+    (void)upperFill;
+    (void)lowerFill;
     const Rect& r = cards_[card];
     if (clipH <= 0) return;
     const int16_t hinge = static_cast<int16_t>(r.y + r.h / 2);
     tft.setViewport(r.x, clipY, r.w, clipH, false);
-    const int16_t radius = max<int16_t>(2, static_cast<int16_t>(r.h / 8));
-    /* Two leaves: the upper lit from above, the lower a step darker, and a
-     * hairline of light along the top edge. */
-    tft.fillRoundRect(r.x, r.y, r.w, r.h, radius, upperFill);
-    tft.fillRoundRect(r.x, hinge, r.w, static_cast<int16_t>(r.y + r.h - hinge), radius, lowerFill);
-    tft.fillRect(r.x, hinge, r.w, radius, lowerFill);
-    if (r.w > 2 * radius) {
-        tft.drawFastHLine(static_cast<int16_t>(r.x + radius), static_cast<int16_t>(r.y + 1),
-                          static_cast<int16_t>(r.w - 2 * radius), Ui::shade(upperFill, 135));
+    tft.fillRect(r.x, r.y, r.w, r.h, c.ground);
+    const int16_t radius = max<int16_t>(2, static_cast<int16_t>(r.h * 16 / 100));
+    const int16_t t = outlineOf(r);
+    for (int16_t i = 0; i < t; ++i) {
+        tft.drawRoundRect(static_cast<int16_t>(r.x + i), static_cast<int16_t>(r.y + i),
+                          static_cast<int16_t>(r.w - 2 * i), static_cast<int16_t>(r.h - 2 * i),
+                          max<int16_t>(1, static_cast<int16_t>(radius - i)), c.ink);
     }
     const int16_t dh = figureH(r, card);
     drawFigures(tft, r, card, value, static_cast<int16_t>(r.y + (r.h - dh) / 2), dh, c.ink,
-                upperFill, lowerFill, hinge);
-
-    /* The hinge: the ground showing through between the leaves, and a bite
-     * out of each side where the pivot is. Not through a word in the UI
-     * font (a card too small for drawn letters), which it would cross out. */
-    if (!(card == AMPM && dh < 10)) {
-        tft.drawFastHLine(r.x, hinge, r.w, c.ground);
-        const int16_t notch = max<int16_t>(1, static_cast<int16_t>(r.h / 20));
-        tft.fillCircle(r.x, hinge, notch, c.ground);
-        tft.fillCircle(static_cast<int16_t>(r.x + r.w - 1), hinge, notch, c.ground);
+                c.ground, c.ground, hinge);
+    /* The hinge: a short notch in from each side -- never a line across the
+     * figure, which read as the figure crossed out. Not on the AM/PM card,
+     * whose letters fill it from side to side. */
+    if (card != AMPM) {
+        const int16_t notch = max<int16_t>(2, static_cast<int16_t>(r.w * 9 / 100));
+        const int16_t ny = static_cast<int16_t>(hinge - t / 2);
+        tft.fillRect(static_cast<int16_t>(r.x + t), ny, notch, t, c.ink);
+        tft.fillRect(static_cast<int16_t>(r.x + r.w - t - notch), ny, notch, t, c.ink);
     }
     tft.resetViewport();
 }
@@ -403,15 +428,16 @@ void FlipClock::paintCard(Ui::Renderer& tft, uint8_t card, int16_t value, bool t
                           const Colours& c) {
     const Rect& r = cards_[card];
     const int16_t hinge = static_cast<int16_t>(r.y + r.h / 2);
-    paintFaces(tft, card, value, r.y, topOnly ? static_cast<int16_t>(hinge - r.y) : r.h, c.card,
-               Ui::shade(c.card, 84), c);
+    paintFaces(tft, card, value, r.y, topOnly ? static_cast<int16_t>(hinge - r.y) : r.h, c.ground,
+               c.ground, c);
 }
 
-/* A leaf mid-turn. The upper leaf folds DOWN from the top of the card onto
- * the hinge, so at k% it covers the k% of the upper half nearest the hinge
- * and everything on it is squashed towards the hinge by the same amount; the
- * lower leaf falls the other way. Both darken as they turn edge-on, which is
- * most of what makes the eye read a fold rather than a shrink. */
+/* A leaf mid-turn, in lines. The upper leaf folds DOWN from the top of the
+ * card onto the hinge, so at k% it is an outlined panel covering the k% of
+ * the upper half nearest the hinge, its figure squashed towards the hinge by
+ * the same amount; the lower leaf falls the other way. Its lines dim as it
+ * turns edge-on, which is what makes the eye read a fold rather than a
+ * shrink. */
 void FlipClock::paintLeaf(Ui::Renderer& tft, uint8_t card, int16_t value, bool upper, uint8_t k,
                           const Colours& c) {
     const Rect& r = cards_[card];
@@ -421,30 +447,28 @@ void FlipClock::paintLeaf(Ui::Renderer& tft, uint8_t card, int16_t value, bool u
     const int16_t lh = static_cast<int16_t>(half * k / 100);
     if (lh <= 0) return;
     const int16_t y0 = upper ? static_cast<int16_t>(hinge - lh) : hinge;
-    const uint8_t light = static_cast<uint8_t>(55 + 45 * k / 100);   // 55% edge-on, 100% flat
-    const uint16_t base = upper ? c.card : Ui::shade(c.card, 84);
-    const uint16_t fill = Ui::shade(base, light);
-    const uint16_t ink = Ui::shade(c.ink, static_cast<uint8_t>(70 + 30 * k / 100));
-    const int16_t radius = max<int16_t>(2, static_cast<int16_t>(r.h / 8));
+    const uint16_t ink = Ui::mix(c.ground, c.ink, static_cast<uint8_t>(55 + 45 * k / 100));
+    const int16_t radius = max<int16_t>(2, static_cast<int16_t>(r.h * 16 / 100));
     const int16_t rr = max<int16_t>(1, static_cast<int16_t>(radius * k / 100));
+    const int16_t t = outlineOf(r);
 
-    tft.setViewport(r.x, y0, r.w, lh, false);
-    tft.fillRect(r.x, y0, r.w, lh, c.ground);
-    if (upper) {
-        /* Rounded at its far edge, square at the hinge. */
-        tft.fillRoundRect(r.x, y0, r.w, lh, rr, fill);
-        tft.fillRect(r.x, static_cast<int16_t>(hinge - rr), r.w, rr, fill);
-    } else {
-        tft.fillRect(r.x, hinge, r.w, rr, fill);
-        tft.fillRoundRect(r.x, hinge, r.w, lh, rr, fill);
+    tft.setViewport(r.x, y0, r.w, static_cast<int16_t>(lh + 1), false);
+    tft.fillRect(r.x, y0, r.w, static_cast<int16_t>(lh + 1), c.ground);
+    /* The leaf's outline: rounded at its free edge, square on the hinge. */
+    const int16_t boxY = upper ? y0 : static_cast<int16_t>(hinge - rr);
+    const int16_t boxH = static_cast<int16_t>(lh + rr + 1);
+    for (int16_t i = 0; i < t; ++i) {
+        tft.drawRoundRect(static_cast<int16_t>(r.x + i), upper ? static_cast<int16_t>(boxY + i) : boxY,
+                          static_cast<int16_t>(r.w - 2 * i), static_cast<int16_t>(boxH - i),
+                          max<int16_t>(1, static_cast<int16_t>(rr - i)), ink);
     }
-    /* The figures, squashed about the hinge by the leaf's own k. */
+    tft.fillRect(r.x, static_cast<int16_t>(hinge - t / 2), r.w, t, ink);   // the fold
+    /* The figure, squashed about the hinge by the leaf's own k. */
     const int16_t dh = figureH(r, card);
     const int16_t top = static_cast<int16_t>(r.y + (r.h - dh) / 2);
     const int16_t sTop = static_cast<int16_t>(hinge - static_cast<int32_t>(hinge - top) * k / 100);
     const int16_t sH = static_cast<int16_t>(static_cast<int32_t>(dh) * k / 100);
-    drawFigures(tft, r, card, value, sTop, sH, ink, fill, fill, static_cast<int16_t>(y0 + lh));
-    tft.drawFastHLine(r.x, hinge, r.w, c.ground);
+    drawFigures(tft, r, card, value, sTop, sH, ink, c.ground, c.ground, static_cast<int16_t>(y0 + lh));
     tft.resetViewport();
 }
 
@@ -458,9 +482,9 @@ void FlipClock::paintColons(Ui::Renderer& tft, const Colours& c) {
         const int16_t dx = static_cast<int16_t>(gapX + (gapW - dot) / 2);
         tft.fillRect(gapX, a.y, gapW, a.h, c.ground);
         tft.fillRoundRect(dx, static_cast<int16_t>(a.y + a.h / 3 - dot / 2), dot, dot,
-                          static_cast<int16_t>(dot / 2), c.dim);
+                          static_cast<int16_t>(dot / 2), c.ink);
         tft.fillRoundRect(dx, static_cast<int16_t>(a.y + a.h * 2 / 3 - dot / 2), dot, dot,
-                          static_cast<int16_t>(dot / 2), c.dim);
+                          static_cast<int16_t>(dot / 2), c.ink);
     }
 }
 
@@ -515,8 +539,8 @@ void FlipClock::tick(Ui::Renderer& tft, uint8_t hour24, uint8_t minute, uint8_t 
             /* The old upper leaf folding down; the new value uncovered above it. */
             const uint8_t k = static_cast<uint8_t>(100 - 100 * step / (half + 1));
             const int16_t lh = static_cast<int16_t>((hinge - r.y) * k / 100);
-            paintFaces(tft, i, target_[i], r.y, static_cast<int16_t>(hinge - r.y - lh), c.card,
-                       Ui::shade(c.card, 84), c);
+            paintFaces(tft, i, target_[i], r.y, static_cast<int16_t>(hinge - r.y - lh), c.ground,
+                       c.ground, c);
             paintLeaf(tft, i, shown_[i], true, k, c);
         } else {
             /* The new lower leaf falling over the old one. The upper half is
@@ -529,7 +553,7 @@ void FlipClock::tick(Ui::Renderer& tft, uint8_t hour24, uint8_t minute, uint8_t 
     }
 }
 
-/* ---- the face with hands ----------------------------------------------- */
+/* ---- the numbered dial ------------------------------------------------- */
 
 void AnalogClock::layout(int16_t cx, int16_t cy, int16_t radius) {
     cx_ = cx;
@@ -539,71 +563,176 @@ void AnalogClock::layout(int16_t cx, int16_t cy, int16_t radius) {
 }
 
 Rect AnalogClock::bounds() const {
-    return Rect{static_cast<int16_t>(cx_ - r_), static_cast<int16_t>(cy_ - r_),
-                static_cast<int16_t>(2 * r_ + 1), static_cast<int16_t>(2 * r_ + 1)};
+    return Rect{static_cast<int16_t>(cx_ - r_ - 2), static_cast<int16_t>(cy_ - r_ - 2),
+                static_cast<int16_t>(2 * r_ + 5), static_cast<int16_t>(2 * r_ + 5)};
 }
 
-void AnalogClock::hands(Ui::Renderer& tft, int16_t hourDeg10, int16_t minuteDeg10,
-                        int16_t secondDeg10, uint16_t hourInk, uint16_t minuteInk,
-                        uint16_t secondInk, uint16_t hub) {
-    /* Short of the marks, which start at 0.84 of the radius: taking a hand
-     * off never takes a mark with it. */
-    const float hourLen = r_ * 0.48f;
-    const float minuteLen = r_ * 0.72f;
-    const float secondLen = r_ * 0.78f;
-    auto blade = [&](int16_t deg10, float len, float halfW, uint16_t ink) {
-        int16_t tx, ty, ax, ay, bx, by, tailX, tailY;
-        polar(cx_, cy_, deg10, len, tx, ty);
-        polar(cx_, cy_, static_cast<int16_t>(deg10 + 900), halfW, ax, ay);
-        polar(cx_, cy_, static_cast<int16_t>(deg10 - 900), halfW, bx, by);
-        polar(cx_, cy_, static_cast<int16_t>(deg10 + 1800), halfW * 2.0f, tailX, tailY);
-        tft.fillTriangle(tx, ty, ax, ay, bx, by, ink);
-        tft.fillTriangle(tailX, tailY, ax, ay, bx, by, ink);
-    };
-    blade(hourDeg10, hourLen, max<float>(2.0f, r_ / 16.0f), hourInk);
-    blade(minuteDeg10, minuteLen, max<float>(1.5f, r_ / 24.0f), minuteInk);
-    int16_t sx, sy, tx, ty;
-    polar(cx_, cy_, secondDeg10, secondLen, sx, sy);
-    polar(cx_, cy_, static_cast<int16_t>(secondDeg10 + 1800), r_ * 0.16f, tx, ty);
-    tft.drawLine(tx, ty, sx, sy, secondInk);
-    tft.fillCircle(cx_, cy_, max<int16_t>(3, static_cast<int16_t>(r_ / 14)), hub);
+namespace {
+/* The dial's proportions, from its radius. The hands stop short of the
+ * numerals (0.75), so the numerals are read whole whatever the time. */
+constexpr float NUMERAL_AT = 0.75f;
+constexpr float NUMERAL_H = 0.17f;
+constexpr float DOTS_AT = 0.92f;
+}   // namespace
+
+AnalogClock::Hand AnalogClock::hourHand(int16_t deg10) const {
+    int16_t ax, ay, bx, by;
+    polar(cx_, cy_, static_cast<int16_t>(deg10 + 1800), r_ * 0.08f, ax, ay);
+    polar(cx_, cy_, deg10, r_ * 0.40f, bx, by);
+    return Hand{static_cast<float>(ax), static_cast<float>(ay), static_cast<float>(bx),
+                static_cast<float>(by), max<float>(2.2f, r_ * 0.055f)};
+}
+
+AnalogClock::Hand AnalogClock::minuteHand(int16_t deg10) const {
+    int16_t ax, ay, bx, by;
+    polar(cx_, cy_, static_cast<int16_t>(deg10 + 1800), r_ * 0.08f, ax, ay);
+    polar(cx_, cy_, deg10, r_ * 0.58f, bx, by);
+    return Hand{static_cast<float>(ax), static_cast<float>(ay), static_cast<float>(bx),
+                static_cast<float>(by), max<float>(1.8f, r_ * 0.038f)};
+}
+
+AnalogClock::Hand AnalogClock::secondHand(int16_t deg10) const {
+    /* Not rounded through polar(): a sweep moves it a fraction of a pixel a
+     * frame, and whole pixels made it creep in steps. */
+    const float a = static_cast<float>(deg10) * 3.14159265f / 1800.0f;
+    const float s = sinf(a), co = cosf(a);
+    return Hand{cx_ - s * r_ * 0.18f, cy_ + co * r_ * 0.18f, cx_ + s * r_ * 0.80f,
+                cy_ - co * r_ * 0.80f, max<float>(1.1f, r_ * 0.014f)};
+}
+
+Rect AnalogClock::numeralBox(uint8_t hour) const {
+    const int16_t nh = max<int16_t>(7, static_cast<int16_t>(r_ * NUMERAL_H));
+    const int16_t nw = static_cast<int16_t>(nh * 56 / 100);
+    const int16_t sp = max<int16_t>(1, static_cast<int16_t>(nw * 18 / 100));
+    const int16_t count = hour >= 10 ? 2 : 1;
+    const int16_t total = static_cast<int16_t>(count * nw + (count - 1) * sp);
+    int16_t px, py;
+    polar(cx_, cy_, static_cast<int16_t>((hour % 12) * 300), r_ * NUMERAL_AT, px, py);
+    return Rect{static_cast<int16_t>(px - total / 2), static_cast<int16_t>(py - nh / 2), total, nh};
+}
+
+void AnalogClock::paintFace(Ui::Renderer& tft, const Colours& c) {
+    tft.fillCircle(cx_, cy_, static_cast<int16_t>(r_ + 2), c.ground);
+    const int16_t t = max<int16_t>(1, static_cast<int16_t>(r_ * 0.022f + 0.5f));
+    for (int16_t i = 0; i < t; ++i) tft.drawCircle(cx_, cy_, static_cast<int16_t>(r_ - i), c.dim);
+    for (uint8_t i = 0; i < 60; ++i) {
+        int16_t x, y;
+        polar(cx_, cy_, static_cast<int16_t>(i * 60), r_ * DOTS_AT, x, y);
+        if (i % 5 == 0) {
+            tft.fillCircle(x, y, max<int16_t>(1, static_cast<int16_t>(r_ * 0.022f + 0.5f)), c.ink);
+        } else if (r_ >= 70) {
+            tft.fillCircle(x, y, 1, c.dim);
+        } else {
+            tft.drawPixel(x, y, c.dim);
+        }
+    }
+    for (uint8_t hour = 1; hour <= 12; ++hour) {
+        const Rect b = numeralBox(hour);
+        const int16_t nw = static_cast<int16_t>(b.h * 56 / 100);
+        const int16_t sp = max<int16_t>(1, static_cast<int16_t>(nw * 18 / 100));
+        const float lw = max<float>(1.2f, b.h * 0.11f);
+        if (hour >= 10) {
+            drawGlyph(tft, b.x, b.y, nw, b.h, 1, c.ink, c.ground, c.ground, 32767, lw);
+            drawGlyph(tft, static_cast<int16_t>(b.x + nw + sp), b.y, nw, b.h,
+                      static_cast<int8_t>(hour % 10), c.ink, c.ground, c.ground, 32767, lw);
+        } else {
+            drawGlyph(tft, b.x, b.y, nw, b.h, static_cast<int8_t>(hour), c.ink, c.ground, c.ground,
+                      32767, lw);
+        }
+    }
+}
+
+/* Put back whatever a hand that has just been taken off was lying over: the
+ * numerals and the dots whose boxes its own box meets. The other hands are
+ * drawn again by the caller in any case. */
+void AnalogClock::repairUnder(Ui::Renderer& tft, const Hand& gone, const Colours& c) {
+    const int16_t pad = static_cast<int16_t>(gone.w + 2);
+    const Rect box{static_cast<int16_t>(min<float>(gone.x0, gone.x1) - pad),
+                   static_cast<int16_t>(min<float>(gone.y0, gone.y1) - pad),
+                   static_cast<int16_t>(fabsf(gone.x1 - gone.x0) + 2 * pad + 1),
+                   static_cast<int16_t>(fabsf(gone.y1 - gone.y0) + 2 * pad + 1)};
+    for (uint8_t hour = 1; hour <= 12; ++hour) {
+        const Rect b = numeralBox(hour);
+        if (!meets(b, box)) continue;
+        const int16_t nw = static_cast<int16_t>(b.h * 56 / 100);
+        const int16_t sp = max<int16_t>(1, static_cast<int16_t>(nw * 18 / 100));
+        const float lw = max<float>(1.2f, b.h * 0.11f);
+        if (hour >= 10) {
+            drawGlyph(tft, b.x, b.y, nw, b.h, 1, c.ink, c.ground, c.ground, 32767, lw);
+            drawGlyph(tft, static_cast<int16_t>(b.x + nw + sp), b.y, nw, b.h,
+                      static_cast<int8_t>(hour % 10), c.ink, c.ground, c.ground, 32767, lw);
+        } else {
+            drawGlyph(tft, b.x, b.y, nw, b.h, static_cast<int8_t>(hour), c.ink, c.ground, c.ground,
+                      32767, lw);
+        }
+    }
+    for (uint8_t i = 0; i < 60; ++i) {
+        int16_t x, y;
+        polar(cx_, cy_, static_cast<int16_t>(i * 60), r_ * DOTS_AT, x, y);
+        if (x < box.x || y < box.y || x >= box.x + box.w || y >= box.y + box.h) continue;
+        if (i % 5 == 0) {
+            tft.fillCircle(x, y, max<int16_t>(1, static_cast<int16_t>(r_ * 0.022f + 0.5f)), c.ink);
+        } else if (r_ >= 70) {
+            tft.fillCircle(x, y, 1, c.dim);
+        } else {
+            tft.drawPixel(x, y, c.dim);
+        }
+    }
 }
 
 void AnalogClock::tick(Ui::Renderer& tft, uint8_t hour24, uint8_t minute, uint8_t second,
-                       const Colours& c) {
+                       uint32_t nowMs, const Colours& c) {
     if (r_ <= 8) return;
-    const int16_t angles[3] = {
+    /* The sweep: where the seconds hand is between this second and the next,
+     * from when this second began here. The first second after a layout
+     * starts at its beginning. */
+    if (second != lastSecond_) {
+        lastSecond_ = second;
+        secondStartMs_ = nowMs;
+    }
+    uint32_t into = nowMs - secondStartMs_;
+    if (into > 999) into = 999;
+    const int16_t want[3] = {
         static_cast<int16_t>((hour24 % 12) * 300 + minute * 5 + second / 12),
         static_cast<int16_t>(minute * 60 + second),
-        static_cast<int16_t>(second * 60),
+        static_cast<int16_t>(second * 60 + static_cast<int16_t>(into * 60 / 1000)),
     };
     if (!faceDrawn_) {
-        tft.fillCircle(cx_, cy_, r_, c.card);
-        tft.drawCircle(cx_, cy_, r_, c.dim);
-        for (uint8_t i = 0; i < 60; ++i) {
-            const bool hourMark = i % 5 == 0;
-            if (!hourMark && r_ < 50) continue;
-            int16_t x0, y0, x1, y1;
-            polar(cx_, cy_, static_cast<int16_t>(i * 60), r_ * (hourMark ? 0.84f : 0.92f), x0, y0);
-            polar(cx_, cy_, static_cast<int16_t>(i * 60), r_ * 0.96f, x1, y1);
-            tft.drawLine(x0, y0, x1, y1, hourMark ? c.ink : c.dim);
-            if (hourMark && i % 15 == 0) {
-                // The quarters, twice as heavy.
-                tft.drawLine(static_cast<int16_t>(x0 + 1), y0, static_cast<int16_t>(x1 + 1), y1, c.ink);
-                tft.drawLine(x0, static_cast<int16_t>(y0 + 1), x1, static_cast<int16_t>(y1 + 1), c.ink);
-            }
-        }
+        paintFace(tft, c);
         faceDrawn_ = true;
-        drawnSecond_ = -1;
-    } else if (drawnSecond_ == second) {
+        drawn_[0] = drawn_[1] = drawn_[2] = -1;
+    } else if (want[0] == drawn_[0] && want[1] == drawn_[1] && want[2] == drawn_[2]) {
         return;
-    } else {
-        hands(tft, drawnAngles_[0], drawnAngles_[1], drawnAngles_[2], c.card, c.card, c.card,
-              c.card);
     }
-    hands(tft, angles[0], angles[1], angles[2], c.ink, c.ink, c.dim, c.ink);
-    for (uint8_t i = 0; i < 3; ++i) drawnAngles_[i] = angles[i];
-    drawnSecond_ = second;
+    /* Off with whatever moved, a little wider than it was drawn so no edge
+     * pixel stays, and back with what it lay over. */
+    if (drawn_[2] >= 0 && drawn_[2] != want[2]) {
+        Hand h = secondHand(drawn_[2]);
+        strokeLine(tft, h.x0, h.y0, h.x1, h.y1, h.w + 1.2f, c.ground, c.ground);
+        repairUnder(tft, h, c);
+    }
+    if (drawn_[1] >= 0 && drawn_[1] != want[1]) {
+        Hand h = minuteHand(drawn_[1]);
+        strokeLine(tft, h.x0, h.y0, h.x1, h.y1, h.w + 1.2f, c.ground, c.ground);
+        repairUnder(tft, h, c);
+    }
+    if (drawn_[0] >= 0 && drawn_[0] != want[0]) {
+        Hand h = hourHand(drawn_[0]);
+        strokeLine(tft, h.x0, h.y0, h.x1, h.y1, h.w + 1.2f, c.ground, c.ground);
+        repairUnder(tft, h, c);
+    }
+    const Hand hh = hourHand(want[0]);
+    const Hand mh = minuteHand(want[1]);
+    const Hand sh = secondHand(want[2]);
+    strokeLine(tft, hh.x0, hh.y0, hh.x1, hh.y1, hh.w, c.ink, c.ground);
+    strokeLine(tft, mh.x0, mh.y0, mh.x1, mh.y1, mh.w, c.ink, c.ground);
+    strokeLine(tft, sh.x0, sh.y0, sh.x1, sh.y1, sh.w, c.accent, c.ground);
+    /* The hub: an ink disc over the tails, where the hands cross -- each
+     * hand's soft edge is blended with the ground, so where one lies over
+     * another it leaves a dark seam -- and the accent's dot on it. */
+    tft.fillCircle(cx_, cy_, max<int16_t>(3, static_cast<int16_t>(r_ * 0.11f)), c.ink);
+    tft.fillCircle(cx_, cy_, max<int16_t>(2, static_cast<int16_t>(r_ * 0.045f)), c.accent);
+    for (uint8_t i = 0; i < 3; ++i) drawn_[i] = want[i];
 }
 
 /* ---- the digital clock ------------------------------------------------- */

@@ -57,6 +57,9 @@ struct State {
     ClockArt::AnalogClock analog;
     ClockArt::DigitalClock digital;
     int16_t driftX = 0, driftY = 0;
+    /* Where a still saver's mark and date sit: worked out with the clock in
+     * layoutStill(), so the three are spaced evenly. */
+    int16_t markCx = 0, markCy = 0, dateY = 0;
     uint32_t nextDriftMs = 0;
     uint8_t colour = 0;
     int16_t lastMinute = -1;

@@ -255,11 +255,16 @@ void BrainoApp::renderScreenSaver() {
         ssav_ryDrawn_ = -1;
         ssav_initialized_ = true;
         if (withClock) {
-            /* Across the top, clear of the battery in the corner. */
+            /* Along the bottom, the mark's gap below it as the mark has above:
+             * the brand on top, the time at the foot, the rally between. */
             const int16_t battW = Ui::batteryBadgeWidth(tft, board_.getBatteryPercent());
             const int16_t clockW = min<int16_t>(
                 260, static_cast<int16_t>(effW - 2 * (max<int16_t>(battW, 0) + 22)));
-            saver_.flip.layout(static_cast<int16_t>(effW / 2), 6, clockW, 36);
+            const int16_t edge = max<int16_t>(6, static_cast<int16_t>(effH / 30));
+            saver_.flip.layout(static_cast<int16_t>(effW / 2), 0, clockW, 36);
+            const int16_t clockH = saver_.flip.bounds().h;
+            saver_.flip.layout(static_cast<int16_t>(effW / 2),
+                               static_cast<int16_t>(effH - edge - clockH), clockW, 36);
         }
     }
 
@@ -362,18 +367,17 @@ void BrainoApp::renderScreenSaver() {
      * test uses it, so a typed-in rectangle here would show up as a net drawn
      * through the logo. */
     const int16_t midX = static_cast<int16_t>(effW / 2);
-    /* With the clock across the top, the mark sits in the middle of what is
-     * left below it -- lower than it used to be, which is the room the clock
-     * needed. */
+    /* With the clock along the bottom, the mark stands at the top, as far in
+     * from the top edge as the clock is from the bottom one, and carries no
+     * copyright line under it; on its own it is centred with the line. */
     const Rect clockBox = withClock ? saver_.flip.bounds() : Rect{0, 0, 0, 0};
-    const int16_t midY = withClock
-        ? static_cast<int16_t>((clockBox.y + clockBox.h + effH) / 2)
-        : static_cast<int16_t>(effH / 2);
+    const Ui::Logo mark = withClock && effH < 300 ? Ui::Logo::BadgeMid : Ui::Logo::Badge;
+    const int16_t edge = max<int16_t>(6, static_cast<int16_t>(effH / 30));
     constexpr int16_t COPY_GAP = 8;
-    const int16_t logoW = Ui::logoWidth();
-    const int16_t logoH = Ui::logoHeight();
-    const int16_t blockH = static_cast<int16_t>(logoH + COPY_GAP + 8);
-    const int16_t textY = static_cast<int16_t>(midY - blockH / 2);
+    const int16_t logoW = Ui::logoWidth(mark);
+    const int16_t logoH = Ui::logoHeight(mark);
+    const int16_t blockH = withClock ? logoH : static_cast<int16_t>(logoH + COPY_GAP + 8);
+    const int16_t textY = withClock ? edge : static_cast<int16_t>(effH / 2 - blockH / 2);
     const int16_t logoCy = static_cast<int16_t>(textY + logoH / 2);
     const int16_t copyY = static_cast<int16_t>(textY + logoH + COPY_GAP);
     const int16_t textW = static_cast<int16_t>(
@@ -387,11 +391,13 @@ void BrainoApp::renderScreenSaver() {
          * new colour lands on exactly the pixels the old one occupied, and the
          * ball has already blacked out whatever it flew through. Clearing the
          * block first would be a 72x104 flash on every paddle hit. */
-        Ui::drawLogo(tft, midX, logoCy, nameColour);
-        tft.setTextDatum(MC_DATUM);
-        tft.setTextColor(Ui::rgb(70, 76, 92), TFT_BLACK);
-        tft.drawString(BRAINO_COPYRIGHT, midX, copyY, 1);
-        tft.setTextDatum(TL_DATUM);
+        Ui::drawLogo(tft, midX, logoCy, nameColour, mark);
+        if (!withClock) {
+            tft.setTextDatum(MC_DATUM);
+            tft.setTextColor(Ui::rgb(70, 76, 92), TFT_BLACK);
+            tft.drawString(BRAINO_COPYRIGHT, midX, copyY, 1);
+            tft.setTextDatum(TL_DATUM);
+        }
         ssav_textDrawn_ = true;
         ssav_textColorDrawn_ = nameColour;
     }
@@ -403,11 +409,11 @@ void BrainoApp::renderScreenSaver() {
      * it now repaints on a change -- erasing the old box first, because the
      * badge's width follows its digits -- or when the ball has cut into it,
      * in which case an overdraw is enough. */
-    /* Top centre on its own; in the top right corner beside the clock. */
+    /* Top centre on its own; in the top right corner beside the mark. */
     const int16_t batCx = withClock
         ? static_cast<int16_t>(effW - 10 - Ui::batteryBadgeWidth(tft, board_.getBatteryPercent()) / 2)
         : midX;
-    const int16_t batCy = withClock ? static_cast<int16_t>(clockBox.y + clockBox.h / 2) : 14;
+    const int16_t batCy = 14;
     const int8_t batPct = board_.getBatteryPercent();
     /* Zero on a board with no battery hardware: no badge, so no box, and the
      * net below runs straight through where it would have been. */

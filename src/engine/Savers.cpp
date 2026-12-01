@@ -45,89 +45,99 @@ constexpr uint8_t RALLY_LED[6][3] = {
     {255, 110, 0}, {255, 0, 40},  {200, 0, 255},
 };
 
-/* The mark and the date under a clock, once a minute or after a drift.
- * The whole mark -- the brain and the name together -- never the name alone:
- * a saver is the device saying what it is while nobody is using it.
+/* THE MARK ON TOP, THE CLOCK BELOW IT, THE DATE AT THE FOOT -- AND EQUAL
+ * SPACE ABOVE, BETWEEN AND BELOW. The whole mark, the brain and the name
+ * together, never the name alone: a saver is the device saying what it is
+ * while nobody is using it.
  *
- * THE MARK IS CHOSEN FIRST AND THE CLOCK IS SIZED FROM IT. A six-card clock
+ * The mark is chosen first and the clock is sized from it -- a six-card clock
  * is several times the area of a mark of the same height, so a clock sized
- * from the panel alone made the brand a footnote under it. The whole badge
- * wherever the panel is 300 tall, the mid-size one below that; then each
- * clock is capped by the mark's own size (see layoutStill). */
+ * from the panel made the brand a footnote. The whole badge wherever the
+ * panel is 300 tall, the mid-size one below that. */
+constexpr int16_t DATE_H = 16;   // font 2's cell
+constexpr int16_t MIN_GAP = 6;
+
 Ui::Logo captionMark(int16_t panelH) {
     return panelH >= 300 ? Ui::Logo::Badge : Ui::Logo::BadgeMid;
 }
-int16_t captionH(int16_t panelH) {
-    return static_cast<int16_t>(Ui::logoHeight(captionMark(panelH)) + 26);
+
+void drawMark(const State& s, Ui::Renderer& tft) {
+    Ui::drawLogo(tft, s.markCx, s.markCy, Ui::rgb(110, 116, 130),
+                 captionMark(static_cast<int16_t>(tft.height())));
 }
 
-void drawCaption(Ui::Renderer& tft, int16_t cx, int16_t top, int16_t width) {
+/* The date, once a minute: its strip is cleared and the text drawn again. */
+void drawDate(const State& s, Ui::Renderer& tft) {
     const uint16_t dim = Ui::rgb(110, 116, 130);
-    const Ui::Logo mark = captionMark(static_cast<int16_t>(tft.height()));
-    const int16_t markH = Ui::logoHeight(mark);
-    tft.fillRect(static_cast<int16_t>(cx - width / 2), top, width,
-                 captionH(static_cast<int16_t>(tft.height())), BLACK);
-    Ui::drawLogo(tft, cx, static_cast<int16_t>(top + markH / 2), dim, mark);
+    tft.fillRect(static_cast<int16_t>(s.markCx - 110), s.dateY, 220, DATE_H + 2, BLACK);
     char date[24];
-    Clock::dateText(date, sizeof(date));   // once a minute: see frame()
+    Clock::dateText(date, sizeof(date));
     if (strcmp(date, "--") != 0) {
         tft.setTextDatum(TC_DATUM);
         tft.setTextColor(dim, BLACK);
-        tft.drawString(date, cx, static_cast<int16_t>(top + markH + 6), 2);
+        tft.drawString(date, s.markCx, s.dateY, 2);
         tft.setTextDatum(TL_DATUM);
     }
 }
 
-/* Lay a still saver out at its current drift, and paint what does not tick. */
+/* Lay a still saver out at its current drift: mark, clock and date, with the
+ * gap above the mark, between each and below the date all the same. */
 void layoutStill(State& s, Ui::Renderer& tft) {
     const int16_t w = static_cast<int16_t>(tft.width());
     const int16_t h = static_cast<int16_t>(tft.height());
     const int16_t cx = static_cast<int16_t>(w / 2 + s.driftX);
-    const int16_t cy = static_cast<int16_t>(h / 2 + s.driftY);
-    const int16_t capH = captionH(h);
-    const int16_t markW = Ui::logoWidth(captionMark(h));
-    const int16_t markH = Ui::logoHeight(captionMark(h));
+    const Ui::Logo mark = captionMark(h);
+    const int16_t markW = Ui::logoWidth(mark);
+    const int16_t markH = Ui::logoHeight(mark);
+    int16_t clockH = 0;
+    int16_t flipW = 0, dialR = 0, digitalW = 0;
     switch (s.style) {
         case Style::Flip: {
-            /* The clock is the subject here, so it may be wider than the
-             * mark -- 2.75 times, which keeps a card about half the mark's
-             * height -- and never narrower than 150, where it stops being
-             * read across a room. */
-            const int16_t width = max<int16_t>(150, min<int16_t>(
-                static_cast<int16_t>(w - 48), static_cast<int16_t>(markW * 275 / 100)));
-            s.flip.layout(cx, 0, width, static_cast<int16_t>(h / 3));
-            const Rect b = s.flip.bounds();
-            s.flip.layout(cx, static_cast<int16_t>(cy - (b.h + 12 + capH) / 2), width,
-                          static_cast<int16_t>(h / 3));
+            /* The subject here, so wider than the mark -- 2.75 times, a card
+             * about half the mark's height -- and never under 150. */
+            flipW = max<int16_t>(150, min<int16_t>(static_cast<int16_t>(w - 48),
+                                                    static_cast<int16_t>(markW * 275 / 100)));
+            s.flip.layout(cx, 0, flipW, static_cast<int16_t>(h / 3));
+            clockH = s.flip.bounds().h;
             break;
         }
         case Style::Analog: {
-            /* A face no wider than one and a half marks are tall. */
-            const int16_t room = static_cast<int16_t>(
-                min<int16_t>(w, static_cast<int16_t>(h - 12 - capH - 8)) * 46 / 100);
-            const int16_t r = min<int16_t>(room, static_cast<int16_t>(markH * 75 / 100));
-            s.analog.layout(cx, static_cast<int16_t>(cy - (12 + capH) / 2), r);
+            /* A dial about one and a half marks across, smaller where the
+             * panel needs it to be. */
+            dialR = min<int16_t>(static_cast<int16_t>(markH * 80 / 100),
+                                 static_cast<int16_t>((h - markH - DATE_H - 4 * MIN_GAP) / 2));
+            dialR = min<int16_t>(dialR, static_cast<int16_t>(w / 2 - 12));
+            clockH = static_cast<int16_t>(2 * dialR);
             break;
         }
         case Style::Digital: {
-            /* Three marks wide: its figures come out about two thirds of
-             * the mark's height. */
-            const int16_t width = min<int16_t>(static_cast<int16_t>(w - 40),
-                                               static_cast<int16_t>(markW * 3));
-            s.digital.layout(cx, static_cast<int16_t>(cy - (12 + capH) / 2), width);
+            /* Three marks wide: figures about two thirds of the mark's height. */
+            digitalW = min<int16_t>(static_cast<int16_t>(w - 40), static_cast<int16_t>(markW * 3));
+            clockH = static_cast<int16_t>(digitalW * 100 / 684 * 17 / 10);
             break;
         }
         default:
             break;
     }
-}
-
-Rect stillBounds(const State& s) {
+    const int16_t gap = max<int16_t>(MIN_GAP,
+                                     static_cast<int16_t>((h - markH - clockH - DATE_H) / 4));
+    const int16_t top = static_cast<int16_t>(gap + s.driftY);
+    s.markCx = cx;
+    s.markCy = static_cast<int16_t>(top + markH / 2);
+    const int16_t clockTop = static_cast<int16_t>(top + markH + gap);
+    s.dateY = static_cast<int16_t>(clockTop + clockH + gap);
     switch (s.style) {
-        case Style::Flip: return s.flip.bounds();
-        case Style::Analog: return s.analog.bounds();
-        case Style::Digital: return s.digital.bounds();
-        default: return Rect{0, 0, 0, 0};
+        case Style::Flip:
+            s.flip.layout(cx, clockTop, flipW, static_cast<int16_t>(h / 3));
+            break;
+        case Style::Analog:
+            s.analog.layout(cx, static_cast<int16_t>(clockTop + dialR), dialR);
+            break;
+        case Style::Digital:
+            s.digital.layout(cx, static_cast<int16_t>(clockTop + clockH / 2), digitalW);
+            break;
+        default:
+            break;
     }
 }
 
@@ -346,15 +356,14 @@ void frame(State& s, Ui::Renderer& tft, Board& board, uint32_t nowMs) {
         c.dim = Ui::shade(c.ink, 60);
         s.digital.tick(tft, hour, minute, second, c);
     } else if (s.style == Style::Analog) {
-        s.analog.tick(tft, hour, minute, second, c);
+        s.analog.tick(tft, hour, minute, second, nowMs, c);
     } else {
         s.flip.tick(tft, hour, minute, second, nowMs, c);
     }
     if (minute != s.lastMinute) {
+        if (s.lastMinute < 0) drawMark(s, tft);   // after a layout; it does not move
         s.lastMinute = minute;
-        const Rect b = stillBounds(s);
-        drawCaption(tft, static_cast<int16_t>(b.x + b.w / 2), static_cast<int16_t>(b.y + b.h + 12),
-                    static_cast<int16_t>(max<int16_t>(b.w, 200)));
+        drawDate(s, tft);
     }
 }
 
@@ -484,12 +493,15 @@ void previewBegin(Preview& p, Ui::Renderer& tft, const Rect& area, Style style, 
     const int16_t cy = static_cast<int16_t>(area.y + area.h / 2);
     switch (style) {
         case Style::PongClock: {
+            /* The clock along the foot, the rally above it, as on the saver. */
             p.flip.invalidate();
-            p.flip.layout(cx, static_cast<int16_t>(area.y + 3), static_cast<int16_t>(area.w - 16),
+            p.flip.layout(cx, area.y, static_cast<int16_t>(area.w - 16),
                           static_cast<int16_t>(area.h * 2 / 5));
-            const Rect b = p.flip.bounds();
-            const int16_t top = static_cast<int16_t>(b.y + b.h + 3);
-            p.court = Rect{area.x, top, area.w, static_cast<int16_t>(area.y + area.h - top)};
+            const int16_t ch = p.flip.bounds().h;
+            const int16_t clockTop = static_cast<int16_t>(area.y + area.h - 3 - ch);
+            p.flip.layout(cx, clockTop, static_cast<int16_t>(area.w - 16),
+                          static_cast<int16_t>(area.h * 2 / 5));
+            p.court = Rect{area.x, area.y, area.w, static_cast<int16_t>(clockTop - 3 - area.y)};
             beginRally(p);
             break;
         }
@@ -550,7 +562,7 @@ void previewFrame(Preview& p, Ui::Renderer& tft, uint32_t nowMs) {
             p.flip.tick(tft, hour, minute, second, nowMs, c);
             break;
         case Style::Analog:
-            p.analog.tick(tft, hour, minute, second, c);
+            p.analog.tick(tft, hour, minute, second, nowMs, c);
             break;
         case Style::Digital:
             if (static_cast<int32_t>(nowMs - p.nextStepMs) >= 0) {

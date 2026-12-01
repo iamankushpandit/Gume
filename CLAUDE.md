@@ -845,9 +845,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,047,717 / 3,145,728 bytes,
+Flash is global and nearly the binding constraint (3,049,501 / 3,145,728 bytes,
 **96.9%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 110,884 / 327,680 (33.8%) -- higher than it was, deliberately: RowList traded
+at 110,892 / 327,680 (33.8%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -953,14 +953,15 @@ this one's -- see the invariant below. Three things about it are load-bearing:
 - **The hold tolerates dropouts.** Resistive contact falls below
   `TOUCH_PRESSURE_THRESHOLD` mid-press as a matter of course, so gaps up to
   `LOCK_CONTACT_GRACE_MS` (150ms) do not restart the timer.
-- **The header is a flip clock, and the vertical stack is measured against
-  240px.** `lockLayout()` states it from both ends: the clock at the top, the
-  footer, bar, button and (from 300px tall) the hint from the bottom, and the
-  mark in what is left above "Locked". **The clock is sized from the mark,
-  never the other way round**: the mark is chosen first -- the whole badge
-  wherever it fits above a clock at least 150px wide, the clock giving up
-  height to make that true; the mid-size badge otherwise; the wordmark only
-  where neither fits -- and the clock is then no wider than twice the mark.
+- **The stack is the mark, the clock, "Locked", the button, the footer --
+  evenly spaced, and measured against 240px.** `lockLayout()` states it top
+  down: the gap above the mark and every gap between those five is the same,
+  the hint stays under "Locked" and the bar under the button, and the footer
+  keeps 8px from the bottom. **The clock is sized from the mark, never the
+  other way round**: the mark is the largest that leaves gaps of at least 6
+  -- the whole badge on a tall panel, the mid-size one on the 2.8- and 4-inch
+  boards, the wordmark only where neither fits -- and the clock is then no
+  wider than twice the mark and never under 150px.
   A six-card clock is several times a mark's area at the same height, which
   is why height alone let it dwarf the brand. The savers follow the same
   rule (`Savers.cpp`, `layoutStill()`). The battery badge is repainted

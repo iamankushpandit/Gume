@@ -52,8 +52,8 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 49 |
-| Flash | 3,047,717 / 3,145,728 bytes of the app partition (**96.9%**) |
-| RAM | 110,884 / 327,680 bytes (**33.8%**) |
+| Flash | 3,049,501 / 3,145,728 bytes of the app partition (**96.9%**) |
+| RAM | 110,892 / 327,680 bytes (**33.8%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -1106,10 +1106,10 @@ its right half for the next (or use the console's `saver_style`):
 
 | Saver | What it shows |
 |---|---|
-| **Pong + clock** (the default) | Pong that plays itself, with a flip clock across the top |
+| **Pong + clock** (the default) | Pong that plays itself, the mark at the top and a flip clock along the bottom |
 | **Pong** | The rally alone |
-| **Flip clock** | A large flip clock, one card per digit (08:21:45), with the date under it |
-| **Analog clock** | A face with hour, minute and seconds hands |
+| **Flip clock** | A flip clock drawn in lines like the mark, one outlined card per digit (08:21:45) |
+| **Analog clock** | A numbered dial, light on dark, with plain hands and a seconds hand that sweeps |
 | **Digital clock** | Large figures in a colour that changes each minute, mirrored on the case LED |
 | **Bounce** | The product mark on a card, bouncing off the edges and changing colour at each one |
 | **Stars** | Flying through a field of stars |

@@ -8,6 +8,17 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
 
+- **The flip clock is drawn in lines, like the Braino mark**: each card an
+  outline, its hinge a short notch at each side, each figure one even line.
+  No fills, no shading. It still folds as it turns.
+- **The Analog clock is a numbered dial**, light on dark: every hour in the
+  flip clock's line figures, a dot a minute, plain hands with round ends and
+  a fine amber seconds hand that sweeps rather than ticks.
+- **The mark is on top and things are evenly spaced.** The lock screen reads
+  mark, clock, "Locked", button, with the same gap above and between them;
+  the clock savers are mark, clock, date the same way; Pong + clock has the
+  mark at the top and the clock along the bottom.
+
 - **Settings → Power shows the chosen saver playing**, in a window beside
   *Idle after*; its left half steps back through the savers, its right half
   on. The sleep delay and *Hold unlock* moved into the left column for it.

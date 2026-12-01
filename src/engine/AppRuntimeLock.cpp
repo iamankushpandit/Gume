@@ -121,68 +121,66 @@ void drawSentence(Ui::Renderer& tft, const char* text, int16_t cx, int16_t y,
     drawClamped(second, y);
 }
 
-/* THE WHOLE STACK, IN ONE PLACE, FROM BOTH ENDS.
+/* THE WHOLE STACK, IN ONE PLACE, EVENLY SPACED.
  *
- * Top down: a flip clock, then the mark, then "Locked". Bottom up: the
- * footer, the progress bar, the button and -- where the panel is tall enough
- * -- the hint over it. What is left between the clock and "Locked" is the
- * mark's, and it gets the mid-size badge wherever that fits and the wordmark
- * where it does not.
+ * Top down: the mark, the clock, "Locked" (with the hint under it on a panel
+ * 300 or more tall), the button (with its bar under it), and the footer 8px
+ * from the bottom edge. The gap above the mark and every gap between those
+ * five is the same, so nothing on the screen sits closer to one neighbour
+ * than another.
  *
- * Measured for the tight case, landscape at 240 tall: clock 6..46, badge in
- * 50..116, "Locked" 120..146, button 156..196, bar 204..214, footer 224. The
- * hint ("Press and hold the button") is dropped there -- the button says
- * "Hold to unlock" -- and is kept on every panel 300 or more tall, where the
- * button is its old 58px too. */
+ * The mark is the largest that leaves those gaps at least MIN_GAP: the whole
+ * badge on a tall panel, the mid-size one on the 2.8- and 4-inch boards, the
+ * wordmark only where neither fits. The clock is sized from the mark -- no
+ * wider than twice it, never under 150 -- because a six-card clock is several
+ * times a mark's area at the same height. Measured for the tight case,
+ * landscape at 240 tall: gaps of 9, mid-size badge 9..73, clock 82..110,
+ * "Locked" 119..145, button 154..194, bar 202..212, footer 224. */
 struct LockLayout {
+    Ui::Logo mark;
+    int16_t markCy;
     int16_t clockTop;
-    int16_t clockMaxH;
-    int16_t clockMaxW;
+    int16_t clockW;
     int16_t lockedY;
     int16_t hintY;        // -1: not drawn
     Rect button;
     Rect bar;
     int16_t footerY;
-    Ui::Logo mark;        // the largest that fits; the wordmark if even BadgeMid does not
 };
 
 LockLayout lockLayout(int16_t w, int16_t h) {
+    constexpr int16_t MIN_GAP = 6;
+    constexpr int16_t CLOCK_FLOOR_W = 150;
     LockLayout l{};
     const bool tall = h >= 300;
     l.footerY = static_cast<int16_t>(h - 8 - GLCD_FONT_H);
     const int16_t bw = min<int16_t>(200, static_cast<int16_t>(w - 48));
     const int16_t bh = tall ? 58 : 40;
-    l.bar = Rect{static_cast<int16_t>((w - bw) / 2), static_cast<int16_t>(l.footerY - 10 - 10), bw, 10};
-    l.button = Rect{l.bar.x, static_cast<int16_t>(l.bar.y - 8 - bh), bw, bh};
-    l.hintY = tall ? static_cast<int16_t>(l.button.y - 16) : static_cast<int16_t>(-1);
-    l.lockedY = static_cast<int16_t>((tall ? l.hintY - 6 : l.button.y - 10) - 26);
-    l.clockTop = 6;
-    /* THE CLOCK IS NEVER BIGGER THAN THE MARK. It sat at a sixth of the
-     * panel's height, which on a tall panel made it the loudest thing on the
-     * screen and the brand a small picture under it. Now the mark is chosen
-     * first -- the full badge where the stack has room for it under a 56px
-     * clock, the mid-size badge under a 40px one otherwise -- and the clock is
-     * capped at half the mark's height. */
-    /* And not wider than twice the mark: a six-card clock is several times
-     * a mark's area at the same height, so height alone let it dwarf the
-     * brand. 150 is the floor below which the clock stops being read. */
-    /* The whole badge wins over a bigger clock: where it fits only if the
-     * clock gives up some height, the clock gives it up, down to its floor. */
-    constexpr int16_t CLOCK_FLOOR_W = 150;
-    const int16_t bigW = static_cast<int16_t>(Ui::logoWidth(Ui::Logo::Badge) * 2);
-    const int16_t clockRoomH = static_cast<int16_t>(
-        l.lockedY - 4 - (l.clockTop + 8) - Ui::logoHeight(Ui::Logo::Badge) - 4);
-    const int16_t fitW = static_cast<int16_t>(clockRoomH * 540 / 100);   // FlipClock: 5.4 heights wide
-    if (fitW >= CLOCK_FLOOR_W) {
-        l.mark = Ui::Logo::Badge;
-        l.clockMaxW = min<int16_t>(bigW, fitW);
-    } else {
-        l.mark = Ui::Logo::BadgeMid;
-        l.clockMaxW = max<int16_t>(CLOCK_FLOOR_W,
-                                   static_cast<int16_t>(Ui::logoWidth(Ui::Logo::BadgeMid) * 2));
+    const int16_t lockedH = static_cast<int16_t>(26 + (tall ? 16 : 0));
+    const int16_t buttonH = static_cast<int16_t>(bh + 8 + 10);
+    int16_t markH = 0, clockH = 0, gap = MIN_GAP;
+    static const Ui::Logo MARKS[] = {Ui::Logo::Badge, Ui::Logo::BadgeMid, Ui::Logo::Word};
+    for (Ui::Logo m : MARKS) {
+        l.mark = m;
+        markH = Ui::logoHeight(m);
+        l.clockW = max<int16_t>(CLOCK_FLOOR_W, min<int16_t>(
+            static_cast<int16_t>(Ui::logoWidth(m) * 2), min<int16_t>(static_cast<int16_t>(w - 40), 300)));
+        clockH = static_cast<int16_t>(l.clockW * 100 / 540);   // FlipClock: 5.4 heights wide
+        const int16_t content = static_cast<int16_t>(markH + clockH + lockedH + buttonH + GLCD_FONT_H);
+        gap = static_cast<int16_t>((h - 8 - content) / 5);
+        if (gap >= MIN_GAP) break;
     }
-    l.clockMaxW = min<int16_t>(l.clockMaxW, static_cast<int16_t>(w * 3 / 4));
-    l.clockMaxH = 80;   // the width decides; this only stops a runaway
+    if (gap < MIN_GAP) gap = MIN_GAP;
+    int16_t y = gap;
+    l.markCy = static_cast<int16_t>(y + markH / 2);
+    y = static_cast<int16_t>(y + markH + gap);
+    l.clockTop = y;
+    y = static_cast<int16_t>(y + clockH + gap);
+    l.lockedY = y;
+    l.hintY = tall ? static_cast<int16_t>(y + 28) : static_cast<int16_t>(-1);
+    y = static_cast<int16_t>(y + lockedH + gap);
+    l.button = Rect{static_cast<int16_t>((w - bw) / 2), y, bw, bh};
+    l.bar = Rect{l.button.x, static_cast<int16_t>(y + bh + 8), bw, 10};
     return l;
 }
 }
@@ -402,37 +400,15 @@ void BrainoApp::renderLock() {
         const int16_t H = static_cast<int16_t>(tft.height());
         const LockLayout l = lockLayout(W, H);
 
-        /* THE BATTERY IS TOP RIGHT, level with the middle of the clock.
-         *
-         * It spent one release in the bottom corner beside the footer, on the
-         * reasoning that a status badge should not compete with the brand.
-         * Asked for back up here, and the measurement agrees: the footer is
-         * drawn centred across the full width and picks the widest wording
-         * that measures whole, so a badge at the right-hand end of that row
-         * is in its way. The clock is laid out to leave this corner clear,
-         * which is why its width is taken from the badge's (none on a board
-         * with no battery sense -- see Ui::batteryBadgeWidth()). */
-        const int8_t battPct = board_.getBatteryPercent();
-        const int16_t battW = Ui::batteryBadgeWidth(tft, battPct);
-        const int16_t clockW = min<int16_t>(
-            l.clockMaxW, static_cast<int16_t>(W - 2 * (max<int16_t>(battW, 0) + 16)));
-        lockClock_.layout(static_cast<int16_t>(W / 2), l.clockTop, clockW, l.clockMaxH);
-        const Rect clock = lockClock_.bounds();
-        lockBattDrawn_ = -2;   // drawn below, with the clock, whenever it changes
+        /* THE BATTERY IS TOP RIGHT, beside the mark (drawn below with the
+         * clock, so a charger pulled out while the lock is up shows). */
+        lockClock_.layout(static_cast<int16_t>(W / 2), l.clockTop, l.clockW, 80);
+        lockBattDrawn_ = -2;   // drawn below, whenever it changes
 
-        /* THE MARK, CENTRED BETWEEN THE CLOCK AND "LOCKED". It used to open
-         * the screen; the clock is above it now, so it sits lower, at two
-         * thirds of the badge's full size where that fits and as the
-         * wordmark where it does not. No copyright line on this screen: the
-         * mark carries its trade mark sign, and the launcher, Profiles and
-         * About carry the copyright in full. */
-        const int16_t logoTop = static_cast<int16_t>(clock.y + clock.h + 4);
-        const int16_t logoRoom = static_cast<int16_t>(l.lockedY - 4 - logoTop);
-        const Ui::Logo mark = logoRoom >= Ui::logoHeight(l.mark) ? l.mark : Ui::Logo::Word;
-        if (logoRoom >= Ui::logoHeight(mark)) {
-            Ui::drawLogo(tft, static_cast<int16_t>(W / 2),
-                         static_cast<int16_t>(logoTop + logoRoom / 2), Ui::text(), mark);
-        }
+        /* THE MARK, AT THE TOP, in the theme's text colour. No copyright line
+         * on this screen: the mark carries its trade mark sign, and the
+         * launcher, Profiles and About carry the copyright in full. */
+        Ui::drawLogo(tft, static_cast<int16_t>(W / 2), l.markCy, Ui::text(), l.mark);
 
         /* The padlock and the word as ONE centred group, measured rather than
          * placed: the glyph sits to the left of the text and the pair is
@@ -498,9 +474,8 @@ void BrainoApp::renderLock() {
         const int8_t drawn = static_cast<int8_t>(chg == 1 ? battPct | 0x80 : battPct);
         if (drawn != lockBattDrawn_) {
             const int16_t battW = Ui::batteryBadgeWidth(tft, battPct);
-            const Rect clock = lockClock_.bounds();
             if (battW > 0) {
-                const int16_t cy = static_cast<int16_t>(clock.y + clock.h / 2);
+                const int16_t cy = 16;   // the top right corner, beside the mark
                 tft.fillRect(static_cast<int16_t>(W - HEADER_PAD - battW - 4),
                              static_cast<int16_t>(cy - 11), static_cast<int16_t>(battW + 8), 22,
                              Ui::bg());
