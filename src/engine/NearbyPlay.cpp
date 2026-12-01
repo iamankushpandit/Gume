@@ -431,6 +431,8 @@ void resetPeers() {
 
 }   // namespace
 
+const char* nameOf(Board& board, const char* deviceId) { return displayName(board, deviceId); }
+
 void begin(Board& board) {
     enabled_ = board.nearbyEnabled() && board.bleBeaconEnabled();
     BleScan::setEnabled(enabled_);
@@ -644,6 +646,15 @@ void tick(Board& board) {
 
 const char* banner() {
     return bannerActive_ ? banner_ : nullptr;
+}
+
+bool bannerInvitation(char (&deviceId)[5], uint8_t& gameIndex) {
+    if (!bannerActive_ || bannerInviter_[0] == '\0') return false;
+    const Known* from = findKnown(bannerInviter_);
+    if (from == nullptr || !from->sawInvite) return false;
+    snprintf(deviceId, sizeof(deviceId), "%s", bannerInviter_);
+    gameIndex = from->lastGame;
+    return true;
 }
 
 void dismissBanner(uint32_t nowMs) {

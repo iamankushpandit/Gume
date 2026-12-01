@@ -25,6 +25,23 @@
 // Home, Lock and the gear all come from LauncherLayout, so a hit target and
 // the glyph Ui paints into it cannot drift apart.
 
+namespace {
+
+/* The question Ui asks before it draws the gear (Ui::setSettingsShownQuery()):
+ * may the player holding the device open Settings? The registry answers it,
+ * so the gear and launch() follow the one rule. The settings entry is found
+ * once; the answer is asked live, so a profile switch is never a frame late. */
+Board* s_settingsBoard = nullptr;
+const AppDefinition* s_settingsApp = nullptr;
+BrainoApp* s_runtime = nullptr;   // for Ui's top-bar notice query
+
+bool settingsOpenToPlayer() {
+    return s_settingsBoard == nullptr || s_settingsApp == nullptr ||
+           s_settingsApp->availableTo(*s_settingsBoard);
+}
+
+}   // namespace
+
 /* Hand every screen the same starting state for text.
  *
  * TftRenderer remembers the glyph size it was last given, which is what lets
@@ -72,6 +89,13 @@ Ui::Renderer& BrainoApp::display() {
 
 void BrainoApp::begin() {
     board_.begin();
+    s_settingsBoard = &board_;
+    s_settingsApp = &appById("settings");
+    Ui::setSettingsShownQuery(settingsOpenToPlayer);
+    s_runtime = this;
+    Ui::setTopBarNoticeQuery([]() -> const char* {
+        return s_runtime != nullptr ? s_runtime->topBarNotice() : nullptr;
+    });
     /* Before anything asks which games a player sees: the old per-index
      * visibility keys are read against the game at each index today. Board
      * cannot know the catalogue, so the runtime hands it over. */
@@ -111,6 +135,7 @@ void BrainoApp::begin() {
     lastClockMinute_ = Clock::minuteKey();
     lastActivityMs_ = millis();
     lastBatteryPercent_ = board_.getBatteryPercent();
+    lastBatteryCharger_ = board_.batteryCharger();
     /* The two enums are kept numerically identical (see the static_asserts in
      * Ui.cpp), so this is a cast rather than a mapping. It used to be
      * `== Light ? Light : Dark`, written out in three places -- a form that
@@ -152,6 +177,7 @@ void BrainoApp::begin() {
 
 void BrainoApp::loop() {
     Watchdog::feed();
+    followPose();   // auto-rotate: AppRuntimePose.cpp
     const TouchPoint rawTouch = board_.pollTouch();
     const Board::ButtonEvent boot = board_.pollBootButton();
     const FrameKeys keys = pollKeys();
@@ -272,8 +298,10 @@ void BrainoApp::loop() {
      * panel was being wiped every couple of seconds, on every screen, for a
      * badge 22 pixels wide. */
     const int8_t percentNow = board_.getBatteryPercent();
-    if (percentNow != lastBatteryPercent_) {
+    const int8_t chargerNow = board_.batteryCharger();
+    if (percentNow != lastBatteryPercent_ || chargerNow != lastBatteryCharger_) {
         lastBatteryPercent_ = percentNow;
+        lastBatteryCharger_ = chargerNow;
         requestChromeRender();
     }
 
@@ -365,6 +393,20 @@ void BrainoApp::loop() {
             goHome();
         } else if (keyMute) {
             toggleMute();
+        } else if (touch.justPressed && topBarNotice_ != nullptr && activeGame_ != &launcher_ &&
+                   Ui::topBarNoticeRect().contains(touch.x, touch.y)) {
+            /* The notice in the top bar's title slot: taken above the screen,
+             * like Home beside it. */
+            pressNotice(nowMs);
+            swallowTouch_ = true;
+            selectorLetGo();
+        } else if (touch.justPressed && headerNotice_ != nullptr && activeGame_ == &launcher_ &&
+                   launcher_.noticeArea(*this).contains(touch.x, touch.y)) {
+            /* The notice in the launcher's header: a press on it is the same
+             * as a press on the strip, and the launcher never sees it. */
+            pressNotice(nowMs);
+            swallowTouch_ = true;
+            selectorLetGo();
         } else if (touch.justPressed && noticeOnPanel_ &&
                    Ui::notificationRect(renderer_.width(), renderer_.height())
                        .contains(touch.x, touch.y)) {
@@ -379,11 +421,13 @@ void BrainoApp::loop() {
              *
              * No slop. A strip that took presses from just above itself would
              * be taking them from the controls it lies beside. */
-            dismissNotice(nowMs);
+            pressNotice(nowMs);
             swallowTouch_ = true;
             selectorLetGo();
-        } else if (activeGame_ != &launcher_ &&
+        } else if (activeGame_ != &launcher_ && Ui::settingsShown() &&
             touch.justPressed && settingsButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            /* Only where the gear is drawn: for anyone but the admin the slot
+             * is empty, and a press there belongs to the screen. */
             openSettings();
         } else if (activeGame_ != &launcher_ &&
                    touch.justPressed && homeButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
@@ -525,6 +569,17 @@ void BrainoApp::applyRotation(uint8_t rotation) {
         noticeOffPanel();
         board_.setDisplayRotation(rotation);
     }
+    /* The game canvas follows the panel: the landscape canvas on a landscape
+     * panel, its turned twin on a portrait one. Only a game that plays in
+     * portrait is ever drawn on the second (rotationForActiveScreen() keeps
+     * every other one landscape), and fitting it again costs a few divides. */
+    const bool portrait = (rotation & 1) != (BOARD.panel.landscapeRotation & 1);
+    if (portrait) {
+        scaledRenderer_.configure(PanelSize::landscapeHeight(), PanelSize::landscapeWidth(),
+                                  GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+    } else {
+        scaledRenderer_.configure(PanelSize::landscapeWidth(), PanelSize::landscapeHeight());
+    }
     swallowTouch_ = true;
 }
 
@@ -576,7 +631,11 @@ void BrainoApp::applyOrientation() {
  * them there. Boot into Profiles in Vertical layout was correct; idle until the
  * saver came on, then touch, and it came back landscape. */
 uint8_t BrainoApp::rotationForActiveScreen() {
-    const bool followsLayout = (activeApp_ == nullptr) || activeApp_->followsLayout;
+    /* A playable game with a portrait layout (Game::playsInPortrait()) follows
+     * the layout too, on its portrait canvas: applyRotation() fits the canvas
+     * to whichever way the panel is turned. */
+    const bool followsLayout = (activeApp_ == nullptr) || activeApp_->followsLayout ||
+                               (activeGame_ != nullptr && activeGame_->playsInPortrait());
     return effectiveRotation(!followsLayout ||
                              board_.layoutMode() != Board::LayoutMode::Vertical);
 }
@@ -586,8 +645,14 @@ void BrainoApp::leaveActiveGame() {
         return;
     }
     const char* leaving = Watchdog::context();
+    /* A join request belongs to the visit it was made for: taken, or not,
+     * it goes when that screen does (settleCarryOn() sets it afresh). */
+    asking_join_ = false;
+    joinFrom_[0] = ' ';
+    joinApp_ = nullptr;
     noteGameLeft();     // before end(): the question is about the game as it stood
     activeGame_->end(*this);
+    if (practiceOn_) practiceEnd();   // a visit the game did not close is closed for it
     activeGame_ = nullptr;
     activeApp_ = nullptr;
     /* What the screen said about its board goes with the screen. */

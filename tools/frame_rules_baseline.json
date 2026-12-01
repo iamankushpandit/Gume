@@ -65,7 +65,7 @@
       "heap": 0
     },
     "src/games/SystemInfoApp.cpp": {
-      "String": 41,
+      "String": 38,
       "delay": 0,
       "heap": 0
     },
@@ -120,7 +120,7 @@
       "heap": 0
     },
     "src/hal/BoardNetwork.cpp": {
-      "String": 13,
+      "String": 12,
       "delay": 1,
       "heap": 0
     },

@@ -257,6 +257,24 @@ void BrainoApp::askCarryOn(const AppDefinition& app) {
     activeGame_->clearDirty();
 }
 
+/* "Play Chess? -- ANNA wants to play." in front of the game, on the same
+ * screen as Carry on?. The game is not opened until it is answered. */
+void BrainoApp::askJoin(const AppDefinition& app, const char* deviceId) {
+    leaveActiveGame();
+    char sentence[64];
+    snprintf(sentence, sizeof(sentence), "%s wants to play with you.",
+             NearbyPlay::nameOf(board_, deviceId));
+    char headline[32];
+    snprintf(headline, sizeof(headline), "Play %s?", app.title());
+    askCarryOn(app);
+    carryOn_.ask(headline, sentence, "Join", "Not now");
+    carryOn_.requestRender();
+    carryOn_.render(*this);
+    carryOn_.clearDirty();
+    asking_join_ = true;
+    snprintf(joinFrom_, sizeof(joinFrom_), "%s", deviceId);
+}
+
 /* Read after every update() of the question. Leaving it by Home, the gear or
  * the padlock answers nothing, and the game goes on waiting. */
 void BrainoApp::settleCarryOn() {
@@ -265,6 +283,28 @@ void BrainoApp::settleCarryOn() {
     }
     const CarryOnScreen::Choice choice = carryOn_.take();
     if (choice == CarryOnScreen::Choice::None) {
+        return;
+    }
+    if (asking_join_) {
+        /* Join: open the game fresh -- a game kept from before is left as it
+         * was for another time -- with the seat to accept waiting for its
+         * lobby. Not now: back to the launcher; the invitation is not
+         * answered, and stays on the other console until it is withdrawn. */
+        const AppDefinition& app = *activeApp_;
+        char from[5];
+        snprintf(from, sizeof(from), "%s", joinFrom_);
+        asking_join_ = false;
+        joinFrom_[0] = '\0';
+        board_.playSound(Sound::Select);
+        leaveActiveGame();
+        if (choice == CarryOnScreen::Choice::CarryOn) {
+            snprintf(joinFrom_, sizeof(joinFrom_), "%s", from);
+            joinApp_ = &app;
+            Serial.printf("[nearby] join %s in %s\n", from, app.id());
+            enterApp(app, false, 0);
+        } else {
+            goHome();
+        }
         return;
     }
     const AppDefinition& app = *activeApp_;

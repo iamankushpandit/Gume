@@ -144,6 +144,12 @@ void tick(Board& board);
  * runtime paints this over the header and repaints the header underneath once
  * it goes away, which is what "and then remove them" means here. */
 const char* banner();
+/* When the notice up now is an invitation: the console it came from and the
+ * launcher index of the game it names (BleBeacon::GAME_NONE when the game is
+ * not one this console has). False for every other notice. */
+bool bannerInvitation(char (&deviceId)[5], uint8_t& gameIndex);
+/* What this console calls another: the owner's label for it, or its tag. */
+const char* nameOf(Board& board, const char* deviceId);
 
 /* Bumps whenever the banner appears or disappears, so the runtime can tell
  * that the screen underneath needs repainting without diffing strings. */

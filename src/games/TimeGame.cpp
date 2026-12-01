@@ -19,49 +19,100 @@ constexpr uint16_t HAND = 0x0843;
 constexpr uint16_t MINUTE_HAND = 0xE8E4;
 constexpr uint16_t YELLOW = 0xFEC0;
 
-/* The dial, at file scope because two functions need to agree about where it
- * is. drawClock() draws it; renderDynamic() has to clear the score header
- * without erasing it, and for a long time it did not -- see HEADER_W. */
-constexpr int16_t CLOCK_CX = GAME_CANVAS_WIDTH / 2;
-constexpr int16_t CLOCK_CY = 86;
-constexpr int16_t CLOCK_R = 43;
-/* drawClock() fills one ring wider than the face, to cover the previous
- * hands. That ring is what the header has to stay clear of, not the face. */
-constexpr int16_t CLOCK_OUTER = CLOCK_R + 4;
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
+ * one this screen always had, number for number: the dial between the two
+ * halves of the score header, the question under it, and the answers below
+ * with the feedback line across their lower row. Portrait stacks it: the
+ * header, then a dial a quarter bigger again, the question -- on two lines
+ * where one will not hold it -- a feedback line of its own, and the answers
+ * as a two-by-two. Every draw and every hit test asks layoutFor() with the
+ * canvas it has now, so a device pivoted mid-question redraws the same
+ * question the other way up. */
+struct Layout {
+    int16_t clockCx, clockCy, clockR;
+    int16_t headerH;            // the score header's clear, from HEADER_Y
+    int16_t headerW;            // each half of it
+    uint8_t secondFont;         // Score and Best's font
+    Rect prompt;                // the question
+    uint8_t promptLines;        // lines of font 2 it may wrap to
+    Rect feedback;              // "Correct - tap for next", or a level's name
+    int16_t buttonX, buttonTop, buttonW, buttonH, colStep, rowStep;
+    /* The answers' font: portrait's is font 4 for a time in figures, where
+     * all four fit, so a question's answers are never in two sizes. */
+    uint8_t labelFont;
+    /* drawClock() fills one ring wider than the face, to cover the previous
+     * hands. That ring is what everything else has to stay clear of. */
+    constexpr int16_t clockOuter() const { return static_cast<int16_t>(clockR + 4); }
+};
 
-/* The score header: "Level/Score" top left, "Streak/Best" top right, each
- * cleared to background before being rewritten.
- *
- * The width is derived, and this is the whole bug. Both strips were a
- * hand-typed 140px wide -- far wider than the text needs -- so they reached
- * x=150 and x=170 while the dial spans 113..207. Every time the score changed,
- * 37px was erased off each shoulder of the clock, leaving the face as a narrow
- * vertical strip with two square bites out of it. renderDynamic() draws the
- * clock first and the header second, so this happened on the very first frame
- * and on every board; the 4-inch panel made it 48px a side and unmissable.
- *
- * Deriving the width from the dial means the two cannot drift apart again. If
- * a longer score ever needs more room, the dial has to give it up explicitly
- * rather than by being quietly painted over. */
 constexpr int16_t HEADER_MARGIN = 10;
 constexpr int16_t HEADER_Y = 33;
-constexpr int16_t HEADER_H = 36;
 /* A few pixels of daylight rather than exact adjacency. The two are scaled
  * independently on a panel that is not the canvas size -- positions by the
  * axis scale, the dial's radius by the smaller of the two -- and each rounds
  * on its own. Touching exactly would be correct arithmetic that one rounding
- * change turns back into the bug above. */
+ * change turns back into the bug described below. */
 constexpr int16_t HEADER_GAP = 3;
-constexpr int16_t HEADER_W = CLOCK_CX - CLOCK_OUTER - HEADER_MARGIN - HEADER_GAP;
-static_assert(HEADER_W > 90,
+
+/* The score header's width is derived, and in landscape this is the whole
+ * bug. Both strips were a hand-typed 140px wide -- far wider than the text
+ * needs -- so they reached x=150 and x=170 while the dial spans 113..207.
+ * Every time the score changed, 37px was erased off each shoulder of the
+ * clock, leaving the face as a narrow vertical strip with two square bites
+ * out of it. renderDynamic() draws the clock first and the header second, so
+ * this happened on the very first frame and on every board; the 4-inch panel
+ * made it 48px a side and unmissable.
+ *
+ * Deriving the width from the dial means the two cannot drift apart again. If
+ * a longer score ever needs more room, the dial has to give it up explicitly
+ * rather than by being quietly painted over. In portrait the dial is below
+ * the header instead, and the header is shortened to clear it.
+ *
+ * The vertical budget in landscape is tight and was overdrawn: at cy=91 with
+ * radius 49 the outer fill reached y=144 and printed the top of "Which time is
+ * shown?" out of existence. cy=86 with radius 43 puts the outer fill at
+ * 39..133, clear of the question at 136 with three rows to spare. */
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{static_cast<int16_t>(w / 2), 122, 54,
+                 28, static_cast<int16_t>(w / 2 - HEADER_MARGIN), 1,
+                 Rect{8, 182, static_cast<int16_t>(w - 16), 34}, 2,
+                 Rect{8, 218, static_cast<int16_t>(w - 16), 18},
+                 6, 238, static_cast<int16_t>((w - 18) / 2), 36, static_cast<int16_t>((w - 18) / 2 + 6), 42,
+                 4}
+        : Layout{static_cast<int16_t>(w / 2), 86, 43,
+                 36, static_cast<int16_t>(w / 2 - (43 + 4) - HEADER_MARGIN - HEADER_GAP), 2,
+                 Rect{8, 136, 304, 16}, 1,
+                 Rect{20, 216, static_cast<int16_t>(w - 40), 20},
+                 18, 152, 132, 34, 152, 40,
+                 2};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert(LAND.headerW > 90 && PORT.headerW > 90,
               "The score header needs room for 'Streak 0' at font 2. If the "
               "dial has grown enough to squeeze it, move the dial down or "
               "shrink it -- do not let the header clear over it again.");
-
-/* The question line, between the dial's outer ring (133) and the top of the
- * buttons (152). */
-constexpr Rect PROMPT_RECT = {8, 136, 304, 16};
-static_assert(CLOCK_CY + CLOCK_OUTER < 136, "the question line must clear the dial");
+static_assert(LAND.clockCx - LAND.clockOuter() >= HEADER_MARGIN + LAND.headerW + HEADER_GAP,
+              "the landscape header clear would erase the dial's shoulders");
+static_assert(HEADER_Y + PORT.headerH + HEADER_GAP <= PORT.clockCy - PORT.clockOuter(),
+              "the portrait header clear would erase the top of the dial");
+static_assert(LAND.clockCy + LAND.clockOuter() < LAND.prompt.y && PORT.clockCy + PORT.clockOuter() < PORT.prompt.y,
+              "the question line must clear the dial");
+static_assert(PORT.prompt.y + PORT.prompt.h <= PORT.feedback.y &&
+                  PORT.feedback.y + PORT.feedback.h <= PORT.buttonTop,
+              "the portrait question, feedback and answers overlap");
+static_assert(PORT.buttonTop + PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH &&
+                  PORT.buttonX + PORT.colStep + PORT.buttonW + Ui::BUTTON_SHADOW_DX <= GAME_CANVAS_HEIGHT,
+              "the portrait answers would leave the canvas");
+static_assert(2 * PORT.clockOuter() <= GAME_CANVAS_HEIGHT - 16, "the portrait dial is wider than the canvas");
+/* The widest answer is "quarter past 12", 99px of font 2 (TimeCourse's
+ * LABEL_MAX is in characters); drawButton() leaves a label 12px less than
+ * its button. The longest questions, "What time will it be 45 minutes
+ * later?" at 235px of font 2, wrap to two lines in portrait. */
+static_assert(99 <= PORT.buttonW - 12 && 99 <= LAND.buttonW - 12, "\"quarter past 12\" would not fit a button");
+static_assert(PORT.promptLines * 16 <= PORT.prompt.h, "the portrait question has no room for its lines");
 
 constexpr AppScoreInfo TIME_GAME_SCORE = {
     "time", "Time", "timeBest", "pts", false
@@ -71,7 +122,7 @@ constexpr AppMetadata TIME_GAME_METADATA = {
     "time",
     "Time",
     nullptr,
-    "read clocks",
+    "Read clocks.",
     "Time",
     "Read the clock and pick the time.",
     &TIME_GAME_SCORE,
@@ -111,10 +162,12 @@ Game::Keep TimeGame::keepsGame() const {
     return score_ > 0 ? Keep::Ask : Keep::No;
 }
 
-Rect TimeGame::answerRect(uint8_t index) const {
+Rect TimeGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const int16_t col = index % 2;
     const int16_t row = index / 2;
-    return Rect{static_cast<int16_t>(18 + col * 152), static_cast<int16_t>(152 + row * 40), 132, 34};
+    return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
+                static_cast<int16_t>(l.buttonTop + row * l.rowStep), l.buttonW, l.buttonH};
 }
 
 /* A new level is a new deck, and a new history for the drawn ones. */
@@ -168,8 +221,10 @@ void TimeGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             continue;
         }
         selected_ = static_cast<int8_t>(i);
@@ -211,26 +266,19 @@ void TimeGame::update(AppContext& host, const TouchPoint& touch) {
 }
 
 void TimeGame::drawClock(Ui::Renderer& tft) const {
-    /* The vertical budget on this screen is tight and was overdrawn.
-     *
-     * The answer buttons start at y=152 and the question label is 16px tall, so
-     * everything the clock occupies has to end by 136. At cy=91 with radius 49
-     * the outer fill reached y=144 and printed the top of "Which time is
-     * shown?" out of existence -- worst at the horizontal centre, where a
-     * circle reaches lowest and the centred sentence has its middle. On the
-     * 4-inch panel it swallowed the line almost whole.
-     *
-     * cy=86 with radius 43 puts the outer fill at 39..133, clear of the label
-     * at 136 with three rows to spare. Everything drawn against the face --
-     * numerals, tick lengths, hands -- is proportional to the radius and moved
-     * with it; if you change one, change them all, or the hands leave the
-     * dial. */
-    constexpr int16_t cx = CLOCK_CX;
-    constexpr int16_t cy = CLOCK_CY;
-    constexpr int16_t radius = CLOCK_R;
-    constexpr int16_t numeralInset = 32;   // was 36 at radius 49
+    /* Everything drawn against the face -- numerals, tick lengths, hands -- is
+     * proportional to the radius and moves with it (32 and 22 at radius 43);
+     * if you change one, change them all, or the hands leave the dial. See
+     * layoutFor() for why landscape's dial is the size it is. */
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const int16_t cx = l.clockCx;
+    const int16_t cy = l.clockCy;
+    const int16_t radius = l.clockR;
+    const int16_t numeralInset = static_cast<int16_t>(radius * 32 / 43);
+    const int16_t hourHand = static_cast<int16_t>(radius * 22 / 43);
+    const int16_t minuteHand = static_cast<int16_t>(radius * 32 / 43);
 
-    tft.fillCircle(cx, cy, CLOCK_OUTER, Ui::surface());
+    tft.fillCircle(cx, cy, l.clockOuter(), Ui::surface());
     tft.fillCircle(cx, cy, radius, CLOCK_FACE);
     tft.drawCircle(cx, cy, radius, Ui::outline());
 
@@ -267,10 +315,10 @@ void TimeGame::drawClock(Ui::Renderer& tft) const {
     const uint8_t minute = question_.shown % 60;
     const float hourAngle = -PI / 2.0f + (hour + minute / 60.0f) * PI / 6.0f;
     const float minuteAngle = -PI / 2.0f + minute * PI / 30.0f;
-    const int16_t hx = cx + static_cast<int16_t>(cosf(hourAngle) * 22);
-    const int16_t hy = cy + static_cast<int16_t>(sinf(hourAngle) * 22);
-    const int16_t mx = cx + static_cast<int16_t>(cosf(minuteAngle) * 32);
-    const int16_t my = cy + static_cast<int16_t>(sinf(minuteAngle) * 32);
+    const int16_t hx = cx + static_cast<int16_t>(cosf(hourAngle) * hourHand);
+    const int16_t hy = cy + static_cast<int16_t>(sinf(hourAngle) * hourHand);
+    const int16_t mx = cx + static_cast<int16_t>(cosf(minuteAngle) * minuteHand);
+    const int16_t my = cy + static_cast<int16_t>(sinf(minuteAngle) * minuteHand);
     tft.drawLine(cx, cy, hx, hy, HAND);
     tft.drawLine(cx + 1, cy, hx + 1, hy, HAND);
     tft.drawLine(cx, cy, mx, my, MINUTE_HAND);
@@ -299,20 +347,36 @@ void TimeGame::renderStatic(AppContext& host) {
  * level, so it is drawn with the question rather than once with the screen;
  * the strip is filled first, so a shorter question leaves no tail. */
 void TimeGame::drawPrompt(Ui::Renderer& tft) const {
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const Rect& r = l.prompt;
     char line[TimeCourse::PROMPT_MAX + 8];
     TimeCourse::prompt(question_, line, sizeof(line));
-    tft.fillRect(PROMPT_RECT.x, PROMPT_RECT.y, PROMPT_RECT.w, PROMPT_RECT.h, Ui::bg());
-    /* Font 2 where it fits -- "What time will it be 45 minutes later?" is
-     * measured, not trusted -- and font 1 where it does not. */
-    const uint8_t font = tft.textWidth(line, 2) <= PROMPT_RECT.w ? 2 : 1;
+    tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(line, PROMPT_RECT.x + PROMPT_RECT.w / 2, PROMPT_RECT.y + PROMPT_RECT.h / 2, font);
+    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
+    /* Font 2 where it fits -- "What time will it be 45 minutes later?" is
+     * measured, not trusted. Where it does not: two lines of font 2 if the
+     * strip has room for them (portrait), font 1 if not (landscape). */
+    if (tft.textWidth(line, 2) <= r.w) {
+        tft.drawString(line, cx, cy, 2);
+    } else if (l.promptLines >= 2) {
+        char lines[2][Ui::WRAP_LINE_MAX];
+        const uint8_t shown = min<uint8_t>(Ui::wrapLines(tft, line, r.w, 2, lines, 2), 2);
+        for (uint8_t i = 0; i < shown; ++i) {
+            tft.drawString(lines[i], cx, static_cast<int16_t>(cy - (shown - 1) * 8 + i * 16), 2);
+        }
+    } else {
+        tft.drawString(line, cx, cy, 1);
+    }
     tft.setTextDatum(TL_DATUM);
 }
 
 void TimeGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     /* The clock face is the question: a circle, twelve ticks and two hands.
      * None of it moves while the player is choosing, so it is gated -- but a
@@ -343,7 +407,7 @@ void TimeGame::renderDynamic(AppContext& host) {
      * question is answered. */
     const bool answerChanged = (answered_ != drawnAnswered_);
     if (answerChanged) {
-        tft.fillRect(20, 216, GAME_CANVAS_WIDTH - 40, 20, Ui::bg());
+        tft.fillRect(l.feedback.x, l.feedback.y, l.feedback.w, l.feedback.h, Ui::bg());
         for (uint8_t i = 0; i < 4; ++i) {
             drawnButton_[i] = 0xFF;
         }
@@ -351,21 +415,21 @@ void TimeGame::renderDynamic(AppContext& host) {
 
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_ ||
         questionLevel_ != drawnLevel_) {
-        tft.fillRect(HEADER_MARGIN, HEADER_Y, HEADER_W, HEADER_H, Ui::bg());
-        tft.fillRect(static_cast<int16_t>(GAME_CANVAS_WIDTH - HEADER_MARGIN - HEADER_W),
-                     HEADER_Y, HEADER_W, HEADER_H, Ui::bg());
+        tft.fillRect(HEADER_MARGIN, HEADER_Y, l.headerW, l.headerH, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - HEADER_MARGIN - l.headerW), HEADER_Y, l.headerW, l.headerH,
+                     Ui::bg());
         char buf[20];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
         snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(questionLevel_));
         tft.drawString(buf, 10, 35, 2);
         snprintf(buf, sizeof(buf), "Score %u", score_);
-        tft.drawString(buf, 10, 52, 2);
+        tft.drawString(buf, 10, 52, l.secondFont);
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "Streak %u", streak_);
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 35, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
         snprintf(buf, sizeof(buf), "Best %u", bestStreak_);
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 52, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 52, l.secondFont);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
@@ -373,6 +437,15 @@ void TimeGame::renderDynamic(AppContext& host) {
         drawnHeader_ = true;
     }
 
+    /* Times in words stay in font 2 everywhere: at font 4 "10 past 1" fills
+     * its button edge to edge and the next question's "quarter past 12" does
+     * not fit at all, so the size would jump from one question to the next. */
+    uint8_t labelFont = question_.label == TimeCourse::Label::Words ? 2 : l.labelFont;
+    for (uint8_t i = 0; i < 4 && labelFont != 2; ++i) {
+        char label[TimeCourse::LABEL_MAX];
+        TimeCourse::format(question_.label, question_.options[i], label, sizeof(label));
+        if (tft.textWidth(label, labelFont) > l.buttonW - 12) labelFont = 2;
+    }
     for (uint8_t i = 0; i < 4; ++i) {
         uint8_t state = 0;
         if (answered_) {
@@ -386,22 +459,23 @@ void TimeGame::renderDynamic(AppContext& host) {
         const uint16_t text = state == 0 ? TFT_WHITE : TFT_BLACK;
         char label[TimeCourse::LABEL_MAX];
         TimeCourse::format(question_.label, question_.options[i], label, sizeof(label));
-        Ui::drawButton(tft, answerRect(i), label, fill, Ui::outline(), text, false, 2);
+        Ui::drawButton(tft, answerRect(i, w, h), label, fill, Ui::outline(), text, false, labelFont);
         drawnButton_[i] = state;
     }
 
     if (answerChanged) {
+        const int16_t fy = static_cast<int16_t>(l.feedback.y + l.feedback.h / 2);
         tft.setTextDatum(MC_DATUM);
         if (answered_) {
             tft.setTextColor(selected_ == question_.correct ? GREEN : RED, Ui::bg());
             tft.drawString(selected_ == question_.correct ? "Correct - tap for next"
                                                           : "Green is correct - tap next",
-                           GAME_CANVAS_WIDTH / 2, 226, 2);
+                           static_cast<int16_t>(w / 2), fy, 2);
         } else if (banner_) {
             char banner[TimeCourse::LEVEL_LINE_MAX + 1];
             TimeCourse::levelLine(questionLevel_, banner, sizeof(banner));
             tft.setTextColor(YELLOW, Ui::bg());
-            tft.drawString(banner, GAME_CANVAS_WIDTH / 2, 226, 2);
+            tft.drawString(banner, static_cast<int16_t>(w / 2), fy, 2);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

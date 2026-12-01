@@ -87,8 +87,8 @@ uint8_t shaftSamples(const Candidate& c, float* xs, float* ys) {
 
 constexpr uint8_t MAX_SAMPLES = ARROW_LEN / 3 + 4;
 
-bool inBounds(float x, float y) {
-    return x >= ARROW_MIN_X && x <= ARROW_MAX_X && y >= ARROW_MIN_Y && y <= ARROW_MAX_Y;
+bool inBounds(const Layout& l, float x, float y) {
+    return x >= l.arrowMinX() && x <= l.arrowMaxX() && y >= l.arrowMinY() && y <= l.arrowMaxY();
 }
 
 /* Squared distance from (px, py) to the segment a-b. */
@@ -177,6 +177,7 @@ void LetterTracer::updateGuide() {
     if (len2 < 0.5f) return;
     const float ux = dx / len2;
     const float uy = dy / len2;
+    const Layout l = layoutFor(canvasW_, canvasH_);
 
     float bestClear = -1.0e9f;
     for (int8_t side = 1; side >= -1; side -= 2) {
@@ -191,7 +192,7 @@ void LetterTracer::updateGuide() {
         for (int16_t t = 0; t <= ARROW_LEN; t += 4) {
             const float x = tailX + ux * t;
             const float y = tailY + uy * t;
-            if (!inBounds(x, y)) {
+            if (!inBounds(l, x, y)) {
                 inside = false;
                 break;
             }
@@ -289,6 +290,7 @@ void LetterTracer::planArrows() {
 void LetterTracer::placeArrow(uint8_t s, float arc, bool numbered, float cx, float cy) {
     if (arrowCount_ >= MAX_ARROWS) return;
     const Stroke& st = glyph().strokes[s];
+    const Layout l = layoutFor(canvasW_, canvasH_);
 
     /* The point `dist` pixels along the stroke, by walking its segments. */
     auto pointAt = [&](float dist, float& px, float& py) {
@@ -322,11 +324,11 @@ void LetterTracer::placeArrow(uint8_t s, float arc, bool numbered, float cx, flo
         const uint8_t n = shaftSamples(c, xs, ys);
         /* Off the canvas is a straight no, and costs nothing to find out. */
         for (uint8_t i = 0; i < n; ++i) {
-            if (!inBounds(xs[i], ys[i])) return -1.0e9f;
+            if (!inBounds(l, xs[i], ys[i])) return -1.0e9f;
         }
         if (c.numbered &&
-            (!inBounds(c.labelX - LABEL_HALF_W, c.labelY - LABEL_HALF_H) ||
-             !inBounds(c.labelX + LABEL_HALF_W, c.labelY + LABEL_HALF_H))) {
+            (!inBounds(l, c.labelX - LABEL_HALF_W, c.labelY - LABEL_HALF_H) ||
+             !inBounds(l, c.labelX + LABEL_HALF_W, c.labelY + LABEL_HALF_H))) {
             return -1.0e9f;
         }
         float worst = 1.0e9f;

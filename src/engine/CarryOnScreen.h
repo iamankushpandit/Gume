@@ -27,7 +27,14 @@ public:
     enum class Choice : uint8_t { None, CarryOn, NewGame };
 
     /** Which game is waiting. Call before begin(). */
-    void offer(const AppDefinition& app) { app_ = &app; }
+    void offer(const AppDefinition& app) {
+        app_ = &app;
+        ask("Carry on?", "Your game is where you left it.", "Carry on", "New game");
+    }
+    /* The same screen asking something else in front of the same game: an
+     * invitation to join (BrainoApp::askJoin()). The first answer is the
+     * filled one. Copied, so the caller's buffers may go. */
+    void ask(const char* headline, const char* sentence, const char* yes, const char* no);
     /** What was pressed since the last call; None until something is. */
     Choice take() {
         const Choice chosen = choice_;
@@ -46,4 +53,8 @@ public:
 private:
     const AppDefinition* app_ = nullptr;
     Choice choice_ = Choice::None;
+    char headline_[32] = {};
+    char sentence_[64] = {};
+    char yes_[16] = {};
+    char no_[16] = {};
 };

@@ -51,6 +51,25 @@ uint16_t warning();
  * white: on the themes whose accent is light, white on it cannot be read. */
 uint16_t accent();
 void clear(Ui::Renderer& tft);
+/* Whether the gear -- the way into Settings -- is drawn and pressable: only
+ * while the active player may open Settings (it is admin-only). Ui does not
+ * know the app registry, so the runtime registers the question once at boot
+ * and every top bar and the launcher header ask it as they draw, which keeps
+ * the answer live across a profile switch. Unregistered, the gear shows. */
+using SettingsShownQuery = bool (*)();
+void setSettingsShownQuery(SettingsShownQuery query);
+bool settingsShown();
+/* A notice in the top bar, in the title's place (drawTopBar()): the runtime
+ * says which, if any, through this query. topBarNoticeRect() is where the
+ * last top bar drew it -- where a press on it lands -- and empty when none.
+ * topBarDraws() counts top bars drawn, so the runtime can tell a screen that
+ * has one from a screen that does not. */
+void setTopBarNoticeQuery(const char* (*query)());
+Rect topBarNoticeRect();
+uint32_t topBarDraws();
+/* A notice in a box of its own: the warning amber, the bell, the words on one
+ * line or two (font 2 in a box 34px high or more, font 1 below). */
+void drawNoticeBox(Renderer& tft, const Rect& r, const char* text);
 void drawTopBar(Board& board, const String& title);
 /* The top bar's clock alone, for the minute: the new time over the old one,
  * nothing cleared. False when it cannot be done alone -- the time's width
@@ -132,9 +151,12 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
 
 /* Battery beside Wi-Fi: a battery shell holding the percentage as numerals,
  * over a bordered two-pixel level gauge along its inside bottom. That is all
- * it says. There is no charging bolt and no charging state: the board has no
- * charge-status line, the verdict was inferred from the cell voltage, and a
- * guess shown as a fact is worse than a plain percentage.
+ * it says -- except where the platform is *told* a charger is connected
+ * (Board::batteryCharger(), a handheld's or a tablet's power-supply driver):
+ * then `charging` puts a small bolt beside the digits, in the same ink, inside
+ * the same width (at 100, where the two do not fit, the digits alone). An ESP32 board is never told, so it never
+ * shows one: a verdict inferred from the cell voltage was shown as a fact
+ * once, and a guess shown as a fact is worse than a plain percentage.
  *
  * At or below Board::BATTERY_LOW_PERCENT the *shell and the digits* go red.
  * The outline changing colour is what makes "charge me" visible across the
@@ -146,7 +168,8 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
  * batteryBadgeWidth() anyway: it is 0 on a board with no battery sense or no
  * usable reading. `cx` is the centre of the whole badge, terminal nub
  * included. */
-void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg);
+void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg,
+                      bool charging = false);
 
 /** Width the badge will occupy at this percentage. Lay headers out from the right. */
 int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent);
@@ -286,6 +309,11 @@ bool drawCountryImageTinted(Ui::Renderer& tft, const void* img, const Rect& r,
 /** Integer-scaled draw (2x, 3x...) centred in `r`, nearest-neighbour. */
 bool drawCountryImageScaled(Ui::Renderer& tft, const void* img, const Rect& r,
                             uint16_t bgColor, uint8_t scale);
+
+/** drawCountryImageScaled() for an alpha-ramp image, painted in `inkColor`
+ *  the way drawCountryImageTinted() paints one at native size. */
+bool drawCountryImageTintedScaled(Ui::Renderer& tft, const void* img, const Rect& r,
+                                  uint16_t bgColor, uint16_t inkColor, uint8_t scale);
 
 /* The display themes.
  *

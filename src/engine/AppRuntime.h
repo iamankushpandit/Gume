@@ -115,6 +115,16 @@ public:
     void relaunchActiveGame() override;
     uint8_t courseLevel(uint8_t track = 0) override;
     void setCourseLevel(uint8_t level, uint8_t track = 0) override;
+    uint8_t consolePlayerCount() override;
+    uint8_t consolePlayerActive() override;
+    void consolePlayerName(uint8_t slot, char* out, size_t cap) override;
+    bool consolePlayerScore(uint8_t slot, const char* key, uint32_t& out) override;
+    /* Practice: AppRuntimePractice.cpp. */
+    void practiceBegin(uint8_t levelCount) override;
+    void practiceAnswer(uint8_t level, bool right, uint32_t ms) override;
+    void practiceEnd() override;
+    Practice::Summary practiceSummary(uint8_t level) override;
+    bool practiceLogOf(const char* gameId, uint8_t levelCount, Practice::Log& out) override;
 
     /* Two-player games on nearby consoles. Thin: every one of these forwards
      * to NearbyPlay, which owns the policy, which in turn asks BleScan and
@@ -125,6 +135,7 @@ public:
     bool nearbyInvite(const char* deviceId, uint8_t session,
                       bool& weMoveFirst) override;
     bool nearbyInviteForUs(NearbySeat& out) override;
+    bool nearbyTakeJoin(NearbySeat& out) override;
     void nearbyPublish(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
                        uint8_t ack) override;
     void nearbyEnd(uint8_t session, uint8_t ply, uint8_t ack) override;
@@ -140,6 +151,7 @@ public:
                         NearbyTurn& out) override;
     uint32_t nearbyPeerSilentMs(const char* deviceId) override;
     void openSettings() override;
+    const char* headerNotice() override { return headerNotice_; }
     void openWifi() override;
     void openProfiles() override;
     void applyOrientation() override;
@@ -203,6 +215,12 @@ private:
     Game::Keep keptHow(const AppDefinition& app);
     void enterApp(const AppDefinition& app, bool carryOn, uint32_t awayMs);
     void askCarryOn(const AppDefinition& app);
+    /* An invitation's notice was pressed: ask "Play <game>?" in front of it,
+     * and on Join open the game with joinFrom_ set (nearbyTakeJoin()). */
+    void askJoin(const AppDefinition& app, const char* deviceId);
+    bool asking_join_ = false;
+    char joinFrom_[5] = {};
+    const AppDefinition* joinApp_ = nullptr;
     void resumeKept(const AppDefinition& app);
     void settleCarryOn();
     void syncCourse();
@@ -585,6 +603,20 @@ private:
      * it is honest for the rest too: the scope every screen reads its data
      * from has changed. */
     bool adminEndedByIdle_ = false;
+    /* The practice record open for the active game (AppRuntimePractice.cpp):
+     * one at a time, static like every screen, written now and then and when
+     * the visit ends. */
+    Practice::Log practiceLog_{};
+    char practiceFile_[32] = {0};   // "" while Guest: nothing is written
+    uint16_t practiceKey_ = 0;      // today's key, or this session's
+    uint8_t practiceUnwritten_ = 0; // answers since the last write
+    bool practiceOn_ = false;
+    void practiceWrite();
+    /* Auto-rotate (AppRuntimePose.cpp): the layout and half-turn the device's
+     * pose last gave, so a change of pose turns the screen once. 0xFF until a
+     * pose has been seen. */
+    uint8_t poseTurn_ = 0xFF;
+    void followPose();
     bool lockHolding_ = false;
     bool lockFullPaint_ = true;
     int16_t lockPaintedPct_ = -1;
@@ -597,6 +629,7 @@ private:
     bool ssav_textDrawn_ = false;
     uint16_t ssav_textColorDrawn_ = 0;
     int8_t ssav_batPctDrawn_ = -2;
+    int8_t ssav_batChgDrawn_ = -2;
     int16_t ssav_batBoxW_ = 0;
     /* Where each paddle was last painted, and in what colour; -1 means not
      * painted yet. The paddles repaint only when these change. */
@@ -610,6 +643,23 @@ private:
      * keeping everything else out of its strip. The two are set and cleared
      * together, in settleNotice() and noticeOffPanel() and nowhere else. */
     bool noticeOnPanel_ = false;
+    /* The notice the launcher's header is showing, or nullptr: on the
+     * launcher, where its header has room, a notice is drawn there instead
+     * of along the bottom (settleNotice()). */
+    const char* headerNotice_ = nullptr;
+    /* The notice the top bar is showing in its title's place, or nullptr:
+     * on any screen that draws a top bar (settleNotice()). */
+    const char* topBarNotice_ = nullptr;
+    /* The screen that last drew a top bar, and the count it was seen at. */
+    const Game* barScreen_ = nullptr;
+    uint32_t barDrawsSeen_ = 0;
+public:
+    const char* topBarNotice() const { return topBarNotice_; }
+private:
+    /* Take the bottom strip off the panel, giving the screen the rows it
+     * covered back. True if there was one. */
+    bool liftStrip();
+    void pressNotice(uint32_t nowMs);
 
     /* Something in the header changed -- the clock or the battery badge --
      * but nothing the screen itself draws. Answered by Game::renderChrome(),
@@ -644,4 +694,5 @@ private:
     /* The percentage last drawn, so the battery badge updates in real time
      * without waiting for a screen switch. */
     int8_t lastBatteryPercent_ = -1;
+    int8_t lastBatteryCharger_ = -1;
 };

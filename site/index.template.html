@@ -547,7 +547,7 @@
 <section class="chapter" data-bg="#0e7c7b">
   <div>
     <h2>An administrator<br>curates the games.</h2>
-    <p class="body">Up to five player profiles plus a Guest that saves nothing. The administrator chooses which games each player sees, so one console can be a different console for every player. Settings are readable by anyone and changeable only by the administrator, behind a PIN.</p>
+    <p class="body">Up to five player profiles plus a Guest that saves nothing. The administrator chooses which games each player sees, so one console can be a different console for every player. Settings, Wi-Fi and the system information are for the administrator alone, behind a PIN: a player sees only their games.</p>
     <p class="body muted">No accounts. No feed. Nothing to scroll.</p>
   </div>
   <figure class="tall"><img src="assets/six-tiles.jpg" alt="Six Braino consoles showing six colour themes" loading="lazy"></figure>
@@ -556,7 +556,7 @@
 <section class="chapter flip" data-bg="#2f33b5">
   <div>
     <h2>They find<br>each other.</h2>
-    <p class="body">Chess, Go, Sea Battle and Backgammon for two, Ludo for up to four, across consoles in the same room over Bluetooth Low Energy. A lobby shows who is there, who is free and who is already playing, and an invitation stands until it is answered.</p>
+    <p class="body">Chess, Go, Sea Battle, Backgammon, Mancala, Mosaic, Mirabble and MicroPoly for two, Ludo for up to four, across consoles in the same room over Bluetooth Low Energy. A lobby shows who is there, who is free and who is already playing, and an invitation stands until it is answered.</p>
     <p class="body">It is a beacon, not pairing: no phone in the middle, no internet. The beacon is off by default, and only an administrator turns it on.</p>
     <p class="body muted">Dice are never sent. Every console rolls for itself, and checks every move it hears against its own board.</p>
   </div>
@@ -964,7 +964,7 @@ diskutil eject /dev/diskN</code></pre>
   </span>
 </footer>
 
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<script type="module" src="{{INSTALLER_SCRIPT}}"></script>
 <script>
   /* One entry per (board, firmware) pair. tools/gen_site.py writes this list
    * and the manifest beside it; CI drops the .bin files into build.dir. */

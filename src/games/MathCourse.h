@@ -50,13 +50,14 @@ constexpr uint8_t LEVEL_COUNT = 12;
 constexpr int16_t MAX_OPERAND = 999;
 constexpr int16_t MAX_SHOWN = 9999;
 
-/* What the screen leaves for each piece of text, in pixels. MathGame.cpp
- * static_asserts its own layout against these, so a change on either side
- * that would stop a question fitting fails to compile rather than cutting a
- * digit off on the panel. */
-constexpr int16_t QUESTION_TEXT_W = 252;   // the question panel, less 8px a side
-constexpr int16_t PROMPT_W = 280;          // the strip between panel and buttons
-constexpr int16_t LABEL_W = 120;           // an answer button, less drawButton's 6px a side
+/* What the screen leaves for each piece of text, in pixels: the narrower of
+ * its two layouts, landscape and portrait, so one test of the course proves
+ * both. MathGame.cpp static_asserts each layout against these, so a change on
+ * either side that would stop a question fitting fails to compile rather than
+ * cutting a digit off on the panel. The portrait canvas is the narrow one. */
+constexpr int16_t QUESTION_TEXT_W = 200;   // the question panel, less 8px a side
+constexpr int16_t PROMPT_W = 216;          // the strip between panel and buttons
+constexpr int16_t LABEL_W = 90;            // an answer button, less drawButton's 6px a side
 
 /* Font 4's advance widths for the only characters an equation uses. Font 4
  * has no other glyphs that matter here; these are TFT_eSPI's widtbl_f32. */

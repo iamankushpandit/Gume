@@ -187,8 +187,8 @@ Rect BrainoApp::activeSpeakerRect() {
 
 /* MUTE IS NOT ADMIN-ONLY, and that is deliberate.
  *
- * Every other route to this setting is: Settings is readable by everyone and
- * writable only by the admin. But the reason sound is a device setting rather
+ * Every other route to this setting is: Settings is the admin's alone
+ * (APP_CAP_ADMIN_ONLY). But the reason sound is a device setting rather
  * than a per-profile one is already written down -- "the speaker belongs to
  * whoever is in the room" -- and the room is exactly who needs this. A parent
  * on a phone call, a young player on a bus, a sibling asleep: none of them has the
@@ -399,7 +399,7 @@ void BrainoApp::renderLock() {
             Ui::drawBatteryBadge(tft,
                                  static_cast<int16_t>(W - HEADER_PAD - battW / 2),
                                  static_cast<int16_t>(HEADER_PAD + badgeH / 2), battPct,
-                                 Ui::bg());
+                                 Ui::bg(), board_.batteryCharger() == 1);
         }
 
         /* The padlock and the word as ONE centred group, measured rather than

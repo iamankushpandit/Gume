@@ -22,6 +22,86 @@ constexpr uint16_t PATH = 0xFFFF;
 constexpr uint16_t PLAYER = 0xE8E4;
 constexpr uint16_t EXIT = 0x05D1;
 
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number. A maze is twelve squares wide
+ * and eight tall, and drawn upright on the turned canvas it would be 18px
+ * squares in a band across the middle with a third of the screen empty under
+ * it. Portrait shows it TURNED instead -- a quarter turn clockwise, eight wide
+ * and twelve tall, 20px squares filling the height. It is the same maze, as a
+ * sheet of paper turned on the table is the same maze: no wall moves, the dot
+ * stays on its square, and the way to the exit is the same way, turned.
+ *
+ * Every draw and every hit test asks layoutFor() with the canvas it has now
+ * and goes through toScreen()/toMaze(), so a device pivoted mid-maze redraws
+ * the same maze with the dot where it was. The game's own state -- the maze,
+ * the dot's square, the moves -- never knows which way up it is. */
+struct Layout {
+    int16_t cell;
+    int16_t mazeY;
+    bool turned;                    // maze column c, row r drawn at column ROWS-1-r, row c
+    int16_t labelX, labelW;         // "Drag the red dot to the green exit"
+    int16_t panelX, panelY, panelW, panelH;   // "Maze solved!"
+    int16_t titleY, lineY;
+    int16_t hudY;                   // the top of the HUD's 18px band
+    constexpr int16_t across() const { return turned ? MAZE_ROWS : MAZE_COLS; }
+    constexpr int16_t down() const { return turned ? MAZE_COLS : MAZE_ROWS; }
+};
+
+constexpr int16_t PORT_CELL = 20;
+constexpr int16_t PORT_MAZE_Y = 70;
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{PORT_CELL, PORT_MAZE_Y, true,
+                 10, static_cast<int16_t>(w - 20),
+                 static_cast<int16_t>((w - 204) / 2),
+                 static_cast<int16_t>(PORT_MAZE_Y + MAZE_COLS * PORT_CELL / 2 - 29), 204, 58,
+                 static_cast<int16_t>(PORT_MAZE_Y + MAZE_COLS * PORT_CELL / 2 - 9),
+                 static_cast<int16_t>(PORT_MAZE_Y + MAZE_COLS * PORT_CELL / 2 + 17),
+                 50}
+        : Layout{CELL, MAZE_Y, false,
+                 12, 296,
+                 58, 86, 204, 58,
+                 106, 132,
+                 42};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert((GAME_CANVAS_WIDTH - LAND.across() * LAND.cell) / 2 == MAZE_X, "landscape's maze would move");
+static_assert(LAND.mazeY + LAND.down() * LAND.cell <= GAME_CANVAS_HEIGHT &&
+                  PORT.mazeY + PORT.down() * PORT.cell <= GAME_CANVAS_WIDTH,
+              "the maze would leave the canvas");
+static_assert(LAND.across() * LAND.cell <= GAME_CANVAS_WIDTH && PORT.across() * PORT.cell <= GAME_CANVAS_HEIGHT,
+              "the maze is wider than the canvas");
+/* Landscape's HUD band (42..60) has always started inside the label line
+ * (32..48) and is drawn after it, clipping the label's descenders, and it
+ * ends two rows into the maze's top wall; landscape keeps that, number for
+ * number. Portrait has the height to keep all three apart. */
+static_assert(PORT.hudY >= 32 + 16 && PORT.mazeY >= PORT.hudY + 18,
+              "the portrait HUD would reach the label or the maze");
+/* The dot is a circle of radius 8 in the middle of its square. */
+static_assert(LAND.cell >= 18 && PORT.cell >= 18, "a square is too small for the dot");
+/* "Drag the red dot to the green exit" is 217px at font 2, the HUD's longest
+ * line ("Level 10/10  Moves 999  Best 999") 192px at font 1, "Maze solved!"
+ * 148px at font 4. */
+static_assert(LAND.labelW >= 217 && PORT.labelW >= 217, "the label line is narrower than its text");
+static_assert(GAME_CANVAS_HEIGHT >= 192 + 2 * 10, "the HUD line is wider than the portrait canvas");
+static_assert(LAND.panelW - 12 >= 148 && PORT.panelW - 12 >= 148, "the solved panel is narrower than its title");
+static_assert(PORT.panelX >= 0 && PORT.panelX + PORT.panelW <= GAME_CANVAS_HEIGHT,
+              "the solved panel would leave the portrait canvas");
+
+/* A maze square's top-left corner on the canvas, and back. */
+struct Spot {
+    int16_t x, y;
+};
+Spot toScreen(const Layout& l, int16_t w, int8_t col, int8_t row) {
+    const int16_t x0 = static_cast<int16_t>((w - l.across() * l.cell) / 2);
+    const int16_t sc = l.turned ? static_cast<int16_t>(MAZE_ROWS - 1 - row) : col;
+    const int16_t sr = l.turned ? col : row;
+    return Spot{static_cast<int16_t>(x0 + sc * l.cell), static_cast<int16_t>(l.mazeY + sr * l.cell)};
+}
+
 constexpr AppScoreInfo MAZE_SCORE = {
     "maze", "Maze", "mazeLevel", "lvl", false
 };
@@ -30,7 +110,7 @@ constexpr AppMetadata MAZE_METADATA = {
     "maze",
     "Maze",
     nullptr,
-    "drag dot",
+    "Drag dot.",
     "Maze",
     "Drag the dot to the exit.",
     &MAZE_SCORE,
@@ -177,12 +257,17 @@ bool MazeGame::isActiveMazeSolvable() const {
     return false;
 }
 
-bool MazeGame::touchToCell(int16_t x, int16_t y, int8_t& col, int8_t& row) const {
-    if (x < MAZE_X || y < MAZE_Y || x >= MAZE_X + MAZE_COLS * CELL || y >= MAZE_Y + MAZE_ROWS * CELL) {
+bool MazeGame::touchToCell(int16_t x, int16_t y, int16_t w, int16_t h, int8_t& col, int8_t& row) const {
+    const Layout l = layoutFor(w, h);
+    const Spot origin = toScreen(l, w, 0, l.turned ? MAZE_ROWS - 1 : 0);   // the drawn maze's top-left
+    if (x < origin.x || y < origin.y || x >= origin.x + l.across() * l.cell ||
+        y >= origin.y + l.down() * l.cell) {
         return false;
     }
-    col = static_cast<int8_t>((x - MAZE_X) / CELL);
-    row = static_cast<int8_t>((y - MAZE_Y) / CELL);
+    const int8_t sc = static_cast<int8_t>((x - origin.x) / l.cell);
+    const int8_t sr = static_cast<int8_t>((y - origin.y) / l.cell);
+    col = l.turned ? sr : sc;
+    row = l.turned ? static_cast<int8_t>(MAZE_ROWS - 1 - sc) : sr;
     return true;
 }
 
@@ -255,13 +340,16 @@ void MazeGame::update(AppContext& host, const TouchPoint& touch) {
     }
     int8_t col = 0;
     int8_t row = 0;
-    if (touchToCell(touch.x, touch.y, col, row)) {
+    Ui::Renderer& tft = host.display();
+    if (touchToCell(touch.x, touch.y, tft.width(), tft.height(), col, row)) {
         tryMove(host, col, row);
     }
 }
 
 void MazeGame::drawHud(Ui::Renderer& tft) const {
-    tft.fillRect(0, 42, GAME_CANVAS_WIDTH, 18, Ui::bg());
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
+    tft.fillRect(0, l.hudY, w, 18, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
     char hud[48];
@@ -274,12 +362,15 @@ void MazeGame::drawHud(Ui::Renderer& tft) const {
                  static_cast<unsigned>(levelIndex_ + 1), static_cast<unsigned>(MazeData::COUNT),
                  static_cast<unsigned>(moves_));
     }
-    tft.drawString(hud, GAME_CANVAS_WIDTH / 2, 50, 1);
+    tft.drawString(hud, static_cast<int16_t>(w / 2), static_cast<int16_t>(l.hudY + 8), 1);
 }
 
 void MazeGame::drawMazeCell(Ui::Renderer& tft, uint8_t col, uint8_t row) const {
-    const int16_t x = static_cast<int16_t>(MAZE_X + col * CELL);
-    const int16_t y = static_cast<int16_t>(MAZE_Y + row * CELL);
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
+    const Spot at = toScreen(l, w, static_cast<int8_t>(col), static_cast<int8_t>(row));
+    const int16_t x = at.x;
+    const int16_t y = at.y;
     const char cell = maze_[row][col];
     uint16_t fill = PATH;
     if (cell == '#') {
@@ -292,11 +383,11 @@ void MazeGame::drawMazeCell(Ui::Renderer& tft, uint8_t col, uint8_t row) const {
      * a pixel inside its outline, which covers that pixel anyway, so a wall is
      * never a stop -- and the board stays under the selector's limit. */
     if (cell == '#') {
-        tft.fillRect(x + 1, y + 1, CELL - 2, CELL - 2, fill);
+        tft.fillRect(x + 1, y + 1, l.cell - 2, l.cell - 2, fill);
     } else {
-        tft.fillRect(x, y, CELL, CELL, fill);
+        tft.fillRect(x, y, l.cell, l.cell, fill);
     }
-    tft.drawRect(x, y, CELL, CELL, Ui::rgb(210, 210, 210));
+    tft.drawRect(x, y, l.cell, l.cell, Ui::rgb(210, 210, 210));
 }
 
 void MazeGame::drawMaze(Ui::Renderer& tft) const {
@@ -308,8 +399,11 @@ void MazeGame::drawMaze(Ui::Renderer& tft) const {
 }
 
 void MazeGame::drawPlayer(Ui::Renderer& tft) const {
-    const int16_t px = MAZE_X + playerCol_ * CELL + CELL / 2;
-    const int16_t py = MAZE_Y + playerRow_ * CELL + CELL / 2;
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
+    const Spot at = toScreen(l, w, playerCol_, playerRow_);
+    const int16_t px = static_cast<int16_t>(at.x + l.cell / 2);
+    const int16_t py = static_cast<int16_t>(at.y + l.cell / 2);
     tft.fillCircle(px, py, 8, PLAYER);
     tft.drawCircle(px, py, 8, TFT_BLACK);
 }
@@ -318,7 +412,8 @@ void MazeGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
-    Ui::drawLabel(tft, Rect{12, 32, 296, 16}, "Drag the red dot to the green exit",
+    const Layout l = layoutFor(tft.width(), tft.height());
+    Ui::drawLabel(tft, Rect{l.labelX, 32, l.labelW, 16}, "Drag the red dot to the green exit",
                   Ui::text(), 2, Align::Center);
     drawMaze(tft);
 
@@ -357,13 +452,15 @@ void MazeGame::renderDynamic(AppContext& host) {
     /* Painted once. It never needs erasing here: the only way off a solved
      * maze is a tap, which advances the level and asks for a full repaint. */
     if (won_ && !drawnWon_) {
-        tft.fillRoundRect(58, 86, 204, 58, 8, Ui::panel());
-        tft.drawRoundRect(58, 86, 204, 58, 8, Ui::success());
+        const int16_t w = tft.width();
+        const Layout l = layoutFor(w, tft.height());
+        tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
+        tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::success());
         tft.setTextColor(Ui::success(), Ui::panel());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("Maze solved!", GAME_CANVAS_WIDTH / 2, 106, 4);
+        tft.drawString("Maze solved!", static_cast<int16_t>(w / 2), l.titleY, 4);
         tft.drawString(levelIndex_ + 1 < MazeData::COUNT ? "Tap for next maze" : "Tap to play again",
-                       GAME_CANVAS_WIDTH / 2, 132, 2);
+                       static_cast<int16_t>(w / 2), l.lineY, 2);
         tft.setTextDatum(TL_DATUM);
         drawnWon_ = true;
     }
@@ -375,11 +472,11 @@ void MazeGame::renderDynamic(AppContext& host) {
 bool MazeGame::repaintUnderRing(AppContext& host, const Rect& box) {
     int8_t col = 0;
     int8_t row = 0;
+    Ui::Renderer& tft = host.display();
     if (!touchToCell(static_cast<int16_t>(box.x + box.w / 2), static_cast<int16_t>(box.y + box.h / 2),
-                     col, row)) {
+                     tft.width(), tft.height(), col, row)) {
         return false;
     }
-    Ui::Renderer& tft = host.display();
     drawMazeCell(tft, static_cast<uint8_t>(col), static_cast<uint8_t>(row));
     if (col == playerCol_ && row == playerRow_) drawPlayer(tft);
     return true;

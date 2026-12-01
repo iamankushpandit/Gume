@@ -17,6 +17,7 @@
  * first. BoardConfig.h is the board profile and its checks; no driver. */
 #include "BoardConfig.h"
 #include "engine/AppCapabilities.h"
+#include "engine/PracticeLog.h"
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
 #include "ui/Renderer.h"
@@ -141,6 +142,36 @@ public:
     virtual uint8_t courseLevel(uint8_t track = 0) = 0;
     virtual void setCourseLevel(uint8_t level, uint8_t track = 0) = 0;
 
+    /* THE OTHER PLAYERS ON THIS CONSOLE, for a game that ranks a player's
+     * run against theirs. Read only, and local: the same records the Scores
+     * screen already shows everyone, read from this device's own storage.
+     * Nothing here leaves the console.
+     *
+     * `slot` is 0..consolePlayerCount()-1. Guest stores nothing, so it is
+     * never a slot; consolePlayerActive() is 0xFF while Guest plays. Each
+     * score is a storage lookup: read them when a screen opens or a run ends,
+     * never per frame. */
+    virtual uint8_t consolePlayerCount() = 0;
+    virtual uint8_t consolePlayerActive() = 0;
+    virtual void consolePlayerName(uint8_t slot, char* out, size_t cap) = 0;
+    virtual bool consolePlayerScore(uint8_t slot, const char* key, uint32_t& out) = 0;
+    /* ---- practice ------------------------------------------------------
+     *
+     * The other way to play a game with levels: pick any level and do it
+     * again, as often as it takes (engine/PracticeLog.h). The game marks a
+     * practice visit with practiceBegin() and practiceEnd(), and reports each
+     * answer; the runtime keeps the active player's record for that game --
+     * which file, which day or session, writing it to storage now and then --
+     * and the game never learns who the player is. Guest practises like
+     * anyone else and keeps nothing, as with everything of Guest's.
+     *
+     * practiceSummary() is every day kept for one level of the active game,
+     * for a level picker to show how that level has gone. */
+    virtual void practiceBegin(uint8_t levelCount) = 0;
+    virtual void practiceAnswer(uint8_t level, bool right, uint32_t ms) = 0;
+    virtual void practiceEnd() = 0;
+    virtual Practice::Summary practiceSummary(uint8_t level) = 0;
+
     /* ---- two-player games on nearby consoles ---------------------------
      *
      * Deliberately MOVE-shaped and not byte-shaped. An app can say "I played
@@ -172,6 +203,12 @@ public:
                               bool& weMoveFirst) = 0;
     /** An invitation aimed at THIS device, if one is on the air. */
     virtual bool nearbyInviteForUs(NearbySeat& out) = 0;
+    /* The player pressed an invitation's notice and answered Join: the seat
+     * to accept, once, for the game that invitation named. A lobby takes it
+     * exactly as it takes a press on its own Accept, wherever the game
+     * opened -- the player came here to play that console, not to find it in
+     * a list. False when there is none, or it is no longer on the air. */
+    virtual bool nearbyTakeJoin(NearbySeat& out) = 0;
     /* Publish our latest move and keep it on the air until it is replaced.
      * Cheap to call every frame: unchanged values do not touch the radio. */
     virtual void nearbyPublish(uint8_t session, uint8_t ply, uint8_t from,
@@ -241,12 +278,20 @@ public:
     virtual const AppDefinition& launcherEntry(uint8_t filteredIndex) = 0;
     virtual void openApp(const AppDefinition& app) = 0;
     virtual void openSettings() = 0;
+    /* The notice the launcher is to draw in its header's empty space, or
+     * nullptr. Set by the runtime only while the launcher is up and has room
+     * for one (LauncherApp::noticeArea()); otherwise the notice is the
+     * bottom strip and this is nullptr. */
+    virtual const char* headerNotice() = 0;
     virtual void openWifi() = 0;
     virtual void openProfiles() = 0;
     /* Tell the runtime the layout or the flip was just changed, so the screen
      * that is up turns now. A screen never sets a rotation itself: which one
      * it gets is the runtime's decision, made in one place. */
     virtual void applyOrientation() = 0;
+    /* The active player's practice record for any game, for the Scores app.
+     * False, and `out` empty, when there is none (or the player is Guest). */
+    virtual bool practiceLogOf(const char* gameId, uint8_t levelCount, Practice::Log& out) = 0;
 #if GUME_HAS_KEYBOARD
     /* This frame's character from an attached keyboard, or 0: printable
      * ASCII, '\b' for Delete, '\n' for Enter (hal/modules/KeyboardModule.cpp).
@@ -385,6 +430,23 @@ public:
         (void)host;
         (void)awayMs;
     }
+
+    /* Whether this game has a portrait layout as well as its landscape one.
+     *
+     * A playable game is authored against a fixed canvas that ScaledRenderer
+     * fits to any panel. One that says yes here is authored against two:
+     * GAME_CANVAS_WIDTH x GAME_CANVAS_HEIGHT in landscape, and the same turned
+     * a quarter -- GAME_CANVAS_HEIGHT x GAME_CANVAS_WIDTH -- in portrait. With
+     * the owner's layout (or the device's pose, with Auto) in portrait, the
+     * runtime turns the panel and hands it the portrait canvas; otherwise it
+     * is landscape, as every game always was.
+     *
+     * Such a game lays out against display().width() / height() at the time
+     * it draws or hit-tests -- never GAME_CANVAS_* -- because the canvas can
+     * turn between two frames of the same round when the device is pivoted:
+     * render() is then asked for a full repaint with the round's state as it
+     * was. Nothing about the round may be decided by which way it is up. */
+    virtual bool playsInPortrait() const { return false; }
 
     bool needsRender() const {
         return dirty_;

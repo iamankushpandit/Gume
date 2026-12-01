@@ -44,7 +44,7 @@ constexpr AppMetadata CHESS_METADATA = {
     "chess",
     "Chess",
     nullptr,
-    "friend or computer",
+    "Friend or computer.",
     "Chess",
     "A friend or the computer. Tap to see moves.",
     nullptr,
@@ -405,6 +405,17 @@ void ChessGame::refreshStatus() {
 
 
 void ChessGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            acceptInvite(host, join);
+            markFullDirty();
+            return;
+        }
+    }
     step(host, touch);
     /* Said after the frame's work, so it describes the board as it now
      * stands: a move just played has already made it the other side's. The

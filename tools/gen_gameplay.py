@@ -215,6 +215,35 @@ def roman():
     return tap(gs.roman(False), gs.roman(), (84, 163))
 
 
+def pencil_math():
+    """Pencil Math: the borrow across a 0 worked box by box -- the 3 over the
+    4, the 9 over the 0, then the ones and the tens -- each digit pressed on
+    the pad, to the star."""
+    l = gs._pencil_math_layout(False)
+    frames = []
+    for done, (_, _, digit, _) in enumerate(gs._PENCIL_MATH_SUB):
+        key = centre(gs._pencil_math_key(l, digit, False))
+        frames += tap(gs.pencil_math(done), gs.pencil_math(done + 1), key, wait=700 if done else WAIT,
+                      after_ms=150 if done + 1 < len(gs._PENCIL_MATH_SUB) else AFTER)
+    return frames
+
+
+def signs():
+    """The course in four touches: open lesson 3, it teaches J, Next teaches
+    K, and the lesson's quiz asks about a hand from it."""
+    lessons, j, k = gs.signs_lessons(), gs.signs_teach("J"), gs.signs_teach("K")
+    tile = (164, 60, 70, 58)                 # lesson 3, from signs_lessons()
+    header = "Lesson 3 quiz: 1 of 6"
+    ask = gs.signs_quiz("L", "ILKJ", None, header)
+    right = gs.signs_quiz("L", "ILKJ", "L", header)
+    return ([(lessons, 1400)] + tap(lessons, j, centre(tile), wait=0)[1:]
+            + tap(j, k, centre(gs._sign_key(3)), wait=0)[1:]
+            + [(ask, WAIT)] + tap(ask, right, centre(gs._sign_key(1)), wait=0)[1:])
+def spanish():
+    return (tap(gs.spanish(), gs.spanish(True), (240, 163))
+            + tap(gs.spanish_say(False), gs.spanish_say(), (84, 209)))
+
+
 def time():
     return tap(gs.time_game(), gs.time_game(True), (84, 169))
 
@@ -410,8 +439,38 @@ def slide():
     return tap(a, b, at(7), after_ms=300) + tap(b, c, at(8), wait=300)
 
 
+def circuits():
+    """Pick up a bulb, put one on each path, switch the power on."""
+    bulb_button, power = (280, 123), (280, 222)
+    left, right = (152, 122), (216, 122)
+    a = gs.circuits((None, None), False, 0)
+    b = gs.circuits((None, None), False, 1)
+    c = gs.circuits(("bulb", None), False, 1)
+    e = gs.circuits(("bulb", "bulb"), False, 1)
+    return (tap(a, b, bulb_button, after_ms=300) + tap(b, c, left, wait=300, after_ms=300)
+            + tap(c, e, right, wait=300, after_ms=300) + tap(e, gs.circuits(), power, wait=300))
+
+
+def wordsearch():
+    """Drag ROBIN down its slant, then mark BEAR by tapping its two ends."""
+    def at(r, c):
+        return (10 + c * 28 + 14, 37 + r * 28 + 14)
+    base = gs.wordsearch(line=None)
+    frames = [(base, WAIT), (finger(base, at(0, 2), "hover"), 160)]
+    for k in range(5):
+        held = gs.wordsearch(line=((0, 2), (k, k + 2)))
+        frames.append((finger(held, at(k, k + 2), "press"), 200 if k == 0 else 170))
+    robin = gs.wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=None)
+    frames.append((finger(robin, at(4, 6), "lift"), 140))
+    frames.append((robin, 900))
+    held = gs.wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=((4, 3), (4, 3)))
+    bear = gs.wordsearch(found=("BEAR", "CLOUD", "PLANT", "ROBIN"), line=None)
+    return (frames + tap(robin, held, at(4, 3), wait=300, after_ms=500)
+            + tap(held, bear, at(1, 6), wait=0)[1:])
+
+
 def oddone():
-    return tap(gs.oddone(False, "Score 5"), gs.oddone(True, "Score 6"), (155, 140))
+    return tap(gs.oddone(False, "Right 5"), gs.oddone(True, "Right 6"), (155, 140))
 
 
 def tictactoe():
@@ -424,6 +483,42 @@ def tictactoe():
         status = "X wins!" if k == 7 else "%s turn" % ("O" if mk == "X" else "X")
         frames += tap(before, gs.tictactoe(dict(marks), status), at(k),
                       wait=500, after_ms=250)
+    frames[-1] = (frames[-1][0], AFTER)
+    return frames
+
+
+def mancala():
+    """Two moves, sown a seed at a time as the game sows them: pit 2's four
+    seeds end in the store (go again), then pit 4's five run round into the
+    top row and the computer's turn comes up. The sowing is MancalaRules'
+    own rule -- next slot, the other store skipped -- restated in three lines."""
+    def at(slot):
+        x, y, w, h = gs._mancala_pit_rect(slot)
+        return (x + w // 2, y + h // 2)
+
+    seeds = [4] * 6 + [0] + [4] * 6 + [0]
+    frames = []
+    last = None
+    for pit, after_turn, after_event in (
+            (2, "Your turn", "Last seed in the store: go again!"),
+            (4, "Computer's turn", "")):
+        before = gs.mancala(list(seeds), "Your turn",
+                            "Tap a pit on your row to sow its seeds." if last is None
+                            else "Last seed in the store: go again!", last=last)
+        hand, seeds[pit], at_slot = seeds[pit], 0, pit
+        picked = gs.mancala(list(seeds), "You: %d seeds in hand" % hand, "", last=pit)
+        frames += tap(before, picked, at(pit), wait=900, after_ms=300)
+        while hand:
+            at_slot = (at_slot + 1) % 14
+            if at_slot == 13:
+                at_slot = 0
+            seeds[at_slot] += 1
+            hand -= 1
+            text = "You: %d %s in hand" % (hand, "seed" if hand == 1 else "seeds") if hand \
+                else "You: all sown"
+            frames.append((gs.mancala(list(seeds), text, "", last=pit, landed=at_slot), 260))
+        frames.append((gs.mancala(list(seeds), after_turn, after_event, last=pit), 1100))
+        last = pit
     frames[-1] = (frames[-1][0], AFTER)
     return frames
 
@@ -497,10 +592,66 @@ def backgammon():
             + tap(c, e, at(12), wait=0, after_ms=600) + tap(e, f, at(9), wait=0))
 
 
+def mirabble():
+    """RAIN laid off the computer's STAR, a tile at a time, then played."""
+    def slot(i):
+        return centre(gs.mb_slot_rect(i))
+
+    def square(r, c):
+        x, y = gs.mb_cell_xy(r, c)
+        return (x + 8, y + 8)
+    frames = []
+    for k, ((r, c), i) in enumerate(gs.MB_RAIN):
+        before = gs.mirabble(k)
+        picked = gs.mirabble(k, selected=i)
+        frames += tap(before, picked, slot(i), wait=900 if k == 0 else 0, after_ms=300)
+        frames += tap(picked, gs.mirabble(k + 1), square(r, c), wait=0, after_ms=500)
+    play = (gs.MB_PANEL_X + gs.MB_PANEL_W // 2, 163)
+    frames += tap(gs.mirabble(3), gs.mirabble(3, played=True), play, wait=600)
+    return frames
+
+
 def go():
     x, y = gs._go_xy(2, 7)
     return tap(gs.go(), gs.go(True), (x, y), wait=1400, after_ms=1600)
 
+
+def mosaic():
+    """Two blue taken from the third plate, then put on the second row: the
+    rows that can take them light up, and the rest of the plate slides to the
+    middle."""
+    start = gs.mosaic(sel=None, status=("Round 2", "Your turn: tap a plate"))
+    picked = gs.mosaic()
+    placed = gs.mosaic(
+        plates=[[4, 4, 2, 0], [3, 1, 1, 3], [], [], [1, 3, 4, 2]],
+        middle={1: 2, 2: 1, 3: 1, 4: 4}, sel=None, my_turn=False,
+        me=dict(score=14, rows=[(3, 1), (0, 2), (1, 2), (4, 1), (2, 3)],
+                wall=[{0, 1}, {2, 3}, {2}, set(), {0}], floor=[2]),
+        status=("Round 2", "The computer is choosing..."))
+    return (tap(start, picked, (27 + 2 * 48 - 8, 49), wait=1200, after_ms=1100)
+            + tap(picked, placed, (90, 132), wait=0, after_ms=1600))
+
+def micropoly():
+    """Red rolls 4 + 3, walks from Start to Candy Lane a square at a time,
+    and buys it."""
+    btn = (gs.MP_PANEL_X + (gs.MP_PANEL_W - 2) // 2, 154 + 12)
+    others = {4: [1], 15: [2]}
+
+    def board(pos, **kw):
+        tokens = dict(others)
+        tokens[pos] = [0]
+        return gs.micropoly(tokens=tokens, **kw)
+    start = board(0, focus=None, dice=(0, 0), msg="Red: tap Roll!",
+                  primary=("Roll", True), secondary=("Build", False), rnd="Round 2 of 15")
+    frames = tap(start, start, btn, after_ms=60)[:-1]
+    for pos in range(1, 7):
+        frames.append((board(pos, focus=None, msg="Red rolled 4 + 3",
+                             primary=("Roll", False), secondary=("Build", False)), 150))
+    landed = gs.micropoly()
+    bought = gs.micropoly(owners={4: 1, 5: 1, 2: 2, 7: 0}, cash=(900, 905, 932),
+                          msg="Red bought Candy Lane!", primary=("End turn", True),
+                          secondary=("Build", False))
+    return frames + tap(landed, bought, btn, wait=1500, after_ms=1700)
 
 def dice():
     rng = random.Random(7)
@@ -565,6 +716,11 @@ SEQUENCES = {
     "multiply": multiply,
     "space": space,
     "roman": roman,
+    "pencilmath": pencil_math,
+    "signs": signs,
+    "circuits": circuits,
+    "wordsearch": wordsearch,
+    "spanish": spanish,
     "time": time,
     "money": lambda: quiz(gs.money, gs.BLUE, gs.TEXT),
     "fractions": lambda: quiz(gs.fractions, gs.BLUE, gs.WHITE),
@@ -589,12 +745,16 @@ SEQUENCES = {
     "slide": slide,
     "oddone": oddone,
     "tictactoe": tictactoe,
+    "mancala": mancala,
     "piano": piano,
     "chess": chess,
     "seabattle": seabattle,
     "ludo": ludo,
     "backgammon": backgammon,
+    "mirabble": mirabble,
     "go": go,
+    "mosaic": mosaic,
+    "micropoly": micropoly,
     "dice": dice,
     "coinflip": coinflip,
     "elements": elements,

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-License-Identifier: GPL-3.0-or-later
+  SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+  Part of Braino! - https://github.com/iamankushpandit/Gume
+  Free software under GPL-3.0-or-later. Reusing any part of this file, in
+  any work, must keep this notice, credit iamankushpandit as the
+  author, and stay under the same licence with corresponding source
+  offered. See LICENSE and NOTICE.md.
+
+  Braino! as the whole device on Android. The activity is the system's own
+  NativeActivity, which loads libbraino.so - src/ compiled unchanged - and
+  runs it, subclassed only to pass on the Home key (BrainoActivity.java).
+  hasCode="true" for that and two more small classes in java/...:
+  BrainoBle.java, the Bluetooth API's callbacks, which only Java can
+  implement; and BrainoScreen.java, which hands the screen to Android while
+  Braino sleeps.
+
+  HOME makes Braino the device's home screen: what it boots into, and what
+  every way back leads to. Nothing else is installed for the player to reach.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.iamankushpandit.braino"
+    android:versionCode="1"
+    android:versionName="5.15.0-SNAPSHOT">
+
+    <!-- No <uses-sdk>: build.ps1 passes the minimum (-MinSdk, 28 for the
+         Portal+, 24 for a 32-bit Android 7 tablet) and the target (28) to
+         aapt2, which would not override a value stated here. -->
+
+    <!-- The firmware's three outbound flows, and nothing more: NTP, the
+         ip-api.com time zone lookup, and the update check. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The Wi-Fi app: read the link, scan, and join the network the owner
+         types (HostWifiOsAndroid.cpp). Android 9 shows an app Wi-Fi names
+         only behind the location permission; Braino never asks where the
+         device is. build.ps1 -Install grants it. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- The beacon and Nearby play, when the owner turns the beacon on
+         (HostNimBLEAndroid.cpp): advertise BleBeacon's payload, scan for
+         other consoles' passively, and lend the adapter's name to the beacon
+         while it is on. Android 6 and later deliver scan results only behind
+         the location permission above, granted by build.ps1 -Install. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+
+    <!-- While Braino sleeps the screen is Android's and goes off; a Nearby
+         poke turns it back on, which takes a brief wake lock
+         (BrainoScreen.java). Granted at install. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:label="Braino!"
+        android:icon="@android:drawable/sym_def_app_icon"
+        android:hasCode="true"
+        android:allowBackup="false"
+        android:extractNativeLibs="true">
+
+        <activity
+            android:name="io.github.iamankushpandit.braino.BrainoActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|screenLayout|uiMode|density">
+
+            <meta-data android:name="android.app.lib_name" android:value="braino" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

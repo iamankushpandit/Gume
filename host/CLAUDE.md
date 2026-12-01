@@ -105,7 +105,8 @@ without a board. These hold it together:
   under `src/`. The board is `host/boards/host.h`, whose pins are virtual and
   answered by `host/src/`. It is deliberately outside `include/boards/`,
   because a header there is a claim of support. Only the hardware watchdog and
-  the codec/DAC backend are replaced, and `CMakeLists.txt` names them; the
+  the codec/DAC backend are replaced, and `cmake/BrainoSources.cmake` -- the
+  source list every host build includes -- names them; the
   radios are the firmware's own code over shims (Wi-Fi through the OS, BLE
   through `host/shim/NimBLEDevice.h` on a raw HCI socket).
 - **A new platform call in `src/` breaks the host build until `host/shim/`
@@ -304,7 +305,7 @@ code: storage goes through `Board` into Preferences, touch goes through
 synthesiser and its `braino-audio` task. A host build that needed `src/` to
 bend would be testing a different program from the one on the device.
 
-What the host *replaces* is the short list in `CMakeLists.txt`'s exclusion
+What the host *replaces* is the short list in `cmake/BrainoSources.cmake`'s exclusion
 filters: the hardware watchdog, the codec/DAC backend, and the per-platform
 interfaces, `PowerProbe`, `SystemSuspend`, `PanelSize`, `PanelArt` and `SleepPower` (which
 answers no to everything here: `HostSleep` already slows the cores and takes
@@ -537,7 +538,17 @@ processor-bound key; with none, the Wi-Fi network stays in memory for the run
 and the PIN stays readable, because an unsaved PIN falls back to the public
 default. A desktop build may fall back to `/etc/machine-id` and says so. The
 limit, stated in the README: someone with the whole console and the source
-can derive the key.
+can derive the key. **`nvs.txt` is written mode 0600**: `/etc/machine-id` is
+readable by every account on a desktop, so there the file's mode, not the
+seal, is what keeps the Wi-Fi password from another local account. A card's
+exFAT has no modes, which is the case the processor-bound key is for.
+
+**A reply is bounded here as it is on a board.** `HTTPClient::GET()` stops a
+transfer whose body passes 16 KB (`BODY_CAP` in `HostNet.cpp`): neither of the
+firmware's two requests can trust its answer, and on the card image the whole
+system is in RAM. `WiFiUDP` reports who sent a datagram (`remoteIP()`,
+`remotePort()`), because the firmware takes a time only from the server it
+asked.
 
 `esp_read_mac()` returns random bytes, made once and kept as
 `<data dir>/radio-id`, and never the computer's own MAC, and `WiFi.macAddress()`
@@ -835,6 +846,18 @@ has, that handler is where the same five-second guard belongs.
 
 Two environment variables, both off by default:
 
+- `BRAINO_POSE=landscape|landscape-180|portrait|portrait-180` gives the
+  desktop build a device pose (`src/hal/DevicePose.h`; `src/HostDevicePose.cpp`),
+  as a device with a motion sensor would report: Settings then offers Auto,
+  and with Auto chosen -- the default -- the layout follows the pose. Unset,
+  there is no sensor, as on every board. A schedule turns the device mid-run,
+  each pose from the millisecond after its `@`:
+  `BRAINO_POSE=landscape,portrait@9000` -- how a game is checked to redraw the
+  same round the other way up. The Portal's build reads a real
+  accelerometer instead (`android/src/HostDevicePoseAndroid.cpp`).
+- `BRAINO_SEED=<n>` seeds the host's random numbers, so every run deals the
+  same games: two builds' `BRAINO_SHOTS` of a game can then be compared pixel
+  for pixel. Unset, the OS seeds it.
 - `BRAINO_SHOTS="2500,5000"` saves the panel frame, at its real resolution,
   as `<data dir>/shot-<ms>.bmp` (ms zero-padded to six digits, `shot-002500.bmp`) at those milliseconds after start. F12 saves one
   on demand.

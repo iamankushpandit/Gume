@@ -17,6 +17,62 @@ constexpr uint16_t WRONG = 0xF9EA;
 constexpr uint16_t YELLOW = 0xFEC0;
 namespace SC = SortCourse;
 
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the one
+ * this screen always had, number for number: three tiles across, two down,
+ * and the sorted panel laid over the bottom row. Portrait sets the tiles in
+ * the middle of the space under the instruction, larger than in landscape:
+ * three as one column of wide tiles read top to bottom, four to six two
+ * across with a short last row centred -- never one tile left on its own at
+ * the side -- and the sorted panel has a row of its own under them. Its header is one row
+ * as landscape's is, with the best streak said as "Best" to fit. Every draw
+ * and hit test asks layoutFor() with the canvas it has now, so a device
+ * pivoted mid-round redraws the same tiles, locked ones green, the other
+ * way up. */
+struct Layout {
+    int16_t tileX, tileY, tileW, tileH, colStep, rowStep;
+    uint8_t cols;
+    int16_t leftClearW, rightClearW;        // the header's two halves
+    Rect sorted;                            // the panel once every tile is locked
+    bool shortBest;                         // "Best 3" for "Best streak 3"
+    bool centred;                           // portrait: see tileRect()
+    int16_t singleW;                        // a tile when three stand in one column
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{12, 78, static_cast<int16_t>((w - 36) / 2), 56,
+                 static_cast<int16_t>((w - 36) / 2 + 12), 64, 2,
+                 140, 70,
+                 {12, 270, static_cast<int16_t>(w - 24), 42}, true, true, 160}
+        : Layout{24, 82, 76, 44, 92, 58, 3,
+                 150, 150,
+                 {58, 178, 204, 42}, false, false, 76};
+}
+
+/* Both layouts against the canvas: GAME_CANVAS_* appear here alone. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
+    const uint8_t rows = static_cast<uint8_t>((SC::MAX_TILES + l.cols - 1) / l.cols);
+    return l.tileY >= 55 + 18 &&                                   // under the instruction
+           l.tileX + (l.cols - 1) * l.colStep + l.tileW <= w &&
+           l.tileY + (rows - 1) * l.rowStep + l.tileH + Ui::BUTTON_SHADOW_DY <= h &&
+           l.colStep >= l.tileW + 6 && l.rowStep >= l.tileH + 6 &&
+           10 + l.leftClearW <= w - 8 - l.rightClearW &&           // the halves do not meet
+           l.sorted.x >= 0 && l.sorted.x + l.sorted.w <= w && l.sorted.y + l.sorted.h <= h &&
+           /* A tile's label is at most five characters of font 4 (the course
+             * test holds it), about 70px. */
+           l.tileW - 12 >= 64;
+}
+static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), "the landscape layout does not fit");
+static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), "the portrait layout does not fit");
+/* In portrait the sorted panel has a row of its own, below every tile, and
+ * one column of three is as wide as the canvas allows. */
+static_assert(PORT.sorted.y - 4 >= PORT.tileY + 2 * PORT.rowStep + PORT.tileH + Ui::BUTTON_SHADOW_DY,
+              "the portrait sorted panel would cover a tile");
+static_assert(PORT.singleW <= GAME_CANVAS_HEIGHT - 24 && PORT.singleW >= PORT.tileW,
+              "one column of portrait tiles");
+
 constexpr AppScoreInfo SORT_SCORE = {
     "sort", "Sorting", "sortBest", "pts", false
 };
@@ -25,7 +81,7 @@ constexpr AppMetadata SORT_METADATA = {
     "sort",
     "Sorting",
     nullptr,
-    "order nums",
+    "Order nums.",
     "Sorting",
     "Order numbers up or down.",
     &SORT_SCORE,
@@ -59,10 +115,30 @@ void SortGame::begin(AppContext& host) {
     markDirty();
 }
 
-Rect SortGame::tileRect(uint8_t index) const {
-    const uint8_t col = index % 3;
-    const uint8_t row = index / 3;
-    return Rect{static_cast<int16_t>(24 + col * 92), static_cast<int16_t>(82 + row * 58), 76, 44};
+Rect SortGame::tileRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    if (!l.centred) {
+        const uint8_t col = index % l.cols;
+        const uint8_t row = index / l.cols;
+        return Rect{static_cast<int16_t>(l.tileX + col * l.colStep),
+                    static_cast<int16_t>(l.tileY + row * l.rowStep), l.tileW, l.tileH};
+    }
+    /* Portrait: the round's tiles as one block in the middle of the space
+     * between the instruction and the sorted panel. The count is the round's,
+     * so a pivot mid-round puts every tile back where this says. */
+    const uint8_t count = round_.count;
+    const uint8_t cols = count <= 3 ? 1 : l.cols;
+    const int16_t tw = cols == 1 ? l.singleW : l.tileW;
+    const uint8_t rows = static_cast<uint8_t>((count + cols - 1) / cols);
+    const int16_t blockH = static_cast<int16_t>((rows - 1) * l.rowStep + l.tileH);
+    const int16_t room = static_cast<int16_t>(l.sorted.y - 4 - l.tileY);
+    const int16_t top = static_cast<int16_t>(l.tileY + (room - blockH) / 2);
+    const uint8_t row = index / cols;
+    const uint8_t col = index % cols;
+    const uint8_t inRow = row == rows - 1 ? static_cast<uint8_t>(count - row * cols) : cols;
+    const int16_t rowW = static_cast<int16_t>((inRow - 1) * l.colStep + tw);
+    return Rect{static_cast<int16_t>((w - rowW) / 2 + col * l.colStep),
+                static_cast<int16_t>(top + row * l.rowStep), tw, l.tileH};
 }
 
 void SortGame::newRound() {
@@ -87,9 +163,9 @@ bool SortGame::allLocked() const {
     return next_ >= round_.count;
 }
 
-int8_t SortGame::touchedTile(int16_t x, int16_t y) const {
+int8_t SortGame::touchedTile(int16_t x, int16_t y, int16_t w, int16_t h) const {
     for (uint8_t i = 0; i < round_.count; ++i) {
-        if (!locked_[i] && tileRect(i).contains(x, y, TOUCH_HIT_SLOP)) {
+        if (!locked_[i] && tileRect(i, w, h).contains(x, y, TOUCH_HIT_SLOP)) {
             return i;
         }
     }
@@ -125,7 +201,8 @@ void SortGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    const int8_t tile = touchedTile(touch.x, touch.y);
+    const int8_t tile = touchedTile(touch.x, touch.y, host.display().width(),
+                                    host.display().height());
     if (tile < 0) {
         return;
     }
@@ -179,7 +256,7 @@ void SortGame::renderStatic(AppContext& host) {
     host.drawTopBar(title());
     /* The direction is fixed for the round, and a new round is a full repaint,
      * so this is static even though it is not constant. */
-    Ui::drawLabel(tft, Rect{10, 55, 300, 18},
+    Ui::drawLabel(tft, Rect{10, 55, static_cast<int16_t>(tft.width() - 20), 18},
                   round_.ascending ? "Tap smallest to largest" : "Tap largest to smallest",
                   Ui::text(), 2, Align::Center);
 
@@ -193,6 +270,8 @@ void SortGame::renderStatic(AppContext& host) {
 
 void SortGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     for (uint8_t i = 0; i < round_.count; ++i) {
         const uint8_t state = static_cast<uint8_t>((locked_[i] ? 1 : 0) |
@@ -211,13 +290,13 @@ void SortGame::renderDynamic(AppContext& host) {
         SC::text(round_.tiles[i], label, sizeof(label));
         /* drawButton fills its rect opaquely, so a tile erases the tile that
          * was there and the flash needs no clearing of its own. */
-        Ui::drawButton(tft, tileRect(i), label, fill, Ui::outline(), text, false, 4);
+        Ui::drawButton(tft, tileRect(i, w, h), label, fill, Ui::outline(), text, false, 4);
         drawnTile_[i] = state;
     }
 
     if (score_ != drawnScore_ || bestStreak_ != drawnBest_) {
-        tft.fillRect(10, 33, 150, 20, Ui::bg());
-        tft.fillRect(GAME_CANVAS_WIDTH - 8 - 150, 33, 150, 20, Ui::bg());
+        tft.fillRect(10, 33, l.leftClearW, 20, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 8 - l.rightClearW), 33, l.rightClearW, 20, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         char buf[32];
         tft.setTextDatum(TL_DATUM);
@@ -225,8 +304,9 @@ void SortGame::renderDynamic(AppContext& host) {
                  static_cast<unsigned>(score_));
         tft.drawString(buf, 10, 35, 2);
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Best streak %u", static_cast<unsigned>(bestStreak_));
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 35, 2);
+        snprintf(buf, sizeof(buf), l.shortBest ? "Best %u" : "Best streak %u",
+                 static_cast<unsigned>(bestStreak_));
+        tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnBest_ = bestStreak_;
@@ -236,8 +316,9 @@ void SortGame::renderDynamic(AppContext& host) {
      * taken off: the only way past a sorted board is a tap, which deals a new
      * round and asks for a full repaint. A step up names the new level on it. */
     if (allLocked() && !drawnSorted_) {
-        tft.fillRoundRect(58, 178, 204, 42, 8, Ui::panel());
-        tft.drawRoundRect(58, 178, 204, 42, 8, Ui::success());
+        const Rect& p = l.sorted;
+        tft.fillRoundRect(p.x, p.y, p.w, p.h, 8, Ui::panel());
+        tft.drawRoundRect(p.x, p.y, p.w, p.h, 8, Ui::success());
         char line[SC::LEVEL_LINE_MAX + 1];
         uint16_t colour = Ui::success();
         if (climbed_) {
@@ -248,7 +329,8 @@ void SortGame::renderDynamic(AppContext& host) {
         }
         tft.setTextColor(colour, Ui::panel());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(line, GAME_CANVAS_WIDTH / 2, 199, 2);
+        tft.drawString(line, static_cast<int16_t>(p.x + p.w / 2),
+                       static_cast<int16_t>(p.y + p.h / 2), 2);
         tft.setTextDatum(TL_DATUM);
         drawnSorted_ = true;
     }

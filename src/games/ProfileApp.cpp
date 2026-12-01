@@ -14,6 +14,10 @@
 #include "hal/Board.h"
 #include "ui/LauncherLayout.h"
 
+uint8_t ProfileApp::listedApps(Board& board) const {
+    return board.isAdminProfile(menuFor_) ? playableAppCount() : playerChoosableCount();
+}
+
 namespace {
 constexpr uint8_t KEY_COLS = 6;
 constexpr uint8_t KEY_ROWS = 5;
@@ -276,13 +280,13 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
             markFullDirty(); return;
         }
         if (gamesNextRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP) &&
-            gameScroll_ + visible < playableAppCount()) {
+            gameScroll_ + visible < listedApps(board)) {
             gameScroll_ = static_cast<uint8_t>(gameScroll_ + visible);
             markFullDirty(); return;
         }
         for (uint8_t row = 0; row < visible; ++row) {
             const uint8_t gi = gameScroll_ + row;
-            if (gi >= playableAppCount()) break;
+            if (gi >= listedApps(board)) break;
             if (gameCheckRect(row, W).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 /* Who may play what is the admin's decision, for every player
                  * including themselves. Anyone may read the list -- a player
@@ -295,7 +299,7 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
                     board.beepError();
                     return;
                 }
-                const AppDefinition& app = playableAppAt(gi);
+                const AppDefinition& app = playerChoosableAt(gi);
                 board.setGameVisibleFor(app.visibilityKey(), menuFor_,
                     !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible()));
                 markFullDirty(); return;
@@ -323,8 +327,9 @@ bool ProfileApp::renderChrome(GameHost& host) {
     const int16_t H = static_cast<int16_t>(tft.height());
     bool painted = false;
     const int8_t pct = board.getBatteryPercent();
-    if (pct != shownPct_) {
-        drawBatterySlot(tft, W, H, pct);
+    const int8_t charger = board.batteryCharger();
+    if (pct != shownPct_ || charger != shownCharger_) {
+        drawBatterySlot(tft, W, H, pct, charger);
         painted = true;
     }
     const bool muted = !board.soundEnabled();
@@ -362,8 +367,10 @@ void ProfileApp::drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H) {
 /* The badge in the gap between Add Player and Done, centred on that row.
  * Its own small rect is cleared first, so a reading that becomes unusable
  * leaves nothing behind; nothing else on the screen is touched. */
-void ProfileApp::drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent) {
+void ProfileApp::drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent,
+                                 int8_t charger) {
     shownPct_ = percent;
+    shownCharger_ = charger;
     const int16_t slot = batterySlot(tft);
     if (slot <= 0) return;
     const Rect add = addRect(W, H, slot);
@@ -371,7 +378,7 @@ void ProfileApp::drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t
     const int16_t badge = static_cast<int16_t>(slot - 16);
     tft.fillRect(static_cast<int16_t>(W / 2 - badge / 2 - 1), static_cast<int16_t>(cy - 9),
                  static_cast<int16_t>(badge + 2), 18, Ui::bg());
-    Ui::drawBatteryBadge(tft, static_cast<int16_t>(W / 2), cy, percent, Ui::bg());
+    Ui::drawBatteryBadge(tft, static_cast<int16_t>(W / 2), cy, percent, Ui::bg(), charger == 1);
 }
 
 bool ProfileApp::headerControls(int16_t screenW, int16_t screenH, Rect& lock,
@@ -490,7 +497,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
                        canAdd ? Ui::rgb(45, 154, 96) : Ui::surface(),
                        Ui::outline(), canAdd ? TFT_WHITE : Ui::muted(), false, 2);
         Ui::drawButton(tft, doneRect(W, H, slot), "Done", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
-        drawBatterySlot(tft, W, H, board.getBatteryPercent());
+        drawBatterySlot(tft, W, H, board.getBatteryPercent(), board.batteryCharger());
 
         tft.setTextDatum(TL_DATUM);
         return;
@@ -540,8 +547,8 @@ void ProfileApp::renderDynamic(GameHost& host) {
         const uint8_t visible = visibleGameRows(H);
         for (uint8_t row = 0; row < visible; ++row) {
             const uint8_t gi = gameScroll_ + row;
-            if (gi >= playableAppCount()) break;
-            const AppDefinition& app = playableAppAt(gi);
+            if (gi >= listedApps(board)) break;
+            const AppDefinition& app = playerChoosableAt(gi);
             const Rect r = gameCheckRect(row, W);
             const bool on = board.gameVisibleFor(app.visibilityKey(), menuFor_,
                                                  app.defaultVisible());
@@ -561,12 +568,12 @@ void ProfileApp::renderDynamic(GameHost& host) {
         }
 
         const bool canPrev = gameScroll_ > 0;
-        const bool canNext = gameScroll_ + visible < playableAppCount();
+        const bool canNext = gameScroll_ + visible < listedApps(board);
         Ui::drawPagerButton(tft, gamesPrevRect(H), "Prev", canPrev);
         Ui::drawPagerButton(tft, gamesNextRect(W, H), "Next", canNext);
 
         const uint8_t page  = static_cast<uint8_t>(gameScroll_ / visible + 1);
-        const uint8_t pages = static_cast<uint8_t>((playableAppCount() + visible - 1) / visible);
+        const uint8_t pages = static_cast<uint8_t>((listedApps(board) + visible - 1) / visible);
         char pager[8];
         snprintf(pager, sizeof(pager), "%u/%u", page, pages);
         tft.setTextColor(Ui::text(), Ui::bg());

@@ -23,6 +23,10 @@ Advertisement adv_;
 bool built_ = false;
 bool enabled_ = false;
 bool active_ = false;
+/* The last attempt to go on air failed: no controller (an Android app is
+ * refused the raw HCI socket), or one that would not start. Cleared by a
+ * success and by a deliberate stop, so it never outlives the attempt. */
+bool failed_ = false;
 uint32_t pokeStartedMs_ = 0;    // when the live poke went on air
 /* Set when advertising has stopped but the controller could not safely be torn
  * down yet. See stopRadio(). */
@@ -64,6 +68,7 @@ void startRadio() {
     advertising->setMaxInterval(units);
 
     active_ = advertising->start();
+    failed_ = !active_;
     Serial.printf("[ble] advertising %s as %s (%u byte payload)\n",
                   active_ ? "started" : "FAILED", adv_.deviceName, adv_.payloadLen);
 }
@@ -106,6 +111,7 @@ bool wifiRadioUp() {
  * has Wi-Fi configured, and only until the radio next goes idle. A crash is
  * not a price worth paying for it. */
 void stopRadio() {
+    failed_ = false;
     if (!NimBLEDevice::getInitialized()) {
         active_ = false;
         deinitPending_ = false;
@@ -389,6 +395,7 @@ bool poking() { return adv_.poking; }
 
 bool enabled() { return enabled_; }
 bool active() { return active_; }
+bool unavailable() { return failed_; }
 const Advertisement& configured() { return adv_; }
 const Advertisement* broadcasting() { return active_ ? &adv_ : nullptr; }
 

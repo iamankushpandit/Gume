@@ -23,7 +23,7 @@ constexpr AppMetadata OBJECT_ADD_METADATA = {
     "shapearith",
     "Shape Arith",
     nullptr,
-    "add & subtract",
+    "Add & subtract.",
     "Shape Arith",
     "Add and take away shapes.",
     nullptr,
@@ -47,53 +47,123 @@ namespace {
 using ShapeArithCourse::Op;
 
 /* The two panels, the sign between them and the button row. Everything
- * repainted on its own is cleared from a box derived from these. */
-constexpr Rect LEFT_PANEL = {8, 50, 132, 110};
-constexpr Rect RIGHT_PANEL = {180, 50, 132, 110};
-constexpr int16_t PANEL_BOTTOM = 50 + 110;
+ * repainted on its own is cleared from a box derived from these.
+ *
+ * Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the one
+ * this screen always had, number for number: the panels side by side with
+ * the sign between. Portrait stacks them -- what there was over what comes
+ * or goes, the sign between, an arrow pointing down for take away -- which
+ * lets each panel run the canvas's width, so the shapes are larger and
+ * further apart; past ten the shapes stand as two ten-frames side by side.
+ * The problem line and the tally take a row each there. Every draw and hit
+ * test asks layoutFor() with the canvas it has now, so a device pivoted
+ * mid-question redraws the same question the other way up. */
 constexpr int16_t HEADER_Y = TOP_BAR_HEIGHT;
-constexpr int16_t HEADER_H = 50 - TOP_BAR_HEIGHT;
-constexpr int16_t SCORE_X = 196;                 // the problem line ends before this
-constexpr int16_t BUTTON_Y = 172;
-constexpr int16_t BUTTON_H = 42;
-constexpr int16_t STRIP_Y = PANEL_BOTTOM + 1;
-constexpr int16_t STRIP_H = BUTTON_Y - STRIP_Y;
-/* Between the panels: the sign, and "= ?" while a question shows itself. */
-constexpr int16_t GAP_X = LEFT_PANEL.x + LEFT_PANEL.w;
-constexpr int16_t GAP_W = RIGHT_PANEL.x - GAP_X;
-
-/* Rows of five, as on a ten-frame. Up to ten in two rows; past ten (the
- * start of "Back past ten") four rows of smaller shapes. */
-constexpr int16_t PITCH_X = 24;
-constexpr int16_t SMALL_R = 10;
-constexpr int16_t SMALL_ROW0 = 50;
-constexpr int16_t SMALL_PITCH_Y = 26;
-constexpr int16_t BIG_R = 9;
-constexpr int16_t BIG_ROW0 = 32;
-constexpr int16_t BIG_PITCH_Y = 21;
-constexpr int16_t GRID_X0 = 66 - 2 * PITCH_X;   // the middle column on the panel's centre
 constexpr int16_t LABEL_BOTTOM = 16;
 
+struct Layout {
+    bool stacked;                   // the panels one over the other
+    Rect left, right;               // what there was; what comes or goes
+    Rect problemClear, tallyClear;  // the problem line, and the level and tally
+    int16_t problemY, tallyY;
+    Rect sign;                      // between the panels: cleared, centred on
+    int16_t signY;
+    int16_t buttonX, buttonStep, buttonY, buttonW, buttonH;
+    int16_t equalsY;                // "= ?" while the question shows itself
+    Rect equalsClear;               // and what is cleared of it for the answers
+    /* Rows of five, as on a ten-frame. Up to ten in two rows; past ten (the
+     * start of "Back past ten") smaller shapes: four rows, or two ten-frames
+     * side by side. */
+    int16_t pitchX, smallR, smallRow0, smallPitchY;
+    int16_t bigR, bigRow0, bigPitchY, bigPitchX;
+    int16_t bigBlockStep;           // 0: four rows; else the second ten, across
+    int16_t gridX0, bigX0;          // the first column, from the panel's left
+
+    constexpr int16_t stripY() const { return static_cast<int16_t>(right.y + right.h + 1); }
+    constexpr int16_t stripH() const { return static_cast<int16_t>(buttonY - stripY()); }
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{true,
+                 {8, 68, static_cast<int16_t>(w - 16), 82},
+                 {8, 176, static_cast<int16_t>(w - 16), 82},
+                 {0, HEADER_Y, w, 18}, {0, 48, w, 18}, 32, 50,
+                 {12, 150, static_cast<int16_t>(w - 24), 26}, 163,
+                 12, 56, 272, 48, 42,
+                 293, {0, 272, w, 44},
+                 34, 13, 35, 30,
+                 9, 38, 24, 21, 108,
+                 static_cast<int16_t>((w - 16) / 2 - 2 * 34),
+                 static_cast<int16_t>((w - 16 - 108 - 4 * 21) / 2)}
+        : Layout{false,
+                 {8, 50, 132, 110},
+                 {180, 50, 132, 110},
+                 {0, HEADER_Y, 196, 50 - HEADER_Y}, {196, HEADER_Y, static_cast<int16_t>(w - 196), 50 - HEADER_Y}, 34, 34,
+                 {140, 90, 40, 32}, 106,
+                 15, 76, 172, 62, 42,
+                 162, {140, 148, 40, 28},
+                 24, 10, 50, 26,
+                 9, 32, 21, 24, 0,
+                 66 - 2 * 24, 66 - 2 * 24};
+}
+
+/* Both layouts, against the canvas and the most shapes a panel holds.
+ * GAME_CANVAS_* appear here and nowhere else in this file. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
+    const Rect& p = l.left;
+    const bool bigAcross = l.bigBlockStep == 0
+        ? l.bigX0 - l.bigR - 1 >= 0 && l.bigX0 + 4 * l.bigPitchX + l.bigR + 1 <= p.w
+        : l.bigX0 - l.bigR - 1 >= 0 &&
+              l.bigX0 + l.bigBlockStep + 4 * l.bigPitchX + l.bigR + 1 <= p.w &&
+              l.bigBlockStep >= 4 * l.bigPitchX + 2 * l.bigR + 3;
+    const int16_t bigRows = l.bigBlockStep == 0 ? 3 : 1;
+    return l.left.w == l.right.w && l.left.h == l.right.h &&
+           l.left.y >= l.problemClear.y + l.problemClear.h &&
+           l.left.y >= l.tallyClear.y + l.tallyClear.h &&
+           /* A font 2 problem line ends above the tally's clear when they stack. */
+           (!l.stacked || l.problemY + 16 <= l.tallyClear.y) &&
+           l.right.x + l.right.w <= w && l.left.x >= 0 &&
+           l.gridX0 - l.smallR - 1 >= 0 && l.gridX0 + 4 * l.pitchX + l.smallR + 1 <= p.w &&
+           l.smallRow0 - l.smallR - 1 > LABEL_BOTTOM &&
+           l.smallRow0 + l.smallPitchY + l.smallR + 1 < p.h &&
+           bigAcross && l.bigRow0 - l.bigR - 1 > LABEL_BOTTOM &&
+           l.bigRow0 + bigRows * l.bigPitchY + l.bigR + 1 < p.h &&
+           /* A shape's erase box is 2r+3 square; neighbours must not share a pixel. */
+           2 * l.smallR + 3 <= l.pitchX && 2 * l.smallR + 3 <= l.smallPitchY &&
+           2 * l.bigR + 3 <= l.bigPitchX && 2 * l.bigR + 3 <= l.bigPitchY &&
+           l.stripH() >= 9 &&
+           l.buttonX + 3 * l.buttonStep + l.buttonW <= w &&
+           l.buttonY + l.buttonH + Ui::BUTTON_SHADOW_DY <= h &&
+           /* The sign's clear touches neither panel's border. */
+           (l.stacked ? l.sign.y >= l.left.y + l.left.h && l.sign.y + l.sign.h <= l.right.y
+                      : l.sign.x >= l.left.x + l.left.w && l.sign.x + l.sign.w <= l.right.x);
+}
+static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), "the landscape layout does not fit");
+static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), "the portrait layout does not fit");
 static_assert(ShapeArithCourse::PER_ROW == 5, "the grid is five across");
-static_assert(GRID_X0 - SMALL_R - 1 >= 0 &&
-              GRID_X0 + 4 * PITCH_X + SMALL_R + 1 <= LEFT_PANEL.w, "five across fit");
-static_assert(SMALL_ROW0 - SMALL_R - 1 > LABEL_BOTTOM &&
-              SMALL_ROW0 + SMALL_PITCH_Y + SMALL_R + 1 < LEFT_PANEL.h, "two rows fit");
-static_assert(BIG_ROW0 - BIG_R - 1 > LABEL_BOTTOM &&
-              BIG_ROW0 + 3 * BIG_PITCH_Y + BIG_R + 1 < LEFT_PANEL.h, "four rows fit");
 static_assert(ShapeArithCourse::PANEL_MAX <= 20 && ShapeArithCourse::SMALL_GRID == 10,
               "the grids hold ten and twenty");
-/* A shape's erase box is 2r+3 square; neighbours must not share a pixel. */
-static_assert(2 * SMALL_R + 3 <= PITCH_X && 2 * SMALL_R + 3 <= SMALL_PITCH_Y, "small boxes");
-static_assert(2 * BIG_R + 3 <= PITCH_X && 2 * BIG_R + 3 <= BIG_PITCH_Y, "big boxes");
-static_assert(STRIP_H >= 9, "a font 1 line fits between the panels and the buttons");
 
-void cell(const Rect& p, uint8_t count, uint8_t idx, int16_t& cx, int16_t& cy, int16_t& r) {
-    const bool big = count > ShapeArithCourse::SMALL_GRID;
-    r = big ? BIG_R : SMALL_R;
-    cx = static_cast<int16_t>(p.x + GRID_X0 + (idx % 5) * PITCH_X);
-    cy = static_cast<int16_t>(p.y + (big ? BIG_ROW0 + (idx / 5) * BIG_PITCH_Y
-                                         : SMALL_ROW0 + (idx / 5) * SMALL_PITCH_Y));
+void cell(const Layout& l, const Rect& p, uint8_t count, uint8_t idx, int16_t& cx, int16_t& cy,
+          int16_t& r) {
+    if (count <= ShapeArithCourse::SMALL_GRID) {
+        r = l.smallR;
+        cx = static_cast<int16_t>(p.x + l.gridX0 + (idx % 5) * l.pitchX);
+        cy = static_cast<int16_t>(p.y + l.smallRow0 + (idx / 5) * l.smallPitchY);
+        return;
+    }
+    r = l.bigR;
+    if (l.bigBlockStep == 0) {
+        cx = static_cast<int16_t>(p.x + l.bigX0 + (idx % 5) * l.bigPitchX);
+        cy = static_cast<int16_t>(p.y + l.bigRow0 + (idx / 5) * l.bigPitchY);
+        return;
+    }
+    const uint8_t inTen = idx % 10;
+    cx = static_cast<int16_t>(p.x + l.bigX0 + (idx / 10) * l.bigBlockStep + (inTen % 5) * l.bigPitchX);
+    cy = static_cast<int16_t>(p.y + l.bigRow0 + (inTen / 5) * l.bigPitchY);
 }
 
 /* What the left panel shows, as one number, so a change is one comparison. */
@@ -118,14 +188,16 @@ bool reached(uint32_t now, uint32_t at) {
 }
 }   // namespace
 
-Rect ObjectAddGame::answerRect(uint8_t i) const {
-    return Rect{static_cast<int16_t>(15 + i * 76), BUTTON_Y, 62, BUTTON_H};
+Rect ObjectAddGame::answerRect(uint8_t i, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{static_cast<int16_t>(l.buttonX + i * l.buttonStep), l.buttonY, l.buttonW,
+                l.buttonH};
 }
 
 void ObjectAddGame::drawShape(Ui::Renderer& tft, const Rect& panel, uint8_t count, uint8_t idx,
                               uint16_t color, bool filled) const {
     int16_t cx, cy, r;
-    cell(panel, count, idx, cx, cy, r);
+    cell(layoutFor(tft.width(), tft.height()), panel, count, idx, cx, cy, r);
     switch (shape_ % 4) {
         case 0:
             if (filled) tft.fillCircle(cx, cy, r, color);
@@ -147,7 +219,7 @@ void ObjectAddGame::drawShape(Ui::Renderer& tft, const Rect& panel, uint8_t coun
 void ObjectAddGame::eraseShape(Ui::Renderer& tft, const Rect& panel, uint8_t count,
                                uint8_t idx) const {
     int16_t cx, cy, r;
-    cell(panel, count, idx, cx, cy, r);
+    cell(layoutFor(tft.width(), tft.height()), panel, count, idx, cx, cy, r);
     tft.fillRect(cx - r - 1, cy - r - 1, 2 * r + 3, 2 * r + 3, Ui::panel());
 }
 
@@ -269,8 +341,10 @@ void ObjectAddGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
     if (phase_ != Phase::Question) return;
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        if (!answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
         selected_ = static_cast<int8_t>(i);
         ++rounds_;
         const bool right = i == q_.correct;
@@ -313,7 +387,7 @@ void ObjectAddGame::renderStatic(AppContext& host) {
 }
 
 void ObjectAddGame::drawLeftLabel(Ui::Renderer& tft, uint8_t state) const {
-    const Rect& lp = LEFT_PANEL;
+    const Rect lp = layoutFor(tft.width(), tft.height()).left;
     tft.fillRect(lp.x + 6, lp.y + 4, lp.w - 12, LABEL_BOTTOM - 3, Ui::panel());
     char label[16];
     if (q_.op == Op::MakeUp) {
@@ -329,7 +403,7 @@ void ObjectAddGame::drawLeftLabel(Ui::Renderer& tft, uint8_t state) const {
 /* The left panel whole, in `state`. Idempotent: the same state paints the
  * same pixels, which is what lets a change repaint only the shapes in it. */
 void ObjectAddGame::drawLeftPanel(Ui::Renderer& tft, uint8_t state) const {
-    const Rect& lp = LEFT_PANEL;
+    const Rect lp = layoutFor(tft.width(), tft.height()).left;
     tft.fillRoundRect(lp.x, lp.y, lp.w, lp.h, 6, Ui::panel());
     tft.drawRoundRect(lp.x, lp.y, lp.w, lp.h, 6, Ui::outline());
     drawLeftLabel(tft, state);
@@ -350,7 +424,10 @@ void ObjectAddGame::drawLeftPanel(Ui::Renderer& tft, uint8_t state) const {
 /* Everything a new question changes: the problem line, both panels, the
  * sign, and the row under them. */
 void ObjectAddGame::drawQuestion(Ui::Renderer& tft) {
-    tft.fillRect(0, HEADER_Y, SCORE_X, HEADER_H, Ui::bg());
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
+    const Rect& pc = l.problemClear;
+    tft.fillRect(pc.x, pc.y, pc.w, pc.h, Ui::bg());
     char problem[40];
     const char* shapes = shapeName(shape_);
     if (q_.op == Op::Add) {
@@ -364,13 +441,14 @@ void ObjectAddGame::drawQuestion(Ui::Renderer& tft) {
                  static_cast<unsigned>(q_.whole), shapes);
     }
     tft.setTextColor(Ui::text(), Ui::bg());
+    tft.setTextDatum(l.stacked ? TC_DATUM : TL_DATUM);
+    tft.drawString(problem, l.stacked ? static_cast<int16_t>(w / 2) : 8, l.problemY, 2);
     tft.setTextDatum(TL_DATUM);
-    tft.drawString(problem, 8, 34, 2);
 
     drawnLeft_ = leftState();
     drawLeftPanel(tft, drawnLeft_);
 
-    const Rect& rp = RIGHT_PANEL;
+    const Rect& rp = l.right;
     tft.fillRoundRect(rp.x, rp.y, rp.w, rp.h, 6, Ui::panel());
     tft.drawRoundRect(rp.x, rp.y, rp.w, rp.h, 6, Ui::outline());
     tft.setTextColor(Ui::muted(), Ui::panel());
@@ -386,14 +464,26 @@ void ObjectAddGame::drawQuestion(Ui::Renderer& tft) {
     }
     drawnArrived_ = 0;
 
-    tft.fillRect(GAP_X, 90, GAP_W, 32, Ui::bg());
+    const Rect& sg = l.sign;
+    tft.fillRect(sg.x, sg.y, sg.w, sg.h, Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
-    if (q_.op == Op::TakeAway) {
-        tft.drawLine(148, 106, 172, 106, COL_REMOVED);
-        tft.fillTriangle(172, 106, 164, 101, 164, 111, COL_REMOVED);
+    const int16_t sx = static_cast<int16_t>(sg.x + sg.w / 2);
+    const int16_t sy = l.signY;
+    /* What is taken away goes from the first panel to the second: across in
+     * landscape, down in portrait. */
+    if (q_.op == Op::TakeAway && l.stacked) {
+        tft.drawLine(sx, static_cast<int16_t>(sy - 9), sx, static_cast<int16_t>(sy + 7), COL_REMOVED);
+        tft.fillTriangle(sx, static_cast<int16_t>(sy + 9), static_cast<int16_t>(sx - 5),
+                         static_cast<int16_t>(sy + 1), static_cast<int16_t>(sx + 5),
+                         static_cast<int16_t>(sy + 1), COL_REMOVED);
+    } else if (q_.op == Op::TakeAway) {
+        tft.drawLine(static_cast<int16_t>(sx - 12), sy, static_cast<int16_t>(sx + 12), sy, COL_REMOVED);
+        tft.fillTriangle(static_cast<int16_t>(sx + 12), sy, static_cast<int16_t>(sx + 4),
+                         static_cast<int16_t>(sy - 5), static_cast<int16_t>(sx + 4),
+                         static_cast<int16_t>(sy + 5), COL_REMOVED);
     } else {
-        tft.drawString("+", GAP_X + GAP_W / 2, 106, 4);
+        tft.drawString("+", sx, sy, 4);
     }
     tft.setTextDatum(TL_DATUM);
 
@@ -405,19 +495,23 @@ void ObjectAddGame::drawQuestion(Ui::Renderer& tft) {
 
 void ObjectAddGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     if (!drawnQuestion_) drawQuestion(tft);
 
     /* The level and the tally, right-aligned, in their own part of the
      * header row so the problem line is not touched. */
     if (score_ != drawnScore_ || rounds_ != drawnRounds_ || ladder_.level() != drawnLevel_) {
-        tft.fillRect(SCORE_X, HEADER_Y, GAME_CANVAS_WIDTH - SCORE_X, HEADER_H, Ui::bg());
+        const Rect& tc = l.tallyClear;
+        tft.fillRect(tc.x, tc.y, tc.w, tc.h, Ui::bg());
         char tally[28];
         snprintf(tally, sizeof(tally), "Level %u  %u/%u", static_cast<unsigned>(ladder_.level()),
                  static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.setTextDatum(TR_DATUM);
-        tft.drawString(tally, GAME_CANVAS_WIDTH - 8, 34, 2);
+        tft.setTextDatum(l.stacked ? TC_DATUM : TR_DATUM);
+        tft.drawString(tally, l.stacked ? static_cast<int16_t>(w / 2) : static_cast<int16_t>(w - 8),
+                       l.tallyY, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
@@ -430,10 +524,10 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
         const uint8_t count = q_.leftCount();
         for (uint8_t i = 0; i < count; ++i) {
             if (q_.op == Op::MakeUp && i >= q_.a) {
-                drawShape(tft, LEFT_PANEL, count, i, COL_SECOND, true);
+                drawShape(tft, l.left, count, i, COL_SECOND, true);
             } else if (q_.op == Op::TakeAway && i >= q_.a - q_.b) {
-                if (left == LEFT_GONE) eraseShape(tft, LEFT_PANEL, count, i);
-                else drawShape(tft, LEFT_PANEL, count, i,
+                if (left == LEFT_GONE) eraseShape(tft, l.left, count, i);
+                else drawShape(tft, l.left, count, i,
                                left == LEFT_FLASH_ON ? COL_REMOVED : Ui::surface(), true);
             }
         }
@@ -444,7 +538,7 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
     /* The second group arriving: each shape drawn once, nothing erased. */
     const uint8_t in = arrived();
     for (; drawnArrived_ < in; ++drawnArrived_) {
-        drawShape(tft, RIGHT_PANEL, q_.b, drawnArrived_, COL_SECOND, true);
+        drawShape(tft, l.right, q_.b, drawnArrived_, COL_SECOND, true);
     }
 
     /* The row under the panels: "= ?" while the question shows itself, then
@@ -452,17 +546,23 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
     const uint8_t bottom = (phase_ == Phase::Question || phase_ == Phase::Feedback) ? 1 : 0;
     if (bottom != drawnBottom_) {
         if (bottom == 0) {
-            tft.fillRect(0, STRIP_Y, GAME_CANVAS_WIDTH, STRIP_H, Ui::bg());
-            tft.fillRect(0, BUTTON_Y, GAME_CANVAS_WIDTH, BUTTON_H + 2, Ui::bg());
+            tft.fillRect(0, l.stripY(), w, l.stripH(), Ui::bg());
+            /* Portrait clears the buttons' shadows too (landscape keeps the
+             * row it always cleared, one short of the shadow's last). */
+            tft.fillRect(0, l.buttonY, w,
+                         static_cast<int16_t>(l.buttonH + (l.stacked ? Ui::BUTTON_SHADOW_DY + 1 : 2)),
+                         Ui::bg());
             tft.setTextColor(Ui::text(), Ui::bg());
             tft.setTextDatum(MC_DATUM);
-            tft.drawString("= ?", GAME_CANVAS_WIDTH / 2, 162, 4);
+            tft.drawString("= ?", static_cast<int16_t>(w / 2), l.equalsY, 4);
             tft.setTextDatum(TL_DATUM);
             drawnStrip_ = 0xFF;
         } else {
             /* Font 4 reaches a few rows into the button row; the buttons
-             * are drawn after this, so they paint over the rest. */
-            tft.fillRect(GAP_X, STRIP_Y - 13, GAP_W, STRIP_H + 13 + 4, Ui::bg());
+             * are drawn after this, so they paint over the rest. In portrait
+             * it sits in the button row, so between the buttons too. */
+            const Rect& ec = l.equalsClear;
+            tft.fillRect(ec.x, ec.y, ec.w, ec.h, Ui::bg());
             for (uint8_t i = 0; i < 4; ++i) drawnButton_[i] = 0xFF;
         }
         drawnBottom_ = bottom;
@@ -471,7 +571,7 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
 
     const uint8_t strip = stripState();
     if (strip != drawnStrip_) {
-        tft.fillRect(0, STRIP_Y, GAME_CANVAS_WIDTH, STRIP_H, Ui::bg());
+        tft.fillRect(0, l.stripY(), w, l.stripH(), Ui::bg());
         char line[ShapeArithCourse::LEVEL_LINE_MAX + 1];
         const char* text;
         uint16_t colour = Ui::muted();
@@ -495,7 +595,8 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
         }
         tft.setTextColor(colour, Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(text, GAME_CANVAS_WIDTH / 2, STRIP_Y + STRIP_H / 2, 1);
+        tft.drawString(text, static_cast<int16_t>(w / 2),
+                       static_cast<int16_t>(l.stripY() + l.stripH() / 2), 1);
         tft.setTextDatum(TL_DATUM);
         drawnStrip_ = strip;
     }
@@ -511,7 +612,7 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
         const uint16_t tc = state == 0 ? TFT_WHITE : TFT_BLACK;
         char label[4];
         snprintf(label, sizeof(label), "%u", static_cast<unsigned>(q_.options[i]));
-        Ui::drawButton(tft, answerRect(i), label, fill, TFT_DARKGREY, tc, false, 4);
+        Ui::drawButton(tft, answerRect(i, w, h), label, fill, TFT_DARKGREY, tc, false, 4);
         drawnButton_[i] = state;
     }
 }

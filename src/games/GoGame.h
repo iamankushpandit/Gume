@@ -26,12 +26,15 @@ const AppMetadata& goAppMetadata();
  * choosing a point, the pause while the computer thinks, the marking phase
  * under Territory rules, the score, and the nearby session.
  *
- * Fixed 320x240 landscape canvas, no followsLayout: the board on the left
+ * Both ways up (playsInPortrait()). In landscape the board on the left
  * takes the whole height and a panel beside it carries the turn, the
- * captures, one line of news and the buttons. 9x9 everywhere; 19x19 only on
- * a panel wide enough that a point is something a finger can aim at
- * (BIG_BOARD_AVAILABLE, from the physical width -- a hardware fact, not a
- * layout one).
+ * captures, one line of news and the buttons; in portrait the board is
+ * across the top and the same pieces sit under it (GoLayout.cpp). 9x9
+ * everywhere; 19x19 only on a panel wide enough that a point is something a
+ * finger can aim at (BIG_BOARD_AVAILABLE, from the physical width -- a
+ * hardware fact, not a layout one). Turning the canvas does not change it:
+ * the 19x19 board is the same 192px either way up and the canvas is scaled
+ * by the same factor, so a point is as wide in portrait as in landscape.
  *
  * A STONE IS PLACED IN TWO TAPS. The first puts a ghost on the nearest
  * point and the panel says what it would do; the second, on the same point
@@ -75,6 +78,7 @@ public:
     /* A game on the board comes back as it was left, with no question asked:
      * End game is this screen's own way out of one. In GoSave.cpp. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
     /** 19x19 is offered only where a point is wide enough to aim at. */
@@ -206,6 +210,14 @@ private:
 
     // ---- geometry and drawing (GoDraw.cpp) ------------------------------------
     bool big() const { return state_.n > 9; }
+    /* Which way up the canvas is, read off the display at the top of every
+     * entry point -- update(), both renders and repaintUnderRing() -- so a
+     * console pivoted mid-game hit-tests and redraws against the canvas it
+     * has now. Nothing about the game is decided by it. */
+    bool tall_ = false;
+    void takeCanvas(Ui::Renderer& tft) { tall_ = tft.height() > tft.width(); }
+    int16_t boardX() const;
+    int16_t boardY() const;
     int16_t step() const;
     int16_t margin() const;
     Rect boardRect() const;
@@ -225,8 +237,8 @@ private:
     Rect passRect() const;
     Rect undoRect() const;
     Rect actionRect() const;
-    static Rect lobbyChipRect(uint8_t index, uint8_t count);
-    static Rect lobbyRowRect(uint8_t row);
+    Rect lobbyChipRect(uint8_t index, uint8_t count) const;
+    Rect lobbyRowRect(uint8_t row) const;
     Rect resultRect() const;
     Rect resultButtonRect(uint8_t index) const;
 

@@ -67,7 +67,7 @@ Deleting a player is a storage operation, not a name-list edit. `removePlayer()`
 
 **Two kinds of controller, one coordinate.** `BOARD.touch.kind` says which the board wires, and `pollTouch()`'s rotation switch is shared by both — game code never adjusts coordinates itself either way.
 
-*Resistive (XPT2046).* Two wirings. On the E32R32P and the E32R40T (`TOUCH_CS` defined) it shares the display's SPI bus through TFT_eSPI's touch extension; on the E32R28T-1 and the inverted-panel ESP32-2432S028 (no `TOUCH_CS`) it is bit-banged, because the TFT owns HSPI. `readResistiveTouch()` averages samples and applies `BOARD.touch.pressureThreshold`; `mapTouch()` runs the 3-point affine fit, which persists in NVS behind a magic number. `runTouchCalibration()` re-runs the wizard.
+*Resistive (XPT2046).* Two wirings. On the E32R32P and the E32R40T (`TOUCH_CS` defined) it shares the display's SPI bus through TFT_eSPI's touch extension; on the E32R28T-1 and the inverted-panel ESP32-2432S028 (no `TOUCH_CS`) it is bit-banged, because the TFT owns HSPI. `readResistiveTouch()` averages samples and applies `BOARD.touch.pressureThreshold`; `mapTouch()` runs the 3-point affine fit, which persists in NVS behind a magic number. `runTouchCalibration()` re-runs the wizard. **A stored fit must also fit the panel**: `loadTouchCalibration()` maps the raw 300..3800 range through it and, outside 75%..125% of the panel, discards it so the boot wizard runs -- NVS outlives an upload, and an E32R40T carried a fit spanning 707x463 of its 480x320 panel, where a fresh one spans 457x306. It logs `[touch] calibration spans WxH of a WxH panel` at every boot.
 
 *Capacitive (FT6336U).* I²C. `readCapacitiveTouch()` does one 5-byte read from `TD_STATUS`, which is immediately followed by the first touch point — count and coordinates in a single transaction per frame. Two things about it are load-bearing:
 
@@ -317,6 +317,12 @@ The update check is the worked example of how that agreement is supposed to go. 
 Credentials and the NTP hot-path settings are cached in RAM because the state machine polls them at ~27 Hz and hitting NVS that often wasted cycles and flooded the log with `nvs_get_str NOT_FOUND`.
 
 Timezone is stored in **minutes** to support :30 and :45 zones, and comes from a named POSIX zone or a public-IP lookup — DHCP options 100/101 exist but are essentially never implemented by routers.
+
+**No reply from a network is trusted, and each is bounded in what it can say and in what it can cost.** The timezone lookup is plain HTTP and the update check's certificate is not verified, both deliberately, so whoever runs the network a console has joined can write either answer. Three rules, each the fix for something that shipped:
+
+- **Both HTTP bodies are read by `Board::readHttpBody()` and nothing else**: into the caller's fixed buffer, with one deadline for the whole body. Never `http.getString()`, which grows a heap `String` for as long as the far end sends, and never `Stream::readBytes()`, which waits up to a second for *each* byte -- a reply dripped slowly held the loop for minutes behind the `Watchdog::Pause`. `stream->setTimeout(n)` on a `WiFiClient` counts **seconds** and sets socket options; it does not bound a read. The status line and headers are the HTTP library's and have no overall deadline; that is the known limit in `SECURITY.md`.
+- **What is parsed is the whole of what is accepted.** The timezone reply must state a length of 15 bytes or fewer and be one number in range; a manifest value must pass `isReleaseVersion()` (`a.b.c` in digits) before it is stored, compared or drawn, and a stored one that does not is forgotten at load. The update notice draws that string in front of a player, so "a version" has to mean digits.
+- **`ntpUdpProbe()` takes a time only from the server it asked**: same address, port 123, mode 4, stratum 1-15. A datagram from anywhere else, or shorter than a reply, is dropped with `udp.flush()` and the wait goes on -- `WiFiUDP::parsePacket()` takes nothing new while the last datagram sits unread, so without the flush one stray packet costs the whole wait. The query is still 48 bytes of zeros behind the mode byte; putting a nonce in it would be the stronger check and is a change to what the device transmits, so it needs the maintainer's agreement first.
 
 ## BoardButton.cpp
 
@@ -695,6 +701,16 @@ voltage moved -- a step between samples, a voltage held above what a resting
 cell reaches, a 45-second trend. It drove a lightning bolt in the battery badge
 and silenced the low-battery warning, and it was a guess presented as a fact.
 The badge now shows the percentage and nothing else.
+
+**A platform that is *told* is a different case**, and it is the only way a
+charger comes back. `PowerProbe::charger()` answers 1, 0, or -1 for "cannot
+tell"; every ESP32 board answers -1, and nothing in `src/` infers one.
+`host/src/HostPowerProbe.cpp` answers from Linux's power-supply driver -- the
+charger supply's own `online` -- on a handheld or an Android tablet built with
+`-Battery`. The battery task samples it beside the percentage into
+`Board::batteryCharger()`, a RAM read; the badge puts a bolt beside the digits
+and the low-battery banner stands down while it is 1. A board that cannot tell
+is warned and badged exactly as before.
 
 `isBatteryLow()` / `isBatteryCritical()` are the percentage at or below 15% /
 5%, full stop. On the charger the reading climbs back over the threshold within

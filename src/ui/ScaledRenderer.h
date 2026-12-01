@@ -66,21 +66,29 @@ public:
      * the panel empty, so such a panel keeps the fractional fill the 4-inch
      * board (480x320) has always had: each axis stretched to the edge, text
      * at 1x. A canvas-sized panel is scale 1 and a passthrough either way. */
-    void configure(int16_t physicalWidth, int16_t physicalHeight) {
-        const int whole = physicalWidth / GAME_CANVAS_WIDTH < physicalHeight / GAME_CANVAS_HEIGHT
-                              ? physicalWidth / GAME_CANVAS_WIDTH
-                              : physicalHeight / GAME_CANVAS_HEIGHT;
+    /* The canvas is the landscape one unless a portrait game asks for its
+     * turned twin (GAME_CANVAS_HEIGHT x GAME_CANVAS_WIDTH): a game that plays
+     * in portrait is authored against exactly two shapes, and this fits
+     * whichever is up to the panel as it is turned now. */
+    void configure(int16_t physicalWidth, int16_t physicalHeight,
+                   int16_t canvasWidth = GAME_CANVAS_WIDTH,
+                   int16_t canvasHeight = GAME_CANVAS_HEIGHT) {
+        canvasW_ = canvasWidth;
+        canvasH_ = canvasHeight;
+        const int whole = physicalWidth / canvasW_ < physicalHeight / canvasH_
+                              ? physicalWidth / canvasW_
+                              : physicalHeight / canvasH_;
         if (whole >= 2) {
             scaleX_ = scaleY_ = static_cast<float>(whole);
-            offsetX_ = (physicalWidth - GAME_CANVAS_WIDTH * whole) / 2;
-            offsetY_ = (physicalHeight - GAME_CANVAS_HEIGHT * whole) / 2;
+            offsetX_ = (physicalWidth - canvasW_ * whole) / 2;
+            offsetY_ = (physicalHeight - canvasH_ * whole) / 2;
             textScale_ = static_cast<uint8_t>(whole);
-            spanX_ = GAME_CANVAS_WIDTH * whole;
-            spanY_ = GAME_CANVAS_HEIGHT * whole;
+            spanX_ = canvasW_ * whole;
+            spanY_ = canvasH_ * whole;
             return;
         }
-        scaleX_ = static_cast<float>(physicalWidth) / GAME_CANVAS_WIDTH;
-        scaleY_ = static_cast<float>(physicalHeight) / GAME_CANVAS_HEIGHT;
+        scaleX_ = static_cast<float>(physicalWidth) / canvasW_;
+        scaleY_ = static_cast<float>(physicalHeight) / canvasH_;
         offsetX_ = 0;
         offsetY_ = 0;
         spanX_ = physicalWidth;
@@ -95,10 +103,10 @@ public:
      * is the arithmetic the runtime always used, and a float scale such as
      * 4/3 rounds a press on a .5 boundary the other way. */
     int16_t toCanvasX(int16_t physicalX) const {
-        return toCanvas(physicalX - offsetX_, GAME_CANVAS_WIDTH, spanX_);
+        return toCanvas(physicalX - offsetX_, canvasW_, spanX_);
     }
     int16_t toCanvasY(int16_t physicalY) const {
-        return toCanvas(physicalY - offsetY_, GAME_CANVAS_HEIGHT, spanY_);
+        return toCanvas(physicalY - offsetY_, canvasH_, spanY_);
     }
 
     /* Scale directly, for callers that are not stretching the game canvas.
@@ -114,8 +122,8 @@ public:
     }
 
     // Games only ever know about the fixed logical canvas.
-    int16_t width() override { return GAME_CANVAS_WIDTH; }
-    int16_t height() override { return GAME_CANVAS_HEIGHT; }
+    int16_t width() override { return canvasW_; }
+    int16_t height() override { return canvasH_; }
 
     void fillScreen(uint16_t color) override { inner_.fillScreen(color); }
     void fillRect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color) override {
@@ -252,6 +260,8 @@ private:
     float scaleY_ = 1.0f;
     int32_t offsetX_ = 0;   // where the canvas starts on a panel it is centred on
     int32_t offsetY_ = 0;
+    int16_t canvasW_ = GAME_CANVAS_WIDTH;  // the canvas up now: landscape, or its twin
+    int16_t canvasH_ = GAME_CANVAS_HEIGHT;
     int32_t spanX_ = GAME_CANVAS_WIDTH;    // the canvas's extent on the panel
     int32_t spanY_ = GAME_CANVAS_HEIGHT;
     uint8_t textScale_;

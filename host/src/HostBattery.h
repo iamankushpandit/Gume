@@ -28,6 +28,11 @@
  * voltage_now, as before. */
 namespace HostBattery {
 
+/* Whether the system reports a battery this program can read: a supply of
+ * type Battery with a capacity or a voltage. The Portal+ lists supplies but
+ * lets an app read none of them, which is the same answer as having none. */
+bool fitted();
+
 /* Millivolts for the firmware's curve, or 0 when no battery is reported. */
 uint32_t cellMillivolts();
 

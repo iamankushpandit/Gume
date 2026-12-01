@@ -30,6 +30,7 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
@@ -44,12 +45,12 @@ private:
 
     static uint8_t flipsFor(uint8_t choice) { return static_cast<uint8_t>(1 + choice * 2); }
 
-    Rect choiceRect(uint8_t index) const;
-    Rect flipRect() const;
+    Rect choiceRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect flipRect(int16_t w, int16_t h) const;
     /* Coin, result pips and verdict -- everything that changes mid-sequence. */
-    Rect activeBand() const;
+    Rect activeBand(int16_t w, int16_t h) const;
 
-    void drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t halfWidth,
+    void drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t r, int16_t halfWidth,
                   bool heads, bool edgeOn) const;
     uint8_t headsCount() const;
 

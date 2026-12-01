@@ -8,11 +8,60 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Board.h"
+#include "DataFiles.h"
 
 #include <nvs.h>
+#include <stdio.h>
 #include <string.h>
 
 namespace {
+
+/* A player's own files (DataFiles.h): every one is named "p<slot>-<rest>", so
+ * they are cleared and moved here with the player's NVS keys, without this
+ * file knowing what any of them holds. Practice history is the only kind today
+ * -- one file a game -- and a player holds at most PLAYER_FILES_MAX. */
+constexpr uint8_t PLAYER_FILES_MAX = 24;
+struct PlayerFiles {
+    char rest[PLAYER_FILES_MAX][32];   // the part after "p<slot>-"
+    uint8_t count = 0;
+    size_t prefixLen = 0;
+};
+
+void collectPlayerFile(const char* name, void* ctx) {
+    PlayerFiles& f = *static_cast<PlayerFiles*>(ctx);
+    if (f.count >= PLAYER_FILES_MAX) return;
+    snprintf(f.rest[f.count++], sizeof(f.rest[0]), "%s", name + f.prefixLen);
+}
+
+void listPlayerFiles(uint8_t slot, PlayerFiles& out) {
+    char prefix[8];
+    snprintf(prefix, sizeof(prefix), "p%u-", static_cast<unsigned>(slot));
+    out.count = 0;
+    out.prefixLen = strlen(prefix);
+    DataFiles::forEach(prefix, collectPlayerFile, &out);
+}
+
+void clearPlayerFiles(uint8_t slot) {
+    PlayerFiles files;
+    listPlayerFiles(slot, files);
+    char name[40];
+    for (uint8_t i = 0; i < files.count; ++i) {
+        snprintf(name, sizeof(name), "p%u-%s", static_cast<unsigned>(slot), files.rest[i]);
+        DataFiles::remove(name);
+    }
+}
+
+void movePlayerFiles(uint8_t fromSlot, uint8_t toSlot) {
+    PlayerFiles files;
+    listPlayerFiles(fromSlot, files);
+    char from[40], to[40];
+    for (uint8_t i = 0; i < files.count; ++i) {
+        snprintf(from, sizeof(from), "p%u-%s", static_cast<unsigned>(fromSlot), files.rest[i]);
+        snprintf(to, sizeof(to), "p%u-%s", static_cast<unsigned>(toSlot), files.rest[i]);
+        DataFiles::rename(from, to);
+    }
+}
+
 constexpr size_t STORAGE_KEY_CAP = 16;
 constexpr const char* APP_NVS_NAMESPACE = "cydkids";
 constexpr const char* WATCHDOG_NVS_NAMESPACE = "cydwdt";
@@ -372,6 +421,7 @@ void Board::clearProfileSlot(uint8_t slot) {
     }
     nvs_commit(handle);
     nvs_close(handle);
+    clearPlayerFiles(slot);
     visibilityCached_ = false;
 }
 
@@ -393,6 +443,7 @@ void Board::moveProfileSlot(uint8_t fromSlot, uint8_t toSlot) {
     }
     transferProfilePrefixEntries(handle, fromSlot, toSlot);
     nvs_close(handle);
+    movePlayerFiles(fromSlot, toSlot);
 
     writeProfileNameForMove(toSlot, name);
     clearProfileSlot(fromSlot);
