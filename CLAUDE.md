@@ -1971,7 +1971,9 @@ from source by whoever is holding the board.
 **The release is not done until the RG40XX V's card is published beside
 it.** The same workflow tags `card-rg40xxv-v<version>` on the same commit and
 starts `card-image.yml` on it, which publishes the image, `write-card.ps1`,
-the checksums and the corresponding source as a release of its own, never
+the update for a card that has Braino (`braino-rg40xxv-update.zip` and
+`update-card.ps1`, which keep the players' `BRAINODATA`), the checksums and
+the corresponding source as a release of its own, never
 marked latest. The site's Install tab links to that tag by name
 (`gen_site.py`'s `card_tag()`), so a version with no card is a dead link on
 the page. 5.14.0 shipped without one because the card was a second tag
