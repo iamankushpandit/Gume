@@ -6,6 +6,17 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Updating no longer wipes the players.** Installing an update from the web
+installer erased the whole board first -- every player, score, level, game
+list, touch calibration and Wi-Fi network -- because the installer treats a
+board it cannot talk to as a new one, and the page never asked it not to.
+Now it asks: an *Erase device* box, unticked, and an update keeps everything,
+as the page always said it did. The RG40XX V gets the same: beside the card
+image, each release now carries an update -- `braino-rg40xxv-update.zip` and
+`update-card.ps1` -- that replaces only the system on the card and leaves the
+players' partition alone; the Install tab shows it first. The card update has
+not yet been tried on a card.
+
 **The launcher lists the games A to Z, with a rail of letters to find them.**
 With 49 games, finding one meant pressing Next page after page. Now the games
 run A to Z, and a rail down the right of the grid has a stop for each first

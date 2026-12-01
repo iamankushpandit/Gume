@@ -1222,10 +1222,24 @@ def publish_cached_version(out, entry, board, env, directory):
 
 
 def manifest_for(board, variant, release):
+    """One esp-web-tools manifest. Every manifest the page offers -- the
+    current build, every older release, an experimental build -- comes from
+    here, so this is the one place an install decides about the players.
+
+    `new_install_prompt_erase` MUST stay True. esp-web-tools treats a board
+    that does not answer Improv serial -- Braino does not -- as a new install,
+    and erases the whole flash before writing unless this asks first
+    (install-dialog.js, _renderDashboardNoImprov: "Default is to erase a
+    device that does not support Improv Serial"). Erasing takes NVS with it:
+    every player, score, level, game list, touch calibration and Wi-Fi
+    network. With it True the installer shows an "Erase device" box, unticked,
+    and an update keeps all of that -- which is what the page says it does.
+    It was False until 5.16.0, and every update from the page wiped the board.
+    """
     return {
         "name": variant["name"],
         "version": release,
-        "new_install_prompt_erase": False,
+        "new_install_prompt_erase": True,
         "builds": [{
             "chipFamily": board["chip"],
             "parts": [{"path": name, "offset": offset}

@@ -172,7 +172,8 @@ slower.
 when a pull request or a push to `dev` or `main` changes something the image
 is built from -- `host/` (not its Markdown, not the muOS packer), `src/`,
 `include/`, the product mark, the licences -- and uploads two artifacts:
-`braino-rg40xxv` (the `.img.gz`, its checksums and `write-card.ps1`) and
+`braino-rg40xxv` (the `.img.gz`, its checksums and `write-card.ps1`, and the
+update -- `braino-rg40xxv-update.zip`, its checksum and `update-card.ps1`) and
 `braino-rg40xxv-sources` (the source bundle below). A change to the README, to
 an ESP32 board or to the site starts nothing. Those paths are
 `TRIGGER_PATHS` in `tools/card_inputs.py`, and `tools/check_card_inputs.py`
@@ -212,7 +213,8 @@ contents are hashed, except:
   beside it.
 - **what every build applies afresh**: Braino's package, `post-image.sh`, the
   boot menu and the card layout, which write only into `images/`.
-- **this README and `write-card.ps1`**, which are not in the image.
+- **this README, `write-card.ps1` and `update-card.ps1`**, which are not in
+  the image.
 
 `post-build.sh` is OS on purpose: it deletes from the root filesystem
 (firmware blobs, init scripts), and a base's root filesystem has already lost
@@ -249,8 +251,8 @@ the base's run and age, or "Full build" with the reason.
 
 Every Braino release has a card. `release.yml` tags
 `card-rg40xxv-v<version>` on the release's commit and starts this workflow on
-it, which publishes the image, `write-card.ps1`, the checksums and the
-sources as that version's card release -- a full release, never marked latest,
+it, which publishes the image, `write-card.ps1`, the update and
+`update-card.ps1`, the checksums and the sources as that version's card release -- a full release, never marked latest,
 so the newest Braino on the releases page stays the one with the ESP32
 images. The site's Install tab links to it by that tag. If that step ever
 failed, start it again by hand on the same commit:
@@ -262,10 +264,44 @@ git tag card-rg40xxv-v5.14.0 v5.14.0^{} && git push origin card-rg40xxv-v5.14.0
 To publish a test image, push any other `card-rg40xxv-*` tag; that publishes a
 pre-release, which nothing takes for the newest Braino.
 
+## Updating a card that has Braino
+
+Writing the image replaces both partitions, so it takes the players, their
+scores and levels, the Wi-Fi network and every setting with it. A card that
+already has Braino takes the **update** instead: `braino-rg40xxv-update.zip`,
+published beside the image, holds exactly the files on the `BRAINO` partition
+-- `Image` (which carries the whole system), the two device trees and
+`extlinux/extlinux.conf` -- and putting them over the old ones leaves
+`BRAINODATA` alone.
+
+**Windows.** `update-card.ps1`, beside this file, needs no administrator:
+Windows mounts `BRAINO` as an ordinary drive. It finds the card by its label
+and its files, refuses a zip holding anything but those four files, writes
+each beside the old one and renames it over, so a card pulled half-way still
+has a whole kernel, and flushes the drive. Eject the card afterwards.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rg40xxv-update.zip
+```
+
+**Linux and macOS.** Unzip it over the mounted `BRAINO` drive and eject:
+
+```sh
+unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO
+```
+
+Two limits. The loader before the partitions (U-Boot) is not in the update,
+so a release whose loader changed says so and needs the image. And **the
+update has not been tried on a card yet**, in particular not in the Realtek
+reader described below, which writes over the start of a freshly written card
+when Windows mounts it; the update needs Windows to mount `BRAINO`. Try it on
+a card whose players you can lose before saying it is safe.
+
 ## Writing a card
 
 Writing the image replaces everything on the card, the players' profiles and
-scores included. Any microSD card of 1 GB or more will do.
+scores included -- on a card that has Braino, update it instead (above). Any
+microSD card of 1 GB or more will do.
 
 **Windows.** Use `write-card.ps1`, beside this file, not an ordinary image
 writer. With some card readers -- the Realtek reader built into the laptop
