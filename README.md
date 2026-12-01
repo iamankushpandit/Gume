@@ -19,10 +19,29 @@
   <img src="site/assets/in-hand-flags.jpg" width="360" alt="A Braino console in a pink printed case on a table, showing the home screen">
 </p>
 
-[![Braino Demo](https://img.youtube.com/vi/bESbkhq6tcc/maxresdefault.jpg)](https://www.youtube.com/watch?v=bESbkhq6tcc)
+[![The Braino launch video](https://img.youtube.com/vi/Iru9kjyrbL8/maxresdefault.jpg)](https://www.youtube.com/watch?v=Iru9kjyrbL8)
+
+**See it running.**
+
+| [![A one-minute Short of Braino on a board](https://img.youtube.com/vi/uudDh8QGjKI/hqdefault.jpg)](https://www.youtube.com/shorts/uudDh8QGjKI) | [![The six-minute walkthrough](https://img.youtube.com/vi/bESbkhq6tcc/hqdefault.jpg)](https://www.youtube.com/watch?v=bESbkhq6tcc) | [![Hacktuber's showcase](https://img.youtube.com/vi/xvjQwQaIYu8/hqdefault.jpg)](https://www.youtube.com/watch?v=xvjQwQaIYu8&t=14) |
+|---|---|---|
+| One minute on a board | The six-minute walkthrough | [Hacktuber](https://www.youtube.com/@Hacktuber)'s showcase |
 
 **Discussion is open on Reddit:** [r/gume_braino](https://www.reddit.com/r/gume_braino/) —
 questions, ideas and feedback, in public, where the next person finds them.
+
+**New in 5.16.**
+
+- **Nine new games since 5.14** -- Pencil Math, Sign ABC, Circuits, Word
+  Search, Mancala, Mosaic, Mirabble, MicroPoly and Spanish -- and the
+  launcher lists all 49 from A to Z, with a rail of letters to jump to.
+- **The Attaky Cyber Deck Plus is a full product**, installed like any other
+  board, and Braino also runs, experimentally, on the Meta Portal+ and a
+  Samsung Galaxy Tab A.
+- **Updating keeps the players.** An update from the browser, or the RG40XX
+  V's new card update, keeps every player, score and level.
+
+The rest, change by change, is in [CHANGELOG.md](CHANGELOG.md).
 
 A 49-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. The same firmware runs on three kinds of
