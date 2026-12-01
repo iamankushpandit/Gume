@@ -26,8 +26,9 @@ namespace {
  * have none but the dollar), and its number in the font. "35c" and "40p"
  * carry their letter and no sign. */
 
+/* The height of the font's figures, and a line as light as theirs. */
 int16_t signHeight(uint8_t font) {
-    return font >= 4 ? 18 : (font == 2 ? 11 : 7);
+    return font >= 4 ? 17 : (font == 2 ? 10 : 7);
 }
 int16_t signWidth(uint8_t font) {
     return static_cast<int16_t>(signHeight(font) * 0.62f + 0.5f);
@@ -36,7 +37,7 @@ int16_t signWidth(uint8_t font) {
 void drawSign(Ui::Renderer& tft, int16_t x, int16_t cy, uint8_t cur, uint8_t font, uint16_t ink,
               uint16_t bg) {
     const int16_t h = signHeight(font);
-    const float weight = h * 0.13f > 1.2f ? h * 0.13f : 1.2f;
+    const float weight = h * 0.105f > 1.1f ? h * 0.105f : 1.1f;
     const int16_t y = static_cast<int16_t>(cy - h / 2);
     ClockArt::drawGlyph(tft, x, y, signWidth(font), h, MC::currency(cur).sign, ink, bg, bg,
                         static_cast<int16_t>(y + h), weight);
