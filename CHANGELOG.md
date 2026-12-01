@@ -27,6 +27,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
   thirds of the mark's height, the analog face one and a half marks across.
   Sized from the panel, a six-card clock made the brand a footnote.
   The battery badge follows the charger while the lock is up.
+- **Android: the charging bolt goes when the cable comes out.** The battery
+  badge took "plugged" from sysfs, and a Galaxy Tab A's `usb/online` stays 1
+  after unplugging, so the bolt stayed on a discharging battery. Android's own
+  battery broadcast now decides, read in-process and sent nowhere.
 - **Every saver shows the whole mark**, brain and name, never the wordmark
   alone. Below ten pixels the AM/PM card says AM or PM in the UI font,
   because drawn letters that small came out as two bars.

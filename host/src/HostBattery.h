@@ -47,6 +47,13 @@ struct Reading {
 };
 Reading read();
 
+/* Whether a charger is in, as the operating system itself says it, which
+ * wins over every sysfs file from then on. Android calls it from its battery
+ * broadcast (host/android): a Galaxy Tab A's usb/online stays 1 after the
+ * cable comes out, so the sysfs answer kept the bolt on a discharging
+ * battery. Where nothing calls it, sysfs decides, as before. */
+void setPluggedBySystem(bool plugged);
+
 /* The cell's voltage and the current leaving it, for the battery diagnostic.
  * Either is INT32_MIN (PowerReading::UNKNOWN) when the PMIC does not report it.
  * Current is positive out of the cell; the sign comes from the battery's status,
