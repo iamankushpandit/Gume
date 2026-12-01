@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-96.2%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-96.7%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -52,8 +52,8 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 49 |
-| Flash | 3,027,293 / 3,145,728 bytes of the app partition (**96.2%**) |
-| RAM | 105,484 / 327,680 bytes (**32.2%**) |
+| Flash | 3,040,905 / 3,145,728 bytes of the app partition (**96.7%**) |
+| RAM | 106,516 / 327,680 bytes (**32.5%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -1094,17 +1094,34 @@ anyone touching it in March and November.
 ### Screen saver and sleep
 
 <p align="center">
-  <img src="docs/screens/screensaver.png" width="360" alt="Pong screen saver">
+  <img src="docs/screens/screensaver.png" width="360" alt="Pong screen saver, with its clock">
+  <img src="docs/screens/screensaver-flip.png" width="360" alt="The Flip clock screen saver">
   <img src="docs/screens/wakelock.png" width="360" alt="Hold to unlock">
   <img src="docs/screens/wakelock-tall.png" width="200" alt="Hold to unlock, Tall layout">
 </p>
 
-Pong that plays itself. Paddles sweep opposite ways; every rally speeds the ball
-up and advances the colour, mirrored on the case LED. The **product mark** sits
-still in the middle, in a dim shade of the rally colour, so it changes with
-every paddle hit; it is the same artwork the case badge is cut from, carried in
-the firmware as a one-bit mask. Touching it returns you to **whatever you were
-doing** — not the home screen.
+Seven savers, chosen in **Settings → Power** beside *Idle after* (or with the
+console's `saver_style`):
+
+| Saver | What it shows |
+|---|---|
+| **Pong + clock** (the default) | Pong that plays itself, with a flip clock across the top |
+| **Pong** | The rally alone |
+| **Flip clock** | A large flip clock, hours, minutes and seconds, with the date under it |
+| **Analog clock** | A face with hour, minute and seconds hands |
+| **Digital clock** | Large figures in a colour that changes each minute, mirrored on the case LED |
+| **Bounce** | The wordmark on a card, bouncing off the edges and changing colour at each one |
+| **Stars** | Flying through a field of stars |
+
+In Pong the paddles sweep opposite ways; every rally speeds the ball up and
+advances the colour, mirrored on the case LED. The **product mark** sits still,
+in a dim shade of the rally colour, so it changes with every paddle hit; it is
+the same artwork the case badge is cut from, carried in the firmware as a
+one-bit mask. The clocks are drawn rather than typeset -- figures stroked with
+a broad nib, full weight upright and finer across -- and only the card or the
+figure that changed is repainted; the still savers move a few pixels every few
+minutes so that nothing stands on the same pixels all night. Touching any of
+them returns you to **whatever you were doing** — not the home screen.
 
 After the saver, the device **sleeps**: the backlight goes off and the panel
 drops into its low-power state, which is what actually saves the battery — a
@@ -1140,9 +1157,10 @@ A console in a bag or a coat pocket gets pressed constantly. A touch therefore
 **lights the screen and nothing else**: it lands on a lock screen, and only a
 deliberate **press-and-hold of about a second** on the unlock button hands the
 device back to the screen underneath. A progress bar fills while you hold, so
-it is obvious what the device is waiting for. The screen carries the
-**Braino!** wordmark and the **battery level** in a header, so somebody who
-finds the device locked can see what it is and whether it is about to die
+it is obvious what the device is waiting for. The screen carries a **flip
+clock** across the top -- hours, minutes and seconds -- the **Braino!** mark
+under it, and the **battery level** in the corner, so somebody who finds the
+device locked can see the time, what it is and whether it is about to die
 without touching anything. Neither drifts around the panel the way the
 screen saver's wordmark does — this screen is up for seconds, not hours.
 
@@ -1787,7 +1805,7 @@ PIN: after `unlock <PIN>`,
 
 | What | Commands |
 |---|---|
-| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, brightness, layout, flip, sound, volume, saver, sleep, idle, wakelock, deep_sleep (only where the device can suspend), light, beacon, nearby, ntp, ntp_hours, timezone |
+| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
@@ -1870,6 +1888,7 @@ src/
     NearbyPlay.cpp      anonymous peer scores, notifications, sharing switch
     NearbySession.cpp   games on nearby consoles: seats, invites, turns
     Progress.cpp        per-item mastery, spaced repetition
+    Savers.cpp          the screen savers beside Pong: flip, analog, digital, bounce, stars
     Course.h            a quiz as a course: the kept level, and a deck that
                         deals all of a level before anything repeats
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
@@ -1955,6 +1974,7 @@ src/
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
     Ui.cpp              theme, widgets, badges, map-n-flag blitting
+    ClockArt.cpp        drawn clocks: the stroked figures, flip, analog and digital
     Keypad.cpp          the one on-screen QWERTY keyboard, bottom-anchored
     TypingPanel.cpp     a text field with a clip-on keyboard typing: no keypad
     RowList.cpp         scrolling label/value list; fixed buffers, no heap

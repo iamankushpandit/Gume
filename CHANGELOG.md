@@ -6,6 +6,48 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**A clock on the lock screen, six more screen savers, and fourteen more themes.**
+
+- **The lock screen opens with a flip clock** -- hours, minutes and seconds
+  on three cards with a hinge, the upper leaf turning a moment before the
+  lower -- and the mark sits under it, lower than it was. The figures are
+  drawn, not typeset: a geometric face stroked as with a broad nib, full
+  weight upright and finer across, so it is the same on a 2.8-inch board, a
+  4-inch one, a handheld and a tablet.
+- **Seven screen savers**, chosen in Settings -> Power beside *Idle after*,
+  or with the console's `saver_style`: Pong with a flip clock across the top
+  (the default), Pong alone, a large flip clock, an analog clock, a digital
+  clock whose colour changes each minute, the wordmark bouncing off the
+  edges, and a field of stars. The still ones move a few pixels every few
+  minutes so that nothing stands on the same pixels all night.
+- **Fourteen new themes**, twenty-three in all: Ocean, Forest, Aurora, Mocha,
+  Slate, Plum, Ember and Neon among the dark ones; Sunset, Candy, Rose,
+  Arctic, Mint and Sand among the light. Every one passes the contrast check.
+
+**Every theme now draws the system screens in its own colours.** Photographed
+off the PC build's own frames in every theme, which showed what the mock-ups
+could not:
+
+- The accent was never switched with the theme, so every theme's primary
+  buttons, sliders, scroll bars and launcher letters were Dark's blue.
+- Tabs lost their corners -- the outline stopped short of each rounded corner,
+  which on Classic and High Contrast read as missing pixels -- were rounded
+  on the square themes, and did not join their page. They are redrawn whole,
+  and System Info's tabs share the strip by label so "Network" is no longer
+  cut to "Networ".
+- The gear was outlined teeth on a ring, slightly lopsided at every size, and
+  read as a dotted cookie; it is a solid wheel with eight teeth now.
+- The sync tick, the Wi-Fi fan, the battery and the notices took black or a
+  fixed grey whatever they sat on, and vanished on Classic, Silver and
+  Pocket; each takes the ink its ground can carry now. A button's shadow is
+  the theme's ground darkened rather than black.
+- OK, DEL, Add, Remove and Sync were one green and one red typed into six
+  screens, with the theme's text on top; they are the theme's own panel
+  taken towards its green or red, labelled in the ink that reads there.
+- Chess's and Go's lobby chips put their value's text cell through the
+  chip's own outline; they are one shared chip now, tall enough to hold both
+  lines.
+
 **The launcher lists the games A to Z, with a rail of letters to find them.**
 With 49 games, finding one meant pressing Next page after page. Now the games
 run A to Z, and a rail down the right of the grid has a stop for each first

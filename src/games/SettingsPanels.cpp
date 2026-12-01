@@ -10,6 +10,7 @@
 #include "SettingsApp.h"
 
 #include "engine/NearbyPlay.h"
+#include "engine/Savers.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
 #include "hal/SystemSuspend.h"
@@ -187,7 +188,9 @@ Rect SettingsApp::findAlertRect() const {
  * the control is not drawn rather than greyed: nothing about the board will
  * ever make it work, so there is nothing for it to tell an owner. */
 Rect SettingsApp::idleActionRect() const { return gridWide(0); }
-Rect SettingsApp::idleAfterRect()  const { return gridWide(1); }
+/* Idle after and the saver share a row: the second is what the first starts. */
+Rect SettingsApp::idleAfterRect()  const { return gridCell(1, 0); }
+Rect SettingsApp::saverStyleRect() const { return gridCell(1, 1); }
 Rect SettingsApp::sleepAfterRect() const { return gridWide(2); }
 Rect SettingsApp::wakeLockRect() const {
     return SystemSuspend::supported() ? gridCell(3, 0) : gridWide(3);
@@ -211,6 +214,12 @@ void SettingsApp::cycleSleepSeconds(Board& board) {
     const uint16_t next = current < 30 ? 30 : (current < 60 ? 60 : (current < 120 ? 120 :
                           (current < 300 ? 300 : 15)));
     board.setSleepSeconds(next);
+}
+
+void SettingsApp::cycleSaverStyle(Board& board) {
+    const uint8_t count = static_cast<uint8_t>(Savers::Style::Count);
+    board.setSaverStyle(static_cast<uint8_t>(
+        (static_cast<uint8_t>(Savers::fromStored(board.saverStyle())) + 1) % count));
 }
 
 void SettingsApp::cycleIdleAction(Board& board) {
@@ -334,6 +343,16 @@ void SettingsApp::renderPowerTab(GameHost& host) {
     }
     Ui::drawButton(tft, idleAfterRect(), buf,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
+
+    /* Which saver. Inert, and saying so, when the policy never shows one. */
+    const bool saverLive = admin && action != Board::IdleAction::SleepOnly;
+    snprintf(buf, sizeof(buf), "%s",
+             action == Board::IdleAction::SleepOnly
+                 ? "No saver"
+                 : Savers::name(Savers::fromStored(board.saverStyle())));
+    Ui::drawButton(tft, saverStyleRect(), buf,
+                   saverLive ? Ui::panel() : Ui::surface(), Ui::outline(),
+                   saverLive ? Ui::text() : Ui::muted(), false, 2);
 
     /* The sleep delay only means anything when the saver hands over to sleep.
      * The other two policies say so on the button rather than leaving a live

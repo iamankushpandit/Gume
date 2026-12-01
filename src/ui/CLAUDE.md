@@ -56,7 +56,7 @@ Two things it knows that are not in the table:
 The check is a floor, not a design: passing it does not make a palette good, it
 only means nothing in it is unreadable. Judge the look on glass -- and before
 that, in `python tools/gen_screens.py --themes`, which renders a representative
-set of screens in all nine palettes to `docs/theme-sheets/`. Every defect
+set of screens in every palette to `docs/theme-sheets/`. Every defect
 reported off the device -- an invisible Home button on Classic, a grey battery
 badge on Silver and Pocket, one hard-coded blue for every theme's primary
 button -- was visible in those sheets the moment they existed, and invisible
@@ -67,7 +67,7 @@ slot: `slot % 3` paints every column one colour on a three-column grid, so
 there it steps by row as well and the fills run diagonally. A mock-up that
 cycles by slot on such a grid is drawing something the firmware does not.
 
-`Ui` is a stateless namespace of themed drawing helpers plus the palette. Game code should draw through these rather than hardcoding colours, so that all nine themes work.
+`Ui` is a stateless namespace of themed drawing helpers plus the palette. Game code should draw through these rather than hardcoding colours, so that every theme works.
 
 ## FocusRecorder + FocusMath -- what the d-pad's selector can land on
 
@@ -108,7 +108,7 @@ grid leaves room. Nothing in it lists letters: they come from the titles.
 
 ## Theme
 
-Nine palettes of RGB565 colours, one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
+Twenty-three palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
 
 Three of those roles were constants until the period themes needed them, and each one had silently made a whole class of theme impossible:
 
@@ -126,7 +126,17 @@ The lesson generalises: when a theme "can't be done", check for a colour that is
 
 `drawButton()` (3D bevel + shadow), `drawTopBar()` (home icon, gear, clock, Wi-Fi/sync badges), `drawSlider()`, `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
 
-Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `drawTabBaseline()` — the baseline paints over the inactive tabs' bottom edge to produce the browser-tab look.
+Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `drawTabBaseline()`, and start the page one row below the baseline -- System Info's list began on that row and painted it out. A tab has three outlined sides **with their corners** (the corners used to be missing, which on Classic and High Contrast read as missing pixels), is square where the theme's buttons are square, keeps a pixel of ground either side so a strip is separate tabs, and the selected one is filled with `page` -- whatever lies under the strip -- and carries a bar of the accent. **Its first two fills are a contract with `host/`**: a radius-6 rounded fill then a seven-row square foot is how the PC and Android panels find a tab (`noteTabFill()` / `noteTabSquare()` in `host/src/HostTft.cpp`), so a square theme squares the corners afterwards instead of asking for another fill. A label that does not fit at font 2 drops to font 1 before it is cut.
+
+**`setTheme()` copies every role, the accent included.** It once left the accent out, so every theme drew Dark's blue; the mock-ups read the table directly and looked right, and only the panel's own frames (the host's `BRAINO_SHOTS`) showed it.
+
+**A glyph on a ground takes its ink from that ground**: `Ui::inkFor()` (the theme's own text colour where it reads, black or white otherwise) and `seenOn()` for a status colour that has to be seen on a bar the theme's surfaces were never chosen for. The sync tick, the Wi-Fi fan and the battery all do this; the notices take `onFill()` of the amber, which is dark on Classic, Silver and Pocket. **Keys that mean go or stop** take `Ui::goFill()` / `Ui::stopFill()` -- the theme's panel taken most of the way to its own green or red -- labelled with `inkFor()` of the fill, never a typed-in `rgb()`. **A chip** -- a small label over a value, Chess's and Go's lobby options -- is `Ui::drawChip()`, at least `Ui::CHIP_H` tall.
+
+**The gear** is fills only: a wheel, four rectangular teeth on the axes, four diamond teeth between, and a bore punched out in the `bg` it is given. It was outlined teeth placed with float trigonometry, which truncated asymmetrically and read as a dotted ring.
+
+## ClockArt -- clocks that are drawn
+
+`ClockArt.{h,cpp}` draws the lock screen's and the savers' clocks: a FlipClock (three two-figure cards, a hinge with notches, the upper leaf turning `FLIP_MS` before the lower), an AnalogClock and a DigitalClock. The figures are **stroked, not typeset** -- TFT_eSPI's segment font is not loaded on the PC and handheld builds -- along centre lines on a 60 x 100 grid, as solid quadrilaterals with round joints, and the width follows the direction of travel as a broad nib's does: full upright, two thirds across. Proportions are stated once, in `FlipClock::layout()`: a figure is 0.60 of its card and 0.58 of its own height wide, a card 1.12 times as wide as tall. Every clock repaints only the card or figure that changed. `tools/gen_screens.py` restates the strokes (`CLOCK_FIGURES`); change both.
 
 Shapes and icons: `drawTriangleShape()`, `drawStarShape()`, `drawGearIcon()`, `drawHomeIcon()`.
 

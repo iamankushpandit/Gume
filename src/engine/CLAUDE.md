@@ -160,6 +160,10 @@ Policy half of Nearby play: resolves a peer's game index against `AppRegistry`, 
 
 Per-item spaced repetition, one signed byte per item (-6..+6) in a single NVS blob. Correct `+1`, miss `-2`. Selection weights: heavily missed 8x, unseen 3x, mastered 1x. `pickWeighted()` takes a filter callback; `masteryPercent()` feeds auto-difficulty. Used by the flag/state games, which track recognition and capitals separately.
 
+## Savers.{h,cpp} -- the screen savers beside Pong
+
+Seven styles, a device setting (`Board::saverStyle()`, RAM-mirrored; Settings -> Power beside *Idle after*; the console's `saver_style`), stored as the `Savers::Style` number, so entries are appended and never reordered. Pong and Pong + clock are drawn by `renderScreenSaver()` in `AppRuntimeScreenSaver.cpp`; Flip, Analog, Digital, Bounce and Stars by `Savers::frame()`. Every saver draws on black, repaints only what moved, and the still ones drift a few pixels every `DRIFT_MS` -- the one full repaint they make. The clocks read `Clock::now()`; the date comes through `Clock::dateText(char*, size_t)` once a minute, never a `String`.
+
 ## Course.h
 
 What turns a quiz into a course: a level that is kept, and a way of dealing that covers the whole of a level. Header-only, pure C++ with no Arduino; randomness is handed in as a number, so `test/host/course_test.cpp` compiles it as it is. Two pieces:

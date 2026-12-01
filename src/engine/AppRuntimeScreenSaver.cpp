@@ -9,6 +9,8 @@
 
 #include "AppRuntime.h"
 
+#include "hal/Clock.h"
+
 #include <math.h>
 #include "AppVersion.h"
 #include "hal/SleepPower.h"
@@ -218,6 +220,23 @@ void BrainoApp::renderScreenSaver() {
     const int16_t effW = static_cast<int16_t>(tft.width());
     const int16_t effH = static_cast<int16_t>(tft.height());
 
+    /* Which saver is a setting (Settings -> Power, `saver_style`). Every one
+     * but Pong lives in engine/Savers.cpp; Pong, with or without its clock,
+     * is the rest of this function. */
+    if (!ssav_initialized_) {
+        saver_.style = Savers::fromStored(board_.saverStyle());
+    }
+    if (!Savers::isPong(saver_.style)) {
+        if (!ssav_initialized_) {
+            tft.fillScreen(TFT_BLACK);
+            Savers::begin(saver_, tft, board_, millis());
+            ssav_initialized_ = true;
+        }
+        Savers::frame(saver_, tft, board_, millis());
+        return;
+    }
+    const bool withClock = saver_.style == Savers::Style::PongClock;
+
     if (!ssav_initialized_) {
         tft.fillScreen(TFT_BLACK);
         ssav_bx_ = effW / 2.0f;
@@ -235,6 +254,13 @@ void BrainoApp::renderScreenSaver() {
         ssav_lyDrawn_ = -1;
         ssav_ryDrawn_ = -1;
         ssav_initialized_ = true;
+        if (withClock) {
+            /* Across the top, clear of the battery in the corner. */
+            const int16_t battW = Ui::batteryBadgeWidth(tft, board_.getBatteryPercent());
+            const int16_t clockW = min<int16_t>(
+                260, static_cast<int16_t>(effW - 2 * (max<int16_t>(battW, 0) + 22)));
+            saver_.flip.layout(static_cast<int16_t>(effW / 2), 6, clockW, 36);
+        }
     }
 
     constexpr int16_t PAD_H = 40;
@@ -251,6 +277,8 @@ void BrainoApp::renderScreenSaver() {
     const int16_t ballEraseX = static_cast<int16_t>(ssav_bx_ - BALL);
     const int16_t ballEraseY = static_cast<int16_t>(ssav_by_ - BALL);
     tft.fillRect(ballEraseX, ballEraseY, BALL * 2, BALL * 2, TFT_BLACK);
+    /* The erase may have cut into a card: that card is painted whole again. */
+    if (withClock) saver_.flip.repairUnder(Rect{ballEraseX, ballEraseY, BALL * 2, BALL * 2});
 
     ssav_bx_ += ssav_bvx_;
     ssav_by_ += ssav_bvy_;
@@ -334,7 +362,13 @@ void BrainoApp::renderScreenSaver() {
      * test uses it, so a typed-in rectangle here would show up as a net drawn
      * through the logo. */
     const int16_t midX = static_cast<int16_t>(effW / 2);
-    const int16_t midY = static_cast<int16_t>(effH / 2);
+    /* With the clock across the top, the mark sits in the middle of what is
+     * left below it -- lower than it used to be, which is the room the clock
+     * needed. */
+    const Rect clockBox = withClock ? saver_.flip.bounds() : Rect{0, 0, 0, 0};
+    const int16_t midY = withClock
+        ? static_cast<int16_t>((clockBox.y + clockBox.h + effH) / 2)
+        : static_cast<int16_t>(effH / 2);
     constexpr int16_t COPY_GAP = 8;
     const int16_t logoW = Ui::logoWidth();
     const int16_t logoH = Ui::logoHeight();
@@ -369,8 +403,11 @@ void BrainoApp::renderScreenSaver() {
      * it now repaints on a change -- erasing the old box first, because the
      * badge's width follows its digits -- or when the ball has cut into it,
      * in which case an overdraw is enough. */
-    const int16_t batCx = midX;
-    const int16_t batCy = 14;
+    /* Top centre on its own; in the top right corner beside the clock. */
+    const int16_t batCx = withClock
+        ? static_cast<int16_t>(effW - 10 - Ui::batteryBadgeWidth(tft, board_.getBatteryPercent()) / 2)
+        : midX;
+    const int16_t batCy = withClock ? static_cast<int16_t>(clockBox.y + clockBox.h / 2) : 14;
     const int8_t batPct = board_.getBatteryPercent();
     /* Zero on a board with no battery hardware: no badge, so no box, and the
      * net below runs straight through where it would have been. */
@@ -401,7 +438,8 @@ void BrainoApp::renderScreenSaver() {
     for (int16_t y = 0; y < effH; y += 14) {
         const bool behindText = y + 8 > textY && y < textY + TEXT_H;
         const bool behindBattery = y + 8 > batY && y < batY + BAT_H;
-        if (!behindText && !behindBattery) {
+        const bool behindClock = withClock && y + 8 > clockBox.y && y < clockBox.y + clockBox.h;
+        if (!behindText && !behindBattery && !behindClock) {
             tft.fillRect(static_cast<int16_t>(midX - 1), y, 2, 8, Ui::rgb(40, 40, 40));
         }
     }
@@ -444,6 +482,12 @@ void BrainoApp::renderScreenSaver() {
         tft.fillRoundRect(left, top, PAD_W, PAD_H, PAD_R, ssav_color_);
         drawnTop = top;
     };
+    if (withClock) {
+        uint8_t hour = 0, minute = 0, second = 0;
+        Clock::now(hour, minute, second);
+        saver_.flip.tick(tft, hour, minute, second, millis(), Savers::saverClockColours());
+    }
+
     paintPaddle(LX, ssav_ly_, ssav_lyDrawn_);
     paintPaddle(RX, ssav_ry_, ssav_ryDrawn_);
     ssav_padColorDrawn_ = ssav_color_;

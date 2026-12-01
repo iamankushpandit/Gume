@@ -128,7 +128,7 @@ uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
     return static_cast<uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 }
 uint16_t shade(uint16_t color, uint8_t) { return color; }
-void drawGearIcon(Ui::Renderer&, const Rect& r, uint16_t) {
+void drawGearIcon(Ui::Renderer&, const Rect& r, uint16_t, uint16_t) {
     g_box.add(r.x, r.y, r.x + r.w - 1, r.y + r.h - 1);
 }
 void drawTriangleShape(Ui::Renderer&, int16_t cx, int16_t cy, int16_t radius, uint16_t, bool) {

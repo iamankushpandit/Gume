@@ -80,6 +80,7 @@ ACCENT = (28, 142, 216)
 TEXT, MUTED, OUTLINE = (232, 236, 242), (140, 148, 162), (86, 94, 110)
 SUCCESS, ERROR, WARN = (52, 254, 128), (247, 61, 82), (255, 230, 110)
 BLUE, GREEN, RED, SHADOW = (36, 132, 204), (45, 154, 96), (222, 83, 83), (10, 11, 15)
+RADIUS = 6   # Ui::cornerRadius(): the theme's; apply_theme() sets it
 GOLD, INK, WHITE = (255, 200, 0), (24, 60, 136), (255, 255, 255)
 
 
@@ -105,7 +106,7 @@ def button(d, r, label, fill=None, tc=None, f=F2):
     fill = PANEL if fill is None else fill
     tc = TEXT if tc is None else tc
     x, y, w, h = r
-    d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 6, fill=SHADOW)
+    d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 6, fill=shade(BG, 45))
     d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 6, fill=fill)
     if w > 10 and h > 8:
         d.line([(x + 4, y + 1), (x + w - 5, y + 1)], fill=shade(fill, 138))
@@ -240,26 +241,31 @@ def home_icon(d, r, colour, bg):
                  cx - door_w // 2 + door_w - 1, y + h - 12 + 7 - 1], fill=bg)
 
 
-def gear_icon(d, r, colour):
-    """Ui::drawGearIcon: eight teeth on a hub, drawn as outlines like the
-    firmware does, so it reads the same at 18px as it does on the panel."""
+def gear_icon(d, r, colour, bg=None):
+    """Ui::drawGearIcon: a wheel, four rectangular teeth on the axes and four
+    diamond teeth between them, and a bore punched out in the ground -- all
+    fills, all integer offsets from the centre, so it is symmetric."""
+    bg = BAR if bg is None else bg
     x, y, w, h = r
-    cx, cy = x + w / 2.0, y + h / 2.0
-    outer = min(w, h) / 2.0 - 3
-    hub_outer = max(4.0, outer - 4)
-    hub_inner = max(2.0, hub_outer - 4)
-    for i in range(8):
-        a = i * math.pi / 4.0
-        dx, dy = math.cos(a), math.sin(a)
-        px, py = -dy, dx
-        pts = [(cx + dx * hub_outer + px * 2.0, cy + dy * hub_outer + py * 2.0),
-               (cx + dx * (outer + 1) + px * 2.0, cy + dy * (outer + 1) + py * 2.0),
-               (cx + dx * (outer + 1) - px * 2.0, cy + dy * (outer + 1) - py * 2.0),
-               (cx + dx * hub_outer - px * 2.0, cy + dy * hub_outer - py * 2.0)]
-        d.polygon(pts, outline=colour)
-    for rr in (hub_outer, hub_outer - 1, hub_inner):
-        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=colour)
-    d.ellipse([cx - 1, cy - 1, cx + 1, cy + 1], fill=colour)
+    cx, cy = x + w // 2, y + h // 2
+    outer = (min(w, h) - 1) // 2
+    wheel = outer * 3 // 4
+    bore = max(2, outer * 3 // 8)
+    half = max(1, (outer + 2) // 6)
+    wide = 2 * half + 1
+    ln = outer - wheel + 1
+    d.rectangle([cx - half, cy - outer, cx - half + wide - 1, cy - outer + ln - 1], fill=colour)
+    d.rectangle([cx - half, cy + outer - ln + 1, cx - half + wide - 1, cy + outer], fill=colour)
+    d.rectangle([cx - outer, cy - half, cx - outer + ln - 1, cy - half + wide - 1], fill=colour)
+    d.rectangle([cx + outer - ln + 1, cy - half, cx + outer, cy - half + wide - 1], fill=colour)
+    dd = ((wheel + outer) * 181 + 256) // 512
+    tip = half + 1
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            tx, ty = cx + sx * dd, cy + sy * dd
+            d.polygon([(tx - tip, ty), (tx, ty - tip), (tx + tip, ty), (tx, ty + tip)], fill=colour)
+    d.ellipse([cx - wheel, cy - wheel, cx + wheel, cy + wheel], fill=colour)
+    d.ellipse([cx - bore, cy - bore, cx + bore, cy + bore], fill=bg)
 
 
 def topbar(d, title, synced=True, bars=3, muted=False, w=W):
@@ -2483,7 +2489,7 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
     sync_badge(d, sync_cx, top_cy)
     d.text((clock_right - d.textlength(t, font=F2), top_cy - 8), t, font=F2, fill=TEXT)
     if admin:
-        gear_icon(d, gear, TEXT)
+        gear_icon(d, gear, TEXT, SURFACE)
     if beacon:
         ble_badge(d, ble_cx, badge_cy)
     lock_icon(d, (lock_x, badge_y, CONTROL_H, CONTROL_H))
@@ -2534,43 +2540,61 @@ def launcher_tall():
     return im
 
 
+TAB_DROP = 3
+
+
+def ui_tab(d, r, label, active, page=None, f=F2):
+    """Ui::drawTab: the selected tab in the page's colour with a bar of the
+    accent under its top edge, the others lower in the panel colour; three
+    outlined sides with their corners, open at the foot; a pixel of ground
+    either side; square on the square themes."""
+    page = BG if page is None else page
+    x0, y0, w0, h0 = r
+    top = y0 if active else y0 + TAB_DROP
+    h = h0 if active else h0 - TAB_DROP
+    x, w = x0 + 1, w0 - 2
+    fill = page if active else PANEL
+    rad = RADIUS and 6
+    d.rounded_rectangle([x, top, x + w - 1, top + h + rad], rad, fill=fill, outline=OUTLINE)
+    d.rectangle([x + 1, top + h - 1, x + w - 2, top + h + rad], fill=fill)
+    d.rectangle([x, top + h, x + w - 1, top + h + rad + 1], fill=BG)
+    if active:
+        inset = 1 if rad == 0 else 4
+        d.rectangle([x + inset, top + 1, x + w - 1 - inset, top + 2], fill=ACCENT)
+    if d.textlength(label, font=f) > w - 8:
+        f = F1
+    d.text((x + w / 2 - d.textlength(label, font=f) / 2, top + h / 2 - f.size / 2 + (1 if active else 0)),
+           label, font=f, fill=TEXT if active else MUTED)
+
+
+def ui_tab_baseline(d, y, x0, x1, active_r):
+    """Ui::drawTabBaseline: the rule, open under the selected tab."""
+    d.line([(x0, y), (active_r[0] + 1, y)], fill=OUTLINE)
+    d.line([(active_r[0] + active_r[2] - 2, y), (x1, y)], fill=OUTLINE)
+
+
 def tabs(d, active_device):
-    """Mirrors Ui::drawTab: active tab is page-coloured with rounded top only."""
-    for i, (lab, x) in enumerate([("Device / Wi-Fi", 4), ("Games", 160)]):
-        active = (i == 0) == active_device
-        top = 32 if active else 36
-        h = 28 if active else 24
-        fill = SURFACE if active else PANEL
-        d.rounded_rectangle([x, top, x + 151, top + h], 6, fill=fill, outline=OUTLINE)
-        d.rectangle([x, top + h - 7, x + 151, top + h], fill=fill)
-        if active:
-            d.line([(x + 6, top + 1), (x + 145, top + 1)], fill=shade(fill, 150))
-        d.text((x + 76 - d.textlength(lab, font=F2) / 2, top + h / 2 - 7), lab,
-               font=F2, fill=TEXT if active else MUTED)
-    ax = 4 if active_device else 160
-    d.line([(4, 60), (ax, 60)], fill=OUTLINE)
-    d.line([(ax + 152, 60), (316, 60)], fill=OUTLINE)
+    """Two tabs, as Ui::drawTab draws them."""
+    rects = [(4, 32, 152, 28), (160, 32, 152, 28)]
+    for i, lab in enumerate(("Device / Wi-Fi", "Games")):
+        ui_tab(d, rects[i], lab, (i == 0) == active_device)
+    ui_tab_baseline(d, 60, 4, 316, rects[0 if active_device else 1])
 
 
 SETTINGS_TABS = ("Device", "Power", "Sound", "Admin")
 
 
 def settings_tabs(d, active_index):
-    """Four tabs, each SCREEN_WIDTH/4 wide -- mirrors SettingsApp::tabRect(),
-    which divides the live width rather than assuming fixed halves, and gives
-    the last tab the rounding so the strip reaches the right edge."""
+    """Four tabs, each SCREEN_WIDTH/4 wide, the last taking the remainder --
+    SettingsApp::tabRect() -- drawn by Ui::drawTab, baseline at 52."""
     each = 320 // len(SETTINGS_TABS)
+    rects = []
     for i, lab in enumerate(SETTINGS_TABS):
         x = i * each
         w = (320 - x) if i == len(SETTINGS_TABS) - 1 else each
-        active = (i == active_index)
-        top = 30 if active else 34
-        h = 22 if active else 18
-        fillc = SURFACE if active else PANEL
-        d.rounded_rectangle([x, top, x + w - 1, top + h], 4, fill=fillc, outline=OUTLINE)
-        d.text((x + w / 2 - d.textlength(lab, font=F2) / 2, top + h / 2 - 6), lab,
-               font=F2, fill=TEXT if active else MUTED)
-    d.line([(0, 52), (319, 52)], fill=OUTLINE)
+        rects.append((x, 30, w, 22))
+        ui_tab(d, rects[-1], lab, i == active_index)
+    ui_tab_baseline(d, 52, 0, 319, rects[active_index])
 
 
 def settings_device(position="Landscape"):
@@ -2621,7 +2645,8 @@ def settings_power():
     im, d = blank(); topbar(d, "Settings")
     settings_tabs(d, 1)
     button(d, (8, 58, 304, 30), "When idle: Saver then sleep")
-    button(d, (8, 92, 304, 30), "Idle after: 1m")
+    button(d, (8, 92, 144, 30), "Idle after: 1m")
+    button(d, (164, 92, 144, 30), "Pong + clock")
     button(d, (8, 126, 304, 30), "Sleep after: 1m")
     button(d, (8, 160, 304, 30), "Hold to unlock: On")
     d.text((8, 196), "Saver at 60s, screen off at 120s.", font=F1, fill=MUTED)
@@ -2630,64 +2655,164 @@ def settings_power():
     return im
 
 
-def wakelock(w=W, h=H):
-    """The unlock screen the saver and panel sleep hand you, not the screen
-    underneath. Geometry from BrainoApp::lockButtonRect().
+# ---- ClockArt: figures and the flip clock --------------------------------
+# The same strokes as src/ui/ClockArt.cpp, on its 60 x 100 grid.
+CLOCK_FIGURES = {
+    0: [("A", 30, 50, 30, 50, 0, 360)],
+    1: [("M", 14, 22), ("L", 36, 0), ("L", 36, 100)],
+    2: [("A", 30, 29, 29, 29, 185, 400), ("L", 0, 100), ("L", 60, 100)],
+    3: [("A", 30, 25, 27, 25, 205, 450), ("A", 30, 75, 30, 25, 270, 515)],
+    4: [("M", 46, 100), ("L", 46, 0), ("L", 0, 70), ("L", 60, 70)],
+    5: [("M", 56, 0), ("L", 9, 0), ("L", 4, 45), ("A", 30, 69, 30, 31, 222, 500)],
+    6: [("A", 30, 70, 30, 30, 0, 360), ("A", 62, 70, 62, 70, 180, 253)],
+    7: [("M", 0, 0), ("L", 60, 0), ("L", 20, 100)],
+    8: [("A", 30, 24, 25, 24, 0, 360), ("A", 30, 74, 30, 26, 0, 360)],
+}
 
-    Drawn in both orientations, because the landscape still is what hid a
-    real defect: the footer sentence is at its tightest on the 240px portrait
-    panel, and only the wide one was ever pictured. The mock still cannot
-    prove the device: PIL has its own font metrics and clips nothing, where
-    TFT_eSPI drops characters at the viewport edge. It shows the layout, not
-    the widths -- see LOCK_FOOTERS in AppRuntimeLock.cpp.
+
+def clock_digit(d, x, y, w, h, digit, ink):
+    """ClockArt::drawDigit: the centre line stroked with a broad nib --
+    full weight upright, two thirds across."""
+    if digit is None or digit < 0:
+        return
+    turned = digit == 9
+    strokes = CLOCK_FIGURES[6 if turned else digit]
+    weight = max(2.0, min(w * 0.24, h * 0.13))
+    x0, y0 = x + weight / 2, y + weight / 2
+    sx, sy = (w - weight) / 60.0, (h - weight) / 100.0
+    pos = [0.0, 0.0]
+
+    def place(gx, gy):
+        if turned:
+            gx, gy = 60 - gx, 100 - gy
+        return x0 + gx * sx, y0 + gy * sy
+
+    def seg(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dy)
+        up = abs(dy) / ln if ln else 1.0
+        r = weight * (0.66 + 0.34 * up) / 2
+        if ln:
+            nx, ny = -dy / ln * r, dx / ln * r
+            d.polygon([(a[0] + nx, a[1] + ny), (a[0] - nx, a[1] - ny),
+                       (b[0] - nx, b[1] - ny), (b[0] + nx, b[1] + ny)], fill=ink)
+        d.ellipse([b[0] - r, b[1] - r, b[0] + r, b[1] + r], fill=ink)
+
+    for st in strokes:
+        if st[0] == "M":
+            pos = list(place(st[1], st[2]))
+            seg(pos, pos)
+        elif st[0] == "L":
+            nxt = place(st[1], st[2])
+            seg(pos, nxt)
+            pos = list(nxt)
+        else:
+            _, cx, cy, rx, ry, a0, a1 = st
+            n = max(10, int(abs(a1 - a0) / 360 * 6.2832 * max(rx * sx, ry * sy) / max(1.5, weight * 0.6)))
+            for i in range(n + 1):
+                t = math.radians(a0 + (a1 - a0) * i / n)
+                nxt = place(cx + rx * math.cos(t), cy + ry * math.sin(t))
+                if i:
+                    seg(pos, nxt)
+                pos = list(nxt)
+
+
+def flip_clock(d, cx, y, width, max_h, hms, ground, card, ink, dim):
+    """ClockArt::FlipClock: three cards 1.12 times as wide as tall, colons of
+    0.22, figures 0.60 of the card, two leaves and a hinge with notches, AM or
+    PM beside the seconds. Returns the cards' box."""
+    hour24, minute, second = hms
+    card_h = min(max_h, int((width - 16) / (3 * 1.12 + 2 * 0.22)))
+    card_w = card_h * 112 // 100
+    colon = max(6, card_h * 22 // 100)
+    total = 3 * card_w + 2 * colon
+    x0 = cx - total // 2
+    hour12 = hour24 % 12 or 12
+    values = [hour12, minute, second]
+    for i in range(3):
+        x = x0 + i * (card_w + colon)
+        rad = max(2, card_h // 8)
+        hinge = y + card_h // 2
+        d.rounded_rectangle([x, y, x + card_w - 1, y + card_h - 1], rad, fill=card)
+        d.rounded_rectangle([x, hinge, x + card_w - 1, y + card_h - 1], rad, fill=shade(card, 84))
+        d.rectangle([x, hinge, x + card_w - 1, hinge + rad], fill=shade(card, 84))
+        d.line([(x + rad, y + 1), (x + card_w - 1 - rad, y + 1)], fill=tuple(min(255, v * 135 // 100) for v in card))
+        dh = card_h * 60 // 100
+        dw = dh * 58 // 100
+        space = max(2, dh * 14 // 100)
+        top = y + (card_h - dh) // 2
+        tens, ones = divmod(values[i], 10)
+        if i == 0 and tens == 0:
+            clock_digit(d, x + (card_w - dw) // 2, top, dw, dh, ones, ink)
+        else:
+            left = x + (card_w - 2 * dw - space) // 2
+            clock_digit(d, left, top, dw, dh, tens, ink)
+            clock_digit(d, left + dw + space, top, dw, dh, ones, ink)
+        d.line([(x, hinge), (x + card_w - 1, hinge)], fill=ground)
+        notch = max(1, card_h // 20)
+        for nx in (x, x + card_w - 1):
+            d.ellipse([nx - notch, hinge - notch, nx + notch, hinge + notch], fill=ground)
+        if i < 2:
+            dot = max(2, card_h * 9 // 100)
+            gx = x + card_w + (colon - dot) // 2
+            for fy in (card_h // 3, card_h * 2 // 3):
+                d.ellipse([gx, y + fy - dot // 2, gx + dot, y + fy - dot // 2 + dot], fill=dim)
+    d.text((x0 + total + 4, y + 1), "PM" if hour24 >= 12 else "AM", font=F1, fill=dim)
+    return (x0, y, total, card_h)
+
+
+def wakelock(w=W, h=H):
+    """The unlock screen the saver and panel sleep hand you. Geometry from
+    lockLayout() in AppRuntimeLock.cpp: from the top a flip clock, the mark in
+    what is left above "Locked"; from the bottom the footer, the bar, the
+    button and -- on a panel 300 or more tall -- the hint. The battery sits
+    in the top right corner, level with the clock, which is laid out to
+    leave that corner clear.
+
+    The mock cannot prove the device: PIL has its own font metrics and clips
+    nothing, where TFT_eSPI drops characters at the viewport edge. It shows
+    the layout, not the widths -- see LOCK_FOOTERS in AppRuntimeLock.cpp.
     """
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
     W, H = w, h
-    bw, bh = min(200, W - 48), 58
-    bx, by = (W - bw) // 2, (H - bh) // 2 + 37
+    tall = H >= 300
     text_max = W - 16
+    footer_y = H - 8 - 8
+    bw = min(200, W - 48)
+    bh = 58 if tall else 40
+    bar = ((W - bw) // 2, footer_y - 20, bw, 10)
+    btn = (bar[0], bar[1] - 8 - bh, bw, bh)
+    hint_y = btn[1] - 16 if tall else None
+    locked_y = (hint_y - 6 if tall else btn[1] - 10) - 26
 
-    # The mark, centred and at two thirds size, with the copyright under it --
-    # this is what the device shows sitting on a table, so it says what it is.
-    # The padlock is NOT here: it moved onto the "Locked" line below, where it
-    # labels the state instead of being a fourth stacked object. Mirrors
-    # AppRuntimeLock.cpp.
-    header_pad = 10
-    badge_w, badge_h, _, badge_cx = _logo_mask("BADGE_MID")
-    _draw_logo(d, W // 2, header_pad + badge_h // 2, TEXT, "BADGE_MID")
+    batt_w = battery_width()
+    clock_w = min(min(360, W * 3 // 4), W - 2 * (batt_w + 16))
+    cx, cy_, cw, ch = flip_clock(d, W // 2, 6, clock_w, max(40, H // 6), (16, 42, 7),
+                                 BG, PANEL, TEXT, MUTED)
+    battery_badge(d, W - 10 - batt_w // 2, 6 + ch // 2)
 
-    # The padlock and the word as one centred group, measured together.
+    logo_top = 6 + ch + 4
+    room = locked_y - 4 - logo_top
+    mark = "BADGE_MID" if room >= _logo_mask("BADGE_MID")[1] else "WORD"
+    _draw_logo(d, W // 2, logo_top + room // 2, TEXT, mark)
+
     glyph, gap = 24, 8
     locked_w = d.textlength("Locked", font=F4)
     group_x = W / 2 - (glyph + gap + locked_w) / 2
-    lock_icon(d, (int(group_x), by - 44, glyph, glyph), MUTED, BG)
-    d.text((group_x + glyph + gap, by - 44), "Locked", font=F4, fill=TEXT)
-    centered_fitted(d, "Press and hold the button", W / 2, by - 16, text_max, F1, MUTED)
-    button(d, (bx, by, bw, bh), "Hold to unlock", fill=ACCENT,
-           tc=on_fill(ACCENT))
-    # The battery is top right, level with the middle of the mark. It spent a
-    # release in the bottom corner, which put it in the way of the footer --
-    # that sentence is centred across the full width and deliberately picks
-    # the widest wording that fits. Up here the corner is empty, because the
-    # mark is only 50px wide and centred. Centred on the mark rather than at
-    # a typed-in y, as in AppRuntimeLock.cpp. Not drawn at all when there is
-    # no reading, where it used to show an empty shell that reads as an SD card.
-    batt_w = battery_width()
-    battery_badge(d, W - header_pad - batt_w // 2, header_pad + badge_h // 2)
-    barx, bary, barh = bx, by + bh + 10, 10
-    d.rounded_rectangle([barx, bary, barx + bw - 1, bary + barh - 1], 4, outline=OUTLINE)
-    d.rectangle([barx + 2, bary + 2, barx + 2 + (bw - 4) * 62 // 100, bary + barh - 3],
-                fill=SUCCESS)
-    # The longest form that fits whole, never a truncated sentence. Mirrors
-    # LOCK_FOOTERS in AppRuntimeLock.cpp.
-    footer = next((s for s in ("Nothing under here can be touched yet",
+    lock_icon(d, (int(group_x), locked_y, glyph, glyph), MUTED, BG)
+    d.text((group_x + glyph + gap, locked_y), "Locked", font=F4, fill=TEXT)
+    if hint_y is not None:
+        centered_fitted(d, "Press and hold the button", W / 2, hint_y, text_max, F1, MUTED)
+    button(d, btn, "Hold to unlock", fill=ACCENT, tc=on_fill(ACCENT))
+    d.rounded_rectangle([bar[0], bar[1], bar[0] + bw - 1, bar[1] + 9], 4, outline=OUTLINE)
+    d.rectangle([bar[0] + 2, bar[1] + 2, bar[0] + 2 + (bw - 4) * 62 // 100, bar[1] + 7], fill=SUCCESS)
+    footer = next((t for t in ("Nothing under here can be touched yet",
                                "Nothing under here can be touched",
                                "Nothing below can be touched",
                                "Nothing below is live")
-                   if d.textlength(s, font=F1) <= text_max),
+                   if d.textlength(t, font=F1) <= text_max),
                   "Nothing below is live")
-    d.text((W / 2 - d.textlength(footer, font=F1) / 2, H - 16), footer,
-           font=F1, fill=MUTED)
+    d.text((W / 2 - d.textlength(footer, font=F1) / 2, footer_y), footer, font=F1, fill=MUTED)
     return im
 
 
@@ -2937,33 +3062,58 @@ def _draw_logo(d, cx, cy, colour, name="BADGE"):
     return w, h
 
 
+SAVER_CARD, SAVER_INK, SAVER_DIM = (36, 38, 46), (242, 236, 222), (128, 132, 146)
+
+
 def screensaver():
-    """Mirrors BrainoApp::renderScreenSaver(): the product MARK still and
-    centred, in a 60% shade of the rally colour, the battery at top centre,
-    and a net that skips the stretches behind both."""
+    """Mirrors BrainoApp::renderScreenSaver() in its default style, Pong +
+    clock: a flip clock across the top, the battery in the corner beside it,
+    the MARK in a 60% shade of the rally colour centred in what is left
+    below, and a net that skips all three."""
     im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
     rally = (255, 160, 60)
-    mid_x, mid_y = W // 2, H // 2
+    mid_x = W // 2
+    batt_w = battery_width()
+    clock_w = min(260, W - 2 * (batt_w + 22))
+    ck = flip_clock(d, mid_x, 6, clock_w, 36, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
+    mid_y = (ck[1] + ck[3] + H) // 2
     logo_w, logo_h, _, logo_cx = _logo_mask("BADGE")
     copy_gap = 8
     block_h = logo_h + copy_gap + 8
     text_y, text_h = mid_y - block_h // 2, block_h
-    text_w = int(max(logo_w, d.textlength(COPYRIGHT_SHORT, font=F1))) + 8
-    bat_y, bat_h = 14 - 8, 16
+    bat_cy = ck[1] + ck[3] // 2
     for y in range(0, H, 14):
         behind_text = y + 8 > text_y and y < text_y + text_h
-        behind_bat = y + 8 > bat_y and y < bat_y + bat_h
-        if not behind_text and not behind_bat:
+        behind_clock = y + 8 > ck[1] and y < ck[1] + ck[3]
+        if not behind_text and not behind_clock:
             d.rectangle([mid_x - 1, y, mid_x, y + 8], fill=(40, 40, 40))
     name = tuple(c * 60 // 100 for c in rally)
     _draw_logo(d, mid_x, text_y + logo_h // 2, name)
     d.text((mid_x - d.textlength(COPYRIGHT_SHORT, font=F1) / 2, text_y + logo_h + copy_gap - 4),
            COPYRIGHT_SHORT, font=F1, fill=(70, 76, 92))
-    battery_badge(d, mid_x, 14, 72)
+    battery_badge(d, W - 10 - batt_w // 2, bat_cy, 72)
     d.rounded_rectangle([7, 70, 13, 110], 3, fill=rally)
     d.rounded_rectangle([307, 130, 313, 170], 3, fill=rally)
     d.rounded_rectangle([230, 180, 242, 192], 2, fill=rally)
     d.rounded_rectangle([233, 183, 239, 189], 1, fill=WHITE)
+    return im
+
+
+def screensaver_flip():
+    """The Flip clock saver (engine/Savers.cpp): the clock centred, the
+    wordmark and the date under it, the battery in the corner."""
+    im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
+    width = min(W - 48, 460)
+    card_h = min(H // 3, int((width - 16) / (3 * 1.12 + 2 * 0.22)))
+    top = H // 2 - (card_h + 48) // 2
+    ck = flip_clock(d, W // 2, top, width, H // 3, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
+    cap = ck[1] + ck[3] + 12
+    _, wh, _, _ = _logo_mask("WORD_SMALL")
+    _draw_logo(d, ck[0] + ck[2] // 2, cap + wh // 2, (110, 116, 130), "WORD_SMALL")
+    date = "Mon Nov 30 2026"
+    d.text((ck[0] + ck[2] / 2 - d.textlength(date, font=F2) / 2, cap + wh + 6), date, font=F2,
+           fill=(110, 116, 130))
+    battery_badge(d, W - 10 - battery_width() // 2, 13, 72)
     return im
 
 
@@ -3140,6 +3290,7 @@ SCREENS = [
     ("screensaver", screensaver, "Pong screen saver"),
     ("wakelock-tall", wakelock_tall, "Hold to unlock, Tall layout"),
     ("wakelock", wakelock, "Hold to unlock, after the saver or sleep"),
+    ("screensaver-flip", screensaver_flip, "The Flip clock screen saver"),
 ]
 
 
@@ -4618,22 +4769,20 @@ def numberline(answered=True):
 
 
 def _si_tabs(d, active):
-    """Mirrors SystemInfoApp: strip at TOP_BAR_HEIGHT+2, 28px tall, W/6 each."""
+    """Mirrors SystemInfoApp: a 24px strip at TOP_BAR_HEIGHT+2 on the ground,
+    the width shared out by label length (7, 8, 9, 5, 6, 5 of 40)."""
     labels = ["Board", "Memory", "Network", "BLE", "Batt", "App"]
-    y, tw = 32, W // 6
-    d.rectangle([0, y, W - 1, y + 27], fill=PANEL)
+    weights = [7, 8, 9, 5, 6, 5]
+    y = 32
+    d.rectangle([0, y, W - 1, y + 24], fill=BG)
+    rects, before = [], 0
     for i, lab in enumerate(labels):
-        x = i * tw
-        w = (W - x) if i == 5 else tw
-        on = i == active
-        top = y if on else y + 4
-        h = 28 if on else 24
-        fill = SURFACE if on else PANEL
-        d.rounded_rectangle([x, top, x + w - 1, top + h], 6, fill=fill, outline=OUTLINE)
-        d.rectangle([x, top + h - 7, x + w - 1, top + h], fill=fill)
-        d.text((x + w / 2 - d.textlength(lab, font=F1) / 2, top + h / 2 - 6), lab,
-               font=F1, fill=TEXT if on else MUTED)
-    d.line([(0, y + 28), (W, y + 28)], fill=OUTLINE)
+        x = W * before // 40
+        before += weights[i]
+        nx = W if i == 5 else W * before // 40
+        rects.append((x, y, nx - x, 24))
+        ui_tab(d, rects[-1], lab, i == active, page=SURFACE)
+    ui_tab_baseline(d, y + 24, 0, W, rects[active])
 
 
 def _si_rows(d, rows, top=66, right=300):
@@ -6662,7 +6811,7 @@ SCREENS.extend(PORTRAIT_SCREENS)
 # chose.
 #
 # So: `python tools/gen_screens.py --themes` re-renders a representative set of
-# screens in each of the nine palettes and writes one contact sheet per theme
+# screens in each of the palettes and writes one contact sheet per theme
 # to docs/theme-sheets/. Look at them. They are the only place a chrome colour
 # that ignores the theme shows up before the device does.
 
@@ -6700,7 +6849,7 @@ def apply_theme(palette):
     value of the sheet is that it shows what the device will draw.
     """
     global BG, SURFACE, PANEL, TEXT, MUTED, OUTLINE, SUCCESS, ERROR, WARN
-    global BAR, BAR_TEXT, BLUE, GREEN, RED, ACCENT
+    global BAR, BAR_TEXT, BLUE, GREEN, RED, ACCENT, RADIUS
     BG = _palette_rgb(palette["bg"])
     SURFACE = _palette_rgb(palette["surface"])
     PANEL = _palette_rgb(palette["panel"])
@@ -6714,6 +6863,7 @@ def apply_theme(palette):
     BAR_TEXT = _palette_rgb(palette["barText"])
     BLUE, GREEN, RED = (_palette_rgb(t) for t in palette["tile"])
     ACCENT = _palette_rgb(palette["accent"])
+    RADIUS = palette["radius"]
 
 
 def theme_sheets():

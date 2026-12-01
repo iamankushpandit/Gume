@@ -100,7 +100,21 @@ public:
         Classic = 6,
         Silver = 7,
         Pocket = 8,
-        Count = 9,
+        Ocean = 9,
+        Forest = 10,
+        Sunset = 11,
+        Candy = 12,
+        Aurora = 13,
+        Mocha = 14,
+        Rose = 15,
+        Slate = 16,
+        Arctic = 17,
+        Plum = 18,
+        Mint = 19,
+        Ember = 20,
+        Sand = 21,
+        Neon = 22,
+        Count = 23,
     };
 
     enum class LayoutMode : uint8_t {
@@ -474,6 +488,12 @@ public:
 
     bool wakeLockEnabled();
     void setWakeLockEnabled(bool enabled);
+    /* Which screen saver runs: a Savers::Style, stored as its number. Global
+     * and RAM-mirrored like the rest of the idle settings; Board does not
+     * know the styles, so it stores whatever it is given and Savers decides
+     * what an out-of-range value means. */
+    uint8_t saverStyle();
+    void setSaverStyle(uint8_t style);
 
     /* Deep sleep: after a while asleep, suspend the whole device
      * (SystemSuspend). Off by default, global like every device setting, and
@@ -820,6 +840,8 @@ private:
     bool sleepSecsCached_ = false;
     uint16_t cachedSleepSecs_ = 0;
     bool wakeLockCached_ = false;
+    bool saverStyleCached_ = false;
+    uint8_t cachedSaverStyle_ = 0;
     /* Tag, hyphen, eight hex characters, terminator. Mirrored because the boot
      * banner, System Info and any tool asking "which board is this?" all read
      * it, and it never changes while the device is up. */

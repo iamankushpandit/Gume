@@ -34,7 +34,7 @@
 #endif
 
 namespace {
-constexpr int16_t TAB_STRIP_H = 28;
+constexpr int16_t TAB_STRIP_H = 24;
 
 int16_t tabStripY() {
     return static_cast<int16_t>(TOP_BAR_HEIGHT + 2);
@@ -145,15 +145,30 @@ void SystemInfoApp::end(GameHost& host) {
 }
 
 Rect SystemInfoApp::tabRect(uint8_t idx, int16_t screenW, int16_t stripY) const {
-    const int16_t tabW = static_cast<int16_t>(screenW / TAB_COUNT);
-    const int16_t x = static_cast<int16_t>(idx * tabW);
-    const int16_t nextX = (idx + 1 == TAB_COUNT) ? screenW
-        : static_cast<int16_t>((idx + 1) * tabW);
+    /* The strip's width is shared out by the length of each label, so that
+     * every one is drawn whole. Six equal tabs across 320px are 53px each,
+     * which cut "Network" to "Networ" and left "BLE" with room to spare. In
+     * the order of TAB_LABELS; the sum is what the width is divided by. */
+    static constexpr uint8_t TAB_WEIGHT[TAB_COUNT] = {7, 8, 9, 5, 6, 5};
+    constexpr uint8_t TAB_WEIGHT_SUM = 40;
+    static_assert(TAB_WEIGHT[0] + TAB_WEIGHT[1] + TAB_WEIGHT[2] + TAB_WEIGHT[3] +
+                  TAB_WEIGHT[4] + TAB_WEIGHT[5] == TAB_WEIGHT_SUM,
+                  "the tab weights and their sum disagree");
+    uint16_t before = 0;
+    for (uint8_t i = 0; i < idx && i < TAB_COUNT; ++i) before = static_cast<uint16_t>(before + TAB_WEIGHT[i]);
+    const uint16_t after = static_cast<uint16_t>(before + TAB_WEIGHT[idx < TAB_COUNT ? idx : 0]);
+    const int16_t x = static_cast<int16_t>(static_cast<int32_t>(screenW) * before / TAB_WEIGHT_SUM);
+    const int16_t nextX = (idx + 1 >= TAB_COUNT) ? screenW
+        : static_cast<int16_t>(static_cast<int32_t>(screenW) * after / TAB_WEIGHT_SUM);
     return Rect{x, stripY, static_cast<int16_t>(nextX - x), TAB_STRIP_H};
 }
 
 Rect SystemInfoApp::contentRect(int16_t screenW, int16_t screenH) const {
-    const int16_t top = static_cast<int16_t>(tabStripY() + TAB_STRIP_H);
+    /* One row below the strip's baseline. It began ON that row, and the list
+     * fills its rect when it draws, so the rule under the tabs was painted
+     * out by the first frame of content and the tabs were left standing on
+     * nothing. */
+    const int16_t top = static_cast<int16_t>(tabStripY() + TAB_STRIP_H + 1);
     return Rect{0, top, screenW, static_cast<int16_t>(screenH - top)};
 }
 
@@ -262,9 +277,14 @@ void SystemInfoApp::update(GameHost& host, const TouchPoint& touch) {
 }
 
 void SystemInfoApp::drawTabStrip(Ui::Renderer& tft, int16_t screenW) {
-    tft.fillRect(0, tabStripY(), screenW, TAB_STRIP_H, Ui::panel());
+    /* The strip stands on the ground, like every other tab strip. It was
+     * filled with the panel colour first, which is the colour of an
+     * unselected tab: they lost their shape against it. The selected tab is
+     * filled with the list's own colour, which is what is under it. */
+    tft.fillRect(0, tabStripY(), screenW, TAB_STRIP_H + 1, Ui::bg());
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
-        Ui::drawTab(tft, tabRect(i, screenW, tabStripY()), TAB_LABELS[i], i == tab_);
+        Ui::drawTab(tft, tabRect(i, screenW, tabStripY()), TAB_LABELS[i], i == tab_,
+                    Ui::surface());
     }
     Ui::drawTabBaseline(tft, static_cast<int16_t>(tabStripY() + TAB_STRIP_H),
                         0, screenW, tabRect(tab_, screenW, tabStripY()));

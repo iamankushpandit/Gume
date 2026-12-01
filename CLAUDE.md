@@ -845,9 +845,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,027,293 / 3,145,728 bytes,
-**96.2%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 105,484 / 327,680 (32.2%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (3,040,905 / 3,145,728 bytes,
+**96.7%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 106,516 / 327,680 (32.5%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -953,9 +953,13 @@ this one's -- see the invariant below. Three things about it are load-bearing:
 - **The hold tolerates dropouts.** Resistive contact falls below
   `TOUCH_PRESSURE_THRESHOLD` mid-press as a matter of course, so gaps up to
   `LOCK_CONTACT_GRACE_MS` (150ms) do not restart the timer.
-- **The header is fixed, and the vertical stack is measured against 240px.**
-  The wordmark and battery badge answer what a person finding a locked
-  device wants to know without touching it. Nothing drifts: the saver moves
+- **The header is a flip clock, and the vertical stack is measured against
+  240px.** `lockLayout()` states it from both ends: the clock at the top, the
+  footer, bar, button and (from 300px tall) the hint from the bottom, and the
+  mark in what is left above "Locked" -- the mid-size badge where it fits,
+  the wordmark where it does not. The clock, the mark and the battery badge
+  answer what a person finding a locked device wants to know without
+  touching it. Nothing drifts: the saver moves
   its wordmark because it is up for hours, this screen for
   `LOCK_TIMEOUT_MS`, so the header is painted once inside the
   `lockFullPaint_` branch and the progress bar stays the only thing
@@ -1748,6 +1752,7 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry, NearbyPla
                           back into it),
                           ConsoleText,
                           ScoreCatalog, Progress,
+                          Savers (the screen savers beside Pong),
                           RecentQuestions, Course (the kept level and
                           the deck that turn a quiz into a course; pure,
                           host-tested), ContentLoader
@@ -1848,7 +1853,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           found at boot: the module table and one driver
                           file a module -- keyboard, gamepad, fuel gauge,
                           the three Expand modules), Clock, Watchdog
-src/ui/                   Renderer, TftRenderer, PaintClip (the arithmetic of
+src/ui/                   Renderer, TftRenderer, ClockArt (the drawn clocks:
+                          stroked figures, flip, analog, digital),
+                          PaintClip (the arithmetic of
                           the renderer's paint clip), Ui, Keypad,
                           TypingPanel (a text field with the keyboard
                           typing: no keypad, and the button that brings it

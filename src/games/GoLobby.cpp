@@ -193,16 +193,7 @@ void GoGame::renderLobby(AppContext& host) {
     snprintf(values[1], sizeof(values[1]), "%s", level_ == Go::Level::Easy ? "Easy" : "Medium");
     snprintf(values[2], sizeof(values[2]), "%s", boardSize_ > 9 ? "19x19" : "9x9");
     for (uint8_t i = 0; i < chips; ++i) {
-        const Rect c = lobbyChipRect(i, chips);
-        tft.fillRoundRect(c.x, c.y, c.w, c.h, 6, Ui::surface());
-        tft.drawRoundRect(c.x, c.y, c.w, c.h, 6, Ui::outline());
-        tft.setTextDatum(TL_DATUM);
-        tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(labels[i], c.x + 7, c.y + 3, 1);
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString(values[i], c.x + 7, c.y + 12, 2);
-        tft.fillTriangle(c.x + c.w - 16, c.y + 11, c.x + c.w - 8, c.y + 11, c.x + c.w - 12,
-                         c.y + 17, Ui::muted());
+        Ui::drawChip(tft, lobbyChipRect(i, chips), labels[i], values[i]);
     }
 
     /* The two rows for playing here. Over a game still in the player's own

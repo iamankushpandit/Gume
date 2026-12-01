@@ -61,7 +61,7 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     clockY = topCy;
     clockW = tft.textWidth(Clock::timeText(), 2);
     tft.drawString(Clock::timeText(), clockX, topCy, 2);
-    if (Ui::settingsShown()) Ui::drawGearIcon(tft, LauncherLayout::gearRect(mode, lW), Ui::text());
+    if (Ui::settingsShown()) Ui::drawGearIcon(tft, LauncherLayout::gearRect(mode, lW), Ui::text(), Ui::surface());
 
     if (BleBeacon::active()) {
         Ui::drawBleBadge(tft, LauncherLayout::bleCx(mode, lW), badgeCy, Ui::surface());

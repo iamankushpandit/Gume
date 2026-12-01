@@ -71,18 +71,31 @@ String timeText() {
 }
 
 String dateText() {
+    char buf[24];
+    dateText(buf, sizeof(buf));
+    return String(buf);
+}
+
+void dateText(char* out, size_t cap) {
+    if (out == nullptr || cap == 0) return;
     struct tm t;
     // Only meaningful once NTP has run; the build-time fallback has no date.
     if (!getLocalTime(&t, 0) || t.tm_year <= (2020 - 1900)) {
-        return String("--");
+        snprintf(out, cap, "--");
+        return;
     }
     static const char* const WD[7]  = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
     static const char* const MO[12] = {"Jan","Feb","Mar","Apr","May","Jun",
                                        "Jul","Aug","Sep","Oct","Nov","Dec"};
-    char buf[24];
-    snprintf(buf, sizeof(buf), "%s %s %d %d",
+    snprintf(out, cap, "%s %s %d %d",
              WD[t.tm_wday % 7], MO[t.tm_mon % 12], t.tm_mday, t.tm_year + 1900);
-    return String(buf);
+}
+
+void now(uint8_t& hour24, uint8_t& minute, uint8_t& second) {
+    const uint32_t seconds = secondsToday();
+    hour24 = static_cast<uint8_t>(seconds / 3600UL);
+    minute = static_cast<uint8_t>((seconds / 60UL) % 60UL);
+    second = static_cast<uint8_t>(seconds % 60UL);
 }
 
 uint32_t minuteKey() {

@@ -15,6 +15,7 @@
 #include "engine/ContentLoader.h"
 #include "engine/Game.h"
 #include "engine/LauncherApp.h"
+#include "engine/Savers.h"
 #include "games/GameInstances.h"
 #include "hal/Board.h"
 #include "ui/ScaledRenderer.h"
@@ -636,6 +637,12 @@ private:
     int16_t ssav_lyDrawn_ = -1;
     int16_t ssav_ryDrawn_ = -1;
     uint16_t ssav_padColorDrawn_ = 0;
+    /* The savers that are not Pong, and the clock Pong + clock carries
+     * (engine/Savers.h). */
+    Savers::State saver_;
+    /* The lock screen's flip clock: laid out on the full paint, ticked every
+     * frame after it. */
+    ClockArt::FlipClock lockClock_;
 
     uint32_t lastBannerGeneration_ = 0;
     bool bannerNeedsPaint_ = false;

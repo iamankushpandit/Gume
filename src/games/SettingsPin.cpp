@@ -242,15 +242,15 @@ void SettingsApp::renderPinPadChrome(GameHost& host, const char* heading) {
                 label = digitLabel;
             } else if (col == 0) {
                 label = "DEL";
-                fill  = Ui::rgb(150, 60, 60);
+                fill  = Ui::stopFill();
             } else if (col == 1) {
                 label = "0";
             } else {
                 label = "OK";
-                fill  = Ui::rgb(45, 154, 96);
+                fill  = Ui::goFill();
             }
 
-            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::text(), false, 2);
+            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::inkFor(fill), false, 2);
         }
     }
     tft.setTextDatum(TL_DATUM);

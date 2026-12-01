@@ -112,6 +112,7 @@ private:
 
     Rect idleActionRect() const;
     Rect idleAfterRect() const;
+    Rect saverStyleRect() const;   // beside Idle after
     Rect sleepAfterRect() const;
     Rect wakeLockRect() const;
     /* Only where SystemSuspend::supported(); elsewhere Hold to unlock keeps
@@ -121,6 +122,7 @@ private:
     void cycleScreenSaver(Board& board);
     void cycleSleepSeconds(Board& board);
     void cycleIdleAction(Board& board);
+    void cycleSaverStyle(Board& board);
     void cycleNtpResyncHours(Board& board);
     void renderDeviceTab(GameHost& host);
     void renderPowerTab(GameHost& host);

@@ -237,6 +237,13 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
         if (idleAfterRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             cycleScreenSaver(board); markDirty(); return;   // footnote restates it
         }
+        if (saverStyleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            if (board.idleAction() != Board::IdleAction::SleepOnly) {
+                cycleSaverStyle(board);
+                markControl(saverStyleRect());
+            }
+            return;
+        }
         if (sleepAfterRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             // Inert unless the saver actually hands over to sleep.
             if (sleepRowActive(board)) { cycleSleepSeconds(board); markDirty(); }
