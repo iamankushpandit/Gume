@@ -17,6 +17,18 @@ image, each release now carries an update -- `braino-rg40xxv-update.zip` and
 players' partition alone; the Install tab shows it first. The card update has
 not yet been tried on a card.
 
+**Documents for educators and reviewers.** A privacy policy
+(`PRIVACY.md`) built only from a new audit of every flow of data off the
+device (`docs/DATA-FLOWS.md`); a write-up of the learning research behind the
+shared engine (`docs/RESEARCH.md`), with every citation checked against its
+DOI; a self-assessed, intended alignment of each game to Common Core, NGSS,
+C3 and the ISTE Standards for Students (`docs/STANDARDS-ALIGNMENT.md`); and a
+checklist of what three education certification programs ask for
+(`docs/CERTIFICATION.md`). The site gains two pages rendered from those
+documents, *Learning design* and *Privacy*, linked from every page's
+navigation and footer, and the README a "For educators" section. Nothing in
+the firmware changed, and nothing has been applied for.
+
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
 
 - **Money counts notes as well as coins, in six currencies.** The first time

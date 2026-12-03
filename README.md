@@ -1425,6 +1425,28 @@ next boot.
 
 ---
 
+## For educators
+
+Braino is designed using research on how people learn, and these documents
+set that out with sources. None of them claims Braino is certified, endorsed
+or proven to work: no efficacy study has been done yet, and educators or
+researchers who would like to run one are invited to
+[open an issue](https://github.com/iamankushpandit/Gume/issues).
+
+- [Learning design](docs/RESEARCH.md) -- the research behind the shared
+  learning engine (spaced practice, retrieval, adaptive levels, feedback),
+  with the code that implements each part and its limits. On the site as
+  [Learning design](https://iamankushpandit.github.io/Gume/learning.html).
+- [Standards alignment](docs/STANDARDS-ALIGNMENT.md) -- each game's
+  learning objective and a self-assessed, intended mapping to Common Core,
+  NGSS, C3 and the ISTE Standards for Students.
+- [Privacy policy](PRIVACY.md) -- what is stored, what is sent, and how to
+  erase it, built from [an audit of the code](docs/DATA-FLOWS.md). On the
+  site as [Privacy](https://iamankushpandit.github.io/Gume/privacy.html).
+- [Certification checklist](docs/CERTIFICATION.md) -- what education
+  certification programs ask for, what is covered, and how a reviewer can
+  try Braino on a computer without any hardware.
+
 ## Privacy
 
 No accounts, analytics, telemetry, or personal-data collection. The optional
@@ -2071,12 +2093,15 @@ tools/
   gen_board_launch.py   animates the landing page's three boards launching games
   gen_site.py           builds the GitHub Pages site and its flash manifests
   gen_site_anims.py     draws the site's Privacy and Get started animations
+  doc_pages.py          renders PRIVACY.md and docs/RESEARCH.md as site pages,
+                        and fails on a relative link that leads nowhere
   check_docs.py         fails if these docs have drifted from the code
   check_boards.py       fails if a board is described inconsistently
   check_catalog.py      fails if launcher metadata indices misalign
   check_frame_rules.py  ratchet on heap/String/delay in render paths
 site/
   index.template.html   the landing page, with {{PLACEHOLDERS}} gen_site fills
+  doc.template.html     the shell the privacy and learning-design pages share
   assets/               its photos, hero video, poster and the product
                         lineup -- the only part of the page not derived
                         from the firmware
@@ -2087,6 +2112,10 @@ site/
   pull_request_template.md
 docs/
   BLE_BEACON_SPEC.md    what the beacon broadcasts, and why that is checkable
+  DATA-FLOWS.md         every flow of data off the device, with code references
+  RESEARCH.md           the learning research behind the shared engine
+  STANDARDS-ALIGNMENT.md  self-assessed, intended alignment to standards
+  CERTIFICATION.md      what certification programs ask for, and what is missing
   PORTING.md            adding a board: the two files, and the bring-up order
   SD_CONTENT_SPEC.md    optional SD content format
 cases/

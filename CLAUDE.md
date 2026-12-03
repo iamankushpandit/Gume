@@ -1899,6 +1899,9 @@ src/ui/                   Renderer, TftRenderer, ClockArt (the drawn clocks:
                           screen says about its board: whether the d-pad's
                           selector may stop on it just now)
 tools/                    gen_screens.py, gen_site.py, check_docs.py,
+                          doc_pages.py (PRIVACY.md and docs/RESEARCH.md
+                          rendered as site pages; a broken relative link
+                          fails it),
                           gen_site_anims.py (the animations on the site's
                           Privacy and Get started cards -- look at every one
                           after regenerating),
@@ -1948,6 +1951,10 @@ tools/                    gen_screens.py, gen_site.py, check_docs.py,
 site/                     index.template.html — the GitHub Pages landing page;
                           assets/ — its photos, hero video and poster PDF,
                           the only part of the page not derived from firmware
+                          doc.template.html — the shell for privacy.html and
+                          learning.html, which tools/doc_pages.py renders
+                          from PRIVACY.md and docs/RESEARCH.md, so the policy
+                          and the research basis are written once
                           featured.template.html + featured.json + featured/ — the
                           Featured page: every piece of coverage with the
                           date it ran, a dated screenshot, its SHA-256 and
@@ -1966,6 +1973,11 @@ site/                     index.template.html — the GitHub Pages landing page;
                           tags beside every release, publishes both as
                           that version's card; it also runs in full once a week
 docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
+                          DATA-FLOWS.md (every flow off the device, with
+                          file:line -- PRIVACY.md at the root rests on it),
+                          RESEARCH.md, STANDARDS-ALIGNMENT.md and
+                          CERTIFICATION.md (for educators and reviewers;
+                          no claim of certification or proven effect),
                           IDEAS.md (every idea and future plan -- a
                           backlog, nothing in it agreed unless it says so),
                           gameplay/ (the stills played, from gen_gameplay.py),
