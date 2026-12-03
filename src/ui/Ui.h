@@ -51,6 +51,25 @@ uint16_t warning();
  * white: on the themes whose accent is light, white on it cannot be read. */
 uint16_t accent();
 void clear(Ui::Renderer& tft);
+/* Whether the gear -- the way into Settings -- is drawn and pressable: only
+ * while the active player may open Settings (it is admin-only). Ui does not
+ * know the app registry, so the runtime registers the question once at boot
+ * and every top bar and the launcher header ask it as they draw, which keeps
+ * the answer live across a profile switch. Unregistered, the gear shows. */
+using SettingsShownQuery = bool (*)();
+void setSettingsShownQuery(SettingsShownQuery query);
+bool settingsShown();
+/* A notice in the top bar, in the title's place (drawTopBar()): the runtime
+ * says which, if any, through this query. topBarNoticeRect() is where the
+ * last top bar drew it -- where a press on it lands -- and empty when none.
+ * topBarDraws() counts top bars drawn, so the runtime can tell a screen that
+ * has one from a screen that does not. */
+void setTopBarNoticeQuery(const char* (*query)());
+Rect topBarNoticeRect();
+uint32_t topBarDraws();
+/* A notice in a box of its own: the warning amber, the bell, the words on one
+ * line or two (font 2 in a box 34px high or more, font 1 below). */
+void drawNoticeBox(Renderer& tft, const Rect& r, const char* text);
 void drawTopBar(Board& board, const String& title);
 /* The top bar's clock alone, for the minute: the new time over the old one,
  * nothing cleared. False when it cannot be done alone -- the time's width
@@ -65,7 +84,10 @@ void drawHomeIcon(Ui::Renderer& tft, const Rect& r);
  * launcher header and at four times the size by the lock screen, so it takes
  * its proportions from the rect rather than from constants. */
 void drawLockIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
-void drawGearIcon(Ui::Renderer& tft, const Rect& r, uint16_t color = TFT_WHITE);
+/* The gear: a wheel, eight teeth and a bore. `bg` is what is behind it, which
+ * the bore is punched back out in. Sized by the rect -- CONTROL_H in a
+ * header, larger on the Settings tile. */
+void drawGearIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
 
 /* THE PRODUCT MARK, centred on (cx, cy) and painted in `colour`.
  *
@@ -132,9 +154,12 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
 
 /* Battery beside Wi-Fi: a battery shell holding the percentage as numerals,
  * over a bordered two-pixel level gauge along its inside bottom. That is all
- * it says. There is no charging bolt and no charging state: the board has no
- * charge-status line, the verdict was inferred from the cell voltage, and a
- * guess shown as a fact is worse than a plain percentage.
+ * it says -- except where the platform is *told* a charger is connected
+ * (Board::batteryCharger(), a handheld's or a tablet's power-supply driver):
+ * then `charging` puts a small bolt beside the digits, in the same ink, inside
+ * the same width (at 100, where the two do not fit, the digits alone). An ESP32 board is never told, so it never
+ * shows one: a verdict inferred from the cell voltage was shown as a fact
+ * once, and a guess shown as a fact is worse than a plain percentage.
  *
  * At or below Board::BATTERY_LOW_PERCENT the *shell and the digits* go red.
  * The outline changing colour is what makes "charge me" visible across the
@@ -146,7 +171,8 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
  * batteryBadgeWidth() anyway: it is 0 on a board with no battery sense or no
  * usable reading. `cx` is the centre of the whole badge, terminal nub
  * included. */
-void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg);
+void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg,
+                      bool charging = false);
 
 /** Width the badge will occupy at this percentage. Lay headers out from the right. */
 int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent);
@@ -193,10 +219,6 @@ void drawNotification(Ui::Renderer& tft, const char* text);
 
 /** True when the station interface is associated. */
 bool wifiUp();
-/* Browser-style tab. The active one is rounded on top only, filled with the
- * page colour and merged into the content below by leaving its bottom edge
- * open; inactive tabs sit lower, darker and separated by the divider line.
- * Draw the tabs first, then call drawTabBaseline(). */
 /* Web-style slider: rounded track, filled portion, round handle.
  * `pct` and the returned value are both in [minPct, maxPct] -- the full travel
  * maps to that range, so the value can never fall outside it.
@@ -211,9 +233,33 @@ void drawSlider(Ui::Renderer& tft, const Rect& r, uint8_t pct, uint8_t minPct,
                 uint8_t maxPct = 100);
 uint8_t sliderValueAt(const Rect& r, int16_t x, uint8_t minPct, uint8_t maxPct = 100);
 
-void drawTab(Ui::Renderer& tft, const Rect& r, const String& label, bool active);
+/* Browser-style tab. The selected one is filled with `page` -- the colour of
+ * whatever lies under the strip, the ground unless the caller says otherwise
+ * -- carries a bar of the accent, and is left open at the foot so that it
+ * joins that page; the others stand lower, in the panel colour. Rounded on
+ * top where the theme's buttons are rounded, square where they are square.
+ * Draw the tabs first, then call drawTabBaseline(), and start the page one
+ * row below the baseline. */
+void drawTab(Ui::Renderer& tft, const Rect& r, const String& label, bool active,
+             uint16_t page = bg());
 void drawTabBaseline(Ui::Renderer& tft, int16_t y, int16_t x0, int16_t x1,
                      const Rect& activeTab);
+
+/* A CHIP: a small label over a value in one box, with a triangle at the right
+ * that says a tap changes it. Chess and Go offer their level, colour, rules
+ * and board this way.
+ *
+ * It is a helper because each lobby drew its own, the same way, and the same
+ * way was wrong: a 16-row value placed 12 rows down a 26-row box, with its
+ * background filled, so the cell ran two rows out of the bottom of the box
+ * and painted the surface colour through the outline. The value is placed up
+ * from the box's foot here, both lines are drawn without a background -- the
+ * box has just been filled, so there is nothing for a text cell to clear --
+ * and a value too long for the box is shortened rather than run under the
+ * triangle. CHIP_H is the least height that holds both lines clear of the
+ * outline; lay a chip out at least that tall. */
+constexpr int16_t CHIP_H = 30;
+void drawChip(Ui::Renderer& tft, const Rect& r, const char* label, const char* value);
 
 /* Prev/Next style button that visibly disables. Several screens greyed only
  * the fill and left the label at full strength, so a dead button still looked
@@ -287,6 +333,11 @@ bool drawCountryImageTinted(Ui::Renderer& tft, const void* img, const Rect& r,
 bool drawCountryImageScaled(Ui::Renderer& tft, const void* img, const Rect& r,
                             uint16_t bgColor, uint8_t scale);
 
+/** drawCountryImageScaled() for an alpha-ramp image, painted in `inkColor`
+ *  the way drawCountryImageTinted() paints one at native size. */
+bool drawCountryImageTintedScaled(Ui::Renderer& tft, const void* img, const Rect& r,
+                                  uint16_t bgColor, uint16_t inkColor, uint8_t scale);
+
 /* The display themes.
  *
  * Order is storage: the value is persisted as a uint8_t and Board::ThemeMode
@@ -315,7 +366,23 @@ enum class Theme : uint8_t {
     Classic = 6,        // System 7: grey desktop, white paper, black hairlines
     Silver = 7,         // Windows 98: teal ground, silver panels, navy bar
     Pocket = 8,         // the original handheld: four shades of green
-    Count = 9,
+    /* Four colour themes, two dark and two light, added together. */
+    Ocean = 9,          // deep teal-navy
+    Forest = 10,        // moss and bark
+    Sunset = 11,        // peach and coral under a plum bar
+    Candy = 12,         // lavender and pastels
+    /* Ten more, five dark and five light; see PALETTES for each. */
+    Aurora = 13,
+    Mocha = 14,
+    Rose = 15,
+    Slate = 16,
+    Arctic = 17,
+    Plum = 18,
+    Mint = 19,
+    Ember = 20,
+    Sand = 21,
+    Neon = 22,
+    Count = 23,
 };
 
 /* drawButton() paints a drop shadow offset from the button rect by this much,
@@ -346,6 +413,26 @@ uint16_t bar();
  * stays the readable side of the fill, so it dims without vanishing. */
 uint16_t onFill(uint16_t fill);
 uint16_t onFillSoft(uint16_t fill);
+/* THE THEME'S OWN INK FOR `ground`: its text colour where that reads there,
+ * its bar text where that does, and black or white only when neither can.
+ * Use it for a glyph or a label on a ground the theme owns -- a header, a
+ * coloured key -- so that Pocket stays four greens. onFill() is still right
+ * for a launcher tile, whose label is nobody's. */
+uint16_t inkFor(uint16_t ground);
+/* `pct` of the way from `from` towards `to`, per channel. */
+uint16_t mix(uint16_t from, uint16_t to, uint8_t pct);
+/* THE FILL OF A KEY THAT MEANS SOMETHING: OK, Add, Sync on one side, DEL and
+ * Remove on the other. The theme's panel taken most of the way to its own
+ * green or red, so the key belongs to the palette it is drawn in. These were
+ * rgb(45,154,96) and rgb(150,60,60) typed into six screens with the theme's
+ * text colour on top -- dark type on a dark red on every light theme, and a
+ * red and a green key on a theme made of four greens. Label them with
+ * inkFor() of the fill. */
+uint16_t goFill();
+uint16_t stopFill();
+/* A tick, in two strokes two pixels thick, about (cx, cy): seven wide. The
+ * sync badge's, and a ticked box's -- which was the letter "v". */
+void drawTick(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t colour);
 /* The three launcher tile fills, cycled by slot. They are palette entries
  * because a theme built from four shades of green cannot survive three bright
  * RGB tiles on its first screen. */

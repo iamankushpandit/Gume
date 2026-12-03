@@ -10,33 +10,11 @@
 #include "MoneyGame.h"
 #include "engine/AppRegistry.h"
 
+#include "MoneyLayout.h"
+
+using namespace MoneyLayout;
+
 namespace {
-namespace MC = MoneyCourse;
-constexpr uint16_t YELLOW = 0xFEC0;
-constexpr uint16_t BLUE = 0x24BD;
-constexpr uint16_t GREEN = 0x05D1;
-constexpr uint16_t RED = 0xE8E4;
-constexpr uint16_t COIN_OUTLINE = 0x0843;
-
-uint16_t coinFill(uint8_t value) {
-    switch (value) {
-        case 1:
-            return Ui::rgb(184, 96, 52);
-        case 5:
-            return Ui::rgb(160, 170, 176);
-        case 10:
-            return Ui::rgb(210, 218, 224);
-        case 25:
-            return Ui::rgb(128, 146, 166);
-        default:
-            return Ui::rgb(222, 184, 82);
-    }
-}
-
-uint16_t coinText(uint8_t value) {
-    return value == 1 || value == 25 ? TFT_WHITE : TFT_BLACK;
-}
-
 constexpr AppScoreInfo MONEY_SCORE = {
     "money", "Money", "moneyBest", "pts", false
 };
@@ -45,14 +23,18 @@ constexpr AppMetadata MONEY_METADATA = {
     "money",
     "Money",
     nullptr,
-    "count coins",
+    "Coins and notes.",
     "Money",
-    "Count coins and make change.",
+    "Coins, notes and change in six currencies.",
     &MONEY_SCORE,
     LauncherIcon::Money,
     1,
     true,
 };
+
+/* The player's money, stored as its index plus one: 0 is "not chosen yet",
+ * which is what a player who has never opened the game reads back. */
+constexpr const char* CURRENCY_KEY = "moneyCur";
 }
 
 const AppMetadata& moneyAppMetadata() {
@@ -66,13 +48,20 @@ const char* MoneyGame::title() const {
 }
 
 /* A new visit, or New game from the Carry on card: the tally starts over,
- * the level does not. It used to be the visit's score, and the kind of
- * question too, so every visit began with ones and fives. */
+ * the level does not. A player who has not chosen their money yet is asked
+ * first; one who has goes straight to a question in it. */
 void MoneyGame::begin(AppContext& host) {
     score_ = 0;
     rounds_ = 0;
     streak_ = 0;
     bestStreak_ = static_cast<uint16_t>(host.getScore(moneyAppMetadata().score->bestKey, 0));
+    const uint32_t stored = host.getScore(CURRENCY_KEY, 0);
+    if (stored >= 1 && stored <= MC::CURRENCY_COUNT) {
+        currency_ = static_cast<uint8_t>(stored - 1);
+        picking_ = false;
+    } else {
+        picking_ = !chosen_;
+    }
     ladder_.start(MC::LEVEL_COUNT, host.courseLevel());
     startLevel();
     announce_ = false;
@@ -80,28 +69,37 @@ void MoneyGame::begin(AppContext& host) {
     markDirty();
 }
 
-/* An answered round, or coins half-built, is something to come back to. */
+/* An answered round, or pieces half-built, is something to come back to. */
 Game::Keep MoneyGame::keepsGame() const {
     return (rounds_ > 0 || makeCount_ > 0) ? Keep::Ask : Keep::No;
 }
 
-/* Nothing here runs on a clock any more: an answer stays until the next
- * tap. */
+/* Nothing here runs on a clock: an answer stays until the next tap. */
 void MoneyGame::resume(AppContext&, uint32_t) {}
 
+void MoneyGame::chooseCurrency(AppContext& host, uint8_t currency) {
+    currency_ = MC::clampCurrency(currency);
+    chosen_ = true;
+    picking_ = false;
+    host.setScore(CURRENCY_KEY, static_cast<uint32_t>(currency_) + 1);
+    startLevel();
+    newRound();
+}
+
 void MoneyGame::startLevel() {
-    deck_.reset(MC::numbered(ladder_.level()) ? MC::poolSize(ladder_.level()) : 0);
+    const uint8_t level = ladder_.level();
+    deck_.reset(MC::numbered(currency_, level) ? MC::poolSize(currency_, level) : 0);
     recent_.reset();
 }
 
 void MoneyGame::newRound() {
     const uint8_t level = ladder_.level();
-    if (MC::numbered(level)) {
+    if (MC::numbered(currency_, level)) {
         item_ = deck_.next(esp_random());
-        MC::make(level, item_, esp_random(), round_);
+        MC::make(currency_, level, item_, esp_random(), round_);
     } else {
         for (uint8_t tries = 0; tries < 20; ++tries) {
-            MC::makeDrawn(level, esp_random(), round_);
+            MC::makeDrawn(currency_, level, esp_random(), round_);
             if (!recent_.recentlyUsed(MC::token(round_))) break;
         }
         recent_.remember(MC::token(round_));
@@ -131,7 +129,7 @@ void MoneyGame::record(AppContext& host, bool right) {
         }
     } else {
         streak_ = 0;
-        if (MC::numbered(round_.level)) deck_.missed(item_);
+        if (MC::numbered(round_.currency, round_.level)) deck_.missed(item_);
     }
     const Course::Ladder::Step step = ladder_.answer(right);
     if (step != Course::Ladder::Step::Stay) {
@@ -149,30 +147,62 @@ void MoneyGame::record(AppContext& host, bool right) {
     }
 }
 
-Rect MoneyGame::optionRect(uint8_t index) const {
+Rect MoneyGame::optionRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const int16_t col = index % 2;
     const int16_t row = index / 2;
-    return Rect{static_cast<int16_t>(18 + col * 152), static_cast<int16_t>(160 + row * 36), 132, 30};
+    return Rect{static_cast<int16_t>(l.optX + col * l.optCol),
+                static_cast<int16_t>(l.optTop + row * l.optRow), l.optW, l.optH};
 }
 
-Rect MoneyGame::trayRect(uint8_t index) const {
-    return Rect{static_cast<int16_t>(14 + index * 59), 146, 52, 34};
+/* Landscape's tray starts at the left margin; portrait's is centred on the
+ * pieces in play. */
+Rect MoneyGame::trayRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    int16_t x = l.trayX;
+    if (l.trayCentred) {
+        const int16_t kinds = MC::levelOf(round_.currency, round_.level).kinds;
+        x = static_cast<int16_t>((w - (kinds * l.trayStep - (l.trayStep - l.trayW))) / 2);
+    }
+    return Rect{static_cast<int16_t>(x + index * l.trayStep), l.trayY, l.trayW, l.trayH};
 }
 
-Rect MoneyGame::clearRect() const {
-    return Rect{36, 198, 96, 30};
+Rect MoneyGame::clearRect(int16_t w, int16_t h) const {
+    return layoutFor(w, h).clear;
 }
 
-Rect MoneyGame::doneRect() const {
-    return Rect{188, 198, 96, 30};
+Rect MoneyGame::doneRect(int16_t w, int16_t h) const {
+    return layoutFor(w, h).done;
 }
 
-Rect MoneyGame::moreRect(uint8_t index) const {
-    return index == 0 ? Rect{32, 176, 110, 34} : Rect{178, 176, 110, 34};
+Rect MoneyGame::moreRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return index == 0 ? l.moreButtonLeft : l.moreButtonRight;
 }
 
 void MoneyGame::update(AppContext& host, const TouchPoint& touch) {
     if (!touch.justPressed) {
+        return;
+    }
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+
+    if (picking_) {
+        for (uint8_t i = 0; i < MC::CURRENCY_COUNT; ++i) {
+            if (pickerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+                host.beepOk();
+                chooseCurrency(host, i);
+                markDirty();
+                return;
+            }
+        }
+        return;
+    }
+    /* The chip: choose again. The level stays; the round in hand is put
+     * away, and a new one is asked in the money chosen. */
+    if (chipRect(w).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        picking_ = true;
+        markDirty();
         return;
     }
 
@@ -183,18 +213,19 @@ void MoneyGame::update(AppContext& host, const TouchPoint& touch) {
     }
 
     if (round_.mode == MC::Mode::Make) {
-        if (clearRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (clearRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             built_ = 0;
             makeCount_ = 0;
             line_ = Line::Prompt;
             markDirty();
             return;
         }
-        if (doneRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (doneRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             const bool amount = built_ == round_.target;
-            const bool fewest = !round_.fewest || makeCount_ == MC::fewestCoins(round_.target);
+            const bool fewest = !round_.fewest ||
+                                makeCount_ == MC::fewestPieces(round_.currency, round_.level, round_.target);
             /* Only the first Done of a round reaches the ladder; after a miss
-             * the coins can be put right, which teaches, and says nothing. */
+             * the pieces can be put right, which teaches, and says nothing. */
             record(host, amount && fewest);
             if (amount && fewest) {
                 roundComplete_ = true;
@@ -205,11 +236,12 @@ void MoneyGame::update(AppContext& host, const TouchPoint& touch) {
             markDirty();
             return;
         }
-        const uint8_t kinds = MC::levelOf(round_.level).coinKinds;
-        for (uint8_t i = 0; i < kinds; ++i) {
-            if (trayRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP) && makeCount_ < MC::MAX_BUILT) {
-                makeCoins_[makeCount_++] = MC::COINS[i];
-                built_ = static_cast<uint16_t>(built_ + MC::COINS[i]);
+        const MC::Level& l = MC::levelOf(round_.currency, round_.level);
+        for (uint8_t i = 0; i < l.kinds; ++i) {
+            if (trayRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP) && makeCount_ < MC::MAX_BUILT) {
+                const uint8_t piece = static_cast<uint8_t>(l.from + i);
+                makeCoins_[makeCount_++] = piece;
+                built_ = static_cast<uint16_t>(built_ + MC::denom(round_.currency, piece));
                 markDirty();
                 return;
             }
@@ -217,11 +249,10 @@ void MoneyGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    /* Total, More and Change: one try. The right answer is shown either way;
-     * any number of taps used to find it. */
+    /* Total, More and Change: one try. The right answer is shown either way. */
     const uint8_t buttons = round_.mode == MC::Mode::More ? 2 : 4;
     for (uint8_t i = 0; i < buttons; ++i) {
-        const Rect r = round_.mode == MC::Mode::More ? moreRect(i) : optionRect(i);
+        const Rect r = round_.mode == MC::Mode::More ? moreRect(i, w, h) : optionRect(i, w, h);
         if (!r.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
         selected_ = static_cast<int8_t>(i);
         const bool right = i == (round_.mode == MC::Mode::More ? round_.more : round_.correct);
@@ -231,191 +262,4 @@ void MoneyGame::update(AppContext& host, const TouchPoint& touch) {
         markDirty();
         return;
     }
-}
-
-void MoneyGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t value) const {
-    char label[8];
-    MC::cents(value, label, sizeof(label));
-    tft.fillCircle(cx, cy, 12, coinFill(value));
-    tft.drawCircle(cx, cy, 12, COIN_OUTLINE);
-    tft.setTextColor(coinText(value), coinFill(value));
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString(label, cx, cy, 1);
-    tft.setTextDatum(TL_DATUM);
-}
-
-/* A row is drawn only if its coins fit inside the box: the Make box used to
- * show the first eight coins built and hide the rest. */
-void MoneyGame::drawCoinGroup(Ui::Renderer& tft, const Rect& r, const uint8_t* coins,
-                              uint8_t count, int16_t rowPitch) const {
-    tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, Ui::surface());
-    tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
-    const uint8_t cols = max<uint8_t>(1, r.w / 34);
-    for (uint8_t i = 0; i < count; ++i) {
-        const int16_t x = static_cast<int16_t>(r.x + 18 + (i % cols) * 34);
-        const int16_t y = static_cast<int16_t>(r.y + 14 + (i / cols) * rowPitch);
-        if (y + 12 <= r.y + r.h) {
-            drawCoin(tft, x, y, coins[i]);
-        }
-    }
-}
-
-void MoneyGame::drawOptions(Ui::Renderer& tft) const {
-    char label[12];
-    for (uint8_t i = 0; i < 4; ++i) {
-        uint16_t fill = BLUE;
-        uint16_t text = TFT_WHITE;
-        if (roundComplete_ && i == round_.correct) {
-            fill = GREEN;
-            text = TFT_BLACK;
-        } else if (roundComplete_ && i == selected_) {
-            fill = RED;
-            text = TFT_BLACK;
-        }
-        MC::cents(round_.options[i], label, sizeof(label));
-        Ui::drawButton(tft, optionRect(i), label, fill, Ui::outline(), text, false, 2);
-    }
-}
-
-void MoneyGame::drawMake(Ui::Renderer& tft) const {
-    /* Two rows of eight: the box is 54 tall and the rows 25 apart. */
-    drawCoinGroup(tft, Rect{18, 84, 284, 54}, makeCoins_, makeCount_, 25);
-    char want[12];
-    char have[12];
-    char line[40];
-    MC::cents(round_.target, want, sizeof(want));
-    MC::cents(built_, have, sizeof(have));
-    snprintf(line, sizeof(line), "Make %s   Built %s", want, have);
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString(line, GAME_CANVAS_WIDTH / 2, 75, 2);
-
-    const uint8_t kinds = MC::levelOf(round_.level).coinKinds;
-    for (uint8_t i = 0; i < kinds; ++i) {
-        const Rect r = trayRect(i);
-        Ui::drawButton(tft, r, "", Ui::panel(), Ui::outline(), Ui::text(), false, 1);
-        drawCoin(tft, r.x + r.w / 2, r.y + r.h / 2, MC::COINS[i]);
-    }
-    Ui::drawButton(tft, clearRect(), "Clear", Ui::surface(), Ui::outline(), Ui::text(), false, 2);
-    const bool done = roundComplete_;
-    Ui::drawButton(tft, doneRect(), "Done", done ? GREEN : BLUE, Ui::outline(),
-                   done ? TFT_BLACK : TFT_WHITE, false, 2);
-}
-
-void MoneyGame::drawMore(Ui::Renderer& tft) const {
-    drawCoinGroup(tft, Rect{14, 72, 140, 88}, round_.a, round_.aCount, 28);
-    drawCoinGroup(tft, Rect{166, 72, 140, 88}, round_.b, round_.bCount, 28);
-    for (uint8_t i = 0; i < 2; ++i) {
-        uint16_t fill = BLUE;
-        uint16_t text = TFT_WHITE;
-        if (roundComplete_ && i == round_.more) {
-            fill = GREEN;
-            text = TFT_BLACK;
-        } else if (roundComplete_ && i == selected_) {
-            fill = RED;
-            text = TFT_BLACK;
-        }
-        Ui::drawButton(tft, moreRect(i), i == 0 ? "Left" : "Right", fill, Ui::outline(), text, false, 2);
-    }
-}
-
-void MoneyGame::renderStatic(AppContext& host) {
-    Ui::Renderer& tft = host.display();
-    Ui::clear(tft);
-    host.drawTopBar(title());
-}
-
-void MoneyGame::renderDynamic(AppContext& host) {
-    Ui::Renderer& tft = host.display();
-    /* Still the whole content area on every change, as before: a tray tap
-     * repaints the coins, the line and the tray. */
-    tft.fillRect(0, TOP_BAR_HEIGHT, GAME_CANVAS_WIDTH,
-                 GAME_CANVAS_HEIGHT - TOP_BAR_HEIGHT, Ui::bg());
-
-    char buf[40];
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.setTextDatum(TL_DATUM);
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(round_.level));
-    tft.drawString(buf, 8, 35, 2);
-    snprintf(buf, sizeof(buf), "Score %u", static_cast<unsigned>(score_));
-    tft.drawString(buf, 8, 51, 1);
-    tft.setTextDatum(TR_DATUM);
-    snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
-    tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 35, 2);
-    snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
-    tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 51, 1);
-
-    /* The line under the header: the question, a new level's name over its
-     * first question, or how the answer went. It replaces the panel that
-     * used to cover the top of the answer buttons. */
-    uint16_t colour = Ui::muted();
-    const char* text = MC::prompt(round_);
-    switch (line_) {
-        case Line::Right:
-            text = "Correct - tap for the next";
-            colour = GREEN;
-            break;
-        case Line::Wrong: {
-            char amount[12];
-            if (round_.mode == MC::Mode::More) {
-                snprintf(buf, sizeof(buf), "The %s pile is worth more - tap",
-                         round_.more == 0 ? "left" : "right");
-            } else {
-                MC::cents(round_.target, amount, sizeof(amount));
-                snprintf(buf, sizeof(buf), "It is %s - tap for the next", amount);
-            }
-            text = buf;
-            colour = RED;
-            break;
-        }
-        case Line::MakeShort:
-            text = "Not that amount - try again";
-            colour = RED;
-            break;
-        case Line::MakeFewer:
-            text = "Right amount - now with fewer coins";
-            colour = RED;
-            break;
-        case Line::Prompt:
-        default:
-            if (banner_) {
-                MC::levelLine(round_.level, buf, sizeof(buf));
-                text = buf;
-                colour = YELLOW;
-            }
-            break;
-    }
-    tft.setTextColor(colour, Ui::bg());
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString(text, GAME_CANVAS_WIDTH / 2, 62, 1);
-
-    if (round_.mode == MC::Mode::Total) {
-        drawCoinGroup(tft, Rect{18, 78, 284, 70}, round_.a, round_.aCount, 30);
-        drawOptions(tft);
-    } else if (round_.mode == MC::Mode::Make) {
-        drawMake(tft);
-    } else if (round_.mode == MC::Mode::More) {
-        drawMore(tft);
-    } else {
-        char price[12];
-        char price2[12];
-        char paid[12];
-        MC::cents(round_.price, price, sizeof(price));
-        MC::cents(round_.paid, paid, sizeof(paid));
-        if (round_.price2 > 0) {
-            MC::cents(round_.price2, price2, sizeof(price2));
-            snprintf(buf, sizeof(buf), "Price %s + %s", price, price2);
-        } else {
-            snprintf(buf, sizeof(buf), "Price %s", price);
-        }
-        tft.fillRoundRect(32, 82, 256, 56, 6, Ui::surface());
-        tft.drawRoundRect(32, 82, 256, 56, 6, Ui::outline());
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.setTextDatum(MC_DATUM);
-        tft.drawString(buf, GAME_CANVAS_WIDTH / 2, 99, 2);
-        snprintf(buf, sizeof(buf), "Pay %s", paid);
-        tft.drawString(buf, GAME_CANVAS_WIDTH / 2, 123, 2);
-        drawOptions(tft);
-    }
-    tft.setTextDatum(TL_DATUM);
 }

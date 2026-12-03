@@ -11,6 +11,7 @@
 
 #include "games/GameInstances.h"
 #include "hal/Board.h"
+#include "ui/LetterRail.h"
 
 namespace {
 
@@ -54,6 +55,15 @@ Game& backgammon(GameInstances& games) { return games.backgammon; }
 Game& go(GameInstances& games) { return games.go; }
 Game& space(GameInstances& games) { return games.space; }
 Game& roman(GameInstances& games) { return games.roman; }
+Game& pencilMath(GameInstances& games) { return games.pencilMath; }
+Game& signs(GameInstances& games) { return games.signs; }
+Game& circuits(GameInstances& games) { return games.circuits; }
+Game& wordSearch(GameInstances& games) { return games.wordSearch; }
+Game& mancala(GameInstances& games) { return games.mancala; }
+Game& mosaic(GameInstances& games) { return games.mosaic; }
+Game& mirabble(GameInstances& games) { return games.mirabble; }
+Game& microPoly(GameInstances& games) { return games.microPoly; }
+Game& spanish(GameInstances& games) { return games.spanish; }
 Game& scores(GameInstances& games) { return games.scores; }
 Game& profiles(GameInstances& games) { return games.profile; }
 Game& settings(GameInstances& games) { return games.settings; }
@@ -116,34 +126,47 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
      * raw renderer instead of the fixed 320x240 canvas. */
     metadataCatalogApp(pianoAppMetadata(), piano, true),
     metadataCatalogApp(chessAppMetadata(), chess, true),
-    /* Landscape only, so no followsLayout: two grids side by side is the shape
-     * battleships wants, and the fixed canvas upscales on a bigger panel. */
+    /* No followsLayout on these four: they keep the fixed canvas, which
+     * upscales on a bigger panel, and play in portrait on its turned twin
+     * (Game::playsInPortrait()) -- the panel beside the board moves under it. */
     metadataCatalogApp(seaBattleAppMetadata(), seaBattle),
     metadataCatalogApp(cursiveAppMetadata(), cursive),
-    /* Landscape only, like Sea Battle: a square board and a panel beside it. */
     metadataCatalogApp(ludoAppMetadata(), ludo),
-    /* Landscape only: a backgammon board is wider than it is tall. */
     metadataCatalogApp(backgammonAppMetadata(), backgammon),
-    /* Landscape only, like Ludo: a square board and a panel beside it. */
     metadataCatalogApp(goAppMetadata(), go),
     /* Appended, as everything after Elements has been: per-profile game
      * visibility is stored by launcher position, so inserting one anywhere but
      * the end silently reassigns every player's hidden-game choices. */
     metadataCatalogApp(spaceAppMetadata(), space),
     metadataCatalogApp(romanAppMetadata(), roman),
-    systemApp("scores", "Scores", "best & worst", LauncherIcon::Scores, scores,
-              APP_CAP_SCORES),
-    systemApp("settings", "Settings", "device prefs", LauncherIcon::Settings, settings,
-              APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS | APP_CAP_FACTORY_RESET),
-    systemApp("wifi", "Wi-Fi", "network & time", LauncherIcon::WiFi, wifi,
-              APP_CAP_DEVICE_STATUS | APP_CAP_NETWORK),
-    systemApp("profiles", "Profiles", "switch player", LauncherIcon::Profiles, profiles,
+    metadataCatalogApp(pencilMathAppMetadata(), pencilMath),
+    metadataCatalogApp(signAppMetadata(), signs),
+    metadataCatalogApp(circuitsAppMetadata(), circuits),
+    metadataCatalogApp(wordSearchAppMetadata(), wordSearch),
+    /* Landscape only: a mancala board is two long rows. */
+    metadataCatalogApp(mancalaAppMetadata(), mancala),
+    metadataCatalogApp(mosaicAppMetadata(), mosaic),
+    /* Landscape only, like Ludo: a square board and a panel beside it. */
+    metadataCatalogApp(mirabbleAppMetadata(), mirabble),
+    /* Landscape only, like Ludo: a square board and a panel beside it. */
+    metadataCatalogApp(microPolyAppMetadata(), microPoly),
+    metadataCatalogApp(spanishAppMetadata(), spanish),
+    /* Follows layout: every rect is measured against the live panel, and the
+     * practice chart is the one screen here that is better tall. */
+    systemApp("scores", "Scores", "Best & worst.", LauncherIcon::Scores, scores,
+              APP_CAP_SCORES, true),
+    systemApp("settings", "Settings", "Device prefs.", LauncherIcon::Settings, settings,
+              APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS | APP_CAP_FACTORY_RESET |
+              APP_CAP_ADMIN_ONLY),
+    systemApp("wifi", "Wi-Fi", "Network & time.", LauncherIcon::WiFi, wifi,
+              APP_CAP_DEVICE_STATUS | APP_CAP_NETWORK | APP_CAP_ADMIN_ONLY),
+    systemApp("profiles", "Profiles", "Switch player.", LauncherIcon::Profiles, profiles,
               APP_CAP_PROFILES, true),
-    systemApp("systeminfo", "System Info", "device status", LauncherIcon::SystemInfo, systemInfo,
-              APP_CAP_DEVICE_STATUS | APP_CAP_DIAGNOSTICS, true),
-    systemApp("about", "About", "company info", LauncherIcon::About, about,
+    systemApp("systeminfo", "System Info", "Device status.", LauncherIcon::SystemInfo, systemInfo,
+              APP_CAP_DEVICE_STATUS | APP_CAP_DIAGNOSTICS | APP_CAP_ADMIN_ONLY, true),
+    systemApp("about", "About", "Company info.", LauncherIcon::About, about,
               APP_CAP_DEVICE_STATUS),
-    systemApp("nearby", "Nearby", "who else is here", LauncherIcon::Nearby, nearby,
+    systemApp("nearby", "Nearby", "Who else is here.", LauncherIcon::Nearby, nearby,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS, true),
 };
 
@@ -182,8 +205,10 @@ uint8_t AppDefinition::launcherIndex() const {
     return metadata != nullptr ? metadata->launcherIndex : 0xFF;
 }
 
+/* A system app is off by default: a player sees About, Nearby, Profiles or
+ * Scores only once the admin has ticked it for them. See visible(). */
 bool AppDefinition::defaultVisible() const {
-    return metadata == nullptr || metadata->defaultVisible;
+    return metadata != nullptr && metadata->defaultVisible;
 }
 
 bool AppDefinition::hasCapability(uint32_t capability) const {
@@ -194,9 +219,50 @@ bool AppDefinition::isCatalogApp() const {
     return metadata != nullptr;
 }
 
+bool AppDefinition::adminOnly() const {
+    return (capabilities & APP_CAP_ADMIN_ONLY) != 0;
+}
+
+/* Both reads are RAM mirrors in Board, so this is cheap enough for the
+ * runtime to ask every frame (it does, for the gear: Ui::setSettingsShown). */
+bool AppDefinition::availableTo(Board& board) const {
+    return !adminOnly() || board.isAdminProfile(board.activeProfile());
+}
+
+/* Who sees what on the launcher. The admin sees every system app; Settings,
+ * Wi-Fi and System Info are the admin's alone (availableTo()); and About,
+ * Nearby, Profiles and Scores are hidden from every other player until the
+ * admin ticks them in that player's games list, the way a game is. A player
+ * still reaches Profiles without its tile -- the name in the launcher's
+ * header opens it -- because that is the way to change who is playing. */
 bool AppDefinition::visible(Board& board) const {
-    return alwaysVisible ||
-           (metadata != nullptr && board.gameVisible(visibilityKey(), defaultVisible()));
+    if (!availableTo(board)) return false;
+    if (metadata == nullptr && (adminOnly() || board.isAdminProfile(board.activeProfile()))) {
+        return true;
+    }
+    /* Guest sees every game (Board::gameVisible()), but no system app: its
+     * ticks are dropped like every Guest write, so none could be given. */
+    if (metadata == nullptr && board.isGuest()) return false;
+    return board.gameVisible(visibilityKey(), defaultVisible());
+}
+
+uint8_t playerChoosableCount() {
+    uint8_t n = PLAYABLE_APP_COUNT;
+    for (uint8_t i = PLAYABLE_APP_COUNT; i < APP_REGISTRY_COUNT; ++i) {
+        if (!APP_REGISTRY[i].adminOnly()) ++n;
+    }
+    return n;
+}
+
+const AppDefinition& playerChoosableAt(uint8_t index) {
+    if (index < PLAYABLE_APP_COUNT) return APP_REGISTRY[index];
+    uint8_t k = PLAYABLE_APP_COUNT;
+    for (uint8_t i = PLAYABLE_APP_COUNT; i < APP_REGISTRY_COUNT; ++i) {
+        if (APP_REGISTRY[i].adminOnly()) continue;
+        if (k == index) return APP_REGISTRY[i];
+        ++k;
+    }
+    return APP_REGISTRY[APP_REGISTRY_COUNT - 1];
 }
 
 Game& AppDefinition::game(GameInstances& games) const {
@@ -206,6 +272,40 @@ Game& AppDefinition::game(GameInstances& games) const {
 const AppDefinition& playableAppAt(uint8_t index) {
     return APP_REGISTRY[index];
 }
+
+namespace {
+/* The launcher's order: the games by title, A to Z, and then the system
+ * apps by title -- About, Settings and the rest are reached from the gear at
+ * the foot of the A-Z rail, and a launcher that opened on About opened on the
+ * wrong thing. The registry's own order
+ * -- each game's launcher index -- is the game's identity (kept games, the
+ * catalogue checks) and no longer where its tile is; with fifty games, and
+ * more to come off a card, a list in the order the games were written is a
+ * list nobody can find anything in. Titles never change, so the order is
+ * worked out once, in place, with no allocation. */
+uint8_t s_byTitle[APP_REGISTRY_COUNT];
+bool s_byTitleReady = false;
+
+bool before(const AppDefinition& a, const AppDefinition& b) {
+    if (a.isCatalogApp() != b.isCatalogApp()) return a.isCatalogApp();
+    return LetterRail::compareTitles(a.title(), b.title()) < 0;
+}
+
+const uint8_t* byTitle() {
+    if (!s_byTitleReady) {
+        for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
+            uint8_t j = i;
+            while (j > 0 && before(APP_REGISTRY[i], APP_REGISTRY[s_byTitle[j - 1]])) {
+                s_byTitle[j] = s_byTitle[j - 1];
+                --j;
+            }
+            s_byTitle[j] = i;
+        }
+        s_byTitleReady = true;
+    }
+    return s_byTitle;
+}
+}  // namespace
 
 uint8_t appVisibleCount(Board& board) {
     uint8_t count = 0;
@@ -218,13 +318,15 @@ uint8_t appVisibleCount(Board& board) {
 }
 
 const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex) {
+    const uint8_t* order = byTitle();
     uint8_t visibleIndex = 0;
-    for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
-        if (!APP_REGISTRY[i].visible(board)) {
+    for (uint8_t k = 0; k < APP_REGISTRY_COUNT; ++k) {
+        const AppDefinition& app = APP_REGISTRY[order[k]];
+        if (!app.visible(board)) {
             continue;
         }
         if (visibleIndex == filteredIndex) {
-            return APP_REGISTRY[i];
+            return app;
         }
         ++visibleIndex;
     }

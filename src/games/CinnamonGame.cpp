@@ -28,7 +28,7 @@ constexpr AppMetadata CINNAMON_METADATA = {
     "cinnamon",
     "Cinnamon",
     "Cinnamon Says",
-    "repeat pattern",
+    "Repeat pattern.",
     "Cinnamon",
     "Watch the pattern, then repeat it.",
     &CINNAMON_SCORE,
@@ -44,6 +44,58 @@ constexpr AppMetadata CINNAMON_METADATA = {
  * back, and a pad whose note moved between rounds would be worse than
  * silence. The four pitches themselves live in hal/Sound.h with the rest of
  * the vocabulary, so they stay in key with the cues around them. */
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number, and portrait keeps the same
+ * pieces in the same order on the turned canvas -- the counters, the status
+ * line, the two-by-two of pads, the line under them -- with the pads taller
+ * and the rows further apart. Every draw and every hit test asks layoutFor()
+ * with the canvas it has now, so a device pivoted mid-sequence redraws the
+ * same pads in the same state the other way up.
+ *
+ * The portrait pads are no larger than about a twelfth of the panel, the
+ * size the course's pace was set against: a bigger lit pad would be a bigger
+ * flash. A turn repaints the whole screen once, as any return to this screen
+ * does; nothing about turning makes the pads repaint more often. */
+struct Layout {
+    int16_t padX, padY, padW, padH;   // the first pad
+    int16_t colStep, rowStep;         // to the next pad across, and down
+    int16_t counterW;                 // each half of the counters' row
+    int16_t statusX, statusW;         // the status line under the counters
+    int16_t footY;                    // the centre of the line under the pads
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{14, 106, 96, 70, static_cast<int16_t>(w - 14 - 96 - 14), 96,
+                 static_cast<int16_t>(w / 2 - 10), 12, static_cast<int16_t>(w - 24), 298}
+        : Layout{30, 74, 112, 54, 150, 66, 140, 20, 280, 214};
+}
+
+/* Each pad's lit ring reaches 4px past it, and the counters, the status line
+ * and the pads may not touch one another -- in either orientation. */
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool padsFit(const Layout& l, int16_t w, int16_t h) {
+    return l.padX - 4 >= 0 && l.padX + l.colStep + l.padW + 4 <= w &&
+           l.padY - 4 >= 52 + 18 && l.padY + l.rowStep + l.padH + 4 < l.footY - 8 &&
+           l.footY + 8 <= h && l.padH + 8 <= l.rowStep && l.padW + 8 <= l.colStep;
+}
+static_assert(padsFit(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT),
+              "the landscape pads overlap the status line, each other or the edge");
+static_assert(padsFit(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
+              "the portrait pads overlap the status line, each other or the edge");
+static_assert(LAND.statusX + LAND.statusW <= GAME_CANVAS_WIDTH &&
+                  PORT.statusX + PORT.statusW <= GAME_CANVAS_HEIGHT,
+              "the status line would leave the canvas");
+static_assert(10 + 2 * PORT.counterW + 10 <= GAME_CANVAS_HEIGHT,
+              "the portrait counters would overlap");
+/* The longest status line, "All 32 steps! Tap to play", is 156px of font 2;
+ * the level and repeat lines are shorter. */
+static_assert(PORT.statusW >= 160 && LAND.statusW >= 160,
+              "the status line is narrower than its longest message");
+static_assert(PORT.padW * PORT.padH <= GAME_CANVAS_WIDTH * GAME_CANVAS_HEIGHT / 11,
+              "a portrait pad is larger than the course's pace was set for");
+
 Sound padSound(uint8_t pad) {
     static constexpr Sound PAD_NOTE[4] = {
         Sound::Pad1, Sound::Pad2, Sound::Pad3, Sound::Pad4
@@ -136,15 +188,17 @@ void CinnamonGame::startShowing() {
     nextAt_ = millis() + CC::levelOf(runLevel_).offMs;
 }
 
-Rect CinnamonGame::padRect(uint8_t index) const {
+Rect CinnamonGame::padRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const int16_t col = index % 2;
     const int16_t row = index / 2;
-    return Rect{static_cast<int16_t>(30 + col * 150), static_cast<int16_t>(74 + row * 66), 112, 54};
+    return Rect{static_cast<int16_t>(l.padX + col * l.colStep),
+                static_cast<int16_t>(l.padY + row * l.rowStep), l.padW, l.padH};
 }
 
-int8_t CinnamonGame::touchedPad(int16_t x, int16_t y) const {
+int8_t CinnamonGame::touchedPad(int16_t x, int16_t y, int16_t w, int16_t h) const {
     for (uint8_t i = 0; i < 4; ++i) {
-        if (padRect(i).contains(x, y, TOUCH_HIT_SLOP)) {
+        if (padRect(i, w, h).contains(x, y, TOUCH_HIT_SLOP)) {
             return i;
         }
     }
@@ -214,7 +268,7 @@ void CinnamonGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    const int8_t pad = touchedPad(touch.x, touch.y);
+    const int8_t pad = touchedPad(touch.x, touch.y, host.display().width(), host.display().height());
     if (pad < 0) {
         return;
     }
@@ -284,7 +338,7 @@ void CinnamonGame::update(AppContext& host, const TouchPoint& touch) {
 }
 
 void CinnamonGame::drawPad(Ui::Renderer& tft, uint8_t index, bool lit) const {
-    const Rect r = padRect(index);
+    const Rect r = padRect(index, tft.width(), tft.height());
     tft.fillRoundRect(r.x + 2, r.y + 3, r.w, r.h, 8, Ui::surface());
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 8, padColor(index, lit));
     if (lit) {
@@ -346,6 +400,8 @@ void CinnamonGame::renderStatic(AppContext& host) {
 
 void CinnamonGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
 
     /* Only the pads that actually changed state get touched -- and on a full
      * paint renderStatic() has just set litDrawn_[] to what it drew, so this
@@ -364,15 +420,15 @@ void CinnamonGame::renderDynamic(AppContext& host) {
      * wrong for the rest of it. */
     if (score_ != scoreDrawn_ || bestScore_ != bestDrawn_) {
         char buf[20];
-        tft.fillRect(10, 36, 140, 16, Ui::bg());
-        tft.fillRect(GAME_CANVAS_WIDTH - 150, 36, 140, 16, Ui::bg());
+        tft.fillRect(10, 36, l.counterW, 16, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 10 - l.counterW), 36, l.counterW, 16, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
         snprintf(buf, sizeof(buf), "Score %u", static_cast<unsigned>(score_));
         tft.drawString(buf, 10, 36, 2);
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestScore_));
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 36, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 36, 2);
         tft.setTextDatum(TL_DATUM);
         scoreDrawn_ = score_;
         bestDrawn_ = bestScore_;
@@ -395,11 +451,11 @@ void CinnamonGame::renderDynamic(AppContext& host) {
 
     if (strcmp(status, statusDrawn_) != 0) {
         // Repaint just the status strip, never the whole screen.
-        tft.fillRect(20, 52, 280, 18, Ui::bg());
+        tft.fillRect(l.statusX, 52, l.statusW, 18, Ui::bg());
         /* Drawn from the buffer: drawLabel() takes a String. */
         tft.setTextColor((phase_ == Phase::Failed && !won_) ? Ui::error() : Ui::text(), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(status, 20 + 280 / 2, 52 + 18 / 2, 2);
+        tft.drawString(status, static_cast<int16_t>(l.statusX + l.statusW / 2), 52 + 18 / 2, 2);
         tft.setTextDatum(TL_DATUM);
         snprintf(statusDrawn_, sizeof(statusDrawn_), "%s", status);
     }
@@ -407,7 +463,7 @@ void CinnamonGame::renderDynamic(AppContext& host) {
     if (phase_ == Phase::Failed && !won_) {
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("Bright pad was next", GAME_CANVAS_WIDTH / 2, 214, 2);
+        tft.drawString("Bright pad was next", static_cast<int16_t>(w / 2), l.footY, 2);
     }
     tft.setTextDatum(TL_DATUM);
 }

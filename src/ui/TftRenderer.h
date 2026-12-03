@@ -53,6 +53,9 @@ public:
         tft_.drawRoundRect(x, y, w, h, radius, color);
         Focus::noteOutline(x, y, w, h, radius, color);
     }
+    bool drawCapsulesArt(const float* pieces, uint16_t count, uint16_t colour) override {
+        return PanelArt::drawCapsules(tft_, pieces, count, colour);
+    }
     bool drawArcArt(int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg, int16_t toDeg,
                     uint16_t colour) override {
         return PanelArt::drawArc(tft_, cx, cy, radius, fromDeg, toDeg, colour);

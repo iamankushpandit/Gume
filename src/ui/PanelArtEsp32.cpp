@@ -18,6 +18,10 @@ bool PanelArt::drawLogo(TFT_eSPI&, uint8_t, int16_t, int16_t, const uint8_t*, in
     return false;
 }
 
+bool PanelArt::drawCapsules(TFT_eSPI&, const float*, uint16_t, uint16_t) {
+    return false;   // the panel's pixels are the finest there are
+}
+
 bool PanelArt::drawArc(TFT_eSPI&, int16_t, int16_t, int16_t, int16_t, int16_t, uint16_t) {
     return false;
 }

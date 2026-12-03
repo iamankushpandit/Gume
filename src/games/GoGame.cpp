@@ -32,7 +32,7 @@ constexpr AppMetadata GO_METADATA = {
     "go",
     "Go",
     nullptr,
-    "vs friend, computer or nearby",
+    "Vs friend, computer or nearby.",
     "Go",
     "Surround to capture. 9x9, five rule sets.",
     &GO_SCORE,
@@ -519,6 +519,18 @@ void GoGame::updateStops() {
 }
 
 void GoGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            acceptInvite(host, join);
+            markFullDirty();
+            return;
+        }
+    }
+    takeCanvas(host.display());
     frame(host, touch);
     /* After the frame's work, not before: on the frame a move is played or
      * arrives, or the card goes up, the stops must already say so. */

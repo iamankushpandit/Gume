@@ -135,8 +135,13 @@ void NearbyApp::rebuildRows(GameHost& host) {
 
     rows_.addSection("You");
     rows_.addRow("Your tag", BleBeacon::configured().deviceId);
-    rows_.addRow("Listening", NearbyPlay::active() ? "Yes" : "Radio starting",
-                 NearbyPlay::active() ? Ui::success() : Ui::warning());
+    if (NearbyPlay::active()) {
+        rows_.addRow("Listening", "Yes", Ui::success());
+    } else if (BleBeacon::unavailable()) {
+        rows_.addRow("Listening", "Bluetooth unavailable", Ui::error());
+    } else {
+        rows_.addRow("Listening", "Radio starting", Ui::warning());
+    }
 
     const uint8_t peers = NearbyPlay::peerCount();
     if (peers == 0) {

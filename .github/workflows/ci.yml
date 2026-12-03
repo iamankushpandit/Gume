@@ -30,6 +30,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only, stated rather than inherited. Nothing here writes to the
+# repository: the token is used to list a pull request's files and to read
+# the About box and the releases (tools/check_about.py). Without this block a
+# run takes the repository's default, which on a push to main or dev may be a
+# write token -- handed to every step, the toolchain and library installs
+# included. Caches and artifacts do not go through this token.
+permissions:
+  contents: read
+  pull-requests: read
+
 # A new push to a pull request makes the run for the old one worthless, so it
 # is cancelled. Pushes to main and dev are not: each is a commit that reached
 # a protected branch and gets its own result.
@@ -398,11 +408,17 @@ jobs:
       # run is the only way it reaches a tester.
       - name: Pack ${{ matrix.target.name }} for testers
         if: matrix.target.kind == 'product' || matrix.target.kind == 'experimental'
+        # The branch name reaches the script through the environment, never
+        # as part of its text. On a pull request it is whatever the author
+        # called their branch, and `$(...)` or a quote written into `run:`
+        # is run by the shell rather than printed.
+        env:
+          BUILT_FROM: ${{ github.head_ref || github.ref_name }}
         run: >-
           python tools/pack_release.py
           --only ${{ matrix.target.env }}
           --out dist
-          --built "CI build of ${{ github.head_ref || github.ref_name }}
+          --built "CI build of $BUILT_FROM
           (commit $(git rev-parse --short=7 HEAD)), not a release"
 
       - name: Attach ${{ matrix.target.name }} to the run

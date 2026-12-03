@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <deque>
 #include <mutex>
+#include <cstdlib>
 #include <random>
 #include <thread>
 
@@ -47,8 +48,18 @@ stats_ lwip_stats{};
 namespace {
 const auto bootTime = std::chrono::steady_clock::now();
 
+/* BRAINO_SEED=<n> deals the same games every run: what makes two builds'
+ * screenshots of a game comparable pixel for pixel (a layout change checked
+ * against the screens it must not move). Unset, the OS seeds it. */
+uint32_t seed() {
+    if (const char* env = std::getenv("BRAINO_SEED")) {
+        return static_cast<uint32_t>(std::strtoul(env, nullptr, 10));
+    }
+    return std::random_device{}();
+}
+
 std::mt19937& rng() {
-    static std::mt19937 gen{std::random_device{}()};
+    static std::mt19937 gen{seed()};
     return gen;
 }
 std::mutex rngMutex;

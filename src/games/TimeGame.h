@@ -33,9 +33,10 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect answerRect(uint8_t index) const;
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void startLevel();
     void newQuestion();
     void drawClock(Ui::Renderer& tft) const;

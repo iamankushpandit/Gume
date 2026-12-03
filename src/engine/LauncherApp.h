@@ -10,6 +10,7 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "ui/LetterRail.h"
 
 struct Rect;
 
@@ -29,6 +30,25 @@ public:
     bool renderChrome(GameHost& host) override;
     bool renderClock(GameHost& host) override;
 
+    /* Where a notice goes in the header: the empty space between the player's
+     * name (or the copyright under it) and the status icons' hairline, in
+     * landscape, when it is at least NOTICE_MIN_W wide. Empty otherwise --
+     * portrait, or a panel too narrow -- and the notice is then the bottom
+     * strip. Measured from what the header draws, so it moves with the name. */
+    Rect noticeArea(GameHost& host);
+    /* The notice came, went or changed: in portrait it is drawn in the pager
+     * row, so the grid is repainted; in landscape the runtime repaints the
+     * header. */
+    void noticeChanged() { markDirty(); }
+    static constexpr int16_t NOTICE_MIN_W = 120;
+
+private:
+    Rect measureNoticeArea(GameHost& host);
+    /* noticeArea(), as the header last measured it. */
+    int16_t noticeX_ = 0, noticeY_ = 0, noticeW_ = 0, noticeH_ = 0;
+
+public:
+
 private:
     void clampPage(GameHost& host);
 
@@ -39,9 +59,59 @@ private:
 
     /* One tile's icon and labels, over a fill already painted. In
      * AppRuntimeLauncherTiles.cpp. */
+public:
+    /* A text size the launcher can draw: one of the firmware's fonts at a
+     * whole multiple. Heights are the fonts' own -- 8, 16 and 26 px. */
+    struct TextStyle {
+        uint8_t font = 2;
+        uint8_t size = 1;
+        int16_t height() const {
+            return static_cast<int16_t>((font == 1 ? 8 : font == 4 ? 26 : 16) * size);
+        }
+    };
+
+private:
     void drawTileContents(Ui::Renderer& tft, const AppDefinition& entry,
                           const Rect& r, uint16_t fill, bool tall,
-                          uint8_t pageTextScale, bool wrapSubtitles);
+                          TextStyle title, TextStyle sub, bool wrapSubtitles);
+
+    /* The titles' size and the subtitles', for the whole launcher and for
+     * BOTH orientations of this panel: the largest of each that every label
+     * fits at, measured against the tiles of the layout up now and of the
+     * one turned a quarter. The writing is then the same size whichever way
+     * up the console is held. AppRuntimeLauncherRail.cpp. */
+    struct Styles {
+        TextStyle title;
+        TextStyle sub;
+    };
+    Styles chooseStyles(GameHost& host, uint8_t total);
+
+    /* The A-Z rail (AppRuntimeLauncherRail.cpp, arithmetic in
+     * ui/LetterRail.h). buildLetters() files the visible apps by first
+     * letter; drawRail() paints a box a letter, lit for the letters on the
+     * page up now, each a fill and an outline of one rectangle so the
+     * d-pad's selector stops on it; scrubRail() turns to the page of the
+     * letter under a finger and says whether there was one. */
+    void buildLetters(GameHost& host);
+    LetterRail::Geometry railGeometry(GameHost& host, int16_t railW) const;
+    void drawRail(GameHost& host, int16_t railW, uint8_t pageSize, uint8_t total);
+    bool scrubRail(GameHost& host, const TouchPoint& touch);
+
+    /* The system apps start a page of their own, so the gear opens on them
+     * and on nothing else. The grid is laid out in SLOTS: the games' slots,
+     * then empty ones to the end of the games' last page, then the system
+     * apps'. slotEntry() is the app in a slot, or -1 for an empty one;
+     * slotCount() is how many slots there are. */
+    int slotEntry(uint8_t slot, uint8_t total, uint8_t pageSize) const;
+    uint8_t slotCount(uint8_t total, uint8_t pageSize) const;
+    uint8_t systemFrom(uint8_t pageSize) const;
+
+    /* Whether a subtitle is drawn whole in `textW` at the renderer's current
+     * text size: on one line, or -- with wrapping on -- on two broken at a
+     * space. The same test drawTileContents() draws by, so the size chosen
+     * for the launcher is one at which nothing is cut. */
+    static bool subtitleFits(Ui::Renderer& tft, const char* text, int16_t textW, bool wrap,
+                             uint8_t font);
 
     /* A page turned: repaint the grid and the pager. */
     void requestGridPaint() { markDirty(); }
@@ -55,6 +125,11 @@ private:
     uint8_t clockDatum_ = 0;
 
     uint8_t page_ = 0;
+    LetterRail::Index letters_;
+    uint8_t firstSystem_ = 0;   // the entry index of the first system app, or the count
+    bool railDown_ = false;
+    /* The layout the 1x fallback was last logged for, so it is said once. */
+    uint32_t loggedScaleKey_ = 0;
 
     /* Whether each slot currently has a tile BUTTON painted in it, as opposed
      * to bare background. renderDynamic() skips the button chrome on a content

@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Board.h"
+#include "DataFiles.h"
 #include "Watchdog.h"
 
 #include <string.h>
@@ -347,6 +348,7 @@ bool Board::isAdminProfile(uint8_t profileIndex) {
 void Board::factoryReset() {
     Watchdog::pause();
     Serial.println("[reset] erasing all stored data");
+    DataFiles::removeAll();   // practice history: the data partition's files
     prefs_.clear();
     prefs_.end();
     ESP.restart();

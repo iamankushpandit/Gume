@@ -100,6 +100,42 @@ bool Board::loadTouchCalibration() {
         cal_ = TouchCalibration{};
         return false;
     }
+#if !GUME_TOUCH_CAPACITIVE
+    /* A calibration has to fit the panel it is used on. NVS survives an
+     * upload, so a fit made under another image stays: one for a smaller
+     * panel squeezes every press into a corner, and one too large flings
+     * presses off the edges. Either way some buttons answer and most do not.
+     * Measured on an E32R40T: a fresh fit maps the XPT2046's raw 300..3800
+     * across 457x306 of its 480x320 panel; the stale one it replaced mapped
+     * it across 707x463, and touch was unusable. Outside 75%..125% of the
+     * panel the fit is somebody else's, and the boot wizard is asked for. */
+    {
+        constexpr float RAW_LO = 300.0f;
+        constexpr float RAW_HI = 3800.0f;
+        float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
+        for (uint8_t k = 0; k < 4; ++k) {
+            const float rx = (k & 1) ? RAW_HI : RAW_LO;
+            const float ry = (k & 2) ? RAW_HI : RAW_LO;
+            const float mx = cal_.ax * rx + cal_.bx * ry + cal_.cx;
+            const float my = cal_.ay * rx + cal_.by * ry + cal_.cy;
+            minX = mx < minX ? mx : minX;
+            maxX = mx > maxX ? mx : maxX;
+            minY = my < minY ? my : minY;
+            maxY = my > maxY ? my : maxY;
+        }
+        const float spanX = (maxX - minX) / SCREEN_WIDTH;
+        const float spanY = (maxY - minY) / SCREEN_HEIGHT;
+        const bool fits = spanX >= 0.75f && spanX <= 1.25f && spanY >= 0.75f && spanY <= 1.25f;
+        Serial.printf("[touch] calibration spans %dx%d of a %dx%d panel%s\n",
+                      static_cast<int>(maxX - minX), static_cast<int>(maxY - minY),
+                      static_cast<int>(SCREEN_WIDTH), static_cast<int>(SCREEN_HEIGHT),
+                      fits ? "" : " -- does not fit this panel; calibrating again");
+        if (!fits) {
+            cal_ = TouchCalibration{};
+            return false;
+        }
+    }
+#endif
     return true;
 }
 
@@ -311,6 +347,8 @@ void Board::runTouchCalibration() {
             tft_.drawString("Calibration timed out", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
             delay(1500);
             tft_.setTextDatum(TL_DATUM);
+            tft_.setRotation(savedRotation);   // the screen it came from, as it was
+            displayRotation_ = savedRotation;
             return;
         }
         beepOk();

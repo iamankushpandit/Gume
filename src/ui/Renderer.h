@@ -114,6 +114,15 @@ public:
      * means "paint the mask": every renderer but the panel's own says so. */
     /* Draw an arc itself, if this renderer's platform can do better than the
      * pixels its caller plots (ui/PanelArt.h). False means "plot them". */
+    /* Round-ended strokes drawn finer than a logical pixel where the
+     * platform can (PanelArt::drawCapsules); false to have the caller fill
+     * them itself. Five floats a piece: two ends and a radius. */
+    virtual bool drawCapsulesArt(const float* pieces, uint16_t count, uint16_t colour) {
+        (void)pieces;
+        (void)count;
+        (void)colour;
+        return false;
+    }
     virtual bool drawArcArt(int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg,
                             int16_t toDeg, uint16_t colour) {
         (void)cx; (void)cy; (void)radius; (void)fromDeg; (void)toDeg; (void)colour;
@@ -125,6 +134,26 @@ public:
         (void)which; (void)x0; (void)y0; (void)bits; (void)width; (void)height;
         (void)stride; (void)colour;
         return false;
+    }
+
+    /* A one-bit picture (bit 7 of each byte leftmost) in `colour`, as its
+     * runs. ScaledRenderer overrides it so a run covers every panel row its
+     * logical row reaches: one-pixel lines at a fractional scale leave gaps. */
+    virtual void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,
+                          int16_t height, int16_t stride, uint16_t colour) {
+        for (int16_t y = 0; y < height; ++y) {
+            const uint8_t* row = bits + y * stride;
+            int16_t start = -1;
+            for (int16_t x = 0; x <= width; ++x) {
+                const bool on = x < width && ((row[x >> 3] >> (7 - (x & 7))) & 1u) != 0;
+                if (on && start < 0) {
+                    start = x;
+                } else if (!on && start >= 0) {
+                    drawFastHLine(x0 + start, y0 + y, x - start, colour);
+                    start = -1;
+                }
+            }
+        }
     }
 
     /* Where the canvas's origin sits on the physical panel: non-zero only

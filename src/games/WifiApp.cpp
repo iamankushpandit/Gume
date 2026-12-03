@@ -289,7 +289,7 @@ void WifiApp::renderDynamic(GameHost& host) {
                           wifiBadgeCx < wifiBadgeLimit ? wifiBadgeCx : wifiBadgeLimit,
                           ssidMidY, Ui::bg());
 
-        Ui::drawButton(tft, baseRect(14, 64, 140, 30), "Scan Wi-Fi", Ui::accent(), Ui::outline(), TFT_WHITE, false, 2);
+        Ui::drawButton(tft, baseRect(14, 64, 140, 30), "Scan Wi-Fi", Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
         Ui::drawButton(tft, baseRect(166, 64, 140, 30), hasCreds ? "Forget" : "---",
                        hasCreds ? Ui::panel() : Ui::surface(), Ui::outline(),
                        hasCreds ? Ui::text() : Ui::muted(), false, 2);
@@ -321,8 +321,9 @@ void WifiApp::renderDynamic(GameHost& host) {
 
         Ui::drawButton(tft, baseRect(14, 132, 140, 30),
                        String("Auto time: ") + (board.ntpEnabled() ? "On" : "Off"),
-                       board.ntpEnabled() ? Ui::rgb(45, 154, 96) : Ui::panel(),
-                       Ui::outline(), board.ntpEnabled() ? TFT_WHITE : Ui::text(), false, 2);
+                       board.ntpEnabled() ? Ui::goFill() : Ui::panel(),
+                       Ui::outline(),
+                       board.ntpEnabled() ? Ui::inkFor(Ui::goFill()) : Ui::text(), false, 2);
         // Say "Auto" until a zone is picked by hand, rather than showing the
         // index-0 default ("UTC") as though it were a deliberate choice.
         Ui::drawButton(tft, baseRect(166, 132, 140, 30),
@@ -331,8 +332,8 @@ void WifiApp::renderDynamic(GameHost& host) {
                        Ui::panel(), Ui::outline(), Ui::text(), false, 2);
 
         Ui::drawButton(tft, baseRect(14, 172, 140, 30), "Sync now",
-                       up ? Ui::rgb(45, 154, 96) : Ui::surface(), Ui::outline(),
-                       up ? TFT_WHITE : Ui::muted(), false, 2);
+                       up ? Ui::goFill() : Ui::surface(), Ui::outline(),
+                       up ? Ui::inkFor(Ui::goFill()) : Ui::muted(), false, 2);
         Ui::drawButton(tft, baseRect(166, 172, 140, 30), "Back", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
 
         tft.setTextColor(Ui::muted(), Ui::bg());
@@ -356,7 +357,8 @@ void WifiApp::renderDynamic(GameHost& host) {
             const bool sel = (idx == current);
             tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, sel ? Ui::accent() : Ui::surface());
             tft.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
-            tft.setTextColor(sel ? TFT_WHITE : Ui::text(), sel ? Ui::accent() : Ui::surface());
+            tft.setTextColor(sel ? Ui::onFill(Ui::accent()) : Ui::text(),
+                             sel ? Ui::accent() : Ui::surface());
             tft.setTextDatum(ML_DATUM);
             tft.drawString(Board::tzZoneName(idx), r.x + 10, r.y + r.h / 2, 2);
         }

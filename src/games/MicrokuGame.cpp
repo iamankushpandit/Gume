@@ -73,6 +73,77 @@ constexpr StageDef STAGES[] = {
 };
 constexpr uint8_t STAGE_COUNT = sizeof(STAGES) / sizeof(STAGES[0]);
 
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number. Portrait gives the board the
+ * height the turned canvas has -- each size's cells are as big as the room
+ * between the message line and the number pad allows -- and the pad a taller
+ * row along the bottom. Every draw and every hit test asks layoutFor() with
+ * the canvas it has now, so a device pivoted mid-puzzle redraws the same
+ * board, the same cell selected. */
+struct Layout {
+    int16_t cell2, cell4, cell6;      // a cell's side, per board size
+    int16_t gridTop;
+    int16_t padY, padH;               // the number pad's row
+    uint8_t padFont;                  // its digits
+    int16_t messageX, messageW;       // the line under the counters
+    int16_t panelX, panelY, panelW, panelH;   // "Microku solved"
+    int16_t titleY, lineY;
+};
+
+constexpr int16_t PORT_GRID_TOP = 68;
+constexpr int16_t PORT_PAD_H = 44;
+/* Portrait: the board fills the band from PORT_GRID_TOP to 8px above the pad. */
+constexpr int16_t portCell(int16_t h, int16_t size) {
+    return static_cast<int16_t>((h - 10 - PORT_PAD_H - 8 - PORT_GRID_TOP) / size);
+}
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{portCell(h, 2), portCell(h, 4), portCell(h, 6),
+                 PORT_GRID_TOP,
+                 static_cast<int16_t>(h - 10 - PORT_PAD_H), PORT_PAD_H, 4,
+                 10, static_cast<int16_t>(w - 20),
+                 static_cast<int16_t>((w - 196) / 2),
+                 static_cast<int16_t>(PORT_GRID_TOP + 3 * portCell(h, 6) - 30), 196, 60,
+                 static_cast<int16_t>(PORT_GRID_TOP + 3 * portCell(h, 6) - 10),
+                 static_cast<int16_t>(PORT_GRID_TOP + 3 * portCell(h, 6) + 16)}
+        : Layout{54, 32, 23,
+                 58,
+                 205, 30, 2,
+                 24, 272,
+                 62, 93, 196, 48,
+                 111, 134};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert(LAND.gridTop + 6 * LAND.cell6 < LAND.padY && LAND.gridTop + 4 * LAND.cell4 < LAND.padY &&
+                  LAND.gridTop + 2 * LAND.cell2 < LAND.padY,
+              "a landscape board would reach the number pad");
+static_assert(PORT.gridTop + 6 * PORT.cell6 < PORT.padY && PORT.gridTop + 4 * PORT.cell4 < PORT.padY &&
+                  PORT.gridTop + 2 * PORT.cell2 < PORT.padY,
+              "a portrait board would reach the number pad");
+static_assert(2 * PORT.cell2 <= GAME_CANVAS_HEIGHT - 20 && 4 * PORT.cell4 <= GAME_CANVAS_HEIGHT - 20 &&
+                  6 * PORT.cell6 <= GAME_CANVAS_HEIGHT - 20,
+              "a portrait board is wider than the canvas");
+static_assert(LAND.padY + LAND.padH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT &&
+                  PORT.padY + PORT.padH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
+              "the number pad would leave the canvas");
+/* Landscape's board starts 4px inside the message line's strip (46..62), as
+ * it always has: the board is drawn after the message, over rows a font 1
+ * line leaves blank. Portrait has the room to keep the two apart. */
+static_assert(PORT.gridTop >= 46 + 16, "the portrait board would reach the message line");
+/* "Microku solved" is 168px at font 4; "All solved - tap restart" 144px at font 1. */
+static_assert(LAND.panelW - 12 >= 168 && PORT.panelW - 12 >= 168, "the solved panel is narrower than its title");
+static_assert(LAND.messageW >= 144 && PORT.messageW >= 144, "the message line is narrower than its longest message");
+static_assert(PORT.panelX >= 0 && PORT.panelX + PORT.panelW <= GAME_CANVAS_HEIGHT,
+              "the solved panel would leave the portrait canvas");
+/* Cells this size take a font 4 digit; smaller ones font 2. Landscape's 6x6
+ * cells (23) are the only ones under it, as they always were. */
+constexpr int16_t FONT4_CELL = 30;
+static_assert(LAND.cell6 < FONT4_CELL && LAND.cell4 >= FONT4_CELL && LAND.cell2 >= FONT4_CELL,
+              "landscape's digit fonts would change");
+
 constexpr AppScoreInfo MICROKU_SCORE = {
     "microku", "Microku", "microkuBest", "size", false
 };
@@ -81,7 +152,7 @@ constexpr AppMetadata MICROKU_METADATA = {
     "microku",
     "Microku",
     nullptr,
-    "mini sudoku",
+    "Mini sudoku.",
     "Microku",
     "Solve tiny Sudoku-style boards.",
     &MICROKU_SCORE,
@@ -100,8 +171,7 @@ const char* MicrokuGame::title() const {
 }
 
 void MicrokuGame::begin(AppContext& host) {
-    stageIndex_ = 0;
-    solvedThisRun_ = 0;
+    stageIndex_ = 0;    solvedThisRun_ = 0;
     bestSize_ = static_cast<uint8_t>(host.getScore(microkuAppMetadata().score->bestKey, 0));
     loadStage(stageIndex_);
     markDirty();
@@ -146,24 +216,26 @@ void MicrokuGame::loadStage(uint8_t stageIndex) {
     }
 }
 
-Rect MicrokuGame::cellRect(uint8_t row, uint8_t col) const {
-    const int16_t cell = size_ == 6 ? 23 : (size_ == 4 ? 32 : 54);
+Rect MicrokuGame::cellRect(uint8_t row, uint8_t col, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t cell = size_ == 6 ? l.cell6 : (size_ == 4 ? l.cell4 : l.cell2);
     const int16_t gridSize = cell * size_;
-    const int16_t startX = (GAME_CANVAS_WIDTH - gridSize) / 2;
-    const int16_t startY = 58;
+    const int16_t startX = (w - gridSize) / 2;
+    const int16_t startY = l.gridTop;
     return Rect{static_cast<int16_t>(startX + col * cell), static_cast<int16_t>(startY + row * cell), cell, cell};
 }
 
-Rect MicrokuGame::numberRect(uint8_t value) const {
+Rect MicrokuGame::numberRect(uint8_t value, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const int16_t gap = 4;
-    const int16_t w = (GAME_CANVAS_WIDTH - 16 - gap * (size_ - 1)) / size_;
-    return Rect{static_cast<int16_t>(8 + (value - 1) * (w + gap)), 205, w, 30};
+    const int16_t bw = (w - 16 - gap * (size_ - 1)) / size_;
+    return Rect{static_cast<int16_t>(8 + (value - 1) * (bw + gap)), l.padY, bw, l.padH};
 }
 
-int8_t MicrokuGame::touchedCell(int16_t x, int16_t y) const {
+int8_t MicrokuGame::touchedCell(int16_t x, int16_t y, int16_t w, int16_t h) const {
     for (uint8_t row = 0; row < size_; ++row) {
         for (uint8_t col = 0; col < size_; ++col) {
-            if (cellRect(row, col).contains(x, y, TOUCH_HIT_SLOP)) {
+            if (cellRect(row, col, w, h).contains(x, y, TOUCH_HIT_SLOP)) {
                 return static_cast<int8_t>(row * size_ + col);
             }
         }
@@ -171,9 +243,9 @@ int8_t MicrokuGame::touchedCell(int16_t x, int16_t y) const {
     return -1;
 }
 
-int8_t MicrokuGame::touchedNumber(int16_t x, int16_t y) const {
+int8_t MicrokuGame::touchedNumber(int16_t x, int16_t y, int16_t w, int16_t h) const {
     for (uint8_t value = 1; value <= size_; ++value) {
-        if (numberRect(value).contains(x, y, TOUCH_HIT_SLOP)) {
+        if (numberRect(value, w, h).contains(x, y, TOUCH_HIT_SLOP)) {
             return value;
         }
     }
@@ -218,7 +290,9 @@ void MicrokuGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    const int8_t cell = touchedCell(touch.x, touch.y);
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const int8_t cell = touchedCell(touch.x, touch.y, w, h);
     if (cell >= 0) {
         if (!fixed_[cell]) {
             selected_ = cell;
@@ -229,7 +303,7 @@ void MicrokuGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    const int8_t number = touchedNumber(touch.x, touch.y);
+    const int8_t number = touchedNumber(touch.x, touch.y, w, h);
     if (number < 0 || selected_ < 0) {
         return;
     }
@@ -280,20 +354,21 @@ void MicrokuGame::renderDynamic(AppContext& host) {
      * screen's entry in docs/RENDER_AUDIT.md before attempting it: the traps
      * are text that gets narrower, things that stop being drawn, and
      * right-aligned text whose stale characters are left at the LEFT end. */
-    tft.fillRect(0, TOP_BAR_HEIGHT, GAME_CANVAS_WIDTH,
-                 GAME_CANVAS_HEIGHT - TOP_BAR_HEIGHT, Ui::bg());
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
+    tft.fillRect(0, TOP_BAR_HEIGHT, w, h - TOP_BAR_HEIGHT, Ui::bg());
 
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
     tft.drawString(String("Board ") + size_ + "x" + size_, 8, 34, 2);
     tft.setTextDatum(TR_DATUM);
-    tft.drawString(bestSize_ > 0 ? String("Best ") + bestSize_ + "x" + bestSize_ : "Best --", GAME_CANVAS_WIDTH - 8, 34, 2);
-    Ui::drawLabel(tft, Rect{24, 46, 272, 16}, message_, message_ == "Try again" ? RED : Ui::text(), 1, Align::Center);
+    tft.drawString(bestSize_ > 0 ? String("Best ") + bestSize_ + "x" + bestSize_ : "Best --", static_cast<int16_t>(w - 8), 34, 2);
+    Ui::drawLabel(tft, Rect{l.messageX, 46, l.messageW, 16}, message_, message_ == "Try again" ? RED : Ui::text(), 1, Align::Center);
 
     for (uint8_t row = 0; row < size_; ++row) {
         for (uint8_t col = 0; col < size_; ++col) {
             const uint8_t index = row * size_ + col;
-            const Rect r = cellRect(row, col);
+            const Rect r = cellRect(row, col, w, h);
             const bool selected = selected_ == index;
             const uint16_t fill = selected ? SELECT_FILL : (fixed_[index] ? GIVEN_FILL : USER_FILL);
             tft.fillRect(r.x, r.y, r.w, r.h, fill);
@@ -301,12 +376,12 @@ void MicrokuGame::renderDynamic(AppContext& host) {
             if (board_[index] > 0) {
                 tft.setTextColor(fixed_[index] ? Ui::text() : Ui::warning(), fill);
                 tft.setTextDatum(MC_DATUM);
-                tft.drawString(String(board_[index]), r.x + r.w / 2, r.y + r.h / 2, size_ == 6 ? 2 : 4);
+                tft.drawString(String(board_[index]), r.x + r.w / 2, r.y + r.h / 2, r.w >= FONT4_CELL ? 4 : 2);
             }
         }
     }
 
-    const Rect first = cellRect(0, 0);
+    const Rect first = cellRect(0, 0, w, h);
     const int16_t cell = first.w;
     const int16_t gridSize = cell * size_;
     for (uint8_t i = 0; i <= size_; ++i) {
@@ -325,16 +400,16 @@ void MicrokuGame::renderDynamic(AppContext& host) {
     }
 
     for (uint8_t value = 1; value <= size_; ++value) {
-        Ui::drawButton(tft, numberRect(value), String(value), solved_ ? GREEN : BLUE, TFT_DARKGREY, solved_ ? TFT_BLACK : TFT_WHITE, false, 2);
+        Ui::drawButton(tft, numberRect(value, w, h), String(value), solved_ ? GREEN : BLUE, TFT_DARKGREY, solved_ ? TFT_BLACK : TFT_WHITE, false, l.padFont);
     }
 
     if (solved_) {
-        tft.fillRoundRect(62, 93, 196, 48, 8, Ui::panel());
-        tft.drawRoundRect(62, 93, 196, 48, 8, Ui::success());
+        tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
+        tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::success());
         tft.setTextColor(Ui::success(), Ui::panel());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("Microku solved", GAME_CANVAS_WIDTH / 2, 111, 4);
-        tft.drawString(stageIndex_ + 1 < STAGE_COUNT ? "Tap next" : "Tap restart", GAME_CANVAS_WIDTH / 2, 134, 2);
+        tft.drawString("Microku solved", static_cast<int16_t>(w / 2), l.titleY, 4);
+        tft.drawString(stageIndex_ + 1 < STAGE_COUNT ? "Tap next" : "Tap restart", static_cast<int16_t>(w / 2), l.lineY, 2);
     }
     tft.setTextDatum(TL_DATUM);
 }

@@ -44,14 +44,16 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     static constexpr uint8_t TEXT_MAX = 24;
 
-    Rect answerRect(uint8_t index) const;
-    Rect keyRect() const;
-    Rect questionRect() const;
-    Rect noteRect() const;
+    /* Each asks the layout for the canvas it is given (RomanGame.cpp). */
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect keyRect(int16_t w, int16_t h) const;
+    Rect questionRect(int16_t w, int16_t h) const;
+    Rect noteRect(int16_t w, int16_t h) const;
 
     /* The level of the question on screen: the ladder may have moved on the
      * answer still showing. */

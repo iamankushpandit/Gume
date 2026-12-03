@@ -15,11 +15,60 @@ constexpr uint16_t TILE = 0x24BD;
 constexpr uint16_t EMPTY = 0x1085;
 constexpr uint16_t WIN = 0x37F0;
 
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number. Portrait spends the turned
+ * canvas's height on the board -- a 192px square for both sizes, two thirds
+ * as big again as landscape's 3x3 -- with the solved panel under it rather
+ * than over its last row. Every draw and every hit test asks layoutFor() with
+ * the canvas it has now, so a device pivoted mid-puzzle redraws the same
+ * tiles in the same places. */
+struct Layout {
+    int16_t cell2, top2;          // the 2x2: a tile's side, the board's top
+    int16_t cell3, top3;          // the 3x3
+    int16_t labelX, labelW;       // "Slide tiles into order"
+    int16_t leftW, rightW;        // the counters' two clear boxes
+    int16_t panelX, panelY, panelW, panelH;   // "Solved - tap ..."
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{96, 74, 64, 74,
+                 10, static_cast<int16_t>(w - 20),
+                 120, 90,
+                 12, static_cast<int16_t>(74 + 192 + 6), static_cast<int16_t>(w - 24), 40}
+        : Layout{58, 80, 48, 68,
+                 8, 304,
+                 160, 140,
+                 52, 184, 216, 42};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+/* The label's line is 54..70; each board starts below it. */
+static_assert(LAND.top2 >= 70 && LAND.top3 >= 68 && PORT.top2 >= 70 && PORT.top3 >= 70,
+              "a board would reach the label line");
+static_assert(2 * PORT.cell2 <= GAME_CANVAS_HEIGHT - 20 && 3 * PORT.cell3 <= GAME_CANVAS_HEIGHT - 20,
+              "a portrait board is wider than the canvas");
+static_assert(PORT.top2 + 2 * PORT.cell2 <= PORT.panelY && PORT.top3 + 3 * PORT.cell3 <= PORT.panelY,
+              "the portrait solved panel would cover the board");
+static_assert(LAND.panelY + LAND.panelH <= GAME_CANVAS_HEIGHT && PORT.panelY + PORT.panelH <= GAME_CANVAS_WIDTH,
+              "the solved panel would leave the canvas");
+/* "Solved - tap for 3x3" is 133px at font 2, inside the panel less 2px a side;
+ * "3x3  Moves 999" 103px and "Best 999" 56px, in the counters' boxes, which
+ * must not meet: 8 + leftW on the left, w - 8 - rightW on the right. */
+static_assert(LAND.panelW - 4 >= 133 && PORT.panelW - 4 >= 133, "the solved panel is narrower than its line");
+static_assert(LAND.leftW >= 110 && PORT.leftW >= 110 && LAND.rightW >= 60 && PORT.rightW >= 60,
+              "a counter box is narrower than its line");
+static_assert(8 + LAND.leftW <= GAME_CANVAS_WIDTH - 8 - LAND.rightW &&
+                  8 + PORT.leftW <= GAME_CANVAS_HEIGHT - 8 - PORT.rightW,
+              "the counters' clear boxes would erase each other");
+static_assert(LAND.labelW >= 132 && PORT.labelW >= 132, "the label line is narrower than its text");
+
 constexpr AppMetadata SLIDING_PUZZLE_METADATA = {
     "slide",
     "Slide",
     "Slide Puzzle",
-    "number puzzle",
+    "Number puzzle.",
     "Slide",
     "Slide tiles into order.",
     nullptr,
@@ -125,17 +174,18 @@ void SlidingPuzzleGame::shuffle() {
     moves_ = 0;
 }
 
-Rect SlidingPuzzleGame::tileRect(uint8_t index) const {
-    const int16_t cell = size_ == 2 ? 58 : 48;
+Rect SlidingPuzzleGame::tileRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t cell = size_ == 2 ? l.cell2 : l.cell3;
     const int16_t grid = cell * size_;
-    const int16_t startX = (GAME_CANVAS_WIDTH - grid) / 2;
-    const int16_t startY = size_ == 2 ? 80 : 68;
+    const int16_t startX = (w - grid) / 2;
+    const int16_t startY = size_ == 2 ? l.top2 : l.top3;
     return Rect{static_cast<int16_t>(startX + (index % size_) * cell), static_cast<int16_t>(startY + (index / size_) * cell), cell, cell};
 }
 
-int8_t SlidingPuzzleGame::touchedTile(int16_t x, int16_t y) const {
+int8_t SlidingPuzzleGame::touchedTile(int16_t x, int16_t y, int16_t w, int16_t h) const {
     for (uint8_t i = 0; i < size_ * size_; ++i) {
-        if (tiles_[i] != 0 && tileRect(i).contains(x, y, TOUCH_HIT_SLOP)) {
+        if (tiles_[i] != 0 && tileRect(i, w, h).contains(x, y, TOUCH_HIT_SLOP)) {
             return i;
         }
     }
@@ -168,7 +218,8 @@ void SlidingPuzzleGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    const int8_t tile = touchedTile(touch.x, touch.y);
+    Ui::Renderer& tft = host.display();
+    const int8_t tile = touchedTile(touch.x, touch.y, tft.width(), tft.height());
     if (tile < 0 || !adjacentToGap(tile)) {
         return;
     }
@@ -197,7 +248,7 @@ void SlidingPuzzleGame::update(AppContext& host, const TouchPoint& touch) {
  * inset 2 -- so drawing a gap over a tile without clearing would leave a
  * one-pixel ring of the old button around it. */
 void SlidingPuzzleGame::drawTile(Ui::Renderer& tft, uint8_t index) {
-    const Rect r = tileRect(index);
+    const Rect r = tileRect(index, tft.width(), tft.height());
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     if (tiles_[index] == 0) {
         tft.fillRoundRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6, 6, EMPTY);
@@ -214,7 +265,8 @@ void SlidingPuzzleGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
-    Ui::drawLabel(tft, Rect{8, 54, 304, 16}, "Slide tiles into order", Ui::muted(), 1, Align::Center);
+    const Layout l = layoutFor(tft.width(), tft.height());
+    Ui::drawLabel(tft, Rect{l.labelX, 54, l.labelW, 16}, "Slide tiles into order", Ui::muted(), 1, Align::Center);
 
     for (uint8_t i = 0; i < 9; ++i) {
         drawnTiles_[i] = 0xFF;   // nothing painted there yet
@@ -227,6 +279,8 @@ void SlidingPuzzleGame::renderStatic(AppContext& host) {
 
 void SlidingPuzzleGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
 
     const uint8_t total = size_ * size_;
     for (uint8_t i = 0; i < total; ++i) {
@@ -241,8 +295,8 @@ void SlidingPuzzleGame::renderDynamic(AppContext& host) {
      * get narrower; Best is TR_DATUM as well, so its stale characters would be
      * left at the LEFT end. Both rects are cleared before either is written. */
     if (moves_ != drawnMoves_ || bestMoves_ != drawnBest_) {
-        tft.fillRect(8, 34, 160, 20, Ui::bg());
-        tft.fillRect(GAME_CANVAS_WIDTH - 8 - 140, 34, 140, 20, Ui::bg());
+        tft.fillRect(8, 34, l.leftW, 20, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 8 - l.rightW), 34, l.rightW, 20, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         char buf[24];
         tft.setTextDatum(TL_DATUM);
@@ -254,7 +308,7 @@ void SlidingPuzzleGame::renderDynamic(AppContext& host) {
         } else {
             snprintf(buf, sizeof(buf), "Best --");
         }
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 36, 2);
+        tft.drawString(buf, static_cast<int16_t>(w - 8), 36, 2);
         tft.setTextDatum(TL_DATUM);
         drawnMoves_ = moves_;
         drawnBest_ = bestMoves_;
@@ -264,9 +318,10 @@ void SlidingPuzzleGame::renderDynamic(AppContext& host) {
      * asks for a full repaint -- and has to, because it may also change the
      * board's size. */
     if (won_ && !drawnWon_) {
-        tft.fillRoundRect(52, 184, 216, 42, 8, Ui::panel());
-        tft.drawRoundRect(52, 184, 216, 42, 8, WIN);
-        Ui::drawLabel(tft, Rect{54, 190, 212, 28},
+        tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
+        tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, WIN);
+        Ui::drawLabel(tft, Rect{static_cast<int16_t>(l.panelX + 2), static_cast<int16_t>(l.panelY + 6),
+                                static_cast<int16_t>(l.panelW - 4), static_cast<int16_t>(l.panelH - 14)},
                       size_ == 2 ? "Solved - tap for 3x3" : "Solved - tap again",
                       WIN, 2, Align::Center);
         drawnWon_ = true;

@@ -18,7 +18,7 @@ constexpr AppMetadata TRACE_METADATA = {
     "trace",
     "Trace",
     nullptr,
-    "ABC abc 123",
+    "ABC abc 123.",
     "Trace",
     "Trace letters, numbers and words.",
     nullptr,
@@ -96,7 +96,8 @@ void TraceGame::begin(AppContext& host) {
     course_.start(TracingCourse::TRACE_STAGES, TracingCourse::TRACE_STAGE_COUNT,
                   host.courseLevel());
     const uint8_t set = course_.current().set;
-    tracer_.begin(set == TracingCourse::ANY_SET ? 0 : set);
+    tracer_.begin(host.display().width(), host.display().height(),
+                  set == TracingCourse::ANY_SET ? 0 : set);
     tracer_.setAids(course_.current().aids);
     markFullDirty();
 }

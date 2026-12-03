@@ -121,18 +121,18 @@ LudoGame::Cell LudoGame::homeCell(uint8_t seat, uint8_t step) {
     return c;
 }
 
-Rect LudoGame::cellRect(Cell c) {
-    return Rect{static_cast<int16_t>(BOARD_X + c.col * CELL),
-                static_cast<int16_t>(BOARD_Y + c.row * CELL), CELL, CELL};
+Rect LudoGame::cellRect(Cell c) const {
+    return Rect{static_cast<int16_t>(boardX() + c.col * CELL),
+                static_cast<int16_t>(boardY() + c.row * CELL), CELL, CELL};
 }
 
-Rect LudoGame::yardRect(uint8_t seat) {
-    return Rect{static_cast<int16_t>(BOARD_X + YARD_ORIGIN[seat][0] * CELL),
-                static_cast<int16_t>(BOARD_Y + YARD_ORIGIN[seat][1] * CELL),
+Rect LudoGame::yardRect(uint8_t seat) const {
+    return Rect{static_cast<int16_t>(boardX() + YARD_ORIGIN[seat][0] * CELL),
+                static_cast<int16_t>(boardY() + YARD_ORIGIN[seat][1] * CELL),
                 YARD_CELLS * CELL, YARD_CELLS * CELL};
 }
 
-void LudoGame::yardSpot(uint8_t seat, uint8_t token, int16_t& x, int16_t& y) {
+void LudoGame::yardSpot(uint8_t seat, uint8_t token, int16_t& x, int16_t& y) const {
     static_assert(SPOT_FAR + SPOT_R < YARD_CELLS * CELL - YARD_INSET + 1,
                   "a yard spot spills out of the yard's inner square");
     static_assert(SPOT_NEAR - SPOT_R - 1 >= YARD_INSET + 6 &&
@@ -144,11 +144,11 @@ void LudoGame::yardSpot(uint8_t seat, uint8_t token, int16_t& x, int16_t& y) {
     y = static_cast<int16_t>(r.y + ((token & 2) ? SPOT_FAR : SPOT_NEAR));
 }
 
-void LudoGame::homeSpot(uint8_t seat, int16_t& x, int16_t& y) {
+void LudoGame::homeSpot(uint8_t seat, int16_t& x, int16_t& y) const {
     /* The centre is the 3x3 block at cells 6..8. Each triangle's count sits
      * six pixels in from its outer edge, which is its widest part. */
-    const int16_t x0 = static_cast<int16_t>(BOARD_X + 6 * CELL);
-    const int16_t y0 = static_cast<int16_t>(BOARD_Y + 6 * CELL);
+    const int16_t x0 = static_cast<int16_t>(boardX() + 6 * CELL);
+    const int16_t y0 = static_cast<int16_t>(boardY() + 6 * CELL);
     const int16_t span = static_cast<int16_t>(3 * CELL - 1);
     const int16_t mid = static_cast<int16_t>(span / 2);
     switch (seat) {
@@ -341,8 +341,8 @@ void LudoGame::drawYardSpot(Ui::Renderer& tft, uint8_t seat, uint8_t token) cons
 }
 
 void LudoGame::drawCentre(Ui::Renderer& tft) const {
-    const int16_t x0 = static_cast<int16_t>(BOARD_X + 6 * CELL);
-    const int16_t y0 = static_cast<int16_t>(BOARD_Y + 6 * CELL);
+    const int16_t x0 = static_cast<int16_t>(boardX() + 6 * CELL);
+    const int16_t y0 = static_cast<int16_t>(boardY() + 6 * CELL);
     const int16_t x1 = static_cast<int16_t>(x0 + 3 * CELL - 1);
     const int16_t y1 = static_cast<int16_t>(y0 + 3 * CELL - 1);
     const int16_t cx = static_cast<int16_t>((x0 + x1) / 2);
@@ -386,7 +386,7 @@ void LudoGame::drawPlace(Ui::Renderer& tft, uint8_t place) const {
 }
 
 void LudoGame::drawBoard(Ui::Renderer& tft) const {
-    tft.drawRect(BOARD_X - 1, BOARD_Y - 1, BOARD_PX + 2, BOARD_PX + 2, ink());
+    tft.drawRect(boardX() - 1, boardY() - 1, BOARD_PX + 2, BOARD_PX + 2, ink());
     for (uint8_t s = 0; s < Ludo::SEATS; ++s) {
         const Rect y = yardRect(s);
         tft.fillRect(y.x, y.y, y.w, y.h, seatColour(s));
@@ -446,6 +446,7 @@ void LudoGame::diffPlaces() {
 
 void LudoGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    takeCanvas(tft);
     Ui::clear(tft);
     host.drawTopBar(title());
     if (mode_ != Mode::Play) {
@@ -479,6 +480,7 @@ void LudoGame::renderStatic(AppContext& host) {
 
 void LudoGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    takeCanvas(tft);
     if (mode_ == Mode::Lobby) {
         if (lobbyStale_) {
             renderLobby(host);
@@ -559,10 +561,11 @@ void LudoGame::renderDynamic(AppContext& host) {
 /* A token's square or yard spot is drawn again whole, token and all: the ring
  * runs across the token. The die needs nothing -- its ring lies on the frame. */
 bool LudoGame::repaintUnderRing(AppContext& host, const Rect& box) {
+    takeCanvas(host.display());
     if (mode_ != Mode::Play) return false;
     const int16_t cx = static_cast<int16_t>(box.x + box.w / 2);
     const int16_t cy = static_cast<int16_t>(box.y + box.h / 2);
-    if (cx < BOARD_X || cy < BOARD_Y || cx >= BOARD_X + BOARD_PX || cy >= BOARD_Y + BOARD_PX) {
+    if (cx < boardX() || cy < boardY() || cx >= boardX() + BOARD_PX || cy >= boardY() + BOARD_PX) {
         return false;
     }
     for (uint8_t s = 0; s < Ludo::SEATS; ++s) {
@@ -578,8 +581,8 @@ bool LudoGame::repaintUnderRing(AppContext& host, const Rect& box) {
             }
         }
     }
-    const uint8_t col = static_cast<uint8_t>((cx - BOARD_X) / CELL);
-    const uint8_t row = static_cast<uint8_t>((cy - BOARD_Y) / CELL);
+    const uint8_t col = static_cast<uint8_t>((cx - boardX()) / CELL);
+    const uint8_t row = static_cast<uint8_t>((cy - boardY()) / CELL);
     drawPlace(host.display(), static_cast<uint8_t>(row * GRID + col));
     return true;
 }

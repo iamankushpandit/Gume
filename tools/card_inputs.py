@@ -88,6 +88,7 @@ BASE_EPOCH = 2
 RULES = (
     ("README.md", NOT_BUILT),
     ("write-card.ps1", NOT_BUILT),
+    ("update-card.ps1", NOT_BUILT),
     ("package/braino/*", EVERY_BUILD),
     ("board/overlay/*", OVERLAY),
     ("board/post-image.sh", EVERY_BUILD),

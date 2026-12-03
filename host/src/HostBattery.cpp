@@ -16,6 +16,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <atomic>
 #include <cstring>
 #include <mutex>
 #include <string>
@@ -142,6 +143,8 @@ struct Snapshot {
 };
 std::mutex snapshotLock;
 Snapshot lastRead;
+/* -1 until the system says; then 0 or 1, and it decides `plugged`. */
+std::atomic<int> systemPlugged{-1};
 std::chrono::steady_clock::time_point lastReadAt{};
 bool haveRead = false;
 
@@ -160,6 +163,11 @@ Snapshot fresh() {
     s.plugged = s.charging;
     for (const std::string& online : files.chargers) {
         if (readLong(online) == 1) s.plugged = true;
+    }
+    const int system = systemPlugged.load();
+    if (system >= 0) {
+        s.plugged = system == 1;
+        if (!s.plugged) s.charging = false;   // nothing is charging it
     }
     lastRead = s;
     lastReadAt = now;
@@ -203,6 +211,20 @@ uint32_t cellMillivolts() {
     const int pct = fresh().pct;
     if (pct >= 0) return millivoltsFor(pct);
     return files.voltage.empty() ? 0 : readMillivolts(files.voltage);
+}
+
+bool fitted() {
+    cellMillivolts();   // finds the files, once
+    return !files.capacity.empty() || !files.voltage.empty();
+}
+
+void setPluggedBySystem(bool plugged) {
+    const int now = plugged ? 1 : 0;
+    if (systemPlugged.exchange(now) != now) {
+        std::printf("[battery] host: the system says the charger is %s\n", plugged ? "in" : "out");
+        std::lock_guard<std::mutex> lock(snapshotLock);
+        haveRead = false;   // the next read takes it, not a second-old snapshot
+    }
 }
 
 Reading read() {

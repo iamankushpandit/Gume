@@ -20,6 +20,100 @@ constexpr uint16_t PIE_LINE = 0x0843;
 constexpr uint16_t YELLOW = 0xFEC0;
 namespace FC = FractionsCourse;
 
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
+ * one this screen always had, number for number. Portrait spends the turned
+ * canvas's height on the pies: the pie to name is half as big again, the
+ * four pies to choose from are each twice the size and sit in a two-by-two
+ * of their own, the two pies to compare are a third bigger, and the answers
+ * are taller. Every draw and every hit test asks layoutFor() with the canvas
+ * it has now, so a device pivoted mid-question redraws the same question the
+ * other way up. */
+struct Layout {
+    int16_t lineY;                                       // the prompt line's centre
+    int16_t pieY, pieR;                                  // Name the pie: the pie
+    int16_t optX, optTop, optW, optH, optCol, optRow;    // the written answers
+    int16_t labelY;                                      // Find the pie: the fraction
+    int16_t pOptX, pOptTop, pOptW, pOptH, pOptCol, pOptRow;  // ... its four pies' boxes
+    int16_t pOptR;
+    int16_t cmpLeftX, cmpRightX, cmpPieY, cmpR;          // Compare: the two pies
+    int16_t cmpLabelY, cmpTextY;                         // ... their names, or the bare fractions
+    int16_t cmpBtnLeftX, cmpBtnRightX, cmpBtnY, cmpBtnW, cmpBtnH;
+    int16_t panelX, panelY, panelW, panelH;              // Written: the question panel
+    uint8_t buttonFont;                                  // the answers' and Left/Right's
+};
+
+/* Portrait's pies to choose from sit in square boxes centred on each quarter
+ * of the width, and the two to compare are centred over Left and Right. */
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{70,
+                 140, 56,
+                 12, 214, static_cast<int16_t>((w - 36) / 2), 44,
+                 static_cast<int16_t>((w - 36) / 2 + 12), 52,
+                 82,
+                 static_cast<int16_t>(w / 4 - 42), 124, 84, 84, static_cast<int16_t>(w / 2), 96,
+                 38,
+                 static_cast<int16_t>(w / 4 + 4), static_cast<int16_t>(w - w / 4 - 4), 148, 50,
+                 216, 148,
+                 static_cast<int16_t>(w / 4 + 4 - 50), static_cast<int16_t>(w - w / 4 - 4 - 50),
+                 244, 100, 52,
+                 12, 100, static_cast<int16_t>(w - 24), 84,
+                 4}
+        : Layout{70,
+                 120, 38,
+                 18, 164, 132, 30, 152, 34,
+                 74,
+                 34, 112, 100, 42, 152, 48,
+                 18,
+                 92, 228, 112, 38,
+                 160, 118,
+                 34, 182, 176, 104, 34,
+                 40, 84, 240, 56,
+                 2};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+/* Nothing off either canvas, nothing stacked over its neighbour, and every
+ * pie inside the box it is drawn in. Portrait's numbers are the ones being
+ * designed; landscape's are the ones the screen always had. */
+static_assert(PORT.optTop + PORT.optRow + PORT.optH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH &&
+                  LAND.optTop + LAND.optRow + LAND.optH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT,
+              "the written answers would leave the canvas");
+static_assert(PORT.pieY - PORT.pieR - 3 > PORT.lineY + 4 && PORT.pieY + PORT.pieR + 3 < PORT.optTop,
+              "the portrait pie would reach the line or the answers");
+static_assert(PORT.pOptTop + PORT.pOptRow + PORT.pOptH + 4 <= GAME_CANVAS_WIDTH,
+              "the portrait pies to choose from would leave the canvas");
+static_assert(2 * (PORT.pOptR + 3) <= PORT.pOptW && 2 * (PORT.pOptR + 3) <= PORT.pOptH &&
+                  2 * (LAND.pOptR + 3) <= LAND.pOptH,
+              "a pie to choose from is bigger than its box");
+static_assert(PORT.pOptX - 4 >= 0 && PORT.pOptX + PORT.pOptCol + PORT.pOptW + 4 <= GAME_CANVAS_HEIGHT,
+              "the portrait pies' red boxes would leave the canvas");
+static_assert(PORT.labelY + 30 < PORT.pOptTop - 4, "the fraction would touch the pies");
+static_assert(PORT.cmpLeftX + PORT.cmpR + 3 < PORT.cmpRightX - PORT.cmpR - 3 &&
+                  PORT.cmpLeftX - PORT.cmpR - 3 >= 0 &&
+                  PORT.cmpRightX + PORT.cmpR + 3 <= GAME_CANVAS_HEIGHT,
+              "the portrait pies to compare would touch, or leave the canvas");
+static_assert(PORT.cmpPieY + PORT.cmpR + 3 < PORT.cmpLabelY - 8 && PORT.cmpLabelY + 8 < PORT.cmpBtnY,
+              "the portrait comparison is stacked over itself");
+static_assert(PORT.cmpBtnY + PORT.cmpBtnH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
+              "the portrait Left and Right would leave the canvas");
+static_assert(PORT.panelY + PORT.panelH < PORT.optTop && PORT.panelY > PORT.lineY + 4,
+              "the portrait question panel would reach the line or the answers");
+/* The prompt line is font 1, 6px a character. FractionsCourse's test holds
+ * every prompt to 40 characters; the longest real one, "Pick the same amount,
+ * cut smaller", is 33, as is the longest level line and the longest answer
+ * line ("It is 1 11/12 - tap for the next"): 198px of the 240 the portrait
+ * canvas has. A written answer is held to 7 characters, at most 56px of
+ * font 2. */
+static_assert(33 * 6 <= GAME_CANVAS_HEIGHT - 16, "the longest line does not fit the portrait canvas");
+static_assert(7 * 8 <= PORT.optW - 12 && 7 * 8 <= LAND.optW - 12,
+              "a written answer would not fit its button");
+/* Portrait's taller answers carry font 4. Its widest answer is five figures,
+ * a space and a slash -- "11 3/12" -- 83px; "Right" is 60. */
+static_assert(5 * 14 + 5 + 8 <= PORT.optW - 12 && 60 <= PORT.cmpBtnW - 12,
+              "a portrait answer would not fit its button at font 4");
+
 constexpr AppScoreInfo FRACTION_SCORE = {
     "fractions", "Fractions", "fracBest", "pts", false
 };
@@ -28,7 +122,7 @@ constexpr AppMetadata FRACTION_METADATA = {
     "fractions",
     "Fractions",
     nullptr,
-    "pie slices",
+    "Pie slices.",
     "Fractions",
     "Match the pie chart.",
     &FRACTION_SCORE,
@@ -92,20 +186,25 @@ void FractionGame::newRound() {
     roundComplete_ = false;
 }
 
-Rect FractionGame::optionRect(uint8_t index) const {
+Rect FractionGame::optionRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const int16_t col = index % 2;
     const int16_t row = index / 2;
-    return Rect{static_cast<int16_t>(18 + col * 152), static_cast<int16_t>(164 + row * 34), 132, 30};
+    return Rect{static_cast<int16_t>(l.optX + col * l.optCol),
+                static_cast<int16_t>(l.optTop + row * l.optRow), l.optW, l.optH};
 }
 
-Rect FractionGame::pieOptionRect(uint8_t index) const {
+Rect FractionGame::pieOptionRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
     const int16_t col = index % 2;
     const int16_t row = index / 2;
-    return Rect{static_cast<int16_t>(34 + col * 152), static_cast<int16_t>(112 + row * 48), 100, 42};
+    return Rect{static_cast<int16_t>(l.pOptX + col * l.pOptCol),
+                static_cast<int16_t>(l.pOptTop + row * l.pOptRow), l.pOptW, l.pOptH};
 }
 
-Rect FractionGame::compareRect(uint8_t index) const {
-    return index == 0 ? Rect{34, 176, 104, 34} : Rect{182, 176, 104, 34};
+Rect FractionGame::compareRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{index == 0 ? l.cmpBtnLeftX : l.cmpBtnRightX, l.cmpBtnY, l.cmpBtnW, l.cmpBtnH};
 }
 
 void FractionGame::update(AppContext& host, const TouchPoint& touch) {
@@ -119,9 +218,12 @@ void FractionGame::update(AppContext& host, const TouchPoint& touch) {
     }
     const bool compare = q_.mode == FC::Mode::Compare;
     const uint8_t buttons = compare ? 2 : 4;
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     for (uint8_t i = 0; i < buttons; ++i) {
-        const Rect r = compare ? compareRect(i)
-                               : (q_.mode == FC::Mode::FindThePie ? pieOptionRect(i) : optionRect(i));
+        const Rect r = compare ? compareRect(i, w, h)
+                               : (q_.mode == FC::Mode::FindThePie ? pieOptionRect(i, w, h)
+                                                                   : optionRect(i, w, h));
         if (!r.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
         /* One try: the right answer is shown either way. Tapping all four
          * used to score, and climb. */
@@ -221,24 +323,28 @@ void FractionGame::drawTextOptions(Ui::Renderer& tft) const {
             text = TFT_BLACK;
         }
         FC::text(q_.options[i], label, sizeof(label));
-        Ui::drawButton(tft, optionRect(i), label, fill, Ui::outline(), text, false, 2);
+        Ui::drawButton(tft, optionRect(i, tft.width(), tft.height()), label, fill, Ui::outline(), text,
+                       false, layoutFor(tft.width(), tft.height()).buttonFont);
     }
 }
 
 void FractionGame::drawPieOptions(Ui::Renderer& tft) const {
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
     char label[12];
     FC::text(q_.a, label, sizeof(label));
-    tft.fillRoundRect(96, 74, 128, 30, 6, Ui::panel());
-    tft.drawRoundRect(96, 74, 128, 30, 6, Ui::outline());
+    const int16_t labelX = static_cast<int16_t>(w / 2 - 64);
+    tft.fillRoundRect(labelX, l.labelY, 128, 30, 6, Ui::panel());
+    tft.drawRoundRect(labelX, l.labelY, 128, 30, 6, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::panel());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(label, GAME_CANVAS_WIDTH / 2, 89, 4);
+    tft.drawString(label, static_cast<int16_t>(w / 2), static_cast<int16_t>(l.labelY + 15), 4);
     for (uint8_t i = 0; i < 4; ++i) {
-        const Rect r = pieOptionRect(i);
+        const Rect r = pieOptionRect(i, w, h);
         if (roundComplete_ && i == selected_ && i != q_.correct) {
             tft.fillRoundRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 6, RED);
         }
-        drawPie(tft, r.x + r.w / 2, r.y + r.h / 2, 18, q_.options[i], roundComplete_ && i == q_.correct);
+        drawPie(tft, r.x + r.w / 2, r.y + r.h / 2, l.pOptR, q_.options[i], roundComplete_ && i == q_.correct);
     }
 }
 
@@ -250,18 +356,20 @@ void FractionGame::drawCompare(Ui::Renderer& tft) const {
     char right[12];
     FC::text(q_.a, left, sizeof(left));
     FC::text(q_.b, right, sizeof(right));
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
     const bool pies = !q_.hidePies || roundComplete_;
     tft.setTextDatum(MC_DATUM);
     if (pies) {
-        drawPie(tft, 92, 112, 38, q_.a, roundComplete_ && q_.correct == 0);
-        drawPie(tft, 228, 112, 38, q_.b, roundComplete_ && q_.correct == 1);
+        drawPie(tft, l.cmpLeftX, l.cmpPieY, l.cmpR, q_.a, roundComplete_ && q_.correct == 0);
+        drawPie(tft, l.cmpRightX, l.cmpPieY, l.cmpR, q_.b, roundComplete_ && q_.correct == 1);
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(left, 92, 160, 2);
-        tft.drawString(right, 228, 160, 2);
+        tft.drawString(left, l.cmpLeftX, l.cmpLabelY, 2);
+        tft.drawString(right, l.cmpRightX, l.cmpLabelY, 2);
     } else {
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString(left, 92, 118, 4);
-        tft.drawString(right, 228, 118, 4);
+        tft.drawString(left, l.cmpLeftX, l.cmpTextY, 4);
+        tft.drawString(right, l.cmpRightX, l.cmpTextY, 4);
     }
     for (uint8_t i = 0; i < 2; ++i) {
         uint16_t fill = BLUE;
@@ -273,24 +381,28 @@ void FractionGame::drawCompare(Ui::Renderer& tft) const {
             fill = RED;
             text = TFT_BLACK;
         }
-        Ui::drawButton(tft, compareRect(i), i == 0 ? "Left" : "Right", fill, Ui::outline(), text, false, 2);
+        Ui::drawButton(tft, compareRect(i, w, h), i == 0 ? "Left" : "Right", fill, Ui::outline(), text,
+                       false, l.buttonFont);
     }
 }
 
 /* A question written out -- "3/4 of 12", "3/8 + 2/8", "7/4 = ?" -- and four
  * written answers. */
 void FractionGame::drawWritten(Ui::Renderer& tft) const {
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
     char line[24];
     FC::questionText(q_, line, sizeof(line));
-    tft.fillRoundRect(40, 84, 240, 56, 8, Ui::panel());
-    tft.drawRoundRect(40, 84, 240, 56, 8, Ui::outline());
+    tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
+    tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::panel());
     tft.setTextDatum(MC_DATUM);
-    const uint8_t font = tft.textWidth(line, 4) <= 220 ? 4 : 2;
-    tft.drawString(line, GAME_CANVAS_WIDTH / 2, 112, font);
+    const uint8_t font = tft.textWidth(line, 4) <= l.panelW - 20 ? 4 : 2;
+    tft.drawString(line, static_cast<int16_t>(w / 2), static_cast<int16_t>(l.panelY + l.panelH / 2), font);
     if (q_.op >= 3) {
         tft.setTextColor(Ui::muted(), Ui::panel());
-        tft.drawString(q_.op == 3 ? "as a mixed number" : "as a fraction", GAME_CANVAS_WIDTH / 2, 132, 1);
+        tft.drawString(q_.op == 3 ? "as a mixed number" : "as a fraction", static_cast<int16_t>(w / 2),
+                       static_cast<int16_t>(l.panelY + l.panelH - 8), 1);
     }
     drawTextOptions(tft);
 }
@@ -303,10 +415,11 @@ void FractionGame::renderStatic(AppContext& host) {
 
 void FractionGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
     /* The whole body on every change, as before: an answer recolours the
      * buttons and rewrites the line, and a new question changes the rest. */
-    tft.fillRect(0, TOP_BAR_HEIGHT, GAME_CANVAS_WIDTH,
-                 GAME_CANVAS_HEIGHT - TOP_BAR_HEIGHT, Ui::bg());
+    tft.fillRect(0, TOP_BAR_HEIGHT, w, static_cast<int16_t>(h - TOP_BAR_HEIGHT), Ui::bg());
 
     char buf[48];
     tft.setTextColor(Ui::text(), Ui::bg());
@@ -317,9 +430,9 @@ void FractionGame::renderDynamic(AppContext& host) {
     tft.drawString(buf, 8, 51, 1);
     tft.setTextDatum(TR_DATUM);
     snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
-    tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 35, 2);
+    tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
     snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
-    tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 51, 1);
+    tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
 
     /* The line: what to do, a new level's name, or how the answer went --
      * where a panel used to be drawn over the answer it confirmed. */
@@ -343,11 +456,11 @@ void FractionGame::renderDynamic(AppContext& host) {
     }
     tft.setTextColor(colour, Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(line, GAME_CANVAS_WIDTH / 2, 70, 1);
+    tft.drawString(line, static_cast<int16_t>(w / 2), l.lineY, 1);
 
     switch (q_.mode) {
         case FC::Mode::NameThePie:
-            drawPie(tft, GAME_CANVAS_WIDTH / 2, 120, 38, q_.a);
+            drawPie(tft, static_cast<int16_t>(w / 2), l.pieY, l.pieR, q_.a);
             drawTextOptions(tft);
             break;
         case FC::Mode::FindThePie:

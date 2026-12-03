@@ -184,6 +184,48 @@ included. A turn goes on the air when the player presses Done, one checker per
 ply, each once the other console has acknowledged the last. Nothing here can be
 `from` = `to` = 63.
 
+#### Mancala
+
+Two consoles, the ordinary two-player turn. A move is one pit, counted from the
+mover's own side: `from` is 0–5 and `to` is the same number with bit 5 set
+(32–37), which says nothing new and is there only so that no move can read as
+`from` = `to`. Each console draws itself at the bottom, and the board is
+symmetric under a half turn, so the receiver plays the other console's pit p as
+its own slot 7 + p. Plies number every move of the game, by either console,
+because a seed landing in the mover's store is another move by the same side:
+a console publishes its next move only once the other has acknowledged its
+last, and a received move is played only if it is the very next ply, it is the
+other side's turn, and the pit is legal in the receiver's position. Nothing
+here can be `from` = `to` = 63.
+#### Mosaic
+
+Two consoles, the ordinary two-player turn. A move is a take and where it
+went: `from` is the source times eight plus the colour (a plate 0–4 or the
+middle 5, a colour 0–4, so 0–44) and `to` is 48 plus the row (0–4, or 5 for
+the floor, so 48–53). `to` is always above any `from`, so a move is never
+`from` = `to` -- the service's ending -- and never the 0/0 a console says
+before its first move. The tiles are never sent: both consoles fill the bag
+from `Mo::tableSeed(session, both tags)` and deal the same plates every round,
+and a received move is played only if it is legal in the receiver's own
+position. Which console starts the first round is the invitation's coin toss;
+who starts each later one follows from the moves. One move per ply, each
+replacing the last on the air only once the other console has acknowledged
+it -- at a round's end the same console can move twice running.
+#### Mirabble
+
+Two consoles, the ordinary two-player turn, several plies to a turn. Each ply
+is a twelve-bit word across `from` (high six bits) and `to` (low six):
+`kind << 7 | value`. Kinds 1–26 are a tile of that letter, `value` its square
+(0–120 on the 11x11 board); 27 says the turn is played, `value` how many tiles
+it laid; 28 is a tile swapped back into the bag, `value` its letter; 29 says
+the swap is done, `value` how many (0 is a pass). The racks are never sent:
+both consoles deal the same bag from the session and their two tags, so each
+knows what the other holds, and a turn is applied only if the receiver's own
+copy of the rules accepts it -- every tile on that player's rack, in one line,
+joined to the board. The word list is not consulted; a word it does not know
+is legal. Kind 0 cannot occur, so the presence word (0, 0) is never a ply, and
+63/63 decodes to kind 31, which is no kind at all (`Mb::Net`, static_assert'd).
+
 None of the above carries a name. Consoles can be given local labels, and those
 labels are what a player sees on screen, but they are resolved on the receiving
 device from its own NVS and **never transmitted**. `BleBeacon` does not read

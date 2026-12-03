@@ -66,21 +66,29 @@ public:
      * the panel empty, so such a panel keeps the fractional fill the 4-inch
      * board (480x320) has always had: each axis stretched to the edge, text
      * at 1x. A canvas-sized panel is scale 1 and a passthrough either way. */
-    void configure(int16_t physicalWidth, int16_t physicalHeight) {
-        const int whole = physicalWidth / GAME_CANVAS_WIDTH < physicalHeight / GAME_CANVAS_HEIGHT
-                              ? physicalWidth / GAME_CANVAS_WIDTH
-                              : physicalHeight / GAME_CANVAS_HEIGHT;
+    /* The canvas is the landscape one unless a portrait game asks for its
+     * turned twin (GAME_CANVAS_HEIGHT x GAME_CANVAS_WIDTH): a game that plays
+     * in portrait is authored against exactly two shapes, and this fits
+     * whichever is up to the panel as it is turned now. */
+    void configure(int16_t physicalWidth, int16_t physicalHeight,
+                   int16_t canvasWidth = GAME_CANVAS_WIDTH,
+                   int16_t canvasHeight = GAME_CANVAS_HEIGHT) {
+        canvasW_ = canvasWidth;
+        canvasH_ = canvasHeight;
+        const int whole = physicalWidth / canvasW_ < physicalHeight / canvasH_
+                              ? physicalWidth / canvasW_
+                              : physicalHeight / canvasH_;
         if (whole >= 2) {
             scaleX_ = scaleY_ = static_cast<float>(whole);
-            offsetX_ = (physicalWidth - GAME_CANVAS_WIDTH * whole) / 2;
-            offsetY_ = (physicalHeight - GAME_CANVAS_HEIGHT * whole) / 2;
+            offsetX_ = (physicalWidth - canvasW_ * whole) / 2;
+            offsetY_ = (physicalHeight - canvasH_ * whole) / 2;
             textScale_ = static_cast<uint8_t>(whole);
-            spanX_ = GAME_CANVAS_WIDTH * whole;
-            spanY_ = GAME_CANVAS_HEIGHT * whole;
+            spanX_ = canvasW_ * whole;
+            spanY_ = canvasH_ * whole;
             return;
         }
-        scaleX_ = static_cast<float>(physicalWidth) / GAME_CANVAS_WIDTH;
-        scaleY_ = static_cast<float>(physicalHeight) / GAME_CANVAS_HEIGHT;
+        scaleX_ = static_cast<float>(physicalWidth) / canvasW_;
+        scaleY_ = static_cast<float>(physicalHeight) / canvasH_;
         offsetX_ = 0;
         offsetY_ = 0;
         spanX_ = physicalWidth;
@@ -95,10 +103,10 @@ public:
      * is the arithmetic the runtime always used, and a float scale such as
      * 4/3 rounds a press on a .5 boundary the other way. */
     int16_t toCanvasX(int16_t physicalX) const {
-        return toCanvas(physicalX - offsetX_, GAME_CANVAS_WIDTH, spanX_);
+        return toCanvas(physicalX - offsetX_, canvasW_, spanX_);
     }
     int16_t toCanvasY(int16_t physicalY) const {
-        return toCanvas(physicalY - offsetY_, GAME_CANVAS_HEIGHT, spanY_);
+        return toCanvas(physicalY - offsetY_, canvasH_, spanY_);
     }
 
     /* Scale directly, for callers that are not stretching the game canvas.
@@ -114,8 +122,8 @@ public:
     }
 
     // Games only ever know about the fixed logical canvas.
-    int16_t width() override { return GAME_CANVAS_WIDTH; }
-    int16_t height() override { return GAME_CANVAS_HEIGHT; }
+    int16_t width() override { return canvasW_; }
+    int16_t height() override { return canvasH_; }
 
     void fillScreen(uint16_t color) override { inner_.fillScreen(color); }
     void fillRect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color) override {
@@ -164,6 +172,77 @@ public:
     void fillTriangle(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
                       int32_t x2, int32_t y2, uint16_t color) override {
         inner_.fillTriangle(sx(x0), sy(y0), sx(x1), sy(y1), sx(x2), sy(y2), color);
+    }
+
+    /* Round-ended strokes (ClockArt's figures -- Money's currency signs) on a
+     * scaled canvas: handed to the panel in ITS coordinates, so a platform
+     * that draws finer than a pixel (PanelArt::drawCapsules) draws them at
+     * the panel's own resolution. Where it declines -- a board -- they are
+     * filled here in panel pixels. Left to ClockArt, the shape was filled a
+     * canvas pixel at a time, and at a fractional scale those are one-pixel
+     * lines and dots with gaps between: the signs came out as speckle. */
+    bool drawCapsulesArt(const float* p, uint16_t count, uint16_t colour) override {
+        /* At 1:1 the canvas pixel is the panel's: ClockArt's own fill, which
+         * blends the edges into what is behind them, is the better one. */
+        if (scaleX_ == 1.0f && scaleY_ == 1.0f && offsetX_ == 0 && offsetY_ == 0) {
+            return inner_.drawCapsulesArt(p, count, colour);
+        }
+        static float scaled[CAPSULE_CHUNK * 5];   // static, not stack: 2 KB
+        const float rs = scaleX_ < scaleY_ ? scaleX_ : scaleY_;
+        for (uint16_t start = 0; start < count; start = static_cast<uint16_t>(start + CAPSULE_CHUNK)) {
+            const uint16_t n = static_cast<uint16_t>(count - start < CAPSULE_CHUNK ? count - start : CAPSULE_CHUNK);
+            for (uint16_t i = 0; i < n; ++i) {
+                const float* q = p + (start + i) * 5;
+                float* o = scaled + i * 5;
+                o[0] = offsetX_ + q[0] * scaleX_;
+                o[1] = offsetY_ + q[1] * scaleY_;
+                o[2] = offsetX_ + q[2] * scaleX_;
+                o[3] = offsetY_ + q[3] * scaleY_;
+                o[4] = q[4] * rs;
+            }
+            if (!inner_.drawCapsulesArt(scaled, n, colour)) {
+                fillCapsules(scaled, n, colour);
+            }
+        }
+        return true;
+    }
+
+    /* The product mark on a scaled canvas (a game's splash). Drawn as its
+     * mask's runs, but each run covers from where its edge lands to where the
+     * next one does: as one-pixel drawFastHLine()s -- Ui::drawLogo()'s own
+     * fallback -- a scale of 1.5 left every third row of the panel blank and
+     * the mark came out striped. Edges rather than sizes, so neighbouring
+     * runs meet exactly at any scale. */
+    bool drawLogoArt(uint8_t which, int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,
+                     int16_t height, int16_t stride, uint16_t colour) override {
+        (void)which;
+        if (bits == nullptr) {
+            return false;
+        }
+        drawMask(x0, y0, bits, width, height, stride, colour);
+        return true;
+    }
+    void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width, int16_t height,
+                  int16_t stride, uint16_t colour) override {
+        for (int16_t y = 0; y < height; ++y) {
+            const uint8_t* row = bits + y * stride;
+            const int32_t top = sy(y0 + y);
+            const int32_t rows = sy(y0 + y + 1) - top;
+            if (rows <= 0) {
+                continue;
+            }
+            int16_t start = -1;
+            for (int16_t x = 0; x <= width; ++x) {
+                const bool on = x < width && ((row[x >> 3] >> (7 - (x & 7))) & 1u) != 0;
+                if (on && start < 0) {
+                    start = x;
+                } else if (!on && start >= 0) {
+                    const int32_t left = sx(x0 + start);
+                    inner_.fillRect(left, top, sx(x0 + x) - left, rows, colour);
+                    start = -1;
+                }
+            }
+        }
     }
 
     void setTextDatum(uint8_t datum) override { inner_.setTextDatum(datum); }
@@ -216,6 +295,48 @@ public:
     Renderer* physicalRenderer() override { return &inner_; }
 
 private:
+    static constexpr uint16_t CAPSULE_CHUNK = 96;
+
+    /* Every panel pixel in the strokes' box that lies inside one of them, as
+     * runs. Pieces are in panel coordinates: two ends and a radius. */
+    void fillCapsules(const float* q, uint16_t n, uint16_t colour) {
+        float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
+        for (uint16_t i = 0; i < n; ++i) {
+            const float* s = q + i * 5;
+            minX = fminf(minX, fminf(s[0], s[2]) - s[4]);
+            maxX = fmaxf(maxX, fmaxf(s[0], s[2]) + s[4]);
+            minY = fminf(minY, fminf(s[1], s[3]) - s[4]);
+            maxY = fmaxf(maxY, fmaxf(s[1], s[3]) + s[4]);
+        }
+        const int32_t x0 = static_cast<int32_t>(floorf(minX)), x1 = static_cast<int32_t>(ceilf(maxX));
+        const int32_t y0 = static_cast<int32_t>(floorf(minY)), y1 = static_cast<int32_t>(ceilf(maxY));
+        for (int32_t y = y0; y <= y1; ++y) {
+            const float cy = y + 0.5f;
+            int32_t run = -1;
+            for (int32_t x = x0; x <= x1 + 1; ++x) {
+                bool in = false;
+                if (x <= x1) {
+                    const float cx = x + 0.5f;
+                    for (uint16_t i = 0; i < n && !in; ++i) {
+                        const float* s = q + i * 5;
+                        const float dx = s[2] - s[0], dy = s[3] - s[1];
+                        const float len2 = dx * dx + dy * dy;
+                        float t = len2 > 0.0f ? ((cx - s[0]) * dx + (cy - s[1]) * dy) / len2 : 0.0f;
+                        t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+                        const float ex = s[0] + dx * t - cx, ey = s[1] + dy * t - cy;
+                        in = ex * ex + ey * ey <= s[4] * s[4];
+                    }
+                }
+                if (in && run < 0) {
+                    run = x;
+                } else if (!in && run >= 0) {
+                    inner_.drawFastHLine(run, y, x - run, colour);
+                    run = -1;
+                }
+            }
+        }
+    }
+
     static int32_t roundf32(float v) { return static_cast<int32_t>(lroundf(v)); }
     static int16_t toCanvas(int32_t v, int16_t extent, int32_t span) {
         const int32_t c = roundf32(v * static_cast<float>(extent) / span);
@@ -252,6 +373,8 @@ private:
     float scaleY_ = 1.0f;
     int32_t offsetX_ = 0;   // where the canvas starts on a panel it is centred on
     int32_t offsetY_ = 0;
+    int16_t canvasW_ = GAME_CANVAS_WIDTH;  // the canvas up now: landscape, or its twin
+    int16_t canvasH_ = GAME_CANVAS_HEIGHT;
     int32_t spanX_ = GAME_CANVAS_WIDTH;    // the canvas's extent on the panel
     int32_t spanY_ = GAME_CANVAS_HEIGHT;
     uint8_t textScale_;

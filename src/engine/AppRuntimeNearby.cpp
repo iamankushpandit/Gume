@@ -28,6 +28,21 @@ bool BrainoApp::nearbyInvite(const char* deviceId, uint8_t session,
     return NearbyPlay::invite(deviceId, session, weMoveFirst);
 }
 
+bool BrainoApp::nearbyTakeJoin(NearbySeat& out) {
+    if (joinFrom_[0] == '\0' || joinApp_ == nullptr || activeApp_ != joinApp_) return false;
+    char from[5];
+    snprintf(from, sizeof(from), "%s", joinFrom_);
+    joinFrom_[0] = '\0';
+    joinApp_ = nullptr;
+    NearbySeat seat;
+    if (!nearbyInviteForUs(seat) || !seat.forThisGame || strncmp(seat.deviceId, from, 4) != 0) {
+        Serial.printf("[nearby] join %s: the invitation has gone\n", from);
+        return false;
+    }
+    out = seat;
+    return true;
+}
+
 bool BrainoApp::nearbyInviteForUs(NearbySeat& out) {
     return NearbyPlay::inviteForUs(board_, out);
 }

@@ -67,6 +67,20 @@ public:
     /* One short phrase saying how trustworthy the numbers are. */
     virtual const char* source() const = 0;
     virtual void read(PowerReading& out) = 0;
+    /* Is a charger connected: 1, 0, or -1 when this platform cannot tell.
+     * Asked by the battery task on its own cadence, never from a render path.
+     * -1 is the honest answer on every ESP32 board: none brings a charge
+     * status line out, and a verdict inferred from the cell voltage was shown
+     * as a fact once and removed (5.10.0). A platform that is told -- Linux's
+     * power-supply driver, on a handheld or an Android tablet -- answers. */
+    virtual int8_t charger() { return -1; }
+    /* Is a battery fitted at all. Asked once, before the first screen. A board
+     * that wires a sense line has one, so the default is yes; a platform whose
+     * one build runs on devices with and without a battery -- Android, on a
+     * tablet and on the mains-powered Portal+ -- looks. No means no badge and
+     * no warnings, as on a board without battery sense, rather than a reading
+     * that never arrives. */
+    virtual bool batteryFitted() { return true; }
 };
 
 /* Defined once per platform: hal/PowerProbeEsp32.cpp, host/src/HostPowerProbe.cpp. */

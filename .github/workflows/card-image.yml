@@ -334,12 +334,26 @@ jobs:
           tar -C "$HOME/braino-rg40xxv" -cf "$RUNNER_TEMP/braino-rg40xxv-sources.tar" legal-info
           ls -l "$RUNNER_TEMP/braino-rg40xxv-sources.tar"
 
+      # Two ways onto a card. The image is a new card: it replaces both
+      # partitions, the players' BRAINODATA included. The update is a card
+      # that already has Braino: only the files on the BRAINO partition
+      # (genimage.cfg's boot.vfat), so the players, scores and settings on
+      # BRAINODATA stay. update-card.ps1 refuses a zip holding anything else,
+      # so the two lists must agree.
       - name: Gather the download
         run: |
-          mkdir -p "$RUNNER_TEMP/image"
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/image" "$RUNNER_TEMP/update/extlinux"
           cd "$HOME/braino-rg40xxv/out/images"
           cp braino-rg40xxv.img.gz braino-rg40xxv.sha256 "$RUNNER_TEMP/image/"
-          cp "$GITHUB_WORKSPACE/host/rg40xxv/write-card.ps1" "$RUNNER_TEMP/image/"
+          cp Image sun50i-h700-anbernic-rg40xx-v.dtb sun50i-h700-anbernic-rg40xx-v-v2-panel.dtb \
+            "$RUNNER_TEMP/update/"
+          cp extlinux.conf "$RUNNER_TEMP/update/extlinux/"
+          (cd "$RUNNER_TEMP/update" && zip -X -r "$RUNNER_TEMP/image/braino-rg40xxv-update.zip" \
+            Image sun50i-h700-anbernic-rg40xx-v.dtb sun50i-h700-anbernic-rg40xx-v-v2-panel.dtb extlinux)
+          (cd "$RUNNER_TEMP/image" && sha256sum braino-rg40xxv-update.zip >braino-rg40xxv-update.sha256)
+          cp "$GITHUB_WORKSPACE/host/rg40xxv/write-card.ps1" "$GITHUB_WORKSPACE/host/rg40xxv/update-card.ps1" \
+            "$RUNNER_TEMP/image/"
           ls -l "$RUNNER_TEMP/image"
 
       - uses: actions/upload-artifact@v4
@@ -423,9 +437,14 @@ jobs:
           cat >notes.md <<EOF
           $intro
 
-          You need a microSD card of 1 GB or more. Writing the image replaces everything on the card.
+          **Already have Braino on the card? Use the update, not the image.** Writing the image replaces everything on the card, the players, their scores and levels and the Wi-Fi network included. The update replaces only the system on the card's BRAINO partition and keeps all of that.
 
-          - \`braino-rg40xxv.img.gz\`: the card image.
+          A new card needs a microSD card of 1 GB or more.
+
+          - \`braino-rg40xxv-update.zip\`: the update, for a card that already has Braino.
+          - \`update-card.ps1\`: puts the update on the card from Windows. On Linux or macOS, unzip it over the card's BRAINO drive.
+          - \`braino-rg40xxv-update.sha256\`: the checksum of the update.
+          - \`braino-rg40xxv.img.gz\`: the card image, for a new card.
           - \`write-card.ps1\`: writes it from Windows without Windows touching the card afterwards.
           - \`braino-rg40xxv.sha256\`: the checksums of the image, packed and unpacked.
           - \`braino-rg40xxv-sources.tar\`: the corresponding source of everything on the card, and the licences.

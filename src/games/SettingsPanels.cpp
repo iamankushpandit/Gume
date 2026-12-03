@@ -10,7 +10,9 @@
 #include "SettingsApp.h"
 
 #include "engine/NearbyPlay.h"
+#include "engine/Savers.h"
 #include "hal/Board.h"
+#include "hal/DevicePose.h"
 #include "hal/SystemSuspend.h"
 
 /* The tab bodies -- Device, Power and Sound -- and the geometry of their rows.
@@ -185,14 +187,46 @@ Rect SettingsApp::findAlertRect() const {
  * one step further down that sequence. Where it cannot -- every ESP32 board --
  * the control is not drawn rather than greyed: nothing about the board will
  * ever make it work, so there is nothing for it to tell an owner. */
-Rect SettingsApp::idleActionRect() const { return gridWide(0); }
-Rect SettingsApp::idleAfterRect()  const { return gridWide(1); }
-Rect SettingsApp::sleepAfterRect() const { return gridWide(2); }
-Rect SettingsApp::wakeLockRect() const {
-    return SystemSuspend::supported() ? gridCell(3, 0) : gridWide(3);
+/* The left column is the three delays and the lock, one above the other; the
+ * right column, from row 1 down, is the saver itself -- a live picture of the
+ * one chosen, with its name along the foot. A tap on its left half steps back
+ * through the savers, on its right half on. Deep sleep, where a platform has
+ * it, takes the right half of the top row. */
+Rect SettingsApp::idleActionRect() const {
+    return SystemSuspend::supported() ? gridCell(0, 0) : gridWide(0);
 }
+Rect SettingsApp::idleAfterRect()  const { return gridCell(1, 0); }
+Rect SettingsApp::sleepAfterRect() const { return gridCell(2, 0); }
+Rect SettingsApp::wakeLockRect()   const { return gridCell(3, 0); }
 Rect SettingsApp::deepSleepRect() const {
-    return SystemSuspend::supported() ? gridCell(3, 1) : Rect{0, 0, 0, 0};
+    return SystemSuspend::supported() ? gridCell(0, 1) : Rect{0, 0, 0, 0};
+}
+Rect SettingsApp::saverStyleRect() const {
+    const Rect top = gridCell(1, 1);
+    const Rect bottom = gridCell(3, 1);
+    return Rect{top.x, top.y, top.w, static_cast<int16_t>(bottom.y + bottom.h - top.y)};
+}
+namespace {
+constexpr int16_t SAVER_NAME_H = 18;   // the strip the name sits in
+constexpr int16_t SAVER_INSET = 3;     // inside the outline, clear of the d-pad's ring
+}
+Rect SettingsApp::saverNameRect() const {
+    const Rect r = saverStyleRect();
+    return Rect{static_cast<int16_t>(r.x + SAVER_INSET),
+                static_cast<int16_t>(r.y + r.h - SAVER_INSET - SAVER_NAME_H),
+                static_cast<int16_t>(r.w - 2 * SAVER_INSET), SAVER_NAME_H};
+}
+Rect SettingsApp::saverPreviewArea() const {
+    const Rect r = saverStyleRect();
+    const Rect name = saverNameRect();
+    return Rect{static_cast<int16_t>(r.x + SAVER_INSET), static_cast<int16_t>(r.y + SAVER_INSET),
+                static_cast<int16_t>(r.w - 2 * SAVER_INSET),
+                static_cast<int16_t>(name.y - 1 - (r.y + SAVER_INSET))};
+}
+
+bool SettingsApp::previewShown(Board& board) const {
+    return tab_ == Tab::Power && pinTask_ == PinTask::None &&
+           board.idleAction() != Board::IdleAction::SleepOnly;
 }
 
 bool SettingsApp::sleepRowActive(Board& board) const {
@@ -210,6 +244,12 @@ void SettingsApp::cycleSleepSeconds(Board& board) {
     const uint16_t next = current < 30 ? 30 : (current < 60 ? 60 : (current < 120 ? 120 :
                           (current < 300 ? 300 : 15)));
     board.setSleepSeconds(next);
+}
+
+void SettingsApp::cycleSaverStyle(Board& board, bool back) {
+    const uint8_t count = static_cast<uint8_t>(Savers::Style::Count);
+    const uint8_t current = static_cast<uint8_t>(Savers::fromStored(board.saverStyle()));
+    board.setSaverStyle(static_cast<uint8_t>((current + (back ? count - 1 : 1)) % count));
 }
 
 void SettingsApp::cycleIdleAction(Board& board) {
@@ -252,9 +292,14 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
      * positions now, and the button is split so a step too far is one tap to
      * undo rather than three. It lost its "Menu:" prefix when it stopped
      * being only about the menu -- the 180 positions turn everything. */
+    /* "Auto" where the device's pose decides (a motion sensor, and Auto
+     * chosen): the four names say what the owner fixed, and with Auto they
+     * have fixed nothing. */
     snprintf(label, sizeof(label), "< %s >",
-             Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
-                                 board.screenFlipped()));
+             (DevicePose::available() && board.autoRotate())
+                 ? "Auto"
+                 : Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
+                                       board.screenFlipped()));
     Ui::drawButton(tft, layoutRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
     snprintf(label, sizeof(label), "Light: %s", board.rgbEnabled() ? "On" : "Off");
@@ -317,7 +362,13 @@ void SettingsApp::renderPowerTab(GameHost& host) {
         action == Board::IdleAction::SleepOnly      ? "Sleep only"       : "Saver only";
 
     char buf[52];
-    snprintf(buf, sizeof(buf), "When idle: %s", actionName);
+    /* Half a row where Deep sleep shares it: the action alone, which the
+     * footnote below spells out. */
+    if (SystemSuspend::supported()) {
+        snprintf(buf, sizeof(buf), "%s", actionName);
+    } else {
+        snprintf(buf, sizeof(buf), "When idle: %s", actionName);
+    }
     Ui::drawButton(tft, idleActionRect(), buf,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
 
@@ -329,13 +380,45 @@ void SettingsApp::renderPowerTab(GameHost& host) {
     Ui::drawButton(tft, idleAfterRect(), buf,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
 
+    /* Which saver, shown playing. Black whatever the theme, because that is
+     * what the saver draws on; a fill and an outline of one box, so the
+     * d-pad's selector stops on it. The picture itself is started by
+     * renderDynamic() once this has been drawn (Savers::previewBegin). */
+    {
+        const Rect r = saverStyleRect();
+        const int16_t radius = Ui::cornerRadius();
+        tft.fillRoundRect(r.x, r.y, r.w, r.h, radius, TFT_BLACK);
+        tft.drawRoundRect(r.x, r.y, r.w, r.h, radius, Ui::outline());
+        const bool saverLive = action != Board::IdleAction::SleepOnly;
+        const Rect name = saverNameRect();
+        const uint16_t strip = Ui::rgb(28, 30, 38);
+        tft.fillRect(name.x, name.y, name.w, name.h, strip);
+        tft.setTextDatum(MC_DATUM);
+        tft.setTextColor(saverLive && admin ? Ui::rgb(236, 236, 242) : Ui::rgb(140, 144, 156), strip);
+        if (saverLive) {
+            snprintf(buf, sizeof(buf), "< %s >", Savers::name(Savers::fromStored(board.saverStyle())));
+        } else {
+            snprintf(buf, sizeof(buf), "No saver");
+        }
+        const uint8_t font = tft.textWidth(buf, 2) <= name.w - 4 ? 2 : 1;
+        tft.drawString(buf, static_cast<int16_t>(name.x + name.w / 2),
+                       static_cast<int16_t>(name.y + name.h / 2), font);
+        if (!saverLive) {
+            const Rect a = saverPreviewArea();
+            tft.setTextColor(Ui::rgb(110, 116, 130), TFT_BLACK);
+            tft.drawString("Sleep only", static_cast<int16_t>(a.x + a.w / 2),
+                           static_cast<int16_t>(a.y + a.h / 2), 1);
+        }
+        tft.setTextDatum(TL_DATUM);
+    }
+
     /* The sleep delay only means anything when the saver hands over to sleep.
      * The other two policies say so on the button rather than leaving a live
      * control that quietly does nothing. */
     const bool sleepLive = sleepRowActive(board) && admin;
     if (!sleepLive) {
-        snprintf(buf, sizeof(buf), "Sleep after: %s",
-                 action == Board::IdleAction::SleepOnly ? "(at idle)" : "--");
+        snprintf(buf, sizeof(buf), "Sleep: %s",
+                 action == Board::IdleAction::SleepOnly ? "at idle" : "never");
     } else if (sleepSecs >= 60 && sleepSecs % 60 == 0) {
         snprintf(buf, sizeof(buf), "Sleep after: %um", sleepSecs / 60);
     } else {
@@ -347,7 +430,7 @@ void SettingsApp::renderPowerTab(GameHost& host) {
 
     /* Always live: it guards the saver as well as sleep, so it means
      * something under all three idle policies. */
-    snprintf(buf, sizeof(buf), "Hold to unlock: %s",
+    snprintf(buf, sizeof(buf), "Hold unlock: %s",
              board.wakeLockEnabled() ? "On" : "Off");
     Ui::drawButton(tft, wakeLockRect(), buf,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(),

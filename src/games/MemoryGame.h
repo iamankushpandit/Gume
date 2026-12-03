@@ -30,13 +30,14 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
     void drawCard(Ui::Renderer& tft, uint8_t index, uint8_t face);
     void newRound(AppContext& host);
-    int8_t cardAt(int16_t x, int16_t y) const;
-    Rect cardRect(uint8_t index) const;
+    int8_t cardAt(int16_t x, int16_t y, int16_t w, int16_t h) const;
+    Rect cardRect(uint8_t index, int16_t w, int16_t h) const;
     bool allMatched() const;
 
     uint8_t total() const { return board_.total(); }

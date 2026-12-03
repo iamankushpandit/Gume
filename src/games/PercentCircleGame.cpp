@@ -14,15 +14,73 @@ namespace {
 constexpr uint16_t PERCENT_FILL = 0xFCA8;     // Ui::rgb(255, 202, 84) - golden/orange
 constexpr uint16_t PERCENT_EMPTY = 0x39EF;    // similar to surface
 constexpr uint16_t PERCENT_OUTLINE = 0x2478;  // Ui::rgb(36, 132, 204) - blue
-constexpr int16_t CIRCLE_CX = 96;
-constexpr int16_t CIRCLE_CY = 130;
-constexpr int16_t CIRCLE_RADIUS = 62;
 constexpr uint16_t YELLOW = 0xFEC0;
 namespace PC = PercentCourse;
-/* Under the buttons and the shading controls, right of the circle: how the
- * answer went, or a new level's name. It used to be a card drawn over the
- * circle and the buttons, which left pieces behind. */
-constexpr Rect NOTE_RECT = {162, 190, 158, 30};
+
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
+ * one this screen always had, number for number: the circle on the left,
+ * the answers in a two-by-two to its right, the note under them and the
+ * counters along the bottom. Portrait stacks it: the counters under the top
+ * bar, the question, the circle centred and bigger, the note, and the four
+ * answers -- or the shading controls -- in one row along the bottom. Every
+ * draw and every hit test asks layoutFor() with the canvas it has now, so a
+ * device pivoted mid-round redraws the same round the other way up. */
+struct Layout {
+    int16_t statusY, statusH, statusTextY;      // "Level 1  Score 0  Streak 0"
+    int16_t promptY, promptH, promptCy;         // the question's band
+    int16_t circleCx, circleCy, circleR;
+    int16_t optX, optY, optW, optH, optCol, optRow;
+    uint8_t optCols;                            // the answers' grid, across
+    Rect minus, value, plus, ok;                // the shading controls
+    uint8_t valueFont;
+    /* How the answer went, or a new level's name. It used to be a card drawn
+     * over the circle and the buttons, which left pieces behind. */
+    Rect note;
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{32, 14, 35,
+                 48, 34, 64,
+                 static_cast<int16_t>(w / 2), 154, 66,
+                 12, 262, 50, 46, 55, 0,
+                 4,
+                 Rect{12, 262, 50, 46}, Rect{66, 262, 52, 46}, Rect{122, 262, 50, 46},
+                 Rect{176, 262, 52, 46},
+                 2,
+                 Rect{0, 226, w, 32}}
+        : Layout{222, 18, 226,
+                 48, 34, 60,
+                 96, 130, 62,
+                 164, 96, 70, 38, 76, 44,
+                 2,
+                 Rect{164, 152, 34, 34}, Rect{200, 152, 38, 34}, Rect{240, 152, 34, 34},
+                 Rect{276, 152, 34, 34},
+                 1,
+                 Rect{162, 190, 158, 30}};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+/* Portrait, top to bottom: nothing overlaps its neighbour (the circle's ring
+ * is three pixels outside its radius), and nothing leaves the canvas. */
+static_assert(PORT.statusY >= TOP_BAR_HEIGHT && PORT.statusY + PORT.statusH <= PORT.promptY &&
+                  PORT.promptY + PORT.promptH < PORT.circleCy - PORT.circleR - 3 &&
+                  PORT.circleCy + PORT.circleR + 3 < PORT.note.y &&
+                  PORT.note.y + PORT.note.h <= PORT.optY && PORT.note.y + PORT.note.h <= PORT.ok.y,
+              "the portrait stack overlaps itself");
+static_assert(PORT.optX + 3 * PORT.optCol + PORT.optW + 12 <= GAME_CANVAS_HEIGHT &&
+                  PORT.optY + PORT.optH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH &&
+                  PORT.ok.x + PORT.ok.w + 12 <= GAME_CANVAS_HEIGHT &&
+                  PORT.ok.y + PORT.ok.h + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
+              "the portrait answers or controls would leave the canvas");
+static_assert(2 * (PORT.circleR + 3) <= GAME_CANVAS_HEIGHT - 16, "the portrait circle is wider than the canvas");
+static_assert(LAND.statusY + LAND.statusH <= GAME_CANVAS_HEIGHT, "the landscape counters would leave the canvas");
+/* An answer is a percentage or a whole number, "100%" at its widest: 34px of
+ * font 2 on a portrait button's 38. The level line is held to LEVEL_LINE_MAX
+ * characters of font 1. */
+static_assert(3 * 8 + 9 <= PORT.optW - 12, "an answer would not fit its portrait button");
+static_assert(PC::LEVEL_LINE_MAX * 6 <= PORT.note.w - 16, "a level line would not fit the portrait note");
 
 /* A selection that is not one of the four option buttons: the shading
  * round's OK. */
@@ -36,7 +94,7 @@ constexpr AppMetadata PERCENT_METADATA = {
     "percent",
     "Percent",
     nullptr,
-    "circle parts",
+    "Circle parts.",
     "Percent",
     "Percentages on a circle.",
     &PERCENT_SCORE,
@@ -153,22 +211,39 @@ void PercentCircleGame::fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int
     }
 }
 
+Rect PercentCircleGame::optionRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t col = index % l.optCols;
+    const int16_t row = index / l.optCols;
+    return Rect{static_cast<int16_t>(l.optX + col * l.optCol), static_cast<int16_t>(l.optY + row * l.optRow),
+                l.optW, l.optH};
+}
+
+Rect PercentCircleGame::minusRect(int16_t w, int16_t h) const { return layoutFor(w, h).minus; }
+Rect PercentCircleGame::valueRect(int16_t w, int16_t h) const { return layoutFor(w, h).value; }
+Rect PercentCircleGame::plusRect(int16_t w, int16_t h) const { return layoutFor(w, h).plus; }
+Rect PercentCircleGame::okRect(int16_t w, int16_t h) const { return layoutFor(w, h).ok; }
+
 void PercentCircleGame::drawCircle(Ui::Renderer& tft, uint8_t percent, bool highlight) const {
-    tft.fillCircle(CIRCLE_CX, CIRCLE_CY, CIRCLE_RADIUS + 3, highlight ? Ui::warning() : Ui::surface());
-    tft.fillCircle(CIRCLE_CX, CIRCLE_CY, CIRCLE_RADIUS, PERCENT_EMPTY);
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const int16_t cx = l.circleCx;
+    const int16_t cy = l.circleCy;
+    const int16_t radius = l.circleR;
+    tft.fillCircle(cx, cy, radius + 3, highlight ? Ui::warning() : Ui::surface());
+    tft.fillCircle(cx, cy, radius, PERCENT_EMPTY);
 
     if (percent > 0) {
         const float fillAngle = (percent / 100.0f) * TWO_PI;
-        fillSlice(tft, CIRCLE_CX, CIRCLE_CY, CIRCLE_RADIUS, -PI / 2.0f, -PI / 2.0f + fillAngle, PERCENT_FILL);
+        fillSlice(tft, cx, cy, radius, -PI / 2.0f, -PI / 2.0f + fillAngle, PERCENT_FILL);
     }
 
-    tft.drawCircle(CIRCLE_CX, CIRCLE_CY, CIRCLE_RADIUS, PERCENT_OUTLINE);
+    tft.drawCircle(cx, cy, radius, PERCENT_OUTLINE);
 
     for (uint8_t i = 0; i < 10; ++i) {
         const float angle = -PI / 2.0f + i * TWO_PI / 10.0f;
-        const int16_t x = CIRCLE_CX + static_cast<int16_t>(cosf(angle) * CIRCLE_RADIUS);
-        const int16_t y = CIRCLE_CY + static_cast<int16_t>(sinf(angle) * CIRCLE_RADIUS);
-        tft.drawLine(CIRCLE_CX, CIRCLE_CY, x, y, Ui::rgb(100, 150, 200));
+        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * radius);
+        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * radius);
+        tft.drawLine(cx, cy, x, y, Ui::rgb(100, 150, 200));
     }
 }
 
@@ -188,15 +263,18 @@ void PercentCircleGame::drawOptions(Ui::Renderer& tft) const {
             outline = Ui::error();
         }
         PC::optionText(q_, q_.options[i], label, sizeof(label));
-        Ui::drawButton(tft, optionRect(i), label, fill, outline, text, false, 2);
+        Ui::drawButton(tft, optionRect(i, tft.width(), tft.height()), label, fill, outline, text, false, 2);
     }
 }
 
 /* - the box + and OK. From Fives on the box says "?": the circle is what is
  * read, not the number beside it. */
 void PercentCircleGame::drawShadeControls(Ui::Renderer& tft) const {
-    tft.fillRoundRect(200, 152, 38, 34, 4, Ui::panel());
-    tft.drawRoundRect(200, 152, 38, 34, 4, Ui::outline());
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
+    const Rect box = valueRect(w, h);
+    tft.fillRoundRect(box.x, box.y, box.w, box.h, 4, Ui::panel());
+    tft.drawRoundRect(box.x, box.y, box.w, box.h, 4, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::panel());
     tft.setTextDatum(MC_DATUM);
     char valueStr[8];
@@ -205,14 +283,15 @@ void PercentCircleGame::drawShadeControls(Ui::Renderer& tft) const {
     } else {
         snprintf(valueStr, sizeof(valueStr), "?");
     }
-    tft.drawString(valueStr, 219, 169, 1);
-    Ui::drawPagerButton(tft, minusRect(), "-", currentPercent_ > 0 && !roundComplete_);
-    Ui::drawPagerButton(tft, plusRect(), "+", currentPercent_ < 100 && !roundComplete_);
+    tft.drawString(valueStr, static_cast<int16_t>(box.x + box.w / 2), static_cast<int16_t>(box.y + box.h / 2),
+                   l.valueFont);
+    Ui::drawPagerButton(tft, minusRect(w, h), "-", currentPercent_ > 0 && !roundComplete_);
+    Ui::drawPagerButton(tft, plusRect(w, h), "+", currentPercent_ < 100 && !roundComplete_);
     /* OK looks the same whatever the circle shows: it changes only once
      * pressed, green or red. */
     uint16_t okFill = Ui::accent();
     if (roundComplete_) okFill = currentPercent_ == q_.answer ? Ui::success() : Ui::error();
-    Ui::drawButton(tft, okRect(), "OK", okFill, Ui::outline(), Ui::onFill(okFill), false, 2);
+    Ui::drawButton(tft, okRect(w, h), "OK", okFill, Ui::outline(), Ui::onFill(okFill), false, 2);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -232,30 +311,32 @@ void PercentCircleGame::update(AppContext& host, const TouchPoint& touch) {
         }
         return;
     }
+    Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     if (q_.mode == PC::Mode::Shade) {
         const uint8_t step = PC::shadeStep(q_.level);
-        if (minusRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (minusRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             if (currentPercent_ >= step) {
                 currentPercent_ = static_cast<uint8_t>(currentPercent_ - step);
                 markDirty();
             }
             return;
         }
-        if (plusRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (plusRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             if (currentPercent_ + step <= 100) {
                 currentPercent_ = static_cast<uint8_t>(currentPercent_ + step);
                 markDirty();
             }
             return;
         }
-        if (okRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (okRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             answer(host, currentPercent_ == q_.answer, SUBMIT);
             markDirty();
         }
         return;
     }
     for (uint8_t i = 0; i < 4; ++i) {
-        if (optionRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (optionRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             answer(host, i == q_.correct, static_cast<int8_t>(i));
             markDirty();
             return;
@@ -271,14 +352,16 @@ void PercentCircleGame::renderStatic(AppContext& host) {
 
 void PercentCircleGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
     char buf[48];
 
     /* The question, in font 4 where it fits beside nothing. */
     PC::prompt(q_, buf, sizeof(buf));
-    tft.fillRect(0, 48, GAME_CANVAS_WIDTH, 34, Ui::bg());
+    tft.fillRect(0, l.promptY, w, l.promptH, Ui::bg());
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(buf, 160, 60, tft.textWidth(buf, 4) <= 300 ? 4 : 2);
+    tft.drawString(buf, static_cast<int16_t>(w / 2), l.promptCy, tft.textWidth(buf, 4) <= w - 20 ? 4 : 2);
 
     /* The circle: what was asked about -- and for a fraction or "what
      * percent", nothing until answered, then the answer. While shading, what
@@ -297,34 +380,35 @@ void PercentCircleGame::renderDynamic(AppContext& host) {
         drawOptions(tft);
     }
 
-    tft.fillRect(NOTE_RECT.x, NOTE_RECT.y, NOTE_RECT.w, NOTE_RECT.h, Ui::bg());
+    const Rect& note = l.note;
+    tft.fillRect(note.x, note.y, note.w, note.h, Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    const int16_t cx = static_cast<int16_t>(NOTE_RECT.x + NOTE_RECT.w / 2);
+    const int16_t cx = static_cast<int16_t>(note.x + note.w / 2);
     if (roundComplete_) {
         const bool right = q_.mode == PC::Mode::Shade ? currentPercent_ == q_.answer
                                                        : selected_ == static_cast<int8_t>(q_.correct);
         tft.setTextColor(right ? Ui::success() : Ui::error(), Ui::bg());
         if (right) {
-            tft.drawString("Correct!", cx, NOTE_RECT.y + 8, 2);
+            tft.drawString("Correct!", cx, note.y + 8, 2);
         } else {
             char answerText[12];
             PC::optionText(q_, q_.answer, answerText, sizeof(answerText));
             if (q_.mode == PC::Mode::Shade) snprintf(answerText, sizeof(answerText), "%u%%", q_.answer);
             snprintf(buf, sizeof(buf), "It is %s", answerText);
-            tft.drawString(buf, cx, NOTE_RECT.y + 8, 2);
+            tft.drawString(buf, cx, note.y + 8, 2);
         }
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString("Tap for the next", cx, NOTE_RECT.y + 24, 1);
+        tft.drawString("Tap for the next", cx, note.y + 24, 1);
     } else if (banner_) {
         PC::levelLine(q_.level, buf, sizeof(buf));
         tft.setTextColor(YELLOW, Ui::bg());
-        tft.drawString(buf, cx, NOTE_RECT.y + 14, 1);
+        tft.drawString(buf, cx, note.y + 14, 1);
     }
 
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.fillRect(0, 222, GAME_CANVAS_WIDTH, 18, Ui::bg());
+    tft.fillRect(0, l.statusY, w, l.statusH, Ui::bg());
     snprintf(buf, sizeof(buf), "Level %u  Score %u  Streak %u", static_cast<unsigned>(q_.level),
              static_cast<unsigned>(score_), static_cast<unsigned>(streak_));
-    tft.drawString(buf, 8, 226, 1);
+    tft.drawString(buf, 8, l.statusTextY, 1);
 }

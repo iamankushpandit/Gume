@@ -42,4 +42,12 @@ bool drawLogo(TFT_eSPI& panel, uint8_t which, int16_t x0, int16_t y0,
 bool drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg,
              int16_t toDeg, uint16_t colour);
 
+/* Round-ended strokes, as ClockArt draws its figures and a dial's hands:
+ * `count` pieces of five floats each -- a segment's two ends and its radius,
+ * in logical pixels (a pixel's centre at +0.5) -- filled as one shape in
+ * `colour`. A platform that can draw finer than a logical pixel does, and
+ * says so; a board declines and ClockArt fills the same shape a logical
+ * pixel at a time. */
+bool drawCapsules(TFT_eSPI& panel, const float* pieces, uint16_t count, uint16_t colour);
+
 }  // namespace PanelArt

@@ -143,8 +143,10 @@ void ElementsGame::answer(AppContext& host, bool correct) {
 void ElementsGame::updateQuiz(AppContext& host, const TouchPoint& touch) {
     if (revealUntilMs_ != 0) return;   // mid-reveal: ignore further taps
 
+    const int16_t w = host.display().width();
+    const int16_t h = host.display().height();
     if (questionUsesTable()) {
-        const uint8_t hit = cellHit(touch.x, touch.y);
+        const uint8_t hit = cellHit(w, h, touch.x, touch.y);
         if (hit == 0xFF) return;
         if (hit != pendingCell_) {
             // Same two-step as Explore: a 16x14 square is smaller than a
@@ -157,9 +159,8 @@ void ElementsGame::updateQuiz(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    const int16_t w = host.display().width();
     for (uint8_t i = 0; i < optionCount_; ++i) {
-        if (!optionRect(w, i, optionCount_).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (!optionRect(w, h, i, optionCount_).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             continue;
         }
         chosenOption_ = static_cast<int8_t>(i);
@@ -173,6 +174,7 @@ void ElementsGame::updateQuiz(AppContext& host, const TouchPoint& touch) {
 void ElementsGame::renderQuiz(AppContext& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width();
+    const int16_t h = tft.height();
 
     uint16_t ink = Ui::text();
     if (revealUntilMs_ != 0) {
@@ -205,11 +207,12 @@ void ElementsGame::renderQuiz(AppContext& host) {
 
         // The confirm hint lives under the chart, where the score line sits on
         // the other question shapes.
-        tft.fillRect(8, 228, static_cast<int16_t>(w - 16), 12, Ui::bg());
+        const int16_t hintY = hintLineY(w, h);
+        tft.fillRect(8, hintY, static_cast<int16_t>(w - 16), 12, Ui::bg());
         if (pendingCell_ != 0xFF && revealUntilMs_ == 0) {
             tft.setTextColor(Ui::warning(), Ui::bg());
             tft.setTextDatum(TC_DATUM);
-            tft.drawString("tap it again to answer", w / 2, 228, 1);
+            tft.drawString("tap it again to answer", w / 2, hintY, 1);
             tft.setTextDatum(TL_DATUM);
         }
         return;
@@ -217,7 +220,7 @@ void ElementsGame::renderQuiz(AppContext& host) {
 
     char label[24];
     for (uint8_t i = 0; i < optionCount_; ++i) {
-        const Rect r = optionRect(w, i, optionCount_);
+        const Rect r = optionRect(w, h, i, optionCount_);
         uint16_t fill = Ui::panel();
         uint16_t text = Ui::text();
         if (revealUntilMs_ != 0) {
@@ -237,7 +240,7 @@ void ElementsGame::renderQuiz(AppContext& host) {
     }
     /* Three options leave the fourth slot behind on a partial repaint. */
     for (uint8_t i = optionCount_; i < MAX_OPTIONS; ++i) {
-        const Rect r = optionRect(w, i, optionCount_);
+        const Rect r = optionRect(w, h, i, optionCount_);
         tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     }
 }
@@ -246,8 +249,9 @@ void ElementsGame::renderQuiz(AppContext& host) {
 
 void ElementsGame::updateLevel(AppContext& host, const TouchPoint& touch) {
     const int16_t w = host.display().width();
+    const int16_t h = host.display().height();
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!levelRect(w, i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        if (!levelRect(w, h, i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
         if (tierPin_ == i) return;
         tierPin_ = i;
         host.setScore("elemTier", i);
@@ -263,6 +267,8 @@ void ElementsGame::updateLevel(AppContext& host, const TouchPoint& touch) {
 void ElementsGame::renderLevel(AppContext& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width();
+    const int16_t h = tft.height();
+    const bool tall = h > w;   // portrait: what a level means, on a line of its own
     const uint8_t tier = activeTier();
 
     char buf[64];
@@ -271,7 +277,7 @@ void ElementsGame::renderLevel(AppContext& host) {
     drawStrip(tft, buf, Ui::text());
 
     for (uint8_t i = 0; i < 4; ++i) {
-        const Rect r = levelRect(w, i);
+        const Rect r = levelRect(w, h, i);
         const bool on = (tierPin_ == i);
         const uint16_t fill = on ? Ui::rgb(45, 154, 96) : Ui::panel();
         const uint16_t ink  = on ? TFT_WHITE : Ui::text();
@@ -279,7 +285,7 @@ void ElementsGame::renderLevel(AppContext& host) {
         tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
         tft.setTextColor(ink, fill);
         tft.setTextDatum(ML_DATUM);
-        tft.drawString(LEVEL_LABELS[i], r.x + 12, r.y + r.h / 2, 2);
+        tft.drawString(LEVEL_LABELS[i], r.x + 12, tall ? r.y + 14 : r.y + r.h / 2, 2);
 
         /* Say what each one means in elements, not in words like "tier". */
         if (i == 0) {
@@ -289,15 +295,20 @@ void ElementsGame::renderLevel(AppContext& host) {
             snprintf(buf, sizeof(buf), "%u elements",
                      static_cast<unsigned>(elementPoolSize(i)));
         }
-        tft.setTextDatum(MR_DATUM);
-        tft.drawString(buf, r.x + r.w - 12, r.y + r.h / 2, 1);
+        if (tall) {
+            tft.drawString(buf, r.x + 12, r.y + 32, 1);
+        } else {
+            tft.setTextDatum(MR_DATUM);
+            tft.drawString(buf, r.x + r.w - 12, r.y + r.h / 2, 1);
+        }
         tft.setTextDatum(TL_DATUM);
     }
 
     EC::levelLine(ladder_.level(), buf, sizeof(buf));
-    tft.fillRect(8, 230, static_cast<int16_t>(w - 16), 12, Ui::bg());
+    const int16_t lineY = levelLineY(w, h);
+    tft.fillRect(8, lineY, static_cast<int16_t>(w - 16), 12, Ui::bg());
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString(buf, w / 2, 230, 1);
+    tft.drawString(buf, w / 2, lineY, 1);
     tft.setTextDatum(TL_DATUM);
 }

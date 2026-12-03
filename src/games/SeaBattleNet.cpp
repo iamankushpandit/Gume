@@ -60,7 +60,8 @@ void SeaBattleGame::renderLobby(AppContext& host) {
     Ui::clear(tft);
     host.drawTopBar(title());
 
-    Ui::drawButton(tft, lobbyRowRect(0),
+    const int16_t w = tft.width(), h = tft.height();
+    Ui::drawButton(tft, lobbyRowRect(0, w, h),
                    keptLocal_ ? "Continue your game" : "Pass and play", Ui::panel(),
                    Ui::outline(), Ui::text(), false, 2);
 
@@ -71,7 +72,7 @@ void SeaBattleGame::renderLobby(AppContext& host) {
     uint8_t row = 1;
     for (uint8_t i = 0; i < seatCount_ && row <= LOBBY_PEER_ROWS; ++i, ++row) {
         const NearbySeat& seat = seats_[i];
-        const Rect r = lobbyRowRect(row);
+        const Rect r = lobbyRowRect(row, w, h);
         const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
         const char* partner = seat.partnerName[0] != 0 ? seat.partnerName
                                                        : seat.partner;
@@ -123,8 +124,18 @@ void SeaBattleGame::renderLobby(AppContext& host) {
     const char* note = low             ? "Battery low: a nearby game may not finish."
                        : seatCount_ > 0 ? "Shots travel by Bluetooth. Ships never do."
                                         : "An administrator can switch Beacon and Nearby on.";
-    tft.drawString(note, GAME_CANVAS_WIDTH / 2,
-                   static_cast<int16_t>(GAME_CANVAS_HEIGHT - 6), 1);
+    /* One line where it fits, which is landscape; two on portrait's
+     * narrower canvas, the second on the line the one would have used. */
+    const int16_t noteW = static_cast<int16_t>(w - 20);
+    if (tft.textWidth(note, 1) <= noteW) {
+        tft.drawString(note, w / 2, static_cast<int16_t>(h - 6), 1);
+    } else {
+        char lines[2][Ui::WRAP_LINE_MAX];
+        const uint8_t n = Ui::wrapLines(tft, note, noteW, 1, lines, 2);
+        for (uint8_t i = 0; i < n && i < 2; ++i) {
+            tft.drawString(lines[i], w / 2, static_cast<int16_t>(h - 6 - (n - 1 - i) * 11), 1);
+        }
+    }
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -156,7 +167,8 @@ void SeaBattleGame::updateLobby(AppContext& host, const TouchPoint& touch) {
 
     if (!touch.justPressed) return;
 
-    if (lobbyRowRect(0).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    const int16_t w = host.display().width(), h = host.display().height();
+    if (lobbyRowRect(0, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         host.playSound(Sound::Select);
         if (keptLocal_ && restoreOwn(host)) {
             /* The game this lobby came up over, as it was left. */
@@ -170,7 +182,7 @@ void SeaBattleGame::updateLobby(AppContext& host, const TouchPoint& touch) {
         return;
     }
     for (uint8_t i = 0; i < seatCount_; ++i) {
-        if (!lobbyRowRect(static_cast<uint8_t>(i + 1))
+        if (!lobbyRowRect(static_cast<uint8_t>(i + 1), w, h)
                  .contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             continue;
         }
@@ -243,7 +255,7 @@ void SeaBattleGame::updateWaiting(AppContext& host, const TouchPoint& touch) {
     }
 
     if (!touch.justPressed ||
-        !actionRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        !actionRect(host.display().width(), host.display().height()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         return;
     }
     host.playSound(Sound::Tap);
@@ -458,7 +470,8 @@ bool SeaBattleGame::updatePause(AppContext& host, const TouchPoint& touch) {
         return false;
     }
     if (!watch_.cardShown()) return false;
-    switch (watch_.press(boardRect(), touch, false)) {
+    const Rect board = boardRect(host.display().width(), host.display().height());
+    switch (watch_.press(board, touch, false)) {
         case NearbyWatch::Press::Wait:
             watch_.dismiss();
             pausePainted_ = false;
@@ -475,7 +488,7 @@ bool SeaBattleGame::updatePause(AppContext& host, const TouchPoint& touch) {
     }
     /* Only the sea is under the card. The buttons beside it are not, and
      * each is safe while paused, so a press there goes on to them. */
-    return touch.justPressed && boardRect().contains(touch.x, touch.y, 0);
+    return touch.justPressed && board.contains(touch.x, touch.y, 0);
 }
 
 void SeaBattleGame::drawPause(AppContext& host) {
@@ -484,7 +497,7 @@ void SeaBattleGame::drawPause(AppContext& host) {
         return;
     }
     Ui::Renderer& tft = host.display();
-    const Rect area = boardRect();
+    const Rect area = boardRect(tft.width(), tft.height());
     if (!pausePainted_) {
         watch_.draw(tft, area, opponentLabel(), nullptr);
         pausePainted_ = true;

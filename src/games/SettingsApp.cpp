@@ -11,6 +11,7 @@
 
 #include "engine/NearbyPlay.h"
 #include "hal/Board.h"
+#include "hal/DevicePose.h"
 
 /* The screen itself: lifecycle, the tab strip, and the one touch handler that
  * routes everything else.
@@ -72,6 +73,17 @@ void SettingsApp::syncPanel(GameHost& host) {
 }
 
 void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
+    updateControls(host, touch);
+    /* The saver's preview moves every frame. A frame in which nothing else
+     * changed asks for a render that draws the preview alone; any other
+     * repaint draws it too, after the controls. */
+    if (previewShown(host.board()) && !needsRender()) {
+        previewOnly_ = true;
+        markDirty();
+    }
+}
+
+void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     syncPanel(host);
     /* The keyboard came off with the PIN pad up and its keys left off: put
      * them back, or the PIN could not be finished. */
@@ -236,6 +248,15 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
         if (idleAfterRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             cycleScreenSaver(board); markDirty(); return;   // footnote restates it
         }
+        if (saverStyleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            /* Split like the theme button: the left half steps back. */
+            if (board.idleAction() != Board::IdleAction::SleepOnly) {
+                const Rect r = saverStyleRect();
+                cycleSaverStyle(board, touch.x < r.x + r.w / 2);
+                markControl(r);
+            }
+            return;
+        }
         if (sleepAfterRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             // Inert unless the saver actually hands over to sleep.
             if (sleepRowActive(board)) { cycleSleepSeconds(board); markDirty(); }
@@ -302,13 +323,27 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
          * and the flip is the half that also turns the games. */
         const Rect box = layoutRect();
         const bool back = touch.x < box.x + box.w / 2;
-        const uint8_t current = static_cast<uint8_t>(
-            (board.screenFlipped() ? 2 : 0) +
-            (board.layoutMode() == Board::LayoutMode::Vertical ? 1 : 0));
-        const uint8_t next = static_cast<uint8_t>((current + (back ? 3 : 1)) & 3);
-        board.setLayoutMode((next & 1) ? Board::LayoutMode::Vertical
-                                       : Board::LayoutMode::Horizontal);
-        board.setScreenFlipped((next & 2) != 0);
+        /* A device with a motion sensor has a fifth position, Auto, where the
+         * device's pose decides (Board::autoRotate()); it sits after Portrait
+         * 180, so one step back from Landscape reaches it. Without a sensor
+         * there are four, exactly as before, and the Auto setting is never
+         * written. While Auto is on, layoutMode() and screenFlipped() answer
+         * from the pose, so Auto is position 4 rather than whatever they say. */
+        const bool sensed = DevicePose::available();
+        const uint8_t positions = sensed ? 5 : 4;
+        const uint8_t current = (sensed && board.autoRotate())
+            ? 4
+            : static_cast<uint8_t>((board.screenFlipped() ? 2 : 0) +
+                                   (board.layoutMode() == Board::LayoutMode::Vertical ? 1 : 0));
+        const uint8_t next = static_cast<uint8_t>((current + (back ? positions - 1 : 1)) % positions);
+        if (next == 4) {
+            board.setAutoRotate(true);
+        } else {
+            if (sensed) board.setAutoRotate(false);
+            board.setLayoutMode((next & 1) ? Board::LayoutMode::Vertical
+                                           : Board::LayoutMode::Horizontal);
+            board.setScreenFlipped((next & 2) != 0);
+        }
         markControl(box);
         /* This screen is always landscape, so of the four steps only the two
          * that cross the flip turn what is in front of the owner. The runtime
@@ -420,6 +455,17 @@ void SettingsApp::markControl(const Rect& r) {
 void SettingsApp::renderDynamic(GameHost& host) {
     syncPanel(host);
     Ui::Renderer& tft = host.display();
+    const bool previewFrame = previewOnly_;
+    previewOnly_ = false;
+    const bool showPreview = previewShown(host.board());
+    if (!showPreview) previewRunning_ = false;
+
+    /* Nothing changed but the preview: move it on and touch nothing else. */
+    if (previewFrame && showPreview && previewRunning_ && !needsFullRender() &&
+        dirtyRect_.w <= 0) {
+        Savers::previewFrame(preview_, tft, millis());
+        return;
+    }
 
     /* A keypress changes four dots. It does not need the body cleared, and
      * clearing it is precisely what the flicker was -- so this returns before
@@ -479,4 +525,18 @@ void SettingsApp::renderDynamic(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     if (!whole) tft.resetViewport();
     dirtyRect_ = Rect{0, 0, 0, 0};
+
+    /* Start the preview over wherever the repaint reached its box: the tab
+     * renderer has just painted the box black under it. A repaint clipped
+     * to another control leaves it running. */
+    if (showPreview) {
+        const Rect saver = saverStyleRect();
+        const bool reached = whole || !(box.x + box.w <= saver.x || saver.x + saver.w <= box.x ||
+                                        box.y + box.h <= saver.y || saver.y + saver.h <= box.y);
+        if (reached || !previewRunning_) {
+            Savers::previewBegin(preview_, tft, saverPreviewArea(),
+                                 Savers::fromStored(host.board().saverStyle()), millis());
+            previewRunning_ = true;
+        }
+    }
 }

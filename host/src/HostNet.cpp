@@ -197,8 +197,13 @@ int WiFiUDP::endPacket() {
 
 int WiFiUDP::parsePacket() {
     if (fd_ < 0) return 0;
-    const ssize_t n = ::recvfrom(fd_, rx_, sizeof(rx_), MSG_DONTWAIT, nullptr, nullptr);
+    sockaddr_in from{};
+    socklen_t fromLen = sizeof(from);
+    const ssize_t n = ::recvfrom(fd_, rx_, sizeof(rx_), MSG_DONTWAIT,
+                                 reinterpret_cast<sockaddr*>(&from), &fromLen);
     if (n <= 0) return 0;
+    remoteIp_ = from.sin_addr.s_addr;
+    remotePort_ = ntohs(from.sin_port);
     rxLen_ = static_cast<size_t>(n);
     rxAt_ = 0;
     return static_cast<int>(n);
@@ -217,8 +222,17 @@ namespace {
 
 std::once_flag curlStarted;
 
+/* The firmware's two requests are answered in a few hundred bytes, which it
+ * reads into fixed buffers of its own. Neither answer can be trusted -- one
+ * is plain HTTP -- so a reply that runs past this is not kept arriving until
+ * the timeout: answering short stops the transfer. On the card image the
+ * whole system is in RAM. */
+constexpr size_t BODY_CAP = 16 * 1024;
+
 size_t collect(char* data, size_t size, size_t count, void* user) {
-    static_cast<std::string*>(user)->append(data, size * count);
+    auto* body = static_cast<std::string*>(user);
+    if (body->size() + size * count > BODY_CAP) return 0;
+    body->append(data, size * count);
     return size * count;
 }
 
@@ -279,6 +293,7 @@ int HTTPClient::GET() {
     long code = 0;
     if (rc == CURLE_OK) curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
     curl_easy_cleanup(curl);
+    if (rc != CURLE_OK) body_.clear();   // cut off part way: no body, not half of one
 
     getStreamPtr()->hostLoad(body_);
     if (rc == CURLE_OPERATION_TIMEDOUT) return HTTPC_ERROR_READ_TIMEOUT;

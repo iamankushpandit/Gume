@@ -145,7 +145,8 @@ bool BrainoApp::storeCourseLevel(const char* id, uint8_t track, uint8_t level) {
  * Asked as the screen is left, before end(): end() is where a game hands
  * things back, and the answer is about the game as it stood. */
 void BrainoApp::noteGameLeft() {
-    if (activeApp_ == nullptr || !activeApp_->isCatalogApp() || activeGame_ == &carryOn_) {
+    if (activeApp_ == nullptr || !activeApp_->isCatalogApp() || activeGame_ == &carryOn_ ||
+        activeGame_ == &splash_) {
         return;
     }
     KeptGame& kept = kept_[activeApp_->launcherIndex()];
@@ -257,6 +258,54 @@ void BrainoApp::askCarryOn(const AppDefinition& app) {
     activeGame_->clearDirty();
 }
 
+/* The game's splash, in front of it the same way as the question: the game
+ * is the active app, untouched until the splash is done. */
+void BrainoApp::showSplash(const AppDefinition& app) {
+    leaveActiveGame();
+    splash_.offer(app, app.game(games_));
+    activeGame_ = &splash_;
+    view_ = View::Game;
+    activeApp_ = &app;
+    NearbyPlay::setActiveApp(board_, &app);
+    Watchdog::setContext(app.title());
+    applyRotation(rotationForActiveScreen());
+    heapAtLaunch_ = ESP.getFreeHeap();
+    activeGame_->begin(*this);
+    pressedInGame_ = false;
+    activeGame_->requestRender();
+    activeGame_->render(*this);
+    activeGame_->clearDirty();
+}
+
+/* Read after every update() of the splash. Home, the padlock and the speaker
+ * are taken above it, as on any screen with a top bar. */
+void BrainoApp::settleSplash() {
+    if (activeGame_ != &splash_ || activeApp_ == nullptr || !splash_.done()) {
+        return;
+    }
+    const AppDefinition& app = *activeApp_;
+    leaveActiveGame();      // the splash is a screen like any other
+    proceedInto(app);
+}
+
+/* "Play Chess? -- ANNA wants to play." in front of the game, on the same
+ * screen as Carry on?. The game is not opened until it is answered. */
+void BrainoApp::askJoin(const AppDefinition& app, const char* deviceId) {
+    leaveActiveGame();
+    char sentence[64];
+    snprintf(sentence, sizeof(sentence), "%s wants to play with you.",
+             NearbyPlay::nameOf(board_, deviceId));
+    char headline[32];
+    snprintf(headline, sizeof(headline), "Play %s?", app.title());
+    askCarryOn(app);
+    carryOn_.ask(headline, sentence, "Join", "Not now");
+    carryOn_.requestRender();
+    carryOn_.render(*this);
+    carryOn_.clearDirty();
+    asking_join_ = true;
+    snprintf(joinFrom_, sizeof(joinFrom_), "%s", deviceId);
+}
+
 /* Read after every update() of the question. Leaving it by Home, the gear or
  * the padlock answers nothing, and the game goes on waiting. */
 void BrainoApp::settleCarryOn() {
@@ -265,6 +314,28 @@ void BrainoApp::settleCarryOn() {
     }
     const CarryOnScreen::Choice choice = carryOn_.take();
     if (choice == CarryOnScreen::Choice::None) {
+        return;
+    }
+    if (asking_join_) {
+        /* Join: open the game fresh -- a game kept from before is left as it
+         * was for another time -- with the seat to accept waiting for its
+         * lobby. Not now: back to the launcher; the invitation is not
+         * answered, and stays on the other console until it is withdrawn. */
+        const AppDefinition& app = *activeApp_;
+        char from[5];
+        snprintf(from, sizeof(from), "%s", joinFrom_);
+        asking_join_ = false;
+        joinFrom_[0] = '\0';
+        board_.playSound(Sound::Select);
+        leaveActiveGame();
+        if (choice == CarryOnScreen::Choice::CarryOn) {
+            snprintf(joinFrom_, sizeof(joinFrom_), "%s", from);
+            joinApp_ = &app;
+            Serial.printf("[nearby] join %s in %s\n", from, app.id());
+            enterApp(app, false, 0);
+        } else {
+            goHome();
+        }
         return;
     }
     const AppDefinition& app = *activeApp_;

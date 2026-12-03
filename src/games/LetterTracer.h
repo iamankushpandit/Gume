@@ -149,8 +149,10 @@ public:
     void configure(const Glyph* glyphs, const Set* sets, uint8_t setCount,
                    int16_t coordW = 200, int16_t coordH = 200);
 
-    /** Back to the first letter of alphabet `set` (the first by default). */
-    void begin(uint8_t set = 0);
+    /* Back to the first letter of alphabet `set` (the first by default), on
+     * a canvas `w` x `h` -- the shell's display(), which is landscape or
+     * portrait (see LetterTracerLayout.h). */
+    void begin(int16_t w, int16_t h, uint8_t set = 0);
 
     /* How much help is drawn: 0 all of it, 1 without the numbered arrows and
      * the guide arrow, 2 without the ghost line and the dots not yet reached
@@ -204,8 +206,18 @@ private:
     bool spelled() const;
     /** The glyph being traced: from the table, or spelled into RAM. */
     const Glyph& glyph() const;
-    /** Recompute the uniform scale and the letterbox offsets. */
+    /* Recompute the uniform scale and the letterbox offsets, for the canvas
+     * the tracer has now and for the landscape one the dots are counted on. */
     void fitBox();
+    /* Lay the glyph being traced out on the canvas the tracer has now: the
+     * letterbox, the dots, the arrows and the guide. Progress is not touched,
+     * which is what lets it run again when the device is turned. */
+    void placeGlyph();
+    /* Adopt a canvas w x h. When it is not the one the glyph was laid out
+     * on -- the device was turned -- the same glyph is laid out again, with
+     * the same strokes done and the same dot next; true then, and the shell
+     * gets a full repaint. */
+    bool fitCanvas(int16_t w, int16_t h);
     /* Lay the current word out of its letters, into spelled_. See
      * LetterTracerWords.cpp. */
     void spellWord();
@@ -283,6 +295,17 @@ private:
     float boxScale_ = 1.0f;
     int16_t boxX_ = 0;
     int16_t boxY_ = 0;
+    /* The same letterbox on the landscape canvas, whichever way up the
+     * device is. The resampler decides one thing in pixels -- whether a
+     * stroke's last dot lands on its end -- and it decides it here, so a
+     * letter has the same dots in both orientations and a half-traced one
+     * survives being turned. In landscape this is the box above. */
+    float refScale_ = 1.0f;
+    int16_t refX_ = 0;
+    int16_t refY_ = 0;
+    /* The canvas the glyph is laid out on, from the shell's display(). */
+    int16_t canvasW_ = 0;
+    int16_t canvasH_ = 0;
     uint8_t setCount_ = 0;
     uint8_t setIndex_ = 0;
 

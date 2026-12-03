@@ -86,6 +86,17 @@ public:
         return hasCurrent ? "Battery current sensor" : "Battery gauge only";
     }
 
+    /* The charger supply's own `online` (HostBattery::Reading::plugged),
+     * behind HostBattery's own cache. -1 where no battery is reported at
+     * all: a desktop, or the Portal+, has nothing to charge. */
+    bool batteryFitted() override { return HostBattery::fitted(); }
+
+    int8_t charger() override {
+        const HostBattery::Reading battery = HostBattery::read();
+        if (battery.percent < 0 && HostBattery::cellMillivolts() == 0) return -1;
+        return battery.plugged ? 1 : 0;
+    }
+
     void read(PowerReading& out) override {
         const HostBattery::Reading battery = HostBattery::read();
         const HostBattery::Electrical electrical = HostBattery::electrical();

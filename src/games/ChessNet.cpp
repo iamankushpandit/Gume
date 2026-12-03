@@ -87,21 +87,7 @@ void ChessGame::renderLobby(AppContext& host) {
     };
     static const char* const CHIPS[2] = {"Level", "You play"};
     for (uint8_t i = 0; i < 2; ++i) {
-        const Rect r = lobbyChipRect(host, i);
-        tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, Ui::surface());
-        tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
-        tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(CHIPS[i], static_cast<int16_t>(r.x + 7),
-                       static_cast<int16_t>(r.y + 3), 1);
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString(values[i], static_cast<int16_t>(r.x + 7),
-                       static_cast<int16_t>(r.y + 12), 2);
-        tft.fillTriangle(static_cast<int16_t>(r.x + r.w - 16),
-                         static_cast<int16_t>(r.y + 11),
-                         static_cast<int16_t>(r.x + r.w - 8),
-                         static_cast<int16_t>(r.y + 11),
-                         static_cast<int16_t>(r.x + r.w - 12),
-                         static_cast<int16_t>(r.y + 17), Ui::muted());
+        Ui::drawChip(tft, lobbyChipRect(host, i), CHIPS[i], values[i]);
     }
     tft.setTextColor(Ui::text(), Ui::bg());
 

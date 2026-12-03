@@ -10,8 +10,8 @@ anybody writes code.
 Each entry says **what** it is, **why** it might be worth doing, its
 **status** -- *idea*, *partly done*, or *blocked on the owner* -- and, where it
 matters, what it costs against the two budgets that bind on a board: **flash**
-(2,706,157 of 3,145,728 bytes of the app partition, 86.0%, on the 4 MB boards,
-leaving about 429 KB) and the **20 ms frame budget**.
+(3,065,521 of 3,145,728 bytes of the app partition, 97.5%, on the 4 MB boards,
+leaving about 102 KB) and the **20 ms frame budget**.
 
 Three things are deliberately not repeated here: `docs/FRAMEWORK_PLAN.md` (the
 framework design, summarised in section 3), `docs/RENDER_AUDIT.md` (an
@@ -239,7 +239,7 @@ learn every target from one place.
 
 ### 2.7 The Attaky Core before it is offered
 
-**Status: the move is done.** The Attaky Core became a *product* in 5.15.0,
+**Status: the move is done.** The Attaky Core became a *product* in 5.16.0,
 by the maintainer's decision: its firmware is on Attaky's firmware store. The
 device checks below are still worth making, and none of them blocks it:
 
@@ -270,10 +270,10 @@ and no `ota_1`, so `esp_ota_get_next_update_partition()` has nothing to return.
   `app3M_spiffs9M_fact512k_16MB.csv` gives two 3 MB slots -- the size the
   firmware already targets -- plus a 512 KB factory slot for a recovery image.
 - **The 4 MB boards cannot.** The best stock OTA layout, `min_spiffs.csv`, has
-  two slots of 1,966,080 bytes. The firmware is 2,706,157: **740,077 bytes
-  (about 723 KB, 38%) over**. Removing NimBLE and the BT controller saves about
-  192 KB, not a third of the gap.
-- **Over Wi-Fi, never Bluetooth.** A ~2.7 MB image over a BLE connection at a
+  two slots of 1,966,080 bytes. The firmware is 3,065,521: **1,099,441 bytes
+  (about 1,050 KB, 55%) over**. Removing NimBLE and the BT controller saves about
+  192 KB, not a fifth of the gap.
+- **Over Wi-Fi, never Bluetooth.** A ~3 MB image over a BLE connection at a
   realistic 50-100 kbps is four to seven minutes of holding still; it needs a
   connection the beacon deliberately does not accept, and a phone app or Web
   Bluetooth page to drive it.
@@ -815,9 +815,10 @@ a few lines of rules is a splash worth its moment.
   only Mute silences it. A global device setting with a RAM mirror like the
   others; a few bytes.
 - **Hide the Settings gear from players who are not admin.** Deferred on
-  2026-09-07 and never revisited. Today Settings is readable by everyone and
-  writable only by the admin, on purpose; hiding it would change that promise,
-  so it is the owner's call.
+  2026-09-07; **the owner decided it on 2026-11-20 and it is done in 5.16.0**:
+  Settings, Wi-Fi and System Info are admin-only (`APP_CAP_ADMIN_ONLY`), with
+  no tile and no gear for anyone else. See "Settings, Wi-Fi and System Info
+  are the admin's alone" in `CLAUDE.md`.
 
 **Status: idea.**
 
@@ -864,7 +865,7 @@ Kept so that nobody re-opens them as ideas.
 | A Space quiz | `SpaceGame` over `SpaceCourse.h`: eight levels, generated questions on the planets and the layers of air. |
 | Roman numerals | `RomanGame` over `RomanCourse.h`. |
 | Chess against the console | `ChessAi.cpp`: two computer levels, searched across frames. |
-| Two-console play over the beacon | Nearby play: Chess, Go, Backgammon, Sea Battle, Ludo (section 5). |
+| Two-console play over the beacon | Nearby play: Chess, Go, Backgammon, Sea Battle, Ludo, Mancala (section 5). |
 | A drill that adapts | 27 courses on `src/engine/Course.h`. |
 | Seven system screens named `*Game` | Renamed `*App` (`AboutApp`, `WifiApp`, ...). |
 | Launcher tile labels failing contrast | `Ui::onFill()` / `onFillSoft()` choose the ink per fill; `check_contrast.py`. |
