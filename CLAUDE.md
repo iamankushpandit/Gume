@@ -845,7 +845,7 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,065,521 / 3,145,728 bytes,
+Flash is global and nearly the binding constraint (3,065,589 / 3,145,728 bytes,
 **97.5%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
 at 112,844 / 327,680 (34.4%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their

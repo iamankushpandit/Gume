@@ -112,16 +112,19 @@ struct TouchProfile {
      * It is wired on every board here, and on one of them it is useless: the
      * 4-inch E32R40T brings it out on GPIO36, an input-only pin with no
      * internal pull, and populates no external pull-up. It therefore floats
-     * LOW and reports a permanent, false pen-down. The resistive gate accepts
-     * a press when the IRQ is low OR pressure is high, so an unusable IRQ does
-     * not degrade touch -- it defeats it entirely, reporting a touch on every
-     * poll forever.
+     * LOW and reports a permanent, false pen-down.
+     *
+     * Pressure is what decides a press on every resistive board (idle noise
+     * reads 10-20, a real press 2000+). A usable IRQ is used only to say NO:
+     * when it reads high nothing is touching and the conversions are skipped.
+     * It once said yes as well -- IRQ low OR pressure high -- and a line that
+     * dipped low with nothing on the glass reported a press in a corner
+     * (issue 262). Setting this false skips the line altogether: a line with
+     * no pull-up can float either way, and a floating HIGH would hide every
+     * real press.
      *
      * This is a property of the board (is the resistor fitted?), not of the
-     * controller, which is why it lives here rather than being inferred. A
-     * board setting this false is telling the firmware to gate on pressure
-     * alone, which is a clean signal on these panels: idle noise reads 10-20
-     * and a real press 2000+. */
+     * controller, which is why it lives here rather than being inferred. */
     bool     irqUsable;
     int8_t   sda;                 // capacitive only
     int8_t   scl;                 // capacitive only

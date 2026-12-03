@@ -17,6 +17,16 @@ image, each release now carries an update -- `braino-rg40xxv-update.zip` and
 players' partition alone; the Install tab shows it first. The card update has
 not yet been tried on a card.
 
+**No more presses in a corner nobody touched.** On the 2.8-inch boards,
+whose touch controller is read over pins of its own, a press was accepted
+whenever the controller's pen line read low, even with no pressure behind
+it -- and a line that dipped low with nothing on the glass read the
+controller's idle position, which lands in a corner of the screen.
+Recalibrating only moved the corner. Pressure now decides every press, as it
+already did on the 3.2- and 4-inch boards; the pen line is used only to skip
+reading the controller when it says nothing is there. Reported on an
+ESP32-2432S028 (issue 262); not yet checked on that board.
+
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
 
 - **Money counts notes as well as coins, in six currencies.** The first time
