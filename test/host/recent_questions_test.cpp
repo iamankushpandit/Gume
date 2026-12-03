@@ -24,11 +24,11 @@
 
 // The shim only declares random(); the test supplies a small deterministic one
 // so a failure reproduces.
-static unsigned long rngState = 12345UL;
+static uint32_t rngState = 12345u;
 long random(long howBig) {
     if (howBig <= 0) return 0;
-    rngState = rngState * 1103515245UL + 12345UL;
-    return static_cast<long>((rngState >> 16) % static_cast<unsigned long>(howBig));
+    rngState = rngState * 1103515245u + 12345u;
+    return static_cast<long>((rngState >> 16) % static_cast<uint32_t>(howBig));
 }
 
 static int failures = 0;
