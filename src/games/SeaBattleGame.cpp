@@ -31,7 +31,7 @@ constexpr AppMetadata SEA_BATTLE_METADATA = {
     "seabattle",
     "Sea Battle",
     nullptr,
-    "sink the fleet",
+    "Sink the fleet.",
     "Sea Battle",
     "Two players. Hunt the hidden ships.",
     nullptr,
@@ -277,7 +277,7 @@ void SeaBattleGame::startRemote(const NearbySeat& seat, uint8_t session,
  * pause and the result, and none of those takes a press. The curtain and the
  * lobby have controls of their own where the board would be, so they say
  * nothing at all. */
-void SeaBattleGame::noteStops() const {
+void SeaBattleGame::noteStops(AppContext& host) const {
     if (mode_ == Mode::Lobby || phase_ == Phase::Passing) {
         Ui::clearBoardStops();
         return;
@@ -286,7 +286,7 @@ void SeaBattleGame::noteStops() const {
     if (live && mode_ == Mode::Remote) {
         live = ourTurn() && pendingCell_ == NO_CELL && !watch_.paused();
     }
-    Ui::setBoardStops(boardRect(), live);
+    Ui::setBoardStops(boardRect(host.display().width(), host.display().height()), live);
 }
 
 /* In a remote game the plies alternate strictly, so whose turn it is falls out
@@ -387,10 +387,21 @@ void SeaBattleGame::declareEnd(AppContext& host, bool byUs) {
 // ---------------------------------------------------------------- update
 
 void SeaBattleGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            acceptInvite(host, join);
+            markFullDirty();
+            return;
+        }
+    }
     frame(host, touch);
     /* After the frame's work, not before: on the frame a shot is fired or
      * arrives, or the card goes up, the stops must already say so. */
-    noteStops();
+    noteStops(host);
 }
 
 void SeaBattleGame::frame(AppContext& host, const TouchPoint& touch) {
@@ -432,8 +443,9 @@ void SeaBattleGame::frame(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
+    const int16_t w = host.display().width(), h = host.display().height();
     if (phase_ == Phase::Placing) {
-        if (readyRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (readyRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             host.playSound(Sound::Select);
             placed_[viewer()] = true;
             if (mode_ == Mode::Remote) {
@@ -453,7 +465,7 @@ void SeaBattleGame::frame(AppContext& host, const TouchPoint& touch) {
             markFullDirty();
             return;
         }
-        if (actionRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (actionRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             host.playSound(Sound::Whoosh);
             placeFleet(side_[viewer()]);
             fullPaint_ = true;
@@ -463,7 +475,7 @@ void SeaBattleGame::frame(AppContext& host, const TouchPoint& touch) {
     }
 
     // Firing.
-    if (actionRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    if (actionRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         if (gameOver()) {
             host.playSound(Sound::Select);
             /* A game on this console is already saved as over, which the
@@ -491,7 +503,7 @@ void SeaBattleGame::frame(AppContext& host, const TouchPoint& touch) {
      * the status line says who is being waited for, and the sea waits too. */
     if (mode_ == Mode::Remote && watch_.paused()) return;
 
-    const uint8_t cell = cellAt(touch.x, touch.y);
+    const uint8_t cell = cellAt(touch.x, touch.y, w, h);
     if (cell == NO_CELL) return;
     fireAt(host, cell);
 }

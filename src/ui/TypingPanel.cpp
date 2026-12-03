@@ -70,7 +70,7 @@ void drawToggle(Renderer& tft, const Rect& r) {
 }
 
 void drawAccept(Renderer& tft, const Rect& r, const char* label) {
-    Ui::drawButton(tft, r, label, Ui::rgb(45, 154, 96), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, r, label, Ui::goFill(), Ui::outline(), Ui::inkFor(Ui::goFill()), false, 2);
 }
 
 void drawHint(Renderer& tft, int16_t screenW, int16_t y) {

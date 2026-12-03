@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.15.0-SNAPSHOT — Unreleased
+## 5.16.0-SNAPSHOT — Unreleased
 
 In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
@@ -46,9 +46,328 @@ markings readable, the display's flex label, and the screen under any Braino!
 image already on it. The same name is sold with different glass inside, and
 the pictures are what a port is written from.
 
+**Updating no longer wipes the players.** Installing an update from the web
+installer erased the whole board first -- every player, score, level, game
+list, touch calibration and Wi-Fi network -- because the installer treats a
+board it cannot talk to as a new one, and the page never asked it not to.
+Now it asks: an *Erase device* box, unticked, and an update keeps everything,
+as the page always said it did. The RG40XX V gets the same: beside the card
+image, each release now carries an update -- `braino-rg40xxv-update.zip` and
+`update-card.ps1` -- that replaces only the system on the card and leaves the
+players' partition alone; the Install tab shows it first. The card update has
+not yet been tried on a card.
+
+**A clock on the lock screen, six more screen savers, and fourteen more themes.**
+
+- **Money counts notes as well as coins, in six currencies.** The first time
+  it opens it asks which money the player uses -- the US dollar, the euro,
+  the Japanese yen, the British pound, the Chinese yuan or the Indian rupee
+  -- and every question after is asked in it; a chip at the top changes it.
+  Every coin and note is drawn in the colour it has in circulation, two-tone
+  and holed coins included, as plain cards and discs with their value rather
+  than copies of any design. Notes arrive at level 4, change is paid with a
+  note, and the fewest-pieces level uses notes too. The level is the
+  player's, the same in every currency.
+
+- **Every game opens on a splash**: its launcher icon, twice the size, on its
+  tile's colour, with its name and its one-line description, and a bar that
+  fills for a second and a half before the game starts, over the Braino!™
+  mark and the copyright line. A tap starts it at once. It is drawn from what each game already declares, so every game has
+  one and a new game cannot be added without one being looked at.
+
+- **The clocks are drawn at the panel's own resolution** on the PC build, the
+  RG40XX V and Android. Their figures and hands were filled a logical pixel
+  at a time, which at twice the layout came out as 2x2 steps; they now go
+  through `PanelArt::drawCapsules`, as the mark goes through `drawLogo`. A
+  board declines and draws as before.
+- **The flip clock is drawn in lines, like the Braino mark**: each card an
+  outline, its hinge a short notch at each side, each figure one even line.
+  No fills, no shading. It still folds as it turns.
+- **The Analog clock is a numbered dial**, light on dark: every hour in the
+  flip clock's line figures, a dot a minute, plain hands with round ends and
+  a fine amber seconds hand that sweeps rather than ticks.
+- **The mark is on top and things are evenly spaced.** The lock screen reads
+  mark, clock, "Locked", button, with the same gap above and between them;
+  the clock savers are mark, clock, date the same way; Pong + clock has the
+  mark at the top and the clock along the bottom.
+
+- **Settings → Power shows the chosen saver playing**, in a window beside
+  *Idle after*; its left half steps back through the savers, its right half
+  on. The sleep delay and *Hold unlock* moved into the left column for it.
+- **The flip clock has a card per digit**, as a real one does: 08:21:45 is
+  six cards in three pairs, the hours with their leading zero, and only a
+  digit that changes turns. It was a card per pair, so the tens flipped with
+  every change of the units and a single-digit hour sat alone on a wide card.
+- **A flip card now turns**: the old upper leaf folds down onto the hinge in
+  four pictures, then the new lower leaf falls in four more. It was the top
+  half changing 110ms before the bottom, which nobody could see.
+- **The flip clock is centred as a group**, AM/PM card included; it hung off
+  the right of the three cards and read as pushed right of the mark below.
+- **The clock is sized from the mark, not the panel**, on the lock screen
+  and every saver: the whole badge wherever it fits (a lock-screen clock gives
+  up height for it), and the clock then no wider than twice the mark on the
+  lock screen and 2.75 times on the Flip saver; the digital figures about two
+  thirds of the mark's height, the analog face one and a half marks across.
+  Sized from the panel, a six-card clock made the brand a footnote.
+  The battery badge follows the charger while the lock is up.
+- **Android: the charging bolt goes when the cable comes out.** The battery
+  badge took "plugged" from sysfs, and a Galaxy Tab A's `usb/online` stays 1
+  after unplugging, so the bolt stayed on a discharging battery. Android's own
+  battery broadcast now decides, read in-process and sent nowhere.
+- **Every saver shows the whole mark**, brain and name, never the wordmark
+  alone. Below ten pixels the AM/PM card says AM or PM in the UI font,
+  because drawn letters that small came out as two bars.
+
+- **The lock screen opens with a flip clock** -- hours, minutes and seconds
+  on three cards with a hinge, the upper leaf turning a moment before the
+  lower -- and the mark sits under it, lower than it was. The figures are
+  drawn, not typeset: a geometric face stroked as with a broad nib, full
+  weight upright and finer across, so it is the same on a 2.8-inch board, a
+  4-inch one, a handheld and a tablet.
+- **Seven screen savers**, chosen in Settings -> Power beside *Idle after*,
+  or with the console's `saver_style`: Pong with a flip clock across the top
+  (the default), Pong alone, a large flip clock, an analog clock, a digital
+  clock whose colour changes each minute, the wordmark bouncing off the
+  edges, and a field of stars. The still ones move a few pixels every few
+  minutes so that nothing stands on the same pixels all night.
+- **Fourteen new themes**, twenty-three in all: Ocean, Forest, Aurora, Mocha,
+  Slate, Plum, Ember and Neon among the dark ones; Sunset, Candy, Rose,
+  Arctic, Mint and Sand among the light. Every one passes the contrast check.
+
+**Every theme now draws the system screens in its own colours.** Photographed
+off the PC build's own frames in every theme, which showed what the mock-ups
+could not:
+
+- The accent was never switched with the theme, so every theme's primary
+  buttons, sliders, scroll bars and launcher letters were Dark's blue.
+- Tabs lost their corners -- the outline stopped short of each rounded corner,
+  which on Classic and High Contrast read as missing pixels -- were rounded
+  on the square themes, and did not join their page. They are redrawn whole,
+  and System Info's tabs share the strip by label so "Network" is no longer
+  cut to "Networ".
+- The gear was outlined teeth on a ring, slightly lopsided at every size, and
+  read as a dotted cookie; it is a solid wheel with eight teeth now.
+- The sync tick, the Wi-Fi fan, the battery and the notices took black or a
+  fixed grey whatever they sat on, and vanished on Classic, Silver and
+  Pocket; each takes the ink its ground can carry now. A button's shadow is
+  the theme's ground darkened rather than black.
+- OK, DEL, Add, Remove and Sync were one green and one red typed into six
+  screens, with the theme's text on top; they are the theme's own panel
+  taken towards its green or red, labelled in the ink that reads there.
+- Chess's and Go's lobby chips put their value's text cell through the
+  chip's own outline; they are one shared chip now, tall enough to hold both
+  lines.
+
+**The launcher lists the games A to Z, with a rail of letters to find them.**
+With 49 games, finding one meant pressing Next page after page. Now the games
+run A to Z, and a rail down the right of the grid has a stop for each first
+letter there is: press one, or scrub a finger down the rail, and the launcher
+turns to that letter's page, with the letters on the page up now lit. The
+rail is built from the titles every time it is drawn, so a new game adds its
+letter and a hidden one takes it away. The last stop is a small computer: the
+system apps -- About, Nearby, Profiles, Scores, Settings, System Info and
+Wi-Fi -- come after the games on a page of their own instead of About being
+the first tile. Each stop is drawn as a button, so the arrow keys on the
+Attaky Core and the Anbernic reach the rail like everything else. A host test
+covers the rail's arithmetic.
+
+**A notice no longer covers anything, and an invitation can be answered
+from it.** A notice (a newer version, a battery warning, Nearby news) used
+to lie along the bottom of the screen, over whatever a game had there. Now
+it takes the title's place in the top bar, with Home, the padlock, the
+speaker and the status icons where they always are; on the launcher it sits
+in the header's empty space in landscape and between Prev and Next in
+portrait. Pressing "ANNA wants to play Chess", there or on
+the bottom strip, now asks "Play Chess?": Not now puts it away, Join opens
+Chess already playing ANNA's console, with no lobby to find it in. Every
+game across consoles takes the join.
+
+**On Android the brightness slider is the screen's brightness.** It used to
+dim the picture on top of Android's own brightness, which drifts, so the
+Portal+ came back dim after a while with the slider still at the top. The
+slider now sets the screen's brightness itself while Braino is in front.
+**System apps are the admin's to give.** Settings, Wi-Fi and System Info
+were already the admin's alone; now About, Nearby, Profiles and Scores are
+hidden from every other player too, until the admin ticks them for that
+player in Profiles, where they sit at the end of the player's games list. A
+player still changes who is playing by tapping their name in the launcher's
+header.
+
+**One text size on the launcher, whichever way up.** The sizes are chosen
+against the tiles of both orientations, so on the Portal+ the names no
+longer jump between large in landscape and small in portrait, and an icon is
+doubled only beside the larger writing. Portrait is 3x3 on the 4-inch board
+and the Android frames, and 2x2 on a 240px panel. Every tile's second line now ends with a
+full stop.
+
+**Word Search is a new game, and the 44th: find every word hidden in the
+letters.** Drag from a word's first letter to its last, or tap one end and
+then the other -- which is also how a console with keys plays it. Eight
+levels grow the grid from 5x6 to 8x10 and add the ways a word can run:
+across, then down, the two slants, backwards and upwards, and finally all
+eight. A line that is not a word flashes red; Hint lights the first letter
+of a word still to find. A puzzle found with at most one slip counts
+towards the level, and each player's level is kept. Every puzzle is built
+on the console from a list of 159 words a young player can name, and a
+host test builds 24,000 of them to prove each word reads exactly once and
+that the filler letters never spell anything unkind. It plays upright as well as on
+its side: turned, the grid sits on top and the words go in two columns
+beside Hint, and a device pivoted mid-puzzle redraws the same puzzle.
+
+**The launcher's writing stays one size as the pages turn.** On a large
+landscape panel the text size was chosen page by page -- double size only
+if every label on that page fitted -- so one page with a long subtitle drew
+small and the next drew large. Each size is now chosen once for the whole
+launcher, and titles and subtitles are chosen apart, since the subtitles are
+the long ones: on the Portal+ every name is large and every subtitle the
+same smaller size. The log names the app that held a size down, once per
+layout.
+
+**Every launcher tile's second line starts with a capital.** "Times tables",
+"Read clocks", "Best & worst": the line under each game's and system
+app's name was written in lower case, which read as a fragment under a
+capitalised title.
+
+**Sign ABC: the American Sign Language hand alphabet.** A new game, the 42nd,
+and a course rather than a quiz, because most players will never have seen a
+sign: a quiz about something nobody has shown you is a test, not a lesson.
+Seven lessons of four letters (Y-Z is two), in alphabetical order. Each first
+teaches its new hands one at a time, big, beside the letter, then asks six
+questions -- a hand, which letter? and a letter, which hand? -- with two from
+earlier lessons from the second lesson on. Five right opens the next lesson;
+fewer offers the cards again or another try. Practice, open after the first
+lesson, quizzes every letter learnt so far without end. The hands are line
+art in the theme's own ink, and J and Z -- the two letters signed by moving
+the hand -- carry the motion as an arrow and say so in words. Wrong answers
+are only ever hands the player has been taught, and more often the ones that
+look alike (the six fists A E M N S T, the raised fingers of K R U V, the
+sideways pointers G H P Q, and C/O, D/Z, I/J) as mastery grows; the letters a
+player misses come back sooner, through the same spaced repetition the flag
+games use. Lesson progress is kept per player. The artwork is WPClipart's public-domain set,
+added to the map-n-flag library as `mnf_sign()`; it costs about 52 KB of
+flash. `Ui::drawCountryImageTintedScaled()` is new, for drawing a recoloured
+image at 2x, and the launcher icons' shared helpers moved to
+`LauncherIconArt.cpp` so `LauncherIcons.cpp` stays under the size the
+modularity rule allows.
+**Mancala, the forty-fifth game.** Kalah on a walnut tray: two rows of six
+pits, four seeds in each, a store at either end, against the computer at Easy
+or Hard, for two passing one console, or against another console in the room
+over the existing nearby service -- the sixth game that can. A move on the
+air is one pit in the turn fields every nearby game already uses, so nothing
+new is transmitted; each console draws itself at the bottom and sows the
+other's move live, and plies count every move so that an extra turn is two
+in a row rather than a move that went missing. A move is sown one seed at a time --
+a cyan ring follows each seed and the line between the rows counts down the
+seeds still in hand -- because counting round the board is the skill, and
+seeing where a pit's seeds end is the first step to planning a move. Last
+seed in your own store goes again; last seed in an empty pit of your own,
+with seeds opposite, captures them. The rules and the computer are pure C++
+(`MancalaRules`), checked by `test/host/mancala_rules_test.cpp` against
+hand-built positions and thousands of played games: Hard looks five moves
+ahead in at most 2,708 positions, a few milliseconds, and wins 396 of 400
+against a random player. Each pit repaints alone as a seed lands; a full
+repaint is only for entering, New, or changing mode.
+
 `Board::compareVersions()` sorts a pre-release before the release of the same
 number, so a console on this build is correctly told that nothing newer
 exists rather than being nagged all cycle to install a version it is ahead of.
+
+**Pencil Math: the written methods, on squared paper.** The catalogue is 41.
+Adding, taking away, times and dividing are worked out the way they are in an
+exercise book -- one digit to a box, on a sheet of squares in the theme's own
+paper and ink -- and every step of the method is a box of its own that is
+checked before the sum goes on. The 1 carried over the tens is written, and
+checked, before the tens are added. A borrow strikes the lending digit through
+and writes its new value over it; a 0 crossed on the way becomes 9; the column
+that took the ten shows a small 1. Long multiplication asks for the 0 under the
+ones before multiplying by the tens, and short division carries what is left
+over into the corner of the next box of the dividend. A screen that only
+checked the answer would never notice a player who has the answer and not the
+method, so a sum earns a star -- and counts towards the level -- only when every
+box went in right first time.
+
+Four tracks, each a course of its own and each starting from one digit: six
+levels of adding, seven of taking away, seven of times up to three digits by
+two, seven of dividing up to four digits with remainders and a 0 in the answer.
+The first three levels of each are taught: a sum is worked through first, box
+by box, with the boxes each step comes from lit and the working read out on the
+strip, and then the player works sums with the question for each box on the
+screen. From level four the player works every box unprompted and Hint gives
+the question and lights the sources. A wrong digit shows in red and may be
+tried again; a second miss writes it in, with the working, and a tap carries
+on. The box waiting for a digit blinks, with a caret along its foot like a
+text field's, so a young player always knows where the next number goes.
+
+A shorter number gets 0s in front, drawn in the muted ink -- 8 + 6 is set out
+as 08 + 06, 47 - 5 as 47 - 05, 16 x 9 as 016 x 9 -- so the column a carry goes
+into is an ordinary column, 0 + 0 + the carried 1, and never a special case
+to be told about. Where a carry or a borrow goes is shown, not only said: on
+the taught levels, in a worked example and on Hint, the carry flashes in the
+box it is about to be written in, and what a division leaves over flashes in
+the corner of the next digit; at every level, the ten a borrow brings flashes
+into the corner of the column that needed it once the borrow is written. And
+the commonest slip of all -- writing the 1 of 14 where the 4 goes -- is
+explained rather than marked wrong on a taught level: "14 has two digits, and
+a box holds one." A column that makes ten or more says "one digit to a box"
+before it is answered.
+
+It plays upright as well as on its side, and turning the device in the
+middle of a sum redraws the same sum the other way up. A digit entered repaints
+the two or three boxes it changed, not the paper.
+
+**Circuits is a new game, and the 43rd: build a circuit, then switch it on.**
+A half-built circuit, a tray of parts and a Power button. The player fills
+the sockets and powers it, and the circuit is worked out, not compared with
+an answer -- bulbs glow bright or dim, live wires light, a short shows red --
+so any design that does the job is right, and one that does not is told why.
+Twelve levels take the ideas in the order they are taught: a closed loop, the
+gap that matters, conductors and insulators, a switch, a bulb (and the short
+circuit without one), bulbs on one path and on two, cells in a row, a switch
+for one path, resistors, Ohm's law on an ammeter, and resistors side by side.
+It is a course like the others: each player's level is kept, only the first
+time the power goes on moves it, and after three tries the course shows one
+way. The arithmetic and every puzzle are pure C++ with a host test that
+builds every circuit each tray allows.
+**A security review of what the console takes from a network, and what was
+closed.** None of it needed a console to be in somebody's hands; all of it
+needed the attacker to run, or sit on, the network a console had joined.
+
+- **The update notice shows a version number and nothing else.** The
+  manifest is fetched without checking the server's certificate, on the
+  stated ground that a false answer can only be wrong about a number. It
+  could be wrong about more: the value was any 23 characters, it compared
+  newer than every release if it began with a large enough number, and it
+  was drawn as written in the notice strip and on About. A value is now
+  taken only if it is a release version, `a.b.c` in digits, and one stored
+  by an earlier build that is not is forgotten at start.
+- **The timezone lookup reads its answer into fifteen bytes.** It is plain
+  HTTP, and the reply went into a heap `String` for as long as the far end
+  kept sending. A reply that does not state its length, or states more than
+  a number needs, is refused; the whole line has to be the number.
+- **A reply has one deadline.** Both HTTP replies were read with a wait of up
+  to a second for *each* byte, inside a watchdog pause, so a reply dripped
+  out slowly held the console frozen for minutes. The body now has four
+  seconds in all. The status line and headers are read by the HTTP library
+  before that and still have only a timeout between bytes.
+- **Only the server that was asked sets the clock.** The direct NTP query
+  took the first 48 bytes anybody sent to its port as the time, and one
+  short stray datagram left unread cost the whole wait. A reply is now taken
+  only from the address and port that were asked, has to be a server's
+  answer (mode 4, stratum 1 to 15), and anything else is thrown away while
+  the wait goes on. The query itself is unchanged.
+- **On Linux**, a reply past 16 KB stops the transfer, and `nvs.txt` is
+  written readable by its owner only: on a desktop its sealed Wi-Fi password
+  opens with a key every local account can derive.
+- **The installer page loads the Install button's code at one exact
+  version** (`INSTALLER_SCRIPT` in `tools/gen_site.py`) instead of "the
+  newest 10.x", which put any release published to npm in front of every
+  visitor, with Web Serial, unread.
+- **CI.** A pull request's branch name and a release's tag name were written
+  into shell scripts as text, where `$(...)` in a name is run; both now
+  arrive through the environment, and the tag's shape is checked. `ci.yml`
+  states a read-only token instead of inheriting the repository's default.
+- `tools/fetch_release_firmware.py` refuses a release asset whose board part
+  is not a plain word, since that part becomes a directory on the site.
 
 **The Attaky Core is a product, like every other board.** Its firmware is on
 Attaky's own firmware store, so it is no longer built and held back:
@@ -57,6 +376,197 @@ attaches its image, the web installer offers it beside the ESP32 boards, and
 its update check reads the manifest's newest release as every board's does.
 It drops `-D GUME_EXPERIMENTAL=1`, which made it read only its own line. The
 `experimental` kind stays, for the next board that needs one.
+
+**Braino runs on the Meta Portal+ (experimental).** `host/android/` builds
+the same host program -- `src/` unchanged -- into an APK whose only code is
+`libbraino.so`, run by the system's own `NativeActivity`, and whose manifest
+makes it the device's home screen. The Portal's bootloader takes only
+Meta-signed images, so an APK is the one way on; as the home activity it is
+still what the device boots into. The panel lays out at 640x360 (UI scale 3
+on 1920x1080, the largest that leaves 320 on the short side, so portrait has
+the 3x3 launcher), audio is AAudio, Bluetooth reports no controller because
+Android gives an app none, and libcurl is built HTTP-only, so the update
+check (HTTPS) does not run there. The Wi-Fi network and the admin PIN are
+sealed with a key kept in the app's private storage, since an app can read
+no processor serial. Built with `host/android/build.ps1`; see
+`host/android/CLAUDE.md`.
+
+**And on a Samsung Galaxy Tab A 8.0 (SM-T350, experimental)** -- 32-bit,
+Android 7.1, with a battery. `build.ps1` gains `-Abi armeabi-v7a`, `-MinSdk`,
+`-Battery` and `-Serial`; the Portal's defaults are unchanged. Below Android 8
+the sound is an OpenSL ES buffer queue, since AAudio does not exist there.
+Gravity is turned by the display's rotation before a pose is decided, so a
+tablet that is portrait by nature stands the launcher up the right way, and
+`-Battery` reads the tablet's fuel gauge into the battery badge -- off for the
+Portal, which has none. The tablet is made Braino's alone the same way as the
+Portal: Braino as home, the stock apps removed for its user, the status bar
+hidden and the swipe lock screen off.
+
+**A charger shows where the system says so.** Where the platform is told a
+charger is connected -- a handheld's or a tablet's power-supply driver -- the
+battery badge puts a small bolt beside the percentage, in the same width, and
+the "Battery low" notice stands down while it charges. ESP32 boards have no
+charge-status line and are unchanged: nothing infers a charger from the cell
+voltage. And where the Bluetooth radio cannot start at all, as on Android,
+Nearby and System Info now say "Bluetooth unavailable" instead of "Radio
+starting".
+
+**One Android APK for every device.** The same `braino.apk` now installs on
+the Portal+ and the Galaxy Tab A, and on any Android 7.0 or newer on 64-bit
+or 32-bit ARM. It carries both processors' code and Android installs the one
+it needs; sound is OpenSL ES, which every version has; and whether a battery
+is fitted is asked when Braino starts, so the tablet shows its battery and
+the Portal shows none, from one build. `build.ps1` loses `-Abi`, `-MinSdk`
+and `-Battery`, and `-Install` installs on every device on `adb`. Both
+devices also had the background services Braino does not need removed for
+their user -- Meta's analytics, Samsung's diagnostics, push and update
+agents and their like -- in the same reversible way as their apps. And the
+beacon now comes on at boot on the Tab A: Android is still switching
+Bluetooth on when Braino starts, and Braino gave up after 5 seconds where
+the tablet takes about 9; it now waits for Android rather than asking again.
+
+**Sleep on Android switches the screen off.** An asleep Braino used to draw
+black under a lit screen on a device that never slept, because an app may not
+turn the backlight off and the window held the screen on. On the Galaxy Tab A
+that cost about 80 mA over Android's own screen-off. Now the screen is handed
+back to Android while Braino sleeps, and Android switches it off as it would
+for any idle app. The power button wakes the tablet and a tap wakes the
+Portal+, straight to Braino's own hold-to-unlock; a Nearby poke turns the
+screen back on by itself. The tablet's Home button is now BOOT, as Back
+already was: it wakes a sleeping Braino and goes Home from a waking one.
+Android's "Stay awake" developer option still keeps the screen on while
+charging. The activity is now `BrainoActivity`, so a device set up earlier
+needs `set-home-activity` run again (see `host/android/CLAUDE.md`).
+
+**Nearby play on Android.** The Galaxy Tab A and the Portal+ now advertise
+the beacon and hear other consoles through Android's own Bluetooth stack, in
+place of the raw HCI socket Android refuses an app. The Portal's Android does
+not declare Bluetooth LE, which leaves every app's advertiser and scanner
+without a service behind them, so there Braino binds to the stack's GATT
+service itself and makes the same calls. The advertisement is the
+beacon's own bytes: the manufacturer block is handed to Android as it is, and
+the `Braino-<id>` name, which Android sends only as the device's Bluetooth
+name, is lent to the beacon while it is on and given back when it stops.
+Android's callbacks need a Java object, so the APK gains one small class,
+built by `build.ps1` with `javac` and `d8`; still no Gradle.
+
+The firmware's own source list is now `host/cmake/BrainoSources.cmake`,
+shared by every host build, and the boot splash no longer needs SDL.
+
+**Auto-rotate, where the device knows which way up it is.** A new
+platform interface, `DevicePose`, says how a device with a motion sensor is
+being held. The ESP32 boards have none and are unchanged. Where there is one
+-- the Meta Portal+ -- Settings' orientation button gains a fifth position,
+**Auto**, which is the default: the layout and the half turn follow the
+device, so the launcher and the system screens stand up in portrait and
+everything turns over with a half turn. Games stay landscape in portrait. A
+pose counts once it has held for half a second. `Board.cpp`'s layout and flip
+accessors moved to `BoardDisplay.cpp` first, the file having passed 600
+lines.
+
+**Settings, Wi-Fi and System Info are the admin's alone.** A player who is
+not the admin no longer sees them: no tile in the launcher, and no gear in the
+launcher's header, the top bar or the d-pad's selector. Signing in as the
+admin brings them back. Every route into one of them now comes through
+`launch()`, which refuses it for anyone else, and waking from an idle that
+ended an admin session goes Home instead of back into one of them. Until now
+Settings was readable by every player and writable only by the admin; that
+was a deliberate choice, and the owner has reversed it (`docs/IDEAS.md`
+9.2). Mute stays open to everyone.
+
+**The launcher header packs itself.** Its badges were placed at fixed
+offsets sized for a battery, a Bluetooth rune and a gear, so a board without
+a battery, a radio switched off or a player who is not the admin left holes
+across the row. The status group -- the clock with its sync check and the
+gear on top, the rune, padlock, speaker, Wi-Fi and battery beneath -- is now
+packed from the right edge out of only what is there, the same in both
+orientations, and the hairline that divides it from the mark and the
+player's name is drawn in portrait as well as landscape. The top bar closes
+up where the gear was, too.
+**Mosaic, the 46th game.** A tile-drafting game for two: against the
+computer, passing one console, or against another console in the room over
+Bluetooth. Five plates of tiles in five bright colours
+sit on the table; tap a colour and you take every tile of it, while the rest
+of the plate slides to the middle. Put them on one of your five rows: a full
+row sends one tile to its place on your wall at the end of the round, and a
+tile scores more the more tiles it touches. What does not fit falls to the
+floor and costs points. The game ends after the round in which somebody
+fills a whole row of their wall, with bonuses for full rows, full columns
+and every tile of a colour.
+
+- **What a tap will do is shown before it is done.** Picking up tiles rings
+  them on their plate, outlines every row that can take them, and shows them
+  faded in the slots they would fill; a row that cannot take them says why
+  (*That wall row has red already*).
+- **Every colour has its own shape** -- a diamond, a sun, a cross, a ring and
+  four dots -- so a player who cannot tell two of the hues apart can still
+  tell the tiles apart.
+- **The computer plays at a pace a young player can follow**: a moment's
+  thought, its take ringed on the plate, then the move. The end of a round is
+  watched a row at a time, each tile ringed on the wall as it lands and its
+  points told beside the board.
+- The rules are pure C++ and host-tested (`test/host/mosaic_rules_test.cpp`):
+  every tile accounted for after every move of 4,500 seeded games, the
+  computer only ever playing legal moves, and the computer beating a random
+  player in 400 games out of 400.
+- **Across consoles it is the nearby service's ordinary two-player turn**,
+  with nothing new on the air. The tiles are never sent: both consoles fill
+  the bag from the session and their two tags and deal the same plates every
+  round. A move is which tiles were taken and the row they went to, and every
+  move received is played only if it is legal on the console that receives
+  it. The lobby lists the consoles in the room, a quiet console pauses the
+  game with the same card every nearby game shows, End game is asked twice,
+  and the game is kept in the console's own storage like Chess and Go.
+- Fixed 320x240 landscape canvas; a move repaints three or four of the
+  table's twelve regions rather than the screen. A game under way is kept if
+  Home is pressed by mistake, and *Carry on?* brings it back.
+**Mirabble, a crossword game with letter tiles -- one console, the computer,
+or a console nearby.** The 47th game. Tap a tile on the rack, tap a square;
+Play says what the word will score before it is pressed, a tile laid this
+turn goes back with a tap, and Undo takes them all back. The 11x11 board,
+its bonus squares and the 82 tiles with their values are Braino's own. All
+seven tiles in one turn is a Mirabble, worth 30 more. The console knows about
+1,800 everyday words, written out by hand for young players in
+`tools/gen_mirabble_words.py`; a word it does not know is not refused, Play
+just asks "Sure?" first. The computer plays only words it knows, from a
+search spread across frames, and skips a third of the list on purpose so it
+can be beaten. Across consoles a turn is one ply per tile -- its letter and
+its square -- then one that says it is complete; the racks never go on the
+air, because both consoles deal the same bag from the table's seed and refuse
+any tile the other player does not hold. Their tiles appear on the board as
+they arrive. The rules, the word list and the computer are pure C++, tested
+by `test/host/mirabble_rules_test.cpp`, which replays 120 computer games
+through the wire encoding onto a second copy and requires the two to agree
+after every turn.
+**MicroPoly, the forty-eighth game: buy streets, collect rent, build
+houses.** A property-trading board game of its own on a ring of 24
+squares -- sixteen streets in eight colours, two Lucky squares, two Tolls
+that fill a pot for whoever lands on Rest Stop, and Jail. Two to four play on
+one console, each seat a player or the computer, or two consoles play each
+other over Bluetooth. Owning both streets of a colour doubles its rent and
+lets you build three houses and then a tower; a Short game ends after 15
+rounds with the richest player winning, a Long one when one player is left.
+Tap any square for its card. Across consoles only each player's choice goes
+on the air -- roll, buy, pass, build, pay the fine, end the turn -- and both
+consoles work out the dice, the cards and the money from the shared seed;
+`test/host/micropoly_rules_test.cpp` plays 4,000 games and a twin fed through
+that encoding.
+**Spanish, the forty-ninth game.** First words of Spanish at an elementary
+school level, both ways round: the Spanish word, pick what it means; the
+English, pick the Spanish. Ten levels, one topic each -- hello and goodbye,
+numbers to ten, colors, animals, family, food, the body, school and home, the
+days of the week -- and then all of them mixed, 91 words in all. The nouns
+carry their article, and the wrong answers are the other words of the same
+topic. Every answer is followed by the pair and a line of grammar for the
+topic. It is a course like Space: each player's level is kept, and every word
+comes up both ways before any repeats.
+
+The panel's fonts are ASCII, so the accents are drawn: each word is folded to
+its plain letters and a list of marks, and the acute, the tilde and the
+diaeresis are drawn over the letter the panel actually put down, measured
+rather than guessed. `test/host/spanish_course_test.cpp` refuses a word that
+cannot be folded, so a capital accented letter or an inverted question mark
+cannot reach the panel as a stray glyph.
 
 ## 5.14.0 — 2026-11-20
 

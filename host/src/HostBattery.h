@@ -28,6 +28,11 @@
  * voltage_now, as before. */
 namespace HostBattery {
 
+/* Whether the system reports a battery this program can read: a supply of
+ * type Battery with a capacity or a voltage. The Portal+ lists supplies but
+ * lets an app read none of them, which is the same answer as having none. */
+bool fitted();
+
 /* Millivolts for the firmware's curve, or 0 when no battery is reported. */
 uint32_t cellMillivolts();
 
@@ -41,6 +46,13 @@ struct Reading {
     bool charging;
 };
 Reading read();
+
+/* Whether a charger is in, as the operating system itself says it, which
+ * wins over every sysfs file from then on. Android calls it from its battery
+ * broadcast (host/android): a Galaxy Tab A's usb/online stays 1 after the
+ * cable comes out, so the sysfs answer kept the bolt on a discharging
+ * battery. Where nothing calls it, sysfs decides, as before. */
+void setPluggedBySystem(bool plugged);
 
 /* The cell's voltage and the current leaving it, for the battery diagnostic.
  * Either is INT32_MIN (PowerReading::UNKNOWN) when the PMIC does not report it.

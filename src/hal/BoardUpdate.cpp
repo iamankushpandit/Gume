@@ -62,6 +62,37 @@ uint32_t takeNumber(const char*& s) {
     return n;
 }
 
+/* A released version and nothing else: "a.b.c", up to four digits each.
+ *
+ * This is what makes include/UpdateChannel.h's promise true. The manifest
+ * arrives over a connection whose certificate is deliberately not checked,
+ * so whoever runs the network a console has joined can write it, and the
+ * value it carries is drawn on the panel: in About, and in a notice put in
+ * front of whoever is holding the console. The promise is that such an
+ * answer can be wrong about a number and can do nothing else. Until this
+ * existed the value was any 23 characters -- "9.9 go to some.site" compared
+ * newer than every release and was shown as written.
+ *
+ * No suffix is accepted, and that loses nothing: tools/gen_site.py never
+ * writes a pre-release or a +device part into the manifest, because no
+ * console may be told to install one. */
+bool isReleaseVersion(const char* s) {
+    if (s == nullptr) return false;
+    for (int part = 0; part < 3; ++part) {
+        uint8_t digits = 0;
+        while (*s >= '0' && *s <= '9') {
+            if (++digits > 4) return false;
+            ++s;
+        }
+        if (digits == 0) return false;
+        if (part < 2) {
+            if (*s != '.') return false;
+            ++s;
+        }
+    }
+    return *s == '\0';
+}
+
 }   // namespace
 
 /* Compare two version strings of the form "a.b.c" with an optional "-SUFFIX".
@@ -106,6 +137,14 @@ void Board::loadUpdateState() {
     const size_t n = prefs_.getString(KEY_LATEST, latestVersion_,
                                       sizeof(latestVersion_));
     if (n == 0) latestVersion_[0] = '\0';
+    /* A value stored by a build from before the manifest was checked is held
+     * to the same rule as one that arrives today: anything that is not a
+     * release version is forgotten rather than shown. */
+    if (latestVersion_[0] != '\0' && !isReleaseVersion(latestVersion_)) {
+        latestVersion_[0] = '\0';
+        prefs_.remove(KEY_LATEST);
+        prefs_.remove(KEY_NOTIFIED_VER);
+    }
 }
 
 bool Board::updateCheckEnabled() {
@@ -202,22 +241,22 @@ bool Board::fetchUpdateManifest() {
     static char body[MANIFEST_CAP];
     size_t used = 0;
     {
-        /* One blocking read against the client's own timeout, rather than a
-         * poll loop with a delay() in it. Stream::readBytes already waits for
-         * as much as it was asked for or until the timeout, so the sleep was
-         * doing nothing the transport was not already doing -- and a delay()
-         * on a path the loop task reaches is exactly what
+        /* One read with one deadline for the whole body, and no delay() in
+         * it -- a delay() on a path the loop task reaches is exactly what
          * tools/check_frame_rules.py refuses, correctly. The whole fetch is
-         * still seconds long and still sits inside the Watchdog::Pause above;
-         * this removes a busy-wait, not the blocking. */
-        WiFiClient* stream = http.getStreamPtr();
-        stream->setTimeout(4000);
+         * still seconds long and still sits inside the Watchdog::Pause above.
+         *
+         * This was Stream::readBytes() behind stream->setTimeout(4000), and
+         * neither did what it looked like: that setTimeout() counts SECONDS
+         * and sets the socket's options, and readBytes() waits up to a
+         * second for each byte with no limit on the total. See
+         * readHttpBody() in BoardNetwork.cpp. */
         const int declared = http.getSize();
         size_t want = sizeof(body) - 1;
         if (declared > 0 && static_cast<size_t>(declared) < want) {
             want = static_cast<size_t>(declared);
         }
-        used = stream->readBytes(body, want);
+        used = readHttpBody(http.getStreamPtr(), body, want, 4000);
     }
     body[used] = '\0';
     http.end();
@@ -255,7 +294,9 @@ bool Board::fetchUpdateManifest() {
                                     value[vlen - 1] == '\t')) {
                     value[--vlen] = '\0';
                 }
-                if (vlen > 0 && vlen < VERSION_STR_CAP) {
+                /* Only a release version is taken; a line carrying anything
+                 * else is a line this manifest does not have. */
+                if (vlen > 0 && vlen < VERSION_STR_CAP && isReleaseVersion(value)) {
                     if (strcmp(line, "*") == 0) {
                         strncpy(fallback, value, sizeof(fallback) - 1);
                     } else if (strcmp(line, BOARD_NAME) == 0) {

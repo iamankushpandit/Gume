@@ -3,12 +3,12 @@
 [![CI](https://github.com/iamankushpandit/Gume/actions/workflows/ci.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/ci.yml)
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
-[![Version](https://img.shields.io/badge/version-5.15.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-40-2d7d9a)](#the-games)
+[![Version](https://img.shields.io/badge/version-5.16.0--SNAPSHOT-9a6700)](CHANGELOG.md)
+[![Games](https://img.shields.io/badge/games-49-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-86.0%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.5%25%20of%203%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -19,12 +19,38 @@
   <img src="site/assets/in-hand-flags.jpg" width="360" alt="A Braino console in a pink printed case on a table, showing the home screen">
 </p>
 
-[![Braino Demo](https://img.youtube.com/vi/bESbkhq6tcc/maxresdefault.jpg)](https://www.youtube.com/watch?v=bESbkhq6tcc)
+[![The Braino launch video](https://img.youtube.com/vi/Iru9kjyrbL8/maxresdefault.jpg)](https://www.youtube.com/watch?v=Iru9kjyrbL8)
+
+**See it running.**
+
+| [![A one-minute Short of Braino on a board](https://img.youtube.com/vi/uudDh8QGjKI/hqdefault.jpg)](https://www.youtube.com/shorts/uudDh8QGjKI) | [![The six-minute walkthrough](https://img.youtube.com/vi/bESbkhq6tcc/hqdefault.jpg)](https://www.youtube.com/watch?v=bESbkhq6tcc) | [![Hacktuber's showcase](https://img.youtube.com/vi/xvjQwQaIYu8/hqdefault.jpg)](https://www.youtube.com/watch?v=xvjQwQaIYu8&t=14) |
+|---|---|---|
+| One minute on a board | The six-minute walkthrough | [Hacktuber](https://www.youtube.com/@Hacktuber)'s showcase |
 
 **Discussion is open on Reddit:** [r/gume_braino](https://www.reddit.com/r/gume_braino/) —
 questions, ideas and feedback, in public, where the next person finds them.
 
-A 40-game learning console for young players. Hand it over and it boots into
+**New in 5.16.**
+
+- **Nine new games since 5.14** -- Pencil Math, Sign ABC, Circuits, Word
+  Search, Mancala, Mosaic, Mirabble, MicroPoly and Spanish -- and the
+  launcher lists all 49 from A to Z, with a rail of letters to jump to.
+- **The Attaky Cyber Deck Plus is a full product**, installed like any other
+  board, and Braino also runs, experimentally, on the Meta Portal+ and a
+  Samsung Galaxy Tab A.
+- **Updating keeps the players.** An update from the browser, or the RG40XX
+  V's new card update, keeps every player, score and level.
+
+- **Every game opens on its own card** -- its icon, name and what it is --
+  and **Money counts notes as well as coins, in six currencies**, the player's
+  own picked first.
+- **Seven screen savers and twenty-three themes**, a clock on the lock
+  screen, and clocks drawn in lines like the mark. See them moving under
+  [Screen saver and sleep](#screen-saver-and-sleep) and [Settings](#settings).
+
+The rest, change by change, is in [CHANGELOG.md](CHANGELOG.md).
+
+A 49-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. The same firmware runs on three kinds of
 device:
 
@@ -33,7 +59,7 @@ device:
 | Device | What it is | How to get Braino on it |
 |---|---|---|
 | **ESP32 touchscreen boards** | The Cheap Yellow Display family and its relatives, 2.8 to 4 inch, resistive or capacitive touch | [Install from the browser](https://iamankushpandit.github.io/Gume/), no toolchain. See [Which board do you have?](#which-board-do-you-have) |
-| **Attaky Cyber Deck Plus** | Attaky's handheld deck on the ESP32-S3 Attaky Core, with a keyboard and a gamepad | [Attaky's firmware store](https://fwstore.attaky.com/en/), or the [browser installer](https://iamankushpandit.github.io/Gume/) from 5.15.0. See [the Attaky Core](docs/boards/Attaky-Core.md) |
+| **Attaky Cyber Deck Plus** | Attaky's handheld deck on the ESP32-S3 Attaky Core, with a keyboard and a gamepad | [Attaky's firmware store](https://fwstore.attaky.com/en/), or the [browser installer](https://iamankushpandit.github.io/Gume/) from 5.16.0. See [the Attaky Core](docs/boards/Attaky-Core.md) |
 | **Anbernic RG40XX V** | A handheld games console; Braino replaces its whole system | A card image that boots straight into Braino, from [the releases page](https://github.com/iamankushpandit/Gume/releases). See [the RG40XX V card](host/rg40xxv/README.md) |
 
 Everything is baked into the firmware: **no SD card, no accounts, no telemetry,
@@ -51,9 +77,9 @@ no data collection.** Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 40 |
-| Flash | 2,706,157 / 3,145,728 bytes of the app partition (**86.0%**) |
-| RAM | 95,108 / 327,680 bytes (**29.0%**) |
+| Games | 49 |
+| Flash | 3,065,521 / 3,145,728 bytes of the app partition (**97.5%**) |
+| RAM | 112,844 / 327,680 bytes (**34.4%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -129,7 +155,7 @@ the most valuable of all.
 **Something that needs no hardware at all.** The firmware also builds on a
 Linux computer as a test bench (see
 [The Linux build](#the-linux-build-the-rg40xx-v-and-a-test-bench)), and the pure logic --
-courses, chess, Go, Backgammon, Ludo, the synthesiser, the radio payload and
+courses, chess, Go, Backgammon, Ludo, Mirabble, the synthesiser, the radio payload and
 more -- has host tests in [`test/host/`](test/host/) that CI runs on every pull
 request. More of them are always welcome. The rest of what this firmware does
 not do yet is [on the tracker](https://github.com/iamankushpandit/Gume/issues).
@@ -140,6 +166,16 @@ a plan. Pick one up, argue with one, or add your own.
 
 Found a security problem instead? Don't open an issue —
 [SECURITY.md](SECURITY.md) has the private route.
+
+**Finding a game.** The launcher lists the games A to Z, and a rail of
+letters runs down its right-hand side, the way a phone's contacts do: press a
+letter, or run a finger down the rail, and the launcher turns to the games
+that start with it. The letters come from the games themselves, so a new game
+adds its own. The last stop, a small computer, opens About, Settings, Wi-Fi,
+Nearby and the other system screens, which sit after the games on a page of
+their own. On the Attaky Core and the Anbernic the arrow keys reach every
+letter like any other button. The writing on the tiles is one size in
+portrait and landscape alike, chosen so that every name fits both ways.
 
 <p align="center">
   <img src="docs/screens/launcher-wide.png" width="420" alt="Home screen, Wide layout">
@@ -454,10 +490,11 @@ needs without touching anyone else's. Only the admin can change it.
 | **Math** | "Tap the answer" — adding and taking away in twelve levels, numerals only: sums to ten, number bonds (4 + ? = 10), crossing ten, tens and ones, carrying, borrowing, three-digit sums and two-digit missing numbers (? + 38 = 75). From level 4 about a third of the questions arrive as **word problems**: "Nia has 21 shells and gives 8 away. How many are left?" | Quick, sure recall of the adding and taking-away facts, then carrying, borrowing and finding a missing number, and working out which sum a sentence is asking for. Each player's level is kept: it goes up with steady right answers and quietly back down after repeated misses. On the first five levels every question comes up before any repeats and a missed one comes back a few questions later, and the wrong buttons are the mistakes players really make, such as forgetting to carry |
 | **Multiply** | "Tap the product" — the times tables in teaching order, twelve levels: twos, fives and tens; threes and fours; 0 and 1; sixes and eights; sevens and nines; elevens and twelves; all of them mixed. Then missing numbers (? x 7 = 56) and division as the same facts backwards, up to 144 ÷ 12 | Fluent recall of the multiplication facts, then the link between multiplying and dividing. Each player's level is kept and goes up or down with their answers, every fact in a level comes up before any repeats, and a missed one comes back a few questions later. The wrong buttons are the neighbouring facts, such as 49 offered for 7 x 8 |
 | **Fractions** | Twelve levels, from pies to written sums: name a pie and find the pie for a fraction, in halves and quarters, then thirds, then fifths, sixths and eighths; which of two is bigger — one piece each, the same bottom number, the same top number; equal fractions (*6/8 is 3/4*); comparing any two, with pies and then without; a fraction of a number (*3/4 of 12*); adding and taking away with the same bottom number; and more than one whole (*7/4 = 1 3/4*) | Connects the written fraction to the amount it represents, then the reasoning that comes after: that a bigger bottom number means a smaller piece, that two fractions can be the same amount, and how fractions add. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong answers are the misreadings players make — the empty slices counted, the bottom numbers added (*3/8 + 2/8 = 5/16*) — never a second right answer |
-| **Money** | Counting coins over eight levels: ones and fives; tens, and making an amount from a tray of coins; quarters, and which of two piles is worth more; a whole dollar; change in fives; change to the cent; making an amount with the fewest coins; and change from two prices | Coin values and everyday arithmetic — and that more coins is not more money, which the piles are built to show. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong amounts are the slips players make: a coin missed or counted twice, every coin counted as one cent, the price given back as the change |
+| **Money** | Coins and notes in the money the player uses -- the US dollar, the euro, the Japanese yen, the British pound, the Chinese yuan or the Indian rupee, picked the first time and changed from the chip at the top -- every coin and note in the colour it has in circulation. Eight levels in each: the smallest coins; more coins, and making an amount from a tray; all the coins, and which of two piles is worth more; notes; change in round steps; change exactly; making an amount with the fewest coins and notes; and change from two prices at the shop | Coin and note values and everyday arithmetic in the player's own money -- and that more pieces is not more money, which the piles are built to show. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong amounts are the slips players make: a piece missed or counted twice, every piece counted as the smallest, the price given back as the change |
 | **Percent** | Ten levels on a circle and then off it: read and shade quarters, tens and fives (from fives on the shaded amount is not printed, so the circle is what is read); fractions as percents (*3/4 = 75%*); 50% and 10% of a number, then 25% and 75%, then any ten percent, then the fives; what percent one number is of another; and adding or taking a percent off | Percentage as a portion of a whole, before it is an algorithm, then the arithmetic built on it. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, every answer is a whole number, and the wrong answers are the mistakes players make — the top of a fraction taken as the percent, the part left over, the other direction |
 | **Sorting** | "Tap smallest to largest" (or the reverse), over ten levels: three small numbers, to twenty, both ways round, two digits, look-alikes (*36* and *63*), three digits made of the same three digits, below zero, decimals (*0.45* is less than *0.5*), fractions, and decimals and fractions together | Ordering and magnitude comparison, then place value, negative numbers and the size of a decimal or a fraction. Each player's level is kept between visits and moves on a board sorted with no wrong tap, and from level 3 the direction is chosen at random, never three boards the same way |
 | **Roman** | Roman numerals, both ways round: read one, or write a number as one. The symbol key and the rule for the level stay on the screen, and every answer is followed by the number taken apart — `XIV = X + IV = 10 + 4`. The wrong answers are the real mistakes: reading XIV as 10 + 1 + 5, or writing 4 as IIII | Place value in a system that has none, and the habit of checking a smaller symbol before a bigger one. Eight levels, one sign at a time — I V X, tens, L, C, D, M — then the whole notation, with small numbers still coming back, and last, spotting the numeral written wrongly (*IC* for 99, *XXXX* for 40). Each player's level is kept between visits and moves up or down with their answers, and numbers with a 4 or a 9, the subtractive pairs, come up more often |
+| **Pencil Math** | Adding, taking away, times and dividing worked out on **squared paper**, one digit to a box, the way they are in an exercise book. Every step of the method is a box of its own and is checked before the sum goes on: the 1 carried over the tens, the digit a borrow leaves behind (struck through, with the new one written over it, and a 0 crossed on the way becoming 9), the 0 under the ones before multiplying by the tens, and in short division what is left over, carried into the corner of the next box. The box waiting for a digit blinks, with a caret, so there is never a question of where the next number goes. A shorter number gets 0s in front, in a muted ink (8 + 6 is 08 + 06), so the column a carry goes into is an ordinary column, 0 + 0 + the carried 1; a carry flashes in the box it goes into, a borrowed ten flashes into place, and writing the 1 of 14 where the 4 goes is explained, not marked wrong. A wrong digit shows in red and may be tried again; a second miss writes it in with the working. A sum earns a star only if every box went in right first time. Plays upright as well as on its side | The written methods themselves, not just the answers. Four tracks, each from one digit: six levels of adding, seven each of taking away, times (to long multiplication, three digits by two) and dividing (to four digits, remainders and a 0 in the answer). The first three levels of each are taught: a sum is worked through first, box by box, with the boxes each step comes from lit, and the question for every box stays on the screen. From level four the player works every box unprompted and can ask for a hint. Each player's level in each track is kept between visits |
 
 ### World knowledge
 
@@ -470,16 +507,23 @@ needs without touching anyone else's. Only the admin can change it.
 | **Calendar** | Days and months in order, as two courses with a level each. Days: the next day, then round the week (*after Sunday*), two or three days on, then a week and more (*10 days after Wednesday*). Months: the next month, round the year, which month is number 9, how many days a month has — and a week, a year and a leap year — then several months on | Sequence and cyclical time: the week and the year as circles rather than lists, a week on bringing the same day back, and the facts a calendar is built from. Each player's level on each is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong tiles are the mistakes players make — the day before given for the day after, the starting day counted as the first |
 | **Time** | Reading an analogue clock, over ten levels: o'clock, half past, quarter past and quarter to, minutes past and minutes to in fives, then any minute with the minutes marked round the rim; then the same clock said in words (*"quarter to 4"*), in 24-hour time, twenty minutes later or fifteen earlier, and how many minutes until the next o'clock | Telling the time from the hands, then saying it the ways people say it and working with it. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong buttons are the readings players really make: the hands read the wrong way round, the hour hand read as the next number when it is nearly there, 2:20 read as 2:04, "past" and "to" mixed up, 3 p.m. written as 13:00 |
 | **Space** | 176 questions about the solar system and the layers of air above it, over eight levels: the Sun, Earth and Moon; the eight planets, in order (*Which planet is fifth from the Sun?*); rocky worlds and giants; moons and small worlds; the air above us; days, years and seasons; exploring space; stars and beyond. Every answer, right or wrong, is followed by one plain sentence saying why | The sky as one continuous thing: "where does space start" and "how far up does the air go" are the same question, and a quiz that answers one and not the other leaves the join out. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the order of the planets and of the layers of air is asked every way round rather than learned as a list |
+| **Spanish** | First words of Spanish, both ways round: the Spanish word, pick what it means; the English, pick the Spanish. Ten levels, one topic each: hello and goodbye, the numbers to ten, colors, animals, family, food, the body, school and home, the days of the week, and all of them mixed. Every answer, right or wrong, is followed by the pair (*el perro = the dog*) and one line of grammar for the topic, such as a color coming after the thing it describes | An elementary-school vocabulary, 91 words with their accents, and the nouns with their article, because *el* or *la* is part of the word in Spanish. The wrong answers are the other words of the same topic, which are the ones a beginner mixes up. Each player's level is kept between visits and moves up or down with their answers, and every word comes up both ways before any repeats |
 | **Elements** | **Explore** the real 118-cell periodic table, tap any square to read what it is and where you have met it; **Quiz** is a course of nine levels: the 26 famous elements' names, then their symbols and states, then where they sit and their protons; the 63 common elements the same ways, with families and which element comes next; then all 118, names and then places -- row, column and family; then all of it. **Level** follows the player, or pins the easy, common or whole table | The periodic table as a place rather than a list — a player who has never taken chemistry can find Oxygen on the chart, learn that Helium is what makes balloons float, and never be asked about an element they have not seen |
+| **Circuits** | A half-built circuit, a tray of parts and a Power button: fill the sockets, switch on, and see what the circuit does — bulbs glow bright or dim, live wires light up, a short circuit shows red. Twelve levels, from the first idea to the last: close the loop; find the gap that matters; what conducts (a coin, a nail) and what does not (an eraser, a stick); add a switch; add the bulb, and find out that wire alone is a short circuit; two bulbs on one path, then a path each; cells in a row, the right way round; a switch for one path only; resistors that protect a bulb from 6, 9 and 12 V; Ohm's law, read on an ammeter; and resistors side by side. A circuit that does not work is told why (*"Too dim: the bulbs share one path"*), and after three tries the course shows one way | What a circuit is, and then how to design one: closed loops, conductors and insulators, series and parallel, voltage, current and resistance, as far as *amps = volts / ohms*. The answer is built rather than picked from four, and it is judged by working the circuit out, so any design that does the job is right. Each player's level is kept |
 | **Piano** | One octave, C to C, with the note name on every key; tap or hold a key and it sounds for as long as you hold it | The first thing here with no right answer — a young player can make something rather than be tested on it, and the note names are on the keys so the naming comes for free |
 | **Chess** | The full rules, against a friend or against the console — on one device, on two in the same room over Bluetooth, or on your own at Easy or Medium. Tap a piece and every square it may legally move to is ringed, including castling and en passant. Check and checkmate are called out, and so are the draws, each with its reason: stalemate, too few pieces to mate with, and fifty moves without a capture. Captured pieces are shown for both sides, the game is remembered if you put the device down, and either player can end one nobody can finish | Learning chess by seeing what is legal rather than being told when you are wrong — and the one game here two people play against each other — or, on your own, an opponent that is beatable on purpose |
 | **Sea Battle** | Battleships on an 8x8 sea, for two players — passing one console, or against another in the room over Bluetooth. Your fleet is shuffled for you; hunt theirs a square at a time, watching your own sea take damage beside the board | Deduction with a memory: every miss narrows the search, and a young player works out that hits come in lines long before anyone explains it |
 | **Cursive** | Joined-up handwriting, traced with a finger: capitals, lowercase, and forty-nine short words a young player knows, covering every letter but q. A word is one unbroken stroke, not a letter at a time, with the stroke order a hand actually uses, drawn a third larger than the first version because young players found it too small to follow. A numbered arrow beside each stroke shows where it starts and which way it goes, the way a handwriting workbook marks it. Five stages: small letters, capitals and joined words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits. The score counts how much has been practised and never stops going up | Cursive is a different skill from printing, not a decoration on it — the joins are the skill, and there is nothing here to win or lose, only practice |
 | **Ludo** | The classic race round the cross-shaped board for two to four — on one console, where each seat is a player or the computer at Easy or Normal, or across up to four consoles in the same room over Bluetooth, with computers filling any empty seats. A 6 brings a token out and rolls again, three 6s in a row lose the turn, landing on a lone token sends it home, and two tokens together make a block nobody can pass. The tokens that can move light up and a tap picks the nearest one; when there is only one move it plays itself. Every colour has its own shape as well, so the game works for a young player who cannot tell red from green, and it is remembered if you put the device down | Counting on from where you stand, and the first real decisions about risk — whether to run a token home or wait on a safe square — against a computer that plays fair: it cannot choose its dice any more than you can |
 | **Backgammon** | The race for two, with the full rules — on one console, against the computer, or against another console in the room over Bluetooth. Roll, tap a checker and the points it can reach light up; take a move back with Undo until you press Done. Every forced-move rule is enforced — as many dice as possible, the higher die when only one can be played — and a game ends as a single, a gammon or a backgammon. The pip count shows how far each side has to go, and the game is remembered if you put the device down | Counting and adding on every turn, then the first real strategy: when to run, when to hold a point, and when a blot is worth the risk |
+| **Mirabble** | A crossword game with letter tiles, for two — on one console, against the computer, or against another console in the room over Bluetooth. Tap a tile on your rack, tap a square; Play shows what the word will score before you press it. An 11×11 board of Braino's own design with bonus squares for a letter or a whole word counted twice or three times, and all seven tiles in one turn is a *Mirabble*, worth 30 more. The console knows about 1,800 everyday words, chosen by hand for young players; a word it does not know is still allowed, after a "Sure?". The computer plays only words it knows and misses some on purpose. Swap tiles or pass when nothing fits, and the game is remembered if you put the device down | Spelling and vocabulary, with arithmetic on every turn: which letters are worth most, and where a short word scores more than a long one |
 | **Go** | The oldest board game there is, on a 9x9 board (19x19 on the 4-inch console), for two on one console, against the computer at Easy or Medium, or against another console in the room over Bluetooth. Five rule sets, chosen before the game: *Capture 1*, *3* or *5* -- first to take that many stones wins, the way it is taught in schools -- *Area*, and *Territory*, which ends with both players marking the groups that cannot live. A stone is placed in two taps, the first a ghost so a misplaced finger costs nothing, and on 19x19 the panel magnifies the five-by-five around it. Undo takes back your move and the computer's reply; the game is remembered if you put the device down | Surrounding rather than attacking, and the idea that a group lives or dies by its liberties -- the computer never fills its own eye, and a young player who watches it learns why |
+| **Mancala** | The seed-sowing game played on boards like this for well over a thousand years, in its Kalah form: two rows of six pits, four seeds in each, a store at either end -- against the computer at Easy or Hard, for two passing one console, or against another console in the room over Bluetooth, each console seeing its own row at the bottom and the other's move sown live. Tap a pit and its seeds are sown one at a time round the board, a glowing ring following each seed and the seeds still in hand counted down above it. Last seed in your own store and you go again; last seed in an empty pit on your side and you capture the seeds opposite | Counting on every move, and planning: working out where a pit's seeds will end before tapping it, which is the first step from counting to thinking ahead |
+| **MicroPoly** | A property-trading board game on a small ring of 24 squares, for two to four on one console -- each seat a player or the computer -- or two consoles in the room over Bluetooth. Roll and walk your token round; buy the streets you land on, pay rent on everybody else's, own both streets of a colour to double the rent and build three houses and then a tower. Two Lucky squares turn over a card, Tolls fill a pot that whoever lands on Rest Stop collects, and Jail waits for three doubles in a row. Tap any square for its card -- price, rent, houses, owner. A Short game ends after 15 rounds and the richest player wins; a Long one is played until one player is left. Every colour of token has its own shape, and the game is remembered if you put the device down | Money as a running total: adding rent, taking away prices, and deciding whether a street is worth what it costs now for what it may earn later -- and keeping enough back to pay your way, because the bank sells your houses for half if you cannot |
 
-Flags, Elements and the three US States games all use **spaced repetition**; Flags also
+| **Sign ABC** | The American Sign Language (ASL) hand alphabet as a course of seven short lessons, A–D to Y–Z. Each lesson first **teaches** its new hands one at a time, big, beside their letters, then **quizzes** them six times -- a hand, which letter? and a letter, which hand? -- with two questions from earlier lessons from the second lesson on. Five right opens the next lesson; fewer offers the cards again. **Practice** quizzes every letter learnt so far, for as long as you like. J and Z are signed by moving the hand, and their drawings carry the motion as an arrow | Fingerspelling, the way into signing, taught before it is tested. The wrong answers are only ever hands the player has been shown, and more often the ones that look alike -- the six fists A E M N S T, the raised fingers of K R U V -- as the alphabet is learnt |
+
+Flags, Elements, Sign ABC and the three US States games all use **spaced repetition**; Flags also
 uses **adaptive difficulty** — see below.
 
 ### Logic, memory and attention
@@ -498,8 +542,10 @@ uses **adaptive difficulty** — see below.
 | **Tic-Tac-Toe** | Two players | Turn-taking and blocking — best played with a grown-up |
 | **Trace** | Trace uppercase, lowercase, digits and fifty-four short printed words following dots. A numbered arrow beside each stroke, outside the letter, shows where it starts and which way it goes, with an extra arrow at a sharp turn like the top of an A. Words are spelled out of the same lowercase letters, so a young player writes 'cat' with the strokes they practised on c, a and t. Six stages: capitals, small letters, numbers and words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits | Letter formation and stroke order, with Again and Next controls so a player can repeat any character, then putting letters together into words |
 | **GRE Words** | **Study** flips a card to its meaning and an example; **Quiz** asks over six levels: pick the meaning, with the wrong ones another part of speech; pick it from four of the same part of speech; pick the word from its meaning; pick the word that fills the gap in its own sentence; tell a word from its look-alikes, the words beside it in the alphabet; and all of them mixed | 250 GRE-level words. Each player's level is kept between visits and moves up or down with their quiz answers, every word comes up before any repeats, and a word missed or marked *Didn't* comes back a few words later. Aimed at an older player, not a younger one |
+| **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A puzzle cleared with no more than one slip counts towards the level. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
 | **Dice** | Pick one, two or three dice and throw them | A physical randomiser to play board games with when the real dice are lost. Keeps no score, because a best total would be luck |
 | **Coin Flip** | Spin a coin, best of one, three or five | Settling an argument fairly, and seeing that best-of-five is not the same as one toss. Keeps no score, for the same reason |
+| **Mosaic** | A tile-drafting game for two — against the computer, passing one console, or against another console in the room over Bluetooth. Five plates of bright tiles sit on the table: tap a colour and you take every tile of it, while the rest slide to the middle. Put them on one of your five rows; a full row sends one tile to its place on your wall at the end of the round, scoring more the more it touches. Tiles that do not fit fall to the floor and cost points. The rows that can take your tiles light up, with the tiles shown where they would land, and every colour has its own shape as well as its hue | Planning a turn ahead, weighing a sure point now against a bigger one later, and counting what a choice leaves for the other player. Bonuses for a full row, column or colour reward a plan over a whole game |
 
 ---
 
@@ -531,19 +577,23 @@ overrides by hand, and the choice persists.
 
 **Math**, **Multiply**, **Counting**, **Shape Arith**, **Fingers**, **Time**,
 **Number Line**, **Calendar**, **Color Mix**, **Shapes**, **Odd One**,
-**Money**, **Fractions**, **Percent**, **Roman**, **Sorting**, **Memory**,
+**Money**, **Fractions**, **Percent**, **Roman**, **Pencil Math**, **Sorting**, **Memory**,
 **Cinnamon**, **Flags**, **State Flags**, **State Maps**, **US States**,
-**Space**, **GRE Words**, **Elements**, **Trace** and **Cursive** are courses:
+**Space**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Trace** and **Cursive** are courses:
+**Space**, **Spanish**, **GRE Words**, **Elements**, **Trace** and **Cursive** are courses:
 twelve levels of adding and taking away, twelve of times tables and division,
 seven of counting, eight of adding and taking away with shapes, six of numbers
 to ten on the hands, ten of reading a clock, nine on the number line, four of
 days and five of months, six of mixing colours, seven of shapes, eight of
 spotting a difference, eight of coins and change, twelve of fractions, ten of
-percents, eight of Roman numerals, ten of putting numbers in order, eight of
+percents, eight of Roman numerals, twenty-seven of written sums in four tracks, ten
+of putting numbers in order, eight of
 remembering where cards are, six of repeating a sequence, nine of flags and
 capitals, five of state flags, five of state outlines, eight of states,
 capitals and postal codes, eight of the solar system and the sky, six of
-vocabulary, nine of the periodic table, six stages of tracing letters, numbers
+vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, six stages of tracing letters, numbers
+capitals and postal codes, eight of the solar system and the sky, ten of
+first words in Spanish, six of vocabulary, nine of the periodic table, six stages of tracing letters, numbers
 and words, five stages of joined-up writing. Each
 player's level in each of them is kept between visits, so a player starts
 where they left off, not at the first level.
@@ -570,6 +620,17 @@ another player takes the console. Starting a new game on the *Carry on?*
 question starts the score again and keeps the level. With the admin PIN, the
 serial console reads or sets the level of the player in use (`level
 <game-id>`, see [Diagnostics](#diagnostics)).
+
+### Every game opens on its own card
+
+Pressing a game's tile shows its card first: the game's icon, large, on its
+tile's colour, with its name, what it is in a sentence, and a bar that fills
+for a second and a half, over the Braino!™ mark and the copyright line. Then
+the game starts; a tap starts it straight away.
+
+<p>
+  <img src="docs/screens/game-splash.png" width="280" alt="Chess's opening card: the chessboard icon large on a red tile, Chess, Friend or computer, a bar filling, and the Braino mark with the copyright line at the foot">
+</p>
 
 ### A game left by mistake is still there
 
@@ -705,7 +766,9 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/fractions.png" width="300" alt="Fractions">
-  <img src="docs/screens/money.png" width="300" alt="Money">
+  <img src="docs/screens/money.png" width="300" alt="Money: a five and a one dollar note over a quarter and two dimes">
+  <img src="docs/screens/money-picker.png" width="300" alt="Money: which money do you use? Six currencies to choose from">
+  <img src="docs/screens/money-rupee.png" width="300" alt="Money: rupee notes and coins">
   <img src="docs/screens/percent.png" width="300" alt="Percent">
   <img src="docs/screens/percent-make.png" width="300" alt="Percent: shade the circle">
 </p>
@@ -716,6 +779,8 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/roman-write.png" width="300" alt="Roman Numerals: write the number">
+  <img src="docs/screens/pencilmath.png" width="300" alt="Pencil Math: a borrow across a 0">
+  <img src="docs/screens/pencilmath-times.png" width="300" alt="Pencil Math: long multiplication">
 </p>
 
 ### World knowledge
@@ -741,12 +806,23 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/space-answered.png" width="300" alt="Space: the fact after an answer">
+  <img src="docs/screens/spanish.png" width="300" alt="Spanish: what does the word mean?">
+  <img src="docs/screens/spanish-say.png" width="300" alt="Spanish: say it in Spanish">
   <img src="docs/screens/piano.png" width="300" alt="Piano: one octave">
 </p>
 <p align="center">
   <img src="docs/screens/chess.png" width="300" alt="Chess: legal moves ringed, captures beside the board">
   <img src="docs/screens/seabattle.png" width="300" alt="Sea Battle: hunting the fleet, your sea beside it">
   <img src="docs/screens/cursive.png" width="300" alt="Cursive: tracing the word dog">
+</p>
+<p align="center">
+  <img src="docs/screens/signs.png" width="300" alt="Sign ABC: seven lessons, each opened by passing the last">
+  <img src="docs/screens/signs-teach.png" width="300" alt="Sign ABC: a lesson shows each new hand first">
+  <img src="docs/screens/signs-quiz.png" width="300" alt="Sign ABC: the lesson quiz, which letter is this hand?">
+</p>
+<p align="center">
+  <img src="docs/screens/signs-find.png" width="300" alt="Sign ABC: the lesson quiz, which hand is this letter?">
+  <img src="docs/screens/signs-result.png" width="300" alt="Sign ABC: a lesson passed, the next one open">
 </p>
 <p align="center">
   <img src="docs/screens/ludo.png" width="300" alt="Ludo: tokens racing round the board, the die beside it">
@@ -758,10 +834,21 @@ One screen per game, in launcher order.
 <p align="center">
   <img src="docs/screens/backgammon.png" width="300" alt="Backgammon: a checker picked up, where it can go">
   <img src="docs/screens/backgammon-lobby.png" width="300" alt="Backgammon: one console, the computer, or nearby">
+  <img src="docs/screens/mirabble.png" width="300" alt="Mirabble: tiles laid, and what they will score">
+  <img src="docs/screens/mirabble-lobby.png" width="300" alt="Mirabble: one console, the computer, or nearby">
 </p>
 <p align="center">
   <img src="docs/screens/go.png" width="300" alt="Go: a ghost stone where the finger landed, the panel saying what it takes">
   <img src="docs/screens/go-lobby.png" width="300" alt="Go: rules and level chips, one console, the computer, or nearby">
+  <img src="docs/screens/mancala.png" width="300" alt="Mancala: the last seed in the store, so it is your turn again">
+  <img src="docs/screens/mancala-lobby.png" width="300" alt="Mancala: consoles in the room, one inviting you">
+</p>
+<p align="center">
+  <img src="docs/screens/circuits.png" width="300" alt="Circuits: two bulbs, a path each, powered">
+</p>
+<p align="center">
+  <img src="docs/screens/micropoly.png" width="300" alt="MicroPoly: a street's card in the middle of the board, Buy or Pass beside it">
+  <img src="docs/screens/micropoly-lobby.png" width="300" alt="MicroPoly: four seats, each a player, the computer or off">
 </p>
 
 ### Logic, memory and attention
@@ -791,6 +878,13 @@ One screen per game, in launcher order.
   <img src="docs/screens/grewords-study.png" width="300" alt="GRE Words: study card">
   <img src="docs/screens/dice.png" width="300" alt="Dice: three dice thrown">
   <img src="docs/screens/coinflip.png" width="300" alt="Coin Flip: best of five">
+  <img src="docs/screens/wordsearch.png" width="300" alt="Word Search: two words found, one line being dragged">
+  <img src="docs/screens/wordsearch-tall.png" width="225" alt="Word Search, Tall layout">
+</p>
+<p align="center">
+  <img src="docs/screens/mosaic.png" width="300" alt="Mosaic: tiles picked up, the rows that can take them lit">
+  <img src="docs/screens/mosaic-lobby.png" width="300" alt="Mosaic: the computer, two players here, or a console nearby">
+  <img src="docs/screens/mosaic-nearby.png" width="300" alt="Mosaic: against another console in the room">
 </p>
 
 ---
@@ -805,6 +899,13 @@ One screen per game, in launcher order.
   <img src="docs/screens/settings-power.png" width="360" alt="Settings: power and sleep">
   <img src="docs/screens/settings-sound.png" width="360" alt="Settings: sound and volume">
   <img src="docs/screens/settings-admin.png" width="360" alt="Settings: the admin PIN">
+</p>
+
+**Twenty-three themes**, chosen with the button beside *Theme* on the
+**Device** tab; every screen follows the one chosen:
+
+<p align="center">
+  <img src="docs/showcase/themes.gif" width="480" alt="The home screen in each of the twenty-three themes in turn">
 </p>
 
 Four tabs. **Device** holds theme, the screen position, the case light, the BLE beacon,
@@ -875,6 +976,17 @@ an enclosure that holds the board the other way up. A case decides which way
 up a board sits, and there are far more cases for these boards than this
 project will ever draw. Touch follows the screen in all four.
 
+**A device that knows which way up it is held has a fifth: Auto.** None of
+the ESP32 boards has a motion sensor, so they never offer it. The Meta Portal+
+does -- its stand pivots the screen -- and there Auto is the default: the
+launcher and the system screens stand up when the device is turned to
+portrait, and everything turns over with a half turn, exactly as if the
+matching one of the four had been chosen. Games stay landscape in portrait,
+as they do on every board. A device carried across a room does not turn at
+every step: a pose counts once it has held for half a second, and a device
+lying flat keeps the last one. Choosing any of the four turns Auto off and
+fixes the screen there.
+
 To turn the screen for a case:
 
 1. Choose the admin profile and open **Settings** (the gear).
@@ -899,9 +1011,10 @@ factory reset; over a cable it is `set flip on` on the serial console.
 
 **Admin** holds the PIN that guards the admin profile. See below.
 
-Like everything else in Settings, the sound controls are **readable by anyone
-and changeable only by the admin** — the speaker belongs to whoever is in the
-room, so volume is a device setting rather than a per-player one.
+Like everything else in Settings, the sound controls are **the admin's** —
+the speaker belongs to whoever is in the room, so volume is a device setting
+rather than a per-player one. Mute, beside the padlock on every screen, is
+the exception: anyone can silence the console.
 
 ### The admin profile
 
@@ -938,13 +1051,15 @@ player's scores and mastery data permanently. Any player could previously delete
 a sibling in two taps. Renaming is deliberately left open — it is harmless, and
 a player wanting their own name spelled properly is not a threat.
 
-**Settings is not behind the PIN.** Anyone can open it and read every page —
-there is nothing secret there, and a player being unable to see why the screen
-dims is worse than one who can look. What a non-admin cannot do is *change*
-anything: every control renders greyed, and every one of them is inert. The
-greying and the refusal are separate things, and it is the refusal that
-enforces it — the controls were grey and fully live for a while, which is
-exactly the bug this arrangement is written down to prevent.
+**Settings is the admin's.** A player who is not the admin does not see
+Settings, Wi-Fi or System Info at all: no tile for them in the launcher, and
+no gear in the launcher's header or the top bar. The console is handed to a
+player as a set of games, and the controls that change the device are not
+part of that set. Signing in as the admin — Profiles, then the PIN — brings
+all three back; leaving the admin profile takes them away again, and so does
+the device going idle, which ends an admin session — a screen that was open
+for the admin is not where the next player wakes up. Profiles stays visible to
+everyone, because it is how the admin gets back in.
 
 The device also refuses to **boot** into the admin profile: if admin was active
 at power-off, the next boot drops to Guest. The picker's *Done* button goes home
@@ -1069,17 +1184,48 @@ anyone touching it in March and November.
 ### Screen saver and sleep
 
 <p align="center">
-  <img src="docs/screens/screensaver.png" width="360" alt="Pong screen saver">
+  <img src="docs/screens/screensaver.png" width="360" alt="Pong screen saver, with its clock">
+  <img src="docs/screens/screensaver-flip.png" width="360" alt="The Flip clock screen saver">
   <img src="docs/screens/wakelock.png" width="360" alt="Hold to unlock">
   <img src="docs/screens/wakelock-tall.png" width="200" alt="Hold to unlock, Tall layout">
 </p>
 
-Pong that plays itself. Paddles sweep opposite ways; every rally speeds the ball
-up and advances the colour, mirrored on the case LED. The **product mark** sits
-still in the middle, in a dim shade of the rally colour, so it changes with
-every paddle hit; it is the same artwork the case badge is cut from, carried in
-the firmware as a one-bit mask. Touching it returns you to **whatever you were
-doing** — not the home screen.
+Seven savers, chosen in **Settings → Power**, where the one chosen plays in
+a small window beside *Idle after* -- tap its left half for the previous one,
+its right half for the next (or use the console's `saver_style`):
+
+| Saver | What it shows |
+|---|---|
+| **Pong + clock** (the default) | Pong that plays itself, the mark at the top and a flip clock along the bottom |
+| **Pong** | The rally alone |
+| **Flip clock** | A flip clock drawn in lines like the mark, one outlined card per digit (08:21:45) |
+| **Analog clock** | A numbered dial, light on dark, with plain hands and a seconds hand that sweeps |
+| **Digital clock** | Large figures in a colour that changes each minute, mirrored on the case LED |
+| **Bounce** | The product mark on a card, bouncing off the edges and changing colour at each one |
+| **Stars** | Flying through a field of stars |
+
+<p align="center">
+  <img src="docs/showcase/saver-pong-clock.gif" width="260" alt="Pong + clock: the rally, the mark at the top and a flip clock along the bottom">
+  <img src="docs/showcase/saver-pong.gif" width="260" alt="Pong: the rally alone">
+  <img src="docs/showcase/saver-flip.gif" width="260" alt="Flip clock: one outlined card per digit, the seconds card folding over">
+  <img src="docs/showcase/saver-analog.gif" width="260" alt="Analog clock: a numbered dial with a sweeping seconds hand">
+  <img src="docs/showcase/saver-digital.gif" width="260" alt="Digital clock: large figures with the seconds beside them">
+  <img src="docs/showcase/saver-bounce.gif" width="260" alt="Bounce: the mark on a card, bouncing off the edges and changing colour">
+  <img src="docs/showcase/saver-stars.gif" width="260" alt="Stars: flying through a field of stars">
+</p>
+
+In Pong the paddles sweep opposite ways; every rally speeds the ball up and
+advances the colour, mirrored on the case LED. The **product mark** sits still,
+in a dim shade of the rally colour, so it changes with every paddle hit; it is
+the same artwork the case badge is cut from, carried in the firmware as a
+one-bit mask. The clocks are drawn rather than typeset -- figures stroked with
+a broad nib, full weight upright and finer across -- and only the card or the
+figure that changed is repainted. A flip card turns as a flip card does: the
+old upper leaf folds down onto the hinge, then the new lower leaf falls over
+the old one. Under every clock is the whole mark, the brain with the name,
+and the date; the still savers move a few pixels every few
+minutes so that nothing stands on the same pixels all night. Touching any of
+them returns you to **whatever you were doing** — not the home screen.
 
 After the saver, the device **sleeps**: the backlight goes off and the panel
 drops into its low-power state, which is what actually saves the battery — a
@@ -1115,9 +1261,10 @@ A console in a bag or a coat pocket gets pressed constantly. A touch therefore
 **lights the screen and nothing else**: it lands on a lock screen, and only a
 deliberate **press-and-hold of about a second** on the unlock button hands the
 device back to the screen underneath. A progress bar fills while you hold, so
-it is obvious what the device is waiting for. The screen carries the
-**Braino!** wordmark and the **battery level** in a header, so somebody who
-finds the device locked can see what it is and whether it is about to die
+it is obvious what the device is waiting for. The screen carries a **flip
+clock** across the top -- hours, minutes and seconds -- the **Braino!** mark
+under it, and the **battery level** in the corner, so somebody who finds the
+device locked can see the time, what it is and whether it is about to die
 without touching anything. Neither drifts around the panel the way the
 screen saver's wordmark does — this screen is up for seconds, not hours.
 
@@ -1261,8 +1408,9 @@ Percentage comes off a piecewise LiPo discharge curve, not a straight line: a
 cell sits near 3.7V for most of its life, so a linear map reads about 20 points
 high through the middle.
 
-**There is no charging indicator, because this board has no charge-status
-line.** The charger's CHRG pin never reaches a GPIO, so the only thing the
+**There is no charging indicator on this board, because it has no
+charge-status line** (a handheld or a tablet whose system reports its charger
+shows a bolt beside the number). The charger's CHRG pin never reaches a GPIO, so the only thing the
 firmware can see is the cell voltage on GPIO34. It used to infer "charging"
 from how that voltage moved; that was a guess shown as a fact, so since 5.10.0
 the icon shows the percentage and nothing else.
@@ -1427,14 +1575,26 @@ address shown to you is compiled into the firmware, never taken from the
 downloaded file, so a tampered response can at worst display a wrong version
 number; it cannot point you somewhere else.
 
+### Android (the Galaxy Tab A and the Meta Portal+)
+
+On Android, Braino is the device's home screen and makes the same requests a
+board makes, from the same code. Its Bluetooth beacon is a board's opt-in
+beacon, built by the same code, off until it is switched on in Settings, and
+carrying the same bytes. Android lays the advertisement out itself, so two
+things differ: it advertises from a private address Android makes and rotates,
+never the radio's own, and the beacon's `Braino-<id>` name is sent as the
+tablet's Bluetooth name, which Braino sets while the beacon is on and puts back
+when it stops. Listening for other consoles needs Android's location
+permission, which Android puts in front of Bluetooth and Wi-Fi scans; Braino
+never reads a location.
+
 ### The BLE beacon
 
 The beacon is **off by default** and opt-in from *Settings -> Device -> Beacon*. When it is
 on, the launcher header shows a Bluetooth badge -- drawn **only** while the radio
 is genuinely advertising, so it is never a question of whether an icon looks
-greyed out. It is placed per layout: landscape puts it on the clock's line,
-positioned off the measured width of the clock string, because the badge row
-there has about 8px of slack; portrait simply extends the badge row.
+greyed out. It sits outermost on the header's badge row, before the padlock,
+in both orientations, and the row closes up when it is off.
 
 With Nearby off, what goes on air is a device name and a hardware id. That is
 all:
@@ -1451,13 +1611,19 @@ is not derived from anything a player entered. Advertising is **non-connectable*
 there is no GATT server, so there is nothing to connect to.
 
 **Consoles can play each other over it.** When players start a game from the
-Chess, Go, Sea Battle, Ludo or Backgammon lobby, each console advertises its latest turn: a
+Chess, Go, Sea Battle, Ludo, Backgammon, Mancala, Mosaic, Mirabble or MicroPoly lobby, each console advertises its latest turn: a
 session number, a move number, two small numbers saying what was played, and
 how far it has caught up with everyone else. In Chess the two numbers are
 squares; in Ludo they are a seat and a token, in Backgammon the point a checker
-left and the point it reached, and the dice are never sent at all
+left and the point it reached, in Mancala the pit that was sown, in Mosaic
+which tiles were taken and the row they went to (the tiles themselves are never
+sent), in MicroPoly the choice made -- roll, buy,
+pass, build, pay the Jail fine or end the turn -- and the street built on;
+money and Lucky cards are never sent, and the dice are never sent at all
 -- every console at the table works each roll out for itself and checks every
-move against it. Nothing about the format is specific to one game, which is why
+move against it. In Mirabble they are one tile's letter and square at a time,
+and the racks are never sent: both consoles deal the same bag and refuse any
+tile the other player does not hold. Nothing about the format is specific to one game, which is why
 it talks about turns rather than pieces. That is all — no name, no profile and no
 score travels with a move, and the moves occupy the same four bytes the best
 score normally uses, because the advertisement is already full at 31 bytes.
@@ -1572,7 +1738,7 @@ owner should be able to see what it is transmitting, from the device itself.**
 
 ## Version
 
-Current release: **5.15.0-SNAPSHOT**. See
+Current release: **5.16.0-SNAPSHOT**. See
 [CHANGELOG.md](CHANGELOG.md) for what has changed since.
 
 ---
@@ -1594,7 +1760,7 @@ Dependencies resolve automatically:
 | `bodmer/TFT_eSPI` | Display and touch |
 | `bblanchon/ArduinoJson` | Optional SD content configs |
 | `h2zero/NimBLE-Arduino` | BLE beacon -- ~192 KB for host plus controller, against several times that for the core's Bluedroid stack |
-| [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag and outline artwork |
+| [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork |
 
 The console is on the [web installer](#install-it-without-a-toolchain), one
 firmware per supported board — useful when the board is not on the machine that
@@ -1642,7 +1808,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 40 games, the launcher and every system screen run
+On the test bench, all 49 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages. Settings
@@ -1672,7 +1838,7 @@ Home, the padlock, the speaker, the gear, the tabs and the page buttons are
 all on the screen, and the D-pad's selector reaches every one.
 
 **Every game plays from the D-pad, with or without a stick.** The squares of
-every board -- Chess, Go, Sea Battle, Backgammon, Ludo, Tic-Tac-Toe, Whack A
+every board -- Chess, Go, Sea Battle, Backgammon, Ludo, Mirabble, Tic-Tac-Toe, Whack A
 Mole, Maze, Microku, the Elements table and Piano's keys -- are each a stop
 for the selector, and A presses the one it is on. In Maze, A steps the dot
 towards the square selected. In the two tracing games the selector waits on
@@ -1743,7 +1909,7 @@ PIN: after `unlock <PIN>`,
 
 | What | Commands |
 |---|---|
-| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, brightness, layout, flip, sound, volume, saver, sleep, idle, wakelock, deep_sleep (only where the device can suspend), light, beacon, nearby, ntp, ntp_hours, timezone |
+| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
@@ -1803,11 +1969,15 @@ src/
     AppRuntimeContext.cpp  what screens call: storage, sound, capabilities
     AppRuntimeLauncher.cpp  LauncherApp paging, grid, header UI
     AppRuntimeLauncherTiles.cpp  one tile's icon and labels
+    AppRuntimeLauncherRail.cpp  the A-Z rail, and the one text size
     AppRuntimeSelector.cpp  the d-pad's selector, on a board with keys
     AppRuntimeScreenSaver.cpp  screen saver and panel sleep/wake
     AppRuntimeLock.cpp  hold-to-unlock guard on the way back
+    AppRuntimePose.cpp  auto-rotate: the screen turns when the device does
     AppRuntimeKeep.cpp  the game a player left, kept until switch-off
+    AppRuntimePractice.cpp  each player's practice record, kept per game
     CarryOnScreen.cpp  the Carry on? / New game question on the way back in
+    SplashScreen.cpp  the card every game opens with: icon, title, subtitle
     AppRuntimeNotify.cpp  the notice strip: battery, update, nearby
     AppRuntimeIdentity.cpp  boot banner: which board, which build
     AppRuntimeLights.cpp  the console's light test: each light, by name
@@ -1823,8 +1993,10 @@ src/
     NearbyPlay.cpp      anonymous peer scores, notifications, sharing switch
     NearbySession.cpp   games on nearby consoles: seats, invites, turns
     Progress.cpp        per-item mastery, spaced repetition
+    Savers.cpp          the screen savers beside Pong: flip, analog, digital, bounce, stars
     Course.h            a quiz as a course: the kept level, and a deck that
                         deals all of a level before anything repeats
+    PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
   games/                one .cpp/.h pair per game and per system app
     SettingsApp.cpp    Settings: lifecycle, the four tabs, touch routing
@@ -1840,6 +2012,8 @@ src/
     LetterTracer.cpp    finger-tracing engine shared by Trace and Cursive
     LetterTracerArrows.cpp  where the numbered direction arrows go
     LetterTracerWords.cpp   printed words spelled out of the alphabet
+    CircuitSim.h        Circuits' arithmetic: nodal analysis of a small lattice
+    CircuitsCourse.h    its twelve levels, every puzzle, and the verdicts
     MathCourse.h, MultiplicationCourse.h, CountingCourse.h
                         each course's levels, questions and wrong answers;
                         no Arduino, tested on a PC in test/host/
@@ -1870,6 +2044,10 @@ src/
     PowerProbeEsp32.cpp what an ESP32 board can measure of it
     PanelSize.h         how big the panel is: every platform's own answer
     PanelSizeEsp32.cpp  a board's: the profile's panel
+    DevicePose.h        which way up the device is held, where a sensor knows
+    DevicePoseEsp32.cpp a board's: no sensor, so no Auto
+    DataFilesEsp32.cpp  a small file store on the spare flash partition
+    SystemFactsEsp32.cpp  what System Info says about the machine: a board's answer
     SystemSuspendEsp32.cpp  Deep sleep: a board cannot be woken from it, so no
     SleepPowerEsp32.cpp what sleep switches off: a slower clock, the station
     BoardFeedback.cpp   RGB LED, BLE and Nearby toggles
@@ -1892,13 +2070,16 @@ src/
     TftRenderer.h       TFT_eSPI adapter used by firmware runtime
     PaintClip.h         the arithmetic of that adapter's paint clip
     LauncherIcons.cpp   launcher tile icon drawing
+    LauncherIconArt.cpp the icons' shared palette and stroke helpers
     LogoMask.cpp        the product mark, generated -- see tools/gen_logo_mask.py
     PanelArt.h          the mark drawn by a platform that can do better than the mask
     PanelArtEsp32.cpp   a board's: it cannot, the mask is the art
     LauncherLayout.cpp  launcher header, profile and tile geometry
+    LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
     Ui.cpp              theme, widgets, badges, map-n-flag blitting
+    ClockArt.cpp        drawn clocks: the stroked figures, flip, analog and digital
     Keypad.cpp          the one on-screen QWERTY keyboard, bottom-anchored
     TypingPanel.cpp     a text field with a clip-on keyboard typing: no keypad
     RowList.cpp         scrolling label/value list; fixed buffers, no heap
@@ -1911,10 +2092,18 @@ host/
   src/                  window, input, NVS file, audio, emulated touch,
                         Wi-Fi through the system's network manager, the
                         boot splash
-  cmake/                the aarch64 cross toolchain, the build stamp
+  cmake/                the aarch64 cross toolchain, the build stamp,
+                        the firmware source list every host build shares
   consoles/             one profile per handheld: the controls on its case,
                         found at boot from the kernel's device tree
   muos/                 the RG40XXV launcher and the card packer
+  android/              the same build as one Android APK, for every
+                        device from Android 7.0 on 64- or 32-bit ARM, that
+                        is the device's home screen (tried on the Meta
+                        Portal+ and a Galaxy Tab A 8.0; experimental),
+                        packed without Gradle; three small Java classes,
+                        for the Home key, Bluetooth's callbacks and the
+                        screen
   rg40xxv/              the RG40XX V's Braino-only card image (Buildroot):
                         mainline Linux with ROCKNIX's H700 support, U-Boot,
                         Braino drawing through DRM, nothing else
@@ -2002,6 +2191,7 @@ them under GPL-3.0 does not relicense them; it licenses *this* work.
 | US state outlines | [Natural Earth](https://www.naturalearthdata.com/) | Public domain (ODC PDDL) |
 | Capitals / regions | [mledoze/countries](https://github.com/mledoze/countries) | ODbL |
 | Chess piece silhouettes | [svgsilh.com](https://svgsilh.com/image/26774.html) | CC0 (public domain) |
+| ASL hand alphabet | WPClipart, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sign_language_A.svg), in map-n-flag | Public domain (CC0) |
 | Cursive letterforms | FRB American Cursive ArrowPath, by Fredrick R. Brennan | GPLv3 — same licence as this project |
 
 **Every asset compiled into this firmware is MIT or public domain.**

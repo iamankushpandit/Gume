@@ -62,6 +62,28 @@ void GoGame::drawCaptures(Ui::Renderer& tft) const {
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(Ui::muted(), Ui::bg());
     const uint8_t target = Go::captureTarget(state_.rules);
+    if (tall_) {
+        /* Portrait's is one row beside the turn: each colour's stone with
+         * what it has captured, at font 2, and the target after them. */
+        const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
+        char n[8];
+        tft.setTextDatum(ML_DATUM);
+        tft.setTextColor(Ui::text(), Ui::bg());
+        drawStone(tft, r.x + 9, cy, 8, Go::BLACK, false);
+        snprintf(n, sizeof(n), "%u", static_cast<unsigned>(state_.captured[Go::BLACK]));
+        tft.drawString(n, r.x + 21, cy, 2);
+        drawStone(tft, r.x + 53, cy, 8, Go::WHITE, false);
+        snprintf(n, sizeof(n), "%u", static_cast<unsigned>(state_.captured[Go::WHITE]));
+        tft.drawString(n, r.x + 65, cy, 2);
+        if (target != 0) {
+            snprintf(n, sizeof(n), "of %u", static_cast<unsigned>(target));
+            tft.setTextDatum(MR_DATUM);
+            tft.setTextColor(Ui::muted(), Ui::bg());
+            tft.drawString(n, r.x + r.w, cy, 1);
+        }
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
     char label[16];
     if (target != 0) {
         snprintf(label, sizeof(label), "Captured of %u", static_cast<unsigned>(target));
@@ -149,7 +171,11 @@ void GoGame::drawMagnifier(Ui::Renderer& tft) const {
      * ten pixels from its neighbours on the board is something a finger can
      * check before Place. With no ghost, the centre of the board. */
     const Rect r = infoRect();
-    tft.fillRect(panelX(), r.y, panelW(), r.h, Ui::bg());
+    if (tall_) {
+        tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
+    } else {
+        tft.fillRect(panelX(), r.y, panelW(), r.h, Ui::bg());
+    }
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());   // see drawTurn()
     tft.fillRoundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 3, wood());
     const uint16_t centre = ghost_ != Go::NO_POINT ? ghost_ : Go::point(state_.n, 9, 9);

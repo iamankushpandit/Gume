@@ -10,6 +10,7 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "hal/SystemFacts.h"
 #include "ui/RowList.h"
 #include "ui/Ui.h"
 
@@ -51,6 +52,7 @@ private:
     void drawTabStrip(Ui::Renderer& tft, int16_t screenW);
     void drawContent(GameHost& host);
     void buildBoardRows(GameHost& host);
+    void addFactRows(const SystemFacts::Section& section);
     /* The Board tab's Module section, read from the module table
      * (SystemInfoModules.cpp). Nothing on a board without one. */
 #if GUME_HAS_ATTAKY_MODULES

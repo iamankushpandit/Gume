@@ -28,18 +28,43 @@ Rect topBarLockRect(int16_t screenW);
 /** Where the top bar's title may start: clear of Home and the padlock. */
 int16_t topBarTitleLeft(int16_t screenW);
 
-/* Where the launcher draws its own Lock button. The launcher has no top bar,
- * so it needs its own slot: just left of the status badges on the bottom row
- * in Wide, and the badge row's right-hand end in Tall. */
+/* THE LAUNCHER HEADER'S STATUS GROUP, the same shape in both orientations: a
+ * top row of the clock, its sync check and the gear, and under it a badge row
+ * of the Bluetooth rune, the padlock, the speaker, Wi-Fi and the battery. It
+ * is packed from the right edge out of only what is there -- no gear for a
+ * player who is not the admin (Ui::settingsShown()), no battery on a board
+ * with no battery sense, no rune while the beacon is off -- so a missing
+ * thing leaves no hole. A hairline (headerDivider*) stands at the group's
+ * left edge in both orientations, and the player's name runs up to it.
+ *
+ * The padlock and the speaker are the only things in the group anyone taps
+ * besides the gear. While the gear is drawn they keep clear of its corner, so
+ * a tap on the gear's lower edge cannot mute the console; without it they
+ * close up too. They move only when the gear comes or goes -- a change of
+ * player, which repaints the header -- never under a finger. The drawing,
+ * every hit test and the d-pad's selector read these same functions. */
 Rect lockRect(Board::LayoutMode mode, int16_t screenW);
 int16_t headerHeight(Board::LayoutMode mode);
 Rect gearRect(Board::LayoutMode mode, int16_t screenW);
 Rect profileRect(Board::LayoutMode mode, int16_t screenW);
-/* Landscape only: the hairline between the mark, name and copyright and the
- * header's clock, gear and badges -- its x, and the rows it spans. */
-int16_t headerDividerX(int16_t screenW);
-int16_t headerDividerTop();
-int16_t headerDividerBottom(int16_t screenW);
+/* The two rows' centre lines. */
+int16_t statusTopCy(Board::LayoutMode mode);
+int16_t statusBadgeCy(Board::LayoutMode mode);
+/* The clock's right edge (it is drawn MR_DATUM, so a longer time grows
+ * leftwards, away from its check) and the sync check's centre beside it. */
+int16_t clockRight(Board::LayoutMode mode, int16_t screenW);
+int16_t syncCx(Board::LayoutMode mode, int16_t screenW);
+/* The badge row's passive glyphs: Wi-Fi's centre, the battery badge's left
+ * edge (it is drawn left-aligned there, so a narrower reading gives its room
+ * back at the panel's edge rather than opening a gap), and the rune's centre. */
+int16_t wifiCx(Board::LayoutMode mode, int16_t screenW);
+int16_t batteryLeft(Board::LayoutMode mode, int16_t screenW);
+int16_t bleCx(Board::LayoutMode mode, int16_t screenW);
+/* The hairline between the mark, name and copyright and the status group --
+ * its x, and the rows it spans -- in both orientations. */
+int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW);
+int16_t headerDividerTop(Board::LayoutMode mode);
+int16_t headerDividerBottom(Board::LayoutMode mode);
 /* The launcher's tile grid, measured against the live panel.
  *
  * screenW/screenH are required rather than defaulted. Everything else on this
@@ -48,7 +73,19 @@ int16_t headerDividerBottom(int16_t screenW);
  * panel they stopped two-thirds of the way across and left a dead band while
  * the header and pager correctly reached the edges. A default of 320/240 here
  * would be that same literal, just hidden where nobody would look for it. */
-Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t screenH);
+Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t screenH,
+              int16_t railW = 0);
+
+/* The A-Z rail down the right of the grid (ui/LetterRail.h has its
+ * arithmetic). railCellW() is one column of it, from the panel's short side
+ * so it is the same width in both orientations; railWidth() is the whole
+ * rail for `letters` letters -- one column, or two where one would make the
+ * letters too small to press -- and what tileRect() is told to leave;
+ * railArea() is the box it is laid out in, beside the grid, from the
+ * header's foot to the pager's top. */
+int16_t railCellW(int16_t screenW, int16_t screenH);
+int16_t railWidth(Board::LayoutMode mode, int16_t screenW, int16_t screenH, uint8_t letters);
+Rect railArea(Board::LayoutMode mode, int16_t screenW, int16_t screenH, int16_t railW);
 /* The space between tiles, and between the outer tiles and the panel edge.
  * Named because the key-focus ring is drawn in it and has to be proved to
  * fit there; see LauncherApp's focus ring. */
@@ -57,17 +94,16 @@ constexpr int16_t TILE_GAP = 8;
 /* How many columns and rows of tiles the launcher shows. One answer, read by
  * tileRect(), pageSize() and the tile colouring, so the grid that is drawn,
  * the grid that is hit-tested and the number of apps per page cannot disagree.
- *
- * Landscape is 2x3 on every panel. Portrait is 2x2, except on a panel whose
- * short side is at least DENSE_PORTRAIT_MIN_W -- today only the 4-inch board
- * -- where it is 3x3: 96x112 tiles there, still wider than the 2.8-inch
- * board's portrait tiles are tall, and nine apps a page instead of four. It is
- * decided from the glass, not from which board this is, because nothing under
+ * The rule is at its definition: landscape 2x3, portrait from the glass. It is
+ * decided from the panel, not from which board this is, because nothing under
  * src/ may name a board. */
 struct Grid {
     uint8_t cols;
     uint8_t rows;
 };
+/* The short side the Android build lays its frame out to have at least
+ * (HostPlatformAndroid.cpp's findPanel()): room for a portrait grid with
+ * readable tiles. */
 constexpr int16_t DENSE_PORTRAIT_MIN_W = 320;
 /** The most tiles any grid puts on one page. */
 constexpr uint8_t MAX_PAGE_SIZE = 9;

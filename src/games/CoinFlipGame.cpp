@@ -18,7 +18,7 @@ constexpr AppMetadata COIN_FLIP_METADATA = {
     "coinflip",
     "Coin Flip",
     nullptr,
-    "heads or tails",
+    "Heads or tails.",
     "Coin Flip",
     "Spin a coin, best of 1, 3 or 5.",
     nullptr,
@@ -27,9 +27,54 @@ constexpr AppMetadata COIN_FLIP_METADATA = {
     true,
 };
 
-constexpr int16_t COIN_CX = GAME_CANVAS_WIDTH / 2;
-constexpr int16_t COIN_CY = 116;
-constexpr int16_t COIN_R = 34;
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number, and portrait uses the turned
+ * canvas's height for bigger best-of buttons, a bigger coin and bigger result
+ * pips. Every draw and every hit test asks layoutFor() with the canvas it has
+ * now, so a device pivoted mid-sequence redraws the same coins the other way
+ * up -- the sequence itself runs on the clock, not on the layout. */
+struct Layout {
+    int16_t choiceX, choiceY, choiceW, choiceH, choiceStep;   // best of 1 / 3 / 5
+    Rect flip;
+    int16_t coinCy, coinR;          // the coin, centred across the canvas
+    int16_t pipY, pipR, pipPitch;   // one pip per flip of the round
+    uint8_t pipFont;
+    int16_t verdictY;               // the centre of the line under the pips
+    int16_t bandY, bandH;           // coin, pips and verdict
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{static_cast<int16_t>((w - (3 * 56 + 2 * 12)) / 2), 46, 56, 32, 68,
+                 Rect{static_cast<int16_t>((w - 160) / 2), 278, 160, 36},
+                 148, 50,
+                 226, 13, 36, 2,
+                 256,
+                 86, 186}
+        : Layout{86, 46, 44, 26, 52,
+                 Rect{85, 198, 150, 34},
+                 116, 34,
+                 166, 10, 28, 1,
+                 187,
+                 78, 118};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
+    return l.choiceX >= 8 && l.choiceX + 2 * l.choiceStep + l.choiceW <= w - 8 &&
+           l.choiceY + l.choiceH + Ui::BUTTON_SHADOW_DY < l.bandY &&
+           l.coinCy - l.coinR - 1 >= l.bandY &&
+           l.coinCy + l.coinR < l.pipY - l.pipR &&
+           (5 - 1) * l.pipPitch + 2 * l.pipR <= w - 16 && l.pipPitch > 2 * l.pipR &&
+           l.pipY + l.pipR < l.verdictY - 8 &&           // font 2 is 16px about its centre
+           l.verdictY + 8 <= l.bandY + l.bandH &&
+           l.bandY + l.bandH <= l.flip.y && l.flip.y + l.flip.h + Ui::BUTTON_SHADOW_DY <= h;
+}
+static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT),
+              "the landscape coin, pips or buttons overlap or leave the canvas");
+static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
+              "the portrait coin, pips or buttons overlap or leave the canvas");
 
 uint16_t coinFace() { return Ui::rgb(226, 182, 72); }
 uint16_t coinEdge() { return Ui::rgb(150, 116, 34); }
@@ -81,16 +126,19 @@ void CoinFlipGame::resume(AppContext& host, uint32_t awayMs) {
     }
 }
 
-Rect CoinFlipGame::choiceRect(uint8_t index) const {
-    return Rect{static_cast<int16_t>(86 + index * 52), 46, 44, 26};
+Rect CoinFlipGame::choiceRect(uint8_t index, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{static_cast<int16_t>(l.choiceX + index * l.choiceStep), l.choiceY,
+                l.choiceW, l.choiceH};
 }
 
-Rect CoinFlipGame::flipRect() const {
-    return Rect{85, 198, 150, 34};
+Rect CoinFlipGame::flipRect(int16_t w, int16_t h) const {
+    return layoutFor(w, h).flip;
 }
 
-Rect CoinFlipGame::activeBand() const {
-    return Rect{0, 78, GAME_CANVAS_WIDTH, 118};
+Rect CoinFlipGame::activeBand(int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{0, l.bandY, w, l.bandH};
 }
 
 uint8_t CoinFlipGame::headsCount() const {
@@ -148,8 +196,9 @@ void CoinFlipGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
+    const int16_t w = host.display().width(), h = host.display().height();
     for (uint8_t i = 0; i < CHOICES; ++i) {
-        if (!choiceRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (!choiceRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             continue;
         }
         if (i != choice_) {
@@ -162,7 +211,7 @@ void CoinFlipGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
-    if (flipRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    if (flipRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         revealed_ = 0;
         finished_ = false;
         busy_ = true;
@@ -181,7 +230,7 @@ void CoinFlipGame::update(AppContext& host, const TouchPoint& touch) {
 /* Draw the coin as an ellipse squashed to `halfWidth`, which is how a spinning
  * coin reads without any 3D: full width face-on, a bright line edge-on. There
  * is no fillEllipse in the renderer, so it is filled as vertical chords. */
-void CoinFlipGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy,
+void CoinFlipGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t r,
                             int16_t halfWidth, bool heads, bool edgeOn) const {
     if (halfWidth < 1) {
         halfWidth = 1;
@@ -189,7 +238,7 @@ void CoinFlipGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy,
     for (int16_t dx = -halfWidth; dx <= halfWidth; ++dx) {
         const float ratio = static_cast<float>(dx) / static_cast<float>(halfWidth);
         const float scale = sqrtf(1.0f - ratio * ratio);
-        const int16_t halfH = static_cast<int16_t>(COIN_R * scale);
+        const int16_t halfH = static_cast<int16_t>(r * scale);
         if (halfH <= 0) {
             continue;
         }
@@ -201,7 +250,7 @@ void CoinFlipGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy,
     tft.drawFastVLine(cx + halfWidth, cy - 4, 9, coinEdge());
 
     // Only label the coin when there is a face wide enough to hold a letter.
-    if (!edgeOn && halfWidth > COIN_R / 2) {
+    if (!edgeOn && halfWidth > r / 2) {
         tft.setTextColor(coinEdge(), coinFace());
         tft.setTextDatum(MC_DATUM);
         tft.drawString(heads ? "H" : "T", cx, cy, 4);
@@ -211,6 +260,7 @@ void CoinFlipGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy,
 
 void CoinFlipGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     const uint8_t flips = flipsFor(choice_);
     (void)flips;
     Ui::clear(tft);
@@ -218,17 +268,17 @@ void CoinFlipGame::renderStatic(AppContext& host) {
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString("Best of how many?", GAME_CANVAS_WIDTH / 2, 34, 1);
+    tft.drawString("Best of how many?", static_cast<int16_t>(w / 2), 34, 1);
 
     for (uint8_t i = 0; i < CHOICES; ++i) {
         const bool on = (i == choice_);
         char label[2] = {static_cast<char>('0' + flipsFor(i)), '\0'};
-        Ui::drawButton(tft, choiceRect(i), label,
+        Ui::drawButton(tft, choiceRect(i, w, h), label,
                        on ? Ui::rgb(36, 132, 204) : Ui::panel(),
                        Ui::outline(), on ? TFT_WHITE : Ui::text(), false, 2);
     }
 
-    Ui::drawButton(tft, flipRect(), "Flip", Ui::rgb(45, 154, 96),
+    Ui::drawButton(tft, flipRect(w, h), "Flip", Ui::rgb(45, 154, 96),
                    Ui::outline(), TFT_WHITE, false, 4);
     drawnSpinning_ = false;
     drawnRevealed_ = 0xFF;
@@ -236,6 +286,9 @@ void CoinFlipGame::renderStatic(AppContext& host) {
 
 void CoinFlipGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
+    const int16_t coinCx = static_cast<int16_t>(w / 2);
     const uint8_t flips = flipsFor(choice_);
 
     /* A spin frame that follows another spin frame with no new coin landed
@@ -246,19 +299,19 @@ void CoinFlipGame::renderDynamic(AppContext& host) {
     const bool coinOnly = busy_ && spinning_ && drawnSpinning_ &&
                           revealed_ == drawnRevealed_;
     if (coinOnly) {
-        tft.fillRect(static_cast<int16_t>(COIN_CX - COIN_R - 1),
-                     static_cast<int16_t>(COIN_CY - COIN_R - 1),
-                     static_cast<int16_t>(COIN_R * 2 + 2),
-                     static_cast<int16_t>(COIN_R * 2 + 2), Ui::bg());
+        tft.fillRect(static_cast<int16_t>(coinCx - l.coinR - 1),
+                     static_cast<int16_t>(l.coinCy - l.coinR - 1),
+                     static_cast<int16_t>(l.coinR * 2 + 2),
+                     static_cast<int16_t>(l.coinR * 2 + 2), Ui::bg());
         const float angle = static_cast<float>(spinFrame_) * 0.55f;
         const float squash = fabsf(cosf(angle));
-        const int16_t halfWidth = static_cast<int16_t>(COIN_R * squash);
-        const bool edgeOn = halfWidth <= COIN_R / 2;
-        drawCoin(tft, COIN_CX, COIN_CY, halfWidth, (spinFrame_ % 2) == 0, edgeOn);
+        const int16_t halfWidth = static_cast<int16_t>(l.coinR * squash);
+        const bool edgeOn = halfWidth <= l.coinR / 2;
+        drawCoin(tft, coinCx, l.coinCy, l.coinR, halfWidth, (spinFrame_ % 2) == 0, edgeOn);
         return;
     }
 
-    const Rect band = activeBand();
+    const Rect band = activeBand(w, h);
     tft.fillRect(band.x, band.y, band.w, band.h, Ui::bg());
 
     // ---- the coin ----
@@ -266,29 +319,29 @@ void CoinFlipGame::renderDynamic(AppContext& host) {
         // |cos| of a steadily advancing angle: wide, edge-on, wide again.
         const float angle = static_cast<float>(spinFrame_) * 0.55f;
         const float squash = fabsf(cosf(angle));
-        const int16_t halfWidth = static_cast<int16_t>(COIN_R * squash);
-        const bool edgeOn = halfWidth <= COIN_R / 2;
-        drawCoin(tft, COIN_CX, COIN_CY, halfWidth, (spinFrame_ % 2) == 0, edgeOn);
+        const int16_t halfWidth = static_cast<int16_t>(l.coinR * squash);
+        const bool edgeOn = halfWidth <= l.coinR / 2;
+        drawCoin(tft, coinCx, l.coinCy, l.coinR, halfWidth, (spinFrame_ % 2) == 0, edgeOn);
     } else if (revealed_ > 0) {
-        drawCoin(tft, COIN_CX, COIN_CY, COIN_R, heads_[revealed_ - 1], false);
+        drawCoin(tft, coinCx, l.coinCy, l.coinR, l.coinR, heads_[revealed_ - 1], false);
     } else {
-        drawCoin(tft, COIN_CX, COIN_CY, COIN_R, true, false);
+        drawCoin(tft, coinCx, l.coinCy, l.coinR, l.coinR, true, false);
     }
 
     // ---- one pip per flip in the round, filled as each lands ----
-    const int16_t pitch = 28;
+    const int16_t pitch = l.pipPitch;
     const int16_t span = static_cast<int16_t>((flips - 1) * pitch);
-    const int16_t px0 = static_cast<int16_t>((GAME_CANVAS_WIDTH - span) / 2);
+    const int16_t px0 = static_cast<int16_t>((w - span) / 2);
     tft.setTextDatum(MC_DATUM);
     for (uint8_t i = 0; i < flips; ++i) {
         const int16_t px = static_cast<int16_t>(px0 + i * pitch);
         if (i < revealed_) {
-            tft.fillCircle(px, 166, 10, coinFace());
-            tft.drawCircle(px, 166, 10, coinEdge());
+            tft.fillCircle(px, l.pipY, l.pipR, coinFace());
+            tft.drawCircle(px, l.pipY, l.pipR, coinEdge());
             tft.setTextColor(coinEdge(), coinFace());
-            tft.drawString(heads_[i] ? "H" : "T", px, 166, 1);
+            tft.drawString(heads_[i] ? "H" : "T", px, l.pipY, l.pipFont);
         } else {
-            tft.drawCircle(px, 166, 10, Ui::outline());
+            tft.drawCircle(px, l.pipY, l.pipR, Ui::outline());
         }
     }
 
@@ -315,7 +368,7 @@ void CoinFlipGame::renderDynamic(AppContext& host) {
         snprintf(line, sizeof(line), "Tap Flip to spin");
         tft.setTextColor(Ui::muted(), Ui::bg());
     }
-    tft.drawString(line, GAME_CANVAS_WIDTH / 2, 187, 2);
+    tft.drawString(line, coinCx, l.verdictY, 2);
     tft.setTextDatum(TL_DATUM);
     drawnSpinning_ = busy_ && spinning_;
     drawnRevealed_ = revealed_;

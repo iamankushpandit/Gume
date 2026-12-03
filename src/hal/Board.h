@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 #include <Preferences.h>
+#include <atomic>
 #include <SD.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
@@ -19,6 +20,8 @@
 #include "hal/HeldControls.h"
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
+
+class WiFiClient;   // readHttpBody() takes one; only the two callers need the type
 
 /* Board headers that wire a speaker to the ESP32 built-in DAC define this to
  * 1. All other boards get 0 here, so the #if guards in BoardAudio.cpp and the
@@ -97,7 +100,21 @@ public:
         Classic = 6,
         Silver = 7,
         Pocket = 8,
-        Count = 9,
+        Ocean = 9,
+        Forest = 10,
+        Sunset = 11,
+        Candy = 12,
+        Aurora = 13,
+        Mocha = 14,
+        Rose = 15,
+        Slate = 16,
+        Arctic = 17,
+        Plum = 18,
+        Mint = 19,
+        Ember = 20,
+        Sand = 21,
+        Neon = 22,
+        Count = 23,
     };
 
     enum class LayoutMode : uint8_t {
@@ -117,14 +134,26 @@ public:
 
     TFT_eSPI& display();
 
-    /* The battery is a percentage and nothing more. There is no charging
-     * state: the board brings no charge-status line out to a GPIO, so any
-     * "charging" answer was inferred from the cell voltage, and showing that
-     * guess as a fact was removed in 5.10.0. The TODO that stands: the divider
-     * ratio still wants a meter on a real board. */
+    /* On an ESP32 board the battery is a percentage and nothing more: the
+     * board brings no charge-status line out to a GPIO, so any "charging"
+     * answer was inferred from the cell voltage, and showing that guess as a
+     * fact was removed in 5.10.0. The TODO that stands: the divider ratio
+     * still wants a meter on a real board. */
     BatteryTelemetry readBatteryTelemetry();
     float getBatteryVoltage();
     int8_t getBatteryPercent();
+    /* Whether a charger is connected -- 1, 0, or -1 where the platform cannot
+     * tell (every ESP32 board) -- from platformPowerProbe().charger(), sampled
+     * by the battery task beside the percentage. A RAM read: safe per frame. */
+    int8_t batteryCharger() const { return charger_.load(std::memory_order_relaxed); }
+    /* Is there a battery to show: the board can sense one
+     * (BOARD.hasBatterySense()) and the platform says one is fitted
+     * (PowerProbe::batteryFitted()). Ask this, not the profile, wherever a
+     * badge, a warning or a battery row depends on it. Settled once in
+     * beginBatteryMonitor(); a RAM read. */
+    static bool batterySensed() {
+        return BOARD.hasBatterySense() && batteryFitted_.load(std::memory_order_relaxed);
+    }
     /* The percentage at or below the thresholds below. On the charger the
      * reading climbs past them within a minute or so, which is what clears
      * the warning. */
@@ -390,6 +419,21 @@ public:
      * it always did. */
     bool screenFlipped();
     void setScreenFlipped(bool flipped);
+    /* Auto: on a device with a motion sensor (DevicePose), the layout and the
+     * half-turn follow the way the device is held, and layoutMode() and
+     * screenFlipped() answer with that rather than the stored choice -- so
+     * every screen that already honours them turns with the device and none
+     * of them learns a new question. The stored choice is kept, and comes
+     * back when Auto is turned off.
+     *
+     * Global and RAM-mirrored, on by default: a device with a sensor turns
+     * out of the box. Where there is no sensor -- every ESP32 board -- it
+     * changes nothing and Settings does not offer it. */
+    bool autoRotate();
+    void setAutoRotate(bool on);
+    /* Whether the pose is deciding right now: Auto on, a sensor present, and
+     * a pose settled. */
+    bool autoRotating();
     uint16_t screenSaverSeconds();
     void setScreenSaverSeconds(uint16_t seconds);
     /* What happens when the device has been idle for screenSaverSeconds().
@@ -444,6 +488,12 @@ public:
 
     bool wakeLockEnabled();
     void setWakeLockEnabled(bool enabled);
+    /* Which screen saver runs: a Savers::Style, stored as its number. Global
+     * and RAM-mirrored like the rest of the idle settings; Board does not
+     * know the styles, so it stores whatever it is given and Savers decides
+     * what an out-of-range value means. */
+    uint8_t saverStyle();
+    void setSaverStyle(uint8_t style);
 
     /* Deep sleep: after a while asleep, suspend the whole device
      * (SystemSuspend). Off by default, global like every device setting, and
@@ -747,6 +797,12 @@ private:
     void loadNtpEnabled();
     void loadUpdateState();
     bool fetchUpdateManifest();
+    /* The body of an HTTP reply, into the caller's buffer: at most `want`
+     * bytes, and no longer than `withinMs` in all. Both of the firmware's
+     * HTTP requests read their reply through this and nothing else -- see
+     * the definition in BoardNetwork.cpp for what it refuses. */
+    static size_t readHttpBody(WiFiClient* stream, char* out, size_t want,
+                               uint32_t withinMs);
     bool updateStateLoaded_ = false;
     bool updateCheckEnabled_ = true;
     char latestVersion_[VERSION_STR_CAP] = {0};
@@ -775,6 +831,8 @@ private:
     uint8_t cachedLayout_ = 0;
     bool flipCached_ = false;
     bool cachedFlip_ = false;
+    bool autoRotCached_ = false;
+    bool cachedAutoRot_ = true;
     bool idleCached_ = false;
     uint16_t cachedIdleSecs_ = 0;
     bool idleActionCached_ = false;
@@ -782,6 +840,8 @@ private:
     bool sleepSecsCached_ = false;
     uint16_t cachedSleepSecs_ = 0;
     bool wakeLockCached_ = false;
+    bool saverStyleCached_ = false;
+    uint8_t cachedSaverStyle_ = 0;
     /* Tag, hyphen, eight hex characters, terminator. Mirrored because the boot
      * banner, System Info and any tool asking "which board is this?" all read
      * it, and it never changes while the device is up. */
@@ -865,6 +925,9 @@ private:
         int8_t pct = -1;
     };
     BatteryPublic batteryPublished_{};
+    std::atomic<int8_t> charger_{-1};
+    inline static std::atomic<bool> batteryFitted_{true};
+    void sampleCharger();
     portMUX_TYPE batteryMux_ = portMUX_INITIALIZER_UNLOCKED;
     TaskHandle_t batteryTaskHandle_ = nullptr;
 

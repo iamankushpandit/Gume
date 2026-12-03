@@ -32,13 +32,14 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
-    Rect answerRect(uint8_t index) const;
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void startLevel();
     void newQuestion();
-    int8_t touchedAnswer(int16_t x, int16_t y) const;
+    int8_t touchedAnswer(int16_t x, int16_t y, int16_t w, int16_t h) const;
 
     Course::Ladder ladder_;
     Course::QuestionDeck deck_;

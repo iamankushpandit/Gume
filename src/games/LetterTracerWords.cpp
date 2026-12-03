@@ -104,12 +104,12 @@ void LetterTracer::fitSpelledSet() {
         if (w > widest) widest = w;
     }
 
-    const float letter = min(static_cast<float>(DRAW_W) / coordW_,
-                             static_cast<float>(DRAW_H) / coordH_);
-    const float byWidth = static_cast<float>(DRAW_W - 2 * WORD_MARGIN) / widest;
-    const float byHeight = static_cast<float>(DRAW_H) / (bottom - top);
+    const float letter = min(static_cast<float>(WORD_FRAME_W) / coordW_,
+                             static_cast<float>(WORD_FRAME_H) / coordH_);
+    const float byWidth = static_cast<float>(WORD_FRAME_W - 2 * WORD_MARGIN) / widest;
+    const float byHeight = static_cast<float>(WORD_FRAME_H) / (bottom - top);
     wordScale_ = min(letter, min(byWidth, byHeight));
-    wordTop_ = static_cast<int16_t>((DRAW_H - (bottom - top) * wordScale_) / 2 -
+    wordTop_ = static_cast<int16_t>((WORD_FRAME_H - (bottom - top) * wordScale_) / 2 -
                                     top * wordScale_);
 }
 
@@ -132,7 +132,7 @@ void LetterTracer::spellWord() {
         if (width > 0) width += LETTER_GAP;
         width += letterWidth(glyphExtent(glyphs_[s.alphabet + (*p - 'a')]));
     }
-    const float left = (DRAW_W - width * wordScale_) / 2.0f;
+    const float left = (WORD_FRAME_W - width * wordScale_) / 2.0f;
 
     uint16_t used = 0;
     uint8_t strokes = 0;

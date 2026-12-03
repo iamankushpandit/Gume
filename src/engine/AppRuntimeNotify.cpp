@@ -77,7 +77,12 @@ void BrainoApp::tickBatteryWarning(uint32_t nowMs) {
     }
     batteryCheckMs_ = nowMs;
 
-    const uint8_t level = board_.isBatteryCritical() ? 2
+    /* "Time to charge" on a device the platform says is charging tells the
+     * player to do what they have just done. Only where it is told: an ESP32
+     * board answers -1 and is warned as before. */
+    const bool onCharger = board_.batteryCharger() == 1;
+    const uint8_t level = onCharger                  ? 0
+                        : board_.isBatteryCritical() ? 2
                         : board_.isBatteryLow()      ? 1
                                                      : 0;
 
@@ -174,30 +179,79 @@ const char* BrainoApp::noticeText() const {
  * draws its own -- has to look again: the control it was on may be under a
  * notice now, or a ring that was cut off at the strip's edge may have the
  * rest of its control back. */
+bool BrainoApp::liftStrip() {
+    if (!noticeOnPanel_) {
+        return false;
+    }
+    noticeOnPanel_ = false;
+    if (activeGame_ == nullptr) {
+        renderer_.clearPaintClip();
+        return false;
+    }
+    const Rect strip = Ui::notificationRect(renderer_.width(), renderer_.height());
+    renderer_.setPaintClip(strip.x, strip.y, strip.w, strip.h);
+    /* The screen's own render has already run this frame and cleared its
+     * flags, so nothing it had pending is lost by asking for this one. The
+     * header is outside the clip and is not redrawn, which is why
+     * chromeNeedsPaint_ is left exactly as it was. */
+    activeGame_->requestRender();
+    beginScreenPaint();
+    activeGame_->render(*this);
+    activeGame_->clearDirty();
+    renderer_.clearPaintClip();
+    return true;
+}
+
 bool BrainoApp::settleNotice() {
     const char* text = noticeText();
     const Rect strip = Ui::notificationRect(renderer_.width(), renderer_.height());
+
+    /* ON THE LAUNCHER, IN THE HEADER. The launcher's header has empty space
+     * between the player's name and the status icons, and a notice there
+     * covers nothing: it is part of the header, drawn by drawHeader(), and
+     * coming or going is a repaint of the header alone. The bottom strip is
+     * for every other screen, and for a launcher whose header has no room. */
+    const bool header = activeGame_ == &launcher_ && launcher_.noticeArea(*this).w > 0;
+    if (header) {
+        bool changed = liftStrip();
+        const char* want = text;
+        if (want != headerNotice_ || bannerNeedsPaint_) {
+            headerNotice_ = want;
+            bannerNeedsPaint_ = false;
+            if (board_.layoutMode() == Board::LayoutMode::Vertical) {
+                launcher_.noticeChanged();   // drawn in the pager row
+            } else {
+                requestChromeRender();       // drawn in the header
+            }
+        }
+        return changed;
+    }
+    headerNotice_ = nullptr;
+
+    /* ANY SCREEN WITH A TOP BAR: the notice takes the title's place in it
+     * (Ui::drawTopBar()), so it covers neither Home and the other controls
+     * up there nor anything of the screen below -- a game's options, its
+     * answers, its board. Coming or going repaints the bar alone. */
+    if (Ui::topBarDraws() != barDrawsSeen_) {
+        barDrawsSeen_ = Ui::topBarDraws();
+        barScreen_ = activeGame_;
+    }
+    if (activeGame_ != nullptr && barScreen_ == activeGame_) {
+        bool changed = liftStrip();
+        if (text != topBarNotice_ || bannerNeedsPaint_) {
+            topBarNotice_ = text;
+            bannerNeedsPaint_ = false;
+            requestChromeRender();
+        }
+        return changed;
+    }
+    topBarNotice_ = nullptr;
+
+    /* The bottom strip is left for a screen with no top bar and no room in
+     * a header of its own -- the player picker. */
     if (text == nullptr) {
         bannerNeedsPaint_ = false;
-        if (!noticeOnPanel_) {
-            return false;
-        }
-        noticeOnPanel_ = false;
-        if (activeGame_ == nullptr) {
-            renderer_.clearPaintClip();
-            return false;
-        }
-        renderer_.setPaintClip(strip.x, strip.y, strip.w, strip.h);
-        /* The screen's own render has already run this frame and cleared its
-         * flags, so nothing it had pending is lost by asking for this one. The
-         * header is outside the clip and is not redrawn, which is why
-         * chromeNeedsPaint_ is left exactly as it was. */
-        activeGame_->requestRender();
-        beginScreenPaint();
-        activeGame_->render(*this);
-        activeGame_->clearDirty();
-        renderer_.clearPaintClip();
-        return true;
+        return liftStrip();
     }
     if (noticeOnPanel_ && !bannerNeedsPaint_) {
         return false;
@@ -226,6 +280,24 @@ void BrainoApp::noticeOffPanel() {
  * had run out, so the battery warning still comes back after its interval for
  * as long as the cell stays low: pressing it is "I have seen this", not "stop
  * telling me". */
+/* A press on whichever notice is showing, the strip or the launcher's
+ * header. Most are put away. An invitation asks first -- "Play Chess?" in
+ * front of that game -- and Join takes the player straight into it, playing
+ * the console that asked, with no list to find it in (askJoin()). Only the
+ * notice is taken from Nearby here; the invitation itself stays on the air
+ * until it is answered in the game or withdrawn. */
+void BrainoApp::pressNotice(uint32_t nowMs) {
+    char from[5];
+    uint8_t gameIndex = 0;
+    const bool invite = !benchNoticeActive_ && batteryBanner_ == nullptr && !updateBannerActive_ &&
+                        NearbyPlay::bannerInvitation(from, gameIndex);
+    dismissNotice(nowMs);
+    if (!invite || gameIndex >= playableAppCount()) return;
+    const AppDefinition& app = playableAppAt(gameIndex);
+    if (!app.visible(board_)) return;   // a game hidden from this player is not offered
+    askJoin(app, from);
+}
+
 void BrainoApp::dismissNotice(uint32_t nowMs) {
     if (benchNoticeActive_) {
         benchNoticeActive_ = false;

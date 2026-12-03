@@ -33,6 +33,7 @@ public:
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     /* Watch: level 1 only, the frog hops before the question.
@@ -41,8 +42,7 @@ private:
      * Feedback: the answer stays a moment, then the next question. */
     enum class Phase : uint8_t { Watch, Ask, Show, Feedback };
 
-    Rect answerRect(uint8_t i) const;
-    int16_t numToX(int16_t n) const;
+    Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
     /* Where the frog stands after `step` hops of the question. */
     int16_t positionAfter(uint8_t step) const;
     /* How many hops the animation takes: two through ten, else the count. */

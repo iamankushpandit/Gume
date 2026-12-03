@@ -38,9 +38,10 @@ public:
      * back with New game too -- the score and the streak of this visit are.
      * Nothing here runs on the clock, so there is nothing to resume. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect answerRect(uint8_t index) const;
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void newQuestion();
     void drawEquation(Ui::Renderer& tft) const;
     void updateBest(AppContext& host);

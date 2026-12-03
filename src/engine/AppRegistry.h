@@ -63,11 +63,16 @@ struct AppDefinition {
     bool defaultVisible() const;
     bool hasCapability(uint32_t capability) const;
     bool isCatalogApp() const;
+    /** Opened only while the admin profile is active (APP_CAP_ADMIN_ONLY). */
+    bool adminOnly() const;
+    /** Whether the active player may open this app at all. False hides it
+     *  from the launcher and makes launch() refuse it. */
+    bool availableTo(Board& board) const;
     bool visible(Board& board) const;
     Game& game(GameInstances& games) const;
 };
 
-constexpr uint8_t PLAYABLE_APP_COUNT = 40;
+constexpr uint8_t PLAYABLE_APP_COUNT = 49;
 constexpr uint8_t SYSTEM_APP_COUNT = 7;
 constexpr uint8_t APP_REGISTRY_COUNT = PLAYABLE_APP_COUNT + SYSTEM_APP_COUNT;
 
@@ -76,4 +81,11 @@ extern const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT];
 constexpr uint8_t playableAppCount() { return PLAYABLE_APP_COUNT; }
 const AppDefinition& playableAppAt(uint8_t index);
 uint8_t appVisibleCount(Board& board);
+/* What the admin can tick for a player in Profiles: every game, then the
+ * system apps that are not the admin's alone (About, Nearby, Profiles,
+ * Scores). */
+uint8_t playerChoosableCount();
+const AppDefinition& playerChoosableAt(uint8_t index);
+/* The launcher's apps in the order it shows them: by title, A to Z, skipping
+ * any this player does not see. */
 const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex);

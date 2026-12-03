@@ -33,6 +33,7 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     using Frac = FractionsCourse::Frac;
@@ -40,9 +41,10 @@ private:
     void startLevel();
     void newRound();
 
-    Rect optionRect(uint8_t index) const;
-    Rect pieOptionRect(uint8_t index) const;
-    Rect compareRect(uint8_t index) const;
+    /* Each asks the layout for the canvas it is given (FractionGame.cpp). */
+    Rect optionRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect pieOptionRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect compareRect(uint8_t index, int16_t w, int16_t h) const;
 
     void drawPie(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, const Frac& fraction, bool selected = false) const;
     void fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const;

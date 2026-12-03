@@ -193,16 +193,7 @@ void GoGame::renderLobby(AppContext& host) {
     snprintf(values[1], sizeof(values[1]), "%s", level_ == Go::Level::Easy ? "Easy" : "Medium");
     snprintf(values[2], sizeof(values[2]), "%s", boardSize_ > 9 ? "19x19" : "9x9");
     for (uint8_t i = 0; i < chips; ++i) {
-        const Rect c = lobbyChipRect(i, chips);
-        tft.fillRoundRect(c.x, c.y, c.w, c.h, 6, Ui::surface());
-        tft.drawRoundRect(c.x, c.y, c.w, c.h, 6, Ui::outline());
-        tft.setTextDatum(TL_DATUM);
-        tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(labels[i], c.x + 7, c.y + 3, 1);
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString(values[i], c.x + 7, c.y + 12, 2);
-        tft.fillTriangle(c.x + c.w - 16, c.y + 11, c.x + c.w - 8, c.y + 11, c.x + c.w - 12,
-                         c.y + 17, Ui::muted());
+        Ui::drawChip(tft, lobbyChipRect(i, chips), labels[i], values[i]);
     }
 
     /* The two rows for playing here. Over a game still in the player's own
@@ -243,6 +234,19 @@ void GoGame::renderLobby(AppContext& host) {
                                           : "An administrator can switch Beacon and Nearby on.";
     tft.setTextDatum(BC_DATUM);
     tft.setTextColor(lobbyNote_[0] != 0 || low ? Ui::warning() : Ui::muted(), Ui::bg());
-    tft.drawString(note, GAME_CANVAS_WIDTH / 2, GAME_CANVAS_HEIGHT - 4, lobbyNote_[0] != 0 ? 2 : 1);
+    const uint8_t font = lobbyNote_[0] != 0 ? 2 : 1;
+    const int16_t w = tft.width(), h = tft.height();
+    /* One line where it fits, which is landscape; two on portrait's
+     * narrower canvas, the second on the line the one would have used. */
+    if (tft.textWidth(note, font) <= w - 16) {
+        tft.drawString(note, w / 2, h - 4, font);
+    } else {
+        char lines[2][Ui::WRAP_LINE_MAX];
+        const uint8_t n = Ui::wrapLines(tft, note, static_cast<int16_t>(w - 16), font, lines, 2);
+        const int16_t lineH = font == 1 ? 11 : 17;
+        for (uint8_t i = 0; i < n && i < 2; ++i) {
+            tft.drawString(lines[i], w / 2, static_cast<int16_t>(h - 4 - (n - 1 - i) * lineH), font);
+        }
+    }
     tft.setTextDatum(TL_DATUM);
 }

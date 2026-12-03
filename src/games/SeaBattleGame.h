@@ -24,15 +24,15 @@ const AppMetadata& seaBattleAppMetadata();
  * new wire format and no new call: an invitation, a numbered turn each way, a
  * coin toss for who fires first, and an ending. See src/games/CLAUDE.md.
  *
- * LANDSCAPE ONLY, on the fixed 320x240 canvas, and that is a fit rather than a
- * shortcut. Battleships is two grids -- your waters and theirs -- and a screen
- * wider than it is tall is the shape that holds both. The board takes the
- * height and the column beside it carries a small picture of your own sea, so
- * you can watch shots land on you without changing screens. In portrait the
- * same two things would have to be stacked, and the one you look at most would
- * be the smaller. So `followsLayout` is left off, the runtime forces landscape
- * and scales the canvas up on a bigger panel, and there is no orientation
- * branching anywhere below.
+ * BOTH WAYS UP (playsInPortrait()). Battleships is two grids -- your waters
+ * and theirs. In landscape the sea you fire on takes the height and the
+ * column beside it carries a small picture of your own sea, so you can watch
+ * shots land on you without changing screens. In portrait the same two are
+ * stacked: the sea you fire on across the top, a little larger than in
+ * landscape because it is the one you look at most, and your own sea under
+ * it with the status and the buttons beside it. Every rect is asked of the
+ * canvas it has now (SeaBattleDraw.cpp), so a console pivoted mid-game
+ * redraws the same seas the other way up.
  *
  * EIGHT BY EIGHT, not the usual ten, and that is the wire deciding: the nearby
  * service carries two six-bit values per turn, which is 0..63, which is exactly
@@ -80,6 +80,7 @@ public:
      * being laid out has no End game beside it, so that one asks. In
      * SeaBattleSave.cpp. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
     /** Eight, because the wire carries six bits per value. See the class note. */
@@ -141,20 +142,22 @@ private:
      * Returns what the shooter should be told. */
     static Shot resolve(Side& target, uint8_t cell);
 
-    // ---- layout, all against the fixed 320x240 canvas --------------------
-    static Rect boardRect();
-    static Rect cellRect(uint8_t cell);
-    static Rect panelRect();
-    /** The small picture of our own sea, in the column beside the board. */
-    static Rect miniRect();
-    static Rect miniCellRect(uint8_t cell);
-    static Rect statusRect();
-    static Rect tallyRect();
-    /** Shuffle while placing, End game while playing, New game once over. */
-    static Rect actionRect();
+    // ---- layout, against the canvas it has now: `w` x `h` ----------------
+    static Rect boardRect(int16_t w, int16_t h);
+    static Rect cellRect(uint8_t cell, int16_t w, int16_t h);
+    /** The small picture of our own sea, beside the board or under it. */
+    static Rect miniRect(int16_t w, int16_t h);
+    static Rect miniCellRect(uint8_t cell, int16_t w, int16_t h);
+    static Rect statusRect(int16_t w, int16_t h);
+    static Rect tallyRect(int16_t w, int16_t h);
+    /* Shuffle while placing, End game while playing, New game once over.
+     * Not static: in portrait it shares its row with Ready while Ready is up. */
+    Rect actionRect(int16_t w, int16_t h) const;
     /** Ready, only while placing. */
-    static Rect readyRect();
-    static uint8_t cellAt(int16_t x, int16_t y);
+    static Rect readyRect(int16_t w, int16_t h);
+    static uint8_t cellAt(int16_t x, int16_t y, int16_t w, int16_t h);
+    /** Is Ready on screen? Placing, and not while an invitation is out. */
+    bool readyShown() const { return phase_ == Phase::Placing && mode_ != Mode::Waiting; }
 
     void drawBoard(AppContext& host) const;
     void drawCell(AppContext& host, uint8_t cell) const;
@@ -171,13 +174,13 @@ private:
     /** Back to the lobby with a fresh sea. Does not touch the radio. */
     void toLobby();
     /** Tells the d-pad's selector whether the sea takes a press just now. */
-    void noteStops() const;
+    void noteStops(AppContext& host) const;
     /* The frame's work; update() calls it and then notes the stops, so they
      * describe the frame as it ends. */
     void frame(AppContext& host, const TouchPoint& touch);
 
     // ---- nearby ----------------------------------------------------------
-    Rect lobbyRowRect(uint8_t row) const;
+    Rect lobbyRowRect(uint8_t row, int16_t w, int16_t h) const;
     /* What a lobby row says about one console, first match first. Only the
      * first and the last two take a press: the two in the middle are news
      * about somebody else's game, not buttons. */

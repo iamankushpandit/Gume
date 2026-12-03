@@ -111,6 +111,25 @@ def parts_for(chip):
 # test is a trap for exactly the audience least able to recover from it.
 # Diagnostics belong with the people who build from source; README covers them.
 #
+# The Install button's code, from the unpkg CDN, at ONE EXACT VERSION.
+#
+# This script runs on the installer page with Web Serial in its hands: it is
+# what decides which bytes are written to a visitor's board. The templates
+# used to ask for `esp-web-tools@10`, which is "whatever the newest 10.x is
+# today" -- so a release published to npm, by its maintainers or by somebody
+# holding their token, reached every visitor on their next page load with
+# nobody here having looked at it. An exact version moves only when this line
+# does. It is here rather than in the templates because both pages load it,
+# and check_docs.py refuses a version number typed into a template.
+#
+# Raising it: read the release notes, change the number, and flash a board
+# from a locally generated page. Not covered by the pin: unpkg rewrites the
+# script's own imports to version RANGES of its dependencies, and a `?module`
+# script cannot carry a subresource-integrity hash. Serving a reviewed copy
+# from site/assets/ would close both.
+INSTALLER_SCRIPT = ("https://unpkg.com/esp-web-tools@10.5.2"
+                    "/dist/web/install-button.js?module")
+
 # Adding an entry here is a commitment that .github/workflows/pages.yml builds
 # that environment -- check_docs.py enforces it, because a manifest pointing at
 # binaries CI never produced fails halfway through erasing somebody's board.
@@ -294,6 +313,14 @@ SCREEN_CAPTIONS = {
     "space-answered": "Space: the fact after an answer",
     "roman": "Roman Numerals: read the numeral",
     "roman-write": "Roman Numerals: write the number",
+    "pencilmath": "Pencil Math: a borrow across a 0",
+    "pencilmath-times": "Pencil Math: long multiplication",
+    "pencilmath-tall": "Pencil Math, Tall layout",
+    "circuits": "Circuits: two bulbs, a path each, powered",
+    "wordsearch": "Word Search: two words found, one line being dragged",
+    "wordsearch-tall": "Word Search, Tall layout",
+    "spanish": "Spanish: what does the word mean?",
+    "spanish-say": "Spanish: say it in Spanish",
     "piano": "Piano: one octave, tap a key",
     "chess": "Chess: tap a piece to see its moves",
     "chess-lobby": "Chess: two levels, either colour, three ways to play",
@@ -303,6 +330,8 @@ SCREEN_CAPTIONS = {
     "ludo-table": "Ludo: invite up to three consoles nearby",
     "backgammon": "Backgammon: race your checkers home and off",
     "backgammon-lobby": "Backgammon: one console, the computer, or nearby",
+    "mirabble": "Mirabble: lay tiles, see the score, then play",
+    "mirabble-lobby": "Mirabble: one console, the computer, or nearby",
     "go": "Go: surround to capture, on 9x9 or 19x19",
     "go-lobby": "Go: five rule sets, two levels, three ways to play",
     "cursive": "Cursive: trace joined-up letters and words",
@@ -314,7 +343,7 @@ SCREEN_CAPTIONS = {
     "grewords": "GRE Words: quiz",
     "grewords-study": "GRE Words: study",
     "launcher-tall": "Launcher: Tall layout",
-    "launcher-tall-dense": "Launcher: Tall layout on a 4-inch panel",
+    "launcher-tall-dense": "Launcher: Tall layout on a tablet",
     "launcher-wide": "Launcher: Wide layout",
     "math": "Math",
     "math-words": "Math: a word problem",
@@ -330,6 +359,7 @@ SCREEN_CAPTIONS = {
     "nearby": "Nearby",
     "nearby-name": "Nearby: naming a device, locally",
     "oddone": "Odd One",
+    "oddone-over": "Odd One: the run is over, ranked",
     "percent": "Percent Circle",
     "percent-make": "Percent: shade the circle",
     "profiles": "Profiles",
@@ -1209,10 +1239,24 @@ def publish_cached_version(out, entry, board, env, directory):
 
 
 def manifest_for(board, variant, release):
+    """One esp-web-tools manifest. Every manifest the page offers -- the
+    current build, every older release, an experimental build -- comes from
+    here, so this is the one place an install decides about the players.
+
+    `new_install_prompt_erase` MUST stay True. esp-web-tools treats a board
+    that does not answer Improv serial -- Braino does not -- as a new install,
+    and erases the whole flash before writing unless this asks first
+    (install-dialog.js, _renderDashboardNoImprov: "Default is to erase a
+    device that does not support Improv Serial"). Erasing takes NVS with it:
+    every player, score, level, game list, touch calibration and Wi-Fi
+    network. With it True the installer shows an "Erase device" box, unticked,
+    and an update keeps all of that -- which is what the page says it does.
+    It was False until 5.16.0, and every update from the page wiped the board.
+    """
     return {
         "name": variant["name"],
         "version": release,
-        "new_install_prompt_erase": False,
+        "new_install_prompt_erase": True,
         "builds": [{
             "chipFamily": board["chip"],
             "parts": [{"path": name, "offset": offset}
@@ -1411,6 +1455,7 @@ def main():
         ("{{GAME_CARDS}}", game_cards),
         ("{{BUY_PICK}}", buy_pick),
         ("{{BUY_TABLE}}", buy_table),
+        ("{{INSTALLER_SCRIPT}}", escape(INSTALLER_SCRIPT)),
         ("{{BUILDS_JSON}}", json.dumps(builds, indent=2)),
         ("{{FEATURED_TEASER}}", render_featured_teaser(
             [e for e in featured if e["id"] in HOME_FEATURED])),
@@ -1452,6 +1497,7 @@ def main():
     experimental_page = read("site", "experimental.template.html")
     for key, value in (
         ("{{VERSION}}", release),
+        ("{{INSTALLER_SCRIPT}}", escape(INSTALLER_SCRIPT)),
         ("{{EXPERIMENTAL_CARDS}}", render_experimental_cards(out, experimental, supported, args.repo)),
         ("{{BUILT}}", datetime.date.today().isoformat()),
         ("{{REPO}}", args.repo),

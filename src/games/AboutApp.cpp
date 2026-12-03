@@ -143,7 +143,7 @@ void AboutApp::renderIntro(Ui::Renderer& tft) {
                  Ui::muted(), Ui::Logo::IconBig);
     tft.setTextColor(Ui::muted(), Ui::surface());
     drawLine(tft, 70, BRAINO_COPYRIGHT, 1);
-    drawLine(tft, 84, String("Educational games for the ") + BOARD_NAME + ".", 1);
+    drawLine(tft, 84, String("Educational games for ") + BOARD_NAME + ".", 1);
     drawLine(tft, 98, "Copyright 2026.", 1);
     tft.setTextColor(Ui::text(), Ui::surface());
     /* The whole version, device part included: a dropped "Version " is

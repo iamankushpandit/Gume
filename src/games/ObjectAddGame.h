@@ -34,11 +34,12 @@ public:
     /* Endless: worth coming back to once something is right. */
     Keep keepsGame() const override;
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     enum class Phase : uint8_t { Showing, AnimIn, Flashing, Question, Feedback };
 
-    Rect answerRect(uint8_t i) const;
+    Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
     void newQuestion();
     void drawQuestion(Ui::Renderer& tft);
     void drawLeftPanel(Ui::Renderer& tft, uint8_t state) const;

@@ -58,6 +58,14 @@ static_assert(TOP_BAR_HEIGHT + CANVAS_BELOW / 2 + 8 + BUTTON_H + Ui::BUTTON_SHAD
               "the buttons would leave the canvas");
 }
 
+void CarryOnScreen::ask(const char* headline, const char* sentence, const char* yes,
+                        const char* no) {
+    snprintf(headline_, sizeof(headline_), "%s", headline);
+    snprintf(sentence_, sizeof(sentence_), "%s", sentence);
+    snprintf(yes_, sizeof(yes_), "%s", yes);
+    snprintf(no_, sizeof(no_), "%s", no);
+}
+
 const char* CarryOnScreen::title() const {
     return app_ != nullptr ? app_->title() : "";
 }
@@ -87,13 +95,12 @@ void CarryOnScreen::renderStatic(GameHost& host) {
     Ui::clear(tft);
     host.drawTopBar(title());
 
-    Ui::drawLabel(tft, l.headline, "Carry on?", Ui::text(), 4, Align::Center);
-    Ui::drawWrappedText(tft, "Your game is where you left it.", l.sentence, Ui::muted(), 2,
-                        Align::Center);
+    Ui::drawLabel(tft, l.headline, headline_, Ui::text(), 4, Align::Center);
+    Ui::drawWrappedText(tft, sentence_, l.sentence, Ui::muted(), 2, Align::Center);
 
     /* Carry on is the one a player who got here by mistake wants, so it is
      * first, on the left, and the filled one. */
     const uint16_t fill = Ui::accent();
-    Ui::drawButton(tft, l.carryOn, "Carry on", fill, Ui::outline(), Ui::onFill(fill), false, 2);
-    Ui::drawButton(tft, l.newGame, "New game", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, l.carryOn, yes_, fill, Ui::outline(), Ui::onFill(fill), false, 2);
+    Ui::drawButton(tft, l.newGame, no_, Ui::panel(), Ui::outline(), Ui::text(), false, 2);
 }

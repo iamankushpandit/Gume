@@ -18,7 +18,9 @@
 // between, the rocky/gas/ice answer is the only one of its kind among the
 // four, the longest or shortest year really is, and the layer above or
 // below really is. Plus every level holding enough to deal, and a deck
-// covering each level before repeating.
+// covering each level before repeating. And the portrait layout's narrower
+// budgets: the question within three lines of 25, the fact within three of
+// 36.
 #include "SpaceCourse.h"
 #include "engine/Course.h"
 
@@ -84,6 +86,12 @@ int main() {
                 make(level, item, seed * 2654435761u, q);
                 CHECK(linesFor(q.text, 36) <= 3, "L%d question too long: %s", level, q.text);
                 CHECK(linesFor(q.fact, 48) <= 2, "L%d fact too long: %s", level, q.fact);
+                /* Portrait: a 200px panel, 25 characters at font 2's 8px,
+                 * and a 216px note strip of three lines, 36 characters at
+                 * font 1's 6px. SpaceGame.cpp static_asserts its portrait
+                 * layout against these numbers. */
+                CHECK(linesFor(q.text, 25) <= 3, "L%d question too long for portrait: %s", level, q.text);
+                CHECK(linesFor(q.fact, 36) <= 3, "L%d fact too long for portrait: %s", level, q.fact);
                 for (int o = 0; o < 4; ++o) {
                     CHECK(strlen(q.options[o]) >= 1 && strlen(q.options[o]) <= 20,
                           "L%d option '%s'", level, q.options[o]);

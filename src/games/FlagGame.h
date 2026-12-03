@@ -48,6 +48,7 @@ public:
         return (current_ != nullptr && rounds_ > 0) ? Keep::Ask : Keep::No;
     }
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     enum class Phase : uint8_t {
@@ -75,9 +76,10 @@ private:
     bool drawnFlag_ = false;
     uint8_t drawnLevel_ = 0xFF;
 
-    Rect answerRect(uint8_t i) const;
-    Rect tierRect() const;
-    Rect flagRect() const;
+    /* Geometry of the canvas it is given: landscape or portrait. */
+    Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
+    Rect tierRect(int16_t w) const;
+    Rect flagRect(int16_t w, int16_t h) const;
 
     void startLevel();
     bool canOffer(const CountryFact* cand) const;

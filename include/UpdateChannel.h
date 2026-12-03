@@ -59,6 +59,15 @@
  * change ever lets the response supply the destination, that reasoning
  * collapses entirely and this file needs a signature scheme instead.
  *
+ * "A wrong version number" is enforced, not assumed. The value is drawn on the
+ * panel -- in About, and in a notice put in front of whoever is holding the
+ * console -- so a string is taken from the manifest only if it is a release
+ * version, a.b.c in digits (isReleaseVersion() in BoardUpdate.cpp). Without
+ * that check the same response could put any 23 characters there, which is a
+ * sentence or an address rather than a number. The reply is also read into a
+ * fixed buffer under one deadline (Board::readHttpBody()), so what a hostile
+ * answer can cost is bounded as well as what it can say.
+ *
  * The transport is HTTPS because GitHub Pages redirects plain HTTP and there
  * is no way to opt out of that; certificate verification is deliberately not
  * performed (see BoardUpdate.cpp) since, given the rule above, the response

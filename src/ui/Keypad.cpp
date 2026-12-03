@@ -145,11 +145,11 @@ void draw(Renderer& tft, int16_t screenW, int16_t screenH,
             const char* label = keyLabel;
             uint16_t fill = Ui::panel();
             uint8_t font = 2;
-            if (ch == BACKSPACE) { label = "DEL";   fill = Ui::rgb(150, 60, 60); font = 1; }
-            if (ch == ACCEPT)    { label = "OK";    fill = Ui::rgb(45, 154, 96); font = 1; }
+            if (ch == BACKSPACE) { label = "DEL";   fill = Ui::stopFill(); font = 1; }
+            if (ch == ACCEPT)    { label = "OK";    fill = Ui::goFill(); font = 1; }
             if (ch == SPACE)     { label = "SPACE"; font = 1; }
             Ui::drawButton(tft, keyRect(r, c, screenW, screenH, bottomReserve), label,
-                           fill, Ui::outline(), Ui::text(), false, font);
+                           fill, Ui::outline(), Ui::inkFor(fill), false, font);
         }
     }
 }

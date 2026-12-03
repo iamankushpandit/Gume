@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "ScoresApp.h"
+#include "ScoresLayout.h"
 #include "engine/AppRegistry.h"
 
 const char* ScoresApp::title() const { return "Scores"; }
@@ -16,55 +17,23 @@ void ScoresApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_SCORES, "open scores");
     page_ = 0;
     activeTab_ = Tab::Mine;
+    practiceOpen_ = -1;
     buildDeviceTable(host);
     markFullDirty();
 }
 
 namespace {
-/* The footer sits a fixed distance off the bottom; rows fill what is left
- * between the tab baseline and it. */
-constexpr int16_t SCORES_ROWS_TOP = 56;
-constexpr int16_t SCORES_FOOTER_H = 32;
-constexpr int16_t SCORES_MARGIN = 8;
+using namespace ScoresLayout;
+constexpr int16_t SCORES_ROWS_TOP = ROWS_TOP;
+constexpr int16_t SCORES_FOOTER_H = FOOTER_H;
+constexpr int16_t SCORES_MARGIN = MARGIN;
+constexpr int16_t SCORES_VALUE_W = VALUE_W;
+using ScoreColumns = Columns;
+inline ScoreColumns scoreColumns(const Rect& r) { return columns(r); }
 
-/* The widest value this screen draws, measured rather than guessed: the
- * longest is a six-character score like "250pts" at font 2. */
-constexpr int16_t SCORES_VALUE_W = 68;
-/* Below this there is no room for a game name beside two numbers. */
-constexpr int16_t SCORES_LABEL_MIN_W = 96;
-
-/* Where the value columns go, derived from the row they sit in.
- *
- * They used to be typed in: x = 244 and x = 306 on the Mine tab, x = 236 and
- * x = 312 on the Device tab. All four are off the right-hand edge of a 240px
- * portrait panel, and TFT_eSPI simply stops drawing at the viewport edge with
- * no mark and no mid-word warning -- so in portrait every score on this
- * screen was cut in half or missing altogether, and the rows carried a game
- * name and blank space. The rows themselves were fine, because rowRect has
- * always been derived from screenW; only the things drawn inside them were
- * not, which is why it looked like a working screen with no numbers on it.
- *
- * The second column is offered only when the row can hold two numbers AND a
- * name. A truncated score is not a smaller score, it is a wrong one, so a
- * narrow panel drops the second column rather than squeezing both. */
-struct ScoreColumns {
-    int16_t firstRight;    // best (Mine) / device best (Device)
-    int16_t secondRight;   // worst (Mine) / holder (Device)
-    int16_t labelMaxW;
-    bool showSecond;
-};
-
-ScoreColumns scoreColumns(const Rect& r) {
-    ScoreColumns c{};
-    c.secondRight = static_cast<int16_t>(r.x + r.w - 6);
-    c.showSecond =
-        static_cast<int16_t>(r.w - SCORES_VALUE_W * 2 - 14) >= SCORES_LABEL_MIN_W;
-    c.firstRight = c.showSecond
-        ? static_cast<int16_t>(c.secondRight - SCORES_VALUE_W)
-        : c.secondRight;
-    c.labelMaxW = static_cast<int16_t>(c.firstRight - SCORES_VALUE_W - (r.x + 8) - 6);
-    return c;
-}
+const char* const TAB_LABELS[] = {"Mine", "Device", "Practice"};
+constexpr int16_t TAB_PAD = 16;   // label to tab edge, both sides together
+constexpr int16_t TAB_GAP = 6;
 }  // namespace
 
 /* Rows share the height between the tabs and the footer, but never get
@@ -83,14 +52,17 @@ Rect ScoresApp::rowRect(uint8_t row, int16_t screenW, int16_t screenH) const {
                 static_cast<int16_t>(screenW - SCORES_MARGIN * 2),
                 static_cast<int16_t>(pitch - 2)};
 }
-Rect ScoresApp::mineTabRect() const {
-    return Rect{8, 34, 64, 18};
-}
-Rect ScoresApp::deviceTabRect() const {
-    return Rect{80, 34, 80, 18};
+/* Mine and Device were 64 and 80 wide, typed in; a third tab at that rate
+ * ran off a 240px portrait panel. Measured, the three take under 200px. */
+Rect ScoresApp::tabRect(uint8_t tab, Ui::Renderer& tft) const {
+    int16_t x = SCORES_MARGIN;
+    for (uint8_t i = 0; i < tab; ++i) {
+        x = static_cast<int16_t>(x + tft.textWidth(TAB_LABELS[i], 2) + TAB_PAD + TAB_GAP);
+    }
+    return Rect{x, 34, static_cast<int16_t>(tft.textWidth(TAB_LABELS[tab], 2) + TAB_PAD), 18};
 }
 
-/* The room on the tab row to the right of the two tabs, out to the margin.
+/* The room on the tab row to the right of the tabs, out to the margin.
  *
  * The player's name (Mine) and the one-player note (Device) used to sit at
  * y = 60, and the column headings at y = 64 -- inside row 0, which starts at
@@ -99,21 +71,21 @@ Rect ScoresApp::deviceTabRect() const {
  * five rows fill exactly what lies between the tabs and the footer at
  * 320x240. The tab row has width to spare, so they live there, derived from
  * the tabs' own rects so the two cannot overlap. */
-Rect ScoresApp::tabRowNoteRect(int16_t screenW) const {
-    const Rect tabs = deviceTabRect();
+Rect ScoresApp::tabRowNoteRect(Ui::Renderer& tft, int16_t screenW) const {
+    const Rect tabs = tabRect(TAB_COUNT - 1, tft);
     const int16_t x = static_cast<int16_t>(tabs.x + tabs.w + SCORES_MARGIN);
     const int16_t w = static_cast<int16_t>(screenW - SCORES_MARGIN - x);
-    return Rect{x, mineTabRect().y, w > 0 ? w : static_cast<int16_t>(0), mineTabRect().h};
+    return Rect{x, tabs.y, w > 0 ? w : static_cast<int16_t>(0), tabs.h};
 }
 
 /* Right-aligned in that room, and either whole or not at all: font 2 when the
- * caller allows it and it fits, font 1 when that fits. A name is at most
- * PROFILE_NAME_MAX characters, which font 1 fits in the narrowest room this
- * leaves (64px, a 240px portrait panel), so a name is always drawn whole. A
- * sentence that fits neither is left out rather than cut mid-word. */
+ * caller allows it and it fits, font 1 when that fits. On a 240px portrait
+ * panel the third tab leaves too little room for most names, and a name that
+ * does not fit is left out rather than cut. A sentence that fits neither is
+ * left out rather than cut mid-word. */
 void ScoresApp::drawTabRowNote(Ui::Renderer& tft, const char* text, bool tryLargeFont,
                                int16_t screenW) const {
-    const Rect room = tabRowNoteRect(screenW);
+    const Rect room = tabRowNoteRect(tft, screenW);
     uint8_t font = 0;
     if (tryLargeFont && tft.textWidth(text, 2) <= room.w) {
         font = 2;
@@ -221,6 +193,9 @@ void ScoresApp::buildDeviceTable(GameHost& host) {
 }
 
 void ScoresApp::update(GameHost& host, const TouchPoint& touch) {
+    if (practiceScan_ != SCAN_DONE) {
+        practiceScanStep(host);
+    }
     if (!touch.justPressed) return;
     if (!host.requireCapability(APP_CAP_SCORES, "view scores")) {
         return;
@@ -230,23 +205,25 @@ void ScoresApp::update(GameHost& host, const TouchPoint& touch) {
     const int16_t sH = static_cast<int16_t>(host.display().height());
 
     // Tab switching
-    if (mineTabRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        if (activeTab_ != Tab::Mine) {
-            activeTab_ = Tab::Mine;
+    for (uint8_t t = 0; t < TAB_COUNT; ++t) {
+        if (!tabRect(t, host.display()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        if (activeTab_ != static_cast<Tab>(t) ||
+            (t == Tab::Practice && practiceOpen_ >= 0)) {
+            activeTab_ = static_cast<Tab>(t);
             page_ = 0;
+            if (activeTab_ == Tab::Device && deviceStale_) {
+                buildDeviceTable(host);
+            }
+            if (activeTab_ == Tab::Practice) {
+                buildPracticeTable(host);
+            }
             markFullDirty();
         }
         return;
     }
-    if (deviceTabRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        if (activeTab_ != Tab::Device) {
-            activeTab_ = Tab::Device;
-            page_ = 0;
-            if (deviceStale_) {
-                buildDeviceTable(host);
-            }
-            markFullDirty();
-        }
+
+    if (activeTab_ == Tab::Practice) {
+        updatePractice(host, touch, sW, sH);
         return;
     }
 
@@ -289,14 +266,22 @@ void ScoresApp::render(GameHost& host) {
 
     // Draw tab strip
     if (needsFullRender()) {
-        Ui::drawTab(tft, mineTabRect(), "Mine", activeTab_ == Tab::Mine);
-        Ui::drawTab(tft, deviceTabRect(), "Device", activeTab_ == Tab::Device);
-        const Rect& activeTab = (activeTab_ == Tab::Mine) ? mineTabRect() : deviceTabRect();
-        Ui::drawTabBaseline(tft, mineTabRect().y + mineTabRect().h,
-                            mineTabRect().x, deviceTabRect().x + deviceTabRect().w, activeTab);
+        for (uint8_t t = 0; t < TAB_COUNT; ++t) {
+            Ui::drawTab(tft, tabRect(t, tft), TAB_LABELS[t], activeTab_ == t);
+        }
+        const Rect first = tabRect(0, tft);
+        const Rect last = tabRect(TAB_COUNT - 1, tft);
+        Ui::drawTabBaseline(tft, first.y + first.h, first.x, last.x + last.w,
+                            tabRect(activeTab_, tft));
     }
 
-    if (activeTab_ == Tab::Mine) {
+    if (activeTab_ == Tab::Practice) {
+        if (practiceOpen_ < 0) {
+            renderPracticeList(host, tft, sW, sH);
+        } else {
+            renderPracticeDetail(tft, sW, sH);
+        }
+    } else if (activeTab_ == Tab::Mine) {
         // Mine tab: current player's scores
         /* No column headings: best is drawn in success and worst in muted,
          * and a game where lower is better says so in its row. */

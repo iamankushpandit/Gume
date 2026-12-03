@@ -12,8 +12,50 @@
 
 namespace {
 constexpr Rect RESET_BUTTON{8, 34, 74, 28};
-constexpr Rect BOARD_RECT{76, 68, 168, 168};
 constexpr uint16_t BLUE = 0x049F;
+
+/* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
+ * this screen always had, number for number. Portrait keeps Reset and the
+ * tally on the top row, gives whose turn it is a line of its own under them
+ * at font 4, and the board the full width below that: 68px squares, where
+ * landscape has 56. Every draw and every hit test asks layoutFor() with the
+ * canvas it has now, so a device pivoted mid-game redraws the same marks. */
+struct Layout {
+    Rect board;
+    Rect message;
+    uint8_t messageFont;
+    int16_t tallyW;            // the tally's clear box, leftward from w - 8
+};
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{Rect{static_cast<int16_t>((w - 204) / 2), 104, 204, 204},
+                 Rect{10, 68, static_cast<int16_t>(w - 20), 28}, 4,
+                 130}
+        : Layout{Rect{76, 68, 168, 168},
+                 Rect{94, 36, 72, 24}, 2,
+                 150};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+/* The board's panel is drawn 4px outside it. */
+static_assert(LAND.board.y + LAND.board.h + 4 <= GAME_CANVAS_HEIGHT &&
+                  PORT.board.y + PORT.board.h + 4 <= GAME_CANVAS_WIDTH,
+              "the board would leave the canvas");
+static_assert(PORT.board.x >= 4 && PORT.board.x + PORT.board.w + 4 <= GAME_CANVAS_HEIGHT,
+              "the portrait board is wider than the canvas");
+static_assert(PORT.message.y >= RESET_BUTTON.y + RESET_BUTTON.h + Ui::BUTTON_SHADOW_DY &&
+                  PORT.board.y - 4 >= PORT.message.y + PORT.message.h,
+              "the portrait turn line would meet Reset or the board");
+/* "Draw game", the longest message, is 128px at font 4 and 64px at font 2;
+ * the tally at its widest ("X 999  O 999  D 999") 114px at font 1. Its box
+ * must clear Reset. */
+static_assert(LAND.message.w >= 64 && PORT.message.w >= 128, "the turn line is narrower than its text");
+static_assert(LAND.tallyW >= 114 && PORT.tallyW >= 114, "the tally's box is narrower than the tally");
+static_assert(GAME_CANVAS_HEIGHT - 8 - PORT.tallyW >= RESET_BUTTON.x + RESET_BUTTON.w + 4,
+              "the portrait tally would reach Reset");
+static_assert(LAND.board.w % 3 == 0 && PORT.board.w % 3 == 0, "the board is not three equal squares");
 constexpr uint16_t RED = 0xD8A7;
 constexpr uint16_t YELLOW = 0xFEC0;
 
@@ -21,7 +63,7 @@ constexpr AppMetadata TIC_TAC_TOE_METADATA = {
     "tictactoe",
     "Tic-Tac-Toe",
     nullptr,
-    "classic grid",
+    "Classic grid.",
     "Tic-Tac-Toe",
     "Play Xs and Os on a 3x3 board.",
     nullptr,
@@ -159,12 +201,14 @@ void TicTacToeGame::update(AppContext& host, const TouchPoint& touch) {
         markDirty();
         return;
     }
-    if (!BOARD_RECT.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    Ui::Renderer& tft = host.display();
+    const Rect board = layoutFor(tft.width(), tft.height()).board;
+    if (!board.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         return;
     }
-    const int16_t cellSize = BOARD_RECT.w / 3;
-    const uint8_t col = constrain((touch.x - BOARD_RECT.x) / cellSize, 0, 2);
-    const uint8_t row = constrain((touch.y - BOARD_RECT.y) / cellSize, 0, 2);
+    const int16_t cellSize = board.w / 3;
+    const uint8_t col = constrain((touch.x - board.x) / cellSize, 0, 2);
+    const uint8_t row = constrain((touch.y - board.y) / cellSize, 0, 2);
     handleCell(host, static_cast<uint8_t>(row * 3 + col));
 }
 
@@ -172,9 +216,10 @@ void TicTacToeGame::drawMark(Ui::Renderer& tft, uint8_t cell, char mark) {
     if (mark == ' ') {
         return;
     }
-    const int16_t cellSize = BOARD_RECT.w / 3;
-    const int16_t x = BOARD_RECT.x + (cell % 3) * cellSize;
-    const int16_t y = BOARD_RECT.y + (cell / 3) * cellSize;
+    const Rect board = layoutFor(tft.width(), tft.height()).board;
+    const int16_t cellSize = board.w / 3;
+    const int16_t x = board.x + (cell % 3) * cellSize;
+    const int16_t y = board.y + (cell / 3) * cellSize;
     const uint16_t color = mark == 'X' ? RED : BLUE;
     if (mark == 'X') {
         tft.drawLine(x + 14, y + 14, x + cellSize - 14, y + cellSize - 14, color);
@@ -193,23 +238,24 @@ void TicTacToeGame::renderStatic(AppContext& host) {
     host.drawTopBar(title());
     Ui::drawButton(tft, RESET_BUTTON, "Reset", YELLOW, Ui::outline(), TFT_BLACK);
 
-    /* The board and its grid bars. Their rects come from BOARD_RECT and their
+    /* The board and its grid bars. Their rects come from the layout and their
      * colours are constants -- neither depends on what has been played. */
-    tft.fillRoundRect(BOARD_RECT.x - 4, BOARD_RECT.y - 4, BOARD_RECT.w + 8,
-                      BOARD_RECT.h + 8, 8, Ui::panel());
-    const int16_t cellSize = BOARD_RECT.w / 3;
+    const Rect board = layoutFor(tft.width(), tft.height()).board;
+    tft.fillRoundRect(board.x - 4, board.y - 4, board.w + 8,
+                      board.h + 8, 8, Ui::panel());
+    const int16_t cellSize = board.w / 3;
     /* Each cell a fill and an outline of one rectangle, both in the board's
      * own colour and clear of the bars, so nothing on the panel changes: that
      * pair is what the d-pad's selector stops at. */
     for (uint8_t i = 0; i < 9; ++i) {
-        const int16_t cx = static_cast<int16_t>(BOARD_RECT.x + (i % 3) * cellSize + 2);
-        const int16_t cy = static_cast<int16_t>(BOARD_RECT.y + (i / 3) * cellSize + 2);
+        const int16_t cx = static_cast<int16_t>(board.x + (i % 3) * cellSize + 2);
+        const int16_t cy = static_cast<int16_t>(board.y + (i / 3) * cellSize + 2);
         tft.fillRect(cx, cy, cellSize - 4, cellSize - 4, Ui::panel());
         tft.drawRect(cx, cy, cellSize - 4, cellSize - 4, Ui::panel());
     }
     for (uint8_t i = 1; i < 3; ++i) {
-        tft.fillRect(BOARD_RECT.x + i * cellSize - 2, BOARD_RECT.y, 4, BOARD_RECT.h, TFT_DARKGREY);
-        tft.fillRect(BOARD_RECT.x, BOARD_RECT.y + i * cellSize - 2, BOARD_RECT.w, 4, TFT_DARKGREY);
+        tft.fillRect(board.x + i * cellSize - 2, board.y, 4, board.h, TFT_DARKGREY);
+        tft.fillRect(board.x, board.y + i * cellSize - 2, board.w, 4, TFT_DARKGREY);
     }
 
     for (uint8_t i = 0; i < 9; ++i) {
@@ -224,6 +270,9 @@ void TicTacToeGame::renderStatic(AppContext& host) {
 
 void TicTacToeGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width();
+    const Layout l = layoutFor(w, tft.height());
+    const Rect board = l.board;
 
     /* One cell per move. A mark is only ever ADDED to an empty cell -- the
      * board is never cleared in play, only by Reset, which is a full repaint --
@@ -239,8 +288,8 @@ void TicTacToeGame::renderDynamic(AppContext& host) {
     /* "X turn" -> "Draw game" -> "O wins" are different lengths, and drawLabel
      * paints only what it draws, so the box is cleared first. */
     if (strcmp(message_.c_str(), drawnMessage_) != 0) {
-        tft.fillRect(94, 36, 72, 24, Ui::bg());
-        Ui::drawLabel(tft, Rect{94, 36, 72, 24}, message_, Ui::text(), 2, Align::Center);
+        tft.fillRect(l.message.x, l.message.y, l.message.w, l.message.h, Ui::bg());
+        Ui::drawLabel(tft, l.message, message_, Ui::text(), l.messageFont, Align::Center);
         snprintf(drawnMessage_, sizeof(drawnMessage_), "%s", message_.c_str());
     }
 
@@ -248,14 +297,14 @@ void TicTacToeGame::renderDynamic(AppContext& host) {
      * would leave its old left-hand end behind. The rect is measured leftward
      * from the right margin. */
     if (xWins_ != drawnX_ || oWins_ != drawnO_ || draws_ != drawnD_) {
-        tft.fillRect(GAME_CANVAS_WIDTH - 8 - 150, 38, 150, 12, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 8 - l.tallyW), 38, l.tallyW, 12, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
         char scoreBuf[32];
         snprintf(scoreBuf, sizeof(scoreBuf), "X %u  O %u  D %u",
                  static_cast<unsigned>(xWins_), static_cast<unsigned>(oWins_),
                  static_cast<unsigned>(draws_));
-        tft.drawString(scoreBuf, GAME_CANVAS_WIDTH - 8, 40, 1);
+        tft.drawString(scoreBuf, static_cast<int16_t>(w - 8), 40, 1);
         tft.setTextDatum(TL_DATUM);
         drawnX_ = xWins_;
         drawnO_ = oWins_;
@@ -264,8 +313,8 @@ void TicTacToeGame::renderDynamic(AppContext& host) {
 
     /* Drawn once. Reset is a full repaint, so it never needs taking off. */
     if (gameOver_ && !drawnOver_) {
-        tft.drawRoundRect(BOARD_RECT.x - 4, BOARD_RECT.y - 4, BOARD_RECT.w + 8,
-                          BOARD_RECT.h + 8, 8, RED);
+        tft.drawRoundRect(board.x - 4, board.y - 4, board.w + 8,
+                          board.h + 8, 8, RED);
         drawnOver_ = true;
     }
 }

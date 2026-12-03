@@ -309,11 +309,35 @@ bool Board::detectTimezone() {
         return false;
     }
 
-    const String body = http.getString();
+    /* The reply is one short line, a signed count of seconds: "-18000\n".
+     * It arrives over plain HTTP, so anybody on the network a console has
+     * joined can write it. A reply that does not say how long it is, or says
+     * it is longer than a number can be, is not read at all; the rest goes
+     * into a fixed buffer under one deadline (readHttpBody(), below). This
+     * used to be http.getString(), which grows a heap String for as long as
+     * the far end keeps sending. */
+    constexpr size_t TZ_REPLY_CAP = 15;
+    const int declared = http.getSize();
+    if (declared <= 0 || static_cast<size_t>(declared) > TZ_REPLY_CAP) {
+        Serial.printf("[time] tz lookup: a reply of %d bytes is not an offset\n", declared);
+        logNetworkActivity("HTTP ip-api.com bad length");
+        http.end();
+        return false;
+    }
+    char body[TZ_REPLY_CAP + 1];
+    const size_t used = readHttpBody(http.getStreamPtr(), body,
+                                     static_cast<size_t>(declared), 4000);
+    body[used] = '\0';
     http.end();
+    if (used != static_cast<size_t>(declared)) return false;   // cut short: half a number
 
-    const long seconds = body.toInt();
-    if (seconds == 0 && body.indexOf('0') < 0) return false;
+    /* The whole line has to be the number. toInt() took whatever digits a
+     * reply happened to start with. */
+    char* end = nullptr;
+    const long seconds = strtol(body, &end, 10);
+    if (end == body) return false;
+    while (*end == '\r' || *end == '\n' || *end == ' ') ++end;
+    if (*end != '\0') return false;
     if (seconds < -12 * 3600L || seconds > 14 * 3600L) return false;
 
     const int16_t minutes = static_cast<int16_t>(seconds / 60);
@@ -324,6 +348,44 @@ bool Board::detectTimezone() {
     tzAutoDetected_ = true;
     applyTimeConfig();
     return true;
+}
+
+/* THE BODY OF A REPLY: A FEW BYTES, AND NOT FOR EVER.
+ *
+ * Both HTTP requests this firmware makes are answered with a few short lines,
+ * and neither answer can be trusted: the timezone lookup is plain HTTP and
+ * the update manifest's certificate is deliberately not checked
+ * (include/UpdateChannel.h), so whoever runs the network a console has joined
+ * can answer in the server's place. What such an answer may SAY is bounded
+ * where each one is parsed. This bounds what it may COST:
+ *
+ *   - It lands in the caller's fixed buffer, never in a String.
+ *   - It has one deadline for the whole body. Stream::readBytes() waits up
+ *     to a second for EACH byte, so a reply dripped out a byte at a time held
+ *     the loop task for as many seconds as the buffer has bytes -- and it is
+ *     read inside a Watchdog::Pause, so nothing would have rebooted it.
+ *
+ * No delay() in the wait, for the reason tools/check_frame_rules.py refuses
+ * one: read() answers at once when nothing has arrived, which is the loop
+ * Stream::readBytes() runs too. A connection closed with nothing left to
+ * read ends it early.
+ *
+ * NOT covered, because it is inside the HTTP library: the status line and the
+ * headers, read before this is reached, have a timeout between bytes and none
+ * overall. Bounding those means moving the request off the loop task. */
+size_t Board::readHttpBody(WiFiClient* stream, char* out, size_t want, uint32_t withinMs) {
+    if (stream == nullptr || out == nullptr) return 0;
+    size_t used = 0;
+    const uint32_t startedMs = millis();
+    while (used < want && millis() - startedMs < withinMs) {
+        const int c = stream->read();
+        if (c >= 0) {
+            out[used++] = static_cast<char>(c);
+            continue;
+        }
+        if (stream->available() <= 0 && !stream->connected()) break;
+    }
+    return used;
 }
 
 bool Board::timeSynced() const {
@@ -481,9 +543,35 @@ bool Board::ntpUdpProbe(const char* host) {
 
     const uint32_t t0 = millis();
     while (millis() - t0 < 4000) {
-        if (udp.parsePacket() >= 48) {
+        const int got = udp.parsePacket();
+        if (got > 0) {
+            /* ONLY THE SERVER THAT WAS ASKED MAY SET THE CLOCK.
+             *
+             * The socket is open on a fixed port for four seconds, and this
+             * used to take the first 48 bytes anybody sent it as the time.
+             * A datagram from any other address or port, or too short to be
+             * a reply, is not the answer. It is thrown away -- parsePacket()
+             * takes nothing new while the last one sits unread, so one stray
+             * datagram left there used to cost the whole wait -- and the
+             * wait goes on for the one that is. */
+            if (got < 48 || !(udp.remoteIP() == ip) || udp.remotePort() != 123) {
+                udp.flush();
+                continue;
+            }
             udp.read(pkt, 48);
             udp.stop();
+            /* And it has to be a server's answer carrying a time. Mode 4 is
+             * a server replying to a client; stratum 0 is a refusal (a
+             * "kiss of death"), and 16 and up a server with no time of its
+             * own. Either used to set the clock like any other reply. */
+            const uint8_t mode = pkt[0] & 0x07;
+            const uint8_t stratum = pkt[1];
+            if (mode != 4 || stratum == 0 || stratum > 15) {
+                Serial.printf("[time] UDP reply from %s is not a time (mode %u, stratum %u)\n",
+                              host, (unsigned)mode, (unsigned)stratum);
+                logNetworkActivity("NTP UDP refused %s", host);
+                return false;
+            }
             const uint32_t ntpSecs = (static_cast<uint32_t>(pkt[40]) << 24) |
                                      (static_cast<uint32_t>(pkt[41]) << 16) |
                                      (static_cast<uint32_t>(pkt[42]) << 8) |
