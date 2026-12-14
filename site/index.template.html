@@ -381,6 +381,7 @@
      Privacy, the g in Get started) all but touched the second. */
   @media (min-width:761px){.chapter h2,.flash h2,.games h2,.videos h2,.poster h2,.privacy h2,.builders h2,.contact h2,.start h2{line-height:1.02}}
 </style>
+{{COUNTER_SCRIPT}}
 </head>
 <body>
 
@@ -751,7 +752,7 @@
 
       <div class="install">
         <esp-web-install-button id="installer">
-          <button slot="activate" type="button">Install Braino! on this board</button>
+          <button slot="activate" type="button" id="install-activate" data-goatcounter-click="install-firmware">Install Braino! on this board</button>
           <span slot="unsupported">This browser cannot reach a USB port. Open the page in desktop Chrome, Edge or Opera, or use the terminal route below.</span>
           <span slot="not-allowed">Web Serial needs HTTPS. Open the page at iamankushpandit.github.io/Gume.</span>
         </esp-web-install-button>
@@ -780,7 +781,7 @@
   <div class="method" id="flash-handheld">
     <h3>The RG40XX V, on a card.</h3>
     <p><b>The card.</b> Any microSD card of 1&nbsp;GB or more, in a card reader on a computer. Braino uses about 100&nbsp;MB of it, and writing replaces everything that was on the card.</p>
-    <p><b>The download.</b> Braino {{VERSION}} for the RG40XX V is on GitHub, with nothing to sign in to: <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz">the card image</a> (17&nbsp;MB), <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.sha256">its checksums</a> and <a href="{{REPO}}/releases/download/{{CARD_TAG}}/write-card.ps1">write-card.ps1</a>, the script that writes it from Windows. <a href="{{REPO}}/releases/tag/{{CARD_TAG}}">The release</a> also carries the corresponding source of everything on the card.</p>
+    <p><b>The download.</b> Braino {{VERSION}} for the RG40XX V is on GitHub, with nothing to sign in to: <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz" data-goatcounter-click="download-card-rg40xxv-img" data-goatcounter-title="{{CARD_TAG}}">the card image</a> (17&nbsp;MB), <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.sha256" data-goatcounter-click="download-card-rg40xxv-sha256" data-goatcounter-title="{{CARD_TAG}}">its checksums</a> and <a href="{{REPO}}/releases/download/{{CARD_TAG}}/write-card.ps1" data-goatcounter-click="download-card-rg40xxv-writecard" data-goatcounter-title="{{CARD_TAG}}">write-card.ps1</a>, the script that writes it from Windows. <a href="{{REPO}}/releases/tag/{{CARD_TAG}}" data-goatcounter-click="download-card-rg40xxv-release" data-goatcounter-title="{{CARD_TAG}}">The release</a> also carries the corresponding source of everything on the card.</p>
     <p><b>Windows.</b> Use <code>write-card.ps1</code> rather than an ordinary image writer: with some card readers Windows writes over the start of a card the moment it mounts it, and the card then does not start. Put the card in the reader, open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>), and paste this. It downloads both files into your Downloads folder and lists the cards it can write to:</p>
     <pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
 Invoke-WebRequest {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz -OutFile braino-rg40xxv.img.gz
@@ -887,7 +888,7 @@ diskutil eject /dev/diskN</code></pre>
   player. Players and scores stay on the console. It only goes online if you give it
   Wi-Fi &mdash; to set its clock and to check for updates &mdash; and its Bluetooth is
   off until you switch it on. The same is true on every device.
-  Every exception is listed below, exactly.</p>
+  Every exception is listed below, exactly.{{COUNTER_PRIVACY}}</p>
   <div class="cols">
     <div><picture class="anim"><source srcset="assets/privacy-wifi.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-wifi.gif" width="640" height="360" loading="lazy" alt="The console asks a clock server for the time, asks ip-api.com once for its time zone, and asks once a day whether a newer firmware exists, while players, scores and the Wi-Fi password stay on the console."></picture><h3>Wi-Fi</h3><p>Optional, and used for the clock: an NTP server, plus one lookup to ip-api.com to guess the time zone on first connect. A daily check asks whether a newer firmware exists, and that request says nothing whatsoever about this device. Skip Wi-Fi entirely and nothing else changes.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-ble.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-ble.gif" width="640" height="360" loading="lazy" alt="Bluetooth is off until switched on; then the console sends its name, Braino-A4F2, and shows the exact bytes it sends on its own screen."></picture><h3>Bluetooth Low Energy</h3><p>Off by default. Switched on, it advertises a device name and, on a board, two bytes of the factory Bluetooth MAC &mdash; and the device shows you a hex dump of the exact bytes on air, read back from the same buffer that was handed to the radio.</p></div>
@@ -896,7 +897,7 @@ diskutil eject /dev/diskN</code></pre>
     <div><picture class="anim"><source srcset="assets/privacy-poke.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-poke.gif" width="640" height="360" loading="lazy" alt="A poke to B7C1 is heard by every console in range; only B7C1 rings and the others ignore it."></picture><h3>Poke</h3><p>Rides the same beacon and adds no new kind of data: for a few seconds it carries the id being poked, which that console already broadcasts as its own name, and a counter. Every Braino in range hears it; only the one addressed reacts.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-names.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-names.gif" width="640" height="360" loading="lazy" alt="A label such as B7C1 = Blue case is saved on this console only; the beacon never reads it, so what goes on air is identical before and after."></picture><h3>Local names for peers</h3><p>Stay on the console that stored them. The administrator can label a tag they recognise so a poke says who rather than what; the beacon never reads that label, so what goes on air is identical whether every peer is named or none is.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-scores.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-scores.gif" width="640" height="360" loading="lazy" alt="Players' scores are saved in the console's own flash, with no connection to any account or cloud."></picture><h3>Scores and profiles</h3><p>Live on the console &mdash; in a board's own flash, or on the handheld's card &mdash; and never leave it. There is no account to make, nothing to sign in to, and no way for anybody here to see how a player plays.</p></div>
-    <div><picture class="anim"><source srcset="assets/privacy-page.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-page.gif" width="640" height="360" loading="lazy" alt="The page loads from GitHub Pages and the installer from unpkg; it talks to your board over Web Serial inside your browser, with no analytics, cookies or web fonts."></picture><h3>This page</h3><p>Talks to your board over Web Serial, inside your browser; nothing about your device is sent anywhere. The firmware comes from GitHub Pages, and the Install button's code (esp-web-tools) from the unpkg CDN. Those two are the only requests this page makes on load &mdash; no analytics, no cookies, no fonts from anybody else.</p></div>
+    <div><picture class="anim"><source srcset="assets/privacy-page.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-page.gif" width="640" height="360" loading="lazy" alt="The page loads from GitHub Pages and the installer from unpkg; it talks to your board over Web Serial inside your browser, with no ad trackers, cookies or web fonts."></picture><h3>This page</h3><p>Talks to your board over Web Serial, inside your browser; nothing about your device is sent anywhere. The firmware comes from GitHub Pages, and the Install button's code (esp-web-tools) from the unpkg CDN. {{PAGE_REQUESTS}}</p></div>
     <div><h3>The handheld</h3><p>The card holds Braino and the Linux under it and nothing else: no shell, no login, no service listening, and no IPv6. The network is joined only when Braino starts Wi-Fi, and the only requests that leave are Braino&rsquo;s own four. The Wi-Fi password and the administrator PIN are sealed on the card with a key the card does not hold, so a laptop that reads the card cannot read them.</p></div>
   </div>
 </section>
@@ -913,7 +914,7 @@ diskutil eject /dev/diskN</code></pre>
   </div>
   <div class="ai">
     <h2>Built with AI.<br>On purpose.</h2>
-    <p>Most of this firmware was drafted with AI coding tools, directed, reviewed and tested on the boards by one person, who is the author of record and answers for every line. That is stated in the repository&rsquo;s <a href="{{REPO}}/blob/main/NOTICE.md">NOTICE.md</a> rather than in commit trailers, because a trailer is a claim of authorship and copyright that a tool cannot hold. The privacy contract &mdash; no telemetry, no accounts, nothing collected about the player, and exactly four requests that may leave the device &mdash; is written into the repository, and CI checks every change against it, whoever or whatever wrote it. Bug reports and code critique are especially welcome: <a href="{{REPO}}/issues">open an issue</a>, and if you can, say how you would fix it.</p>
+    <p>Most of this firmware was drafted with AI coding tools, directed, reviewed and tested on the boards by one person, who is the author of record and answers for every line. That is stated in the repository&rsquo;s <a href="{{REPO}}/blob/main/NOTICE.md">NOTICE.md</a> rather than in commit trailers, because a trailer is a claim of authorship and copyright that a tool cannot hold. The privacy contract &mdash; no telemetry, no analytics, no accounts, nothing collected about the player, and exactly four requests that may leave the device &mdash; is written into the repository, and CI checks every change against it, whoever or whatever wrote it. Bug reports and code critique are especially welcome: <a href="{{REPO}}/issues">open an issue</a>, and if you can, say how you would fix it.</p>
   </div>
 </section>
 
@@ -978,6 +979,7 @@ diskutil eject /dev/diskN</code></pre>
   var links     = document.getElementById('download-links');
   var cmd       = document.getElementById('esptool-cmd');
   var installer = document.getElementById('installer');
+  var activate  = document.getElementById('install-activate');
 
   /* The firmware list belongs to the board, and only ever offers builds that
    * exist for it.
@@ -1080,8 +1082,16 @@ diskutil eject /dev/diskN</code></pre>
     }
 
     installer.setAttribute('manifest', chosen.manifest);
+    /* What GoatCounter counts a click as, when the site has a counter: which
+     * board and firmware, with the version as the event's title. */
+    activate.setAttribute('data-goatcounter-click',
+                          'install-firmware-' + build.board + '-' + build.env);
+    activate.setAttribute('data-goatcounter-title', chosen.version);
     links.innerHTML = 'Files for this build: ' + build.parts.map(function (part) {
-      return '<a href="' + dir + '/' + part + '" download>' + part + '</a>';
+      return '<a href="' + dir + '/' + part + '" download'
+        + ' data-count="download-firmware-' + build.board + '-'
+        + build.env + '-' + part + '"'
+        + ' data-count-title="' + chosen.version + '">' + part + '</a>';
     }).join(' &middot; ');
 
     /* The terminal instructions are generated for the selected build too.
@@ -1110,6 +1120,19 @@ diskutil eject /dev/diskN</code></pre>
   boardSel.addEventListener('change', function () { populateVariants(); apply(); });
   variantSel.addEventListener('change', apply);
   releaseSel.addEventListener('change', apply);
+  /* The file links are rebuilt on every change, so GoatCounter's own binding,
+   * made once on load, would miss the later ones and catch the first set as
+   * well as this. They carry data-count instead and are counted from here. */
+  links.addEventListener('click', function (event) {
+    var link = event.target.closest('a[data-count]');
+    if (link && window.goatcounter && window.goatcounter.count) {
+      window.goatcounter.count({
+        path: link.getAttribute('data-count'),
+        title: link.getAttribute('data-count-title') || '',
+        event: true
+      });
+    }
+  });
   populateVariants();
   apply();
 </script>

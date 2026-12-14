@@ -2036,6 +2036,17 @@ of them fail in someone else's browser rather than here:
    the capture time in UTC and the hash. Only pieces by people unconnected to
    the project go in; a page the project posted itself is not coverage.
 
+6. **Touching the visit counter.** The website -- not the firmware -- may
+   count visits and clicks on its download and install links with
+   GoatCounter, cookie-free. `GOATCOUNTER_CODE` in `gen_site.py` is the one
+   switch: empty emits no script, and setting it adds the script to every
+   page *and* the Privacy sentences that describe it, in the same generation,
+   so the page never carries a counter it does not mention. A new download or
+   install link gets a `data-goatcounter-click` name of the form
+   `download-<thing>` or `install-<thing>`. The counter is a fact about the
+   page and changes nothing in the console's four outbound flows; the
+   Privacy tab's "This page" card and its animation must stay true to it.
+
 `python tools/gen_site.py` writes `site/_build/` locally so you can look at the
 page. The flash button will 404 there — the binaries only exist in CI.
 
