@@ -790,7 +790,7 @@ ASSET_DIR = os.path.join(ROOT, "site", "assets")
 # script on every page and the Privacy sentences that describe it, together,
 # so the page cannot carry a counter it does not admit to, or admit to one it
 # does not carry.
-GOATCOUNTER_CODE = ""
+GOATCOUNTER_CODE = "braino"
 
 
 def goatcounter_code():
