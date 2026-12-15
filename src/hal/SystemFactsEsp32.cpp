@@ -31,7 +31,7 @@ void storage(Section& out) {
     out.title = Lang::key("Flash");
     formatSize(ESP.getFlashChipSize(), size, sizeof(size));
     out.add(Lang::key("Chip size"), "%s", size);
-    out.add(Lang::key("Clock"), "%lu MHz", static_cast<unsigned long>(ESP.getFlashChipSpeed() / 1000000UL));
+    out.add(Lang::trc("chip speed", "Clock"), "%lu MHz", static_cast<unsigned long>(ESP.getFlashChipSpeed() / 1000000UL));
     formatSize(ESP.getSketchSize(), size, sizeof(size));
     out.add(Lang::key("Sketch"), "%s", size);
     formatSize(ESP.getFreeSketchSpace(), size, sizeof(size));

@@ -1,3 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
 """Turn lang/*.po into what the firmware reads.
 
     python3 tools/gen_lang.py --sync    # add new strings to the .po files
@@ -359,6 +368,13 @@ def generate():
     all_keys = set(keys) | {("sort", t) for t in catalog.titles()}
     for code, name in catalog.LANGUAGES:
         _, entries = catalog.read_po(code)
+        for e in entries:
+            # printf() reads the translation with the English's arguments: a
+            # %s where it wrote %u is a crash on the device, not a typo.
+            if e.text and catalog.placeholders(e.text) != catalog.placeholders(e.english):
+                sys.exit("gen_lang: lang/%s.po: %r needs %s, in that order, and %r has %s"
+                         % (code, e.english, catalog.placeholders(e.english) or "no placeholder",
+                            e.text, catalog.placeholders(e.text) or "none"))
         translated = {e.key: e.text for e in entries if e.text and e.key in keys}
         for title, filed in sort_entries(code, translated).items():
             translated[("sort", title)] = filed

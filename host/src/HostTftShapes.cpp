@@ -33,6 +33,8 @@
 
 #include <TFT_eSPI.h>
 
+#include "HostFit.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -207,6 +209,7 @@ void TFT_eSPI::fillScreen(uint32_t color) {
     const bool datum = vpDatum_;
     vpDatum_ = false;
     forgetMarks();
+    HostFit::filled(vpX_, vpY_, vpW_, vpH_);
     for (int32_t y = vpY_; y < vpY_ + vpH_; ++y) {
         for (int32_t x = vpX_; x < vpX_ + vpW_; ++x) plot(x, y, static_cast<uint16_t>(color));
     }
@@ -234,6 +237,7 @@ void TFT_eSPI::fillRect(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t col
     if (w <= 0 || h <= 0) return;
     fillRectQuiet(x, y, w, h, color);
     noteFocusFill(x, y, w, h);
+    HostFit::filled(x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), w, h);
 }
 
 void TFT_eSPI::fillRectQuiet(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color) {
@@ -367,6 +371,7 @@ void TFT_eSPI::fillRoundRect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t
     noteIconPrim(Prim::RoundFill, x, y, x + w - 1, y + h - 1);
     noteTabFill(x, y, w, h, r);
     noteFocusFill(x, y, w, h);
+    HostFit::filled(x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), w, h);
     r = std::min(r, std::min(w, h) / 2);
     if (r < 0) r = 0;
     fillRectQuiet(x + r, y, w - 2 * r, h, color);

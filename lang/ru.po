@@ -3315,7 +3315,7 @@ msgstr ""
 msgid "SNTP client"
 msgstr ""
 
-#: src/games/SystemInfoTraffic.cpp src/hal/SystemFactsEsp32.cpp
+#: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Clock"
 msgstr ""
@@ -3828,6 +3828,12 @@ msgstr ""
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Chip size"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgctxt "chip speed"
+msgid "Clock"
 msgstr ""
 
 #: src/hal/SystemFactsEsp32.cpp
