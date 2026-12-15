@@ -3192,6 +3192,11 @@ msgstr "बंद; कुछ नहीं भेजता"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "%u nearby"
+msgstr "%u पास में"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "On, Bluetooth unavailable"
 msgstr "चालू, ब्लूटूथ नहीं"
 

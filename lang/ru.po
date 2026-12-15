@@ -3192,6 +3192,11 @@ msgstr "Выкл, ничего не шлёт"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "%u nearby"
+msgstr "рядом: %u"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "On, Bluetooth unavailable"
 msgstr "Вкл, Bluetooth нет"
 

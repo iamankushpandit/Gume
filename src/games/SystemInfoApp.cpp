@@ -753,11 +753,12 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
     rows_.addRow("Internet use", board.tzZoneChosen() ? tr("NTP only") : "NTP + ip-api.com");
     rows_.addRow("BLE beacon", BleBeacon::active() ? tr("Advertising -- see BLE tab")
                                              : tr("Off; nothing broadcast"));
-    rows_.addRow("Nearby play", NearbyPlay::active()
-                     ? (String(NearbyPlay::peerCount()) + " nearby")
-                     : String(!NearbyPlay::enabled()          ? tr("Off")
-                              : BleBeacon::unavailable() ? tr("On, Bluetooth unavailable")
-                                                         : tr("On, radio starting")));
+    char heard[40];
+    snprintf(heard, sizeof(heard), tr("%u nearby"), static_cast<unsigned>(NearbyPlay::peerCount()));
+    rows_.addRow("Nearby play", NearbyPlay::active()         ? heard
+                                : !NearbyPlay::enabled()     ? tr("Off")
+                                : BleBeacon::unavailable()   ? tr("On, Bluetooth unavailable")
+                                                             : tr("On, radio starting"));
     rows_.addRow("Temp", tr("Not shown; ESP32 reading not trusted"));
 }
 

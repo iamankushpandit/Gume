@@ -3192,6 +3192,11 @@ msgstr "Non, rien n'est diffusé"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "%u nearby"
+msgstr "%u proches"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "On, Bluetooth unavailable"
 msgstr "Oui, sans Bluetooth"
 
