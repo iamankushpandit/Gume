@@ -35,6 +35,8 @@ The default `end()` does nothing, which is right for the games: they hold only t
 
 `resumeUnderlyingScreen()` -- the tail of the screen saver, sleep and the lock screen -- also calls `resume()`, with the time since `idleSinceMs_`. The screen stayed up there and nothing was lost, but nothing updated it either, and a game's deadlines are in `millis()`.
 
+**A change of language is the runtime's to notice.** `tickLanguage()` (`AppRuntimeNotify.cpp`) compares `Lang::current()` with the one it last drew in and repaints whatever is up, so Settings and the console only call the two setters. The *Carry on?* question holds its words already composed, so a change while it is up goes Home instead; the game goes on waiting. `appVisibleAt()` orders the titles by `Lang::sortRank()` where the language has an order of its own, and by `compareTitles()` in English.
+
 Invalidation is two-level because a full 320x240 wipe is ~150 KB over SPI / ~30 ms of blanking:
 
 | Member | Access | Use |

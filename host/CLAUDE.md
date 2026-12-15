@@ -374,8 +374,13 @@ UI scale. Three rules hold it to the firmware's layout:
   fonts 1 and 4 unchanged; the log says so), keeping the capitals' height.
   So a cut on the PC is a cut on a board, and the other way round.
 - **What TFT_eSPI would not draw, this does not draw.** Fonts 6, 7 and 8 are
-  not loaded and draw nothing; fonts 2 and 4 draw only 32..126; font 1 draws
-  up to 255, from its bitmap where FreeSans has no glyph.
+  not loaded and draw nothing; font 1's bytes above 126 come from its bitmap
+  where FreeSans has no glyph.
+- **Translated text is drawn whole here, in the one typeface**, Cyrillic and
+  Hindi included (`PanelArt::drawsEveryLetter()`; `HostLangGlyphs.h` says
+  which shape each of Hindi's private codes is). An ESP32 draws those letters
+  from its own bitmaps, through `src/ui/LangFont.cpp`, and they differ in
+  width and height: `BRAINO_TEXT=board` runs that path here.
 
 **Nor is the product mark.** `Ui::drawLogo()` offers the mark to the
 renderer first (`Renderer::drawLogoArt()` -> `PanelArt`, `src/ui/PanelArt.h`)
@@ -888,6 +893,14 @@ Two environment variables, both off by default:
   `4000:up`, `4000:left` and `4000:right` hold the d-pad (for 1000 ms unless a
   hold is given), `4000:a` holds A, and `4000:menu`, `4000:mute` and
   `4000:lock` press M, L2 and R2.
+
+- `BRAINO_TEXT=board` draws all text as an ESP32 board does: the panel's own
+  bitmap fonts, and the bitmaps in `src/ui/LangGlyphs.cpp` for the letters
+  they lack. With `BRAINO_PANEL=320x240` a translation is seen exactly as it
+  is on the 2.8-inch board.
+- `BRAINO_FIT_LOG=1` logs, as `[fit] ...`, every text that does not fit where
+  it is drawn: cut short, past the panel's edge, wider than its button or
+  over other words (`src/HostFit.h`). Use it with `BRAINO_TEXT=board`.
 
 Together they walk to a screen and photograph it. These are pictures of the
 firmware's own drawing, so **unlike `tools/gen_screens.py` they do show

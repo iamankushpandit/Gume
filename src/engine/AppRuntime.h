@@ -20,6 +20,7 @@
 #include "engine/Savers.h"
 #include "games/GameInstances.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
 #include "ui/ScaledRenderer.h"
 #include "ui/FocusRecorder.h"
 #include "ui/TftRenderer.h"
@@ -398,6 +399,10 @@ private:
     /* Mark the strip as needing to be looked at again: a notice has appeared,
      * changed its words or gone. */
     void requestBannerRepaint();
+    void composeUpdateNotice();
+    /* Looks for a language chosen since the last frame. AppRuntimeNotify.cpp. */
+    void tickLanguage();
+    Lang::Id languageDrawn_ = Lang::Id::English;
 
     /* Long enough to read at a glance, and repeated rarely enough that it
      * stays a warning rather than becoming furniture a player learns to ignore.
@@ -707,7 +712,7 @@ private:
     /* Composed rather than pointed at, because it carries a version number.
      * Fixed and on the instance: a String rebuilt here would be a long-lived
      * allocation in the one place CLAUDE.md says not to put one. */
-    char updateBanner_[48] = {0};
+    char updateBanner_[80] = {0};
     bool updateBannerActive_ = false;
     uint32_t updateBannerShownMs_ = 0;
     /* The words showBenchNotice() was given, and for how long. */

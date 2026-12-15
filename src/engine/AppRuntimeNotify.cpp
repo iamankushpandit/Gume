@@ -10,6 +10,7 @@
 #include "AppRuntime.h"
 
 #include "engine/NearbyPlay.h"
+#include "ui/Lang.h"
 
 /* The notification strip -- what is laid along the bottom of the screen, and
  * when.
@@ -63,12 +64,41 @@ void BrainoApp::tickUpdateNotice(uint32_t nowMs) {
     }
     if (!board_.updateNoticeDue()) return;
 
-    snprintf(updateBanner_, sizeof(updateBanner_),
-             "%s available - ask admin to update", board_.latestKnownVersion());
+    composeUpdateNotice();
     updateBannerActive_ = true;
     updateBannerShownMs_ = nowMs;
     board_.markUpdateNoticeShown();
     requestBannerRepaint();
+}
+
+void BrainoApp::composeUpdateNotice() {
+    snprintf(updateBanner_, sizeof(updateBanner_),
+             Lang::tr("%s available - ask admin to update"), board_.latestKnownVersion());
+}
+
+/* THE LANGUAGE CHANGED, from Settings, the first set-up or a cable: whoever
+ * changed it called Lang::setCurrent() and nothing else, and this is found by
+ * looking, once a frame, before the screen draws. Everything on the panel is
+ * in the old words, so this is a scene change and earns the full repaint.
+ *
+ * A composed notice is worse than old: its letters are coded for the language
+ * it was written in (ui/LangText.h) and would come out as others. The update
+ * notice is written again; the ones from Nearby are news already old, and
+ * go. */
+void BrainoApp::tickLanguage() {
+    if (languageDrawn_ == Lang::current()) return;
+    languageDrawn_ = Lang::current();
+    composeUpdateNotice();
+    NearbyPlay::dropNotices();
+    requestBannerRepaint();
+    /* The question on the way into a game holds words already put together in
+     * the last language. Home asks nothing and loses nothing: the game goes
+     * on waiting, and its tile asks again. */
+    if (activeGame_ == &carryOn_) {
+        goHome();
+        return;
+    }
+    if (activeGame_ != nullptr) activeGame_->requestRender();
 }
 
 void BrainoApp::tickBatteryWarning(uint32_t nowMs) {
@@ -119,8 +149,8 @@ void BrainoApp::tickBatteryWarning(uint32_t nowMs) {
     if (batteryEverHidden_ && nowMs - batteryHiddenMs_ < BATTERY_REPEAT_MS) {
         return;
     }
-    batteryBanner_ = (level == 2) ? "Battery empty - plug in the charger"
-                                  : "Battery low - time to charge";
+    batteryBanner_ = (level == 2) ? Lang::key("Battery empty - plug in the charger")
+                                  : Lang::key("Battery low - time to charge");
     batteryShownMs_ = nowMs;
     requestBannerRepaint();
 }
@@ -149,7 +179,7 @@ const char* BrainoApp::noticeText() const {
      * version and who is in the room are not questions being asked now. */
     if (setupOpen_) return benchNoticeActive_ ? benchNotice_ : batteryBanner_;
     return benchNoticeActive_           ? benchNotice_
-         : (batteryBanner_ != nullptr)  ? batteryBanner_
+         : (batteryBanner_ != nullptr)  ? Lang::tr(batteryBanner_)
          : updateBannerActive_          ? updateBanner_
                                         : NearbyPlay::banner();
 }

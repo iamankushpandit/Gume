@@ -17,6 +17,7 @@
 #include <time.h>
 #include "SleepPower.h"
 #include "Watchdog.h"
+#include "ui/Lang.h"
 
 namespace {
 constexpr const char* DEFAULT_NTP_SERVER = "pool.ntp.org";
@@ -34,22 +35,22 @@ bool clockLooksValid() {
 struct TzZone { const char* name; const char* posix; };
 const TzZone TZ_ZONES[] = {
     {"UTC", "UTC0"},
-    {"US Eastern", "EST5EDT,M3.2.0,M11.1.0"},
-    {"US Central", "CST6CDT,M3.2.0,M11.1.0"},
-    {"US Mountain", "MST7MDT,M3.2.0,M11.1.0"},
-    {"US Arizona", "MST7"},
-    {"US Pacific", "PST8PDT,M3.2.0,M11.1.0"},
-    {"US Alaska", "AKST9AKDT,M3.2.0,M11.1.0"},
-    {"Hawaii", "HST10"},
-    {"Brazil (Sao Paulo)", "<-03>3"},
-    {"UK / Ireland", "GMT0BST,M3.5.0/1,M10.5.0"},
-    {"Central Europe", "CET-1CEST,M3.5.0,M10.5.0/3"},
-    {"East Europe", "EET-2EEST,M3.5.0/3,M10.5.0/4"},
-    {"India", "IST-5:30"},
-    {"China", "CST-8"},
-    {"Japan / Korea", "JST-9"},
-    {"Sydney", "AEST-10AEDT,M10.1.0,M4.1.0/3"},
-    {"New Zealand", "NZST-12NZDT,M9.5.0,M4.1.0/3"},
+    {Lang::key("US Eastern"), "EST5EDT,M3.2.0,M11.1.0"},
+    {Lang::key("US Central"), "CST6CDT,M3.2.0,M11.1.0"},
+    {Lang::key("US Mountain"), "MST7MDT,M3.2.0,M11.1.0"},
+    {Lang::key("US Arizona"), "MST7"},
+    {Lang::key("US Pacific"), "PST8PDT,M3.2.0,M11.1.0"},
+    {Lang::key("US Alaska"), "AKST9AKDT,M3.2.0,M11.1.0"},
+    {Lang::key("Hawaii"), "HST10"},
+    {Lang::key("Brazil (Sao Paulo)"), "<-03>3"},
+    {Lang::key("UK / Ireland"), "GMT0BST,M3.5.0/1,M10.5.0"},
+    {Lang::key("Central Europe"), "CET-1CEST,M3.5.0,M10.5.0/3"},
+    {Lang::key("East Europe"), "EET-2EEST,M3.5.0/3,M10.5.0/4"},
+    {Lang::key("India"), "IST-5:30"},
+    {Lang::key("China"), "CST-8"},
+    {Lang::key("Japan / Korea"), "JST-9"},
+    {Lang::key("Sydney"), "AEST-10AEDT,M10.1.0,M4.1.0/3"},
+    {Lang::key("New Zealand"), "NZST-12NZDT,M9.5.0,M4.1.0/3"},
 };
 constexpr uint8_t TZ_ZONE_COUNT = sizeof(TZ_ZONES) / sizeof(TZ_ZONES[0]);
 }

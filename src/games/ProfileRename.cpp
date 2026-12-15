@@ -11,6 +11,9 @@
 #include "ProfileApp.h"
 #include "hal/Board.h"
 #include "ui/Keypad.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The keyboard itself lives in ui/Keypad -- grid maths, hit testing and
  * drawing, computed once so they cannot disagree. What stays here is the only
@@ -103,7 +106,7 @@ void ProfileApp::renderRename(GameHost& host) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
 
-    tft.drawString(editing_ == 0xFF ? "New player" : "Name", W / 2, 8, 2);
+    tft.drawString(editing_ == 0xFF ? tr("New player") : tr("Name"), W / 2, 8, 2);
     const int16_t fieldW = static_cast<int16_t>(min<int16_t>(240, W - 40));
     /* With the keypad off the field takes its space: wider, taller, and in
      * the middle of the panel with the hint under it. */
@@ -118,13 +121,13 @@ void ProfileApp::renderRename(GameHost& host) {
                    W / 2, static_cast<int16_t>(field.y + field.h / 2), 4);
 
     /* Cancel button, centred horizontally at the bottom of the screen. */
-    Ui::drawButton(tft, renameCancelRect(W, H), "Cancel", Ui::panel(), Ui::outline(),
+    Ui::drawButton(tft, renameCancelRect(W, H), tr("Cancel"), Ui::panel(), Ui::outline(),
                    Ui::text(), false, 1);
 
     if (keypad_.hidden()) {
         Ui::Typing::drawHint(tft, W, static_cast<int16_t>(field.y + field.h + 10));
         Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
-        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
+        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), tr("OK"));
     } else {
         Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON, keyLower_);
     }

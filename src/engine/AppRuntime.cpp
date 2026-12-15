@@ -144,6 +144,7 @@ void BrainoApp::begin() {
      * third one exists. */
     Ui::setTheme(static_cast<Ui::Theme>(board_.themeMode()));
     Lang::setCurrent(static_cast<Lang::Id>(board_.language()));
+    languageDrawn_ = Lang::current();
 
     const bool hadPlayers = board_.playerCount() > 0;
     /* First-boot: automatically create default Admin profile with PIN 0000. */
@@ -494,6 +495,7 @@ void BrainoApp::loop() {
         settleCarryOn();
         settleSplash();
         settleSetup();
+        tickLanguage();
         /* Whether the screen, or its chrome, painted this frame: the
          * selector's ring was painted over if so, and goes back on after. */
         bool repainted = false;

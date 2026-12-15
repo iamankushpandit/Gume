@@ -15,6 +15,8 @@
 #include "AppVersion.h"
 #include "hal/Clock.h"
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 
 namespace {
@@ -41,16 +43,17 @@ void drawCenteredFitted(Ui::Renderer& tft, const char* text, int16_t cx,
  * measures whole against the live panel, and drawSentence() below wraps and
  * clamps whatever it is given. */
 const char* const LOCK_FOOTERS[] = {
-    "Nothing under here can be touched yet",
-    "Nothing under here can be touched",
-    "Nothing below can be touched",
-    "Nothing below is live",
+    Lang::key("Nothing under here can be touched yet"),
+    Lang::key("Nothing under here can be touched"),
+    Lang::key("Nothing below can be touched"),
+    Lang::key("Nothing below is live"),
 };
 
+/* In English: the caller translates it, and logs it as it is. */
 const char* lockFooterText(Ui::Renderer& tft, int16_t maxW, uint8_t font) {
     const size_t count = sizeof(LOCK_FOOTERS) / sizeof(LOCK_FOOTERS[0]);
     for (size_t i = 0; i < count; ++i) {
-        if (tft.textWidth(LOCK_FOOTERS[i], font) <= maxW) {
+        if (tft.textWidth(Lang::tr(LOCK_FOOTERS[i]), font) <= maxW) {
             return LOCK_FOOTERS[i];
         }
     }
@@ -112,12 +115,10 @@ void drawSentence(Ui::Renderer& tft, const char* text, int16_t cx, int16_t y,
 
     char first[64];
     char second[64];
-    const size_t firstLen = min<size_t>(best, sizeof(first) - 1);
-    memcpy(first, text, firstLen);
-    first[firstLen] = '\0';
-    snprintf(second, sizeof(second), "%s", text + best + 1);
+    LangText::copy(first, min<size_t>(best + 1, sizeof(first)), text);
+    LangText::copy(second, sizeof(second), text + best + 1);
 
-    drawClamped(first, static_cast<int16_t>(y - GLCD_FONT_H - 2));
+    drawClamped(first, static_cast<int16_t>(y - Lang::lineHeight(font) - 2));
     drawClamped(second, y);
 }
 
@@ -418,7 +419,7 @@ void BrainoApp::renderLock() {
          * room. */
         constexpr int16_t GLYPH = 24;
         constexpr int16_t GLYPH_GAP = 8;
-        const int16_t lockedW = static_cast<int16_t>(tft.textWidth("Locked", 4));
+        const int16_t lockedW = static_cast<int16_t>(tft.textWidth(Lang::tr("Locked"), 4));
         const int16_t groupW = static_cast<int16_t>(GLYPH + GLYPH_GAP + lockedW);
         const int16_t groupX = static_cast<int16_t>(W / 2 - groupW / 2);
         const int16_t lockedY = l.lockedY;
@@ -426,22 +427,22 @@ void BrainoApp::renderLock() {
                          Ui::muted(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString("Locked",
+        tft.drawString(Lang::tr("Locked"),
                        static_cast<int16_t>(groupX + GLYPH + GLYPH_GAP),
                        lockedY, 4);
         if (l.hintY >= 0) {
             tft.setTextDatum(TC_DATUM);
             tft.setTextColor(Ui::muted(), Ui::bg());
-            drawCenteredFitted(tft, "Press and hold the button", W / 2, l.hintY, textMaxW, 1);
+            drawCenteredFitted(tft, Lang::tr("Press and hold the button"), W / 2, l.hintY, textMaxW, 1);
         }
 
-        Ui::drawButton(tft, btn, "Hold to unlock", Ui::accent(), Ui::outline(),
+        Ui::drawButton(tft, btn, Lang::tr("Hold to unlock"), Ui::accent(), Ui::outline(),
                        Ui::onFill(Ui::accent()), false, 2);
 
         tft.drawRoundRect(bar.x, bar.y, bar.w, bar.h, 4, Ui::outline());
         tft.setTextColor(Ui::muted(), Ui::bg());
         const char* footer = lockFooterText(tft, textMaxW, 1);
-        drawSentence(tft, footer, static_cast<int16_t>(W / 2), lockFooterY(tft),
+        drawSentence(tft, Lang::tr(footer), static_cast<int16_t>(W / 2), lockFooterY(tft),
                      textMaxW, 1);
         /* One line per lock paint, and the only way to tell from off the
          * device which of the two chops was happening: it reports what the
@@ -449,7 +450,7 @@ void BrainoApp::renderLock() {
          * mock-ups cannot answer either question. */
         Serial.printf("[lock] panel=%dx%d footer=%dpx of %dpx '%s'\n",
                       static_cast<int>(W), static_cast<int>(tft.height()),
-                      static_cast<int>(tft.textWidth(footer, 1)),
+                      static_cast<int>(tft.textWidth(Lang::tr(footer), 1)),
                       static_cast<int>(textMaxW), footer);
         tft.setTextDatum(TL_DATUM);
         lockPaintedPct_ = -1;

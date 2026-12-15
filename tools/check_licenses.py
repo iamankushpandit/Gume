@@ -115,6 +115,8 @@ STYLES = {
     ".conf": HASH, ".map": HASH,
     # PowerShell: the RG40XX V's card writer for Windows.
     ".ps1": HASH,
+    # gettext's translations (lang/).
+    ".po": HASH,
 }
 
 # Files whose comment syntax is set by their NAME, not their extension.

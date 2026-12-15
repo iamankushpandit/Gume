@@ -107,6 +107,39 @@ itself, so a new theme is measured from the commit that adds it.
 own selector as an overlay outside the panel (`host/src/HostPlatform.cpp`)
 and never runs this.
 
+## Lang, LangText, LangFont -- the language the screens are in
+
+[docs/LANGUAGES.md](../../docs/LANGUAGES.md) is how to use them; this is how
+they are built.
+
+- **`Lang.{h,cpp}` is the one door.** `tr(english)` hashes the English and
+  binary-searches one sorted list of hashes shared by every language; a
+  string that is missing, or an English console, gets the argument back. No
+  heap, no copy, no `String`: ten comparisons and at most seven short strings
+  stepped over, so it is called per draw and nothing caches its result.
+- **`LangText` is the encoding.** Valid UTF-8 plus two private forms: one
+  byte for the 64 characters a language uses most, two for a Devanagari
+  shape. A byte means nothing on its own and the one-byte form depends on the
+  current language, so text is read from its front with `next()`, cut with
+  `safeLength()` / `copy()`, and never kept across a change of language. Pure;
+  `test/host/lang_text_test.cpp`.
+- **`LangFont` draws what the panel's fonts cannot.** `TftRenderer` sends it
+  any text with a byte above 126, and it draws the ASCII in it with the
+  panel's own font and the rest from `LangGlyphs.cpp`, in the panel font's
+  cell. Plain English never reaches it, which is why an English console draws
+  exactly the pixels it did. `textWidth()` adds the same advances. The PC
+  build has a typeface with every letter and says so
+  (`PanelArt::drawsEveryLetter()`), unless `BRAINO_TEXT=board`.
+- **Hindi is taller than the cell**: its vowel signs stand above and below
+  the line. A block of lines steps by `Lang::lineHeight(font)`, never a
+  typed-in number, and a row with a ground of its own asks `Lang::tall()`.
+- **`Ui::fitInto()` cuts to a width and marks the cut with a full stop;
+  `Ui::shortenInto()` cuts and does not.** Both write into the caller's
+  buffer and end between characters.
+- `drawTopBar()` translates the title it is given and `RowList` its labels
+  and headings, because every caller passes English. Everything else is
+  translated by whoever draws it.
+
 ## LetterRail -- the launcher's A-Z rail
 
 `LetterRail.h` is the rail's arithmetic and nothing else: the order titles
@@ -114,6 +147,11 @@ sort in (`compareTitles()`), the letter a title is filed under (`keyOf()`,
 `SYSTEM` for the system apps' stop), the index of stops built from the
 launcher's own entries, which page a stop opens and which stops are lit on
 a page, and where each stop's box goes and which one a finger is over.
+**In another language the order is worked out when the firmware is built**:
+the generator files each title under its place and its letter, and
+`Lang::sortRank()` reads that, because the alphabet's order -- and which
+letter an accented capital goes under -- is not a comparison of bytes.
+`check_lang.py` refuses more than the 22 letters a 320x240 rail holds.
 Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
 (`engine/AppRuntimeLauncherRail.cpp`) and `LauncherLayout::railArea()` /
 `railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the

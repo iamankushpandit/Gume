@@ -15,6 +15,9 @@
 #include "engine/AppRegistry.h"
 #include "hal/Board.h"
 #include "hal/BleBeacon.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 /* The game list is paged straight out of the playable app registry. An earlier version kept
@@ -101,6 +104,13 @@ void AboutApp::drawLine(Ui::Renderer& tft, int16_t y, const String& text, uint8_
                    14, y, font);
 }
 
+/* A font-1 paragraph, one string so that a translation can break where it
+ * likes; returns where the next one starts. */
+int16_t AboutApp::paragraph(Ui::Renderer& tft, int16_t y, const char* text) const {
+    return static_cast<int16_t>(
+        Ui::drawLines(tft, text, 14, y, static_cast<int16_t>(tft.width() - 28), 14) + 4);
+}
+
 void AboutApp::update(GameHost& host, const TouchPoint& touch) {
     if (!touch.justPressed) {
         return;
@@ -145,24 +155,28 @@ void AboutApp::renderIntro(Ui::Renderer& tft) {
                                       Ui::logoWidth(Ui::Logo::IconBig) / 2),
                  static_cast<int16_t>(52 + Ui::logoHeight(Ui::Logo::IconBig) / 2),
                  Ui::muted(), Ui::Logo::IconBig);
+    char line[96];
+    snprintf(line, sizeof(line), tr("Educational games for %s."), BOARD_NAME);
     tft.setTextColor(Ui::muted(), Ui::surface());
     drawLine(tft, 70, BRAINO_COPYRIGHT, 1);
-    drawLine(tft, 84, String("Educational games for ") + BOARD_NAME + ".", 1);
-    drawLine(tft, 98, "Copyright 2026.", 1);
+    drawLine(tft, 84, String(line), 1);
+    drawLine(tft, 98, tr("Copyright 2026."), 1);
     tft.setTextColor(Ui::text(), Ui::surface());
     /* The whole version, device part included: a dropped "Version " is
      * better than a version cut short, which is what fitted() would do to
      * a snapshot in portrait. */
-    static const char VERSION_LINE[] = "Version " FIRMWARE_VERSION;
-    const char* version = tft.textWidth(VERSION_LINE, 2) <= tft.width() - 28
-                              ? VERSION_LINE : FIRMWARE_VERSION;
-    drawLine(tft, 116, version, 2);
-    drawLine(tft, 140, String(playableAppCount()) + " games built in", 2);
+    snprintf(line, sizeof(line), tr("Version %s"), FIRMWARE_VERSION);
+    drawLine(tft, 116, tft.textWidth(line, 2) <= tft.width() - 28 ? line : FIRMWARE_VERSION, 2);
+    snprintf(line, sizeof(line), tr("%u games built in"),
+             static_cast<unsigned>(playableAppCount()));
+    /* Three rows up where the line below stands taller than its cell: its
+     * ground would take the feet off these words. */
+    drawLine(tft, Lang::tall() ? 137 : 140, line, 2);
     tft.setTextColor(Ui::muted(), Ui::surface());
     /* The last three sit clear of the panel's bottom edge, which is at
      * y=196 in landscape (PANEL_TOP + h - PANEL_TOP - FOOTER_H). At 190 the
      * final line overflowed it by two pixels and read as cut off. */
-    drawLine(tft, 156, "195 flags and 50 US states, stored.", 1);
+    drawLine(tft, 156, tr("195 flags and 50 US states, stored."), 1);
     /* PLAYING ACROSS CONSOLES IS CALLED EXPERIMENTAL, ON THE DEVICE.
      *
      * It is the one thing shipped here that has not been exercised end to end
@@ -176,8 +190,8 @@ void AboutApp::renderIntro(Ui::Renderer& tft) {
      * the Nearby list and a poke are all mature; it is invitations, turns and
      * acks between two devices that are new enough to say this about. Take the
      * line out when that check has actually been run, and not before. */
-    drawLine(tft, 170, "Two-console play: experimental.", 1);
-    drawLine(tft, 184, "Up to 5 players, plus a Guest.", 1);
+    drawLine(tft, 170, tr("Two-console play: experimental."), 1);
+    drawLine(tft, 184, tr("Up to 5 players, plus a Guest."), 1);
 }
 
 void AboutApp::renderGames(Ui::Renderer& tft, int16_t w) {
@@ -194,10 +208,10 @@ void AboutApp::renderGames(Ui::Renderer& tft, int16_t w) {
         const AppDefinition& app = playableAppAt(idx);
 
         tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString(Ui::fitted(tft, app.title(),
+        tft.drawString(Ui::fitted(tft, tr(app.title()),
                                   static_cast<int16_t>(blurbX - 20), 2), 14, y, 2);
         tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(Ui::fitted(tft, app.blurb(), blurbMaxW, 1),
+        tft.drawString(Ui::fitted(tft, tr(app.blurb()), blurbMaxW, 1),
                        blurbX, static_cast<int16_t>(y + 4), 1);
     }
 }
@@ -205,33 +219,33 @@ void AboutApp::renderGames(Ui::Renderer& tft, int16_t w) {
 /* Everything on this page is read from the running system. Nothing here is a
  * claim that can quietly stop being true. */
 void AboutApp::renderRadios(Ui::Renderer& tft, Board& board) {
-    drawLine(tft, 48, "What the radios do", 2);
+    drawLine(tft, 48, tr("What the radios do"), 2);
 
     const bool wifiCreds = board.hasWifiCredentials();
-    char syncLine[44];
+    char syncLine[96];
     if (board.ntpEnabled()) {
-        snprintf(syncLine, sizeof(syncLine), "Wi-Fi: clock only; sync every %uh.",
+        snprintf(syncLine, sizeof(syncLine), tr("Wi-Fi: clock only; sync every %uh."),
                  static_cast<unsigned>(board.ntpResyncHours()));
     } else {
-        snprintf(syncLine, sizeof(syncLine), "Wi-Fi: clock sync is off.");
+        snprintf(syncLine, sizeof(syncLine), "%s", tr("Wi-Fi: clock sync is off."));
     }
     tft.setTextColor(Ui::muted(), Ui::surface());
     drawLine(tft, 74, syncLine, 1);
     drawLine(tft, 88, board.tzZoneChosen()
-                         ? "No time-zone web lookup."
-                         : "Plus one-off time-zone lookup.", 1);
+                         ? tr("No time-zone web lookup.")
+                         : tr("Plus one-off time-zone lookup."), 1);
     tft.setTextColor(wifiCreds ? Ui::text() : Ui::muted(), Ui::surface());
-    drawLine(tft, 104, wifiCreds ? (board.isWifiConnected() ? "Now: connected"
-                                                            : "Now: set up, not connected")
-                                 : "Now: no network set up", 1);
+    drawLine(tft, 104, wifiCreds ? (board.isWifiConnected() ? tr("Now: connected")
+                                                            : tr("Now: set up, not connected"))
+                                 : tr("Now: no network set up"), 1);
 
     const BleBeacon::Advertisement& cfg = BleBeacon::configured();
     const bool onAir = BleBeacon::active();
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 126, "Bluetooth beacon", 2);
+    drawLine(tft, 126, tr("Bluetooth beacon"), 2);
     tft.setTextColor(onAir ? Ui::warning() : Ui::success(), Ui::surface());
-    drawLine(tft, 150, onAir ? String("Now: broadcasting ") + cfg.deviceName
-                             : String("Now: off, broadcasting nothing"), 1);
+    snprintf(syncLine, sizeof(syncLine), tr("Now: broadcasting %s"), cfg.deviceName);
+    drawLine(tft, 150, onAir ? syncLine : tr("Now: off, broadcasting nothing"), 1);
 
     /* Nearby play adds two fields to that beacon, so this page reads the
      * beacon's own flag rather than restating a list that was written before
@@ -239,12 +253,12 @@ void AboutApp::renderRadios(Ui::Renderer& tft, Board& board) {
      * is worse than no claim, because it is believed. */
     tft.setTextColor(cfg.sharesActivity ? Ui::warning() : Ui::muted(), Ui::surface());
     drawLine(tft, 166, cfg.sharesActivity
-                 ? "Nearby on: game + best score."
-                 : "Nearby off: no game, no score.", 1);
+                 ? tr("Nearby on: game + best score.")
+                 : tr("Nearby off: no game, no score."), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
     drawLine(tft, 180, cfg.sharesActivity
-                 ? "No name, no profile, no location."
-                 : "Never sent: names, scores, progress.", 1);
+                 ? tr("No name, no profile, no location.")
+                 : tr("Never sent: names, scores, progress."), 1);
 }
 
 /* THE RECORD OF WHAT WAS ASKED, said where the owner reads about the radios.
@@ -252,30 +266,29 @@ void AboutApp::renderRadios(Ui::Renderer& tft, Board& board) {
  * tab lists; the rest is what hal/TrafficLog.h keeps and does not keep, and
  * must be re-read if that changes. */
 void AboutApp::renderTraffic(Ui::Renderer& tft, Board& board) {
-    drawLine(tft, 48, "What it asked the internet", 2);
+    drawLine(tft, 48, tr("What it asked the internet"), 2);
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 74, "Each time query, time-zone", 1);
-    drawLine(tft, 88, "lookup and update check of the", 1);
-    drawLine(tft, 102, "last 31 days is kept here.", 1);
+    int16_t y = paragraph(tft, 74, tr("Each time query, time-zone\nlookup and update check of the\n"
+                                      "last 31 days is kept here."));
 
     const Traffic::Log& log = board.trafficLog();
     uint32_t requests = 0;
     for (uint8_t i = 0; i < log.count(); ++i) requests += log.newest(i).count;
-    char now[40];
+    char now[96];
     if (requests == 0) {
-        snprintf(now, sizeof(now), "Now: none kept");
+        snprintf(now, sizeof(now), "%s", tr("Now: none kept"));
     } else {
-        snprintf(now, sizeof(now), "Now: %lu request%s kept",
-                 static_cast<unsigned long>(requests), requests == 1 ? "" : "s");
+        snprintf(now, sizeof(now), requests == 1 ? tr("Now: %lu request kept")
+                                                 : tr("Now: %lu requests kept"),
+                 static_cast<unsigned long>(requests));
     }
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 120, now, 1);
+    y = paragraph(tft, y, now);
 
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 138, "It is never sent. It keeps no IP", 1);
-    drawLine(tft, 152, "address, network name or place.", 1);
-    drawLine(tft, 172, "An administrator can read it in", 1);
-    drawLine(tft, 186, "System Info, on the Traffic tab.", 1);
+    y = paragraph(tft, y, tr("It is never sent. It keeps no IP\naddress, network name or place."));
+    paragraph(tft, static_cast<int16_t>(y + 2),
+              tr("An administrator can read it in\nSystem Info, on the Traffic tab."));
 }
 
 /* What the physical keys do -- which is the one thing About cannot leave to the
@@ -295,17 +308,14 @@ void AboutApp::renderTraffic(Ui::Renderer& tft, Board& board) {
  * owner who knows that can choose a network they do not mind sharing, which
  * is worth more than a reassurance would be. */
 void AboutApp::renderPassword(Ui::Renderer& tft) {
-    drawLine(tft, 48, "The Wi-Fi password", 2);
+    drawLine(tft, 48, tr("The Wi-Fi password"), 2);
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 74, "Kept in this device's memory", 1);
-    drawLine(tft, 88, "as plain text, not encrypted.", 1);
+    int16_t y = paragraph(tft, 74, tr("Kept in this device's memory\nas plain text, not encrypted."));
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 106, "Anyone holding the device with", 1);
-    drawLine(tft, 120, "a USB cable can read it. Over", 1);
-    drawLine(tft, 134, "the air, nobody can.", 1);
-    drawLine(tft, 152, "This is how nearly every ESP32", 1);
-    drawLine(tft, 166, "device works, open source or", 1);
-    drawLine(tft, 180, "not. It is not specific to us.", 1);
+    y = paragraph(tft, y, tr("Anyone holding the device with\na USB cable can read it. Over\n"
+                             "the air, nobody can."));
+    paragraph(tft, y, tr("This is how nearly every ESP32\ndevice works, open source or\n"
+                         "not. It is not specific to us."));
 }
 
 /* The second half, and the one that is a statement rather than a fact: what
@@ -313,43 +323,38 @@ void AboutApp::renderPassword(Ui::Renderer& tft) {
  * 15 disclaims warranty and 16 disclaims liability -- said in words a parent
  * reads rather than as a clause reference. */
 void AboutApp::renderWarranty(Ui::Renderer& tft) {
-    drawLine(tft, 48, "Use it knowing this", 2);
+    drawLine(tft, 48, tr("Use it knowing this"), 2);
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 74, "Use a network you would not", 1);
-    drawLine(tft, 88, "mind sharing: a phone hotspot,", 1);
-    drawLine(tft, 102, "or a guest network.", 1);
+    const int16_t y = paragraph(tft, 74, tr("Use a network you would not\n"
+                                            "mind sharing: a phone hotspot,\nor a guest network."));
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 120, "This console is provided as is,", 1);
-    drawLine(tft, 134, "with no warranty and no", 1);
-    drawLine(tft, 148, "responsibility accepted for any", 1);
-    drawLine(tft, 162, "loss or damage. Using it means", 1);
-    drawLine(tft, 176, "accepting that, and the risk", 1);
-    drawLine(tft, 190, "described here.", 1);
+    paragraph(tft, y, tr("This console is provided as is,\nwith no warranty and no\n"
+                         "responsibility accepted for any\nloss or damage. Using it means\n"
+                         "accepting that, and the risk\ndescribed here."));
 }
 
 void AboutApp::renderControls(Ui::Renderer& tft) {
-    drawLine(tft, 48, "The buttons on the board", 2);
+    drawLine(tft, 48, tr("The buttons on the board"), 2);
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 76, "BOOT  goes back to the menu.", 1);
+    drawLine(tft, 76, tr("BOOT  goes back to the menu."), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 90, "It also wakes the screen, just", 1);
-    drawLine(tft, 104, "as touching it does.", 1);
-    drawLine(tft, 124, "Everything it does can be done", 1);
-    drawLine(tft, 138, "by touch as well.", 1);
+    int16_t y = paragraph(tft, 90, tr("It also wakes the screen, just\nas touching it does."));
+    paragraph(tft, static_cast<int16_t>(y + 2),
+              tr("Everything it does can be done\nby touch as well."));
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 158, "RESET  restarts the console.", 1);
+    drawLine(tft, 158, tr("RESET  restarts the console."), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 172, "Scores and settings are kept.", 1);
-    drawLine(tft, 190, "Neither button erases anything.", 1);
+    y = paragraph(tft, 172, tr("Scores and settings are kept."));
+    paragraph(tft, y, tr("Neither button erases anything."));
 }
 
 void AboutApp::renderCredits(Ui::Renderer& tft) {
-    drawLine(tft, 48, "Artwork credits", 2);
+    drawLine(tft, 48, tr("Artwork credits"), 2);
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 74, "Flags: lipis/flag-icons (MIT).", 1);
-    drawLine(tft, 88, "State flags: fonttools/region-flags.", 1);
-    drawLine(tft, 102, "State outlines: Natural Earth.", 1);
-    drawLine(tft, 116, "Capitals: mledoze/countries (ODbL).", 1);
+    drawLine(tft, 74, tr("Flags: lipis/flag-icons (MIT)."), 1);
+    drawLine(tft, 88, tr("State flags: fonttools/region-flags."), 1);
+    drawLine(tft, 102, tr("State outlines: Natural Earth."), 1);
+    drawLine(tft, 116, tr("Capitals: mledoze/countries (ODbL)."), 1);
     /* This page used to make an absolute claim of network silence, which the
      * radio page two Prevs back disproves live on the same device: Wi-Fi
      * reaches an NTP server, the time-zone lookup reaches ip-api.com, and the
@@ -359,11 +364,10 @@ void AboutApp::renderCredits(Ui::Renderer& tft) {
      * restating a promise here -- the same derive-do-not-restate rule as the
      * game list. tools/check_privacy.py now fails on the absolute forms. */
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 142, "No accounts. No tracking.", 1);
-    drawLine(tft, 156, "See \"What the radios do\".", 1);
+    drawLine(tft, 142, tr("No accounts. No tracking."), 1);
+    drawLine(tft, 156, tr("See \"What the radios do\"."), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 176, "Scores and progress live in this", 1);
-    drawLine(tft, 190, "device's own memory.", 1);
+    paragraph(tft, 176, tr("Scores and progress live in this\ndevice's own memory."));
 }
 
 /* Every value here is read from BuildStamp, which reads it from the build. The
@@ -375,22 +379,22 @@ void AboutApp::renderCredits(Ui::Renderer& tft) {
  * "unknown" is shown plainly rather than hidden. A build from a source tarball
  * has no git to ask, and saying so is the honest answer. */
 void AboutApp::renderBuild(Ui::Renderer& tft) {
-    drawLine(tft, 48, "This build", 2);
+    drawLine(tft, 48, tr("This build"), 2);
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 74, "Which firmware is on this device.", 1);
+    drawLine(tft, 74, tr("Which firmware is on this device."), 1);
 
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 96, "Branch", 1);
+    drawLine(tft, 96, tr("Branch"), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
     drawLine(tft, 110, BuildStamp::branch(), 2);
 
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 134, "Commit", 1);
+    drawLine(tft, 134, tr("Commit"), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
     drawLine(tft, 148, BuildStamp::commit(), 2);
 
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 172, "Built", 1);
+    drawLine(tft, 172, tr("Built"), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
     drawLine(tft, 186, BuildStamp::builtAt(), 1);
 }
@@ -412,35 +416,35 @@ void AboutApp::renderBuild(Ui::Renderer& tft) {
  * about this device, not its version, not its board, not a profile. That is
  * what the line says, and it should not be rounded up. */
 void AboutApp::renderUpdates(Ui::Renderer& tft, Board& board) {
-    drawLine(tft, 48, "Updates", 2);
+    drawLine(tft, 48, tr("Updates"), 2);
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 74, "Braino does not update itself.", 1);
+    drawLine(tft, 74, tr("Braino does not update itself."), 1);
 
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 94, "Installed", 1);
+    drawLine(tft, 94, tr("Installed"), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
     drawLine(tft, 108, FIRMWARE_VERSION, 2);
 
     tft.setTextColor(Ui::text(), Ui::surface());
-    drawLine(tft, 132, "Latest available", 1);
+    drawLine(tft, 132, tr("Latest available"), 1);
     tft.setTextColor(Ui::muted(), Ui::surface());
     if (!board.updateCheckEnabled()) {
-        drawLine(tft, 146, "Checking is switched off", 1);
+        drawLine(tft, 146, tr("Checking is switched off"), 1);
     } else if (board.latestKnownVersion()[0] == '\0') {
-        drawLine(tft, 146, "Not checked yet", 1);
+        drawLine(tft, 146, tr("Not checked yet"), 1);
     } else {
         drawLine(tft, 146, board.latestKnownVersion(), 2);
     }
 
     if (board.updateAvailable()) {
         tft.setTextColor(Ui::text(), Ui::surface());
-        drawLine(tft, 170, "Get it from", 1);
+        drawLine(tft, 170, tr("Get it from"), 1);
         tft.setTextColor(Ui::muted(), Ui::surface());
         drawLine(tft, 184, BRAINO_UPDATE_PAGE_URL, 1);
     } else {
         tft.setTextColor(Ui::muted(), Ui::surface());
-        drawLine(tft, 172, "The check sends nothing about", 1);
-        drawLine(tft, 186, "this device -- not even its version.", 1);
+        paragraph(tft, 172, tr("The check sends nothing about\n"
+                               "this device -- not even its version."));
     }
 }
 
@@ -485,8 +489,8 @@ void AboutApp::render(GameHost& host) {
         renderBuild(tft);
     }
 
-    Ui::drawPagerButton(tft, prevRect(w, h), "Prev", page_ > 0);
-    Ui::drawPagerButton(tft, nextRect(w, h), "Next", page_ + 1 < PAGE_COUNT);
+    Ui::drawPagerButton(tft, prevRect(w, h), tr("Prev"), page_ > 0);
+    Ui::drawPagerButton(tft, nextRect(w, h), tr("Next"), page_ + 1 < PAGE_COUNT);
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(String(page_ + 1) + "/" + PAGE_COUNT,

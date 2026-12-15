@@ -10,6 +10,7 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "ui/Lang.h"
 #include "ui/LetterRail.h"
 
 struct Rect;
@@ -72,12 +73,13 @@ private:
      * AppRuntimeLauncherTiles.cpp. */
 public:
     /* A text size the launcher can draw: one of the firmware's fonts at a
-     * whole multiple. Heights are the fonts' own -- 8, 16 and 26 px. */
+     * whole multiple. Heights are the fonts' own -- 8, 16 and 26 px, and
+     * more where the language's letters stand taller. */
     struct TextStyle {
         uint8_t font = 2;
         uint8_t size = 1;
         int16_t height() const {
-            return static_cast<int16_t>((font == 1 ? 8 : font == 4 ? 26 : 16) * size);
+            return static_cast<int16_t>(Lang::lineHeight(font) * size);
         }
     };
 

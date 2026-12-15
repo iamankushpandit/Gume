@@ -9,6 +9,9 @@
 
 #include "ProfileApp.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The admin PIN pad on the Profiles screen: its geometry, its input and its
  * drawing. Split from ProfileApp.cpp, which keeps the picker, the menu, the
@@ -215,12 +218,12 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
 
-    Ui::drawButton(tft, pinCancelRect(W, H), "Back", Ui::panel(), Ui::outline(),
+    Ui::drawButton(tft, pinCancelRect(W, H), tr("Back"), Ui::panel(), Ui::outline(),
                    Ui::text(), false, 1);
 
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString("Enter Admin PIN", W / 2, 6, 2);
+    tft.drawString(tr("Enter Admin PIN"), W / 2, 6, 2);
 
     if (keypad_.hidden()) {
         /* The keypad's twelve keys are the keyboard's now. The dots move to
@@ -228,7 +231,7 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
          * goes under them. */
         Ui::Typing::drawHint(tft, W, static_cast<int16_t>(pinDotY(H) + PIN_DOT_R_BIG + 14));
         Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
-        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
+        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), tr("OK"));
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -246,12 +249,12 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
                 digitLabel[0] = static_cast<char>('1' + row * PIN_PAD_COLS + col);
                 label = digitLabel;
             } else if (col == 0) {
-                label = "DEL";
+                label = tr("DEL");
                 fill  = Ui::stopFill();
             } else if (col == 1) {
                 label = "0";
             } else {
-                label = "OK";
+                label = tr("OK");
                 fill  = Ui::goFill();
             }
 

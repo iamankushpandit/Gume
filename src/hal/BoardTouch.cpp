@@ -15,6 +15,8 @@
 #endif
 #include "PanelSize.h"
 #include "Watchdog.h"
+#include "ui/Lang.h"
+#include "ui/TftRenderer.h"
 #include "ui/Ui.h"
 
 namespace {
@@ -329,6 +331,9 @@ void Board::runTouchCalibration() {
 #else
     const Watchdog::Pause wdtPause;
     const uint8_t savedRotation = displayRotation_;
+    /* The words go through the renderer, not the driver: the driver's fonts
+     * are English only. */
+    Ui::TftRenderer panel(tft_);
     tft_.setRotation(1);
     displayRotation_ = 1;
 
@@ -338,22 +343,24 @@ void Board::runTouchCalibration() {
         {SCREEN_WIDTH / 2, SCREEN_HEIGHT - 29},
     };
     int16_t rawPts[3][2] = {};
-    const char* labels[3] = {"top-left target", "right target", "bottom target"};
+    const char* const asks[3] = {Lang::tr("Tap and hold the top-left target"),
+                                 Lang::tr("Tap and hold the right target"),
+                                 Lang::tr("Tap and hold the bottom target")};
 
     for (uint8_t i = 0; i < 3; ++i) {
         tft_.fillScreen(Ui::bg());
-        tft_.setTextColor(Ui::text(), Ui::bg());
-        tft_.setTextDatum(TC_DATUM);
-        tft_.drawString("Touch Calibration", SCREEN_WIDTH / 2, 12, 4);
-        tft_.drawString(String("Tap and hold the ") + labels[i], SCREEN_WIDTH / 2, 48, 2);
+        panel.setTextColor(Ui::text(), Ui::bg());
+        panel.setTextDatum(TC_DATUM);
+        panel.drawString(Lang::tr("Touch Calibration"), SCREEN_WIDTH / 2, 12, 4);
+        panel.drawString(asks[i], SCREEN_WIDTH / 2, 48, 2);
         drawCrosshair(tft_, screenPts[i][0], screenPts[i][1], Ui::warning());
         if (!waitForStableRaw(rawPts[i][0], rawPts[i][1])) {
             tft_.fillScreen(Ui::bg());
-            tft_.setTextDatum(MC_DATUM);
-            tft_.setTextColor(Ui::error(), Ui::bg());
-            tft_.drawString("Calibration timed out", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
+            panel.setTextDatum(MC_DATUM);
+            panel.setTextColor(Ui::error(), Ui::bg());
+            panel.drawString(Lang::tr("Calibration timed out"), SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
             delay(1500);
-            tft_.setTextDatum(TL_DATUM);
+            panel.setTextDatum(TL_DATUM);
             tft_.setRotation(savedRotation);   // the screen it came from, as it was
             displayRotation_ = savedRotation;
             return;
@@ -366,18 +373,18 @@ void Board::runTouchCalibration() {
         cal_ = next;
         saveTouchCalibration();
         tft_.fillScreen(Ui::bg());
-        tft_.setTextDatum(MC_DATUM);
-        tft_.setTextColor(Ui::success(), Ui::bg());
-        tft_.drawString("Calibration saved", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
+        panel.setTextDatum(MC_DATUM);
+        panel.setTextColor(Ui::success(), Ui::bg());
+        panel.drawString(Lang::tr("Calibration saved"), SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
         delay(1200);
     } else {
         tft_.fillScreen(Ui::bg());
-        tft_.setTextDatum(MC_DATUM);
-        tft_.setTextColor(Ui::error(), Ui::bg());
-        tft_.drawString("Calibration failed", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
+        panel.setTextDatum(MC_DATUM);
+        panel.setTextColor(Ui::error(), Ui::bg());
+        panel.drawString(Lang::tr("Calibration failed"), SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
         delay(1500);
     }
-    tft_.setTextDatum(TL_DATUM);
+    panel.setTextDatum(TL_DATUM);
 
     tft_.setRotation(savedRotation);
     displayRotation_ = savedRotation;

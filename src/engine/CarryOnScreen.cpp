@@ -11,6 +11,7 @@
 
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
+#include "ui/LangText.h"
 
 namespace {
 /* Laid out against the surface it is given, at the moment it is drawn: for
@@ -60,10 +61,10 @@ static_assert(TOP_BAR_HEIGHT + CANVAS_BELOW / 2 + 8 + BUTTON_H + Ui::BUTTON_SHAD
 
 void CarryOnScreen::ask(const char* headline, const char* sentence, const char* yes,
                         const char* no) {
-    snprintf(headline_, sizeof(headline_), "%s", headline);
-    snprintf(sentence_, sizeof(sentence_), "%s", sentence);
-    snprintf(yes_, sizeof(yes_), "%s", yes);
-    snprintf(no_, sizeof(no_), "%s", no);
+    LangText::copy(headline_, sizeof(headline_), headline);
+    LangText::copy(sentence_, sizeof(sentence_), sentence);
+    LangText::copy(yes_, sizeof(yes_), yes);
+    LangText::copy(no_, sizeof(no_), no);
 }
 
 const char* CarryOnScreen::title() const {
@@ -95,7 +96,10 @@ void CarryOnScreen::renderStatic(GameHost& host) {
     Ui::clear(tft);
     host.drawTopBar(title());
 
-    Ui::drawLabel(tft, l.headline, headline_, Ui::text(), 4, Align::Center);
+    /* A smaller headline where the large one would leave the panel: a
+     * translation, or a game's long name. */
+    const uint8_t headlineFont = tft.textWidth(headline_, 4) <= l.headline.w - 8 ? 4 : 2;
+    Ui::drawLabel(tft, l.headline, headline_, Ui::text(), headlineFont, Align::Center);
     Ui::drawWrappedText(tft, sentence_, l.sentence, Ui::muted(), 2, Align::Center);
 
     /* Carry on is the one a player who got here by mistake wants, so it is

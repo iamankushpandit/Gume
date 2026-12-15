@@ -15,20 +15,10 @@
 #include "hal/BleBeacon.h"
 #include "hal/Clock.h"
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 
 namespace {
-void copyFittedText(Ui::Renderer& tft, const char* source, char* dest, size_t cap,
-                    int16_t maxW, uint8_t font) {
-    if (cap == 0) {
-        return;
-    }
-    snprintf(dest, cap, "%s", source != nullptr ? source : "");
-    while (dest[0] != '\0' && strlen(dest) > 2 && tft.textWidth(dest, font) > maxW) {
-        dest[strlen(dest) - 1] = '\0';
-    }
-}
-
 /* The player's name in the space profileRect() gives it, left-aligned and
  * centred on the rect's height: font 2 when the whole name fits, font 1 when
  * it does not. profileRect() is sized so that font 1 always holds a full
@@ -38,7 +28,7 @@ void copyFittedText(Ui::Renderer& tft, const char* source, char* dest, size_t ca
 void drawProfileName(Ui::Renderer& tft, const char* name, const Rect& r) {
     char text[Board::PROFILE_NAME_MAX + 1];
     const uint8_t font = tft.textWidth(name, 2) <= r.w ? 2 : 1;
-    copyFittedText(tft, name, text, sizeof(text), r.w, font);
+    Ui::shortenInto(tft, name, text, sizeof(text), r.w, font);
     tft.setTextDatum(ML_DATUM);
     tft.drawString(text, r.x, static_cast<int16_t>(r.y + r.h / 2), font);
 }
@@ -339,7 +329,7 @@ void LauncherApp::drawHeader(GameHost& host) {
                           Ui::surface());
         tft.setTextDatum(MR_DATUM);
         tft.setTextColor(Ui::text(), Ui::surface());
-        drawProfileName(tft, board.profileName(board.activeProfile()).c_str(), profileBtn);
+        drawProfileName(tft, board.shownProfileName(board.activeProfile()), profileBtn);
 
         /* The rule under the mark's row; the status group and its hairline
          * take the two rows beneath it, as they take the two in landscape. */
@@ -354,7 +344,7 @@ void LauncherApp::drawHeader(GameHost& host) {
                      16, Ui::text(), Ui::Logo::Word);
         Ui::drawCopyright(tft, 10, 38, Ui::muted(), Ui::surface());
         tft.setTextColor(Ui::text(), Ui::surface());
-        drawProfileName(tft, board.profileName(board.activeProfile()).c_str(), profileBtn);
+        drawProfileName(tft, board.shownProfileName(board.activeProfile()), profileBtn);
 
     }
     const Rect area = measureNoticeArea(host);
@@ -397,8 +387,8 @@ Rect LauncherApp::measureNoticeArea(GameHost& host) {
     /* drawProfileName()'s choice of font, so the box starts where the name
      * actually ends. Each width is taken inside one expression, while the
      * name's temporary is alive. */
-    const int16_t wide = tft.textWidth(board.profileName(board.activeProfile()).c_str(), 2);
-    const int16_t narrow = tft.textWidth(board.profileName(board.activeProfile()).c_str(), 1);
+    const int16_t wide = tft.textWidth(board.shownProfileName(board.activeProfile()), 2);
+    const int16_t narrow = tft.textWidth(board.shownProfileName(board.activeProfile()), 1);
     const int16_t nameW = wide <= name.w ? wide : narrow;
     const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
     const int16_t copyEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
@@ -546,8 +536,9 @@ void LauncherApp::renderDynamic(GameHost& host) {
 
     const uint8_t pages = max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize);
     if (pages > 1) {
-        Ui::drawPagerButton(tft, LauncherLayout::pagerPrevRect(lW, lH), "Prev", page_ > 0);
-        Ui::drawPagerButton(tft, LauncherLayout::pagerNextRect(lW, lH), "Next", page_ + 1 < pages);
+        Ui::drawPagerButton(tft, LauncherLayout::pagerPrevRect(lW, lH), Lang::tr("Prev"), page_ > 0);
+        Ui::drawPagerButton(tft, LauncherLayout::pagerNextRect(lW, lH), Lang::tr("Next"),
+                            page_ + 1 < pages);
     }
     drawPagerMiddle(host, pages);
     drawRail(host, railW, pageSize, slotCount(total, pageSize));

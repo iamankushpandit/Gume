@@ -64,4 +64,10 @@ bool drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, int16_t fr
  * pixel at a time. */
 bool drawCapsules(TFT_eSPI& panel, const float* pieces, uint16_t count, uint16_t colour);
 
+/* Whether the panel driver itself draws accents, Cyrillic and the Hindi
+ * shapes of LangText.h. A board's driver has ASCII only, and
+ * ui/LangFont.h draws the rest from its small pictures; the PC build draws
+ * every letter from one typeface. */
+bool drawsEveryLetter();
+
 }  // namespace PanelArt

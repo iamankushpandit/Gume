@@ -121,6 +121,12 @@ verification -- under "Adding a game or an app" in `CLAUDE.md`. Games declare
 their own `AppMetadata`; `APP_REGISTRY` binds it; nothing derived from the
 registry (About, the launcher, Settings' games list, the site) is hand-edited.
 
+**Words on a system screen go through `Lang::tr()`.** ("Invariants worth
+knowing") Keep the English and translate as it is drawn; never cut text at a
+byte count; never translate a typed name, a log line or a console reply. Then
+`tools/gen_lang.py` and `tools/check_lang.py`:
+[docs/LANGUAGES.md](docs/LANGUAGES.md).
+
 **Adding a board** is [docs/PORTING.md](docs/PORTING.md): a profile header and
 a `[board_*]` section, bring-up checked on the hardware, a page in
 `docs/boards/`, and on the web installer -- a board people cannot flash from

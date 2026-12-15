@@ -11,6 +11,8 @@
 
 #include <TFT_eSPI.h>
 #include "ui/FocusRecorder.h"
+#include "ui/LangFont.h"
+#include "ui/LangText.h"
 #include "ui/PaintClip.h"
 #include "ui/PanelArt.h"
 #include "ui/Renderer.h"
@@ -98,9 +100,20 @@ public:
         tft_.fillTriangle(x0, y0, x1, y1, x2, y2, color);
     }
 
-    void setTextDatum(uint8_t datum) override { tft_.setTextDatum(datum); }
-    void setTextColor(uint16_t fg) override { tft_.setTextColor(fg); }
+    /* The datum and the colours are kept here too, for text the driver
+     * cannot draw: LangFont needs them and the driver does not give them
+     * back. */
+    void setTextDatum(uint8_t datum) override {
+        datum_ = datum;
+        tft_.setTextDatum(datum);
+    }
+    void setTextColor(uint16_t fg) override {
+        fg_ = bg_ = fg;
+        tft_.setTextColor(fg);
+    }
     void setTextColor(uint16_t fg, uint16_t bg, bool bgFill = false) override {
+        fg_ = fg;
+        bg_ = bg;
         tft_.setTextColor(fg, bg, bgFill);
     }
     /* Remembered rather than pushed straight at the driver, and re-applied
@@ -116,10 +129,14 @@ public:
      * default is always 1x rather than a leftover. */
     void setTextSize(uint8_t size) override { textSize_ = size < 1 ? 1 : size; }
     int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) override {
+        if (needsLangFont(text)) {
+            return LangFont::draw(tft_, text, x, y, font, textSize_, datum_, fg_, bg_);
+        }
         tft_.setTextSize(textSize_);
         return static_cast<int16_t>(tft_.drawString(text, x, y, font));
     }
     int16_t textWidth(const char* text, uint8_t font = 2) override {
+        if (needsLangFont(text)) return LangFont::width(tft_, text, font, textSize_);
         tft_.setTextSize(textSize_);
         return static_cast<int16_t>(tft_.textWidth(text, font));
     }
@@ -204,6 +221,12 @@ public:
     }
 
 private:
+    /* ASCII goes to the driver exactly as it always did, so no English
+     * screen changes by a pixel. */
+    static bool needsLangFont(const char* text) {
+        return text != nullptr && !LangText::plain(text) && !PanelArt::drawsEveryLetter();
+    }
+
     void applyViewport() {
 #ifdef TFT_ESPI_PAINT_CLIP
         if (ownSet_) {
@@ -229,6 +252,9 @@ private:
 
     TFT_eSPI& tft_;
     uint8_t textSize_ = 1;
+    uint8_t datum_ = TL_DATUM;
+    uint16_t fg_ = TFT_WHITE;
+    uint16_t bg_ = TFT_BLACK;
     bool ownSet_ = false;
     bool ownDatum_ = false;
     bool clipSet_ = false;

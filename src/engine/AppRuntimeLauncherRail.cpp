@@ -10,6 +10,8 @@
 #include "AppRuntime.h"
 
 #include "hal/LauncherText.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 
 /* The launcher's A-Z rail, and the one text size it writes in. Split out of
@@ -20,7 +22,10 @@ void LauncherApp::buildLetters(GameHost& host) {
     const uint8_t total = host.launcherEntryCount();
     letters_.build(total, [&](uint8_t i) {
         const AppDefinition& e = host.launcherEntry(i);
-        return e.isCatalogApp() ? LetterRail::keyOf(e.title()) : LetterRail::SYSTEM;
+        if (!e.isCatalogApp()) return static_cast<uint16_t>(LetterRail::SYSTEM);
+        uint16_t letter;
+        return Lang::sortRank(e.title(), letter) >= 0
+            ? letter : static_cast<uint16_t>(LetterRail::keyOf(e.title()));
     });
     firstSystem_ = total;
     if (letters_.count > 0 && letters_.letter[letters_.count - 1] == LetterRail::SYSTEM) {
@@ -109,7 +114,8 @@ void LauncherApp::drawRail(GameHost& host, int16_t railW, uint8_t pageSize, uint
             tft.fillRect(sx + (sw - baseW) / 2, sy + side - t, baseW, t, ink);
             continue;
         }
-        const char text[2] = {letters_.letter[i], '\0'};
+        char text[4];
+        LangText::encode(letters_.letter[i], text);
         tft.setTextColor(ink, fill);
         const uint8_t font = (box.h >= 18 && box.w >= 14) ? 2 : 1;
         tft.drawString(text, static_cast<int16_t>(box.x + box.w / 2),
@@ -212,7 +218,7 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
             const AppDefinition& e = host.launcherEntry(i);
             for (uint8_t k = 0; k < roomCount; ++k) {
                 const Room& r = rooms[k];
-                if (tft.textWidth(e.title(), s.font) > r.textW) {
+                if (tft.textWidth(Lang::tr(e.title()), s.font) > r.textW) {
                     fits = false;
                     titleHeldBy = e.id();
                     break;
@@ -240,7 +246,7 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
             const AppDefinition& e = host.launcherEntry(i);
             for (uint8_t k = 0; k < roomCount; ++k) {
                 const Room& r = rooms[k];
-                if (!subtitleFits(tft, e.subtitle(), r.textW, r.tall, s.font)) {
+                if (!subtitleFits(tft, Lang::tr(e.subtitle()), r.textW, r.tall, s.font)) {
                     fits = false;
                     subHeldBy = e.id();
                     break;
@@ -252,7 +258,8 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
     out.sub = SUBS[si < SUB_COUNT ? si : SUB_COUNT - 1];
     tft.setTextSize(1);
 
-    const uint32_t key = (static_cast<uint32_t>(w) << 16) ^ static_cast<uint32_t>(h) ^ total ^ (own ? 0x8000U : 0U);
+    const uint32_t key = (static_cast<uint32_t>(w) << 16) ^ static_cast<uint32_t>(h) ^ total ^ (own ? 0x8000U : 0U) ^
+                         (static_cast<uint32_t>(Lang::current()) << 12);
     if (key != loggedScaleKey_) {
         loggedScaleKey_ = key;
         Serial.printf("[launcher] %dx%d%s: titles font %u x%u%s%s, subtitles font %u x%u%s%s\n",

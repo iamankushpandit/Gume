@@ -76,6 +76,7 @@ private:
     int16_t gridRowHeight() const;
     Rect gridCell(uint8_t row, uint8_t col) const;   // col 0/1
     Rect gridWide(uint8_t row) const;                // spans both columns
+    Rect gridThird(uint8_t row, uint8_t col) const;  // col 0..2, for short labels
 
     Rect tabRect(uint8_t index) const;
     Rect tabRectFor(Tab tab) const;
@@ -100,6 +101,7 @@ private:
     Rect lightRect() const;
     Rect bleRect() const;
     Rect wifiRect() const;
+    Rect languageRect() const;
     Rect ntpSyncRect() const;
     Rect nearbyRect() const;
     Rect resetRect() const;

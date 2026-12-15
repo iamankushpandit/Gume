@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Modules.h"
+#include "ui/Lang.h"
 
 /* Attaky's Expand: FM/AM radio module -- one of three Expand modules on the
  * "expand" slot. See ExpandMediaIo.cpp for why the slot is decided before the
@@ -53,7 +54,7 @@ Modules::Probe probe() {
 }
 
 constexpr Modules::Driver DRIVER = {
-    /* name           */ "FM/AM radio",
+    /* name           */ Lang::key("FM/AM radio"),
     /* tag            */ "FM-AM",
     /* order          */ 40,
     /* provides       */ static_cast<uint8_t>(ModuleCapability::None),

@@ -84,10 +84,10 @@ add_custom_target(embed_mark DEPENDS ${STAMP_DIR}/BrainoMarkSvg.h)
 # no device needs a font directory. Rasterised by host/third_party/stb.
 add_custom_command(
   OUTPUT ${STAMP_DIR}/BrainoFontTtf.h
-  COMMAND ${CMAKE_COMMAND} -DFONT=${BRAINO_HOST_DIR}/fonts/FreeSans-Latin.ttf
+  COMMAND ${CMAKE_COMMAND} -DFONT=${BRAINO_HOST_DIR}/fonts/FreeSans-Braino.ttf
           -DOUTPUT=${STAMP_DIR}/BrainoFontTtf.h
           -P ${BRAINO_HOST_DIR}/cmake/EmbedFont.cmake
-  DEPENDS ${BRAINO_HOST_DIR}/fonts/FreeSans-Latin.ttf
+  DEPENDS ${BRAINO_HOST_DIR}/fonts/FreeSans-Braino.ttf
           ${BRAINO_HOST_DIR}/cmake/EmbedFont.cmake
   COMMENT "Embedding the font")
 add_custom_target(embed_font DEPENDS ${STAMP_DIR}/BrainoFontTtf.h)

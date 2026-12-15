@@ -15,6 +15,9 @@
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "ui/Keypad.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr int16_t TOGGLE_H = 30;
@@ -24,9 +27,9 @@ constexpr int16_t TOGGLE_TOP = TOP_BAR_HEIGHT + 6;
  * to compare two meaningless negatives; "Near" and "Far" say the thing the
  * number was standing in for. */
 const char* proximityText(int8_t rssi) {
-    if (rssi >= -55) return "Near";
-    if (rssi >= -70) return "Close";
-    return "Far";
+    if (rssi >= -55) return tr("Near");
+    if (rssi >= -70) return tr("Close");
+    return tr("Far");
 }
 
 /* Writes "1234" or "1234 pts" into a caller-owned buffer.
@@ -39,14 +42,14 @@ const char* proximityText(int8_t rssi) {
  * immediately. */
 void scoreText(char* out, size_t cap, uint32_t value, const char* unit) {
     if (unit != nullptr && unit[0] != '\0') {
-        snprintf(out, cap, "%lu %s", static_cast<unsigned long>(value), unit);
+        snprintf(out, cap, "%lu %s", static_cast<unsigned long>(value), tr(unit));
     } else {
         snprintf(out, cap, "%lu", static_cast<unsigned long>(value));
     }
 }
 
 /* Longest realistic value is a 10-digit score, a space and a short unit. */
-constexpr size_t SCORE_TEXT_CAP = 24;
+constexpr size_t SCORE_TEXT_CAP = 48;
 
 /* How long a peer's chip reads "Poked" after the press. Comfortably shorter
  * than the poke's own time on air, so the label going back to "Poke" never
@@ -118,18 +121,18 @@ void NearbyApp::rebuildRows(GameHost& host) {
      * off, or nobody was there. */
     if (!board.bleBeaconEnabled()) {
         rows_.addSection("Radio");
-        rows_.addRow("Beacon", "Off", Ui::muted());
-        rows_.addRow("Turn on in", "Settings > Beacon", Ui::muted());
-        rows_.addRow("Then", "Settings > Nearby", Ui::muted());
+        rows_.addRow("Beacon", tr("Off"), Ui::muted());
+        rows_.addRow("Turn on in", tr("Settings > Beacon"), Ui::muted());
+        rows_.addRow("Then", tr("Settings > Nearby"), Ui::muted());
         rowsStale_ = false;
         return;
     }
 
     if (!NearbyPlay::enabled()) {
         rows_.addSection("Nearby");
-        rows_.addRow("Sharing", "Off", Ui::muted());
-        rows_.addRow("Shares", "Game open + best score");
-        rows_.addRow("Never shares", "Names, profiles", Ui::success());
+        rows_.addRow("Sharing", tr("Off"), Ui::muted());
+        rows_.addRow("Shares", tr("Game open + best score"));
+        rows_.addRow("Never shares", tr("Names, profiles"), Ui::success());
         rows_.addRow("You appear as", BleBeacon::configured().deviceId);
         rowsStale_ = false;
         return;
@@ -138,18 +141,18 @@ void NearbyApp::rebuildRows(GameHost& host) {
     rows_.addSection("You");
     rows_.addRow("Your tag", BleBeacon::configured().deviceId);
     if (NearbyPlay::active()) {
-        rows_.addRow("Listening", "Yes", Ui::success());
+        rows_.addRow("Listening", tr("Yes"), Ui::success());
     } else if (BleBeacon::unavailable()) {
-        rows_.addRow("Listening", "Bluetooth unavailable", Ui::error());
+        rows_.addRow("Listening", tr("Bluetooth unavailable"), Ui::error());
     } else {
-        rows_.addRow("Listening", "Radio starting", Ui::warning());
+        rows_.addRow("Listening", tr("Radio starting"), Ui::warning());
     }
 
     const uint8_t peers = NearbyPlay::peerCount();
     if (peers == 0) {
         rows_.addSection("Players");
-        rows_.addRow("Found", "Nobody yet", Ui::muted());
-        rows_.addRow("Range", "A few metres", Ui::muted());
+        rows_.addRow("Found", tr("Nobody yet"), Ui::muted());
+        rows_.addRow("Range", tr("A few metres"), Ui::muted());
         rowsStale_ = false;
         return;
     }
@@ -175,7 +178,7 @@ void NearbyApp::rebuildRows(GameHost& host) {
         if (focusId_[0] != '\0' && strncmp(focusId_, peer.deviceId, sizeof(focusId_)) == 0) {
             focusRow_ = rows_.count();
         }
-        rows_.addSection(label != nullptr ? label : peer.deviceId);
+        rows_.addNamed(label != nullptr ? label : peer.deviceId);
         if (label != nullptr) {
             rows_.addRow("Tag", peer.deviceId, Ui::muted());
         }
@@ -188,7 +191,7 @@ void NearbyApp::rebuildRows(GameHost& host) {
          * that could not be poked. Whatever is added after this point must
          * stay reachable from BOTH paths. */
         if (peer.gameTitle == nullptr) {
-            rows_.addRow("Playing", peer.sharing ? "Choosing a game" : "Not sharing",
+            rows_.addRow("Playing", peer.sharing ? tr("Choosing a game") : tr("Not sharing"),
                          Ui::muted());
         } else {
             rows_.addRow("Playing", peer.gameTitle);
@@ -207,10 +210,10 @@ void NearbyApp::rebuildRows(GameHost& host) {
                 scoreText(yours, sizeof(yours), peer.yourScore, peer.unit);
             }
             rows_.addRow("Your best",
-                         peer.haveOwnScore ? yours : "Not played yet",
+                         peer.haveOwnScore ? yours : tr("Not played yet"),
                          peer.haveOwnScore ? 0 : Ui::muted());
             if (peer.beatsYou) {
-                rows_.addRow("", "They are ahead of you", Ui::warning());
+                rows_.addRow("", tr("They are ahead of you"), Ui::warning());
             }
         }
 
@@ -230,7 +233,7 @@ void NearbyApp::rebuildRows(GameHost& host) {
             const char* who = label != nullptr ? label : peer.deviceId;
             char chipLabel[RowList::LABEL_MAX];
             snprintf(chipLabel, sizeof(chipLabel),
-                     justPoked && !pokedWasFind_ ? "Poked %s" : "Poke %s", who);
+                     justPoked && !pokedWasFind_ ? tr("Poked %s") : tr("Poke %s"), who);
             snprintf(pokeTargets_[pokeTargetCount_], sizeof(pokeTargets_[0]), "%s",
                      peer.deviceId);
             rows_.addAction(chipLabel, static_cast<int8_t>(pokeTargetCount_));
@@ -240,7 +243,7 @@ void NearbyApp::rebuildRows(GameHost& host) {
              * see, and it rings until it is picked up. Neither is admin-only:
              * a young player who has lost the thing is exactly who needs this. */
             snprintf(chipLabel, sizeof(chipLabel),
-                     justPoked && pokedWasFind_ ? "Finding %s" : "Find %s", who);
+                     justPoked && pokedWasFind_ ? tr("Finding %s") : tr("Find %s"), who);
             rows_.addAction(chipLabel,
                             static_cast<int8_t>(FIND_ACTION_BASE + pokeTargetCount_));
             /* Naming is admin-only, so a player who cannot use the chip is not
@@ -248,8 +251,8 @@ void NearbyApp::rebuildRows(GameHost& host) {
              * Settings already; absent is cleaner than decorative. */
             if (isAdmin) {
                 char nameLabel[RowList::LABEL_MAX];
-                snprintf(nameLabel, sizeof(nameLabel), "%s %s",
-                         label != nullptr ? "Rename" : "Name", peer.deviceId);
+                snprintf(nameLabel, sizeof(nameLabel),
+                         label != nullptr ? tr("Rename %s") : tr("Name %s"), peer.deviceId);
                 rows_.addAction(nameLabel,
                                 static_cast<int8_t>(NAME_ACTION_BASE + pokeTargetCount_));
             }
@@ -361,16 +364,16 @@ void NearbyApp::renderName(GameHost& host) {
         Ui::clear(tft);
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(Ui::muted(), Ui::bg());
-        char heading[32];
-        snprintf(heading, sizeof(heading), "Name for %s", namingId_);
+        char heading[96];
+        snprintf(heading, sizeof(heading), tr("Name for %s"), namingId_);
         tft.drawString(heading, static_cast<int16_t>(W / 2), 8, 2);
-        Ui::drawButton(tft, nameCancelRect(W, H), "Cancel", Ui::panel(),
+        Ui::drawButton(tft, nameCancelRect(W, H), tr("Cancel"), Ui::panel(),
                        Ui::outline(), Ui::text(), false, 1);
         if (keypad_.hidden()) {
             Ui::Typing::drawHint(tft, W, static_cast<int16_t>(
                 Ui::Typing::fieldRect(W, H, 28).y + Ui::Typing::fieldRect(W, H, 28).h + 10));
             Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
-            Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
+            Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), tr("OK"));
         } else {
             Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON, keyLower_);
         }
@@ -390,7 +393,7 @@ void NearbyApp::renderName(GameHost& host) {
     tft.setTextDatum(MC_DATUM);
     /* An empty draft says what OK will do, rather than showing nothing and
      * leaving "will this clear it, or refuse?" to be discovered. */
-    tft.drawString(draftLen_ > 0 ? draft_ : "(no name)",
+    tft.drawString(draftLen_ > 0 ? draft_ : tr("(no name)"),
                    static_cast<int16_t>(W / 2),
                    static_cast<int16_t>(field.y + field.h / 2), 4);
     tft.setTextDatum(TL_DATUM);
@@ -559,11 +562,11 @@ void NearbyApp::renderDynamic(GameHost& host) {
     const bool radioOn = board.bleBeaconEnabled();
     const bool sharing = NearbyPlay::enabled();
     if (!drawnToggle_ || radioOn != drawnRadio_ || sharing != drawnSharing_) {
-        char label[32];
+        char label[96];
         if (!radioOn) {
-            snprintf(label, sizeof(label), "Needs Beacon in Settings");
+            snprintf(label, sizeof(label), "%s", tr("Needs Beacon in Settings"));
         } else {
-            snprintf(label, sizeof(label), "Sharing: %s", sharing ? "On" : "Off");
+            snprintf(label, sizeof(label), tr("Sharing: %s"), sharing ? tr("On") : tr("Off"));
         }
         const uint16_t fill = !radioOn ? Ui::panel()
                                        : (sharing ? Ui::success() : Ui::panel());
@@ -575,7 +578,7 @@ void NearbyApp::renderDynamic(GameHost& host) {
     }
 
     const Rect cr = contentRect(W, H);
-    if (rowsStale_) {
+    if (rowsStale_ || rows_.otherLanguage()) {
         rebuildRows(host);
         /* Opened from an arrivals notice: once, the list starts at the
          * first console it named, where its Name chip is: that console's

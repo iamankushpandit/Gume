@@ -13,6 +13,7 @@
 #include "engine/NearbyPlay.h"
 #include "engine/Savers.h"
 #include "hal/SystemSuspend.h"
+#include "ui/Lang.h"
 
 using namespace ConsoleText;
 
@@ -63,6 +64,17 @@ void listThemes(Print& out) {
     }
 }
 
+void listLanguages(Print& out) {
+    bool first = true;
+    for (uint8_t i = 0; i < Lang::COUNT; ++i) {
+        const Lang::Id id = static_cast<Lang::Id>(i);
+        if (!Lang::available(id)) continue;
+        if (!first) out.print('|');
+        first = false;
+        out.print(Lang::englishName(id));
+    }
+}
+
 void listZones(Print& out) {
     for (uint8_t i = 0; i < Board::tzZoneCount(); ++i) {
         if (i) out.print('|');
@@ -97,6 +109,23 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
                  }
              }
              return "range unknown theme";
+         }},
+        /* The English name, like every other reply: "Spanish", never a name in
+         * its own letters, which a terminal may not draw. */
+        {"language", nullptr, listLanguages,
+         [](BrainoApp&, char* o, size_t n) {
+             snprintf(o, n, "%s", Lang::englishName(Lang::current()));
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             for (uint8_t i = 0; i < Lang::COUNT; ++i) {
+                 const Lang::Id id = static_cast<Lang::Id>(i);
+                 if (Lang::available(id) && strcasecmp(v, Lang::englishName(id)) == 0) {
+                     a.board_.setLanguage(i);
+                     Lang::setCurrent(id);
+                     return nullptr;
+                 }
+             }
+             return "range unknown language";
          }},
         {"brightness", "25-100", nullptr,
          [](BrainoApp& a, char* o, size_t n) { snprintf(o, n, "%u", (unsigned)a.board_.brightness()); },

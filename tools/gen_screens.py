@@ -2783,17 +2783,19 @@ def settings_device(position="Landscape"):
     would show the same pixels and say nothing the label does not."""
     im, d = blank(); topbar(d, "Settings")
     settings_tabs(d, 0)
-    # Four rows of 30px from y=58, under the tab baseline. Network shares a
-    # clock-settings row with the NTP resync cadence.
+    # Four rows of 30px from y=58, under the tab baseline. The second row is
+    # three to a row (gridThird()), which is what made room for Language.
     # Both are split buttons -- left half back, right half forward -- and say
     # so with chevrons. The second is the four screen positions; see
-    # Ui::orientationName() for the other three labels.
+    # Ui::orientationName() for the other three labels. The language is a
+    # third, and shows each language's name in itself.
     button(d, (8, 58, 144, 30), "< Dark >")
     button(d, (164, 58, 144, 30), "< %s >" % position)
-    button(d, (8, 92, 144, 30), "Light: On")
-    button(d, (164, 92, 144, 30), "Beacon: On")
+    button(d, (8, 92, 96, 30), "Light: On")
+    button(d, (112, 92, 96, 30), "Beacon: On")
+    button(d, (216, 92, 96, 30), "Sync: 6h")
     button(d, (8, 126, 144, 30), "Network", ACCENT, on_fill(ACCENT))
-    button(d, (164, 126, 144, 30), "Sync: 6h")
+    button(d, (164, 126, 144, 30), "< English >")
     button(d, (8, 160, 144, 30), "Nearby: On")
     button(d, (164, 160, 144, 30), "Reset device", shade(ERROR, 70), on_fill(shade(ERROR, 70)))
     d.text((8, 194), "Brightness", font=F1, fill=MUTED)

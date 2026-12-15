@@ -16,6 +16,7 @@
 #include "engine/NearbyArrivals.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
 
 namespace NearbyPlay {
 
@@ -118,10 +119,10 @@ const AppDefinition* playableAt(uint8_t index) {
     return &playableAppAt(index);
 }
 
-/** Title of a peer's game, or nullptr when the index is not one we know. */
+/** Title of a peer's game in this console's language, or nullptr when the index is not one we know. */
 const char* gameTitle(uint8_t index) {
     const AppDefinition* app = playableAt(index);
-    return app != nullptr ? app->title() : nullptr;
+    return app != nullptr ? Lang::tr(app->title()) : nullptr;
 }
 
 const AppScoreInfo* gameScore(uint8_t index) {
@@ -196,9 +197,18 @@ void announceArrivals(Board& board) {
     char text[BANNER_MAX];
     const char* title = gameTitle(here[0]->game);
     if (count == 1 && here[0]->shares && title != nullptr) {
-        snprintf(text, sizeof(text), "%s nearby, playing %s", names[0], title);
+        snprintf(text, sizeof(text), Lang::tr("%s nearby, playing %s"), names[0], title);
     } else {
-        NearbyArrivals::compose(text, sizeof(text), names, count);
+        const NearbyArrivals::Words words = {
+            Lang::tr("%s is nearby"),
+            Lang::tr("%s and %s are nearby"),
+            Lang::tr("%s, %s and %s are nearby"),
+            Lang::tr("%s and %u more are nearby"),
+            Lang::tr("%s, %s and %u more are nearby"),
+            Lang::tr("%u consoles are nearby"),
+        };
+        NearbyArrivals::compose(text, Lang::tall() ? sizeof(text) : size_t{ARRIVALS_MAX}, names,
+                                count, words);
     }
     pushEvent(text, nullptr, here[0]->deviceId);
 }
@@ -241,7 +251,7 @@ void evaluateScore(Board& board, Known& entry, const BleScan::Sighting& seen) {
     entry.announcedBeat = true;
     entry.announcedGame = seen.gameIndex;
     entry.announcedScore = seen.bestScore;
-    snprintf(text, sizeof(text), "%s beat your %s: %lu",
+    snprintf(text, sizeof(text), Lang::tr("%s beat your %s: %lu"),
              displayName(board, seen.deviceId), title,
              static_cast<unsigned long>(seen.bestScore));
     pushEvent(text);
@@ -322,10 +332,10 @@ void evaluateInvite(Board& board, Known& entry, const BleScan::Sighting& seen) {
     const char* title = gameTitle(seen.gameIndex);
     char text[BANNER_MAX];
     if (title != nullptr) {
-        snprintf(text, sizeof(text), "%s wants to play %s",
+        snprintf(text, sizeof(text), Lang::tr("%s wants to play %s"),
                  displayName(board, seen.deviceId), title);
     } else {
-        snprintf(text, sizeof(text), "%s wants to play",
+        snprintf(text, sizeof(text), Lang::tr("%s wants to play"),
                  displayName(board, seen.deviceId));
     }
     pushEvent(text, seen.deviceId);
@@ -352,7 +362,7 @@ void evaluatePoke(Board& board, Known& entry, const BleScan::Sighting& seen) {
          * it is, so it does not settle for a blip in a header nobody is
          * looking at. The banner is still raised, because whoever picks it up
          * deserves to know what just happened. */
-        snprintf(text, sizeof(text), "%s is looking for you",
+        snprintf(text, sizeof(text), Lang::tr("%s is looking for you"),
                  displayName(board, seen.deviceId));
         pushEvent(text);
         if (board.findAlertEnabled()) {
@@ -360,7 +370,7 @@ void evaluatePoke(Board& board, Known& entry, const BleScan::Sighting& seen) {
         }
         return;
     }
-    snprintf(text, sizeof(text), "%s poked you!", displayName(board, seen.deviceId));
+    snprintf(text, sizeof(text), Lang::tr("%s poked you!"), displayName(board, seen.deviceId));
     pushEvent(text);
     board.playSound(Sound::Pop);
 }
@@ -415,7 +425,7 @@ void reconcile(Board& board) {
             } else if (gameChanged && !partner) {
                 const char* title = gameTitle(seen.gameIndex);
                 if (seen.sharesActivity && title != nullptr) {
-                    snprintf(text, sizeof(text), "%s is playing %s",
+                    snprintf(text, sizeof(text), Lang::tr("%s is playing %s"),
                              displayName(board, seen.deviceId), title);
                     pushEvent(text);
                 }
@@ -755,6 +765,13 @@ void dismissBanner(uint32_t nowMs) {
     ++bannerGeneration_;
     bannerHeld_ = true;
     bannerHeldAtMs_ = nowMs;
+}
+
+void dropNotices() {
+    eventCount_ = 0;
+    bannerActive_ = false;
+    banner_[0] = '\0';
+    ++bannerGeneration_;
 }
 
 uint32_t bannerGeneration() { return bannerGeneration_; }

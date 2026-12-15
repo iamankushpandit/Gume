@@ -13,6 +13,9 @@
 
 #include "engine/NearbyPlay.h"
 #include "ui/Stops.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* See NearbyWatch.h. The thresholds are the service's, not this file's:
  * NearbyPlay::PEER_QUIET_MS and the scanner's SIGHTING_TTL_MS decide when a
@@ -171,8 +174,8 @@ void NearbyWatch::draw(Ui::Renderer& tft, const Rect& area, const char* who,
     /* While the card is up, only its buttons take a press. */
     Ui::setOverlayStops(c);
 
-    char line[40];
-    snprintf(line, sizeof(line), "Waiting for %s", who != nullptr ? who : "");
+    char line[128];
+    snprintf(line, sizeof(line), tr("Waiting for %s"), who != nullptr ? who : "");
     Ui::drawLabel(tft, Rect{static_cast<int16_t>(c.x + PAD), static_cast<int16_t>(c.y + PAD),
                             static_cast<int16_t>(c.w - 2 * PAD), TITLE_H},
                   Ui::fitted(tft, line, static_cast<int16_t>(c.w - 2 * PAD), 2), Ui::text(), 2,
@@ -183,10 +186,10 @@ void NearbyWatch::draw(Ui::Renderer& tft, const Rect& area, const char* who,
      * each button 84, which cuts "Keep waiting" at font 2 to "Keep waiti.".
      * Both buttons take the smaller font together, so they read as a pair. */
     const Rect wait = waitRect(area, hasExtra);
-    const uint8_t font = tft.textWidth("Keep waiting", 2) <= wait.w - 12 ? 2 : 1;
-    Ui::drawButton(tft, wait, "Keep waiting", Ui::panel(), Ui::outline(), Ui::text(), false,
+    const uint8_t font = tft.textWidth(tr("Keep waiting"), 2) <= wait.w - 12 ? 2 : 1;
+    Ui::drawButton(tft, wait, tr("Keep waiting"), Ui::panel(), Ui::outline(), Ui::text(), false,
                    font);
-    Ui::drawButton(tft, endRect(area, hasExtra), "End game", Ui::panel(), Ui::outline(),
+    Ui::drawButton(tft, endRect(area, hasExtra), tr("End game"), Ui::panel(), Ui::outline(),
                    Ui::text(), false, font);
     if (hasExtra) {
         Ui::drawButton(tft, extraRect(area), extra, Ui::panel(), Ui::outline(), Ui::text(),
@@ -199,13 +202,13 @@ void NearbyWatch::drawSeconds(Ui::Renderer& tft, const Rect& area, bool hasExtra
      * the card that repaints on its own. */
     const Rect r = secondsRect(area, hasExtra);
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::surface());
-    char line[40];
+    char line[128];
     if (state_ == State::Gone) {
-        snprintf(line, sizeof(line), "Out of range, or switched off");
+        snprintf(line, sizeof(line), "%s", tr("Out of range, or switched off"));
     } else if (state_ == State::Away) {
-        snprintf(line, sizeof(line), "Not in this game for %us", static_cast<unsigned>(seconds_));
+        snprintf(line, sizeof(line), tr("Not in this game for %us"), static_cast<unsigned>(seconds_));
     } else {
-        snprintf(line, sizeof(line), "Nothing heard for %us", static_cast<unsigned>(seconds_));
+        snprintf(line, sizeof(line), tr("Nothing heard for %us"), static_cast<unsigned>(seconds_));
     }
     Ui::drawLabel(tft, r, line, state_ == State::Gone ? Ui::error() : Ui::muted(), 1,
                   Align::Center);

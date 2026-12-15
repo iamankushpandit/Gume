@@ -278,6 +278,13 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
 /* Truncate `text` to fit `maxW` at `font`, ending in '.' when it was cut.
  * Header and row values both need this; System Info had its own copy. */
 String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font);
+/* The same into the caller's buffer, which allocates nothing. */
+void fitInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+             uint8_t font);
+/* And without the mark, for where it would read as part of the words. None
+ * of the three cuts a character in half. */
+void shortenInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+                 uint8_t font);
 
 void drawLabel(Ui::Renderer& tft, const Rect& r, const String& text, uint16_t color, uint8_t font = 2, Align align = Align::Left);
 int16_t drawWrappedText(Ui::Renderer& tft, const String& text, const Rect& r, uint16_t color, uint8_t font = 2, Align align = Align::Left);
@@ -303,6 +310,15 @@ int16_t drawWrappedText(Ui::Renderer& tft, const String& text, const Rect& r, ui
 constexpr uint8_t WRAP_LINE_MAX = 52;
 uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t font,
                   char (*lines)[WRAP_LINE_MAX], uint8_t maxLines);
+/* A paragraph, left-aligned at x, its first line at y and the rest `step`
+ * apart -- further in a language whose letters are taller than the step
+ * (Lang::lineHeight()). A line ends where the text has a '\n' and wherever
+ * one is wider than maxW, so English can be broken where it reads best and a
+ * translation, which has its own idea of that, is simply written without.
+ * Draws in the colours already set, and returns where the next line would
+ * start. Allocates nothing. */
+int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
+                  int16_t step, uint8_t font = 1);
 /* Smooth semicircular hop from x1 to x2, peaking `height` above baseY.
  * Plotted as short chords around a half ellipse -- drawing two straight lines
  * to a midpoint (as the number line game did) renders a triangle, not an arc. */
