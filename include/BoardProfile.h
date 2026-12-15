@@ -67,7 +67,11 @@ struct PanelProfile {
      * an ILI9341 build on an ST7789-style panel draws everything perfectly
      * with every channel flipped, which reads as a theme bug rather than as a
      * wrong driver. Board::begin() acts on it -- TFT_eSPI's TFT_INVERT_COLORS
-     * macro cannot, because only its ST7789/ST7735 init paths consult it. */
+     * macro cannot, because only its ST7789/ST7735 init paths consult it.
+     * It is relative to the driver: change the driver and this may change
+     * with it. Every probe that draws on a board's panel (audiodiag,
+     * batdiag) applies it the same way, or the probe and the app disagree
+     * by one inversion and look like they need different drivers. */
     bool    invertColours;
 };
 

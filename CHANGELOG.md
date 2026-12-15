@@ -198,6 +198,14 @@ documents, *Learning design* and *Privacy*, linked from every page's
 navigation and footer, and the README a "For educators" section. Nothing in
 the firmware changed, and nothing has been applied for.
 
+**The audio and battery probes show the colours the app does** (issue 269).
+A board profile's `invertColours` says the panel needs inverting under the
+driver it is built with, and the app applied it while `audiodiag` and
+`batdiag` did not -- so on a board that sets it, a probe and the app each
+looked right only under a different driver, which read as two programs
+needing two drivers. Both probes now invert exactly as `Board::begin()` does.
+No product image changes.
+
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
 
 - **Crossword, a new game.** A small crossword made fresh each time from
