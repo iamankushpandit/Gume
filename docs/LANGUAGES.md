@@ -88,29 +88,30 @@ a word of text (worked out, not measured).
 ## Seeing every screen in a language
 
 `docs/lang-sheets/` holds every system screen in each language, photographed
-from the PC build: `<language>-<panel>-<land|port>-<a|b|c>.png`, where *a* is
-Settings, Wi-Fi, Nearby, Scores and Profiles, *b* System Info and About, and
-*c* a game's splash, Carry on?, the lock screen and every launcher page. The
-panels are 320x240 and 480x320. A native reader correcting a translation
+from the PC build: `<language>-<panel>-<land|port>-<a|b|c|d>.png`, where *a* is
+Settings, Wi-Fi, Nearby, Scores and Profiles, *b* System Info and About, *c* a
+game's splash, Carry on?, the lock screen and every launcher page, and *d* the
+first start's setup and the tour. The panels are 320x240 and 480x320; *d* has
+no portrait at 480x320. A native reader correcting a translation
 should start there: it shows where each string lands and how much room it has.
 
 ## How it is stored, and what it costs
 
 The strings are tables in the app itself, built from the `.po` files. A 32-bit
 hash of the English finds the string, so the English is not stored twice, and
-the letters a language uses most take one byte each. Measured on the 850
+the letters a language uses most take one byte each. Measured on the 956
 strings of the system screens:
 
 | | Bytes | For each byte of English |
 |---|---:|---:|
-| The English (already in the source) | 12,607 | 1.00 |
-| Spanish | 14,752 | 1.17 |
-| French | 14,782 | 1.17 |
-| Hindi | 12,737 | 1.01 |
-| Russian | 13,618 | 1.08 |
-| The hashes, shared by all four | 3,640 | |
-| The letters: 125 characters and 134 Hindi shapes, at three sizes | 15,028 | |
-| **All four languages** | **74,557** | |
+| The English (already in the source) | 16,175 | 1.00 |
+| Spanish | 18,582 | 1.15 |
+| French | 18,499 | 1.14 |
+| Hindi | 16,017 | 0.99 |
+| Russian | 16,971 | 1.05 |
+| The hashes, shared by all four | 4,064 | |
+| The letters: 125 characters and 137 Hindi shapes, at three sizes | 15,210 | |
+| **All four languages** | **89,343** | |
 
 **Why not a partition of their own?** It was the alternative, and it buys
 nothing. The bytes are the same wherever they sit. A fifth part to flash is a

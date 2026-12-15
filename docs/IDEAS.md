@@ -10,8 +10,8 @@ anybody writes code.
 Each entry says **what** it is, **why** it might be worth doing, its
 **status** -- *idea*, *partly done*, or *blocked on the owner* -- and, where it
 matters, what it costs against the two budgets that bind on a board: **flash**
-(3,560,073 of 3,670,016 bytes of the app partition, 97.0%, on the 4 MB boards,
-leaving about 107 KB) and the **20 ms frame budget**.
+(3,606,081 of 3,670,016 bytes of the app partition, 98.3%, on the 4 MB boards,
+leaving about 62 KB) and the **20 ms frame budget**.
 
 Three things are deliberately not repeated here: `docs/FRAMEWORK_PLAN.md` (the
 framework design, summarised in section 3), `docs/RENDER_AUDIT.md` (an
@@ -614,7 +614,7 @@ question.
 
 **Cost.** About 165 KB for every game's own text in all four languages, and
 about 610 KB more for the facts in Botany, Animals, Human Body and Space. The
-app partition has about 107 KB left.
+app partition has about 62 KB left.
 
 **Status: blocked on the owner**, three times over: where the room comes from
 (a larger `app0`, an image a language, or fewer games converted); how a name is
