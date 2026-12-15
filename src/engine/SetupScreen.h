@@ -88,7 +88,7 @@ private:
         Chosen,    // the choice in force
         Stop,      // a button that takes something away
         Off,       // a button that does nothing just now
-        Field,     // words on the ground: nothing to press
+        Field,     // words on the ground, and what they are about: nothing to press
         Row,       // a name on the left, a fact on the right
         Tick,      // a box, ticked or not
         Toggle,    // a name over a fact, green when all of it is on

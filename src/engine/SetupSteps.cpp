@@ -261,8 +261,9 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
             if (i == LOOK_SAVER_NAME) {
                 out.r = between(row);
                 out.style = Style::Field;
-                snprintf(out.text, sizeof(out.text), "%s: %s", tr("Saver"),
-                         tr(Savers::name(Savers::fromStored(board.saverStyle()))));
+                say(out.side, sizeof(out.side), tr("Saver"));
+                say(out.text, sizeof(out.text),
+                    tr(Savers::name(Savers::fromStored(board.saverStyle()))));
                 return true;
             }
             const bool left = i == LOOK_LESS || i == LOOK_BACK || i == LOOK_SAVER_BACK;

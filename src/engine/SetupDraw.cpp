@@ -343,6 +343,22 @@ void SetupScreen::drawCell(Ui::Renderer& tft, const Cell& c) {
             tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
             tft.setTextColor(Ui::text(), Ui::bg());
             tft.setTextDatum(MC_DATUM);
+            if (c.side[0] != '\0') {
+                /* What it is and what it is set to: one line where that fits,
+                 * and the first small over the second where it does not. */
+                char line[sizeof(c.side) + sizeof(c.text) + 2];
+                snprintf(line, sizeof(line), "%s: %s", c.side, c.text);
+                if (tft.textWidth(line, 2) <= r.w) {
+                    tft.drawString(line, cx, cy, 2);
+                    break;
+                }
+                tft.setTextColor(Ui::muted(), Ui::bg());
+                tft.drawString(c.side, cx, static_cast<int16_t>(r.y + 5), 1);
+                tft.setTextColor(Ui::text(), Ui::bg());
+                tft.drawString(c.text, cx, static_cast<int16_t>(r.y + r.h - 10),
+                               fontFor(tft, c.text, r.w));
+                break;
+            }
             tft.drawString(c.text, cx, cy, fontFor(tft, c.text, r.w));
             break;
         case Style::Plain:
