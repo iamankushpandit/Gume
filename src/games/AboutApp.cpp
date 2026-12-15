@@ -169,7 +169,9 @@ void AboutApp::renderIntro(Ui::Renderer& tft) {
     drawLine(tft, 116, tft.textWidth(line, 2) <= tft.width() - 28 ? line : FIRMWARE_VERSION, 2);
     snprintf(line, sizeof(line), tr("%u games built in"),
              static_cast<unsigned>(playableAppCount()));
-    drawLine(tft, 140, line, 2);
+    /* Three rows up where the line below stands taller than its cell: its
+     * ground would take the feet off these words. */
+    drawLine(tft, Lang::tall() ? 137 : 140, line, 2);
     tft.setTextColor(Ui::muted(), Ui::surface());
     /* The last three sit clear of the panel's bottom edge, which is at
      * y=196 in landscape (PANEL_TOP + h - PANEL_TOP - FOOTER_H). At 190 the

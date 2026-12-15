@@ -34,7 +34,6 @@ struct Box {
 std::deque<std::string> s_measured;   // the last few strings asked about
 std::vector<Box> s_words;             // words on the panel, oldest first
 Box s_fill{0, 0, 0, 0, ""};           // the last box filled
-bool s_ownGround = false;             // the next fill is a line's own ground
 
 /* The text as a terminal shows it, and its bytes: a Hindi shape has no
  * letter of its own to print, and tools/lang_fit.py turns the bytes back
@@ -89,13 +88,7 @@ bool covers(const Box& a, const Box& b) {
 
 }  // namespace
 
-void groundNext() { s_ownGround = true; }
-
 void filledNow(int32_t x, int32_t y, int32_t w, int32_t h) {
-    if (s_ownGround) {
-        s_ownGround = false;
-        return;
-    }
     const Box box{x, y, w, h, ""};
     for (size_t i = s_words.size(); i-- > 0;) {
         const Box& t = s_words[i];

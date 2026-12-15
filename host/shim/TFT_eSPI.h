@@ -362,6 +362,7 @@ private:
     TabMark pendingTab_;
     void noteTabFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
     void noteTabSquare(int32_t x, int32_t y, int32_t w, int32_t h);
+    bool textGround_ = false;   // the next fillRect() is a line's own ground
     void logicalToFrame(int32_t x, int32_t y, int16_t& fx, int16_t& fy) const;
 
     /* Controls, in absolute logical coordinates and in the frame. `focusFill_`

@@ -30,9 +30,6 @@ namespace HostFit {
 extern const bool on;
 
 void filledNow(int32_t x, int32_t y, int32_t w, int32_t h);
-/** The next fill is the ground LangFont paints under its own line, and not a
- *  box the line has to fit in. */
-void groundNext();
 void measuredNow(const char* text);
 /** `x`, `y`, `w`, `h` is the text's cell; the clip is the panel and the
  *  viewport together, all absolute. */

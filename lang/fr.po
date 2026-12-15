@@ -1090,6 +1090,26 @@ msgstr "Batterie vide : branche le chargeur"
 msgid "Battery low - time to charge"
 msgstr "Batterie faible : à recharger"
 
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Carry on?"
+msgstr "Continuer ?"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Your game is where you left it."
+msgstr "Ta partie est là où tu l'as laissée."
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Carry on"
+msgstr "Continuer"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "New game"
+msgstr "Nouvelle partie"
+
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s nearby, playing %s"
@@ -3744,6 +3764,41 @@ msgstr "Sydney"
 #, fuzzy
 msgid "New Zealand"
 msgstr "Nouvelle-Zélande"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the top-left target"
+msgstr "Appuie longtemps sur la cible du haut"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the right target"
+msgstr "Appuie longtemps sur la cible de droite"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the bottom target"
+msgstr "Appuie longtemps sur la cible du bas"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Touch Calibration"
+msgstr "Calibrer l'écran"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration timed out"
+msgstr "Trop tard"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration saved"
+msgstr "C'est calibré"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration failed"
+msgstr "Calibrage raté"
 
 #: src/hal/Clock.cpp
 #, fuzzy

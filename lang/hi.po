@@ -1090,6 +1090,26 @@ msgstr "बैटरी खत्म: चार्जर लगाओ"
 msgid "Battery low - time to charge"
 msgstr "बैटरी कम है: चार्ज करो"
 
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Carry on?"
+msgstr "आगे खेलें?"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Your game is where you left it."
+msgstr "खेल वहीं है जहाँ छोड़ा था।"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Carry on"
+msgstr "आगे खेलो"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "New game"
+msgstr "नया खेल"
+
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s nearby, playing %s"
@@ -3744,6 +3764,41 @@ msgstr "सिडनी"
 #, fuzzy
 msgid "New Zealand"
 msgstr "न्यूज़ीलैंड"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the top-left target"
+msgstr "ऊपर वाला निशान दबाकर रखो"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the right target"
+msgstr "दाईं ओर का निशान दबाकर रखो"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the bottom target"
+msgstr "नीचे वाला निशान दबाकर रखो"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Touch Calibration"
+msgstr "स्क्रीन ठीक करो"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration timed out"
+msgstr "समय खत्म हुआ"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration saved"
+msgstr "ठीक हो गई"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration failed"
+msgstr "ठीक नहीं हुई"
 
 #: src/hal/Clock.cpp
 #, fuzzy

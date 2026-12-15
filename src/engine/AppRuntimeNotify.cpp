@@ -91,6 +91,13 @@ void BrainoApp::tickLanguage() {
     composeUpdateNotice();
     NearbyPlay::dropNotices();
     requestBannerRepaint();
+    /* The question on the way into a game holds words already put together in
+     * the last language. Home asks nothing and loses nothing: the game goes
+     * on waiting, and its tile asks again. */
+    if (activeGame_ == &carryOn_) {
+        goHome();
+        return;
+    }
     if (activeGame_ != nullptr) activeGame_->requestRender();
 }
 

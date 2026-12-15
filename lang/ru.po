@@ -1090,6 +1090,26 @@ msgstr "Батарея пуста: включи зарядку"
 msgid "Battery low - time to charge"
 msgstr "Батарея садится: пора заряжать"
 
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Carry on?"
+msgstr "Продолжить?"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Your game is where you left it."
+msgstr "Игра ждёт на том же месте."
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Carry on"
+msgstr "Продолжить"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "New game"
+msgstr "Новая игра"
+
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s nearby, playing %s"
@@ -3744,6 +3764,41 @@ msgstr "Сидней"
 #, fuzzy
 msgid "New Zealand"
 msgstr "Новая Зеландия"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the top-left target"
+msgstr "Нажми и держи верхнюю метку"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the right target"
+msgstr "Нажми и держи правую метку"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the bottom target"
+msgstr "Нажми и держи нижнюю метку"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Touch Calibration"
+msgstr "Настройка экрана"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration timed out"
+msgstr "Время вышло"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration saved"
+msgstr "Готово"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration failed"
+msgstr "Не получилось"
 
 #: src/hal/Clock.cpp
 #, fuzzy

@@ -235,6 +235,14 @@ void TFT_eSPI::drawFastVLine(int32_t x, int32_t y, int32_t h, uint32_t color) {
  * and a puzzle's cells are drawn that way. */
 void TFT_eSPI::fillRect(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color) {
     if (w <= 0 || h <= 0) return;
+    /* The ground LangFont paints under its own line. drawString() paints its
+     * background cells without a fill, and a tab or a Next whose label this
+     * is has not been covered by it. */
+    if (textGround_) {
+        textGround_ = false;
+        for (int32_t j = 0; j < h; ++j) span(x, x + w - 1, y + j, static_cast<uint16_t>(color));
+        return;
+    }
     fillRectQuiet(x, y, w, h, color);
     noteFocusFill(x, y, w, h);
     HostFit::filled(x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), w, h);

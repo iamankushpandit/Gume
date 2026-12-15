@@ -1,5 +1,7 @@
 {
   "src/games/SystemInfoApp.cpp": 6,
   "src/games/SystemInfoTraffic.cpp": 4,
-  "src/games/WifiPassword.cpp": 1
+  "src/games/WifiPassword.cpp": 1,
+  "src/ui/ClockArt.cpp": 2,
+  "src/ui/LauncherIcons.cpp": 1
 }

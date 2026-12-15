@@ -10,6 +10,7 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "ui/Lang.h"
 #include "ui/Ui.h"
 
 struct AppDefinition;
@@ -29,7 +30,8 @@ public:
     /** Which game is waiting. Call before begin(). */
     void offer(const AppDefinition& app) {
         app_ = &app;
-        ask("Carry on?", "Your game is where you left it.", "Carry on", "New game");
+        ask(Lang::tr("Carry on?"), Lang::tr("Your game is where you left it."),
+            Lang::tr("Carry on"), Lang::tr("New game"));
     }
     /* The same screen asking something else in front of the same game: an
      * invitation to join (BrainoApp::askJoin()). The first answer is the

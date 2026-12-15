@@ -66,16 +66,23 @@ def words(literal):
     return re.search(r"[A-Za-z]{2,}", bare) is not None
 
 
+# The screens that are not games, and whatever else draws them, are held to
+# the count whether or not they translate anything yet; a game from the day it
+# first does.
+SCREENS = re.compile(r"src/(engine|ui|hal)/|src/games/(About|Nearby|Profile|Scores|Settings"
+                     r"|SystemInfo|Wifi)")
+NOT_SHIPPED = re.compile(r"src/(main|\w+_?diag\d*)\.cpp$")
+
+
 def untranslated():
-    """{file: literals handed straight to a drawing call}, for the files that
-    translate anything."""
+    """{file: literals handed straight to a drawing call}."""
     counts = {}
     for rel, path in catalog.source_files():
-        if not rel.startswith("src/"):
+        if not rel.startswith("src/") or NOT_SHIPPED.match(rel):
             continue
         with open(path, encoding="utf-8") as handle:
             text = catalog.without_comments(handle.read())
-        if not TRANSLATES.search(text):
+        if not SCREENS.match(rel) and not TRANSLATES.search(text):
             continue
         done, left = [], set()
         for m in TRANSLATES.finditer(text):
@@ -181,7 +188,7 @@ def main():
             print("  " + p)
         return 1
     print("check_lang: %d strings in %d languages, all there, all fitting; %d source files "
-          "translate, with %d literals still drawn as they are"
+          "are held to Lang::tr(), with %d literals still drawn as they are"
           % (len(keys), len(catalog.LANGUAGES), files, left))
     print("  machine drafts nobody has read yet: "
           + ", ".join("%s %d" % d for d in drafts.items()))
