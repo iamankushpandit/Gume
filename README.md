@@ -875,7 +875,7 @@ A new console asks how it is to be set up, one question a screen, with
 4. Wi-Fi, which is optional, and the time zone once there is a network. If
    nobody picks a zone, here or later, the console looks it up when it
    connects;
-5. sound, brightness and the theme;
+5. sound, brightness, the theme and the screen saver;
 6. the players: add, rename or remove them, up to five with the
    administrator;
 7. each player's games: all of them, by subject (Numbers, Words, World and

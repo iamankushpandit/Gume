@@ -8247,10 +8247,12 @@ def setup_sound(w=W, h=H):
 
 def setup_look(w=W, h=H):
     im, d = _setup_frame(w, h, "Screen", 8)
-    _setup_words(d, w, _setup_grid(w, h, 2, 0)[1], "Light and colours")
-    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 2, 0), "-", "+"), 1.0)
-    r = _setup_ends(d, _setup_grid(w, h, 2, 1), "<", ">")
+    _setup_words(d, w, _setup_grid(w, h, 3, 0)[1], "Light and colours")
+    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 3, 0), "-", "+"), 1.0)
+    r = _setup_ends(d, _setup_grid(w, h, 3, 1), "<", ">")
     _centred(d, "Dark", r[0] + r[2] // 2, r[1] + 15, F2, TEXT)
+    r = _setup_ends(d, _setup_grid(w, h, 3, 2), "<", ">")
+    _centred(d, "%s: %s" % (_say("Saver"), _say("Pong + clock")), r[0] + r[2] // 2, r[1] + 15, F2, TEXT)
     return im
 
 
@@ -8568,7 +8570,7 @@ SETUP_SCREENS = [
     ("setup-wifi", setup_wifi, "First-time setup: Wi-Fi, if you want it"),
     ("setup-timezone", setup_timezone, "First-time setup: the time zone"),
     ("setup-sound", setup_sound, "First-time setup: sound and volume"),
-    ("setup-look", setup_look, "First-time setup: brightness and theme"),
+    ("setup-look", setup_look, "First-time setup: brightness, theme and saver"),
     ("setup-players", setup_players, "First-time setup: who will play"),
     ("setup-player", setup_player, "First-time setup: one player"),
     ("setup-games-for", setup_games_for, "First-time setup: whose games"),
@@ -8607,7 +8609,7 @@ SETUP_TALL_SCREENS = [(name, _setup_tall(fn), what) for name, fn, what in [
     ("setup-wifi-tall", setup_wifi, "First-time setup: Wi-Fi, if you want it, Tall layout"),
     ("setup-timezone-tall", setup_timezone, "First-time setup: the time zone, Tall layout"),
     ("setup-sound-tall", setup_sound, "First-time setup: sound and volume, Tall layout"),
-    ("setup-look-tall", setup_look, "First-time setup: brightness and theme, Tall layout"),
+    ("setup-look-tall", setup_look, "First-time setup: brightness, theme and saver, Tall layout"),
     ("setup-players-tall", setup_players, "First-time setup: who will play, Tall layout"),
     ("setup-player-tall", setup_player, "First-time setup: one player, Tall layout"),
     ("setup-games-for-tall", setup_games_for, "First-time setup: whose games, Tall layout"),
