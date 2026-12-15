@@ -85,6 +85,15 @@ turned round as well and is not supported. Chinese and Japanese take about 120
 bytes a character at the three sizes, so some 70 KB for 600 characters before
 a word of text (worked out, not measured).
 
+## Seeing every screen in a language
+
+`docs/lang-sheets/` holds every system screen in each language, photographed
+from the PC build: `<language>-<panel>-<land|port>-<a|b|c>.png`, where *a* is
+Settings, Wi-Fi, Nearby, Scores and Profiles, *b* System Info and About, and
+*c* a game's splash, Carry on?, the lock screen and every launcher page. The
+panels are 320x240 and 480x320. A native reader correcting a translation
+should start there: it shows where each string lands and how much room it has.
+
 ## How it is stored, and what it costs
 
 The strings are tables in the app itself, built from the `.po` files. A 32-bit
