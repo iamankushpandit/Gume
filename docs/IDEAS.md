@@ -562,6 +562,47 @@ console, not a missing tile. And parsing must allocate nothing per frame.
 
 **Status: idea.** Saves flash rather than costing it, for the data.
 
+### 4.8 The administrator sets the level a player starts from
+
+**What.** The administrator already chooses which games each player sees (the
+Edit menu's per-player Games list). Extend that list so that, for a game that
+is a course, the administrator can also pick the level the player starts at --
+an administrator who knows a player is past counting to ten can put them
+at the right level on the first visit instead of letting the ladder climb
+there question by question.
+
+**Why it is mostly there already.** The level is per player and per game, kept
+in the one course blob (`AppRuntimeKeep.cpp`) under the game's id, and the
+serial console's `level <id> <n>` already sets it -- but only for the *active*
+player, and only from a cable. This would be the same write, for any player,
+from the screen.
+
+**Decide first:**
+
+- **Starting level or current level?** Setting the level outright is what
+  `level` does and needs nothing new. A separate "start no lower than" floor
+  would change the ladder's rules (a miss could not take the player below it)
+  and needs its own storage -- argue whether that is wanted at all.
+- **Admin-only, like visibility.** It goes behind the same actor check
+  (`isAdminProfile(activeProfile())`) as the Games list, and the list stays
+  readable by everyone.
+- **A game that is open or kept.** The console's answer holds: a level set now
+  applies on the next visit, and a kept game carries on at the level it has.
+- **Every level needs a good name first.** Level 1 is the wrong start for
+  most players, and an administrator cannot choose "level 4 of Math" without
+  knowing what level 4 asks. Each course's levels need a short name that
+  says what is practised ("Adding within 20", "Carrying tens"), shown in the
+  picker instead of a bare number. The names a level-up already shows are the
+  start; go through every course's `...Course.h`, check every level has one,
+  and that it says what is practised, not only how hard it is. This is
+  the bulk of the work.
+- **Games with tracks** (`money:2`) need a way to pick the track as well.
+- **The console**: `level` could grow a slot argument
+  (`level <slot> <id> <n>`) so a bench or a classroom (1.2) is set up the same
+  way, without changing what the existing form means.
+
+**Status: idea.** No flash cost to speak of; the screen is the cost.
+
 ---
 
 ## 5. Multiplayer
@@ -743,6 +784,36 @@ displays in 5.9.0 (`readcommand8()` leaves a panel mid-command when MISO is not
 wired back), and on seven boards it never returned a real ID. A probe must be
 its own environment that never runs before the product, and must not rely on
 reading the panel back.
+
+**Status: idea.**
+
+### 7.4 A case with a built-in handle: a bar that becomes a purse
+
+**What.** A ring built into the case that moves between two positions. Swung
+or slid out, it is a handle, and the console is carried like a small purse --
+on a wrist, or hooked on a bag. Moved back, it folds flush into the case and
+the console is a plain bar again, with nothing sticking out to catch in a
+pocket or get in the way of the screen and the buttons.
+
+**Why.** A console that young players carry from room to room gets dropped. A
+handle that is part of the case is always there, unlike a lanyard that has to
+be threaded and gets lost, and folding it away keeps the bar shape for play.
+
+**Decide first:**
+
+- **How it moves:** a hinge that swings out, a slider, or a ring that snaps
+  into a recess. Each needs a detent, so the handle stays where it is put and
+  does not flop while the console is held.
+- **Strength:** the handle and its pivot take the console's whole weight,
+  battery included, and the force of it being swung. Print orientation, wall
+  thickness and pin size matter; a pivot printed along its layers will split.
+- **Nothing in the way:** folded, it must not cover the screen, a button, the
+  USB socket, the speaker or the reset hole; open, it must not stop the
+  console lying flat on a table.
+- **Safety:** no gap that can pinch a finger as it closes, and no sharp
+  edges (7.1 was told its edges are sharp).
+- **Which case first:** probably the 2.8-inch boards' case, the most printed.
+  Like the other cases it is designed outside this repository (7.1).
 
 **Status: idea.**
 
