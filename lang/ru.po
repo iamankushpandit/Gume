@@ -25,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/games/MemoryGame.cpp
+#: src/games/MemoryGame.cpp src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Memory"
 msgstr ""
@@ -960,7 +960,7 @@ msgstr ""
 msgid "Device prefs."
 msgstr ""
 
-#: src/engine/AppRegistry.cpp
+#: src/engine/AppRegistry.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wi-Fi"
 msgstr ""
@@ -1000,7 +1000,7 @@ msgstr ""
 msgid "Company info."
 msgstr ""
 
-#: src/engine/AppRegistry.cpp
+#: src/engine/AppRegistry.cpp src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Nearby"
 msgstr ""
@@ -1008,4 +1008,3189 @@ msgstr ""
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Who else is here."
+msgstr ""
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "%s wants to play with you."
+msgstr ""
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Play %s?"
+msgstr ""
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Join"
+msgstr ""
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Not now"
+msgstr ""
+
+#: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp host/src/HostTft.cpp
+#, fuzzy
+msgid "Prev"
+msgstr ""
+
+#: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
+#, fuzzy
+msgid "Next"
+msgstr ""
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing under here can be touched yet"
+msgstr ""
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing under here can be touched"
+msgstr ""
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing below can be touched"
+msgstr ""
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing below is live"
+msgstr ""
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Locked"
+msgstr ""
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press and hold the button"
+msgstr ""
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Hold to unlock"
+msgstr ""
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "%s available - ask admin to update"
+msgstr ""
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "Battery empty - plug in the charger"
+msgstr ""
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "Battery low - time to charge"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s nearby, playing %s"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is nearby"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %s are nearby"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s, %s and %s are nearby"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %u more are nearby"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s, %s and %u more are nearby"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%u consoles are nearby"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s beat your %s: %lu"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s wants to play %s"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s wants to play"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is looking for you"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s poked you!"
+msgstr ""
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is playing %s"
+msgstr ""
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Pong + clock"
+msgstr ""
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Pong"
+msgstr ""
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Flip clock"
+msgstr ""
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Analog clock"
+msgstr ""
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Digital clock"
+msgstr ""
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Bounce"
+msgstr ""
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Stars"
+msgstr ""
+
+#: src/engine/SplashScreen.cpp
+#, fuzzy
+msgid "Tap to start"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Educational games for %s."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Copyright 2026."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Version %s"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "%u games built in"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "195 flags and 50 US states, stored."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Two-console play: experimental."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Up to 5 players, plus a Guest."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What the radios do"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Wi-Fi: clock only; sync every %uh."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Wi-Fi: clock sync is off."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No time-zone web lookup."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Plus one-off time-zone lookup."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: connected"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: set up, not connected"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: no network set up"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Bluetooth beacon"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: broadcasting %s"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: off, broadcasting nothing"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Nearby on: game + best score."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Nearby off: no game, no score."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No name, no profile, no location."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Never sent: names, scores, progress."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What it asked the internet"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Each time query, time-zone\nlookup and update check of the\nlast 31 days is kept here."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: none kept"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: %lu request kept"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: %lu requests kept"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "It is never sent. It keeps no IP\naddress, network name or place."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The Wi-Fi password"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Kept in this device's memory\nas plain text, not encrypted."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Anyone holding the device with\na USB cable can read it. Over\nthe air, nobody can."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This is how nearly every ESP32\ndevice works, open source or\nnot. It is not specific to us."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Use it knowing this"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Use a network you would not\nmind sharing: a phone hotspot,\nor a guest network."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This console is provided as is,\nwith no warranty and no\nresponsibility accepted for any\nloss or damage. Using it means\naccepting that, and the risk\ndescribed here."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The buttons on the board"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "BOOT  goes back to the menu."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "It also wakes the screen, just\nas touching it does."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Everything it does can be done\nby touch as well."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "RESET  restarts the console."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores and settings are kept."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Neither button erases anything."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Artwork credits"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Flags: lipis/flag-icons (MIT)."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "State flags: fonttools/region-flags."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "State outlines: Natural Earth."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Capitals: mledoze/countries (ODbL)."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No accounts. No tracking."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "See \"What the radios do\"."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores and progress live in this\ndevice's own memory."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This build"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Which firmware is on this device."
+msgstr ""
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Branch"
+msgstr ""
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Commit"
+msgstr ""
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Built"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Updates"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Braino does not update itself."
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Installed"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Latest available"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Checking is switched off"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Not checked yet"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Get it from"
+msgstr ""
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The check sends nothing about\nthis device -- not even its version."
+msgstr ""
+
+#: src/games/AboutModules.cpp
+#, fuzzy
+msgid "Modules"
+msgstr ""
+
+#: src/games/AboutModules.cpp
+#, fuzzy
+msgid "What is clipped on, checked at start-up."
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Near"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Close"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Far"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Radio"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Beacon"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Off"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Turn on in"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Settings > Beacon"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Then"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Settings > Nearby"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sharing"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Shares"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Game open + best score"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Never shares"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Names, profiles"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "You appear as"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "You"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Your tag"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Listening"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Yes"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Bluetooth unavailable"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Radio starting"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Players"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Found"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Nobody yet"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Range"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "A few metres"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Tag"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Distance"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Playing"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Choosing a game"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not sharing"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Their best"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Your best"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Not played yet"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "They are ahead of you"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Poked %s"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Poke %s"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Finding %s"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Find %s"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Rename %s"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Name %s"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Name for %s"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/ProfileApp.cpp src/games/ProfileRename.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Cancel"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "OK"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "(no name)"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Needs Beacon in Settings"
+msgstr ""
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Sharing: %s"
+msgstr ""
+
+#: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "On"
+msgstr ""
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Waiting for %s"
+msgstr ""
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Keep waiting"
+msgstr ""
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "End game"
+msgstr ""
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Out of range, or switched off"
+msgstr ""
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Not in this game for %us"
+msgstr ""
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Nothing heard for %us"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Who is playing?"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Guest plays without saving scores"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Edit"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Add Player"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Max %u"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Done"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "%s (Admin)"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Rename"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Games"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Remove"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Admin profile cannot be removed"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Only the admin can remove a player"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Removing also clears their scores"
+msgstr ""
+
+#: src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Back"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Tap to show or hide from launcher"
+msgstr ""
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Only the admin can change these"
+msgstr ""
+
+#: src/games/ProfilePin.cpp
+#, fuzzy
+msgid "Enter Admin PIN"
+msgstr ""
+
+#: src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "DEL"
+msgstr ""
+
+#: src/games/ProfileRename.cpp
+#, fuzzy
+msgid "New player"
+msgstr ""
+
+#: src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Name"
+msgstr ""
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Mine"
+msgstr ""
+
+#: src/games/ScoresApp.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Device"
+msgstr ""
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Practice"
+msgstr ""
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "No games played yet"
+msgstr ""
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "lower is better"
+msgstr ""
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "lower wins"
+msgstr ""
+
+#: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Switch player"
+msgstr ""
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Add a player to compete"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u.%us"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Guests' practice is not kept"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Switch to a player to keep it"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "No practice yet"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Start a number game and pick Practice"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Overall"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Level %u"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "every level together"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "bars: % right  dots: time each"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Not practised yet"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "0s"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u session"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u sessions"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u day"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u days"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u%% right of %lu, %s each, over %s"
+msgstr ""
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u%% of %lu, %s each, %s"
+msgstr ""
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Enter new PIN"
+msgstr ""
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Re-enter new PIN"
+msgstr ""
+
+#: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Power"
+msgstr ""
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Sound"
+msgstr ""
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Admin"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Auto"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Light: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Network"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sync: %uh"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Nearby: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "needs Beacon"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Tap to ERASE"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Reset device"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Settings locked. Only Admin can change."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Erases scores, names, Wi-Fi and settings"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Brightness"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver then sleep"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep only"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver only"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "When idle: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Idle after: %um"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Idle after: %us"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "No saver"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "at idle"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "never"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep after: %um"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep after: %us"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Hold unlock: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Deep sleep: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Screen off at %us. No screen saver."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver at %us. Screen never turns off."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver at %us, screen off at %us."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "A touch lights the screen; hold to go back."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Any touch goes straight back to what you were doing."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saves battery. After %um asleep, %s wakes it."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Deep sleep saves battery when left asleep %um."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sound: not on this board"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sound: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Muted"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Volume"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "%u%% (muted)"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Test sound"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Say hello"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Find alert: %s"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Ring"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Quiet"
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "This board has no speaker or audio codec."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "The case LED still flashes for right and wrong."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Muted: no beeps, no cues, no startup voice."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Volume is capped for young ears."
+msgstr ""
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Every sound is made by the device, not a file."
+msgstr ""
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Change admin PIN"
+msgstr ""
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN guards the admin profile. It\nships as 0000 -- change it."
+msgstr ""
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "No admin profile is set"
+msgstr ""
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Admin profile: %s"
+msgstr ""
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Recalibrate touch"
+msgstr ""
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "This panel needs no calibration."
+msgstr ""
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN is entered twice, and must match."
+msgstr ""
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Only the admin can change settings."
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%s ago"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Never"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Board"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Batt"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "App"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Traffic"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mem"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Net"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Firmware"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Reset"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Uptime"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Battery"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No reading"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fuel gauge"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not answering"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Charge level"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Critical - charge now"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Low - charge soon"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " (sensor fault)"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sensor out of range"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BAT ADC"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " raw"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "ADC pin"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Heap"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Used"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Free"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Min free"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Largest"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fragmented"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu / %lu entries"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu entries"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Namespaces"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%u%% warn, %u%% critical"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Quota"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Partition"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stats unavailable"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu data entries"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No namespace"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "App data"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Watchdog"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp src/hal/SystemFactsEsp32.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "CPU"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Loop load"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Worst work"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Worst frame"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Loops"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Boot count"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Status"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connected"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Disconnected"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Purpose"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP + TZ lookup if auto"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP server"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fallbacks"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TZ lookup"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Disabled (manual zone)"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Time sync"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Synced"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Free-running"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Resync"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last sync"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Since sync"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Link"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Hostname"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "MAC"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Saved SSID"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "None"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "SSID"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "RSSI"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Channel"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "PHY"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BSSID"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "IP"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Gateway"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Subnet"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "DNS"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "RX"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Counters off"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TX"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "stats disabled"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "bytes"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "packets"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Counters"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Recent calls"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Log"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No calls recorded yet"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "T-"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advertising"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mode"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE Beacon"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On (radio down)"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Broadcasting"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nothing"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On Air"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Config"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Family ID"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Device ID"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mfr Data"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mfr (cfg)"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Company"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " unassigned"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Family"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Version"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nearby play"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Game index"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Best score"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Raw"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Service UUID"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Service Data"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Privacy"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Player info"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not Broadcast"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Player name"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Profile name"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Location"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi password"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi SSID"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "IP address"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Game progress"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Open game"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Broadcast"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Usage history"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Hide advanced"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Show advanced"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advanced"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Interval"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TX power"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Controller default"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Adv type"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connectable undirected"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Non-connectable"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE address"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stack down"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%u of %u bytes"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Payload"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Theme"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
+#, fuzzy
+msgid "Light"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
+#, fuzzy
+msgid "Dark"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Layout"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Saver"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Profile"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Touch cal"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Calibrated"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Uncalibrated"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "SD card"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Ready"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Not found"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi creds"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stored"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not set"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP enabled"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "No"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Display sleep"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Panel"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Asleep"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Awake"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sleeps"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wakes"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last sleep"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last wake"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last slept"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wake delay"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "State"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Armed"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not armed"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stalls"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Claims"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Internet use"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP only"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE beacon"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advertising -- see BLE tab"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Off; nothing broadcast"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On, Bluetooth unavailable"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On, radio starting"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Temp"
+msgstr ""
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not shown; ESP32 reading not trusted"
+msgstr ""
+
+#: src/games/SystemInfoModules.cpp
+#, fuzzy
+msgid "Module"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Now"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Measured by"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Not measured"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Charging at"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Draw"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "No current sensor"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "On charger"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Cannot tell"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Real lamp"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Result"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "On battery"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Most drain"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Left like this"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "States"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Measuring"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Nothing on battery yet"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Key"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "W Wi-Fi  B Bluetooth  L lights"
+msgstr ""
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Start over"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "SNTP client"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Clock"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Time zone"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Update"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: newest %u.%u.%u%s"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: time received%s"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: failed (%d)"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: refused, HTTP %d"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: answer not used%s"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: no answer"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: name not found"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: not sent"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Last 31 days"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Nothing yet"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "No request in 31 days"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%u-%u of %u, newest first"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Showing"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Clock not set"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid " x%u to %s"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Older"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Newer"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Where it goes"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Clock (NTP)"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "If no answer"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "This list"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Kept"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Here, 31 days, then dropped"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Sent"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not kept"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Any IP address, network name,"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "place or reply body"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not listed"
+msgstr ""
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Bluetooth beacon: not a request"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "WI-FI"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "No saved network"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Scan Wi-Fi"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Forget"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "TIME"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "not synced"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "needs Wi-Fi"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Auto time: %s"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Zone: Auto"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Sync now"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Zone detected automatically"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Tap the zone to change it"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Choose your time zone"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Scanning"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Looking for networks"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Please wait..."
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "No networks found"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "%d found - tap to connect"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "code %d"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "2.4GHz only - a 5GHz-only network will not appear"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connecting to"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connected!"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connection failed"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "NOT saved - empty SSID"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Saved: %s"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Clock sync started"
+msgstr ""
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Tap to return"
+msgstr ""
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "< back   %s"
+msgstr ""
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "Password"
+msgstr ""
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "Show"
+msgstr ""
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "JOIN"
+msgstr ""
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "CAPS"
+msgstr ""
+
+#: src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "SPACE"
+msgstr ""
+
+#: src/hal/BleBeacon.cpp
+#, fuzzy
+msgid "BLE Connectable"
+msgstr ""
+
+#: src/hal/BleBeacon.cpp
+#, fuzzy
+msgid "BLE Advertise Only"
+msgstr ""
+
+#: src/hal/Board.cpp
+#, fuzzy
+msgid "Guest"
+msgstr ""
+
+#: src/hal/Board.cpp
+#, fuzzy
+msgid "Player %u"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Eastern"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Central"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Mountain"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Arizona"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Pacific"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Alaska"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Hawaii"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Brazil (Sao Paulo)"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "UK / Ireland"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Central Europe"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "East Europe"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "India"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "China"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Japan / Korea"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Sydney"
+msgstr ""
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "New Zealand"
+msgstr ""
+
+#: src/hal/Clock.cpp
+#, fuzzy
+msgid "Sun Mon Tue Wed Thu Fri Sat"
+msgstr ""
+
+#: src/hal/Clock.cpp
+#, fuzzy
+msgid "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+msgstr ""
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Other states"
+msgstr ""
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Lock"
+msgstr ""
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " dim"
+msgstr ""
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " mid"
+msgstr ""
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " full"
+msgstr ""
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Cell voltage only"
+msgstr ""
+
+#: src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Wi-Fi radio"
+msgstr ""
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "On, no power save"
+msgstr ""
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "On, modem sleep"
+msgstr ""
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "BT control"
+msgstr ""
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Up"
+msgstr ""
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Down"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Chip"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "SDK"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Flash"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Chip size"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Sketch"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Free app"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "PSRAM"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "%s free"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Not present"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "None - use USB power"
+msgstr ""
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "NVS"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "power on"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "external reset"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "software restart"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "panic / exception"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "interrupt watchdog"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "task watchdog"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "other watchdog"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "deep sleep wake"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "brownout"
+msgstr ""
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "unknown"
+msgstr ""
+
+#: src/hal/modules/ExpandFmAm.cpp
+#, fuzzy
+msgid "FM/AM radio"
+msgstr ""
+
+#: src/hal/modules/FuelGaugeModule.cpp
+#, fuzzy
+msgid "Power module"
+msgstr ""
+
+#: src/hal/modules/GamepadModule.cpp
+#, fuzzy
+msgid "Gamepad"
+msgstr ""
+
+#: src/hal/modules/KeyboardModule.cpp
+#, fuzzy
+msgid "Keyboard"
+msgstr ""
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "keys"
+msgstr ""
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "typing"
+msgstr ""
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "battery"
+msgstr ""
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "sound"
+msgstr ""
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "not used"
+msgstr ""
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Assumed"
+msgstr ""
+
+#: src/ui/TypingPanel.cpp
+#, fuzzy
+msgid "Type on the keyboard"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Midnight"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Dusk"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Paper"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Contrast"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Classic"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Silver"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Pocket"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Ocean"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Forest"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Sunset"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Candy"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Aurora"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Mocha"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Rose"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Slate"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Arctic"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Plum"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Mint"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Ember"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Sand"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Neon"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Colour-safe"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Coast"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Portrait 180"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Landscape 180"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Portrait"
+msgstr ""
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Landscape"
+msgstr ""
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Battery current sensor"
+msgstr ""
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Battery gauge only"
+msgstr ""
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Temperature"
+msgstr ""
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Governor"
+msgstr ""
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "BT radio"
+msgstr ""
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Blocked"
+msgstr ""
+
+#: host/src/HostSuspend.cpp
+#, fuzzy
+msgid "power"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "System"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Kernel"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Processor"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "%ld cores"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Storage"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Size"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Available"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Braino uses"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "None - mains power"
+msgstr ""
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Saved data"
+msgstr ""
+
+#: host/src/HostWatchdog.cpp
+#, fuzzy
+msgid "Host start"
 msgstr ""
