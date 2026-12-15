@@ -415,6 +415,15 @@ int16_t TFT_eSPI::drawChar(uint16_t code, int32_t x, int32_t y, uint8_t font) {
     return static_cast<int16_t>(width * size);
 }
 
+void TFT_eSPI::noteTextMeasured(const char* text) { HostFit::measured(text); }
+
+void TFT_eSPI::noteTextDrawn(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w,
+                             int32_t h, bool onGround) {
+    HostFit::drawn(text, font, x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), w, h,
+                   vpX_, vpY_, vpW_, vpH_);
+    if (onGround && HostFit::on) HostFit::groundNext();
+}
+
 int16_t TFT_eSPI::drawString(const char* text, int32_t x, int32_t y, uint8_t font) {
     if (!text) return 0;
     const int32_t w = textWidth(text, font);

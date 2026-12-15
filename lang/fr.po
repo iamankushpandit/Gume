@@ -1963,7 +1963,7 @@ msgstr "Pas encore d'exercice"
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Start a number game and pick Practice"
-msgstr "Ouvre un jeu de nombres, choisis Exercice"
+msgstr "Jeu de nombres, puis Exercice"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy

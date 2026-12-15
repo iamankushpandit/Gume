@@ -67,6 +67,9 @@ void drawInk(TFT_eSPI& tft, const LangGlyph& g, int32_t x, int32_t y, uint8_t si
 }  // namespace
 
 int16_t width(TFT_eSPI& tft, const char* text, uint8_t font, uint8_t size) {
+#ifdef TFT_ESPI_NOTES_TEXT
+    tft.noteTextMeasured(text);
+#endif
     tft.setTextSize(size);
     int32_t w = 0;
     while (*text != '\0') {
@@ -92,6 +95,10 @@ int16_t draw(TFT_eSPI& tft, const char* text, int32_t x, int32_t y, uint8_t font
         if (datum >= BL_DATUM) y -= h;
         else if (datum >= ML_DATUM) y -= h / 2;
     }
+
+#ifdef TFT_ESPI_NOTES_TEXT
+    tft.noteTextDrawn(text, font, x, y, w, h, fg != bg);
+#endif
 
     /* The background is one fill under the whole line, as tall as its ink:
      * a capital's accent and a Hindi vowel sign stand outside the cell, and

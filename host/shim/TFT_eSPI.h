@@ -89,6 +89,11 @@
  * of the two it is drawing through. */
 #define TFT_ESPI_PAINT_CLIP 1
 
+/* And it can be told about a line of text ui/LangFont.h draws from its own
+ * pictures, which never passes through drawString() below: BRAINO_FIT_LOG
+ * (host/src/HostFit.h) has to see every line, not only the plain ones. */
+#define TFT_ESPI_NOTES_TEXT 1
+
 class TFT_eSPI {
 public:
     TFT_eSPI(int16_t w = 240, int16_t h = 320) { (void)w; (void)h; }
@@ -98,6 +103,9 @@ public:
     void setRotation(uint8_t r);
     uint8_t getRotation() const { return rotation_; }
     void invertDisplay(bool invert) { inverted_ = invert; }
+    void noteTextMeasured(const char* text);
+    void noteTextDrawn(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, int32_t h,
+                       bool onGround);
     void setTextWrap(bool wrapX, bool wrapY = false) { (void)wrapX; (void)wrapY; }
 
     /* Panel commands. Sleep In/Out and Display On/Off are the only ones the
