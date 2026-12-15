@@ -10,6 +10,8 @@
 #include "Ui.h"
 #include "hal/Clock.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 #include "ui/FocusRecorder.h"
 #include "ui/LogoMask.h"
@@ -335,34 +337,34 @@ uint8_t cornerRadius() {
 
 const char* themeName(Theme t) {
     switch (t) {
-        case Theme::Dark:         return "Dark";
-        case Theme::Light:        return "Light";
-        case Theme::Midnight:     return "Midnight";
-        case Theme::Dusk:         return "Dusk";
-        case Theme::Paper:        return "Paper";
-        case Theme::HighContrast: return "Contrast";
-        case Theme::Classic:      return "Classic";
-        case Theme::Silver:       return "Silver";
-        case Theme::Pocket:       return "Pocket";
-        case Theme::Ocean:        return "Ocean";
-        case Theme::Forest:       return "Forest";
-        case Theme::Sunset:       return "Sunset";
-        case Theme::Candy:        return "Candy";
-        case Theme::Aurora:        return "Aurora";
-        case Theme::Mocha:         return "Mocha";
-        case Theme::Rose:          return "Rose";
-        case Theme::Slate:         return "Slate";
-        case Theme::Arctic:        return "Arctic";
-        case Theme::Plum:          return "Plum";
-        case Theme::Mint:          return "Mint";
-        case Theme::Ember:         return "Ember";
-        case Theme::Sand:          return "Sand";
-        case Theme::Neon:          return "Neon";
-        case Theme::ColourSafe:    return "Colour-safe";
-        case Theme::Coast:         return "Coast";
+        case Theme::Dark:         return Lang::key("Dark");
+        case Theme::Light:        return Lang::key("Light");
+        case Theme::Midnight:     return Lang::key("Midnight");
+        case Theme::Dusk:         return Lang::key("Dusk");
+        case Theme::Paper:        return Lang::key("Paper");
+        case Theme::HighContrast: return Lang::key("Contrast");
+        case Theme::Classic:      return Lang::key("Classic");
+        case Theme::Silver:       return Lang::key("Silver");
+        case Theme::Pocket:       return Lang::key("Pocket");
+        case Theme::Ocean:        return Lang::key("Ocean");
+        case Theme::Forest:       return Lang::key("Forest");
+        case Theme::Sunset:       return Lang::key("Sunset");
+        case Theme::Candy:        return Lang::key("Candy");
+        case Theme::Aurora:        return Lang::key("Aurora");
+        case Theme::Mocha:         return Lang::key("Mocha");
+        case Theme::Rose:          return Lang::key("Rose");
+        case Theme::Slate:         return Lang::key("Slate");
+        case Theme::Arctic:        return Lang::key("Arctic");
+        case Theme::Plum:          return Lang::key("Plum");
+        case Theme::Mint:          return Lang::key("Mint");
+        case Theme::Ember:         return Lang::key("Ember");
+        case Theme::Sand:          return Lang::key("Sand");
+        case Theme::Neon:          return Lang::key("Neon");
+        case Theme::ColourSafe:    return Lang::key("Colour-safe");
+        case Theme::Coast:         return Lang::key("Coast");
         case Theme::Count:        break;
     }
-    return "Dark";
+    return Lang::key("Dark");
 }
 
 /* "180" rather than "flipped" or "upside down": it is the same word for both
@@ -373,9 +375,9 @@ const char* themeName(Theme t) {
  * against that before changing one. */
 const char* orientationName(bool portrait, bool flipped) {
     if (flipped) {
-        return portrait ? "Portrait 180" : "Landscape 180";
+        return portrait ? Lang::key("Portrait 180") : Lang::key("Landscape 180");
     }
-    return portrait ? "Portrait" : "Landscape";
+    return portrait ? Lang::key("Portrait") : Lang::key("Landscape");
 }
 
 Theme currentTheme() {
@@ -814,8 +816,12 @@ uint32_t s_topBarDraws = 0;
 Rect s_topBarNoticeRect{0, 0, 0, 0};
 }
 
-void drawTopBar(Board& board, const String& title) {
+void drawTopBar(Board& board, const String& english) {
     TftRenderer tft(board.display());
+    /* Looked up here, for every screen with a bar: a screen passes its title
+     * as its metadata has it, in English, or anything it made up itself --
+     * which is in no table and comes back as it is. */
+    const String title = Lang::tr(english.c_str());
     const int16_t w = static_cast<int16_t>(tft.width());
     tft.fillRect(0, 0, w, TOP_BAR_HEIGHT, COLOR_BAR);
     // Raised edge: highlight along the top, shadow along the bottom seam.
@@ -950,7 +956,7 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
     tft.setTextColor(ink, fill);
     tft.setTextDatum(ML_DATUM);
     char first[64];
-    snprintf(first, sizeof(first), "%s", text);
+    LangText::copy(first, sizeof(first), text);
     const char* rest = nullptr;
     if (tft.textWidth(first, font) > tw) {
         /* Break at the last space that leaves the first line whole. */
@@ -965,13 +971,9 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
         }
     }
     if (rest == nullptr) {
-        char line[64];
-        snprintf(line, sizeof(line), "%s", fitted(tft, text, tw, font).c_str());
-        tft.drawString(line, tx, by, font);
+        tft.drawString(fitted(tft, text, tw, font), tx, by, font);
     } else {
-        char second[64];
-        snprintf(second, sizeof(second), "%s", fitted(tft, rest, tw, font).c_str());
-        if (strlen(second) < strlen(rest) && strlen(second) > 0) second[strlen(second) - 1] = '.';
+        const String second = fitted(tft, rest, tw, font);
         tft.drawString(first, tx, static_cast<int16_t>(by - half), font);
         tft.drawString(second, tx, static_cast<int16_t>(by + half + 1), font);
     }
@@ -1128,13 +1130,34 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg) {
     }
 }
 
-String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font) {
+namespace {
+/* Without its last character, which in a translation may be several bytes --
+ * and, in Hindi, a letter with the vowel signs drawn on it. */
+void dropLast(String& s) {
+    s.remove(LangText::safeLength(s.c_str(), s.length() - 1));
+}
+}  // namespace
+
+String shortened(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font) {
     String out = text;
-    while (out.length() > 2 && tft.textWidth(out, font) > maxW) {
-        out.remove(out.length() - 1);
+    while (out.length() > 2 && tft.textWidth(out, font) > maxW) dropLast(out);
+    return out;
+}
+
+void shortenInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+                 uint8_t font) {
+    LangText::copy(out, size, text);
+    for (size_t n = strlen(out); n > 2 && tft.textWidth(out, font) > maxW;) {
+        n = LangText::safeLength(out, n - 1);
+        out[n] = '\0';
     }
+}
+
+String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font) {
+    String out = shortened(tft, text, maxW, font);
     if (out.length() < text.length() && out.length() > 1) {
-        out.setCharAt(out.length() - 1, '.');
+        dropLast(out);
+        out += '.';
     }
     return out;
 }
@@ -1473,7 +1496,7 @@ void drawPagerButton(Ui::Renderer& tft, const Rect& r, const String& label, bool
                enabled ? COLOR_TEXT : COLOR_MUTED,
                false, 2);
     /* Where the page buttons (L1/R1) and walking off a row of tiles go. */
-    Focus::notePager(r, label == "Next", enabled);
+    Focus::notePager(r, label == Lang::tr("Next"), enabled);
 }
 
 namespace {
@@ -1545,6 +1568,17 @@ constexpr int16_t TAB_DROP = 3;      // how much lower an unselected tab stands
  * selected one. That is what the M key and the selector's tab stops read, so
  * both calls stay exactly this shape on every theme; a square theme squares
  * the two top corners afterwards instead of asking for a different fill. */
+namespace {
+/* The colour of words on a fill this function has just painted. With its
+ * ground, as ever; without one when the words stand taller than their line,
+ * as a Hindi vowel sign does, because the ground would then be painted over
+ * the outline the fill was given. */
+void inkOn(Ui::Renderer& tft, const String& words, uint16_t ink, uint16_t fill) {
+    if (LangText::plain(words.c_str())) tft.setTextColor(ink, fill);
+    else tft.setTextColor(ink);
+}
+}  // namespace
+
 void drawTab(Ui::Renderer& tft, const Rect& r, const String& label, bool active, uint16_t page) {
     const int16_t top = static_cast<int16_t>(active ? r.y : r.y + TAB_DROP);
     const int16_t h   = static_cast<int16_t>(active ? r.h : r.h - TAB_DROP);
@@ -1582,15 +1616,12 @@ void drawTab(Ui::Renderer& tft, const Rect& r, const String& label, bool active,
      * cut. Six tabs across a 320px panel are 53px each, and "Network" was
      * drawn "Networ" there -- TFT_eSPI drops what does not fit without a
      * mark. Only a label too long for font 1 as well is shortened. */
-    tft.setTextColor(active ? COLOR_TEXT : COLOR_MUTED, fill);
     tft.setTextDatum(MC_DATUM);
     const int16_t room = static_cast<int16_t>(w - 8);
     uint8_t font = 2;
     if (tft.textWidth(label, 2) > room) font = 1;
-    String fitted = label;
-    while (fitted.length() > 2 && tft.textWidth(fitted, font) > room) {
-        fitted.remove(fitted.length() - 1);
-    }
+    const String fitted = shortened(tft, label, room, font);
+    inkOn(tft, fitted, active ? COLOR_TEXT : COLOR_MUTED, fill);
     /* A pixel lower in the selected tab: its bar takes the top two rows. */
     tft.drawString(fitted, static_cast<int16_t>(x + w / 2),
                    static_cast<int16_t>(top + h / 2 + (active ? 1 : 0)), font);
@@ -1640,16 +1671,15 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
     }
 
     tft.drawRoundRect(r.x, r.y + yOffset, r.w, r.h, COLOR_RADIUS, outline);
-    tft.setTextColor(text, fill);
     tft.setTextDatum(MC_DATUM);
 
-    String fitted = label;
-    while (fitted.length() > 2 && tft.textWidth(fitted, font) > r.w - 12) {
-        fitted.remove(fitted.length() - 1);
-    }
-    if (fitted.length() < label.length() && fitted.length() > 1) {
-        fitted.setCharAt(fitted.length() - 1, '.');
-    }
+    /* A translation is often longer than the English the button was sized
+     * for, and small words whole are better than large ones cut short. English
+     * is left as it is: each screen chose its own font for it. */
+    const int16_t room = static_cast<int16_t>(r.w - 12);
+    if (font == 2 && Lang::current() != Lang::Id::English && tft.textWidth(label, 2) > room) font = 1;
+    const String fitted = Ui::fitted(tft, label, room, font);
+    inkOn(tft, fitted, text, fill);
     tft.drawString(fitted, r.x + r.w / 2, r.y + yOffset + r.h / 2, font);
     tft.setTextDatum(TL_DATUM);
 }
@@ -1668,7 +1698,7 @@ void drawLabel(Ui::Renderer& tft, const Rect& r, const String& text, uint16_t co
 
 int16_t drawWrappedText(Ui::Renderer& tft, const String& text, const Rect& r, uint16_t color, uint8_t font, Align align) {
     tft.setTextColor(color, COLOR_BG);
-    const int16_t lineHeight = font == 4 ? 26 : 18;
+    const int16_t lineHeight = max<int16_t>(font == 4 ? 26 : 18, Lang::lineHeight(font));
     int16_t y = r.y;
     String line;
     String word;
@@ -1749,7 +1779,8 @@ uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t fon
         }
         size_t wordLen = static_cast<size_t>(p - word);
         if (wordLen > WRAP_LINE_MAX - 1) {
-            wordLen = WRAP_LINE_MAX - 1;   // cannot fit any line; keep the buffer safe
+            // cannot fit any line; keep the buffer safe
+            wordLen = LangText::safeLength(word, WRAP_LINE_MAX - 1);
         }
 
         const size_t joined = lineLen + (lineLen > 0 ? 1 : 0) + wordLen;

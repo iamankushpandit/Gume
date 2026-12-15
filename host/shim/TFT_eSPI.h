@@ -148,6 +148,7 @@ public:
         return drawString(text.c_str(), x, y, font);
     }
     int16_t drawCentreString(const char* text, int32_t x, int32_t y, uint8_t font);
+    int16_t drawChar(uint16_t code, int32_t x, int32_t y, uint8_t font);
 
     void setViewport(int32_t x, int32_t y, int32_t w, int32_t h, bool vpDatum = true);
     void resetViewport();
@@ -277,7 +278,6 @@ private:
     void circleQuarters(int32_t x0, int32_t y0, int32_t r, uint8_t corners, uint16_t color);
     void fillCircleHalves(int32_t x0, int32_t y0, int32_t r, uint8_t sides, int32_t stretch,
                           uint16_t color);
-    int16_t drawChar(uint16_t code, int32_t x, int32_t y, uint8_t font);
     /* Round and slanted shapes at the real resolution (HostTftShapes.cpp). */
     bool realShapes() const;
     void realCircle(int32_t ax, int32_t ay, int32_t r, bool filled, uint8_t quarters,

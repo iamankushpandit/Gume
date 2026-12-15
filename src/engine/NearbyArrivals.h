@@ -49,47 +49,51 @@ constexpr uint32_t GATHER_MS = 5000;
  * from four on, two names and "N more". */
 constexpr uint8_t NAMED_MAX = 3;
 
-namespace detail {
-inline bool append(char* out, size_t cap, size_t& len, const char* text) {
-    const int n = snprintf(out + len, cap - len, "%s", text);
-    if (n < 0 || static_cast<size_t>(n) >= cap - len) return false;
-    len += static_cast<size_t>(n);
-    return true;
-}
+/* The sentences, whole, each printf()'s format with the names and the count in
+ * this order -- so that a translation can say them its own way and never has
+ * to be put together from an "and" and an "are nearby". NearbyPlay passes the
+ * current language's; these are the English. */
+struct Words {
+    const char* one = "%s is nearby";
+    const char* two = "%s and %s are nearby";
+    const char* three = "%s, %s and %s are nearby";
+    const char* oneMore = "%s and %u more are nearby";
+    const char* twoMore = "%s, %s and %u more are nearby";
+    const char* many = "%u consoles are nearby";
+};
 
-/* `shown` of `count` names, joined, and the rest counted. False when it does
- * not fit `cap`. */
-inline bool tryCompose(char* out, size_t cap, const char* const* names, uint8_t count,
-                       uint8_t shown) {
-    size_t len = 0;
-    out[0] = '\0';
-    for (uint8_t i = 0; i < shown; ++i) {
-        if (i > 0) {
-            const bool lastNamed = (i + 1 == shown) && (shown == count);
-            if (!append(out, cap, len, lastNamed ? " and " : ", ")) return false;
-        }
-        if (!append(out, cap, len, names[i])) return false;
+namespace detail {
+/* `shown` of `count` names, and the rest counted. False when it does not fit
+ * `cap`. */
+inline bool tryCompose(char* out, size_t cap, const Words& w, const char* const* names,
+                       uint8_t count, uint8_t shown) {
+    const unsigned rest = static_cast<unsigned>(count - shown);
+    int n = -1;
+    if (rest == 0) {
+        n = shown == 1   ? snprintf(out, cap, w.one, names[0])
+            : shown == 2 ? snprintf(out, cap, w.two, names[0], names[1])
+                         : snprintf(out, cap, w.three, names[0], names[1], names[2]);
+    } else if (shown == 1) {
+        n = snprintf(out, cap, w.oneMore, names[0], rest);
+    } else {
+        n = snprintf(out, cap, w.twoMore, names[0], names[1], rest);
     }
-    if (shown < count) {
-        char more[16];
-        snprintf(more, sizeof(more), " and %u more", static_cast<unsigned>(count - shown));
-        if (!append(out, cap, len, more)) return false;
-    }
-    return append(out, cap, len, count == 1 ? " is nearby" : " are nearby");
+    return n >= 0 && static_cast<size_t>(n) < cap;
 }
 }   // namespace detail
 
 /* The notice for `count` arrivals, into `out` (`cap` bytes with the
  * terminator). False, with `out` empty, when there are none. */
-inline bool compose(char* out, size_t cap, const char* const* names, uint8_t count) {
+inline bool compose(char* out, size_t cap, const char* const* names, uint8_t count,
+                    const Words& words = Words{}) {
     if (cap == 0) return false;
     out[0] = '\0';
     if (count == 0) return false;
     uint8_t shown = count <= NAMED_MAX ? count : static_cast<uint8_t>(NAMED_MAX - 1);
     for (; shown >= 1; --shown) {
-        if (detail::tryCompose(out, cap, names, count, shown)) return true;
+        if (detail::tryCompose(out, cap, words, names, count, shown)) return true;
     }
-    snprintf(out, cap, "%u consoles are nearby", static_cast<unsigned>(count));
+    snprintf(out, cap, words.many, static_cast<unsigned>(count));
     return true;
 }
 

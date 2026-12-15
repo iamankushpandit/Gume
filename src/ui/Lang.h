@@ -31,7 +31,8 @@ constexpr uint8_t COUNT = static_cast<uint8_t>(Id::Count);
 /** The language's name in English: "Spanish". */
 const char* englishName(Id id);
 
-/** The language's name in itself, UTF-8: what a chooser shows. */
+/** The language's name in itself, as the renderer draws it: what a chooser
+ *  shows. Every image can draw every name, whatever language it is in. */
 const char* ownName(Id id);
 
 /** Whether this image carries the language. A chooser offers only these. */
@@ -43,7 +44,30 @@ Id current();
 void setCurrent(Id id);
 
 /** `english` in the current language, or `english` itself. Never null for a
- *  non-null argument, never allocates, and the result lives for ever. */
+ *  non-null argument, never allocates, and the result lives for ever. It may
+ *  be printf()'s format: a translation's placeholders are the English ones,
+ *  in the same order (tools/check_lang.py). */
 const char* tr(const char* english);
+
+/** tr() for a word that means two things: `context` says which, as in
+ *  trc("a button", "Set"). The translations keep the two apart. */
+const char* trc(const char* context, const char* english);
+
+/** Marks a string a table holds and tr() is given later, so that the
+ *  translations have it. Does nothing: `{Lang::key("Sound"), ...}`. */
+constexpr const char* key(const char* english) { return english; }
+
+/** Rows from one line of text to the next at this panel font: the font's own
+ *  height, and more in Hindi, whose vowel signs stand above and below the
+ *  line. Wrapped text steps by this and never by a typed-in number. */
+int16_t lineHeight(uint8_t font);
+
+/** Whether the current language's text is taller than the font's cell. */
+bool tall();
+
+/** Where `title` sorts among the titles in this language, for the launcher's
+ *  A to Z: negative when the language sorts as English does. `letter` is the
+ *  one it is filed under, as LangText::next() reads it. */
+int16_t sortRank(const char* title, uint16_t& letter);
 
 }  // namespace Lang

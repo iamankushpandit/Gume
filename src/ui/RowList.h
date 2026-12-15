@@ -37,7 +37,7 @@
 class RowList {
 public:
     static constexpr uint8_t MAX_ROWS = 48;
-    static constexpr uint8_t LABEL_MAX = 18;   // ~90px at font 1
+    static constexpr uint8_t LABEL_MAX = 30;   // bytes: a Hindi letter is often two
     static constexpr uint8_t VALUE_MAX = 34;   // ~200px at font 1
     static constexpr int16_t PAD_X = 6;
     static constexpr int16_t PAD_Y = 6;

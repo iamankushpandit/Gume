@@ -29,3 +29,5 @@ bool PanelArt::drawCapsules(TFT_eSPI&, const float*, uint16_t, uint16_t) {
 bool PanelArt::drawArc(TFT_eSPI&, int16_t, int16_t, int16_t, int16_t, int16_t, uint16_t) {
     return false;
 }
+
+bool PanelArt::drawsEveryLetter() { return false; }

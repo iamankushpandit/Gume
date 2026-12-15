@@ -21,6 +21,7 @@
 #include "HostLed.h"
 #include "HostPlatform.h"
 #include "HostScreenPower.h"
+#include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 
 
@@ -265,8 +266,10 @@ void TFT_eSPI::beginShape(uint32_t a, int32_t b, int32_t c, int32_t d, int32_t e
 
 void TFT_eSPI::notePagerLabel(const char* text, int32_t x, int32_t y, int32_t w, int32_t h) {
     int slot = -1;
-    if (std::strcmp(text, "Prev") == 0) slot = 0;
-    else if (std::strcmp(text, "Next") == 0) slot = 1;
+    /* In whatever language the screens are in: these are the words
+     * Ui::drawPagerButton() is given. */
+    if (std::strcmp(text, Lang::tr("Prev")) == 0) slot = 0;
+    else if (std::strcmp(text, Lang::tr("Next")) == 0) slot = 1;
     if (slot < 0) return;
     const int32_t cx = x + w / 2;
     const int32_t cy = y + h / 2;

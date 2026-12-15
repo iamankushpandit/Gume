@@ -12,6 +12,7 @@
 #include "AppVersion.h"
 #include "hal/Board.h"
 #include "hal/Clock.h"
+#include "ui/Lang.h"
 
 namespace Savers {
 namespace {
@@ -27,13 +28,13 @@ struct Named {
     const char* key;
 };
 constexpr Named NAMES[static_cast<uint8_t>(Style::Count)] = {
-    {"Pong + clock", "pong-clock"},
-    {"Pong", "pong"},
-    {"Flip clock", "flip"},
-    {"Analog clock", "analog"},
-    {"Digital clock", "digital"},
-    {"Bounce", "bounce"},
-    {"Stars", "stars"},
+    {Lang::key("Pong + clock"), "pong-clock"},
+    {Lang::key("Pong"), "pong"},
+    {Lang::key("Flip clock"), "flip"},
+    {Lang::key("Analog clock"), "analog"},
+    {Lang::key("Digital clock"), "digital"},
+    {Lang::key("Bounce"), "bounce"},
+    {Lang::key("Stars"), "stars"},
 };
 
 constexpr uint8_t RALLY[6][3] = {

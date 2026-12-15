@@ -53,8 +53,8 @@ public:
 private:
     const AppDefinition* app_ = nullptr;
     Choice choice_ = Choice::None;
-    char headline_[32] = {};
-    char sentence_[64] = {};
-    char yes_[16] = {};
-    char no_[16] = {};
+    char headline_[64] = {};
+    char sentence_[96] = {};
+    char yes_[32] = {};
+    char no_[32] = {};
 };

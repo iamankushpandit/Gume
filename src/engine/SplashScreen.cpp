@@ -14,6 +14,7 @@
 #include "AppVersion.h"
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
 
@@ -164,9 +165,9 @@ void SplashScreen::renderStatic(GameHost& host) {
     drawLauncherIcon(icon, app_->icon(), Rect{}, fill, static_cast<int16_t>(l.cx / l.scale), cy);
 
     const int16_t textW = static_cast<int16_t>(w - 16);
-    drawCentred(tft, app_->title(), l.cx, l.titleY, textW, 4, 2, Ui::text());
-    drawCentred(tft, app_->subtitle(), l.cx, l.subY, textW, 2, 1, Ui::muted());
-    drawCentred(tft, "Tap to start", l.cx, l.hintY, textW, 1, 1, Ui::muted());
+    drawCentred(tft, Lang::tr(app_->title()), l.cx, l.titleY, textW, 4, 2, Ui::text());
+    drawCentred(tft, Lang::tr(app_->subtitle()), l.cx, l.subY, textW, 2, 1, Ui::muted());
+    drawCentred(tft, Lang::tr("Tap to start"), l.cx, l.hintY, textW, 1, 1, Ui::muted());
     drawFooter(tft, l.cx, l.footY);
 
     tft.fillRoundRect(l.barX, l.barY, l.barW, BAR_H, BAR_H / 2, Ui::surface());

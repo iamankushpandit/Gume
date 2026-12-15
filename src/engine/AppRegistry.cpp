@@ -11,6 +11,7 @@
 
 #include "games/GameInstances.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
 #include "ui/LetterRail.h"
 
 namespace {
@@ -290,27 +291,35 @@ namespace {
  * -- each game's launcher index -- is the game's identity (kept games, the
  * catalogue checks) and no longer where its tile is; with fifty games, and
  * more to come off a card, a list in the order the games were written is a
- * list nobody can find anything in. Titles never change, so the order is
- * worked out once, in place, with no allocation. */
+ * list nobody can find anything in. A to Z in the language the screens are
+ * in: the translated titles' order is worked out when the firmware is built
+ * (Lang::sortRank()), because no board knows how Hindi sorts. Titles change
+ * only with the language, so the order is worked out once for each, in
+ * place, with no allocation. */
 uint8_t s_byTitle[APP_REGISTRY_COUNT];
-bool s_byTitleReady = false;
-
-bool before(const AppDefinition& a, const AppDefinition& b) {
-    if (a.isCatalogApp() != b.isCatalogApp()) return a.isCatalogApp();
-    return LetterRail::compareTitles(a.title(), b.title()) < 0;
-}
+Lang::Id s_byTitleIn = Lang::Id::Count;   // the language it was worked out in
 
 const uint8_t* byTitle() {
-    if (!s_byTitleReady) {
-        for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
-            uint8_t j = i;
-            while (j > 0 && before(APP_REGISTRY[i], APP_REGISTRY[s_byTitle[j - 1]])) {
-                s_byTitle[j] = s_byTitle[j - 1];
-                --j;
-            }
-            s_byTitle[j] = i;
+    if (s_byTitleIn == Lang::current()) return s_byTitle;
+    s_byTitleIn = Lang::current();
+    int16_t rank[APP_REGISTRY_COUNT];
+    uint16_t letter;
+    for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
+        rank[i] = Lang::sortRank(APP_REGISTRY[i].title(), letter);
+    }
+    const auto before = [&rank](uint8_t a, uint8_t b) {
+        const bool game = APP_REGISTRY[a].isCatalogApp();
+        if (game != APP_REGISTRY[b].isCatalogApp()) return game;
+        if (rank[a] >= 0 && rank[b] >= 0) return rank[a] < rank[b];
+        return LetterRail::compareTitles(APP_REGISTRY[a].title(), APP_REGISTRY[b].title()) < 0;
+    };
+    for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
+        uint8_t j = i;
+        while (j > 0 && before(i, s_byTitle[j - 1])) {
+            s_byTitle[j] = s_byTitle[j - 1];
+            --j;
         }
-        s_byTitleReady = true;
+        s_byTitle[j] = i;
     }
     return s_byTitle;
 }

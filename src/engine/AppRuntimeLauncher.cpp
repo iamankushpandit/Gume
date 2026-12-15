@@ -15,20 +15,10 @@
 #include "hal/BleBeacon.h"
 #include "hal/Clock.h"
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 
 namespace {
-void copyFittedText(Ui::Renderer& tft, const char* source, char* dest, size_t cap,
-                    int16_t maxW, uint8_t font) {
-    if (cap == 0) {
-        return;
-    }
-    snprintf(dest, cap, "%s", source != nullptr ? source : "");
-    while (dest[0] != '\0' && strlen(dest) > 2 && tft.textWidth(dest, font) > maxW) {
-        dest[strlen(dest) - 1] = '\0';
-    }
-}
-
 /* The player's name in the space profileRect() gives it, left-aligned and
  * centred on the rect's height: font 2 when the whole name fits, font 1 when
  * it does not. profileRect() is sized so that font 1 always holds a full
@@ -38,7 +28,7 @@ void copyFittedText(Ui::Renderer& tft, const char* source, char* dest, size_t ca
 void drawProfileName(Ui::Renderer& tft, const char* name, const Rect& r) {
     char text[Board::PROFILE_NAME_MAX + 1];
     const uint8_t font = tft.textWidth(name, 2) <= r.w ? 2 : 1;
-    copyFittedText(tft, name, text, sizeof(text), r.w, font);
+    Ui::shortenInto(tft, name, text, sizeof(text), r.w, font);
     tft.setTextDatum(ML_DATUM);
     tft.drawString(text, r.x, static_cast<int16_t>(r.y + r.h / 2), font);
 }
@@ -529,9 +519,9 @@ void LauncherApp::renderDynamic(GameHost& host) {
     const uint8_t pages = max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize);
     if (pages > 1) {
         const int16_t pY = static_cast<int16_t>(lH - 28);
-        Ui::drawPagerButton(tft, Rect{8, pY, 74, 24}, "Prev", page_ > 0);
+        Ui::drawPagerButton(tft, Rect{8, pY, 74, 24}, Lang::tr("Prev"), page_ > 0);
         Ui::drawPagerButton(tft, Rect{static_cast<int16_t>(lW - 82), pY, 74, 24},
-                            "Next", page_ + 1 < pages);
+                            Lang::tr("Next"), page_ + 1 < pages);
     }
     drawPagerMiddle(host, pages);
     drawRail(host, railW, pageSize, slotCount(total, pageSize));

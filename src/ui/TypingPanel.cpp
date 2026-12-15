@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "TypingPanel.h"
+#include "ui/Lang.h"
 
 /* The pieces of a text field's screen with the keypad off. See TypingPanel.h.
  * Compiles to nothing on a board without GUME_HAS_KEYBOARD. */
@@ -76,7 +77,7 @@ void drawAccept(Renderer& tft, const Rect& r, const char* label) {
 void drawHint(Renderer& tft, int16_t screenW, int16_t y) {
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString("Type on the keyboard", static_cast<int16_t>(screenW / 2), y, 2);
+    tft.drawString(Lang::tr("Type on the keyboard"), static_cast<int16_t>(screenW / 2), y, 2);
     tft.setTextDatum(TL_DATUM);
 }
 

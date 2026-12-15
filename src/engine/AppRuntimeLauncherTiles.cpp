@@ -11,6 +11,8 @@
 
 #include <string.h>
 #include "hal/LauncherText.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
 
@@ -20,16 +22,7 @@
  * the rect it is given, and draws over a fill the caller has already put down. */
 
 namespace {
-void copyFittedText(Ui::Renderer& tft, const char* source, char* dest, size_t cap,
-                    int16_t maxW, uint8_t font) {
-    if (cap == 0) {
-        return;
-    }
-    snprintf(dest, cap, "%s", source != nullptr ? source : "");
-    while (dest[0] != '\0' && strlen(dest) > 2 && tft.textWidth(dest, font) > maxW) {
-        dest[strlen(dest) - 1] = '\0';
-    }
-}
+constexpr size_t LABEL_MAX = 64;   // bytes: a Hindi subtitle's are about twice its letters
 
 /* Break `source` at a space into two lines that each fit `maxW`, keeping the
  * first line as long as it can be. False when there is no such break -- a
@@ -39,7 +32,7 @@ bool splitIntoTwoLines(Ui::Renderer& tft, const char* source, char* first, char*
     if (cap == 0 || source == nullptr) {
         return false;
     }
-    snprintf(first, cap, "%s", source);
+    LangText::copy(first, cap, source);
     for (size_t i = strlen(first); i-- > 1;) {
         if (first[i] != ' ') {
             continue;
@@ -50,7 +43,7 @@ bool splitIntoTwoLines(Ui::Renderer& tft, const char* source, char* first, char*
             continue;
         }
         // The shortest second line there can be; if this misses, all do.
-        snprintf(second, cap, "%s", first + i + 1);
+        LangText::copy(second, cap, first + i + 1);
         return tft.textWidth(second, font) <= maxW;
     }
     return false;
@@ -62,8 +55,8 @@ bool LauncherApp::subtitleFits(Ui::Renderer& tft, const char* text, int16_t text
     if (text == nullptr || tft.textWidth(text, font) <= textW) {
         return true;
     }
-    char first[48];
-    char second[48];
+    char first[LABEL_MAX];
+    char second[LABEL_MAX];
     return wrap && strlen(text) < sizeof(first) &&
            splitIntoTwoLines(tft, text, first, second, sizeof(first), textW, font);
 }
@@ -126,7 +119,9 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
     /* Room for the longest subtitle whole. At 24 a 29-character subtitle
      * was cut before it was measured, and the split then put its first 23
      * characters on one line and nothing on the other. */
-    char label[48];
+    char label[LABEL_MAX];
+    const char* const titleText = Lang::tr(entry.title());
+    const char* const subtitle = Lang::tr(entry.subtitle());
     if (tall) {
         const int16_t cxT = static_cast<int16_t>(r.x + r.w / 2);
         const int16_t iconY = static_cast<int16_t>(r.y + r.h * 0.3125f);
@@ -149,16 +144,16 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
         tft.setTextColor(Ui::onFill(fill), fill);
         tft.setTextDatum(MC_DATUM);
         tft.setTextSize(title.size);
-        copyFittedText(tft, entry.title(), label, sizeof(label), textW, title.font);
+        Ui::shortenInto(tft, titleText, label, sizeof(label), textW, title.font);
         tft.drawString(label, cxT, titleY, title.font);
         tft.setTextSize(sub.size);
         tft.setTextColor(Ui::onFillSoft(fill), fill);
         char second[sizeof(label)];
         if (!wrapSubtitles) {
-            copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, sub.font);
+            Ui::shortenInto(tft, subtitle, label, sizeof(label), textW, sub.font);
             tft.drawString(label, cxT, subY, sub.font);
-        } else if (tft.textWidth(entry.subtitle(), sub.font) > textW &&
-                   splitIntoTwoLines(tft, entry.subtitle(), label, second,
+        } else if (tft.textWidth(subtitle, sub.font) > textW &&
+                   splitIntoTwoLines(tft, subtitle, label, second,
                                      sizeof(label), textW, sub.font)) {
             tft.drawString(label, cxT, static_cast<int16_t>(subY - subPitch), sub.font);
             tft.drawString(second, cxT, subY, sub.font);
@@ -166,10 +161,10 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
             /* One line, centred in the two-line block. Cut with a dot if
              * even wrapping could not save it, so a clipped word never
              * passes for a whole one. */
-            copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, sub.font);
+            Ui::shortenInto(tft, subtitle, label, sizeof(label), textW, sub.font);
             const size_t kept = strlen(label);
-            if (kept > 0 && kept < strlen(entry.subtitle())) {
-                label[kept - 1] = '.';
+            if (kept > 1 && kept < strlen(subtitle)) {
+                strcpy(label + LangText::safeLength(label, kept - 1), ".");
             }
             tft.drawString(label, cxT, static_cast<int16_t>(subY - subPitch / 2), sub.font);
         }
@@ -204,11 +199,11 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
         tft.setTextColor(Ui::onFill(fill), fill);
         tft.setTextDatum(ML_DATUM);
         tft.setTextSize(title.size);
-        copyFittedText(tft, entry.title(), label, sizeof(label), textW, title.font);
+        Ui::shortenInto(tft, titleText, label, sizeof(label), textW, title.font);
         tft.drawString(label, textX, static_cast<int16_t>(midY - subH / 2 - 2), title.font);
         tft.setTextSize(sub.size);
         tft.setTextColor(Ui::onFillSoft(fill), fill);
-        copyFittedText(tft, entry.subtitle(), label, sizeof(label), textW, sub.font);
+        Ui::shortenInto(tft, subtitle, label, sizeof(label), textW, sub.font);
         tft.drawString(label, textX, static_cast<int16_t>(midY + titleH / 2 + 2), sub.font);
         tft.setTextSize(1);
     }

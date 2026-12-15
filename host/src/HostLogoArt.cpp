@@ -24,6 +24,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <map>
 #include <vector>
 
@@ -246,4 +248,16 @@ bool PanelArt::drawLetters(TFT_eSPI& panel, const char* utf8, float x, float cap
         pen += g->advance;
     }
     return true;
+}
+
+/* Yes, unless the board's own bitmap letters were asked for, to see on a PC
+ * exactly what a board shows: BRAINO_TEXT=board, with BRAINO_PANEL at the
+ * board's size. Then the shim draws fonts 1, 2 and 4 from TFT_eSPI's tables
+ * and ui/LangFont.h the letters they lack, as the firmware does. */
+bool PanelArt::drawsEveryLetter() {
+    static const bool board = [] {
+        const char* v = std::getenv("BRAINO_TEXT");
+        return v != nullptr && std::strcmp(v, "board") == 0;
+    }();
+    return !board;
 }

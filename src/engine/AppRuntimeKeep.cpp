@@ -11,6 +11,7 @@
 
 #include "engine/NearbyPlay.h"
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 
 /* What the console keeps for a player between two visits to a game: the game
  * itself, until the console is switched off, and the level they have reached
@@ -292,13 +293,13 @@ void BrainoApp::settleSplash() {
  * screen as Carry on?. The game is not opened until it is answered. */
 void BrainoApp::askJoin(const AppDefinition& app, const char* deviceId) {
     leaveActiveGame();
-    char sentence[64];
-    snprintf(sentence, sizeof(sentence), "%s wants to play with you.",
+    char sentence[96];
+    snprintf(sentence, sizeof(sentence), Lang::tr("%s wants to play with you."),
              NearbyPlay::nameOf(board_, deviceId));
-    char headline[32];
-    snprintf(headline, sizeof(headline), "Play %s?", app.title());
+    char headline[64];
+    snprintf(headline, sizeof(headline), Lang::tr("Play %s?"), Lang::tr(app.title()));
     askCarryOn(app);
-    carryOn_.ask(headline, sentence, "Join", "Not now");
+    carryOn_.ask(headline, sentence, Lang::tr("Join"), Lang::tr("Not now"));
     carryOn_.requestRender();
     carryOn_.render(*this);
     carryOn_.clearDirty();
