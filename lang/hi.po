@@ -4118,6 +4118,21 @@ msgstr "आड़ा"
 
 #: host/src/HostPowerProbe.cpp
 #, fuzzy
+msgid "Busiest 1"
+msgstr "प्रोसेस 1"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 2"
+msgstr "प्रोसेस 2"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 3"
+msgstr "प्रोसेस 3"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
 msgid "Battery current sensor"
 msgstr "बैटरी करंट सेंसर"
 

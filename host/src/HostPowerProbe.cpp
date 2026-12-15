@@ -60,6 +60,8 @@ namespace {
 
 constexpr int SYNC_EVERY = 30;   // samples: a console is switched off by pulling power
 constexpr int TOP_PROCESSES = 3;
+constexpr const char* BUSIEST[TOP_PROCESSES] = {Lang::key("Busiest 1"), Lang::key("Busiest 2"),
+                                                  Lang::key("Busiest 3")};
 constexpr int DRAIN_EVERY = 6;   // samples of 10 s: one [drain] line a minute
 constexpr int TOP_IRQS = 4;
 constexpr size_t LONGEST_VALUE = 32;
@@ -197,12 +199,10 @@ private:
         std::sort(busy.begin(), busy.end(),
                   [](const Busy& a, const Busy& b) { return a.ticks > b.ticks; });
         for (int i = 0; i < TOP_PROCESSES && i < static_cast<int>(busy.size()); ++i) {
-            char label[12];
             char value[PowerReading::DETAIL_VALUE];
-            std::snprintf(label, sizeof(label), "Busiest %d", i + 1);
             std::snprintf(value, sizeof(value), "%llu%% %.15s", busy[i].ticks * 100 / totalDelta_,
                           busy[i].name.c_str());
-            out.addDetail(label, value);
+            out.addDetail(BUSIEST[i], value);
         }
     }
 

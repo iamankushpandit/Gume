@@ -41,11 +41,16 @@ import os
 import re
 import sys
 
+import app_registry_parser as registry
 import lang_catalog as catalog
 import lang_fit as fit
 
 BASELINE = os.path.join(catalog.ROOT, "tools", "lang_baseline.json")
 GENERATED = ("src/ui/LangStrings.cpp", "src/ui/LangGlyphs.cpp", "host/src/HostLangGlyphs.h")
+
+# Two columns of eleven, 13 pixels a stop, in the 144 a 320x240 panel gives the
+# rail: LetterRail.h's MIN_PITCH, below which the d-pad's selector misses one.
+RAIL_STOPS = 22
 
 DRAWS = re.compile(
     r"\b(drawString|drawCentreString|drawRightString|drawButton|drawLabel|drawTab|drawChip"
@@ -137,6 +142,13 @@ def check_widths(keys, problems):
                             % (code, said[key], width, limit.where, limit.room,
                                " on each of %d lines" % limit.lines if limit.lines > 1 else "",
                                english))
+        for where, width, room, words in fit.overruns(tables, code):
+            problems.append("lang/%s.po: %r comes to %d pixels, and %s has %d"
+                            % (code, words, width, where, room))
+        stops = {tables.text(code, ("sort", t.title))[3] for t in registry.playable_apps()}
+        if len(stops) + 1 > RAIL_STOPS:
+            problems.append("%s titles are filed under %d letters, and the launcher's rail has "
+                            "room for %d and the system apps" % (code, len(stops), RAIL_STOPS - 1))
 
 
 def check_ratchet(problems, update):

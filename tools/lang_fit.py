@@ -162,9 +162,14 @@ class Limit:
         self.where, self.font, self.room, self.lines = where, font, room, lines
 
 
-# A third of the Settings screen, less the button's edges; a half of it; the
-# whole width. SettingsPanels.cpp, gridThird(), gridCell() and gridWide().
-THIRD, HALF, WIDE = 90, 136, 296
+# A button's, tab's or centred line's words are tried at font 2 and then at
+# font 1 before they are cut, so font 1 is what has to fit. The widths are the
+# labels': each control's own, less the 8 pixels drawButton() keeps clear.
+#
+# A third of the Settings screen, a half of it and the whole of it
+# (SettingsPanels.cpp, gridThird(), gridCell() and gridWide()); and a line
+# centred on a panel held upright.
+THIRD, HALF, WIDE, UPRIGHT = 86, 132, 292, 240
 
 NAMED = {}
 
@@ -172,6 +177,54 @@ NAMED = {}
 def named(where, font, room, *strings):
     for s in strings:
         NAMED.setdefault(("", s), []).append(Limit(where, font, room))
+
+
+named("a Prev or Next button", 1, 64, "Prev", "Next")
+named("a PIN pad key", 1, 50, "DEL", "OK")
+named("a Back button", 1, 58, "Back")
+named("the player picker's edit button", 1, 46, "Edit")
+named("the Scores footer", 1, 76, "Switch player", "Back")
+named("a Settings tab", 1, 70, "Device", "Power", "Sound", "Admin")
+named("a Settings button", 1, HALF, "Network", "Reset device", "Tap to ERASE", "Test sound",
+      "Say hello", "Auto")
+named("the Settings footnotes", 1, 304, "Settings locked. Only Admin can change.",
+      "Erases scores, names, Wi-Fi and settings", "Volume is capped for young ears.",
+      "Every sound is made by the device, not a file.",
+      "Muted: no beeps, no cues, no startup voice.",
+      "This board has no speaker or audio codec.",
+      "The case LED still flashes for right and wrong.")
+named("a line of Scores", 1, UPRIGHT, "Start a number game and pick Practice",
+      "Switch to a player to keep it")
+named("a line of Scores", 2, UPRIGHT, "No games played yet", "No practice yet",
+      "Guests' practice is not kept", "Not practised yet")
+named("a line of the player picker", 1, UPRIGHT, "Guest plays without saving scores",
+      "Admin profile cannot be removed", "Only the admin can remove a player",
+      "Removing also clears their scores", "Tap to show or hide from launcher",
+      "Only the admin can change these")
+named("the lock screen's button", 2, 190, "Hold to unlock")
+
+# A label made of two strings: (where, font, room, the format, what goes in).
+COMPOSED = [
+    ("a Settings button", 1, THIRD, "Light: %s", ("On", "Off")),
+    ("a Settings button", 1, THIRD, "Beacon: %s", ("On", "Off")),
+    ("a Settings button", 1, HALF, "Nearby: %s", ("On", "Off", "needs Beacon")),
+    ("a Settings button", 1, WIDE, "When idle: %s",
+     ("Saver then sleep", "Sleep only", "Saver only")),
+    ("a Settings button", 1, HALF, "Sleep: %s", ("at idle", "never")),
+    ("a Settings button", 1, HALF, "Hold unlock: %s", ("On", "Off")),
+    ("a Settings button", 1, HALF, "Deep sleep: %s", ("On", "Off")),
+    ("a Settings button", 1, WIDE, "Sound: %s", ("On", "Muted")),
+    ("a Settings button", 1, WIDE, "Find alert: %s", ("Ring", "Quiet")),
+]
+
+# Tabs that share a strip out by what each needs: (where, font, room, what a
+# tab keeps for its edges, the labels). System Info's short set is the one a
+# panel held upright falls back on.
+STRIPS = [
+    ("System Info's tabs held upright", 1, UPRIGHT, 10,
+     ("Board", "Mem", "Net", "BLE", "Batt", "App", "Traffic")),
+    ("the Scores tabs held upright", 2, UPRIGHT - 8, 20, ("Mine", "Device", "Practice")),
+]
 
 
 def limits():
@@ -213,4 +266,28 @@ def misfits(tables, code, keys):
             if bad(codes) and not bad(english):
                 found.append((key, limit, tables.width(codes, limit.font),
                               tables.width(english, limit.font)))
+    return found
+
+
+def overruns(tables, code):
+    """[(where, font's width, room, the words)] for composed labels and tab
+    strips, held to the same terms as misfits()."""
+    found = []
+
+    def said(text):
+        return tables.text(code, ("", text))
+
+    for where, font, room, form, values in COMPOSED:
+        for value in values:
+            def width(one):
+                halves = _split([0 if c == ord("%") else c for c in one(form)], 0)
+                return (tables.width(halves[0], font) + tables.width(one(value), font)
+                        + tables.width(halves[1][1:], font))
+            plain = width(lambda t: [ord(c) for c in t])
+            if width(said) > room >= plain:
+                found.append((where, width(said), room, form % value))
+    for where, font, room, edge, labels in STRIPS:
+        wide = sum(tables.width(said(t), font) + edge for t in labels)
+        if wide > room:
+            found.append((where, wide, room, ", ".join(labels)))
     return found

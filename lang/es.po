@@ -2353,7 +2353,7 @@ msgstr "BLE"
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Batt"
-msgstr "Bat."
+msgstr "Bat"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -2368,7 +2368,7 @@ msgstr "Tráfico"
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Mem"
-msgstr "Mem."
+msgstr "Mem"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -4115,6 +4115,21 @@ msgstr "Vertical"
 #, fuzzy
 msgid "Landscape"
 msgstr "Horizontal"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 1"
+msgstr "Proceso 1"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 2"
+msgstr "Proceso 2"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 3"
+msgstr "Proceso 3"
 
 #: host/src/HostPowerProbe.cpp
 #, fuzzy
