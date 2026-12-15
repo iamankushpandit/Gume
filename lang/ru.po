@@ -28,4175 +28,4175 @@ msgstr ""
 #: src/games/MemoryGame.cpp src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Memory"
-msgstr ""
+msgstr "Память"
 
 #: src/games/MemoryGame.cpp
 #, fuzzy
 msgid "Memory Match"
-msgstr ""
+msgstr "Найди пару"
 
 #: src/games/MemoryGame.cpp
 #, fuzzy
 msgid "Match pairs."
-msgstr ""
+msgstr "Найди пары."
 
 #: src/games/MemoryGame.cpp
 #, fuzzy
 msgid "Flip cards to find matching pairs."
-msgstr ""
+msgstr "Открывай карты и находи пары."
 
 #: src/games/MemoryGame.cpp
 #, fuzzy
 msgid "moves"
-msgstr ""
+msgstr "ходы"
 
 #: src/games/MoneyGame.cpp
 #, fuzzy
 msgid "Money"
-msgstr ""
+msgstr "Деньги"
 
 #: src/games/MoneyGame.cpp
 #, fuzzy
 msgid "Coins and notes."
-msgstr ""
+msgstr "Монеты и купюры."
 
 #: src/games/MoneyGame.cpp
 #, fuzzy
 msgid "Coins, notes and change in six currencies."
-msgstr ""
+msgstr "Монеты, купюры и сдача в шести валютах."
 
 #: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp
 #, fuzzy
 msgid "pts"
-msgstr ""
+msgstr "очки"
 
 #: src/games/FlagGame.cpp
 #, fuzzy
 msgid "Flags"
-msgstr ""
+msgstr "Флаги"
 
 #: src/games/FlagGame.cpp
 #, fuzzy
 msgid "Guess the Flag"
-msgstr ""
+msgstr "Угадай флаг"
 
 #: src/games/FlagGame.cpp
 #, fuzzy
 msgid "Guess the flag."
-msgstr ""
+msgstr "Угадай флаг."
 
 #: src/games/FlagGame.cpp
 #, fuzzy
 msgid "Name the flag, then its capital."
-msgstr ""
+msgstr "Назови флаг, потом столицу."
 
 #: src/games/MicrokuGame.cpp
 #, fuzzy
 msgid "Microku"
-msgstr ""
+msgstr "Микроку"
 
 #: src/games/MicrokuGame.cpp
 #, fuzzy
 msgid "Mini sudoku."
-msgstr ""
+msgstr "Мини-судоку."
 
 #: src/games/MicrokuGame.cpp
 #, fuzzy
 msgid "Solve tiny Sudoku-style boards."
-msgstr ""
+msgstr "Решай маленькие судоку."
 
 #: src/games/MicrokuGame.cpp
 #, fuzzy
 msgid "size"
-msgstr ""
+msgstr "размер"
 
 #: src/games/NumberLineGame.cpp
 #, fuzzy
 msgid "Number Line"
-msgstr ""
+msgstr "Ряд чисел"
 
 #: src/games/NumberLineGame.cpp
 #, fuzzy
 msgid "Jump to number."
-msgstr ""
+msgstr "Прыгай к числу."
 
 #: src/games/NumberLineGame.cpp
 #, fuzzy
 msgid "Hop along a number line."
-msgstr ""
+msgstr "Прыгай по числовой прямой."
 
 #: src/games/GreWordsGame.cpp
 #, fuzzy
 msgid "GRE Words"
-msgstr ""
+msgstr "Слова GRE"
 
 #: src/games/GreWordsGame.cpp
 #, fuzzy
 msgid "Vocabulary."
-msgstr ""
+msgstr "Словарь."
 
 #: src/games/GreWordsGame.cpp
 #, fuzzy
 msgid "Learn GRE vocabulary."
-msgstr ""
+msgstr "Учи английские слова для GRE."
 
 #: src/games/TraceGame.cpp
 #, fuzzy
 msgid "Trace"
-msgstr ""
+msgstr "Обведи"
 
 #: src/games/TraceGame.cpp
 #, fuzzy
 msgid "ABC abc 123."
-msgstr ""
+msgstr "ABC abc 123."
 
 #: src/games/TraceGame.cpp
 #, fuzzy
 msgid "Trace letters, numbers and words."
-msgstr ""
+msgstr "Обводи буквы, цифры и слова."
 
 #: src/games/CountingGame.cpp
 #, fuzzy
 msgid "Counting"
-msgstr ""
+msgstr "Счёт"
 
 #: src/games/CountingGame.cpp
 #, fuzzy
 msgid "Tap number."
-msgstr ""
+msgstr "Нажми число."
 
 #: src/games/CountingGame.cpp
 #, fuzzy
 msgid "Count objects, tap the number."
-msgstr ""
+msgstr "Сосчитай предметы и нажми число."
 
 #: src/games/CountingGame.cpp
 #, fuzzy
 msgid "streak"
-msgstr ""
+msgstr "подряд"
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
 msgid "Tic-Tac-Toe"
-msgstr ""
+msgstr "Крестики"
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
 msgid "Classic grid."
-msgstr ""
+msgstr "Классика."
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
 msgid "Play Xs and Os on a 3x3 board."
-msgstr ""
+msgstr "Крестики-нолики на поле 3x3."
 
 #: src/games/MathGame.cpp
 #, fuzzy
 msgid "Math"
-msgstr ""
+msgstr "Примеры"
 
 #: src/games/MathGame.cpp
 #, fuzzy
 msgid "Sums and word problems."
-msgstr ""
+msgstr "Примеры и задачи."
 
 #: src/games/MathGame.cpp
 #, fuzzy
 msgid "Sums and word problems, timed."
-msgstr ""
+msgstr "Примеры и задачи на время."
 
 #: src/games/MultiplicationGame.cpp
 #, fuzzy
 msgid "Multiply"
-msgstr ""
+msgstr "Таблица"
 
 #: src/games/MultiplicationGame.cpp
 #, fuzzy
 msgid "Multiplication"
-msgstr ""
+msgstr "Умножение"
 
 #: src/games/MultiplicationGame.cpp
 #, fuzzy
 msgid "Times tables."
-msgstr ""
+msgstr "Умножение."
 
 #: src/games/MultiplicationGame.cpp
 #, fuzzy
 msgid "Times tables, then division."
-msgstr ""
+msgstr "Таблица умножения, потом деление."
 
 #: src/games/TimeGame.cpp
 #, fuzzy
 msgid "Time"
-msgstr ""
+msgstr "Время"
 
 #: src/games/TimeGame.cpp
 #, fuzzy
 msgid "Read clocks."
-msgstr ""
+msgstr "Читай часы."
 
 #: src/games/TimeGame.cpp
 #, fuzzy
 msgid "Read the clock and pick the time."
-msgstr ""
+msgstr "Посмотри на часы и выбери время."
 
 #: src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Whack"
-msgstr ""
+msgstr "Кроты"
 
 #: src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Whack A Mole"
-msgstr ""
+msgstr "Поймай крота"
 
 #: src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Hit targets."
-msgstr ""
+msgstr "Бей по цели."
 
 #: src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Tap the mole before it escapes."
-msgstr ""
+msgstr "Нажми на крота, пока он не убежал."
 
 #: src/games/CinnamonGame.cpp
 #, fuzzy
 msgid "Cinnamon"
-msgstr ""
+msgstr "Корица"
 
 #: src/games/CinnamonGame.cpp
 #, fuzzy
 msgid "Cinnamon Says"
-msgstr ""
+msgstr "Корица велит"
 
 #: src/games/CinnamonGame.cpp
 #, fuzzy
 msgid "Repeat pattern."
-msgstr ""
+msgstr "Повтори узор."
 
 #: src/games/CinnamonGame.cpp
 #, fuzzy
 msgid "Watch the pattern, then repeat it."
-msgstr ""
+msgstr "Смотри на узор, потом повтори его."
 
 #: src/games/CinnamonGame.cpp
 #, fuzzy
 msgid "steps"
-msgstr ""
+msgstr "шаги"
 
 #: src/games/ShapeColorGame.cpp
 #, fuzzy
 msgid "Shapes"
-msgstr ""
+msgstr "Фигуры"
 
 #: src/games/ShapeColorGame.cpp
 #, fuzzy
 msgid "Shape & Color"
-msgstr ""
+msgstr "Форма и цвет"
 
 #: src/games/ShapeColorGame.cpp
 #, fuzzy
 msgid "Match outlines."
-msgstr ""
+msgstr "Найди контур."
 
 #: src/games/ShapeColorGame.cpp
 #, fuzzy
 msgid "Shapes by outline, sides, name and turn."
-msgstr ""
+msgstr "Фигуры: контур, стороны, имя, поворот."
 
 #: src/games/ShapeColorGame.cpp
 #, fuzzy
 msgid "taps"
-msgstr ""
+msgstr "касания"
 
 #: src/games/FractionGame.cpp
 #, fuzzy
 msgid "Fractions"
-msgstr ""
+msgstr "Дроби"
 
 #: src/games/FractionGame.cpp
 #, fuzzy
 msgid "Pie slices."
-msgstr ""
+msgstr "Куски пирога."
 
 #: src/games/FractionGame.cpp
 #, fuzzy
 msgid "Match the pie chart."
-msgstr ""
+msgstr "Найди круг с такой же долей."
 
 #: src/games/MazeGame.cpp
 #, fuzzy
 msgid "Maze"
-msgstr ""
+msgstr "Лабиринт"
 
 #: src/games/MazeGame.cpp
 #, fuzzy
 msgid "Drag dot."
-msgstr ""
+msgstr "Веди точку."
 
 #: src/games/MazeGame.cpp
 #, fuzzy
 msgid "Drag the dot to the exit."
-msgstr ""
+msgstr "Доведи точку до выхода."
 
 #: src/games/MazeGame.cpp
 #, fuzzy
 msgid "lvl"
-msgstr ""
+msgstr "ур."
 
 #: src/games/SortGame.cpp
 #, fuzzy
 msgid "Sorting"
-msgstr ""
+msgstr "Порядок"
 
 #: src/games/SortGame.cpp
 #, fuzzy
 msgid "Order nums."
-msgstr ""
+msgstr "Расставь числа."
 
 #: src/games/SortGame.cpp
 #, fuzzy
 msgid "Order numbers up or down."
-msgstr ""
+msgstr "Расставь числа по порядку."
 
 #: src/games/ColorMixGame.cpp
 #, fuzzy
 msgid "Color Mix"
-msgstr ""
+msgstr "Краски"
 
 #: src/games/ColorMixGame.cpp
 #, fuzzy
 msgid "Mix colors."
-msgstr ""
+msgstr "Смешай цвета."
 
 #: src/games/ColorMixGame.cpp
 #, fuzzy
 msgid "Mix two colours."
-msgstr ""
+msgstr "Смешай два цвета."
 
 #: src/games/SlidingPuzzleGame.cpp
 #, fuzzy
 msgid "Slide"
-msgstr ""
+msgstr "Пятнашки"
 
 #: src/games/SlidingPuzzleGame.cpp
 #, fuzzy
 msgid "Slide Puzzle"
-msgstr ""
+msgstr "Пятнашки"
 
 #: src/games/SlidingPuzzleGame.cpp
 #, fuzzy
 msgid "Number puzzle."
-msgstr ""
+msgstr "Числа на плитках."
 
 #: src/games/SlidingPuzzleGame.cpp
 #, fuzzy
 msgid "Slide tiles into order."
-msgstr ""
+msgstr "Сдвигай плитки по порядку."
 
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "Odd One"
-msgstr ""
+msgstr "Лишний"
 
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "Odd One Out"
-msgstr ""
+msgstr "Найди лишний"
 
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "Find different."
-msgstr ""
+msgstr "Найди лишний."
 
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "Timed runs, or Practice with no clock."
-msgstr ""
+msgstr "На время или тренировка без часов."
 
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "right"
-msgstr ""
+msgstr "верно"
 
 #: src/games/ObjectAddGame.cpp
 #, fuzzy
 msgid "Shape Arith"
-msgstr ""
+msgstr "Фигуры +/-"
 
 #: src/games/ObjectAddGame.cpp
 #, fuzzy
 msgid "Add & subtract."
-msgstr ""
+msgstr "Плюс и минус."
 
 #: src/games/ObjectAddGame.cpp
 #, fuzzy
 msgid "Add and take away shapes."
-msgstr ""
+msgstr "Складывай и вычитай фигуры."
 
 #: src/games/FingerCountGame.cpp
 #, fuzzy
 msgid "Fingers"
-msgstr ""
+msgstr "Пальцы"
 
 #: src/games/FingerCountGame.cpp
 #, fuzzy
 msgid "Finger Counting"
-msgstr ""
+msgstr "Счёт на пальцах"
 
 #: src/games/FingerCountGame.cpp
 #, fuzzy
 msgid "Count on hands."
-msgstr ""
+msgstr "Считай на руках."
 
 #: src/games/FingerCountGame.cpp
 #, fuzzy
 msgid "Count on two hands."
-msgstr ""
+msgstr "Считай на двух руках."
 
 #: src/games/SequenceGame.cpp
 #, fuzzy
 msgid "Calendar"
-msgstr ""
+msgstr "Календарь"
 
 #: src/games/SequenceGame.cpp
 #, fuzzy
 msgid "Days & months."
-msgstr ""
+msgstr "Дни и месяцы."
 
 #: src/games/SequenceGame.cpp
 #, fuzzy
 msgid "Days and months in order."
-msgstr ""
+msgstr "Дни и месяцы по порядку."
 
 #: src/games/StatesGame.cpp
 #, fuzzy
 msgid "US States"
-msgstr ""
+msgstr "Штаты"
 
 #: src/games/StatesGame.cpp
 #, fuzzy
 msgid "States & capitals."
-msgstr ""
+msgstr "Штаты и столицы."
 
 #: src/games/StatesGame.cpp
 #, fuzzy
 msgid "US states and their capitals."
-msgstr ""
+msgstr "Штаты США и их столицы."
 
 #: src/games/StateFlagGame.cpp
 #, fuzzy
 msgid "State Flags"
-msgstr ""
+msgstr "Флаги США"
 
 #: src/games/StateFlagGame.cpp
 #, fuzzy
 msgid "Name the flag."
-msgstr ""
+msgstr "Назови флаг."
 
 #: src/games/StateFlagGame.cpp
 #, fuzzy
 msgid "Name the state flag, then capital."
-msgstr ""
+msgstr "Назови флаг штата, потом столицу."
 
 #: src/games/StateMapGame.cpp
 #, fuzzy
 msgid "State Maps"
-msgstr ""
+msgstr "Карта США"
 
 #: src/games/StateMapGame.cpp
 #, fuzzy
 msgid "Name the outline."
-msgstr ""
+msgstr "Назови контур."
 
 #: src/games/StateMapGame.cpp
 #, fuzzy
 msgid "Name the state outline, then capital."
-msgstr ""
+msgstr "Назови штат по контуру, потом столицу."
 
 #: src/games/PercentCircleGame.cpp
 #, fuzzy
 msgid "Percent"
-msgstr ""
+msgstr "Проценты"
 
 #: src/games/PercentCircleGame.cpp
 #, fuzzy
 msgid "Circle parts."
-msgstr ""
+msgstr "Части круга."
 
 #: src/games/PercentCircleGame.cpp
 #, fuzzy
 msgid "Percentages on a circle."
-msgstr ""
+msgstr "Проценты на круге."
 
 #: src/games/DiceGame.cpp
 #, fuzzy
 msgid "Dice"
-msgstr ""
+msgstr "Кубики"
 
 #: src/games/DiceGame.cpp
 #, fuzzy
 msgid "Roll the dice."
-msgstr ""
+msgstr "Брось кубики."
 
 #: src/games/DiceGame.cpp
 #, fuzzy
 msgid "Throw one, two or three dice."
-msgstr ""
+msgstr "Брось один, два или три кубика."
 
 #: src/games/CoinFlipGame.cpp
 #, fuzzy
 msgid "Coin Flip"
-msgstr ""
+msgstr "Монетка"
 
 #: src/games/CoinFlipGame.cpp
 #, fuzzy
 msgid "Heads or tails."
-msgstr ""
+msgstr "Орёл или решка."
 
 #: src/games/CoinFlipGame.cpp
 #, fuzzy
 msgid "Spin a coin, best of 1, 3 or 5."
-msgstr ""
+msgstr "Подбрось монету: до 1, 3 или 5."
 
 #: src/games/ElementsGame.cpp
 #, fuzzy
 msgid "Elements"
-msgstr ""
+msgstr "Элементы"
 
 #: src/games/ElementsGame.cpp
 #, fuzzy
 msgid "Periodic table."
-msgstr ""
+msgstr "Таблица элементов."
 
 #: src/games/ElementsGame.cpp
 #, fuzzy
 msgid "Explore the periodic table."
-msgstr ""
+msgstr "Изучай таблицу Менделеева."
 
 #: src/games/PianoGame.cpp
 #, fuzzy
 msgid "Piano"
-msgstr ""
+msgstr "Пианино"
 
 #: src/games/PianoGame.cpp
 #, fuzzy
 msgid "Play a tune."
-msgstr ""
+msgstr "Сыграй мелодию."
 
 #: src/games/PianoGame.cpp
 #, fuzzy
 msgid "One octave. Tap a key, hear a note."
-msgstr ""
+msgstr "Одна октава. Нажми и услышь ноту."
 
 #: src/games/ChessGame.cpp
 #, fuzzy
 msgid "Chess"
-msgstr ""
+msgstr "Шахматы"
 
 #: src/games/ChessGame.cpp
 #, fuzzy
 msgid "Friend or computer."
-msgstr ""
+msgstr "Друг или компьютер."
 
 #: src/games/ChessGame.cpp
 #, fuzzy
 msgid "A friend or the computer. Tap to see moves."
-msgstr ""
+msgstr "Друг или компьютер. Нажми, покажу ходы."
 
 #: src/games/SeaBattleGame.cpp
 #, fuzzy
 msgid "Sea Battle"
-msgstr ""
+msgstr "Корабли"
 
 #: src/games/SeaBattleGame.cpp
 #, fuzzy
 msgid "Sink the fleet."
-msgstr ""
+msgstr "Потопи флот."
 
 #: src/games/SeaBattleGame.cpp
 #, fuzzy
 msgid "Two players. Hunt the hidden ships."
-msgstr ""
+msgstr "Два игрока. Найди спрятанные корабли."
 
 #: src/games/CursiveGame.cpp
 #, fuzzy
 msgid "Cursive"
-msgstr ""
+msgstr "Пропись"
 
 #: src/games/CursiveGame.cpp
 #, fuzzy
 msgid "Joined-up letters."
-msgstr ""
+msgstr "Слитные буквы."
 
 #: src/games/CursiveGame.cpp
 #, fuzzy
 msgid "Trace joined-up letters and words."
-msgstr ""
+msgstr "Обводи слитные буквы и слова."
 
 #: src/games/CursiveGame.cpp
 #, fuzzy
 msgid "traced"
-msgstr ""
+msgstr "обведено"
 
 #: src/games/LudoGame.cpp
 #, fuzzy
 msgid "Ludo"
-msgstr ""
+msgstr "Лудо"
 
 #: src/games/LudoGame.cpp
 #, fuzzy
 msgid "Race home."
-msgstr ""
+msgstr "Беги домой."
 
 #: src/games/LudoGame.cpp
 #, fuzzy
 msgid "Race four tokens home. Play friends or CPU."
-msgstr ""
+msgstr "Проведи домой четыре фишки."
 
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "Backgammon"
-msgstr ""
+msgstr "Нарды"
 
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "Vs friend or computer."
-msgstr ""
+msgstr "Друг или компьютер."
 
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "Race your 15 checkers home and off."
-msgstr ""
+msgstr "Проведи домой 15 шашек и выведи их."
 
 #: src/games/GoGame.cpp
 #, fuzzy
 msgid "Go"
-msgstr ""
+msgstr "Го"
 
 #: src/games/GoGame.cpp
 #, fuzzy
 msgid "Vs friend, computer or nearby."
-msgstr ""
+msgstr "Друг, компьютер или рядом."
 
 #: src/games/GoGame.cpp
 #, fuzzy
 msgid "Surround to capture. 9x9, five rule sets."
-msgstr ""
+msgstr "Окружай и бери. 9x9, пять правил."
 
 #: src/games/GoGame.cpp
 #, fuzzy
 msgid "wins"
-msgstr ""
+msgstr "победы"
 
 #: src/games/SpaceGame.cpp
 #, fuzzy
 msgid "Space"
-msgstr ""
+msgstr "Космос"
 
 #: src/games/SpaceGame.cpp
 #, fuzzy
 msgid "Space Quiz"
-msgstr ""
+msgstr "Про космос"
 
 #: src/games/SpaceGame.cpp
 #, fuzzy
 msgid "Planets & the air above."
-msgstr ""
+msgstr "Планеты и воздух."
 
 #: src/games/SpaceGame.cpp
 #, fuzzy
 msgid "The solar system, and the air above us."
-msgstr ""
+msgstr "Солнечная система и воздух над нами."
 
 #: src/games/RomanGame.cpp
 #, fuzzy
 msgid "Roman"
-msgstr ""
+msgstr "Римские"
 
 #: src/games/RomanGame.cpp
 #, fuzzy
 msgid "Roman Numerals"
-msgstr ""
+msgstr "Римские цифры"
 
 #: src/games/RomanGame.cpp
 #, fuzzy
 msgid "Read them and write them."
-msgstr ""
+msgstr "Читай и пиши."
 
 #: src/games/RomanGame.cpp
 #, fuzzy
 msgid "Read and write Roman numerals."
-msgstr ""
+msgstr "Читай и пиши римские цифры."
 
 #: src/games/PencilMathGame.cpp
 #, fuzzy
 msgid "Pencil Math"
-msgstr ""
+msgstr "Столбик"
 
 #: src/games/PencilMathGame.cpp
 #, fuzzy
 msgid "Pencil"
-msgstr ""
+msgstr "Столбик"
 
 #: src/games/PencilMathGame.cpp
 #, fuzzy
 msgid "Every step by hand."
-msgstr ""
+msgstr "Шаг за шагом."
 
 #: src/games/PencilMathGame.cpp
 #, fuzzy
 msgid "Add, take away, times, divide, step by step."
-msgstr ""
+msgstr "Сложи, вычти, умножь, раздели по шагам."
 
 #: src/games/PencilMathGame.cpp
 #, fuzzy
 msgid "stars"
-msgstr ""
+msgstr "звёзды"
 
 #: src/games/SignGame.cpp
 #, fuzzy
 msgid "Sign ABC"
-msgstr ""
+msgstr "Жесты ABC"
 
 #: src/games/SignGame.cpp
 #, fuzzy
 msgid "Hand alphabet A to Z."
-msgstr ""
+msgstr "Азбука рук A-Z."
 
 #: src/games/SignGame.cpp
 #, fuzzy
 msgid "Learn the ASL hand alphabet, A to Z."
-msgstr ""
+msgstr "Азбука жестов ASL, от A до Z."
 
 #: src/games/SignGame.cpp
 #, fuzzy
 msgid "in a row"
-msgstr ""
+msgstr "подряд"
 
 #: src/games/CircuitsGame.cpp
 #, fuzzy
 msgid "Circuits"
-msgstr ""
+msgstr "Схемы"
 
 #: src/games/CircuitsGame.cpp
 #, fuzzy
 msgid "Build & power."
-msgstr ""
+msgstr "Собери и включи."
 
 #: src/games/CircuitsGame.cpp
 #, fuzzy
 msgid "Build a circuit, then switch it on."
-msgstr ""
+msgstr "Собери цепь и включи её."
 
 #: src/games/WordSearchGame.cpp
 #, fuzzy
 msgid "Word Search"
-msgstr ""
+msgstr "Филворд"
 
 #: src/games/WordSearchGame.cpp
 #, fuzzy
 msgid "Find hidden words."
-msgstr ""
+msgstr "Найди слова."
 
 #: src/games/WordSearchGame.cpp
 #, fuzzy
 msgid "Find every word hidden in the letters."
-msgstr ""
+msgstr "Найди все слова, спрятанные в буквах."
 
 #: src/games/MancalaGame.cpp
 #, fuzzy
 msgid "Mancala"
-msgstr ""
+msgstr "Манкала"
 
 #: src/games/MancalaGame.cpp
 #, fuzzy
 msgid "Sow & capture."
-msgstr ""
+msgstr "Сей и собирай."
 
 #: src/games/MancalaGame.cpp
 #, fuzzy
 msgid "Sow seeds round the board; fill your store."
-msgstr ""
+msgstr "Сей зёрна по кругу, наполни амбар."
 
 #: src/games/MosaicGame.cpp
 #, fuzzy
 msgid "Mosaic"
-msgstr ""
+msgstr "Мозаика"
 
 #: src/games/MosaicGame.cpp
 #, fuzzy
 msgid "Build a tile wall."
-msgstr ""
+msgstr "Собери стену."
 
 #: src/games/MosaicGame.cpp
 #, fuzzy
 msgid "Pick tiles, fill rows, build a bright wall."
-msgstr ""
+msgstr "Бери плитки, заполняй ряды, строй стену."
 
 #: src/games/MirabbleGame.cpp
 #, fuzzy
 msgid "Mirabble"
-msgstr ""
+msgstr "Мираббл"
 
 #: src/games/MirabbleGame.cpp
 #, fuzzy
 msgid "Word tiles for two."
-msgstr ""
+msgstr "Слова на двоих."
 
 #: src/games/MirabbleGame.cpp
 #, fuzzy
 msgid "Build words from letter tiles, near or far."
-msgstr ""
+msgstr "Собирай слова из букв, рядом или далеко."
 
 #: src/games/MicroPolyGame.cpp
 #, fuzzy
 msgid "Vepoly"
-msgstr ""
+msgstr "Веполи"
 
 #: src/games/MicroPolyGame.cpp
 #, fuzzy
 msgid "Buy, build, collect."
-msgstr ""
+msgstr "Купи и построй."
 
 #: src/games/MicroPolyGame.cpp
 #, fuzzy
 msgid "Buy streets, build houses, collect rent."
-msgstr ""
+msgstr "Покупай улицы, строй дома, бери плату."
 
 #: src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Spanish"
-msgstr ""
+msgstr "Испанский"
 
 #: src/games/SpanishGame.cpp
 #, fuzzy
 msgid "First words."
-msgstr ""
+msgstr "Первые слова."
 
 #: src/games/SpanishGame.cpp
 #, fuzzy
 msgid "First words in Spanish, both ways round."
-msgstr ""
+msgstr "Первые слова: английский и испанский."
 
 #: src/games/CrosswordGame.cpp
 #, fuzzy
 msgid "Crossword"
-msgstr ""
+msgstr "Кроссворд"
 
 #: src/games/CrosswordGame.cpp
 #, fuzzy
 msgid "Fill in the words."
-msgstr ""
+msgstr "Впиши слова."
 
 #: src/games/CrosswordGame.cpp
 #, fuzzy
 msgid "Read each clue and spell the word."
-msgstr ""
+msgstr "Прочти подсказку и собери слово."
 
 #: src/games/BotanyGame.cpp
 #, fuzzy
 msgid "Botany"
-msgstr ""
+msgstr "Растения"
 
 #: src/games/BotanyGame.cpp
 #, fuzzy
 msgid "How plants live and grow."
-msgstr ""
+msgstr "Как растут растения."
 
 #: src/games/BotanyGame.cpp
 #, fuzzy
 msgid "Plants: their parts, needs and seeds."
-msgstr ""
+msgstr "Растения: части, нужды и семена."
 
 #: src/games/HumanBodyGame.cpp
 #, fuzzy
 msgid "Human Body"
-msgstr ""
+msgstr "Тело"
 
 #: src/games/HumanBodyGame.cpp
 #, fuzzy
 msgid "Organs & bones."
-msgstr ""
+msgstr "Органы и кости."
 
 #: src/games/HumanBodyGame.cpp
 #, fuzzy
 msgid "Organs, bones, senses and staying well."
-msgstr ""
+msgstr "Органы, кости, чувства и здоровье."
 
 #: src/games/AnimalsGame.cpp
 #, fuzzy
 msgid "Animals"
-msgstr ""
+msgstr "Животные"
 
 #: src/games/AnimalsGame.cpp
 #, fuzzy
 msgid "How they live."
-msgstr ""
+msgstr "Как они живут."
 
 #: src/games/AnimalsGame.cpp
 #, fuzzy
 msgid "Groups, babies, food, homes and life cycles."
-msgstr ""
+msgstr "Группы, малыши, еда, дома и циклы жизни."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Scores"
-msgstr ""
+msgstr "Счёт"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Best & worst."
-msgstr ""
+msgstr "Лучшие и худшие."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Settings"
-msgstr ""
+msgstr "Настройки"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Device prefs."
-msgstr ""
+msgstr "Для устройства."
 
 #: src/engine/AppRegistry.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wi-Fi"
-msgstr ""
+msgstr "Wi-Fi"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Network & time."
-msgstr ""
+msgstr "Сеть и время."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Profiles"
-msgstr ""
+msgstr "Игроки"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Switch player."
-msgstr ""
+msgstr "Смена игрока."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "System Info"
-msgstr ""
+msgstr "Система"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Device status."
-msgstr ""
+msgstr "Состояние."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "About"
-msgstr ""
+msgstr "О Braino"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Company info."
-msgstr ""
+msgstr "Кто мы."
 
 #: src/engine/AppRegistry.cpp src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Nearby"
-msgstr ""
+msgstr "Рядом"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Who else is here."
-msgstr ""
+msgstr "Кто ещё здесь."
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
 msgid "%s wants to play with you."
-msgstr ""
+msgstr "%s хочет играть с тобой."
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
 msgid "Play %s?"
-msgstr ""
+msgstr "Сыграем: %s?"
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
 msgid "Join"
-msgstr ""
+msgstr "Играть"
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
 msgid "Not now"
-msgstr ""
+msgstr "Не сейчас"
 
 #: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Prev"
-msgstr ""
+msgstr "Назад"
 
 #: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
-msgstr ""
+msgstr "Далее"
 
 #: src/engine/AppRuntimeLock.cpp
 #, fuzzy
 msgid "Nothing under here can be touched yet"
-msgstr ""
+msgstr "Пока внизу ничего нельзя нажать"
 
 #: src/engine/AppRuntimeLock.cpp
 #, fuzzy
 msgid "Nothing under here can be touched"
-msgstr ""
+msgstr "Внизу ничего нельзя нажать"
 
 #: src/engine/AppRuntimeLock.cpp
 #, fuzzy
 msgid "Nothing below can be touched"
-msgstr ""
+msgstr "Внизу всё отключено"
 
 #: src/engine/AppRuntimeLock.cpp
 #, fuzzy
 msgid "Nothing below is live"
-msgstr ""
+msgstr "Внизу всё спит"
 
 #: src/engine/AppRuntimeLock.cpp
 #, fuzzy
 msgid "Locked"
-msgstr ""
+msgstr "Заблокировано"
 
 #: src/engine/AppRuntimeLock.cpp
 #, fuzzy
 msgid "Press and hold the button"
-msgstr ""
+msgstr "Нажми кнопку и держи"
 
 #: src/engine/AppRuntimeLock.cpp
 #, fuzzy
 msgid "Hold to unlock"
-msgstr ""
+msgstr "Нажми и держи"
 
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
 msgid "%s available - ask admin to update"
-msgstr ""
+msgstr "Есть %s - скажи администратору"
 
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
 msgid "Battery empty - plug in the charger"
-msgstr ""
+msgstr "Батарея пуста: включи зарядку"
 
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
 msgid "Battery low - time to charge"
-msgstr ""
+msgstr "Батарея садится: пора заряжать"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s nearby, playing %s"
-msgstr ""
+msgstr "%s рядом, играет: %s"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s is nearby"
-msgstr ""
+msgstr "%s рядом"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s and %s are nearby"
-msgstr ""
+msgstr "%s и %s рядом"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s, %s and %s are nearby"
-msgstr ""
+msgstr "%s, %s и %s рядом"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s and %u more are nearby"
-msgstr ""
+msgstr "%s и ещё %u рядом"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s, %s and %u more are nearby"
-msgstr ""
+msgstr "%s, %s и ещё %u рядом"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%u consoles are nearby"
-msgstr ""
+msgstr "Консолей рядом: %u"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s beat your %s: %lu"
-msgstr ""
+msgstr "%s бьёт твой счёт, %s: %lu"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s wants to play %s"
-msgstr ""
+msgstr "%s зовёт играть: %s"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s wants to play"
-msgstr ""
+msgstr "%s зовёт играть"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s is looking for you"
-msgstr ""
+msgstr "%s ищет тебя"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s poked you!"
-msgstr ""
+msgstr "%s передаёт привет!"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s is playing %s"
-msgstr ""
+msgstr "%s играет: %s"
 
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Pong + clock"
-msgstr ""
+msgstr "Понг + часы"
 
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Pong"
-msgstr ""
+msgstr "Понг"
 
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Flip clock"
-msgstr ""
+msgstr "Часы с табло"
 
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Analog clock"
-msgstr ""
+msgstr "Часы со стрелками"
 
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Digital clock"
-msgstr ""
+msgstr "Цифровые часы"
 
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Bounce"
-msgstr ""
+msgstr "Мячик"
 
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Stars"
-msgstr ""
+msgstr "Звёзды"
 
 #: src/engine/SplashScreen.cpp
 #, fuzzy
 msgid "Tap to start"
-msgstr ""
+msgstr "Нажми, чтобы начать"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Educational games for %s."
-msgstr ""
+msgstr "Учебные игры для %s."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Copyright 2026."
-msgstr ""
+msgstr "Copyright 2026."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Version %s"
-msgstr ""
+msgstr "Версия %s"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "%u games built in"
-msgstr ""
+msgstr "Игр внутри: %u"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "195 flags and 50 US states, stored."
-msgstr ""
+msgstr "195 флагов и 50 штатов США."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Two-console play: experimental."
-msgstr ""
+msgstr "Игра на двух консолях: пробуем."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Up to 5 players, plus a Guest."
-msgstr ""
+msgstr "До 5 игроков и Гость."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "What the radios do"
-msgstr ""
+msgstr "Что делает радио"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Wi-Fi: clock only; sync every %uh."
-msgstr ""
+msgstr "Wi-Fi: только время, раз в %u ч."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Wi-Fi: clock sync is off."
-msgstr ""
+msgstr "Wi-Fi: время из сети выключено."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "No time-zone web lookup."
-msgstr ""
+msgstr "Часовой пояс в сети не ищем."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Plus one-off time-zone lookup."
-msgstr ""
+msgstr "И один раз часовой пояс."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Now: connected"
-msgstr ""
+msgstr "Сейчас: есть связь"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Now: set up, not connected"
-msgstr ""
+msgstr "Сейчас: настроено, связи нет"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Now: no network set up"
-msgstr ""
+msgstr "Сейчас: сеть не настроена"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Bluetooth beacon"
-msgstr ""
+msgstr "Маяк Bluetooth"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Now: broadcasting %s"
-msgstr ""
+msgstr "Сейчас: передаёт %s"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Now: off, broadcasting nothing"
-msgstr ""
+msgstr "Сейчас: выключен, ничего не шлёт"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Nearby on: game + best score."
-msgstr ""
+msgstr "Рядом включено: игра и рекорд."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Nearby off: no game, no score."
-msgstr ""
+msgstr "Рядом выключено: ни игры, ни счёта."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "No name, no profile, no location."
-msgstr ""
+msgstr "Ни имени, ни профиля, ни места."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Never sent: names, scores, progress."
-msgstr ""
+msgstr "Не шлём: имена, очки, успехи."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "What it asked the internet"
-msgstr ""
+msgstr "Что спросили в интернете"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Each time query, time-zone\nlookup and update check of the\nlast 31 days is kept here."
-msgstr ""
+msgstr "Здесь хранится каждый запрос времени, часового пояса и новой версии за 31 день."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Now: none kept"
-msgstr ""
+msgstr "Сейчас: ничего нет"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Now: %lu request kept"
-msgstr ""
+msgstr "Сейчас записей: %lu"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Now: %lu requests kept"
-msgstr ""
+msgstr "Сейчас записей: %lu"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "It is never sent. It keeps no IP\naddress, network name or place."
-msgstr ""
+msgstr "Список никуда не уходит. В нём нет IP-адреса, имени сети и места."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
-msgstr ""
+msgstr "Администратор может прочесть его в Системе, вкладка Трафик."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "The Wi-Fi password"
-msgstr ""
+msgstr "Пароль Wi-Fi"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Kept in this device's memory\nas plain text, not encrypted."
-msgstr ""
+msgstr "Хранится в памяти устройства простым текстом, без шифра."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Anyone holding the device with\na USB cable can read it. Over\nthe air, nobody can."
-msgstr ""
+msgstr "Его прочтёт тот, у кого устройство и кабель USB. По воздуху - никто."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "This is how nearly every ESP32\ndevice works, open source or\nnot. It is not specific to us."
-msgstr ""
+msgstr "Так работают почти все устройства на ESP32, открытые и нет. Дело не только в нас."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Use it knowing this"
-msgstr ""
+msgstr "Помни об этом"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Use a network you would not\nmind sharing: a phone hotspot,\nor a guest network."
-msgstr ""
+msgstr "Выбери сеть, которой не жаль поделиться: с телефона или гостевую."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "This console is provided as is,\nwith no warranty and no\nresponsibility accepted for any\nloss or damage. Using it means\naccepting that, and the risk\ndescribed here."
-msgstr ""
+msgstr "Консоль даётся как есть, без гарантии, и никто не отвечает за потери и вред. Пользуясь ею, ты принимаешь это и риск, о котором сказано здесь."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "The buttons on the board"
-msgstr ""
+msgstr "Кнопки на плате"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "BOOT  goes back to the menu."
-msgstr ""
+msgstr "BOOT  возвращает в меню."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "It also wakes the screen, just\nas touching it does."
-msgstr ""
+msgstr "Ещё она будит экран, как и касание."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Everything it does can be done\nby touch as well."
-msgstr ""
+msgstr "Всё, что она делает, можно сделать и касанием."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "RESET  restarts the console."
-msgstr ""
+msgstr "RESET  перезапускает консоль."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Scores and settings are kept."
-msgstr ""
+msgstr "Очки и настройки сохранятся."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Neither button erases anything."
-msgstr ""
+msgstr "Ни одна кнопка ничего не стирает."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Artwork credits"
-msgstr ""
+msgstr "Чьи картинки"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Flags: lipis/flag-icons (MIT)."
-msgstr ""
+msgstr "Флаги: lipis/flag-icons (MIT)."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "State flags: fonttools/region-flags."
-msgstr ""
+msgstr "Флаги штатов: fonttools/region-flags."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "State outlines: Natural Earth."
-msgstr ""
+msgstr "Контуры штатов: Natural Earth."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Capitals: mledoze/countries (ODbL)."
-msgstr ""
+msgstr "Столицы: mledoze/countries (ODbL)."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "No accounts. No tracking."
-msgstr ""
+msgstr "Без учётных записей и слежки."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "See \"What the radios do\"."
-msgstr ""
+msgstr "Смотри \"Что делает радио\"."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Scores and progress live in this\ndevice's own memory."
-msgstr ""
+msgstr "Очки и успехи хранятся в памяти этого устройства."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "This build"
-msgstr ""
+msgstr "Эта сборка"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Which firmware is on this device."
-msgstr ""
+msgstr "Какая программа в устройстве."
 
 #: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Branch"
-msgstr ""
+msgstr "Ветка"
 
 #: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Commit"
-msgstr ""
+msgstr "Коммит"
 
 #: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Built"
-msgstr ""
+msgstr "Собрана"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Updates"
-msgstr ""
+msgstr "Обновления"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Braino does not update itself."
-msgstr ""
+msgstr "Braino не обновляется сам."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Installed"
-msgstr ""
+msgstr "Стоит"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Latest available"
-msgstr ""
+msgstr "Самая новая"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Checking is switched off"
-msgstr ""
+msgstr "Проверка выключена"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Not checked yet"
-msgstr ""
+msgstr "Ещё не проверяли"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Get it from"
-msgstr ""
+msgstr "Взять здесь"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "The check sends nothing about\nthis device -- not even its version."
-msgstr ""
+msgstr "Запрос ничего не говорит об этом устройстве, даже его версию."
 
 #: src/games/AboutModules.cpp
 #, fuzzy
 msgid "Modules"
-msgstr ""
+msgstr "Модули"
 
 #: src/games/AboutModules.cpp
 #, fuzzy
 msgid "What is clipped on, checked at start-up."
-msgstr ""
+msgstr "Что подключено. Проверено при запуске."
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Near"
-msgstr ""
+msgstr "Совсем близко"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Close"
-msgstr ""
+msgstr "Близко"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Far"
-msgstr ""
+msgstr "Далеко"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Radio"
-msgstr ""
+msgstr "Радио"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Beacon"
-msgstr ""
+msgstr "Маяк"
 
 #: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Off"
-msgstr ""
+msgstr "Выкл"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Turn on in"
-msgstr ""
+msgstr "Включи в"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Settings > Beacon"
-msgstr ""
+msgstr "Настройки > Маяк"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Then"
-msgstr ""
+msgstr "Потом"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Settings > Nearby"
-msgstr ""
+msgstr "Настройки > Рядом"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Sharing"
-msgstr ""
+msgstr "Обмен"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Shares"
-msgstr ""
+msgstr "Видно всем"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Game open + best score"
-msgstr ""
+msgstr "Игра и рекорд"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Never shares"
-msgstr ""
+msgstr "Не шлём"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Names, profiles"
-msgstr ""
+msgstr "Имена, профили"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "You appear as"
-msgstr ""
+msgstr "Тебя видят как"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "You"
-msgstr ""
+msgstr "Ты"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Your tag"
-msgstr ""
+msgstr "Твой знак"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Listening"
-msgstr ""
+msgstr "Слушает"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Yes"
-msgstr ""
+msgstr "Да"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Bluetooth unavailable"
-msgstr ""
+msgstr "Bluetooth нет"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Radio starting"
-msgstr ""
+msgstr "Радио включается"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Players"
-msgstr ""
+msgstr "Игроки"
 
 #: src/games/NearbyApp.cpp src/hal/modules/Modules.cpp
 #, fuzzy
 msgid "Found"
-msgstr ""
+msgstr "Найдены"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Nobody yet"
-msgstr ""
+msgstr "Пока никого"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Range"
-msgstr ""
+msgstr "Дальность"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "A few metres"
-msgstr ""
+msgstr "Пара метров"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Tag"
-msgstr ""
+msgstr "Знак"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Distance"
-msgstr ""
+msgstr "Расстояние"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Playing"
-msgstr ""
+msgstr "Играет"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Choosing a game"
-msgstr ""
+msgstr "Выбирает игру"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Not sharing"
-msgstr ""
+msgstr "Не делится"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Their best"
-msgstr ""
+msgstr "Их рекорд"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Your best"
-msgstr ""
+msgstr "Твой рекорд"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Not played yet"
-msgstr ""
+msgstr "Ещё не играли"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "They are ahead of you"
-msgstr ""
+msgstr "Они впереди"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Poked %s"
-msgstr ""
+msgstr "Привет для %s"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Poke %s"
-msgstr ""
+msgstr "Привет %s"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Finding %s"
-msgstr ""
+msgstr "Ищем %s"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Find %s"
-msgstr ""
+msgstr "Найти %s"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Rename %s"
-msgstr ""
+msgstr "Имя для %s"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Name %s"
-msgstr ""
+msgstr "Имя для %s"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Name for %s"
-msgstr ""
+msgstr "Имя для %s"
 
 #: src/games/NearbyApp.cpp src/games/ProfileApp.cpp src/games/ProfileRename.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Cancel"
-msgstr ""
+msgstr "Отмена"
 
 #: src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
 #, fuzzy
 msgid "OK"
-msgstr ""
+msgstr "OK"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "(no name)"
-msgstr ""
+msgstr "(без имени)"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Needs Beacon in Settings"
-msgstr ""
+msgstr "Включи Маяк в Настройках"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "Sharing: %s"
-msgstr ""
+msgstr "Обмен: %s"
 
 #: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
 #, fuzzy
 msgid "On"
-msgstr ""
+msgstr "Вкл"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
 msgid "Waiting for %s"
-msgstr ""
+msgstr "Ждём %s"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
 msgid "Keep waiting"
-msgstr ""
+msgstr "Ждать"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
 msgid "End game"
-msgstr ""
+msgstr "Закончить"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
 msgid "Out of range, or switched off"
-msgstr ""
+msgstr "Далеко или выключена"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
 msgid "Not in this game for %us"
-msgstr ""
+msgstr "Не в этой игре уже %u с"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
 msgid "Nothing heard for %us"
-msgstr ""
+msgstr "Не слышно уже %u с"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Who is playing?"
-msgstr ""
+msgstr "Кто играет?"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Guest plays without saving scores"
-msgstr ""
+msgstr "Гость играет без записи очков"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Edit"
-msgstr ""
+msgstr "Менять"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Add Player"
-msgstr ""
+msgstr "Добавить"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Max %u"
-msgstr ""
+msgstr "Не больше %u"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Done"
-msgstr ""
+msgstr "Готово"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "%s (Admin)"
-msgstr ""
+msgstr "%s (Админ)"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Rename"
-msgstr ""
+msgstr "Имя"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Games"
-msgstr ""
+msgstr "Игры"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Remove"
-msgstr ""
+msgstr "Убрать"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Admin profile cannot be removed"
-msgstr ""
+msgstr "Профиль Админа убрать нельзя"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Only the admin can remove a player"
-msgstr ""
+msgstr "Убрать игрока может только Админ"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Removing also clears their scores"
-msgstr ""
+msgstr "Очки игрока тоже сотрутся"
 
 #: src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Back"
-msgstr ""
+msgstr "Назад"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Tap to show or hide from launcher"
-msgstr ""
+msgstr "Нажми, чтобы показать или скрыть"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Only the admin can change these"
-msgstr ""
+msgstr "Менять может только Админ"
 
 #: src/games/ProfilePin.cpp
 #, fuzzy
 msgid "Enter Admin PIN"
-msgstr ""
+msgstr "PIN Админа"
 
 #: src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
 #, fuzzy
 msgid "DEL"
-msgstr ""
+msgstr "СТЕР"
 
 #: src/games/ProfileRename.cpp
 #, fuzzy
 msgid "New player"
-msgstr ""
+msgstr "Новый игрок"
 
 #: src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Name"
-msgstr ""
+msgstr "Имя"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
 msgid "Mine"
-msgstr ""
+msgstr "Мои"
 
 #: src/games/ScoresApp.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Device"
-msgstr ""
+msgstr "Консоль"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
 msgid "Practice"
-msgstr ""
+msgstr "Занятия"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
 msgid "No games played yet"
-msgstr ""
+msgstr "Ещё не играли"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
 msgid "lower is better"
-msgstr ""
+msgstr "меньше - лучше"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
 msgid "lower wins"
-msgstr ""
+msgstr "меньше - лучше"
 
 #: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Switch player"
-msgstr ""
+msgstr "Сменить"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
 msgid "Add a player to compete"
-msgstr ""
+msgstr "Добавь игрока, чтобы соревноваться"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "%u.%us"
-msgstr ""
+msgstr "%u,%u с"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Guests' practice is not kept"
-msgstr ""
+msgstr "Занятия Гостя не хранятся"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Switch to a player to keep it"
-msgstr ""
+msgstr "Выбери игрока, чтобы сохранять"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "No practice yet"
-msgstr ""
+msgstr "Занятий пока нет"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Start a number game and pick Practice"
-msgstr ""
+msgstr "Открой игру с числами и выбери Занятия"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Overall"
-msgstr ""
+msgstr "Всего"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Level %u"
-msgstr ""
+msgstr "Уровень %u"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "every level together"
-msgstr ""
+msgstr "все уровни вместе"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "bars: % right  dots: time each"
-msgstr ""
+msgstr "полосы: % верно  точки: время"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Not practised yet"
-msgstr ""
+msgstr "Ещё не занимались"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "0s"
-msgstr ""
+msgstr "0 с"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "%u session"
-msgstr ""
+msgstr "занятий: %u"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "%u sessions"
-msgstr ""
+msgstr "занятий: %u"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "%u day"
-msgstr ""
+msgstr "%u дн."
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "%u days"
-msgstr ""
+msgstr "%u дн."
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "%u%% right of %lu, %s each, over %s"
-msgstr ""
+msgstr "%u%% верно из %lu, %s на каждый, %s"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "%u%% of %lu, %s each, %s"
-msgstr ""
+msgstr "%u%% из %lu, %s каждый, %s"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Enter new PIN"
-msgstr ""
+msgstr "Новый PIN"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Re-enter new PIN"
-msgstr ""
+msgstr "Ещё раз новый PIN"
 
 #: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Power"
-msgstr ""
+msgstr "Питание"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Sound"
-msgstr ""
+msgstr "Звук"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Admin"
-msgstr ""
+msgstr "Админ"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Auto"
-msgstr ""
+msgstr "Авто"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Light: %s"
-msgstr ""
+msgstr "Лампа: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Beacon: %s"
-msgstr ""
+msgstr "Маяк: %s"
 
 #: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Network"
-msgstr ""
+msgstr "Сеть"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Sync: %uh"
-msgstr ""
+msgstr "Время: %u ч"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Nearby: %s"
-msgstr ""
+msgstr "Рядом: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "needs Beacon"
-msgstr ""
+msgstr "нужен Маяк"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Tap to ERASE"
-msgstr ""
+msgstr "Нажми: СТЕРЕТЬ"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Reset device"
-msgstr ""
+msgstr "Стереть всё"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Settings locked. Only Admin can change."
-msgstr ""
+msgstr "Закрыто. Настройки меняет только Админ."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Erases scores, names, Wi-Fi and settings"
-msgstr ""
+msgstr "Сотрёт очки, имена, Wi-Fi и настройки"
 
 #: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Brightness"
-msgstr ""
+msgstr "Яркость"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Saver then sleep"
-msgstr ""
+msgstr "Заставка, потом сон"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Sleep only"
-msgstr ""
+msgstr "Только сон"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Saver only"
-msgstr ""
+msgstr "Только заставка"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "When idle: %s"
-msgstr ""
+msgstr "Без дела: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Idle after: %um"
-msgstr ""
+msgstr "Через %u мин"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Idle after: %us"
-msgstr ""
+msgstr "Через %u с"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "No saver"
-msgstr ""
+msgstr "Без заставки"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Sleep: %s"
-msgstr ""
+msgstr "Сон: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "at idle"
-msgstr ""
+msgstr "сразу"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "never"
-msgstr ""
+msgstr "никогда"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Sleep after: %um"
-msgstr ""
+msgstr "Сон: через %u мин"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Sleep after: %us"
-msgstr ""
+msgstr "Сон: через %u с"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Hold unlock: %s"
-msgstr ""
+msgstr "Замок: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Deep sleep: %s"
-msgstr ""
+msgstr "Глубокий сон: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Screen off at %us. No screen saver."
-msgstr ""
+msgstr "Экран гаснет через %u с. Без заставки."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Saver at %us. Screen never turns off."
-msgstr ""
+msgstr "Заставка через %u с. Экран не гаснет."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Saver at %us, screen off at %us."
-msgstr ""
+msgstr "Заставка через %u с, сон через %u с."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "A touch lights the screen; hold to go back."
-msgstr ""
+msgstr "Коснись - включится, держи - вернёшься."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Any touch goes straight back to what you were doing."
-msgstr ""
+msgstr "Коснись, и вернёшься туда, где был."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Saves battery. After %um asleep, %s wakes it."
-msgstr ""
+msgstr "Бережёт батарею. Сон %u мин, будит %s."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Deep sleep saves battery when left asleep %um."
-msgstr ""
+msgstr "Глубокий сон бережёт батарею, через %u мин."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Sound: not on this board"
-msgstr ""
+msgstr "Звук: нет на этой плате"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Sound: %s"
-msgstr ""
+msgstr "Звук: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Muted"
-msgstr ""
+msgstr "Без звука"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Volume"
-msgstr ""
+msgstr "Громкость"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "%u%% (muted)"
-msgstr ""
+msgstr "%u%% (без звука)"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Test sound"
-msgstr ""
+msgstr "Проверить"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Say hello"
-msgstr ""
+msgstr "Поздоровайся"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Find alert: %s"
-msgstr ""
+msgstr "Если ищут: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Ring"
-msgstr ""
+msgstr "Звенит"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Quiet"
-msgstr ""
+msgstr "Тихо"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "This board has no speaker or audio codec."
-msgstr ""
+msgstr "На этой плате нет динамика."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "The case LED still flashes for right and wrong."
-msgstr ""
+msgstr "Лампа всё равно покажет: верно или нет."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Muted: no beeps, no cues, no startup voice."
-msgstr ""
+msgstr "Без звука: ни сигналов, ни голоса."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Volume is capped for young ears."
-msgstr ""
+msgstr "Громкость ограничена: бережём слух."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
 msgid "Every sound is made by the device, not a file."
-msgstr ""
+msgstr "Все звуки создаёт сама консоль, без файлов."
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "Change admin PIN"
-msgstr ""
+msgstr "Сменить PIN Админа"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "The PIN guards the admin profile. It\nships as 0000 -- change it."
-msgstr ""
+msgstr "PIN бережёт профиль Админа. Сначала он 0000 - смени его."
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "No admin profile is set"
-msgstr ""
+msgstr "Профиля Админа нет"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "Admin profile: %s"
-msgstr ""
+msgstr "Профиль Админа: %s"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "Recalibrate touch"
-msgstr ""
+msgstr "Настроить касания"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "This panel needs no calibration."
-msgstr ""
+msgstr "Этому экрану настройка не нужна."
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "The PIN is entered twice, and must match."
-msgstr ""
+msgstr "PIN вводят дважды, одинаково."
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "Only the admin can change settings."
-msgstr ""
+msgstr "Настройки меняет только Админ."
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "%s ago"
-msgstr ""
+msgstr "%s назад"
 
 #: src/games/SystemInfoApp.cpp src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Never"
-msgstr ""
+msgstr "Никогда"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Board"
-msgstr ""
+msgstr "Плата"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "BLE"
-msgstr ""
+msgstr "BLE"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Batt"
-msgstr ""
+msgstr "Бат."
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "App"
-msgstr ""
+msgstr "App"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Traffic"
-msgstr ""
+msgstr "Трафик"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Mem"
-msgstr ""
+msgstr "Пам."
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Net"
-msgstr ""
+msgstr "Сеть"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Firmware"
-msgstr ""
+msgstr "Программа"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Reset"
-msgstr ""
+msgstr "Перезапуск"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Uptime"
-msgstr ""
+msgstr "Работает"
 
 #: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Battery"
-msgstr ""
+msgstr "Батарея"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "No reading"
-msgstr ""
+msgstr "Нет данных"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Fuel gauge"
-msgstr ""
+msgstr "Датчик заряда"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Not answering"
-msgstr ""
+msgstr "Не отвечает"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Charge level"
-msgstr ""
+msgstr "Заряд"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Critical - charge now"
-msgstr ""
+msgstr "Критично: заряди"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Low - charge soon"
-msgstr ""
+msgstr "Мало: скоро заряди"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid " (sensor fault)"
-msgstr ""
+msgstr " (сбой датчика)"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Sensor out of range"
-msgstr ""
+msgstr "Датчик вне границ"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "BAT ADC"
-msgstr ""
+msgstr "АЦП батареи"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid " raw"
-msgstr ""
+msgstr " сырое"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "ADC pin"
-msgstr ""
+msgstr "Вывод АЦП"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Heap"
-msgstr ""
+msgstr "Свободная память"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Used"
-msgstr ""
+msgstr "Занято"
 
 #: src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Free"
-msgstr ""
+msgstr "Свободно"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Min free"
-msgstr ""
+msgstr "Меньше всего"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Largest"
-msgstr ""
+msgstr "Крупнейший блок"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Fragmented"
-msgstr ""
+msgstr "Фрагментация"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "%lu / %lu entries"
-msgstr ""
+msgstr "%lu / %lu записей"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "%lu entries"
-msgstr ""
+msgstr "записей: %lu"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Namespaces"
-msgstr ""
+msgstr "Разделы"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "%u%% warn, %u%% critical"
-msgstr ""
+msgstr "%u%% внимание, %u%% беда"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Quota"
-msgstr ""
+msgstr "Пределы"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Partition"
-msgstr ""
+msgstr "Раздел"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Stats unavailable"
-msgstr ""
+msgstr "Нет данных"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "%lu data entries"
-msgstr ""
+msgstr "записей: %lu"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "No namespace"
-msgstr ""
+msgstr "Нет раздела"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "App data"
-msgstr ""
+msgstr "Данные программы"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Watchdog"
-msgstr ""
+msgstr "Сторож"
 
 #: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp src/hal/SystemFactsEsp32.cpp host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "CPU"
-msgstr ""
+msgstr "CPU"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Loop load"
-msgstr ""
+msgstr "Загрузка цикла"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Worst work"
-msgstr ""
+msgstr "Худшая работа"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Worst frame"
-msgstr ""
+msgstr "Худший кадр"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Loops"
-msgstr ""
+msgstr "Циклы"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Boot count"
-msgstr ""
+msgstr "Запусков"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Status"
-msgstr ""
+msgstr "Состояние"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Connected"
-msgstr ""
+msgstr "Есть связь"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Disconnected"
-msgstr ""
+msgstr "Нет связи"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Purpose"
-msgstr ""
+msgstr "Для чего"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "NTP + TZ lookup if auto"
-msgstr ""
+msgstr "NTP и пояс, если авто"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "NTP server"
-msgstr ""
+msgstr "Сервер NTP"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Fallbacks"
-msgstr ""
+msgstr "Запасные"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "TZ lookup"
-msgstr ""
+msgstr "Поиск пояса"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Disabled (manual zone)"
-msgstr ""
+msgstr "Нет (пояс вручную)"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Time sync"
-msgstr ""
+msgstr "Время"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Synced"
-msgstr ""
+msgstr "Верное"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Free-running"
-msgstr ""
+msgstr "Само по себе"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Resync"
-msgstr ""
+msgstr "Сверка"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Last sync"
-msgstr ""
+msgstr "Прошлая"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Since sync"
-msgstr ""
+msgstr "Прошло"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Link"
-msgstr ""
+msgstr "Связь"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Hostname"
-msgstr ""
+msgstr "Имя в сети"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "MAC"
-msgstr ""
+msgstr "MAC"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Saved SSID"
-msgstr ""
+msgstr "Сеть в памяти"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "None"
-msgstr ""
+msgstr "Нет"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "SSID"
-msgstr ""
+msgstr "SSID"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "RSSI"
-msgstr ""
+msgstr "RSSI"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Channel"
-msgstr ""
+msgstr "Канал"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "PHY"
-msgstr ""
+msgstr "PHY"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "BSSID"
-msgstr ""
+msgstr "BSSID"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "IP"
-msgstr ""
+msgstr "IP"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Gateway"
-msgstr ""
+msgstr "Шлюз"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Subnet"
-msgstr ""
+msgstr "Подсеть"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "DNS"
-msgstr ""
+msgstr "DNS"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "RX"
-msgstr ""
+msgstr "RX"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Counters off"
-msgstr ""
+msgstr "Счётчиков нет"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "TX"
-msgstr ""
+msgstr "TX"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "stats disabled"
-msgstr ""
+msgstr "нет данных"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "bytes"
-msgstr ""
+msgstr "байты"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "packets"
-msgstr ""
+msgstr "пакеты"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Counters"
-msgstr ""
+msgstr "Счётчики"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Recent calls"
-msgstr ""
+msgstr "Вызовы"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Log"
-msgstr ""
+msgstr "Журнал"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "No calls recorded yet"
-msgstr ""
+msgstr "Вызовов ещё не было"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "T-"
-msgstr ""
+msgstr "T-"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Advertising"
-msgstr ""
+msgstr "Передаёт"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Mode"
-msgstr ""
+msgstr "Режим"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "BLE Beacon"
-msgstr ""
+msgstr "Маяк BLE"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "On (radio down)"
-msgstr ""
+msgstr "Вкл (радио молчит)"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Broadcasting"
-msgstr ""
+msgstr "Передаёт"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Nothing"
-msgstr ""
+msgstr "Ничего"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "On Air"
-msgstr ""
+msgstr "В эфире"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Config"
-msgstr ""
+msgstr "Настройка"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Family ID"
-msgstr ""
+msgstr "ID семейства"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Device ID"
-msgstr ""
+msgstr "ID устройства"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Mfr Data"
-msgstr ""
+msgstr "Данные изг."
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Mfr (cfg)"
-msgstr ""
+msgstr "Изг. (настр.)"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Company"
-msgstr ""
+msgstr "Компания"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid " unassigned"
-msgstr ""
+msgstr " не назначен"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Family"
-msgstr ""
+msgstr "Семейство"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Version"
-msgstr ""
+msgstr "Версия"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Nearby play"
-msgstr ""
+msgstr "Игра рядом"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Game index"
-msgstr ""
+msgstr "Номер игры"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Best score"
-msgstr ""
+msgstr "Рекорд"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Raw"
-msgstr ""
+msgstr "Сырое"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Service UUID"
-msgstr ""
+msgstr "UUID службы"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Service Data"
-msgstr ""
+msgstr "Данные службы"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Privacy"
-msgstr ""
+msgstr "Приватность"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Player info"
-msgstr ""
+msgstr "Об игроке"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Not Broadcast"
-msgstr ""
+msgstr "Не передаётся"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Player name"
-msgstr ""
+msgstr "Имя игрока"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Profile name"
-msgstr ""
+msgstr "Имя профиля"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Location"
-msgstr ""
+msgstr "Место"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wi-Fi password"
-msgstr ""
+msgstr "Пароль Wi-Fi"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wi-Fi SSID"
-msgstr ""
+msgstr "SSID Wi-Fi"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "IP address"
-msgstr ""
+msgstr "IP-адрес"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Game progress"
-msgstr ""
+msgstr "Успехи"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Open game"
-msgstr ""
+msgstr "Открытая игра"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Broadcast"
-msgstr ""
+msgstr "Передаётся"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Usage history"
-msgstr ""
+msgstr "История"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Hide advanced"
-msgstr ""
+msgstr "Скрыть подробности"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Show advanced"
-msgstr ""
+msgstr "Подробнее"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Advanced"
-msgstr ""
+msgstr "Подробно"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Interval"
-msgstr ""
+msgstr "Интервал"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "TX power"
-msgstr ""
+msgstr "Мощность TX"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Controller default"
-msgstr ""
+msgstr "Как у чипа"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Adv type"
-msgstr ""
+msgstr "Тип сигнала"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Connectable undirected"
-msgstr ""
+msgstr "Можно подключиться"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Non-connectable"
-msgstr ""
+msgstr "Без подключения"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "BLE address"
-msgstr ""
+msgstr "Адрес BLE"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Stack down"
-msgstr ""
+msgstr "Радио молчит"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "%u of %u bytes"
-msgstr ""
+msgstr "%u из %u байт"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Payload"
-msgstr ""
+msgstr "Содержимое"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Theme"
-msgstr ""
+msgstr "Тема"
 
 #: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
 #, fuzzy
 msgid "Light"
-msgstr ""
+msgstr "Светлая"
 
 #: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
 #, fuzzy
 msgid "Dark"
-msgstr ""
+msgstr "Тёмная"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Layout"
-msgstr ""
+msgstr "Положение"
 
 #: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
 #, fuzzy
 msgid "Saver"
-msgstr ""
+msgstr "Заставка"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Profile"
-msgstr ""
+msgstr "Профиль"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Touch cal"
-msgstr ""
+msgstr "Касания"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Calibrated"
-msgstr ""
+msgstr "Настроены"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Uncalibrated"
-msgstr ""
+msgstr "Не настроены"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "SD card"
-msgstr ""
+msgstr "Карта SD"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Ready"
-msgstr ""
+msgstr "Готова"
 
 #: src/games/SystemInfoApp.cpp src/hal/modules/Modules.cpp
 #, fuzzy
 msgid "Not found"
-msgstr ""
+msgstr "Нет"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wi-Fi creds"
-msgstr ""
+msgstr "Данные Wi-Fi"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Stored"
-msgstr ""
+msgstr "Сохранены"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Not set"
-msgstr ""
+msgstr "Не заданы"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "NTP enabled"
-msgstr ""
+msgstr "NTP включён"
 
 #: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "No"
-msgstr ""
+msgstr "Нет"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Display sleep"
-msgstr ""
+msgstr "Сон экрана"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Panel"
-msgstr ""
+msgstr "Экран"
 
 #: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
 #, fuzzy
 msgid "Asleep"
-msgstr ""
+msgstr "Спит"
 
 #: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
 #, fuzzy
 msgid "Awake"
-msgstr ""
+msgstr "Не спит"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Sleeps"
-msgstr ""
+msgstr "Засыпал"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wakes"
-msgstr ""
+msgstr "Просыпался"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Last sleep"
-msgstr ""
+msgstr "Уснул"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Last wake"
-msgstr ""
+msgstr "Проснулся"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Last slept"
-msgstr ""
+msgstr "Спал"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wake delay"
-msgstr ""
+msgstr "Просыпается за"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "State"
-msgstr ""
+msgstr "Состояние"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Armed"
-msgstr ""
+msgstr "Включён"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Not armed"
-msgstr ""
+msgstr "Не включён"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Stalls"
-msgstr ""
+msgstr "Задержки"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Claims"
-msgstr ""
+msgstr "Обещания"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Internet use"
-msgstr ""
+msgstr "Интернет"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "NTP only"
-msgstr ""
+msgstr "Только NTP"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "BLE beacon"
-msgstr ""
+msgstr "Маяк BLE"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Advertising -- see BLE tab"
-msgstr ""
+msgstr "Передаёт: см. BLE"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Off; nothing broadcast"
-msgstr ""
+msgstr "Выкл, ничего не шлёт"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "On, Bluetooth unavailable"
-msgstr ""
+msgstr "Вкл, Bluetooth нет"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "On, radio starting"
-msgstr ""
+msgstr "Вкл, радио стартует"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Temp"
-msgstr ""
+msgstr "Темп."
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Not shown; ESP32 reading not trusted"
-msgstr ""
+msgstr "Скрыта: датчик ненадёжен"
 
 #: src/games/SystemInfoModules.cpp
 #, fuzzy
 msgid "Module"
-msgstr ""
+msgstr "Модуль"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Now"
-msgstr ""
+msgstr "Сейчас"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Measured by"
-msgstr ""
+msgstr "Чем измерено"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Not measured"
-msgstr ""
+msgstr "Не измерено"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Charging at"
-msgstr ""
+msgstr "Заряжается"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Draw"
-msgstr ""
+msgstr "Расход"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "No current sensor"
-msgstr ""
+msgstr "Нет датчика тока"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "On charger"
-msgstr ""
+msgstr "На зарядке"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Cannot tell"
-msgstr ""
+msgstr "Неизвестно"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Real lamp"
-msgstr ""
+msgstr "Яркость сейчас"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Result"
-msgstr ""
+msgstr "Итог"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "On battery"
-msgstr ""
+msgstr "От батареи"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Most drain"
-msgstr ""
+msgstr "Больше всего"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Left like this"
-msgstr ""
+msgstr "Так хватит на"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "States"
-msgstr ""
+msgstr "Режимы"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Measuring"
-msgstr ""
+msgstr "Измеряем"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Nothing on battery yet"
-msgstr ""
+msgstr "От батареи ещё не работали"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Key"
-msgstr ""
+msgstr "Знаки"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "W Wi-Fi  B Bluetooth  L lights"
-msgstr ""
+msgstr "W Wi-Fi  B Bluetooth  L свет"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Start over"
-msgstr ""
+msgstr "Начать заново"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "SNTP client"
-msgstr ""
+msgstr "Клиент SNTP"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Clock"
-msgstr ""
+msgstr "Часы"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Time zone"
-msgstr ""
+msgstr "Часовой пояс"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Update"
-msgstr ""
+msgstr "Новая версия"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%s: newest %u.%u.%u%s"
-msgstr ""
+msgstr "%s: новая %u.%u.%u%s"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%s: time received%s"
-msgstr ""
+msgstr "%s: время получено%s"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%s: failed (%d)"
-msgstr ""
+msgstr "%s: сбой (%d)"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%s: refused, HTTP %d"
-msgstr ""
+msgstr "%s: отказ, HTTP %d"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%s: answer not used%s"
-msgstr ""
+msgstr "%s: ответ не подошёл%s"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%s: no answer"
-msgstr ""
+msgstr "%s: нет ответа"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%s: name not found"
-msgstr ""
+msgstr "%s: имя не найдено"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%s: not sent"
-msgstr ""
+msgstr "%s: не отправлено"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Last 31 days"
-msgstr ""
+msgstr "За 31 день"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Nothing yet"
-msgstr ""
+msgstr "Пока пусто"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "No request in 31 days"
-msgstr ""
+msgstr "За 31 день запросов нет"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "%u-%u of %u, newest first"
-msgstr ""
+msgstr "%u-%u из %u, сначала новые"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Showing"
-msgstr ""
+msgstr "Показано"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Clock not set"
-msgstr ""
+msgstr "Часы не верны"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid " x%u to %s"
-msgstr ""
+msgstr " x%u до %s"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Older"
-msgstr ""
+msgstr "Старее"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Newer"
-msgstr ""
+msgstr "Новее"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Where it goes"
-msgstr ""
+msgstr "Куда идёт"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Clock (NTP)"
-msgstr ""
+msgstr "Часы (NTP)"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "If no answer"
-msgstr ""
+msgstr "Если молчат"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "This list"
-msgstr ""
+msgstr "Этот список"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Kept"
-msgstr ""
+msgstr "Хранится"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Here, 31 days, then dropped"
-msgstr ""
+msgstr "Здесь 31 день, потом нет"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Sent"
-msgstr ""
+msgstr "Отправлено"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Not kept"
-msgstr ""
+msgstr "Не хранится"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Any IP address, network name,"
-msgstr ""
+msgstr "IP-адрес, имя сети,"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "place or reply body"
-msgstr ""
+msgstr "место и сам ответ"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Not listed"
-msgstr ""
+msgstr "Нет в списке"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
 msgid "Bluetooth beacon: not a request"
-msgstr ""
+msgstr "Маяк Bluetooth: это не запрос"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "WI-FI"
-msgstr ""
+msgstr "WI-FI"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "No saved network"
-msgstr ""
+msgstr "Сети в памяти нет"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Scan Wi-Fi"
-msgstr ""
+msgstr "Искать Wi-Fi"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Forget"
-msgstr ""
+msgstr "Забыть"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "TIME"
-msgstr ""
+msgstr "ВРЕМЯ"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "not synced"
-msgstr ""
+msgstr "не сверено"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "needs Wi-Fi"
-msgstr ""
+msgstr "нужен Wi-Fi"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Auto time: %s"
-msgstr ""
+msgstr "Автовремя: %s"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Zone: Auto"
-msgstr ""
+msgstr "Пояс: авто"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Sync now"
-msgstr ""
+msgstr "Сверить"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Zone detected automatically"
-msgstr ""
+msgstr "Часовой пояс найден сам"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Tap the zone to change it"
-msgstr ""
+msgstr "Нажми на пояс, чтобы сменить"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Choose your time zone"
-msgstr ""
+msgstr "Выбери часовой пояс"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Scanning"
-msgstr ""
+msgstr "Поиск"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Looking for networks"
-msgstr ""
+msgstr "Ищем сети"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Please wait..."
-msgstr ""
+msgstr "Подожди..."
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "No networks found"
-msgstr ""
+msgstr "Сетей не нашли"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "%d found - tap to connect"
-msgstr ""
+msgstr "Сетей: %d. Нажми на свою"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "code %d"
-msgstr ""
+msgstr "код %d"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "2.4GHz only - a 5GHz-only network will not appear"
-msgstr ""
+msgstr "Только 2,4 ГГц: сеть 5 ГГц не видна"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Connecting to"
-msgstr ""
+msgstr "Подключаемся:"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Connected!"
-msgstr ""
+msgstr "Есть связь!"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Connection failed"
-msgstr ""
+msgstr "Не получилось"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "NOT saved - empty SSID"
-msgstr ""
+msgstr "НЕ сохранено: имя пустое"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Saved: %s"
-msgstr ""
+msgstr "Сохранено: %s"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Clock sync started"
-msgstr ""
+msgstr "Сверяем часы"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
 msgid "Tap to return"
-msgstr ""
+msgstr "Нажми, чтобы вернуться"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
 msgid "< back   %s"
-msgstr ""
+msgstr "< назад   %s"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
 msgid "Password"
-msgstr ""
+msgstr "Пароль"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
 msgid "Show"
-msgstr ""
+msgstr "Вид"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
 msgid "JOIN"
-msgstr ""
+msgstr "ВОЙТИ"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
 msgid "CAPS"
-msgstr ""
+msgstr "ABC"
 
 #: src/games/WifiPassword.cpp src/ui/Keypad.cpp
 #, fuzzy
 msgid "SPACE"
-msgstr ""
+msgstr "ПРОБЕЛ"
 
 #: src/hal/BleBeacon.cpp
 #, fuzzy
 msgid "BLE Connectable"
-msgstr ""
+msgstr "BLE, можно подключиться"
 
 #: src/hal/BleBeacon.cpp
 #, fuzzy
 msgid "BLE Advertise Only"
-msgstr ""
+msgstr "BLE, только сигнал"
 
 #: src/hal/Board.cpp
 #, fuzzy
 msgid "Guest"
-msgstr ""
+msgstr "Гость"
 
 #: src/hal/Board.cpp
 #, fuzzy
 msgid "Player %u"
-msgstr ""
+msgstr "Игрок %u"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "US Eastern"
-msgstr ""
+msgstr "США, восток"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "US Central"
-msgstr ""
+msgstr "США, центр"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "US Mountain"
-msgstr ""
+msgstr "США, горы"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "US Arizona"
-msgstr ""
+msgstr "США, Аризона"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "US Pacific"
-msgstr ""
+msgstr "США, запад"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "US Alaska"
-msgstr ""
+msgstr "США, Аляска"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "Hawaii"
-msgstr ""
+msgstr "Гавайи"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "Brazil (Sao Paulo)"
-msgstr ""
+msgstr "Бразилия (Сан-Паулу)"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "UK / Ireland"
-msgstr ""
+msgstr "Англия / Ирландия"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "Central Europe"
-msgstr ""
+msgstr "Центр Европы"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "East Europe"
-msgstr ""
+msgstr "Восток Европы"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "India"
-msgstr ""
+msgstr "Индия"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "China"
-msgstr ""
+msgstr "Китай"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "Japan / Korea"
-msgstr ""
+msgstr "Япония / Корея"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "Sydney"
-msgstr ""
+msgstr "Сидней"
 
 #: src/hal/BoardNetwork.cpp
 #, fuzzy
 msgid "New Zealand"
-msgstr ""
+msgstr "Новая Зеландия"
 
 #: src/hal/Clock.cpp
 #, fuzzy
 msgid "Sun Mon Tue Wed Thu Fri Sat"
-msgstr ""
+msgstr "вс пн вт ср чт пт сб"
 
 #: src/hal/Clock.cpp
 #, fuzzy
 msgid "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
-msgstr ""
+msgstr "янв фев мар апр мая июн июл авг сен окт ноя дек"
 
 #: src/hal/PowerLedger.cpp
 #, fuzzy
 msgid "Other states"
-msgstr ""
+msgstr "Другое"
 
 #: src/hal/PowerLedger.cpp
 #, fuzzy
 msgid "Lock"
-msgstr ""
+msgstr "Замок"
 
 #: src/hal/PowerLedger.cpp
 #, fuzzy
 msgid " dim"
-msgstr ""
+msgstr " тускло"
 
 #: src/hal/PowerLedger.cpp
 #, fuzzy
 msgid " mid"
-msgstr ""
+msgstr " средне"
 
 #: src/hal/PowerLedger.cpp
 #, fuzzy
 msgid " full"
-msgstr ""
+msgstr " ярко"
 
 #: src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Cell voltage only"
-msgstr ""
+msgstr "Только напряжение"
 
 #: src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
 #, fuzzy
 msgid "Wi-Fi radio"
-msgstr ""
+msgstr "Радио Wi-Fi"
 
 #: src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "On, no power save"
-msgstr ""
+msgstr "Вкл, без экономии"
 
 #: src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "On, modem sleep"
-msgstr ""
+msgstr "Вкл, экономно"
 
 #: src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "BT control"
-msgstr ""
+msgstr "Контроллер BT"
 
 #: src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Up"
-msgstr ""
+msgstr "Работает"
 
 #: src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Down"
-msgstr ""
+msgstr "Стоит"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Chip"
-msgstr ""
+msgstr "Чип"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "SDK"
-msgstr ""
+msgstr "SDK"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Flash"
-msgstr ""
+msgstr "Flash"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Chip size"
-msgstr ""
+msgstr "Объём"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgctxt "chip speed"
 msgid "Clock"
-msgstr ""
+msgstr "Частота"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Sketch"
-msgstr ""
+msgstr "Программа"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Free app"
-msgstr ""
+msgstr "Свободно"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "PSRAM"
-msgstr ""
+msgstr "PSRAM"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "%s free"
-msgstr ""
+msgstr "свободно %s"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Not present"
-msgstr ""
+msgstr "Нет"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "None - use USB power"
-msgstr ""
+msgstr "Нет: питание USB"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "NVS"
-msgstr ""
+msgstr "NVS"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "power on"
-msgstr ""
+msgstr "включение"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "external reset"
-msgstr ""
+msgstr "внешний сброс"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "software restart"
-msgstr ""
+msgstr "перезапуск программой"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "panic / exception"
-msgstr ""
+msgstr "сбой программы"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "interrupt watchdog"
-msgstr ""
+msgstr "сторож (прерывание)"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "task watchdog"
-msgstr ""
+msgstr "сторож (задача)"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "other watchdog"
-msgstr ""
+msgstr "другой сторож"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "deep sleep wake"
-msgstr ""
+msgstr "после глубокого сна"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "brownout"
-msgstr ""
+msgstr "просадка питания"
 
 #: src/hal/Watchdog.cpp
 #, fuzzy
 msgid "unknown"
-msgstr ""
+msgstr "неизвестно"
 
 #: src/hal/modules/ExpandFmAm.cpp
 #, fuzzy
 msgid "FM/AM radio"
-msgstr ""
+msgstr "Радио FM/AM"
 
 #: src/hal/modules/FuelGaugeModule.cpp
 #, fuzzy
 msgid "Power module"
-msgstr ""
+msgstr "Модуль питания"
 
 #: src/hal/modules/GamepadModule.cpp
 #, fuzzy
 msgid "Gamepad"
-msgstr ""
+msgstr "Геймпад"
 
 #: src/hal/modules/KeyboardModule.cpp
 #, fuzzy
 msgid "Keyboard"
-msgstr ""
+msgstr "Клавиатура"
 
 #: src/hal/modules/Modules.cpp
 #, fuzzy
 msgid "keys"
-msgstr ""
+msgstr "кнопки"
 
 #: src/hal/modules/Modules.cpp
 #, fuzzy
 msgid "typing"
-msgstr ""
+msgstr "набор"
 
 #: src/hal/modules/Modules.cpp
 #, fuzzy
 msgid "battery"
-msgstr ""
+msgstr "батарея"
 
 #: src/hal/modules/Modules.cpp
 #, fuzzy
 msgid "sound"
-msgstr ""
+msgstr "звук"
 
 #: src/hal/modules/Modules.cpp
 #, fuzzy
 msgid "not used"
-msgstr ""
+msgstr "не нужен"
 
 #: src/hal/modules/Modules.cpp
 #, fuzzy
 msgid "Assumed"
-msgstr ""
+msgstr "Наверное"
 
 #: src/ui/TypingPanel.cpp
 #, fuzzy
 msgid "Type on the keyboard"
-msgstr ""
+msgstr "Печатай на клавиатуре"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Midnight"
-msgstr ""
+msgstr "Полночь"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Dusk"
-msgstr ""
+msgstr "Сумерки"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Paper"
-msgstr ""
+msgstr "Бумага"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Contrast"
-msgstr ""
+msgstr "Контраст"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Classic"
-msgstr ""
+msgstr "Классика"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Silver"
-msgstr ""
+msgstr "Серебро"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Pocket"
-msgstr ""
+msgstr "Карманная"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Ocean"
-msgstr ""
+msgstr "Океан"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Forest"
-msgstr ""
+msgstr "Лес"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Sunset"
-msgstr ""
+msgstr "Закат"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Candy"
-msgstr ""
+msgstr "Конфета"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Aurora"
-msgstr ""
+msgstr "Сияние"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Mocha"
-msgstr ""
+msgstr "Мокко"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Rose"
-msgstr ""
+msgstr "Роза"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Slate"
-msgstr ""
+msgstr "Сланец"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Arctic"
-msgstr ""
+msgstr "Арктика"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Plum"
-msgstr ""
+msgstr "Слива"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Mint"
-msgstr ""
+msgstr "Мята"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Ember"
-msgstr ""
+msgstr "Угли"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Sand"
-msgstr ""
+msgstr "Песок"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Neon"
-msgstr ""
+msgstr "Неон"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Colour-safe"
-msgstr ""
+msgstr "Дальтоникам"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Coast"
-msgstr ""
+msgstr "Берег"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Portrait 180"
-msgstr ""
+msgstr "Вертикально 180"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Landscape 180"
-msgstr ""
+msgstr "Горизонтально 180"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Portrait"
-msgstr ""
+msgstr "Вертикально"
 
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Landscape"
-msgstr ""
+msgstr "Горизонтально"
 
 #: host/src/HostPowerProbe.cpp
 #, fuzzy
 msgid "Battery current sensor"
-msgstr ""
+msgstr "Датчик тока батареи"
 
 #: host/src/HostPowerProbe.cpp
 #, fuzzy
 msgid "Battery gauge only"
-msgstr ""
+msgstr "Только датчик заряда"
 
 #: host/src/HostPowerProbe.cpp
 #, fuzzy
 msgid "Temperature"
-msgstr ""
+msgstr "Температура"
 
 #: host/src/HostPowerProbe.cpp
 #, fuzzy
 msgid "Governor"
-msgstr ""
+msgstr "Регулятор"
 
 #: host/src/HostPowerProbe.cpp
 #, fuzzy
 msgid "BT radio"
-msgstr ""
+msgstr "Радио BT"
 
 #: host/src/HostPowerProbe.cpp
 #, fuzzy
 msgid "Blocked"
-msgstr ""
+msgstr "Заблокировано"
 
 #: host/src/HostSuspend.cpp
 #, fuzzy
 msgid "power"
-msgstr ""
+msgstr "питание"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "System"
-msgstr ""
+msgstr "Система"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Kernel"
-msgstr ""
+msgstr "Ядро"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Processor"
-msgstr ""
+msgstr "Процессор"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "%ld cores"
-msgstr ""
+msgstr "ядер: %ld"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Storage"
-msgstr ""
+msgstr "Хранилище"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Size"
-msgstr ""
+msgstr "Размер"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Available"
-msgstr ""
+msgstr "Доступно"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Braino uses"
-msgstr ""
+msgstr "Занял Braino"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "None - mains power"
-msgstr ""
+msgstr "Нет: питание от сети"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
 msgid "Saved data"
-msgstr ""
+msgstr "Сохранённое"
 
 #: host/src/HostWatchdog.cpp
 #, fuzzy
 msgid "Host start"
-msgstr ""
+msgstr "Запуск"
