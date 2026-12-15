@@ -94,8 +94,10 @@ explains why.
 | The pages, pictures, video and firmware, from GitHub Pages (`iamankushpandit.github.io`). GitHub sees the visitor's IP address and browser | Page load | [tools/gen_site.py](../tools/gen_site.py) |
 | The *Install* button's code, esp-web-tools, from the `unpkg.com` CDN, at one pinned version. unpkg also serves that script's own dependencies | Page load, on the pages with an installer | `INSTALLER_SCRIPT` in [tools/gen_site.py](../tools/gen_site.py) |
 | YouTube videos, from `youtube-nocookie.com` | Only when a visitor clicks a video | [site/index.template.html](../site/index.template.html) |
+| The visit counter, GoatCounter: its script from `gc.zgo.at`, its count to `goatcounter.com`. It counts page visits and clicks on the download and install links, without cookies | Page load, and a click on one of those links | `GOATCOUNTER_CODE` in [tools/gen_site.py](../tools/gen_site.py) |
 
-No analytics, cookies, local storage, tracking pixels or third-party fonts.
+No cookies, local storage, ad trackers or third-party fonts. The counter is on
+the website only: nothing under `src/`, `include/` or `host/` contains it.
 Flashing a board happens inside the browser over Web Serial; nothing about
 the board is sent anywhere. Links to other sites (shops, Reddit, articles)
 make no request until clicked.
