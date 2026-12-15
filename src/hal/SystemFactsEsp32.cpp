@@ -12,45 +12,46 @@
  * they are here so that no other platform has to pretend to have them. */
 
 #include "SystemFacts.h"
+#include "ui/Lang.h"
 
 #include <Arduino.h>
 
 namespace SystemFacts {
 
 void device(Section& out) {
-    out.title = "Chip";
-    out.add("Chip", "%s r%u", ESP.getChipModel(), static_cast<unsigned>(ESP.getChipRevision()));
-    out.add("CPU", "%ux %lu MHz", static_cast<unsigned>(ESP.getChipCores()),
+    out.title = Lang::key("Chip");
+    out.add(Lang::key("Chip"), "%s r%u", ESP.getChipModel(), static_cast<unsigned>(ESP.getChipRevision()));
+    out.add(Lang::key("CPU"), "%ux %lu MHz", static_cast<unsigned>(ESP.getChipCores()),
             static_cast<unsigned long>(ESP.getCpuFreqMHz()));
-    out.add("SDK", "%s", ESP.getSdkVersion());
+    out.add(Lang::key("SDK"), "%s", ESP.getSdkVersion());
 }
 
 void storage(Section& out) {
     char size[16];
-    out.title = "Flash";
+    out.title = Lang::key("Flash");
     formatSize(ESP.getFlashChipSize(), size, sizeof(size));
-    out.add("Chip size", "%s", size);
-    out.add("Clock", "%lu MHz", static_cast<unsigned long>(ESP.getFlashChipSpeed() / 1000000UL));
+    out.add(Lang::key("Chip size"), "%s", size);
+    out.add(Lang::key("Clock"), "%lu MHz", static_cast<unsigned long>(ESP.getFlashChipSpeed() / 1000000UL));
     formatSize(ESP.getSketchSize(), size, sizeof(size));
-    out.add("Sketch", "%s", size);
+    out.add(Lang::key("Sketch"), "%s", size);
     formatSize(ESP.getFreeSketchSpace(), size, sizeof(size));
-    out.add("Free app", "%s", size);
+    out.add(Lang::key("Free app"), "%s", size);
 }
 
 void memory(Section& out) {
     if (ESP.getPsramSize() > 0) {
         char size[16];
         formatSize(ESP.getFreePsram(), size, sizeof(size));
-        out.add("PSRAM", "%s free", size);
+        out.add(Lang::key("PSRAM"), Lang::tr("%s free"), size);
     } else {
-        out.add("PSRAM", "Not present");
+        out.add(Lang::key("PSRAM"), "%s", Lang::tr("Not present"));
     }
 }
 
 bool heapMeasured() { return true; }
 bool batteryIsAdc() { return true; }
-const char* noBatteryText() { return "None - use USB power"; }
-const char* savedDataTitle() { return "NVS"; }
+const char* noBatteryText() { return Lang::key("None - use USB power"); }
+const char* savedDataTitle() { return Lang::key("NVS"); }
 const char* trafficSource() { return "lwIP"; }
 
 }  // namespace SystemFacts

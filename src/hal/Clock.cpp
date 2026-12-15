@@ -103,6 +103,16 @@ void monthName(uint8_t month, char* out, size_t cap) {
     Lang::word(Lang::tr("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"), month, out, cap);
 }
 
+void monthDay(uint8_t month, uint8_t day, char* out, size_t cap) {
+    char name[16];
+    monthName(month, name, sizeof(name));
+    if (Lang::current() == Lang::Id::English) {
+        snprintf(out, cap, "%s %u", name, static_cast<unsigned>(day));
+    } else {
+        snprintf(out, cap, "%u %s", static_cast<unsigned>(day), name);
+    }
+}
+
 void now(uint8_t& hour24, uint8_t& minute, uint8_t& second) {
     const uint32_t seconds = secondsToday();
     hour24 = static_cast<uint8_t>(seconds / 3600UL);

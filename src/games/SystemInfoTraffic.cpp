@@ -12,9 +12,12 @@
 #include "UpdateChannel.h"
 #include "hal/Board.h"
 #include "hal/TrafficLog.h"
+#include "ui/Lang.h"
 
 #include <string.h>
 #include <time.h>
+
+using Lang::tr;
 
 /* THE TRAFFIC TAB: every request this console made to the internet in the
  * last 31 days, newest first, with what came back. Read from Board's traffic
@@ -54,7 +57,7 @@ const char* serverName(Traffic::Host host, const char* setServer, const char* ma
         case Traffic::Host::NtpSet:         return setServer;
         case Traffic::Host::NtpGoogle:      return "time.google.com";
         case Traffic::Host::NtpCloudflare:  return "time.cloudflare.com";
-        case Traffic::Host::NtpDaemon:      return "SNTP client";
+        case Traffic::Host::NtpDaemon:      return tr("SNTP client");
         case Traffic::Host::IpApi:          return "ip-api.com";
         case Traffic::Host::UpdateManifest: return manifestHost;
     }
@@ -63,9 +66,9 @@ const char* serverName(Traffic::Host host, const char* setServer, const char* ma
 
 const char* flowName(Traffic::Flow flow) {
     switch (flow) {
-        case Traffic::Flow::Ntp:      return "Clock";
-        case Traffic::Flow::TimeZone: return "Time zone";
-        case Traffic::Flow::Update:   return "Update";
+        case Traffic::Flow::Ntp:      return Lang::key("Clock");
+        case Traffic::Flow::TimeZone: return Lang::key("Time zone");
+        case Traffic::Flow::Update:   return Lang::key("Update");
     }
     return "?";
 }
@@ -81,7 +84,7 @@ void statusText(const Traffic::Entry& e, const char* lead, char* out, size_t cap
 /* What it said: the summary when it answered, why not when it did not,
  * then -- unless the list is narrow and gives it a row -- the status. */
 void describe(const Traffic::Entry& e, bool withStatus, char* out, size_t cap) {
-    const char* what = flowName(e.flow());
+    const char* what = tr(flowName(e.flow()));
     char status[24] = "";
     if (withStatus) statusText(e, ", ", status, sizeof(status));
     switch (e.result()) {
@@ -94,21 +97,21 @@ void describe(const Traffic::Entry& e, bool withStatus, char* out, size_t cap) {
             } else if (e.flow() == Traffic::Flow::Update) {
                 uint8_t ma, mi, pa;
                 e.version(ma, mi, pa);
-                snprintf(out, cap, "%s: newest %u.%u.%u%s", what, ma, mi, pa, status);
+                snprintf(out, cap, tr("%s: newest %u.%u.%u%s"), what, ma, mi, pa, status);
             } else {
-                snprintf(out, cap, "%s: time received%s", what, status);
+                snprintf(out, cap, tr("%s: time received%s"), what, status);
             }
             return;
         case Traffic::Result::HttpStatus:
-            if (e.code < 0) snprintf(out, cap, "%s: failed (%d)", what, e.code);
-            else snprintf(out, cap, "%s: refused, HTTP %d", what, e.code);
+            if (e.code < 0) snprintf(out, cap, tr("%s: failed (%d)"), what, e.code);
+            else snprintf(out, cap, tr("%s: refused, HTTP %d"), what, e.code);
             return;
         case Traffic::Result::BadReply:
-            snprintf(out, cap, "%s: answer not used%s", what, status);
+            snprintf(out, cap, tr("%s: answer not used%s"), what, status);
             return;
-        case Traffic::Result::NoReply:  snprintf(out, cap, "%s: no answer", what); return;
-        case Traffic::Result::NoName:   snprintf(out, cap, "%s: name not found", what); return;
-        case Traffic::Result::NotSent:  snprintf(out, cap, "%s: not sent", what); return;
+        case Traffic::Result::NoReply:  snprintf(out, cap, tr("%s: no answer"), what); return;
+        case Traffic::Result::NoName:   snprintf(out, cap, tr("%s: name not found"), what); return;
+        case Traffic::Result::NotSent:  snprintf(out, cap, tr("%s: not sent"), what); return;
     }
     snprintf(out, cap, "%s", what);
 }
@@ -151,7 +154,7 @@ void SystemInfoApp::buildTrafficRows(GameHost& host) {
 
     rows_.addSection("Last 31 days");
     if (log.count() == 0) {
-        rows_.addRow("Nothing yet", "No request in 31 days", Ui::muted());
+        rows_.addRow("Nothing yet", tr("No request in 31 days"), Ui::muted());
     } else {
         const bool narrow = host.display().width() < NARROW_BELOW;
         const uint8_t page = pageSize(host);
@@ -159,7 +162,7 @@ void SystemInfoApp::buildTrafficRows(GameHost& host) {
         const uint8_t last = static_cast<uint8_t>(
             first + page < log.count() ? first + page : log.count());
         char range[RowList::VALUE_MAX];
-        snprintf(range, sizeof(range), "%u-%u of %u, newest first",
+        snprintf(range, sizeof(range), tr("%u-%u of %u, newest first"),
                  static_cast<unsigned>(first + 1), static_cast<unsigned>(last),
                  static_cast<unsigned>(log.count()));
         rows_.addRow("Showing", range, Ui::muted());
@@ -170,28 +173,28 @@ void SystemInfoApp::buildTrafficRows(GameHost& host) {
             if (e.dated()) {
                 stamp(e.at, "%m-%d %H:%M", when, sizeof(when));
             } else {
-                snprintf(when, sizeof(when), "Clock not set");
+                snprintf(when, sizeof(when), "%s", tr("Clock not set"));
             }
             char said[RowList::VALUE_MAX];
             describe(e, !narrow, said, sizeof(said));
-            rows_.addRow(when, said,
+            rows_.addTextRow(when, said,
                          e.result() == Traffic::Result::Ok ? Ui::text() : Ui::warning());
 
             char times[RowList::LABEL_MAX] = "";
             if (e.count > 1) {
                 char until[8];
                 stamp(e.lastAt(), "%H:%M", until, sizeof(until));
-                snprintf(times, sizeof(times), " x%u to %s", static_cast<unsigned>(e.count), until);
+                snprintf(times, sizeof(times), tr(" x%u to %s"), static_cast<unsigned>(e.count), until);
             }
-            rows_.addRow(times, serverName(e.host(), setServer, manifestHost), Ui::muted());
+            rows_.addTextRow(times, serverName(e.host(), setServer, manifestHost), Ui::muted());
             if (narrow) {
                 char status[24];
                 statusText(e, "", status, sizeof(status));
                 if (status[0] != '\0') rows_.addRow("", status, Ui::muted());
             }
         }
-        if (trafficPage_ + 1 < pages) rows_.addAction("Older", TRAFFIC_OLDER);
-        if (trafficPage_ > 0) rows_.addAction("Newer", TRAFFIC_NEWER);
+        if (trafficPage_ + 1 < pages) rows_.addAction(tr("Older"), TRAFFIC_OLDER);
+        if (trafficPage_ > 0) rows_.addAction(tr("Newer"), TRAFFIC_NEWER);
     }
 
     /* Where each kind of request goes, read from the constants the requests
@@ -207,9 +210,9 @@ void SystemInfoApp::buildTrafficRows(GameHost& host) {
 
     /* The privacy statement for this list, where the list is. */
     rows_.addSection("This list");
-    rows_.addRow("Kept", "Here, 31 days, then dropped");
-    rows_.addRow("Sent", "Never");
-    rows_.addRow("Not kept", "Any IP address, network name,");
-    rows_.addRow("", "place or reply body");
-    rows_.addRow("Not listed", "Bluetooth beacon: not a request");
+    rows_.addRow("Kept", tr("Here, 31 days, then dropped"));
+    rows_.addRow("Sent", tr("Never"));
+    rows_.addRow("Not kept", tr("Any IP address, network name,"));
+    rows_.addRow("", tr("place or reply body"));
+    rows_.addRow("Not listed", tr("Bluetooth beacon: not a request"));
 }

@@ -10,6 +10,7 @@
 #include "BleBeacon.h"
 #include "BleBeaconInternal.h"
 #include "Watchdog.h"
+#include "ui/Lang.h"
 
 #include <NimBLEDevice.h>
 #include <WiFi.h>
@@ -407,7 +408,7 @@ String address() {
 }
 
 const char* modeText() {
-    return adv_.connectable ? "BLE Connectable" : "BLE Advertise Only";
+    return adv_.connectable ? Lang::key("BLE Connectable") : Lang::key("BLE Advertise Only");
 }
 
 String toHex(const uint8_t* data, uint8_t len) {

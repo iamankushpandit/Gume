@@ -49,6 +49,7 @@
 #include "HostPlatform.h"
 #include "HostProcFs.h"
 #include "HostScreenPower.h"
+#include "ui/Lang.h"
 
 /* The shim's clock, so [drain] and [power] lines share one t=. Declared here
  * rather than by including Arduino.h, whose String makes every std::string
@@ -83,7 +84,7 @@ public:
      * come and go. */
     const char* source() const override {
         static const bool hasCurrent = HostBattery::electrical().milliamps != PowerReading::UNKNOWN;
-        return hasCurrent ? "Battery current sensor" : "Battery gauge only";
+        return hasCurrent ? Lang::key("Battery current sensor") : Lang::key("Battery gauge only");
     }
 
     /* The charger supply's own `online` (HostBattery::Reading::plugged),
@@ -115,10 +116,10 @@ public:
         if (readLine("/sys/class/thermal/thermal_zone0/temp", line, sizeof(line))) {
             char text[16];
             std::snprintf(text, sizeof(text), "%ld C", std::atol(line) / 1000);
-            out.addDetail("Temperature", text);
+            out.addDetail(Lang::key("Temperature"), text);
         }
         if (readLine("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor", line, sizeof(line))) {
-            out.addDetail("Governor", line);
+            out.addDetail(Lang::key("Governor"), line);
         }
 
         if (samples_ == 0) logInventory();
@@ -208,7 +209,7 @@ private:
     void readRadios(PowerReading& out) {
         char line[32];
         if (readLine("/sys/class/net/wlan0/operstate", line, sizeof(line))) {
-            out.addDetail("Wi-Fi radio", line);
+            out.addDetail(Lang::key("Wi-Fi radio"), line);
         }
         DIR* dir = ::opendir("/sys/class/rfkill");
         if (!dir) return;
@@ -220,7 +221,7 @@ private:
                 continue;
             }
             if (readLine(base + "/state", state, sizeof(state))) {
-                out.addDetail("BT radio", state[0] == '1' ? "On" : "Blocked");
+                out.addDetail(Lang::key("BT radio"), state[0] == '1' ? Lang::key("On") : Lang::key("Blocked"));
             }
             break;
         }

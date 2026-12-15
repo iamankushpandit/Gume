@@ -21,6 +21,7 @@
 #include "HostDeviceIdentity.h"
 #include "HostPlatform.h"
 #include "HostProcFs.h"
+#include "ui/Lang.h"
 
 #include <sys/statvfs.h>
 #include <sys/utsname.h>
@@ -55,12 +56,12 @@ namespace SystemFacts {
 
 void device(Section& out) {
     char text[VALUE_MAX];
-    out.title = "Device";
+    out.title = Lang::key("Device");
 
     HostDeviceIdentity::model(text, sizeof(text));
-    if (text[0]) out.add("Device", "%s", text);
+    if (text[0]) out.add(Lang::key("Device"), "%s", text);
     HostDeviceIdentity::system(text, sizeof(text));
-    if (text[0]) out.add("System", "%s", text);
+    if (text[0]) out.add(Lang::key("System"), "%s", text);
 
     struct utsname uts;
     if (::uname(&uts) == 0) {
@@ -68,8 +69,8 @@ void device(Section& out) {
         char release[24];
         std::snprintf(release, sizeof(release), "%.23s", uts.release);
         release[std::strcspn(release, "-+")] = '\0';
-        out.add("Kernel", "%s %s", uts.sysname, release);
-        out.add("Processor", "%s", uts.machine);
+        out.add(Lang::key("Kernel"), "%s %s", uts.sysname, release);
+        out.add(Lang::key("Processor"), "%s", uts.machine);
     }
 
     const long cores = ::sysconf(_SC_NPROCESSORS_ONLN);
@@ -77,47 +78,47 @@ void device(Section& out) {
     if (cores > 0 &&
         HostProcFs::readLine("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq", khz, sizeof(khz)) &&
         std::atol(khz) > 0) {
-        out.add("CPU", "%ldx %ld MHz", cores, std::atol(khz) / 1000L);
+        out.add(Lang::key("CPU"), "%ldx %ld MHz", cores, std::atol(khz) / 1000L);
     } else if (cores > 0) {
-        out.add("CPU", "%ld cores", cores);
+        out.add(Lang::key("CPU"), Lang::tr("%ld cores"), cores);
     }
 }
 
 void storage(Section& out) {
-    out.title = "Storage";
+    out.title = Lang::key("Storage");
     struct statvfs fs;
     if (::statvfs(HostPlatform::dataDir().c_str(), &fs) != 0) return;
     char size[16];
     formatSize(static_cast<uint64_t>(fs.f_blocks) * fs.f_frsize, size, sizeof(size));
-    out.add("Size", "%s", size);
+    out.add(Lang::key("Size"), "%s", size);
     formatSize(static_cast<uint64_t>(fs.f_bavail) * fs.f_frsize, size, sizeof(size));
-    out.add("Free", "%s", size);
+    out.add(Lang::key("Free"), "%s", size);
 }
 
 void memory(Section& out) {
-    out.title = "Memory";
+    out.title = Lang::key("Memory");
     uint64_t total = 0;
     uint64_t available = 0;
     uint64_t mine = 0;
     char size[16];
     if (procKilobytes("/proc/meminfo", "MemTotal", total)) {
         formatSize(total, size, sizeof(size));
-        out.add("Device", "%s", size);
+        out.add(Lang::key("Device"), "%s", size);
     }
     if (procKilobytes("/proc/meminfo", "MemAvailable", available)) {
         formatSize(available, size, sizeof(size));
-        out.add("Available", "%s", size);
+        out.add(Lang::key("Available"), "%s", size);
     }
     if (procKilobytes("/proc/self/status", "VmRSS", mine)) {
         formatSize(mine, size, sizeof(size));
-        out.add("Braino uses", "%s", size);
+        out.add(Lang::key("Braino uses"), "%s", size);
     }
 }
 
 bool heapMeasured() { return false; }
 bool batteryIsAdc() { return false; }
-const char* noBatteryText() { return "None - mains power"; }
-const char* savedDataTitle() { return "Saved data"; }
-const char* trafficSource() { return "Kernel"; }
+const char* noBatteryText() { return Lang::key("None - mains power"); }
+const char* savedDataTitle() { return Lang::key("Saved data"); }
+const char* trafficSource() { return Lang::key("Kernel"); }
 
 }  // namespace SystemFacts

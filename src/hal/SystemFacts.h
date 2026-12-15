@@ -31,9 +31,11 @@ namespace SystemFacts {
 
 constexpr uint8_t MAX_ROWS = 6;
 /* The same widths as Ui::RowList's, which is where these rows end up;
- * SystemInfoApp.cpp static_asserts the two against each other. */
+ * SystemInfoApp.cpp static_asserts the two against each other. Titles and
+ * labels are English, marked Lang::key(): the screen translates them as it
+ * draws. A value that is words is translated where it is made. */
 constexpr uint8_t LABEL_MAX = 18;
-constexpr uint8_t VALUE_MAX = 34;
+constexpr uint8_t VALUE_MAX = 48;
 
 struct Row {
     char label[LABEL_MAX];

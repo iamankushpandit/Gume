@@ -418,7 +418,7 @@ void SettingsApp::renderPowerTab(GameHost& host) {
         if (saverLive) {
             snprintf(buf, sizeof(buf), "< %s >", tr(Savers::name(Savers::fromStored(board.saverStyle()))));
         } else {
-            snprintf(buf, sizeof(buf), tr("No saver"));
+            snprintf(buf, sizeof(buf), "%s", tr("No saver"));
         }
         const uint8_t font = tft.textWidth(buf, 2) <= name.w - 4 ? 2 : 1;
         tft.drawString(buf, static_cast<int16_t>(name.x + name.w / 2),
@@ -468,7 +468,7 @@ void SettingsApp::renderPowerTab(GameHost& host) {
      * values -- three settings that interact are hard to hold in your head. */
     char explain[160];
     if (!admin) {
-        snprintf(explain, sizeof(explain), tr("Settings locked. Only Admin can change."));
+        snprintf(explain, sizeof(explain), "%s", tr("Settings locked. Only Admin can change."));
     } else {
         switch (action) {
             case Board::IdleAction::SleepOnly:
@@ -535,7 +535,7 @@ void SettingsApp::renderSoundTab(GameHost& host) {
 
     char label[80];
     if (!present) {
-        snprintf(label, sizeof(label), tr("Sound: not on this board"));
+        snprintf(label, sizeof(label), "%s", tr("Sound: not on this board"));
     } else {
         snprintf(label, sizeof(label), tr("Sound: %s"), on ? tr("On") : tr("Muted"));
     }

@@ -318,6 +318,11 @@ public:
     uint8_t activeProfile();
     void setActiveProfile(uint8_t index);
     String profileName(uint8_t index);
+    /** The name as a screen shows it: one somebody typed, as they typed it;
+     *  "Guest" and an unnamed "Player 2", which are the firmware's words, in
+     *  the language of the screens. profileName() is what is stored, edited
+     *  and sent to the serial console. */
+    String shownProfileName(uint8_t index);
     /* The same name into a caller's buffer, allocating nothing -- for the
      * serial console, which compares and prints names from a fixed buffer. */
     void copyProfileName(uint8_t index, char* out, size_t cap);

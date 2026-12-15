@@ -28,6 +28,7 @@
 #include "BoardExpander.h"
 #include "modules/Modules.h"
 #include "ui/Ui.h"
+#include "ui/Lang.h"
 
 Board::Board() : sdSpi_(VSPI) {}
 
@@ -286,6 +287,16 @@ String Board::profileName(uint8_t index) {
     const String stored = prefs_.isKey(key) ? prefs_.getString(key, "") : String();
     if (stored.length() > 0) return stored;
     return String("Player ") + static_cast<int>(index + 1);
+}
+
+String Board::shownProfileName(uint8_t index) {
+    if (index == GUEST_INDEX) return String(Lang::tr("Guest"));
+    char key[10];
+    snprintf(key, sizeof(key), "pname%u", index);
+    if (prefs_.isKey(key) && prefs_.getString(key, "").length() > 0) return profileName(index);
+    char name[48];
+    snprintf(name, sizeof(name), Lang::tr("Player %u"), static_cast<unsigned>(index + 1));
+    return String(name);
 }
 
 void Board::copyProfileName(uint8_t index, char* out, size_t cap) {

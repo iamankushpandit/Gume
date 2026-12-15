@@ -311,7 +311,7 @@ void LauncherApp::drawHeader(GameHost& host) {
                           Ui::surface());
         tft.setTextDatum(MR_DATUM);
         tft.setTextColor(Ui::text(), Ui::surface());
-        drawProfileName(tft, board.profileName(board.activeProfile()).c_str(), profileBtn);
+        drawProfileName(tft, board.shownProfileName(board.activeProfile()).c_str(), profileBtn);
 
         /* The rule under the mark's row; the status group and its hairline
          * take the two rows beneath it, as they take the two in landscape. */
@@ -326,7 +326,7 @@ void LauncherApp::drawHeader(GameHost& host) {
                      16, Ui::text(), Ui::Logo::Word);
         Ui::drawCopyright(tft, 10, 38, Ui::muted(), Ui::surface());
         tft.setTextColor(Ui::text(), Ui::surface());
-        drawProfileName(tft, board.profileName(board.activeProfile()).c_str(), profileBtn);
+        drawProfileName(tft, board.shownProfileName(board.activeProfile()).c_str(), profileBtn);
 
     }
     const Rect area = measureNoticeArea(host);
@@ -369,8 +369,8 @@ Rect LauncherApp::measureNoticeArea(GameHost& host) {
     /* drawProfileName()'s choice of font, so the box starts where the name
      * actually ends. Each width is taken inside one expression, while the
      * name's temporary is alive. */
-    const int16_t wide = tft.textWidth(board.profileName(board.activeProfile()).c_str(), 2);
-    const int16_t narrow = tft.textWidth(board.profileName(board.activeProfile()).c_str(), 1);
+    const int16_t wide = tft.textWidth(board.shownProfileName(board.activeProfile()).c_str(), 2);
+    const int16_t narrow = tft.textWidth(board.shownProfileName(board.activeProfile()).c_str(), 1);
     const int16_t nameW = wide <= name.w ? wide : narrow;
     const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
     const int16_t copyEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));

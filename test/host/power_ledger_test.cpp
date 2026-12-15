@@ -13,7 +13,7 @@
 // ledger, which is what keeps the analysis the same on every platform.
 //
 // Run by CI (tools/run_host_tests.py), not by pio test. From the repository root:
-//   g++ -std=c++17 -Isrc/hal test/host/power_ledger_test.cpp src/hal/PowerLedger.cpp -o /tmp/ledger && /tmp/ledger
+//   g++ -std=c++17 -Isrc -Isrc/hal test/host/power_ledger_test.cpp src/hal/PowerLedger.cpp -o /tmp/ledger && /tmp/ledger
 
 #include <cstdio>
 #include <cstdlib>

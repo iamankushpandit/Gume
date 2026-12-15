@@ -1809,6 +1809,39 @@ uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t fon
     return needed;
 }
 
+int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
+                  int16_t step, uint8_t font) {
+    const int16_t least = static_cast<int16_t>(Lang::lineHeight(font) + 1);
+    if (step < least) step = least;
+    tft.setTextDatum(TL_DATUM);
+    char line[128];
+    while (text != nullptr && *text != '\0') {
+        /* The longest run of whole words that fits, or one word whatever it
+         * measures. */
+        size_t take = 0;
+        for (size_t end = 0; text[end] != '\0' && text[end] != '\n';) {
+            while (text[end] == ' ') ++end;
+            while (text[end] != '\0' && text[end] != '\n' && text[end] != ' ') ++end;
+            if (end >= sizeof(line)) {
+                if (take == 0) take = LangText::safeLength(text, sizeof(line) - 1);
+                break;
+            }
+            memcpy(line, text, end);
+            line[end] = '\0';
+            if (take > 0 && tft.textWidth(line, font) > maxW) break;
+            take = end;
+        }
+        memcpy(line, text, take);
+        line[take] = '\0';
+        tft.drawString(line, x, y, font);
+        y = static_cast<int16_t>(y + step);
+        text += take;
+        while (*text == ' ') ++text;
+        if (*text == '\n') ++text;
+    }
+    return y;
+}
+
 void drawHopArc(Ui::Renderer& tft, int16_t x1, int16_t x2, int16_t baseY,
                 int16_t height, uint16_t color, bool arrowAtEnd) {
     const float cx = (x1 + x2) * 0.5f;
