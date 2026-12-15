@@ -2408,6 +2408,40 @@ def launcher_icon(d, icon, cx, cy, fill):
         _idisc(d, cx, cy - 2, 2, ICON_CORAL)
         _idisc(d, cx + 4, cy - 2, 2, ICON_CORAL)
         d.polygon([(cx - 2, cy - 1), (cx + 6, cy - 1), (cx + 2, cy + 4)], fill=ICON_CORAL)
+    elif icon == "Settings":
+        gear_icon(d, (cx - 17, cy - 17, 34, 34), ICON_SNOW, fill)
+    elif icon == "WiFi":
+        for r in (16, 10):
+            d.arc([cx - r, cy + 9 - r, cx + r, cy + 9 + r], 180, 360, fill=ICON_SNOW, width=2)
+        _idisc(d, cx, cy + 9, 4, ICON_SNOW)
+    elif icon == "Profiles":
+        _idisc(d, cx - 7, cy - 6, 6, ICON_SNOW)
+        _idisc(d, cx - 7, cy + 8, 10, ICON_SNOW)
+        d.rectangle([cx - 18, cy + 9, cx + 4, cy + 18], fill=fill)
+        _idisc(d, cx + 8, cy - 4, 5, ICON_AMBER)
+        _idisc(d, cx + 8, cy + 8, 9, ICON_AMBER)
+        d.rectangle([cx, cy + 9, cx + 17, cy + 17], fill=fill)
+    elif icon == "Scores":
+        for b in range(3):
+            bar = 10 + b * 8
+            _irr(d, cx - 16 + b * 11, cy + 14 - bar, 10, bar, 3, ICON_AMBER if b == 2 else ICON_SNOW)
+    elif icon == "About":
+        _idisc(d, cx, cy, 17, ICON_SNOW)
+        d.text((cx - d.textlength("i", font=F4) / 2, cy - 10), "i", font=F4, fill=ICON_INK)
+    elif icon == "SystemInfo":
+        _iplate(d, cx, cy - 2, 36, 26, ICON_SNOW)
+        d.rectangle([cx - 4, cy + 11, cx + 3, cy + 14], fill=ICON_STEEL)
+        _irr(d, cx - 11, cy + 14, 22, 4, 2, ICON_STEEL)
+        _ih(d, cx - 14, cy - 2, 6, ICON_CORAL)
+        for a, b in (((-8, -2), (-5, -9)), ((-5, -9), (-1, 5)), ((-1, 5), (3, -2))):
+            _idiag(d, cx + a[0], cy + a[1], cx + b[0], cy + b[1], ICON_CORAL)
+        _ih(d, cx + 3, cy - 2, 11, ICON_CORAL)
+    elif icon == "Nearby":
+        for x in (cx - 17, cx + 7):
+            d.rounded_rectangle([x, cy - 8, x + 9, cy + 8], 2, outline=WHITE)
+            d.rectangle([x + 2, cy - 6, x + 7, cy + 2], fill=(120, 200, 255))
+        for r in (2, 4, 6):
+            d.ellipse([cx - r, cy + 2 - r, cx + r, cy + 2 + r], outline=(255, 226, 90))
     else:
         # Loud, rather than a circle. A silent placeholder is exactly how every
         # launcher still came to show art the device never draws. If a game
@@ -3105,19 +3139,22 @@ def settings_sound():
 
 
 def settings_admin():
-    """Settings tab: the PIN that guards this screen, and touch calibration.
+    """Settings tab: the PIN that guards this screen, setting up again, the
+    tour, and touch calibration.
 
-    Geometry follows changePinRect() and recalibrateRect(). The Recalibrate
+    Geometry follows the rects at the top of SettingsPin.cpp. The Recalibrate
     row is drawn because this mock-up stands for the resistive boards; a
     capacitive panel has nothing to fit and the firmware puts a line of text
     there instead."""
     im, d = blank(); topbar(d, "Settings")
     settings_tabs(d, 3)
     button(d, (8, 58, 304, 30), "Change admin PIN")
-    d.text((8, 100), "The PIN guards the admin profile. It", font=F1, fill=MUTED)
-    d.text((8, 116), "ships as 0000 -- change it.", font=F1, fill=MUTED)
-    d.text((8, 140), "Admin profile: Admin", font=F1, fill=MUTED)
-    button(d, (8, 164, 304, 30), "Recalibrate touch")
+    d.text((8, 94), "The PIN guards the admin profile. It", font=F1, fill=MUTED)
+    d.text((8, 106), "is still 0000 -- change it.", font=F1, fill=MUTED)
+    d.text((8, 120), "Admin profile: Admin", font=F1, fill=MUTED)
+    button(d, (8, 136, 148, 30), "Set up again")
+    button(d, (164, 136, 148, 30), "Take the tour")
+    button(d, (8, 174, 304, 30), "Recalibrate touch")
     lab = "The PIN is entered twice, and must match."
     d.text((160 - d.textlength(lab, font=F1) / 2, 220), lab, font=F1, fill=MUTED)
     return im
@@ -7873,6 +7910,684 @@ def mosaic_result():
     return im
 
 
+# ---------------------------------------------------------------- first-time setup
+#
+# Mirrors src/engine/Setup*.cpp: the strip, the progress bar, the words, the
+# cells counted up from the footer and the footer itself, at the live panel
+# size, so one function draws a step in both orientations. The tour's pages are
+# drawn over this file's own launcher and player picker with the ring round the
+# rect the screen lays the control out in, as SetupTour.cpp does it.
+#
+# The words are the firmware's. _say() looks each one up in the source and
+# stops the run when it is not there, so a question reworded on the device
+# cannot keep its old wording here.
+
+_SETUP_SOURCE = None
+SETUP_STEPS = 14        # with a network set up, so the time zone is asked
+SETUP_MARGIN, SETUP_FOOTER_UP, SETUP_BODY_TOP = 8, 32, 43
+
+
+def _say(text):
+    global _SETUP_SOURCE
+    if _SETUP_SOURCE is None:
+        _SETUP_SOURCE = "".join(
+            (ROOT / "src" / "engine" / n).read_text(encoding="utf-8")
+            for n in ("SetupDraw.cpp", "SetupSteps.cpp", "SetupEntry.cpp",
+                      "SetupPlayers.cpp", "SetupTour.cpp", "GameSubjects.cpp"))
+    if '"%s"' % text not in _SETUP_SOURCE:
+        raise SystemExit("gen_screens.py: the setup no longer says \"%s\"" % text)
+    return text
+
+
+def _fit_font(d, text, room):
+    return F2 if d.textlength(text, font=F2) <= room else F1
+
+
+def _centred(d, text, cx, cy, f, fill):
+    d.text((cx - d.textlength(text, font=f) / 2, cy - f.size / 2 - 1), text, font=f, fill=fill)
+
+
+def _setup_footer_w(w):
+    return 62 if w < 280 else 74
+
+
+def _setup_grid(w, h, rows, row, cols=1, col=0):
+    """SetupScreen::gridRect(): rows of 30 counted up from the footer."""
+    cw = (w - 16 - (cols - 1) * 8) // cols
+    bottom = h - SETUP_FOOTER_UP - 8
+    return (8 + col * (cw + 8), bottom - 30 - (rows - 1 - row) * 36, cw, 30)
+
+
+def _setup_list(w, i, cols):
+    cw = (w - 16 - (cols - 1) * 8) // cols
+    return (8 + (i % cols) * (cw + 8), SETUP_BODY_TOP + 20 + (i // cols) * 27, cw, 23)
+
+
+def _setup_list_rows(h):
+    """SetupScreen::listRows() with a pager under the list."""
+    return (h - SETUP_FOOTER_UP - 8 - (SETUP_BODY_TOP + 20) - 27 + 4) // 27
+
+
+def _setup_strip(d, w, title):
+    d.rectangle([0, 0, w - 1, 29], fill=SURFACE)
+    d.line([(0, 29), (w, 29)], fill=OUTLINE)
+    d.text((8, 15 - 7), title, font=F2, fill=TEXT)
+    lock_icon(d, (w - 8 - 2 * CONTROL_H - 8, 6, CONTROL_H, CONTROL_H), TEXT, SURFACE)
+    speaker_icon(d, (w - 8 - CONTROL_H, 6, CONTROL_H, CONTROL_H), False, TEXT)
+
+
+def _setup_frame(w, h, title, at, middle="Skip setup", back=True, forward="Next"):
+    """The strip, the progress bar and the footer, round an empty body."""
+    im, d = blank(w, h)
+    _setup_strip(d, w, _say(title))
+    if at:
+        span = w - 16
+        for i in range(SETUP_STEPS):
+            x0, x1 = 8 + span * i // SETUP_STEPS, 8 + span * (i + 1) // SETUP_STEPS - 3
+            d.rectangle([x0, 34, x1 - 1, 37], fill=ACCENT if i < at else OUTLINE)
+    fw, y = _setup_footer_w(w), h - SETUP_FOOTER_UP
+    if back:
+        button(d, (8, y, fw, 26), _say("Back"))
+    if middle:
+        mw = min(110, w - 2 * (16 + fw))
+        button(d, ((w - mw) // 2, y, mw, 26), _say(middle), f=_fit_font(d, middle, mw - 12))
+    if forward:
+        button(d, (w - 8 - fw, y, fw, 26), _say(forward), ACCENT, on_fill(ACCENT))
+    return im, d
+
+
+def _setup_words(d, w, bottom, headline, paragraphs=(), mark=False, literal=False):
+    """SetupScreen::drawWords(): the mark where it leaves the words their
+    size, the question in font 4 where it fits, the rest at one size."""
+    y, room = SETUP_BODY_TOP, w - 16
+    for p in paragraphs:
+        _say(p)
+    if not literal:
+        _say(headline)
+    need = sum(len(_quiz_wrap(d, p, room, F2)) * 18 + 6 for p in paragraphs) - 6
+    mark_h = _logo_mask("BADGE_MID")[1] if mark else 0
+    if mark and y + mark_h + 6 + 28 + need <= bottom:
+        _draw_logo(d, w // 2, y + mark_h // 2, ACCENT, "BADGE_MID")
+        y += mark_h + 6
+    if d.textlength(headline, font=F4) <= room and bottom - y >= 46:
+        d.text((8, y), headline, font=F4, fill=TEXT)
+        y += 28
+    else:
+        for line in _quiz_wrap(d, headline, room, F2)[:2]:
+            d.text((8, y), line, font=F2, fill=TEXT)
+            y += 18
+    f, pitch = (F2, 18) if y + need <= bottom else (F1, 11)
+    for p in paragraphs:
+        for line in _quiz_wrap(d, p, room, f):
+            if y + pitch > bottom + 3:
+                break
+            d.text((8, y), line, font=f, fill=MUTED)
+            y += pitch
+        y += 6
+
+
+def _setup_button(d, r, label, style="plain"):
+    fill, ink = {"plain": (PANEL, TEXT), "chosen": (ACCENT, on_fill(ACCENT)),
+                 "stop": ((150, 60, 60), WHITE), "off": (SURFACE, MUTED)}[style]
+    button(d, r, "", fill)
+    _centred(d, label, r[0] + r[2] // 2, r[1] + r[3] // 2, _fit_font(d, label, r[2] - 12), ink)
+
+
+def _setup_row(d, r, label, side="", tick=None):
+    x, y, w, h = r
+    button(d, r, "")
+    cy, left = y + h // 2, x + 8
+    if tick is not None:
+        box = SUCCESS if tick else SURFACE
+        d.rounded_rectangle([x + 5, cy - 7, x + 18, cy + 6], 3, fill=box, outline=OUTLINE)
+        if tick:
+            d.line([(x + 8, cy), (x + 11, cy + 3), (x + 16, cy - 4)], fill=on_fill(box), width=2)
+        left = x + 26
+    right = x + w - 8
+    if side:
+        sw = d.textlength(side, font=F1)
+        d.text((right - sw, cy - 5), side, font=F1, fill=MUTED)
+        right -= sw + 8
+    f = _fit_font(d, label, right - left)
+    d.text((left, cy - f.size / 2 - 1), label, font=f, fill=TEXT)
+
+
+def _setup_pager(d, w, h, page, pages):
+    y = h - SETUP_FOOTER_UP - 8 - 23
+    _setup_button(d, (8, y, 62, 23), "<", "plain" if page > 1 else "off")
+    _setup_button(d, (w - 70, y, 62, 23), ">", "plain" if page < pages else "off")
+    _centred(d, "%d/%d" % (page, pages), w // 2, y + 11, F2, TEXT)
+
+
+def _setup_slider(d, r, value):
+    """Ui::drawSlider() between the - and the +."""
+    x, y, w, h = r
+    cy, knob = y + h // 2, x + 8 + int((w - 16) * value)
+    d.rounded_rectangle([x, cy - 2, x + w - 1, cy + 2], 2, fill=SURFACE, outline=OUTLINE)
+    d.rounded_rectangle([x, cy - 2, knob, cy + 2], 2, fill=ACCENT)
+    d.ellipse([knob - 8, cy - 8, knob + 8, cy + 8], fill=PANEL, outline=OUTLINE)
+    d.ellipse([knob - 5, cy - 5, knob + 5, cy + 5], fill=ACCENT)
+
+
+def _setup_ends(d, row, left, right, style="plain"):
+    x, y, w, h = row
+    _setup_button(d, (x, y, 40, h), left, style)
+    _setup_button(d, (x + w - 40, y, 40, h), right, style)
+    return (x + 48, y, w - 96, h)
+
+
+def setup_welcome(w=W, h=H):
+    im, d = _setup_frame(w, h, "Welcome", 1, back=False, forward="Start")
+    _setup_words(d, w, h - 40, "Let's set it up",
+                 ["A few questions about the screen, a PIN, Wi-Fi, the players and their games. "
+                  "Any of them can be skipped."], mark=True)
+    return im
+
+
+def setup_orientation(w=W, h=H):
+    im, d = _setup_frame(w, h, "Which way up", 2)
+    _setup_words(d, w, _setup_grid(w, h, 2, 0)[1], "Which way up?",
+                 ["Hold the console the way it will be used, and press the one that puts these "
+                  "words the right way up."])
+    for i, label in enumerate(("Landscape", "Portrait", "Landscape 180", "Portrait 180")):
+        _setup_button(d, _setup_grid(w, h, 2, i // 2, 2, i % 2), label,
+                      "chosen" if i == (1 if h > w else 0) else "plain")
+    return im
+
+
+def setup_name(w=W, h=H):
+    im, d = _setup_frame(w, h, "Administrator", 3)
+    field = _setup_grid(w, h, 2, 0)
+    _setup_words(d, w, field[1], "Who looks after it?",
+                 ["The administrator sets up players and games and changes the settings. This is "
+                  "the name on that profile."])
+    _centred(d, "Sam", w // 2, field[1] + 15, F2, TEXT)
+    _setup_button(d, _setup_grid(w, h, 2, 1), _say("Change the name"))
+    return im
+
+
+def setup_keys(w=W, h=H):
+    """A name being typed: the field over the keyboard, and no progress bar."""
+    im, d = _setup_frame(w, h, "Name", 0, middle=None, back=False, forward=None)
+    top = _keypad(d, w, h, lower=True)
+    room = top - 33 - 4
+    fh, fw = min(30, room), w - 16 if w < 256 else 240
+    fx, fy = (w - fw) // 2, 33 + (room - fh) // 2
+    d.rounded_rectangle([fx, fy, fx + fw - 1, fy + fh - 1], 4, fill=SURFACE, outline=ACCENT)
+    _centred(d, "Sam_", w // 2, fy + fh // 2, F2, TEXT)
+    button(d, (8, h - 28, _setup_footer_w(w), 22), "Back")
+    return im
+
+
+def setup_pin(w=W, h=H):
+    im, d = _setup_frame(w, h, "Administrator", 4)
+    _setup_words(d, w, _setup_grid(w, h, 1, 0)[1], "Lock the settings",
+                 ["Four digits, asked for before the settings or a player's games can be changed. "
+                  "It is 0000 now, the same as on every new console."])
+    _setup_button(d, _setup_grid(w, h, 1, 0), _say("Choose a PIN"))
+    return im
+
+
+def setup_pad(w=W, h=H, title="New PIN", headline="Choose four digits", typed=2, middle=None):
+    """padArea() and dotsArea() in SetupEntry.cpp."""
+    im, d = _setup_frame(w, h, title, 4, middle=middle, back=middle is None, forward=None)
+    bx, by, bw, bh = 8, SETUP_BODY_TOP, w - 16, h - 40 - SETUP_BODY_TOP
+    if bw > bh:
+        px, py, pw, ph = bx + bw - bw // 2, by, bw // 2, bh
+        ax, ay, aw = bx, by + bh - 48, px - bx - 12
+    else:
+        px, py, pw, ph = bx, by + bh // 3, bw, bh - bh // 3
+        ax, ay, aw = bx, py - 24 - 6, bw
+    for i, line in enumerate(_quiz_wrap(d, _say(headline), px - 20 if bw > bh else bw, F2)):
+        d.text((8, by + i * 18), line, font=F2, fill=TEXT)
+    for i in range(4):
+        cx, cy = ax + aw // 2 - 42 + i * 28, ay + 12
+        d.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=ACCENT if i < typed else BG, outline=OUTLINE)
+    kw, kh = (pw - 12) // 3, (ph - 18) // 4
+    for i, key in enumerate(("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "OK")):
+        _setup_button(d, (px + (i % 3) * (kw + 6), py + (i // 3) * (kh + 6), kw, kh), key,
+                      "stop" if key == "DEL" else "chosen" if key == "OK" else "plain")
+    return im
+
+
+def setup_pin_again(w=W, h=H):
+    return setup_pad(w, h, "Once more", "The same four again", 0)
+
+
+def setup_gate(w=W, h=H):
+    """A first run that was interrupted, once a PIN has been chosen."""
+    return setup_pad(w, h, "Carry on setting up", "The administrator's PIN", 0, "Leave setup")
+
+
+def setup_keep_pin(w=W, h=H):
+    im, d = _setup_frame(w, h, "Administrator", 4, middle=None, forward=None)
+    row = _setup_grid(w, h, 1, 0, 2, 0)
+    _setup_words(d, w, row[1], "Keep 0000?",
+                 ["Every new console starts with 0000, so anyone can open the settings and the "
+                  "players' games with it."])
+    _setup_button(d, row, _say("Keep 0000"))
+    _setup_button(d, _setup_grid(w, h, 1, 0, 2, 1), _say("Choose a PIN"), "chosen")
+    return im
+
+
+def setup_wifi(w=W, h=H):
+    im, d = _setup_frame(w, h, "Wi-Fi", 5)
+    field = _setup_grid(w, h, 2, 0)
+    _setup_words(d, w, field[1], "Join Wi-Fi?",
+                 ["It is optional, and every game works without it. It sets the clock, and shows "
+                  "when there is a newer version."])
+    _centred(d, _say("No network yet"), w // 2, field[1] + 15, F2, TEXT)
+    _setup_button(d, _setup_grid(w, h, 2, 1), _say("Choose a network"))
+    return im
+
+
+def setup_timezone(w=W, h=H):
+    im, d = _setup_frame(w, h, "Time zone", 6)
+    d.text((8, SETUP_BODY_TOP), _say("Which time zone is it in?"), font=F2, fill=TEXT)
+    source = (ROOT / "src" / "hal" / "BoardNetwork.cpp").read_text(encoding="utf-8")
+    names = ["Automatic"] + re.findall(r'^\s*\{"([^"]+)",\s*"', source, re.M)
+    cols = 1 if w < 280 else 2
+    per = _setup_list_rows(h) * cols
+    for i, name in enumerate(names[:per]):
+        _setup_button(d, _setup_list(w, i, cols), name, "chosen" if i == 0 else "plain")
+    _setup_pager(d, w, h, 1, -(-len(names) // per))
+    return im
+
+
+def setup_sound(w=W, h=H):
+    im, d = _setup_frame(w, h, "Sound", 7)
+    _setup_words(d, w, _setup_grid(w, h, 2, 0)[1], "How loud?")
+    for i, label in enumerate(("On", "Mute", "Test")):
+        _setup_button(d, _setup_grid(w, h, 2, 0, 3, i), _say(label), "chosen" if i == 0 else "plain")
+    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 2, 1), "-", "+"), 0.7)
+    return im
+
+
+def setup_look(w=W, h=H):
+    im, d = _setup_frame(w, h, "Screen", 8)
+    _setup_words(d, w, _setup_grid(w, h, 2, 0)[1], "Light and colours")
+    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 2, 0), "-", "+"), 1.0)
+    r = _setup_ends(d, _setup_grid(w, h, 2, 1), "<", ">")
+    _centred(d, "Dark", r[0] + r[2] // 2, r[1] + 15, F2, TEXT)
+    return im
+
+
+def setup_players(w=W, h=H):
+    im, d = _setup_frame(w, h, "Players", 9)
+    d.text((8, SETUP_BODY_TOP), _say("Who will play?"), font=F2, fill=TEXT)
+    for i, (name, side) in enumerate((("Sam", _say("Administrator")), ("Ada", ""), ("Leo", ""))):
+        _setup_row(d, _setup_list(w, i, 1), name, side)
+    _setup_button(d, _setup_list(w, 3, 1), _say("Add a player"), "chosen")
+    return im
+
+
+def setup_player(w=W, h=H):
+    im, d = _setup_frame(w, h, "Players", 9, middle=None, forward=None)
+    _setup_words(d, w, _setup_grid(w, h, 1, 0)[1], "Ada", literal=True)
+    _setup_button(d, _setup_grid(w, h, 1, 0, 2, 0), _say("Rename"))
+    _setup_button(d, _setup_grid(w, h, 1, 0, 2, 1), _say("Remove"), "stop")
+    return im
+
+
+def setup_games_for(w=W, h=H):
+    im, d = _setup_frame(w, h, "Games", 10)
+    d.text((8, SETUP_BODY_TOP), _say("Choose games for a player"), font=F2, fill=TEXT)
+    total = len(launcher_order()[0])
+    for i, (name, shown) in enumerate((("Sam", total), ("Ada", sum(_setup_shown())), ("Leo", total))):
+        _setup_row(d, _setup_list(w, i, 1), name, "%d of %d" % (shown, total))
+    return im
+
+
+def _setup_subjects():
+    """Each subject's name and how many games it has, from GameSubjects.cpp."""
+    source = (ROOT / "src" / "engine" / "GameSubjects.cpp").read_text(encoding="utf-8")
+    counts = {}
+    for subject in re.findall(r'\{"[a-z0-9-]+",\s*Subject::(\w+)\}', source):
+        counts[subject] = counts.get(subject, 0) + 1
+    names = re.findall(r'case Subject::(\w+):\s*return "([^"]+)";', source)
+    if not counts or len(names) != len(counts):
+        raise SystemExit("gen_screens.py: cannot read the subjects out of GameSubjects.cpp")
+    return [(name, counts[key]) for key, name in names]
+
+
+def _setup_shown():
+    """How many of each subject the player in the pictures sees."""
+    return [n if i in (0, 1) else 5 if i == 3 else 0 for i, (_, n) in enumerate(_setup_subjects())]
+
+
+def setup_games(w=W, h=H):
+    """One player's games, a set at a time: all of them shown, some or none."""
+    im, d = _setup_frame(w, h, "Games", 10, middle=None, forward=None)
+    d.text((8, SETUP_BODY_TOP), "Games for Ada", font=F2, fill=TEXT)
+    subjects = _setup_subjects()
+    shown = _setup_shown()
+    cells = [(_say("All games"), sum(shown), sum(n for _, n in subjects))]
+    cells += [(name, shown[i], n) for i, (name, n) in enumerate(subjects)]
+    cells.append((_say("Scores and other apps"), 1, 4))
+    for i, (name, on, total) in enumerate(cells):
+        x, y, cw, ch = _setup_grid(w, h, 4, i // 2, 2, i % 2)
+        fill = GREEN if on == total else _mo_mix(PANEL, GREEN, 45) if on else PANEL
+        button(d, (x, y, cw, ch), "", fill)
+        ink = on_fill(fill)
+        f = _fit_font(d, name, cw - 8)
+        _centred(d, name, x + cw // 2, y + 10, f, ink)
+        _centred(d, "%d of %d" % (on, total), x + cw // 2, y + ch - 8, F1, ink)
+    _setup_button(d, _setup_grid(w, h, 4, 3, 2, 1), _say("One by one"))
+    return im
+
+
+def setup_game_list(w=W, h=H):
+    im, d = _setup_frame(w, h, "Games", 10, middle=None, forward=None)
+    d.text((8, SETUP_BODY_TOP), "Games for Ada: tick to show", font=F2, fill=TEXT)
+    games, systems = launcher_order()
+    cols = 1 if w < 280 else 2
+    per = _setup_list_rows(h) * cols
+    for i, app in enumerate(games[:per]):
+        _setup_row(d, _setup_list(w, i, cols), app.title, tick=i % 3 != 2)
+    _setup_pager(d, w, h, 1, -(-(len(games) + 4) // per))
+    return im
+
+
+def setup_nearby(w=W, h=H):
+    im, d = _setup_frame(w, h, "Nearby play", 11)
+    row = _setup_grid(w, h, 1, 0, 2, 0)
+    _setup_words(d, w, row[1], "Play with others?",
+                 ["This uses Bluetooth, and stays off unless you switch it on. Consoles in the "
+                  "same room can then play board games together.",
+                  "Anyone in range can see which game is open and the best score in it. No name "
+                  "is ever sent."])
+    _setup_button(d, row, _say("Off"), "chosen")
+    _setup_button(d, _setup_grid(w, h, 1, 0, 2, 1), _say("On"))
+    return im
+
+
+def setup_privacy(w=W, h=H):
+    im, d = _setup_frame(w, h, "Privacy", 12)
+    _setup_words(d, w, h - 40, "What stays here",
+                 ["Names, scores and levels stay on this console. No accounts, no ads, no tracking.",
+                  "Wi-Fi gets the time, the time zone and the newest version number. It never "
+                  "sends a name.",
+                  "Bluetooth is off."])
+    return im
+
+
+def setup_finish(w=W, h=H):
+    im, d = _setup_frame(w, h, "Finished", 14, middle=None, forward="Finish")
+    _setup_words(d, w, h - 40, "All set",
+                 ["Next, the console asks who is playing. Set up again and the tour are in "
+                  "Settings, on the Admin tab."], mark=True)
+    return im
+
+
+# --- the tour: a screen, a ring and a card
+
+def _tour_ring(d, r, w, h):
+    x0, y0 = max(0, r[0] - 4), max(0, r[1] - 4)
+    x1, y1 = min(w, r[0] + r[2] + 4) - 1, min(h, r[1] + r[3] + 4) - 1
+    for i in range(4):
+        d.rectangle([x0 + i, y0 + i, x1 - i, y1 - i], outline=BG if i in (0, 3) else TEXT)
+
+
+def _tour_card(d, w, h, target, words, first=False):
+    """SetupScreen::tourCard() and tourButton()."""
+    header = 78 if h > w else 48
+    sideways = target[3] > h // 2 and target[0] > w // 2
+    cw = target[0] - 4 - 4 - 8 if sideways else w - 16
+    lines = _quiz_wrap(d, _say(words), cw - 16, F2)
+    ch = 8 + len(lines) * 18 + 4 + 24 + 8
+    y = header if sideways or target[1] + target[3] // 2 > h // 2 else h - 8 - ch
+    d.rectangle([5, y - 3, 8 + cw + 2, y + ch + 2], fill=BG)
+    d.rounded_rectangle([8, y, 8 + cw - 1, y + ch - 1], 6, fill=SURFACE, outline=ACCENT)
+    for i, line in enumerate(lines):
+        d.text((16, y + 8 + i * 18), line, font=F2, fill=TEXT)
+    _tour_buttons(d, (8, y, cw, ch), first)
+
+
+def _tour_buttons(d, card, first=False):
+    x, y, cw, ch = card
+    inner = cw - 16
+    side = 56 if inner < 220 else 70
+    by, mid = y + ch - 32, min(90, inner - 2 * side - 12)
+    if not first:
+        _setup_button(d, (x + 8, by, side, 24), _say("Back"))
+    _setup_button(d, (x + (cw - mid) // 2, by, mid, 24), _say("End tour"))
+    _setup_button(d, (x + cw - 8 - side, by, side, 24), _say("Next"), "chosen")
+
+
+def _tour_launcher(w, h):
+    """The administrator's launcher. Returns the rects the pages point at,
+    from LauncherLayout's numbers as launcher_header() and launcher_grid()
+    draw them."""
+    im, d = blank(w, h)
+    tall = h > w
+    header = 78 if tall else 48
+    d.rectangle([0, 0, w - 1, header - 1], fill=SURFACE)
+    divider = launcher_header(d, w, tall, name="Sam", admin=True)
+    cols, rows = (2, 2) if tall else (2, 3)
+    fills = (BLUE, GREEN, RED, BLUE) if tall else (BLUE, GREEN, RED)
+    per = launcher_grid(d, w, h, tall, cols, rows, lambda s, c, r: fills[s % len(fills)])
+    button(d, (8, h - 28, 74, 24), "Prev")
+    button(d, (w - 82, h - 28, 74, 24), "Next")
+    label = page_label(per)
+    _centred(d, label, w // 2, h - 16, F2, TEXT)
+    letters = len(rail_letters())
+    cell = max(15, min(28, min(w, h) // 18))
+    area = h - 32 - 8 - (header + 8)
+    stacks = 1 if area // letters >= 13 else 2
+    rail_w = stacks * cell
+    n = -(-letters // stacks)
+    pitch = min(40, area // n)
+    tile_w = (w - (rail_w + 4) - 8 * (cols + 1)) // cols
+    tile_h = (h - header - 32 - 8 * (rows + 1)) // rows
+    top_y, badge_y = (32, 51) if tall else (6, 25)
+    controls = min(w - 8 - 36 - 6 - 16 - 6, w - 8 - CONTROL_H - 16)
+    name_x = 8 if tall else 10 + _logo_mask("WORD")[0] + 10
+    return im, d, {
+        "tile": (8, header + 8, tile_w, tile_h),
+        "rail": (w - 8 - rail_w, header + 8 + (area - pitch * n) // 2, rail_w, pitch * n),
+        "name": (name_x, top_y, divider - 4 - name_x, CONTROL_H),
+        "lock": (controls - 2 * CONTROL_H - 4, badge_y, 2 * CONTROL_H + 4, CONTROL_H),
+        "gear": (w - 8 - CONTROL_H, top_y, CONTROL_H, CONTROL_H),
+    }
+
+
+def _tour_on_launcher(w, h, what, words, first=False):
+    im, d, rects = _tour_launcher(w, h)
+    _tour_ring(d, rects[what], w, h)
+    if what == "rail":
+        _tour_ring(d, (8, h - 28, 74, 24), w, h)
+        _tour_ring(d, (w - 82, h - 28, 74, 24), w, h)
+    _tour_card(d, w, h, rects[what], words, first)
+    return im
+
+
+def setup_tour_tiles(w=W, h=H):
+    return _tour_on_launcher(w, h, "tile", "Every game has a tile. Press one to play it.")
+
+
+def setup_tour_pages(w=W, h=H):
+    return _tour_on_launcher(w, h, "rail", "Prev and Next turn the page. A letter on the right goes "
+                                           "straight to the games that begin with it.")
+
+
+def setup_tour_name(w=W, h=H):
+    return _tour_on_launcher(w, h, "name", "This is who is playing. Press the name to change player.")
+
+
+def setup_tour_lock(w=W, h=H):
+    return _tour_on_launcher(w, h, "lock", "The padlock turns the screen off and locks it. The "
+                                           "speaker beside it mutes the sound.")
+
+
+def setup_tour_gear(w=W, h=H):
+    return _tour_on_launcher(w, h, "gear", "The gear opens Settings. Only the administrator sees it.")
+
+
+def setup_tour_home(w=W, h=H):
+    im, d = blank(w, h)
+    topbar(d, launcher_order()[0][0].title, w=w)
+    home = (0, 0, 32, 30)
+    _tour_ring(d, home, w, h)
+    _tour_card(d, w, h, home, "Home leaves a game, and the game waits for you to come back. The "
+                              "BOOT button does the same.")
+    return im
+
+
+def _tour_picker(w, h, what, words):
+    """profiles_pick() and profiles_tall() with this console's players."""
+    im, d = blank(w, h)
+    tall = h > w
+    d.rectangle([0, 0, w, 30], fill=SURFACE)
+    _draw_logo(d, 10 + _logo_mask("WORD")[3], 15, TEXT, "WORD")
+    copyright(d, w - 8 - copyright_w(d), 10, MUTED)
+    prompt = 32
+    ask = "Who is playing?"
+    d.text((w / 2 - d.textlength(ask, font=F2) / 2, prompt), ask, font=F2, fill=TEXT)
+    hint = "Guest plays without saving scores"
+    d.text((w / 2 - d.textlength(hint, font=F1) / 2, prompt + 18), hint, font=F1, fill=MUTED)
+    picker_controls(d, w)
+    top, pitch, rh, menu = (62, 38, 33, 54) if tall else (60, 25, 23, 62)
+    for i, who in enumerate(("Sam", "Ada", "Leo", "Guest")):
+        y, sw = top + i * pitch, w - 22 - menu
+        fill = ACCENT if who == "Guest" else PANEL
+        button(d, (8, y, sw, rh), who, fill, on_fill(fill) if who == "Guest" else TEXT)
+        if i == 0:
+            lock_icon(d, (8 + sw - 20, y + (rh - 14) // 2, 14, 14), MUTED, PANEL)
+        if who != "Guest":
+            button(d, (w - 8 - menu, y, menu, rh), "Edit", SURFACE, MUTED)
+    slot = (12, top + 4, w - 22 - menu - 8, rh - 8)
+    edit = (w - 8 - menu, top, menu, rh)
+    target = slot if what == "slot" else edit
+    _tour_ring(d, target, w, h)
+    _tour_card(d, w, h, target, words)
+    return im
+
+
+def setup_tour_picker(w=W, h=H):
+    return _tour_picker(w, h, "slot", "The console starts by asking who is playing. The "
+                                      "administrator's profile asks for the PIN.")
+
+
+def setup_tour_edit(w=W, h=H):
+    return _tour_picker(w, h, "edit", "Edit renames a player, removes one, and opens their list of "
+                                      "games.")
+
+
+def setup_tour_games(w=W, h=H):
+    im, d = blank(w, h)
+    d.text((w / 2 - d.textlength("Ada", font=F4) / 2, 8), "Ada", font=F4, fill=TEXT)
+    button(d, (w - 72, 4, 64, 24), "Back")
+    hint = "Tap to show or hide from launcher"
+    d.text((w / 2 - d.textlength(hint, font=F1) / 2, 34), hint, font=F1, fill=MUTED)
+    for i, app in enumerate(launcher_order()[0][:min(8, (h - 92) // 29)]):
+        y, on = 62 + i * 29, i % 3 != 2
+        d.rounded_rectangle([8, y, w - 9, y + 26], 4, fill=SURFACE, outline=OUTLINE)
+        d.rounded_rectangle([12, y + 6, 27, y + 21], 3, fill=SUCCESS if on else PANEL, outline=OUTLINE)
+        if on:
+            d.text((17, y + 9), "v", font=F1, fill=(0, 0, 0))
+        d.text((36, y + 7), app.title, font=F2, fill=TEXT)
+    row = (8, 62, w - 16, 27)
+    _tour_ring(d, row, w, h)
+    _tour_card(d, w, h, row, "A player sees the games that are ticked here. Only the administrator "
+                             "can change the ticks.")
+    return im
+
+
+def setup_tour_apps(w=W, h=H):
+    im, d = blank(w, h)
+    _setup_strip(d, w, _say("Tour"))
+    d.text((8, 36), _say("After the games in the launcher:"), font=F2, fill=TEXT)
+    from app_registry_parser import system_apps
+    apps = list(system_apps())      # in the registry's order, as the firmware lists them
+    narrow, rows = w < 280, -(-len(apps) // 2)
+    card_y = h - 24 - 16
+    pitch = min(56, (card_y - 36 - 20) // rows)
+    for i, app in enumerate(apps):
+        x, y = 8 + (i % 2) * ((w - 8) // 2), 56 + (i // 2) * pitch
+        fill = (BLUE, GREEN, RED)[i % 3]
+        d.rounded_rectangle([x, y, x + 37, y + 33], 4, fill=fill)
+        launcher_icon(d, app.icon, x + 19, y + 17, fill)
+        d.text((x + 44, y + (9 if narrow else 1)), app.title,
+               font=_fit_font(d, app.title, (w - 8) // 2 - 46), fill=TEXT)
+        d.text((x if narrow else x + 44, y + (38 if narrow else 20)), app.subtitle, font=F1, fill=MUTED)
+    _tour_buttons(d, (0, card_y, w, 40))
+    return im
+
+
+SETUP_SCREENS = [
+    ("setup-welcome", setup_welcome, "First-time setup: welcome"),
+    ("setup-orientation", setup_orientation, "First-time setup: which way up"),
+    ("setup-name", setup_name, "First-time setup: the administrator's name"),
+    ("setup-keys", setup_keys, "First-time setup: a name being typed"),
+    ("setup-pin", setup_pin, "First-time setup: the administrator's PIN"),
+    ("setup-pad", setup_pad, "First-time setup: choosing four digits"),
+    ("setup-pin-again", setup_pin_again, "First-time setup: the same four again"),
+    ("setup-keep-pin", setup_keep_pin, "First-time setup: keeping 0000 is a choice"),
+    ("setup-wifi", setup_wifi, "First-time setup: Wi-Fi, if you want it"),
+    ("setup-timezone", setup_timezone, "First-time setup: the time zone"),
+    ("setup-sound", setup_sound, "First-time setup: sound and volume"),
+    ("setup-look", setup_look, "First-time setup: brightness and theme"),
+    ("setup-players", setup_players, "First-time setup: who will play"),
+    ("setup-player", setup_player, "First-time setup: one player"),
+    ("setup-games-for", setup_games_for, "First-time setup: whose games"),
+    ("setup-games", setup_games, "First-time setup: a player's games, a set at a time"),
+    ("setup-game-list", setup_game_list, "First-time setup: a player's games, one by one"),
+    ("setup-nearby", setup_nearby, "First-time setup: nearby play"),
+    ("setup-privacy", setup_privacy, "First-time setup: what stays on the console"),
+    ("setup-tour-tiles", setup_tour_tiles, "The tour: a tile"),
+    ("setup-tour-pages", setup_tour_pages, "The tour: the pages and the letters"),
+    ("setup-tour-name", setup_tour_name, "The tour: who is playing"),
+    ("setup-tour-lock", setup_tour_lock, "The tour: the padlock and the speaker"),
+    ("setup-tour-gear", setup_tour_gear, "The tour: the gear"),
+    ("setup-tour-home", setup_tour_home, "The tour: Home"),
+    ("setup-tour-picker", setup_tour_picker, "The tour: the player picker"),
+    ("setup-tour-edit", setup_tour_edit, "The tour: Edit"),
+    ("setup-tour-games", setup_tour_games, "The tour: a player's list of games"),
+    ("setup-tour-apps", setup_tour_apps, "The tour: the apps that are not games"),
+    ("setup-finish", setup_finish, "First-time setup: finished"),
+    ("setup-gate", setup_gate, "First-time setup: carrying on behind the PIN"),
+]
+
+
+def _setup_tall(fn):
+    return lambda: fn(PW, PH)
+
+
+SETUP_TALL_SCREENS = [(name, _setup_tall(fn), what) for name, fn, what in [
+    ("setup-welcome-tall", setup_welcome, "First-time setup: welcome, Tall layout"),
+    ("setup-orientation-tall", setup_orientation, "First-time setup: which way up, Tall layout"),
+    ("setup-name-tall", setup_name, "First-time setup: the administrator's name, Tall layout"),
+    ("setup-keys-tall", setup_keys, "First-time setup: a name being typed, Tall layout"),
+    ("setup-pin-tall", setup_pin, "First-time setup: the administrator's PIN, Tall layout"),
+    ("setup-pad-tall", setup_pad, "First-time setup: choosing four digits, Tall layout"),
+    ("setup-pin-again-tall", setup_pin_again, "First-time setup: the same four again, Tall layout"),
+    ("setup-keep-pin-tall", setup_keep_pin, "First-time setup: keeping 0000 is a choice, Tall layout"),
+    ("setup-wifi-tall", setup_wifi, "First-time setup: Wi-Fi, if you want it, Tall layout"),
+    ("setup-timezone-tall", setup_timezone, "First-time setup: the time zone, Tall layout"),
+    ("setup-sound-tall", setup_sound, "First-time setup: sound and volume, Tall layout"),
+    ("setup-look-tall", setup_look, "First-time setup: brightness and theme, Tall layout"),
+    ("setup-players-tall", setup_players, "First-time setup: who will play, Tall layout"),
+    ("setup-player-tall", setup_player, "First-time setup: one player, Tall layout"),
+    ("setup-games-for-tall", setup_games_for, "First-time setup: whose games, Tall layout"),
+    ("setup-games-tall", setup_games, "First-time setup: a player's games, a set at a time, Tall layout"),
+    ("setup-game-list-tall", setup_game_list, "First-time setup: a player's games, one by one, Tall layout"),
+    ("setup-nearby-tall", setup_nearby, "First-time setup: nearby play, Tall layout"),
+    ("setup-privacy-tall", setup_privacy, "First-time setup: what stays on the console, Tall layout"),
+    ("setup-tour-tiles-tall", setup_tour_tiles, "The tour: a tile, Tall layout"),
+    ("setup-tour-pages-tall", setup_tour_pages, "The tour: the pages and the letters, Tall layout"),
+    ("setup-tour-name-tall", setup_tour_name, "The tour: who is playing, Tall layout"),
+    ("setup-tour-lock-tall", setup_tour_lock, "The tour: the padlock and the speaker, Tall layout"),
+    ("setup-tour-gear-tall", setup_tour_gear, "The tour: the gear, Tall layout"),
+    ("setup-tour-home-tall", setup_tour_home, "The tour: Home, Tall layout"),
+    ("setup-tour-picker-tall", setup_tour_picker, "The tour: the player picker, Tall layout"),
+    ("setup-tour-edit-tall", setup_tour_edit, "The tour: Edit, Tall layout"),
+    ("setup-tour-games-tall", setup_tour_games, "The tour: a player's list of games, Tall layout"),
+    ("setup-tour-apps-tall", setup_tour_apps, "The tour: the apps that are not games, Tall layout"),
+    ("setup-finish-tall", setup_finish, "First-time setup: finished, Tall layout"),
+    ("setup-gate-tall", setup_gate, "First-time setup: carrying on behind the PIN, Tall layout"),
+]]
+
+
 EXTRA_SCREENS = [
     ("scores-mine", scores_mine, "Scores: this player"),
     ("scores-device", scores_device, "Scores: device best"),
@@ -7985,6 +8700,8 @@ EXTRA_SCREENS = [
 ]
 SCREENS.extend(EXTRA_SCREENS)
 SCREENS.extend(PORTRAIT_SCREENS)
+SCREENS.extend(SETUP_SCREENS)
+SCREENS.extend(SETUP_TALL_SCREENS)
 
 
 # --- every screen, in every theme ------------------------------------------
@@ -8017,6 +8734,10 @@ THEME_SHEET_SCREENS = (
     "settings-sound",       # a slider and its track
     "settings-admin",       # destructive actions, the error colour
     "settings-pin",         # a keypad and its dots
+    "setup-welcome",        # the mark and a strip of its own
+    "setup-games",          # three states of one button, told apart by colour
+    "setup-tour-gear",      # the tour's ring on the launcher header
+    "setup-tour-apps",      # every app icon, on the three tile colours
     "systeminfo-memory",    # dense rows, meters, muted labels
     "scores-mine",          # a list with values
     "math",                 # a game: big text and answer buttons

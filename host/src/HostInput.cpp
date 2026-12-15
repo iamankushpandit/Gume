@@ -343,9 +343,12 @@ int stepFocus(uint32_t now) {
             } else if (dx != 0 && !focusBox.header) {
                 /* Nothing further along the row: the page after, arriving at
                  * the near end of the same row. Not from the header, whose row
-                 * is not what the pages are made of. */
+                 * is not what the pages are made of. A pager is a Prev AND a
+                 * Next: the first-time setup has a Next of its own, and a held
+                 * d-pad would run through the questions. */
                 int16_t px = 0, py = 0;
-                if (panel && panel->pagerTarget(dx > 0, px, py)) {
+                if (panel && panel->pagerTarget(dx < 0, px, py) &&
+                    panel->pagerTarget(dx > 0, px, py)) {
                     pressPager(dx > 0, now);
                     const int end = HostFocus::rowEnd(boxes, count, focusBox, dx > 0);
                     if (end >= 0) focusBox = boxes[end];

@@ -395,6 +395,12 @@ public:
      * it and does not know what it means. Global and RAM-mirrored. */
     uint8_t language();
     void setLanguage(uint8_t id);
+
+    /* How far the first-time setup has got, as engine/SetupFlow.h's one
+     * byte: nothing recorded, a step, or done. The console's, not a
+     * player's, and cleared with everything else by a factory reset. */
+    uint8_t setupStage();
+    void setSetupStage(uint8_t stage);
     /* Backlight brightness as a percentage. The floor is deliberately well
      * above zero: at very low duty the panel is unreadable, and a player who
      * dragged it to the bottom would have no way to see the control to undo
@@ -531,6 +537,11 @@ public:
     /** False only when the player's table is full of other games and nothing
      *  was stored -- SLOTS is half as long again as the catalogue. */
     bool setGameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bool visible);
+    /* A player's whole table, and back again in ONE write -- for a screen
+     * that shows or hides many games at a press. A write a game would be up
+     * to fifty-seven of them. Guest has no table: storing one is dropped. */
+    GameVisibility::Table visibilityOf(uint8_t profileIndex);
+    void storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table);
     /* Schema 2 -> 3: the per-index visibility keys ("p0_gv12") become each
      * player's id-keyed blob. Board cannot know which game sits at an index,
      * so the runtime calls this straight after begin() with the key of the
@@ -634,6 +645,9 @@ public:
     bool tzZoneChosen();
     uint8_t tzZoneIndex();
     void setTzZoneIndex(uint8_t index);
+    /* Back to automatic: the zone is looked up again, now if the network is
+     * up and otherwise when it next is; not at all with the time off. */
+    void setTzAutomatic();
     static uint8_t tzZoneCount();
     static const char* tzZoneName(uint8_t index);
     static const char* tzZonePosix(uint8_t index);
@@ -853,6 +867,8 @@ private:
     bool themeCached_ = false;
     uint8_t cachedLanguage_ = 0;
     bool languageCached_ = false;
+    uint8_t cachedSetupStage_ = 0;
+    bool setupStageCached_ = false;
     uint8_t cachedTheme_ = 0;
     bool layoutCached_ = false;
     uint8_t cachedLayout_ = 0;

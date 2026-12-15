@@ -47,6 +47,12 @@ public:
     }
     static constexpr int16_t NOTICE_MIN_W = 120;
 
+    /* For the administrator's tour (engine/SetupTour.cpp), which shows the
+     * launcher and points at parts of it: the first page painted on the
+     * panel, and the box the A-Z rail is laid out in. */
+    void drawAsPicture(GameHost& host);
+    Rect railBox(GameHost& host) const;
+
 private:
     Rect measureNoticeArea(GameHost& host);
     /* noticeArea(), as the header last measured it. */

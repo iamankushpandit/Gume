@@ -1,0 +1,346 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+//
+// Part of Braino! -- https://github.com/iamankushpandit/Gume
+// Free software under GPL-3.0-or-later. Reusing any part of this file, in
+// any work, must keep this notice, credit iamankushpandit as the
+// author, and stay under the same licence with corresponding source
+// offered. See LICENSE and NOTICE.md.
+
+#include "SetupScreen.h"
+
+#include "ui/Keypad.h"
+#include "ui/Lang.h"
+#include "ui/Stops.h"
+
+using Lang::tr;
+
+/* Moving between the steps, and what a press does. The frame and the drawing
+ * are SetupDraw.cpp; what each step offers is in the file named for it. */
+
+SetupFlow::Facts SetupScreen::facts(Board& board) const {
+    SetupFlow::Facts f;
+    uint8_t languages = 0;
+    for (uint8_t i = 0; i < Lang::COUNT; ++i) {
+        if (Lang::available(static_cast<Lang::Id>(i))) ++languages;
+    }
+    f.languages = languages > 1;
+    f.network = board.hasWifiCredentials();
+    f.sound = Board::hasSound();
+    return f;
+}
+
+void SetupScreen::start(SetupFlow::Mode mode, Board& board) {
+    mode_ = mode;
+    tourPage_ = 0;
+    want_ = Want::None;
+    show(Pane::Step);
+    switch (mode) {
+        case SetupFlow::Mode::First: {
+            const uint8_t stage = board.setupStage();
+            step_ = SetupFlow::resumeAt(stage, facts(board));
+            /* Stored at once: from here on this console has an Admin profile,
+             * and without a step beside it the next start would take it for
+             * one that was set up long ago. */
+            board.setSetupStage(static_cast<uint8_t>(step_));
+            if (SetupFlow::asksPinToCarryOn(board.adminPin())) openPin(Pane::Gate);
+            return;
+        }
+        case SetupFlow::Mode::Again:
+            step_ = SetupFlow::first(facts(board));
+            return;
+        case SetupFlow::Mode::Tour:
+            step_ = Step::Tour;
+            return;
+    }
+}
+
+/* Entered from the runtime: the first step, or the same step again on the way
+ * back from the Wi-Fi screen. */
+void SetupScreen::begin(GameHost& host) {
+    (void)host;
+    want_ = Want::None;
+    dragging_ = false;
+    markFullDirty();
+}
+
+SetupScreen::Want SetupScreen::take() {
+    const Want w = want_;
+    want_ = Want::None;
+    return w;
+}
+
+void SetupScreen::show(Pane pane) {
+    pane_ = pane;
+    page_ = 0;
+    dragging_ = false;
+    note_ = nullptr;
+    Ui::clearOverlayStops();
+    markFullDirty();
+}
+
+/* The step is stored as it is reached, so a power cut comes back to it. */
+void SetupScreen::go(GameHost& host, Step step) {
+    step_ = step;
+    tourPage_ = 0;
+    if (mode_ == SetupFlow::Mode::First) {
+        host.board().setSetupStage(static_cast<uint8_t>(step));
+    }
+    show(Pane::Step);
+}
+
+void SetupScreen::goNext(GameHost& host) {
+    Board& board = host.board();
+    if (step_ == Step::Finish) {
+        want_ = Want::Leave;
+        return;
+    }
+    if (onStep(Step::AdminPin) && board.adminPin() == 0) {
+        show(Pane::KeepPin);      // 0000 is kept on purpose or not at all
+        return;
+    }
+    if (step_ == Step::Tour && tourPage_ + 1 < tourPages()) {
+        ++tourPage_;
+        markFullDirty();
+        return;
+    }
+    if (mode_ == SetupFlow::Mode::Tour) {
+        want_ = Want::Leave;
+        return;
+    }
+    go(host, SetupFlow::next(step_, facts(board)));
+}
+
+void SetupScreen::goBack(GameHost& host) {
+    switch (pane_) {
+        case Pane::Gate:
+            return;
+        case Pane::Skip:
+        case Pane::Pin:
+        case Pane::KeepPin:
+        case Pane::Player:
+        case Pane::PlayerGames:
+            show(Pane::Step);
+            return;
+        case Pane::PinAgain:
+            openPin(Pane::Pin);
+            return;
+        case Pane::Name:
+            show(step_ == Step::Players && nameFor_ != NO_PLAYER ? Pane::Player : Pane::Step);
+            return;
+        case Pane::Remove:
+            show(Pane::Player);
+            return;
+        case Pane::GameList:
+            show(Pane::PlayerGames);
+            return;
+        case Pane::Step:
+            break;
+    }
+    if (step_ == Step::Tour && tourPage_ > 0) {
+        --tourPage_;
+        markFullDirty();
+        return;
+    }
+    if (mode_ == SetupFlow::Mode::Tour) return;
+    const Step before = SetupFlow::back(step_, facts(host.board()));
+    if (before != step_) go(host, before);
+}
+
+/* The way out, in the middle of the footer. Only a first run is asked whether
+ * it means it: there is nothing else to lose by leaving. */
+void SetupScreen::pressMiddle(GameHost& host) {
+    if (onStep(Step::Tour) && mode_ != SetupFlow::Mode::Tour) {
+        go(host, Step::Finish);
+    } else if (pane_ == Pane::Step && mode_ == SetupFlow::Mode::First) {
+        show(Pane::Skip);
+    } else {
+        want_ = Want::Leave;
+    }
+}
+
+/* ---- what is up --------------------------------------------------------- */
+
+bool SetupScreen::onPlayers() const {
+    return pane_ == Pane::Player || pane_ == Pane::Remove || pane_ == Pane::PlayerGames ||
+           pane_ == Pane::GameList || onStep(Step::Players) || onStep(Step::Games);
+}
+
+bool SetupScreen::onPad() const {
+    return pane_ == Pane::Pin || pane_ == Pane::PinAgain || pane_ == Pane::Gate;
+}
+
+void SetupScreen::words(GameHost& host, Words& out) {
+    if (pane_ == Pane::Skip) {
+        snprintf(out.headline, sizeof(out.headline), "%s", tr("Skip the rest?"));
+        out.text[0] = host.board().adminPin() == 0
+            ? tr("The console works as it is. The administrator's PIN stays 0000, the same as every new console's. Set up again is in Settings, on the Admin tab.")
+            : tr("The console works as it is. Set up again is in Settings, on the Admin tab.");
+    } else if (onPlayers()) {
+        playerWords(host, out);
+    } else if (pane_ == Pane::Step) {
+        stepWords(host, out);
+    } else {
+        entryWords(host, out);
+    }
+}
+
+bool SetupScreen::cell(GameHost& host, uint8_t i, Cell& out) {
+    out = Cell{};
+    if (pane_ == Pane::Skip) {
+        if (i > 1) return false;
+        out.r = gridRect(static_cast<int16_t>(host.display().width()),
+                         static_cast<int16_t>(host.display().height()), 1, 0, 2, i);
+        out.style = i == 0 ? Style::Plain : Style::Chosen;
+        snprintf(out.text, sizeof(out.text), "%s", i == 0 ? tr("Skip") : tr("Carry on"));
+        return true;
+    }
+    if (onPlayers()) return playerCell(host, i, out);
+    return pane_ == Pane::Step ? stepCell(host, i, out) : entryCell(host, i, out);
+}
+
+void SetupScreen::press(GameHost& host, uint8_t i) {
+    if (pane_ == Pane::Skip) {
+        if (i == 0) {
+            want_ = Want::Leave;
+        } else {
+            show(Pane::Step);
+        }
+    } else if (onPlayers()) {
+        playerPress(host, i);
+    } else if (pane_ == Pane::Step) {
+        stepPress(host, i);
+    } else {
+        entryPress(host, i);
+    }
+}
+
+void SetupScreen::turnPage(GameHost& host, bool on, uint8_t count, uint8_t perPage) {
+    const uint8_t pages = static_cast<uint8_t>((count + perPage - 1) / perPage);
+    if (on ? page_ + 1 >= pages : page_ == 0) return;
+    page_ = static_cast<uint8_t>(on ? page_ + 1 : page_ - 1);
+    host.playSound(Sound::Tap);
+    markDirty();        // every place in the list draws itself, empty or not
+}
+
+/* ---- every frame -------------------------------------------------------- */
+
+bool SetupScreen::pressCell(GameHost& host, int16_t x, int16_t y, int16_t slop) {
+    Cell c;
+    for (uint8_t i = 0; cell(host, i, c); ++i) {
+        if (c.style != Style::Field && c.style != Style::Empty && c.style != Style::Off &&
+            c.r.contains(x, y, slop)) {
+            press(host, i);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool SetupScreen::pressFooter(GameHost& host, int16_t x, int16_t y) {
+    const int16_t w = static_cast<int16_t>(host.display().width());
+    const int16_t h = static_cast<int16_t>(host.display().height());
+    if (hasBack(host.board()) && backRect(w, h).contains(x, y, TOUCH_HIT_SLOP)) {
+        host.playSound(Sound::Tap);
+        goBack(host);
+        return true;
+    }
+    if (pane_ == Pane::Step && nextRect(w, h).contains(x, y, TOUCH_HIT_SLOP)) {
+        host.playSound(Sound::Tap);
+        goNext(host);
+        return true;
+    }
+    if (middleLabel() != nullptr && middleRect(w, h).contains(x, y, TOUCH_HIT_SLOP)) {
+        host.playSound(Sound::Tap);
+        pressMiddle(host);
+        return true;
+    }
+    return false;
+}
+
+void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
+    readKeyboard(host);
+    if (onStep(Step::Wifi)) watchWifi(host);
+    if (dragging_) {
+        if (touch.down) {
+            dragSlider(host, touch.x);
+        } else {
+            dragging_ = false;
+        }
+        return;
+    }
+    if (!touch.justPressed) return;
+    if (onStep(Step::Tour)) {
+        updateTour(host, touch);
+        return;
+    }
+    /* What a press is in comes before what it is near: the rows of a list are
+     * closer together than the slop round them, and the last one is as close
+     * to the footer. */
+    if (pressCell(host, touch.x, touch.y, 0)) return;
+    Rect slider;
+    if (sliderRect(host, slider) && slider.contains(touch.x, touch.y, 0)) {
+        dragging_ = true;
+        dragSlider(host, touch.x);
+        return;
+    }
+    if (pane_ == Pane::Name) {
+        const int16_t w = static_cast<int16_t>(host.display().width());
+        const int16_t h = static_cast<int16_t>(host.display().height());
+        if (backRect(w, h).contains(touch.x, touch.y, 0)) {
+            goBack(host);
+            return;
+        }
+        const char key = Ui::Keypad::hit(touch.x, touch.y, w, h, Ui::Keypad::FOOTER_BUTTON, lower_);
+        if (key != 0) {
+            typeName(host, key);
+            return;
+        }
+    }
+    if (pressFooter(host, touch.x, touch.y)) return;
+    (void)pressCell(host, touch.x, touch.y, TOUCH_HIT_SLOP);
+}
+
+void SetupScreen::renderStatic(GameHost& host) {
+    Ui::clear(host.display());
+    headerChanged_ = false;
+    keysChanged_ = false;
+    if (onStep(Step::Tour)) {
+        drawTour(host);
+        return;
+    }
+    drawHeader(host);
+    drawProgress(host);
+    drawFooter(host);
+    if (pane_ == Pane::Name) {
+        drawName(host, true);
+    } else {
+        drawWords(host);
+    }
+}
+
+void SetupScreen::renderDynamic(GameHost& host) {
+    if (onStep(Step::Tour)) return;     // a page is drawn once, whole
+    if (headerChanged_) {
+        headerChanged_ = false;
+        drawHeader(host);
+    }
+    if (pane_ == Pane::Name) {
+        drawName(host, keysChanged_);
+        keysChanged_ = false;
+        return;
+    }
+    Cell c;
+    for (uint8_t i = 0; cell(host, i, c); ++i) drawCell(host.display(), c);
+    drawSlider(host);
+    if (onPad()) drawPinDots(host);
+}
+
+/* Mute is the one thing in the strip that changes by itself, and on the sound
+ * step it is also the choice being made. */
+bool SetupScreen::renderChrome(GameHost& host) {
+    if (onStep(Step::Tour)) return true;
+    drawHeader(host);
+    if (onStep(Step::Sound)) markDirty();
+    return true;
+}

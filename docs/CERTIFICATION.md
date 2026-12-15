@@ -179,9 +179,11 @@ Reviewer notes:
 
 - The mouse is a finger. Arrow keys move a selector; Enter presses; Escape
   goes Home.
-- It starts on the player picker. Choose Guest to try games without saving
+- The first start asks how the console is to be set up. **Skip setup**, then
+  **Skip**, goes straight to the player picker.
+- It then starts on the player picker. Choose Guest to try games without saving
   anything, or add a player to see levels kept between visits.
-- The administrator's PIN starts as `0000`. It opens Settings and each
+- The administrator's PIN is `0000` unless one was chosen in the setup. It opens Settings and each
   player's game list (Profiles, then Edit, then Games).
 - Settings and scores are kept in `~/.local/share/braino`. Delete that folder
   to start again.

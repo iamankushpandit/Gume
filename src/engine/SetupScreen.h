@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+//
+// Part of Braino! -- https://github.com/iamankushpandit/Gume
+// Free software under GPL-3.0-or-later. Reusing any part of this file, in
+// any work, must keep this notice, credit iamankushpandit as the
+// author, and stay under the same licence with corresponding source
+// offered. See LICENSE and NOTICE.md.
+
+#pragma once
+
+#include <stdint.h>
+
+#include "engine/Game.h"
+#include "engine/SetupFlow.h"
+#include "hal/Board.h"
+#include "ui/Ui.h"
+
+class LauncherApp;
+class ProfileApp;
+
+/* The first-time setup and the administrator's tour, as one screen.
+ *
+ * SetupFlow.h says which question comes next; this asks it. Everything that
+ * can be pressed on a question is a Cell: cell(i) says where it is and what
+ * it looks like, press(i) says what it does, and both the drawing and the hit
+ * test walk the same cells, so a control cannot be drawn in one place and
+ * pressed in another. Each choice goes through the same Board call the
+ * Settings, Wi-Fi and Profiles screens use and is in force at once, which is
+ * why any step can be skipped and why setting up again has nothing to undo.
+ *
+ * Six files: SetupScreen.cpp (moving between steps, input), SetupDraw.cpp
+ * (the frame and the drawing), SetupSteps.cpp (the steps that are a choice or
+ * a page to read), SetupEntry.cpp (the name and the PIN), SetupPlayers.cpp
+ * (the players and their games) and SetupTour.cpp (the tour). What opens and
+ * closes it is AppRuntimeSetup.cpp. */
+class SetupScreen : public Game {
+public:
+    /* What the runtime is asked to do; see BrainoApp::settleSetup(). */
+    enum class Want : uint8_t { None, Wifi, Leave };
+
+    /* The two screens the tour shows. Once, at boot. */
+    void setPictures(LauncherApp* launcher, ProfileApp* profiles) {
+        launcher_ = launcher;
+        profiles_ = profiles;
+    }
+    /* A new run, or a first run carried on from its stored step. */
+    void start(SetupFlow::Mode mode, Board& board);
+    /* start() found a PIN that has to be given before anything else. */
+    bool asksPin() const { return pane_ == Pane::Gate; }
+    SetupFlow::Mode mode() const { return mode_; }
+    Want take();
+    /* Back, from the footer or from the key that means Home. */
+    void goBack(GameHost& host);
+
+    const char* title() const override { return "Setup"; }
+    void begin(GameHost& host) override;
+    void update(GameHost& host, const TouchPoint& touch) override;
+    void renderStatic(GameHost& host) override;
+    void renderDynamic(GameHost& host) override;
+    bool renderChrome(GameHost& host) override;
+    bool renderClock(GameHost&) override { return true; }   // it shows no clock
+    Keep keepsGame() const override { return Keep::No; }
+    bool headerControls(int16_t screenW, int16_t screenH, Rect& lock,
+                        Rect& speaker) const override;
+
+private:
+    using Step = SetupFlow::Step;
+
+    /* A step, or something opened from one. */
+    enum class Pane : uint8_t {
+        Step,
+        Skip,         // skip the rest?
+        Name,         // the keyboard, for nameFor_
+        Pin,          // four digits
+        PinAgain,     // the same four
+        KeepPin,      // 0000, on purpose
+        Player,       // one player: rename, remove
+        Remove,       // are you sure
+        PlayerGames,  // one player: games by subject
+        GameList,     // one player: game by game
+        Gate,         // the PIN, to carry on a first run
+    };
+
+    enum class Style : uint8_t {
+        Empty,     // a place in a list with nothing in it: cleared
+        Plain,     // a button
+        Chosen,    // the choice in force
+        Stop,      // a button that takes something away
+        Off,       // a button that does nothing just now
+        Field,     // words on the ground: nothing to press
+        Row,       // a name on the left, a fact on the right
+        Tick,      // a box, ticked or not
+        Toggle,    // a name over a fact, green when all of it is on
+    };
+    struct Cell {
+        Rect r{};
+        Style style = Style::Plain;
+        uint8_t on = 0;        // Tick: 0 or 1. Toggle: 0 none, 1 some, 2 all
+        char text[32] = {};
+        char side[24] = {};
+    };
+    struct Words {
+        char headline[48] = {};
+        const char* text[3] = {};       // a paragraph each
+    };
+    static constexpr uint8_t NO_PLAYER = 0xFF;
+
+    /* ---- SetupScreen.cpp ---- */
+    SetupFlow::Facts facts(Board& board) const;
+    void go(GameHost& host, Step step);
+    void goNext(GameHost& host);
+    void show(Pane pane);
+    bool onStep(Step step) const { return pane_ == Pane::Step && step_ == step; }
+    bool onPlayers() const;        // the players and games steps, and what they open
+    bool onPad() const;            // a pane with the number pad
+    void words(GameHost& host, Words& out);
+    bool cell(GameHost& host, uint8_t i, Cell& out);
+    void press(GameHost& host, uint8_t i);
+    bool pressCell(GameHost& host, int16_t x, int16_t y, int16_t slop);
+    bool pressFooter(GameHost& host, int16_t x, int16_t y);
+    void pressMiddle(GameHost& host);
+    void turnPage(GameHost& host, bool on, uint8_t count, uint8_t perPage);
+
+    /* ---- SetupDraw.cpp ----
+     * Where things go, against the panel as it is now. Cells are counted up
+     * from the footer, so whatever is left over is the words'. */
+    Rect backRect(int16_t w, int16_t h) const;
+    static Rect middleRect(int16_t w, int16_t h);
+    static Rect nextRect(int16_t w, int16_t h);
+    static Rect gridRect(int16_t w, int16_t h, uint8_t rows, uint8_t row, uint8_t cols,
+                         uint8_t col);
+    static uint8_t listCols(int16_t w);
+    static uint8_t listRows(int16_t h, bool pager);
+    static Rect listRect(int16_t w, uint8_t i, uint8_t cols);
+    static Rect bodyRect(int16_t w, int16_t h);
+    /* The bottom of a paged list: 0 back a page, 1 which page, 2 on a page. */
+    bool pagerCell(int16_t w, int16_t h, uint8_t which, uint8_t count, uint8_t perPage, Cell& out);
+    bool hasBack(Board& board) const;
+    const char* middleLabel() const;      // Skip setup, Close, End tour, or nullptr
+    const char* heading() const;          // the header strip's words
+    void drawHeader(GameHost& host);
+    void drawProgress(GameHost& host);
+    void drawFooter(GameHost& host);
+    void drawWords(GameHost& host);
+    void drawCell(Ui::Renderer& tft, const Cell& c);
+
+    /* ---- SetupSteps.cpp ---- */
+    void stepWords(GameHost& host, Words& out);
+    bool stepCell(GameHost& host, uint8_t i, Cell& out);
+    void stepPress(GameHost& host, uint8_t i);
+    bool sliderRect(GameHost& host, Rect& out) const;
+    void dragSlider(GameHost& host, int16_t x);
+    void setSlider(GameHost& host, uint8_t value);
+    void drawSlider(GameHost& host);
+    void chooseOrientation(GameHost& host, uint8_t position);
+    void chooseTheme(GameHost& host, bool on);
+    void watchWifi(GameHost& host);
+
+    /* ---- SetupEntry.cpp ---- */
+    void openName(GameHost& host, uint8_t player);
+    void openPin(Pane pane);
+    void fail(GameHost& host, const char* why);
+    void entryWords(GameHost& host, Words& out);
+    bool entryCell(GameHost& host, uint8_t i, Cell& out);
+    void entryPress(GameHost& host, uint8_t i);
+    void typeDigit(GameHost& host, int8_t digit);
+    void enterPin(GameHost& host);
+    void drawPinDots(GameHost& host);
+    void typeName(GameHost& host, char key);
+    void commitName(GameHost& host);
+    void drawName(GameHost& host, bool keys);
+    void readKeyboard(GameHost& host);
+
+    /* ---- SetupPlayers.cpp ---- */
+    void playerWords(GameHost& host, Words& out);
+    bool playerCell(GameHost& host, uint8_t i, Cell& out);
+    void playerPress(GameHost& host, uint8_t i);
+
+    /* ---- SetupTour.cpp ---- */
+    static uint8_t tourPages();
+    bool onPicture() const;               // a tour page that shows a real screen
+    Rect tourTarget(GameHost& host) const;
+    Rect tourCard(GameHost& host) const;
+    Rect tourButton(GameHost& host, uint8_t which) const;   // 0 Back, 1 End tour, 2 Next
+    void updateTour(GameHost& host, const TouchPoint& touch);
+    void drawTour(GameHost& host);
+    void drawTourApps(GameHost& host);
+
+    LauncherApp* launcher_ = nullptr;
+    ProfileApp* profiles_ = nullptr;
+
+    SetupFlow::Mode mode_ = SetupFlow::Mode::First;
+    Step step_ = Step::Welcome;
+    Pane pane_ = Pane::Step;
+    Want want_ = Want::None;
+    uint8_t page_ = 0;              // of the list that is up
+    uint8_t tourPage_ = 0;
+    uint8_t player_ = 0;            // whose pane is up
+    uint8_t nameFor_ = NO_PLAYER;   // NO_PLAYER: somebody new
+    bool dragging_ = false;
+    uint8_t shownWifi_ = 0;
+    uint32_t wifiLookMs_ = 0;
+
+    char draft_[Board::PROFILE_NAME_MAX + 1] = {};
+    bool lower_ = false;
+    bool keysChanged_ = false;      // Shift turned the keyboard over
+    const char* note_ = nullptr;    // what was wrong with the last try
+    bool headerChanged_ = false;
+    uint16_t pin_ = 0;
+    uint16_t pinFirst_ = 0;
+    uint8_t digits_ = 0;
+};

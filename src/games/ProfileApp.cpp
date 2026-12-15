@@ -78,12 +78,12 @@ constexpr int16_t rowsHeight(bool tall){ return tall ? 33 : 23; }
 constexpr int16_t rowsMenuW(bool tall) { return tall ? 54 : 62; }
 }   // namespace
 
-Rect ProfileApp::slotRect(uint8_t i, int16_t screenW, int16_t screenH) const {
+Rect ProfileApp::slotRect(uint8_t i, int16_t screenW, int16_t screenH) {
     const bool tall = screenH > screenW;
     return Rect{8, static_cast<int16_t>(rowsTop(tall) + i * rowsPitch(tall)),
                 static_cast<int16_t>(screenW - 22 - rowsMenuW(tall)), rowsHeight(tall)};
 }
-Rect ProfileApp::menuRect(uint8_t i, int16_t screenW, int16_t screenH) const {
+Rect ProfileApp::menuRect(uint8_t i, int16_t screenW, int16_t screenH) {
     const bool tall = screenH > screenW;
     return Rect{static_cast<int16_t>(screenW - 8 - rowsMenuW(tall)),
                 static_cast<int16_t>(rowsTop(tall) + i * rowsPitch(tall)),
@@ -127,7 +127,7 @@ Rect ProfileApp::menuActionRect(uint8_t i, int16_t screenW, int16_t screenH) con
                 static_cast<int16_t>(y0 + i * pitch), actionW, actionH};
 }
 
-Rect ProfileApp::gameCheckRect(uint8_t row, int16_t screenW) const {
+Rect ProfileApp::gameCheckRect(uint8_t row, int16_t screenW) {
     return Rect{8, static_cast<int16_t>(62 + row * 29),
                 static_cast<int16_t>(screenW - 16), 27};
 }
@@ -139,6 +139,16 @@ Rect ProfileApp::gamesPrevRect(int16_t screenH) const {
 }
 Rect ProfileApp::gamesNextRect(int16_t screenW, int16_t screenH) const {
     return Rect{static_cast<int16_t>(screenW - 100), static_cast<int16_t>(screenH - 30), 92, 25};
+}
+
+void ProfileApp::drawAsPicture(GameHost& host, bool gamesList, uint8_t player) {
+    phase_ = gamesList ? Phase::Games : Phase::Pick;
+    menuFor_ = player;
+    gameScroll_ = 0;
+    requestRender();
+    render(host);
+    clearDirty();
+    phase_ = Phase::Pick;
 }
 
 uint8_t ProfileApp::visibleGameRows(int16_t screenH) const {

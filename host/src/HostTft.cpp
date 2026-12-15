@@ -394,17 +394,19 @@ void TFT_eSPI::placeIcons() {
     const int16_t w = width();
     const Rect places[ICON_KINDS][ICON_SLOTS] = {
         {LauncherLayout::topBarSettingsRect(w), LauncherLayout::gearRect(Mode::Horizontal, w),
-         LauncherLayout::gearRect(Mode::Vertical, w), Rect{}},
+         LauncherLayout::gearRect(Mode::Vertical, w), Rect{}, Rect{}},
         {LauncherLayout::topBarLockRect(w), LauncherLayout::lockRect(Mode::Horizontal, w),
-         LauncherLayout::lockRect(Mode::Vertical, w), LauncherLayout::pickerLockRect(w)},
+         LauncherLayout::lockRect(Mode::Vertical, w), LauncherLayout::pickerLockRect(w),
+         LauncherLayout::setupLockRect(w)},
         {LauncherLayout::topBarSpeakerRect(w), LauncherLayout::speakerRect(Mode::Horizontal, w),
-         LauncherLayout::speakerRect(Mode::Vertical, w), LauncherLayout::pickerSpeakerRect(w)},
+         LauncherLayout::speakerRect(Mode::Vertical, w), LauncherLayout::pickerSpeakerRect(w),
+         LauncherLayout::setupSpeakerRect(w)},
         /* Only the top bar: the launcher has no Home, being it. The empty rects
          * count nothing, and iconTrack() passes over them. */
-        {LauncherLayout::topBarHomeRect(), Rect{}, Rect{}, Rect{}},
+        {LauncherLayout::topBarHomeRect(), Rect{}, Rect{}, Rect{}, Rect{}},
         /* Only the launcher: the top bar names no player. */
         {Rect{}, LauncherLayout::profileRect(Mode::Horizontal, w),
-         LauncherLayout::profileRect(Mode::Vertical, w), Rect{}},
+         LauncherLayout::profileRect(Mode::Vertical, w), Rect{}, Rect{}},
     };
     for (int i = 0; i < ICON_KINDS; ++i) {
         for (int j = 0; j < ICON_SLOTS; ++j) {

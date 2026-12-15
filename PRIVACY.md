@@ -29,8 +29,8 @@ One profile on each console is the **administrator**, protected by a
 four-digit PIN. Only the administrator can set up Wi-Fi, change settings,
 switch Bluetooth on, choose which games each player sees, or erase the
 device. Other players can play, and can read the settings, but cannot change
-them. Change the PIN from its starting value of `0000` when you set a console
-up.
+them. A new console asks for a PIN when it is first set up; until one is
+chosen it is `0000`, the same as on every new console.
 
 ## What Braino stores, and where
 
@@ -66,7 +66,8 @@ Each of these is listed with its evidence in
    can turn this off.
 2. **The time zone.** Until the administrator picks a time zone by hand, the
    console asks `ip-api.com` for the time zone offset each time it starts and
-   connects, and when Sync is pressed. That service sees the network's public
+   connects, when Sync is pressed, and when the time zone is set back to
+   automatic in the setup. That service sees the network's public
    IP address, which is how it guesses the zone. Picking a time zone, or
    turning the time off, stops it.
 3. **Whether a newer version exists.** Once a day the console downloads one

@@ -450,7 +450,10 @@ board itself.*
   punctuation, so the Wi-Fi password keeps the on-screen symbol page's three
   rows where the keys were (`WifiPassword.cpp`); the names and PINs take
   nothing the keyboard lacks. A new field, or a keyboard with a different
-  layout, has to be checked the same way. **And the
+  layout, has to be checked the same way. The first-time setup's name and
+  PIN take the keyboard too, and keep the on-screen keys beside it
+  (`SetupScreen::readKeyboard()`), so they need no button to bring them back.
+  **And the
   keypad comes back by itself when the keyboard stops answering**:
   `Modules::keyboardAnswering()` counts the per-frame scan's own failures
   (five in a row is gone), and each screen asks `KeypadChoice::lost()`

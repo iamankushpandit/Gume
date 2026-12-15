@@ -145,6 +145,9 @@ void BrainoApp::requestBannerRepaint() {
  * own notice goes first only because somebody at a cable has just asked to
  * see it. */
 const char* BrainoApp::noticeText() const {
+    /* While the console is being set up, only what cannot wait: a newer
+     * version and who is in the room are not questions being asked now. */
+    if (setupOpen_) return benchNoticeActive_ ? benchNotice_ : batteryBanner_;
     return benchNoticeActive_           ? benchNotice_
          : (batteryBanner_ != nullptr)  ? batteryBanner_
          : updateBannerActive_          ? updateBanner_
@@ -236,7 +239,8 @@ bool BrainoApp::settleNotice() {
         barDrawsSeen_ = Ui::topBarDraws();
         barScreen_ = activeGame_;
     }
-    if (activeGame_ != nullptr && barScreen_ == activeGame_) {
+    /* Not the setup, whose tour shows a top bar as a picture. */
+    if (activeGame_ != nullptr && barScreen_ == activeGame_ && activeGame_ != &setup_) {
         bool changed = liftStrip();
         if (text != topBarNotice_ || bannerNeedsPaint_) {
             topBarNotice_ = text;
@@ -287,6 +291,14 @@ void BrainoApp::noticeOffPanel() {
  * notice is taken from Nearby here; the invitation itself stays on the air
  * until it is answered in the game or withdrawn. */
 void BrainoApp::pressNotice(uint32_t nowMs) {
+    if (setupOpen_ || tourOffered_) {
+        /* During the setup a notice is only put away: what it would open is
+         * another screen. The one offering the tour opens the tour. */
+        const bool tour = tourOffered_ && benchNoticeActive_;
+        dismissNotice(nowMs);
+        if (tour) openSetup(true);
+        return;
+    }
     char from[5];
     uint8_t gameIndex = 0;
     const bool nearbyUp = !benchNoticeActive_ && batteryBanner_ == nullptr && !updateBannerActive_;
@@ -314,6 +326,7 @@ void BrainoApp::pressNotice(uint32_t nowMs) {
 void BrainoApp::dismissNotice(uint32_t nowMs) {
     if (benchNoticeActive_) {
         benchNoticeActive_ = false;
+        tourOffered_ = false;
     } else if (batteryBanner_ != nullptr) {
         batteryBanner_ = nullptr;
         batteryHiddenMs_ = nowMs;
@@ -338,6 +351,7 @@ void BrainoApp::cmdNotice(int, char** argv, Print& out) {
 }
 
 void BrainoApp::showBenchNotice(const char* words, uint32_t ms) {
+    tourOffered_ = false;   // these words are another notice's
     snprintf(benchNotice_, sizeof(benchNotice_), "%s", words);
     benchNoticeActive_ = benchNotice_[0] != '\0';
     benchNoticeShownMs_ = millis();
@@ -348,6 +362,7 @@ void BrainoApp::showBenchNotice(const char* words, uint32_t ms) {
 void BrainoApp::tickBenchNotice(uint32_t nowMs) {
     if (benchNoticeActive_ && nowMs - benchNoticeShownMs_ >= benchNoticeMs_) {
         benchNoticeActive_ = false;
+        tourOffered_ = false;
         requestBannerRepaint();
     }
 }

@@ -226,6 +226,15 @@ bool beaconIdShown(Board::LayoutMode mode, int16_t screenW) {
  * more glyphs at 240px, and the guest hint underneath starts at y=50. The
  * prompt is centred, so at 240px it ends near x=175 and the padlock starts at
  * 192. The Edit buttons below begin at y=60 or 62, 11px under the speaker. */
+Rect pagerPrevRect(int16_t screenW, int16_t screenH) {
+    (void)screenW;
+    return Rect{8, static_cast<int16_t>(screenH - 28), 74, 24};
+}
+
+Rect pagerNextRect(int16_t screenW, int16_t screenH) {
+    return Rect{static_cast<int16_t>(screenW - 82), static_cast<int16_t>(screenH - 28), 74, 24};
+}
+
 Rect pickerSpeakerRect(int16_t screenW) {
     return Rect{static_cast<int16_t>(screenW - 8 - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
 }
@@ -233,6 +242,16 @@ Rect pickerSpeakerRect(int16_t screenW) {
 Rect pickerLockRect(int16_t screenW) {
     const Rect speaker = pickerSpeakerRect(screenW);
     return Rect{static_cast<int16_t>(speaker.x - 4 - Ui::CONTROL_H), speaker.y, Ui::CONTROL_H,
+                Ui::CONTROL_H};
+}
+
+Rect setupSpeakerRect(int16_t screenW) {
+    return Rect{static_cast<int16_t>(screenW - 8 - Ui::CONTROL_H), 6, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect setupLockRect(int16_t screenW) {
+    const Rect speaker = setupSpeakerRect(screenW);
+    return Rect{static_cast<int16_t>(speaker.x - 8 - Ui::CONTROL_H), speaker.y, Ui::CONTROL_H,
                 Ui::CONTROL_H};
 }
 

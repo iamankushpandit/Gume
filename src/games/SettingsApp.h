@@ -80,6 +80,10 @@ private:
     Rect tabRect(uint8_t index) const;
     Rect tabRectFor(Tab tab) const;
     Rect changePinRect() const;
+    /* The first-time setup once more, and the administrator's tour by itself
+     * (engine/SetupScreen.h). */
+    Rect setupAgainRect() const;
+    Rect tourRect() const;
     /* Re-runs the three-point touch wizard. It lives on Admin rather than
      * Device because Device has no room left and because this is maintenance,
      * not preference -- and it is the only way back from a calibration that
