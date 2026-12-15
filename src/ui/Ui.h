@@ -394,7 +394,9 @@ enum class Theme : uint8_t {
      * tritanopia. Its status colours and tiles differ in lightness as well as
      * hue, measured through all three by tools/check_contrast.py. */
     ColourSafe = 23,
-    Count = 24,
+    /* Dusk over a tropical coast: violet, hot pink, sunset tiles. */
+    Coast = 24,
+    Count = 25,
 };
 
 /* drawButton() paints a drop shadow offset from the button rect by this much,

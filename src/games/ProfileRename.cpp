@@ -52,7 +52,7 @@ void ProfileApp::updateRename(GameHost& host, const TouchPoint& touch) {
      * Cancel top = 210.  Overlap = 18px.  For 4px gap: keyboard bottom = 206.
      * yOffset = 206 - 228 = -22. */
     const char ch = Ui::Keypad::hit(touch.x, touch.y, W, H,
-                                    Ui::Keypad::FOOTER_BUTTON);
+                                    Ui::Keypad::FOOTER_BUTTON, keyLower_);
     if (ch == 0) {
         return;
     }
@@ -62,8 +62,11 @@ void ProfileApp::updateRename(GameHost& host, const TouchPoint& touch) {
 /* One key of the name field, from the keypad or a keyboard. */
 void ProfileApp::applyRenameKey(GameHost& host, char ch) {
     Board& board = host.board();
-    if (ch == Ui::Keypad::BACKSPACE) {
+    if (ch == Ui::Keypad::SHIFT) {
+        keyLower_ = !keyLower_;
+    } else if (ch == Ui::Keypad::BACKSPACE) {
         if (draft_.length() > 0) draft_.remove(draft_.length() - 1);
+        if (draft_.length() == 0) keyLower_ = false;   // a new name starts with a capital
     } else if (ch == Ui::Keypad::ACCEPT) {
         if (editing_ == 0xFF) {
             if (draft_.length() > 0) {
@@ -80,12 +83,14 @@ void ProfileApp::applyRenameKey(GameHost& host, char ch) {
         return;
     } else if (draft_.length() < Board::PROFILE_NAME_MAX) {
         draft_ += ch;
+        /* Like a phone: after a letter, small letters, until Shift. */
+        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')) keyLower_ = true;
     }
     markDirty();
 }
 
 /* A keyboard's character, as the keypad key it presses -- so the field
- * takes capitals, digits and spaces from either, and nothing else. */
+ * takes letters, digits and spaces from either, and nothing else. */
 void ProfileApp::typeRenameChar(GameHost& host, char typed) {
     const char ch = Ui::Keypad::fromTyped(typed);
     if (ch != 0) {
@@ -121,7 +126,7 @@ void ProfileApp::renderRename(GameHost& host) {
         Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
         Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
     } else {
-        Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON);
+        Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON, keyLower_);
     }
     tft.setTextDatum(TL_DATUM);
 }

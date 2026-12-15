@@ -187,6 +187,7 @@ private:
     void drawBanner(Ui::Renderer& tft) const;
     void drawCard(Ui::Renderer& tft) const;
     void drawStandings(Ui::Renderer& tft, const Rect& r) const;
+    void drawOutCard(Ui::Renderer& tft, const Rect& r, uint8_t player) const;
     void drawStreetCard(Ui::Renderer& tft, const Rect& r, uint8_t square) const;
     void drawDice(Ui::Renderer& tft) const;
     void drawPlayers(Ui::Renderer& tft) const;
@@ -256,7 +257,13 @@ private:
     bool hopping_ = false;
 
     uint8_t focus_ = Mp::NO_SQUARE;
-    int8_t card_ = -1;           // a Lucky card in the middle, or -1
+    int8_t card_ = -1;           // a Lucky card in the middle, OUT_CARD + a seat, or -1
+    /* The middle's card for a player who has just gone out: card_ is
+     * OUT_CARD plus the seat. Lucky cards are numbered well below it. */
+    static constexpr int8_t OUT_CARD = 100;
+    int32_t outOwed_ = 0;        // that player's debt, for the card
+    uint8_t outOwedTo_ = Mp::NOBODY;
+    int32_t outShort_ = 0;
     char message_[64] = {0};
     uint32_t confirmUntilMs_ = 0;
     char lobbyNote_[32] = {0};
@@ -325,7 +332,7 @@ private:
         uint8_t lastByUs;
     };
     static constexpr uint16_t SAVE_MAGIC = 0x3D01;
-    static constexpr uint8_t SAVE_VERSION = 2;   // 2: State gained mortgages
+    static constexpr uint8_t SAVE_VERSION = 3;   // 2: mortgages; 3: what an out player had
     static constexpr char SAVE_KEY[] = "mpoly_game";
     static constexpr uint32_t CONFIRM_MS = 3000;
 };

@@ -1082,6 +1082,24 @@ keep it that way, and do not borrow another game's names or art.
   turn: `land()` offers the buy when the money plus `loanRoom()` covers it,
   `canMortgage()` allows a loan while the buy is open, and the computer
   borrows for a street that completes a pair or leaves it a cushion.
+- **Rents are one table, `Mp::RENT_TIMES`, and it is flat at the top**
+  ({1, 4, 10, 20, 30} times base). It was {1, 5, 15, 40, 60}, which made a
+  tower cost more than a whole starting purse; 3,000 simulated three-player
+  games showed more starting money only brought towers sooner. The street card and
+  the mock-up read the same table -- never type a multiplier.
+- **Going out shows what the player had**: `pay()` records the cash and
+  `property()` (streets and houses at cost, less loans) from before the bank
+  raised anything, in the event and in `State::outCash` / `outProperty`, and
+  the middle shows it on a card (`card_` is `OUT_CARD` plus the seat) until
+  the next roll or a tap. The game-over standings take the card and dice
+  area together: worth or the round out, then cash and property in columns.
+- **The board is drawn from above**: every special square, house, tower and
+  token has a lit top, a darker side and a shadow down and to the right
+  (`drawJailArt()`, `drawPoliceCarArt()`, `drawStartArt()`,
+  `drawThickCoin()`, `drawLuckyArt()`, `drawHouse3d()`, `drawTower3d()`).
+  Shapes in three tones of a colour, never an image. Nothing inside a square
+  is a fill and an outline of one rectangle, so the d-pad stops only on the
+  square itself.
 - **The streets are named for where the console is**: `Mp::useNames()` with
   `namesForOffset()` of the clock's standard UTC offset picks US states for
   the four US zones (each colour a pair of neighbouring states), Indian

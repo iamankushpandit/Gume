@@ -116,7 +116,8 @@ public:
         Sand = 21,
         Neon = 22,
         ColourSafe = 23,
-        Count = 24,
+        Coast = 24,
+        Count = 25,
     };
 
     enum class LayoutMode : uint8_t {

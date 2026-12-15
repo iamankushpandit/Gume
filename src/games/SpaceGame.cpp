@@ -100,6 +100,16 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
 /* The note strip runs from the panel's bottom edge to the first answer, so
  * the panel may not grow downwards without the strip moving -- which is why
  * it is derived rather than typed in twice. */
+/* The counters' clear rect ends two rows above the question panel. It was
+ * a typed-in 36 rows from y=33, which reached y=68 while the panel starts
+ * at y=66: every answer redrew the counters and took the top of the panel
+ * with them, so the question looked cut off under the header. Level is
+ * font 2 at y=35 and Correct font 1 at y=52, 8 rows tall. */
+constexpr int16_t HEADER_Y = 33;
+constexpr int16_t headerH(const Layout& l) { return static_cast<int16_t>(l.panelY - 2 - HEADER_Y); }
+static_assert(HEADER_Y + headerH(layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT)) >= 52 + 8 &&
+                  HEADER_Y + headerH(layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH)) >= 52 + 8,
+              "the counters' clear rect does not cover Correct and Best");
 constexpr int16_t noteTop(const Layout& l) { return static_cast<int16_t>(l.panelY + l.panelH + 1); }
 constexpr int16_t noteH(const Layout& l) { return static_cast<int16_t>(l.buttonTop - noteTop(l) - 1); }
 
@@ -337,8 +347,8 @@ void SpaceGame::renderDynamic(AppContext& host) {
      * this screen does -- so both ends are cleared before either is written,
      * and the right-hand rect is measured leftward from the margin. */
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_) {
-        tft.fillRect(10, 33, l.headerW, 36, Ui::bg());
-        tft.fillRect(static_cast<int16_t>(w - 10 - l.headerW), 33, l.headerW, 36, Ui::bg());
+        tft.fillRect(10, HEADER_Y, l.headerW, headerH(l), Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 10 - l.headerW), HEADER_Y, l.headerW, headerH(l), Ui::bg());
         char buf[32];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);

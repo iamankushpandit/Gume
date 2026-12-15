@@ -336,6 +336,14 @@ void MicroPolyGame::finishHop(AppContext& host) {
             snprintf(line, sizeof(line), "%s %s out: owed the bank %s, $%ld short after loans.", out,
                      youOut ? "are" : "is", owed, static_cast<long>(ev.outShort));
         }
+        /* And the whole of it on a card in the middle, which stays until the
+         * next roll or a tap: what they had, what they owed, how short. */
+        card_ = static_cast<int8_t>(OUT_CARD + ev.outPlayer);
+        outOwed_ = ev.outOwed;
+        outOwedTo_ = ev.outOwedTo;
+        outShort_ = ev.outShort;
+        focus(Mp::NO_SQUARE);
+        middleStale_ = true;
         host.playSound(Sound::GameOver);
     } else if (ev.jailed) {
         snprintf(line, sizeof(line), "%s %s off to Jail!", who, you ? "go" : "goes");
@@ -399,14 +407,15 @@ void MicroPolyGame::finishHop(AppContext& host) {
         playersStale_ = true;
     }
     /* Play has come round to a person on this console. */
+    const bool outShown = card_ >= OUT_CARD;
     if (!ev.over && state_.turn != ev.player && humanHere(state_.turn)) {
         host.playSound(Sound::YourTurn);
-        card_ = -1;
+        if (!outShown) card_ = -1;
         focus(Mp::NO_SQUARE);
         middleStale_ = true;
         setPhaseMessage();
     } else if (!ev.over && state_.turn != ev.player) {
-        card_ = -1;
+        if (!outShown) card_ = -1;
         focus(Mp::NO_SQUARE);
         middleStale_ = true;
     }

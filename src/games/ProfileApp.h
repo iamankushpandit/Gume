@@ -119,6 +119,9 @@ private:
     uint8_t profileToSwitchTo_ = 0;
     PinPurpose pinPurpose_ = PinPurpose::Switch;
     String draft_;
+    /* The keypad's layer while naming: capitals for the first letter, small
+     * letters after it, Shift to turn it over (Ui::Keypad::SHIFT). */
+    bool keyLower_ = false;
     /* Whether this visit's text field leaves its on-screen keypad off,
      * because a keyboard is typing. See ui/TypingPanel.h. */
     Ui::KeypadChoice keypad_;

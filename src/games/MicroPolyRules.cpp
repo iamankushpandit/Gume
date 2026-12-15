@@ -134,9 +134,6 @@ const char* const LUCKY_TEXT[LUCKY_CARDS] = {
     "Kite day: advance to %s.",
 };
 
-/* Rent as a multiple of a street's base rent (a tenth of its price), by the
- * number of houses. Level 0 doubles for a full colour instead. */
-const uint8_t RENT_TIMES[MAX_LEVEL + 1] = {1, 5, 15, 40, 60};
 
 bool isDoubles(const uint8_t d[2]) { return d[0] == d[1]; }
 
@@ -202,6 +199,8 @@ void raise(State& s, uint8_t p, int32_t need, Event& ev) {
  * out of the game if even that is not enough. */
 void pay(State& s, uint8_t p, int32_t amount, uint8_t to, Event& ev) {
     if (amount <= 0 || !isAlive(s, p)) return;
+    const int32_t cashBefore = s.cash[p];
+    const int32_t propertyBefore = property(s, p);
     raise(s, p, amount, ev);
     int32_t given = amount;
     if (s.cash[p] < amount) {
@@ -211,6 +210,10 @@ void pay(State& s, uint8_t p, int32_t amount, uint8_t to, Event& ev) {
         ev.outOwed = amount;
         ev.outOwedTo = to;
         ev.outShort = amount - s.cash[p];
+        ev.outCash = cashBefore;
+        ev.outProperty = propertyBefore;
+        s.outCash[p] = cashBefore;
+        s.outProperty[p] = propertyBefore;
         s.outRound[p] = static_cast<uint8_t>(s.round < 255 ? s.round : 255);
         for (uint8_t q = 0; q < SQUARES; ++q) {
             if (s.owner[q] == p) {
@@ -544,8 +547,10 @@ bool canUnmortgage(const State& s, uint8_t street) {
     return s.cash[s.turn] >= liftCost(street);
 }
 
-int32_t worth(const State& s, uint8_t player) {
-    int32_t w = s.cash[player];
+int32_t worth(const State& s, uint8_t player) { return s.cash[player] + property(s, player); }
+
+int32_t property(const State& s, uint8_t player) {
+    int32_t w = 0;
     for (uint8_t q = 0; q < SQUARES; ++q) {
         if (s.owner[q] != player) continue;
         w += BOARD[q].price + s.level[q] * houseCost(BOARD[q].group);

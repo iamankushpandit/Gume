@@ -69,12 +69,19 @@ constexpr uint8_t MAX_COLS = 10;
 constexpr char BACKSPACE = '<';
 constexpr char ACCEPT = '>';
 constexpr char SPACE = ' ';
+/* Shift: the letters change case. The keypad keeps no state, so the caller
+ * holds which layer is up and passes it in as `lower` -- the same way it
+ * holds its draft. A name field starts each name capitalised, like a phone:
+ * capitals while the draft is empty, small letters after the first one, and
+ * Shift turns the layer over for the next letter (see ProfileRename.cpp). */
+constexpr char SHIFT = '^';
 
-/** How many keys are in this row. Ragged by design -- 10, 10, 9, 7, then 3. */
+/** How many keys are in this row. Ragged by design -- 10, 10, 9, 7, then 4. */
 uint8_t columns(uint8_t row);
 
-/** The character at a grid position, or 0 when the position is off the grid. */
-char keyAt(uint8_t row, uint8_t col);
+/** The character at a grid position, or 0 when the position is off the grid.
+ *  With `lower`, a letter is its small one. */
+char keyAt(uint8_t row, uint8_t col, bool lower = false);
 
 /* Space to leave below the keyboard for a 22px-tall button at screenH-30,
  * which is where every screen here puts its Cancel. */
@@ -101,7 +108,7 @@ Rect keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH,
 /* The character under a touch, or 0 when the press missed every key. Uses the
  * same keyRect() the drawing does, which is the whole point of this file. */
 char hit(int16_t x, int16_t y, int16_t screenW, int16_t screenH,
-         int16_t bottomReserve);
+         int16_t bottomReserve, bool lower = false);
 
 /** Total height the keyboard occupies, footer excluded. */
 int16_t height(int16_t screenW, int16_t screenH);
@@ -113,15 +120,16 @@ int16_t height(int16_t screenW, int16_t screenH);
 int16_t topY(int16_t screenW, int16_t screenH, int16_t bottomReserve);
 
 /* A character from a physical keyboard, as the key on this keypad it
- * presses: a letter becomes its capital, a digit or a space itself, Delete
- * BACKSPACE and Enter ACCEPT. Anything this keypad has no key for -- the
+ * presses: a letter as typed, small or capital, a digit or a space itself,
+ * Delete BACKSPACE and Enter ACCEPT. Anything this keypad has no key for -- the
  * punctuation on the keyboard -- is 0, so a field fed through this accepts
  * exactly what it accepts from a finger. */
 char fromTyped(char typed);
 
-/** Draw the whole keyboard. DEL and OK are coloured and labelled as actions. */
+/** Draw the whole keyboard. DEL and OK are coloured and labelled as actions;
+ *  with `lower` the letters are drawn small and Shift offers the capitals. */
 void draw(Renderer& tft, int16_t screenW, int16_t screenH,
-          int16_t bottomReserve);
+          int16_t bottomReserve, bool lower = false);
 
 }   // namespace Keypad
 }   // namespace Ui

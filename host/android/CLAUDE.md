@@ -87,9 +87,20 @@ portrait launcher the 4-inch board has. On the Portal+ that is **3**, a
 Galaxy Tab A **2**, **512x384**. A game is no smaller for it: its canvas is
 fitted to the panel's height at either scale.
 
-The window is given the frame's own size and format (`RGB_565`), so a present
-is a row copy into the buffer `ANativeWindow_lock()` hands back -- the same
-shape as `HostDrm`'s back buffer. An unchanged frame is not presented again.
+**The panel stays clear of what Android keeps.** A phone draws its three
+navigation buttons, its accessibility button and its camera cutout over a
+full-screen window -- on a Galaxy S24+ held sideways, over the launcher's A
+to Z rail. `BrainoScreen.insets()` reads the window's insets (system, stable
+and the cutout's safe area; the top only for a cutout, since the status bar
+is hidden), `HostPlatform::begin()` waits up to a second for them, and the
+panel is laid out in what is left and centred there (`OFF_X`, `OFF_Y`); the
+rest of the window is black and touches there are clamped to the panel's
+edge. A tablet with no on-screen buttons gets offsets of a few pixels.
+
+The window is given its own size and the frame's format (`RGB_565`), so a
+present is a row copy into the buffer `ANativeWindow_lock()` hands back, at
+the panel's offset -- the same shape as `HostDrm`'s back buffer. An
+unchanged frame is not presented again.
 **The brightness setting is the screen's brightness.** The firmware's lamp
 becomes the window's `screenBrightness` (`BrainoScreen.brightness()`, from
 `HostAndroidScreen::setBrightness()`), which overrides Android's system
@@ -189,7 +200,11 @@ disallowed arm64 system call N" -- and the fix goes beside these two.
 
 The first finger down is the FT6336U's one contact, followed until it lifts.
 Android's Back key is the BOOT key, so it goes Home; it is consumed, so the
-system never finishes the activity on it.
+system never finishes the activity on it. A press lasts at least
+`BACK_PRESS_MS` (150ms): a phone's Back sends down and up together, often in
+one pump, and the firmware reads BOOT once a frame, so a quick press used to
+be missed. Should Back reach the activity instead,
+`BrainoActivity.onBackPressed()` treats it as the Home key.
 
 ## Radios and the network
 

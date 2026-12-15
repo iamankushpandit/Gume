@@ -127,7 +127,7 @@ grid leaves room. Nothing in it lists letters: they come from the titles.
 
 ## Theme
 
-Twenty-four palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon, then Colour-safe (for players who see colour differently; `tools/check_contrast.py` checks it through three colour-blind simulations) -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
+Twenty-five palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon, then Colour-safe (for players who see colour differently; `tools/check_contrast.py` checks it through three colour-blind simulations), then Coast (dusk over a tropical coast; a mood, not a copy of anything) -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
 
 Three of those roles were constants until the period themes needed them, and each one had silently made a whole class of theme impossible:
 
@@ -209,8 +209,14 @@ this key" and "what did the finger land on", so those two cannot disagree --
 which is the failure both PIN pads had, drawing DEL and OK below the bottom of
 a 240px panel where there was physically nothing to press.
 
-Rows are ragged (10/10/9/7 plus a three-key action row) and centred, because
-that is what QWERTY is. **It is anchored to the BOTTOM of the panel**, above a
+Rows are ragged (10/10/9/7 plus a four-key action row: Shift, Space, DEL, OK)
+and centred, because that is what QWERTY is. **It types small letters too**:
+the table is the capitals and `lower` turns a letter small, in `keyAt()`,
+`hit()` and `draw()` alike. The layer is the caller's, like its draft, and a
+name field behaves like a phone -- a capital while the draft is empty, small
+letters after the first letter, `SHIFT` turns it over (ProfileRename.cpp,
+NearbyApp.cpp). It was capitals only, so the firmware could name a player
+"admin" and a person could not. **It is anchored to the BOTTOM of the panel**, above a
 `bottomReserve` the caller names -- `FOOTER_BUTTON` for a Cancel at
 `screenH-30`, `FOOTER_NONE` otherwise. It used to be placed from the top with a
 per-orientation fudge of -2 or -22, which was right for exactly the two

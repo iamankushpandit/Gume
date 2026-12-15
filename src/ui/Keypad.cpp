@@ -15,19 +15,20 @@ namespace Ui {
 namespace Keypad {
 namespace {
 
-/* QWERTY, with a digit row above it and an action row below. Uppercase only:
- * a shifted lowercase layer would need a second table and a mode, and nothing
- * here has needed one -- profile names, network passwords and peer labels are
- * all things people type in capitals on a games console.
+/* QWERTY, with a digit row above it and an action row below. The table is
+ * the capitals; the small letters are the same keys with `lower` set, which
+ * the caller holds (Shift is a key, the layer is the caller's). It was
+ * capitals only, so a player could be named "admin" by the firmware and
+ * never by a person.
  *
- * The action row is three keys wide rather than ten, and keyRect() lays it out
+ * The action row is four keys wide rather than ten, and keyRect() lays it out
  * separately for that reason. */
 const char* const KEYS[ROWS] = {
     "1234567890",
     "QWERTYUIOP",
     "ASDFGHJKL",
     "ZXCVBNM",
-    " <>",
+    "^ <>",
 };
 
 constexpr uint8_t ACTION_ROW = 4;
@@ -54,9 +55,12 @@ uint8_t columns(uint8_t row) {
     return static_cast<uint8_t>(strlen(KEYS[row]));
 }
 
+static char letterIn(char ch, bool lower) {
+    return lower && ch >= 'A' && ch <= 'Z' ? static_cast<char>(ch - 'A' + 'a') : ch;
+}
+
 char fromTyped(char typed) {
-    if (typed >= 'a' && typed <= 'z') return static_cast<char>(typed - 'a' + 'A');
-    if ((typed >= 'A' && typed <= 'Z') || (typed >= '0' && typed <= '9') || typed == ' ') {
+    if ((typed >= 'a' && typed <= 'z') || (typed >= 'A' && typed <= 'Z') || (typed >= '0' && typed <= '9') || typed == ' ') {
         return typed;
     }
     if (typed == '\b') return BACKSPACE;
@@ -64,11 +68,11 @@ char fromTyped(char typed) {
     return 0;
 }
 
-char keyAt(uint8_t row, uint8_t col) {
+char keyAt(uint8_t row, uint8_t col, bool lower) {
     if (row >= ROWS || col >= columns(row)) {
         return 0;
     }
-    return KEYS[row][col];
+    return letterIn(KEYS[row][col], lower);
 }
 
 int16_t height(int16_t screenW, int16_t screenH) {
@@ -96,20 +100,20 @@ Rect keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH,
         topY(screenW, screenH, bottomReserve) + row * pitch);
 
     if (row == ACTION_ROW) {
-        /* Space, DEL and OK share the full width: space takes four columns
-         * because it is pressed most and is the easiest key to miss, and the
-         * two actions take three each. Laid out from the same margin and gap
-         * as the rows above so the block lines up with them. */
+        /* Shift, space, DEL and OK share the full width: space takes four
+         * columns because it is pressed most and is the easiest key to miss,
+         * the other three take two each. Laid out from the same margin and
+         * gap as the rows above so the block lines up with them. */
         const int16_t unit = static_cast<int16_t>(keyW + gap);
         const int16_t spaceW = static_cast<int16_t>(4 * unit - gap);
-        const int16_t actionW = static_cast<int16_t>(3 * unit - gap);
-        const int16_t x0 = MARGIN;
-        if (col == 0) {
-            return Rect{x0, y, spaceW, keyH};
+        const int16_t smallW = static_cast<int16_t>(2 * unit - gap);
+        const int16_t x0 = static_cast<int16_t>((screenW - (10 * unit - gap)) / 2);
+        switch (col) {
+            case 0: return Rect{x0, y, smallW, keyH};
+            case 1: return Rect{static_cast<int16_t>(x0 + 2 * unit), y, spaceW, keyH};
+            case 2: return Rect{static_cast<int16_t>(x0 + 6 * unit), y, smallW, keyH};
+            default: return Rect{static_cast<int16_t>(x0 + 8 * unit), y, smallW, keyH};
         }
-        const int16_t x = static_cast<int16_t>(
-            x0 + 4 * unit + (col - 1) * (actionW + gap));
-        return Rect{x, y, actionW, keyH};
     }
 
     /* Short rows are centred, which is what makes this read as QWERTY rather
@@ -121,12 +125,12 @@ Rect keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH,
 }
 
 char hit(int16_t x, int16_t y, int16_t screenW, int16_t screenH,
-         int16_t bottomReserve) {
+         int16_t bottomReserve, bool lower) {
     for (uint8_t r = 0; r < ROWS; ++r) {
         for (uint8_t c = 0; c < columns(r); ++c) {
             if (keyRect(r, c, screenW, screenH, bottomReserve)
                     .contains(x, y, TOUCH_HIT_SLOP)) {
-                return KEYS[r][c];
+                return letterIn(KEYS[r][c], lower);
             }
         }
     }
@@ -134,13 +138,13 @@ char hit(int16_t x, int16_t y, int16_t screenW, int16_t screenH,
 }
 
 void draw(Renderer& tft, int16_t screenW, int16_t screenH,
-          int16_t bottomReserve) {
+          int16_t bottomReserve, bool lower) {
     /* Font 2 on the letters, font 1 on the action words: "SPACE" at font 2
      * does not fit the space bar in portrait, and a label clipped mid-word is
      * worse than a smaller one. */
     for (uint8_t r = 0; r < ROWS; ++r) {
         for (uint8_t c = 0; c < columns(r); ++c) {
-            const char ch = KEYS[r][c];
+            const char ch = letterIn(KEYS[r][c], lower);
             char keyLabel[2] = {ch, 0};
             const char* label = keyLabel;
             uint16_t fill = Ui::panel();
@@ -148,6 +152,7 @@ void draw(Renderer& tft, int16_t screenW, int16_t screenH,
             if (ch == BACKSPACE) { label = "DEL";   fill = Ui::stopFill(); font = 1; }
             if (ch == ACCEPT)    { label = "OK";    fill = Ui::goFill(); font = 1; }
             if (ch == SPACE)     { label = "SPACE"; font = 1; }
+            if (ch == SHIFT)     { label = lower ? "ABC" : "abc"; font = 1; }
             Ui::drawButton(tft, keyRect(r, c, screenW, screenH, bottomReserve), label,
                            fill, Ui::outline(), Ui::inkFor(fill), false, font);
         }

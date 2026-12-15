@@ -218,6 +218,15 @@ constexpr Palette PALETTES[static_cast<uint8_t>(Ui::Theme::Count)] = {
     {0x1083, 0x0041, 0xFFFF, 0x1905, 0x2988, 0xF79E, 0xB5B8, 0x634F,
      0x2EB5, 0xE2C2, 0xFF4A, 0x7D5E,
      {0x0396, 0xCBD4, 0xF5A5}, 6},
+    /* Coast -- dusk over a tropical coast: a violet sky going dark, a hot
+     * pink accent, warm white type, and launcher tiles in the three colours
+     * of a sunset over the sea -- orange, magenta, turquoise. Right answers
+     * are sea-glass turquoise and wrong ones coral, so neither is the pink
+     * the accent already uses. Its own palette, made for this console: no
+     * name, mark or picture of anything it calls to mind. */
+    {0x1866, 0x0823, 0xFF7B, 0x28AA, 0x410D, 0xFF9C, 0xF599, 0x7212,
+     0x4758, 0xFAEB, 0xFE2A, 0xFA12,
+     {0xEB05, 0xC8EF, 0x0CB4}, 6},
 };
 
 /* The live palette, copied out of PALETTES by setTheme(). The accessors below
@@ -268,6 +277,7 @@ static_assert(static_cast<uint8_t>(Ui::Theme::Ember) == static_cast<uint8_t>(Boa
 static_assert(static_cast<uint8_t>(Ui::Theme::Sand) == static_cast<uint8_t>(Board::ThemeMode::Sand), "theme enums disagree: Sand");
 static_assert(static_cast<uint8_t>(Ui::Theme::Neon) == static_cast<uint8_t>(Board::ThemeMode::Neon), "theme enums disagree: Neon");
 static_assert(static_cast<uint8_t>(Ui::Theme::ColourSafe) == static_cast<uint8_t>(Board::ThemeMode::ColourSafe), "theme enums disagree: ColourSafe");
+static_assert(static_cast<uint8_t>(Ui::Theme::Coast) == static_cast<uint8_t>(Board::ThemeMode::Coast), "theme enums disagree: Coast");
 static_assert(static_cast<uint8_t>(Ui::Theme::Count) == static_cast<uint8_t>(Board::ThemeMode::Count), "theme enums disagree: Count");
 
 namespace Ui {
@@ -349,6 +359,7 @@ const char* themeName(Theme t) {
         case Theme::Sand:          return "Sand";
         case Theme::Neon:          return "Neon";
         case Theme::ColourSafe:    return "Colour-safe";
+        case Theme::Coast:         return "Coast";
         case Theme::Count:        break;
     }
     return "Dark";

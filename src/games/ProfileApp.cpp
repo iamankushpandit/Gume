@@ -219,6 +219,7 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
             board.playerCount() < Board::MAX_PLAYERS) {
             editing_ = 0xFF;
             draft_ = "";
+            keyLower_ = false;
             phase_ = Phase::Rename;
             keypad_.begin();
             markFullDirty();
@@ -234,6 +235,7 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
         if (menuActionRect(0, W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             editing_ = menuFor_;
             draft_ = board.profileName(menuFor_);
+            keyLower_ = draft_.length() > 0;
             phase_ = Phase::Rename;
             keypad_.begin();
             markFullDirty();

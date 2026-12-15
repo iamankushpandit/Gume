@@ -81,6 +81,15 @@ constexpr int32_t TOLL = 75;
 constexpr int32_t FINE = 50;
 /** Three houses, then a tower. */
 constexpr uint8_t MAX_LEVEL = 4;
+/* Rent as a multiple of a street's base rent (a tenth of its price), by the
+ * number of houses; level 0 doubles for a full colour instead. Flattened in
+ * 5.16.0 from {1, 5, 15, 40, 60}: a tower on Moon Plaza charged $1,320 and
+ * three houses $880 against a $1,000 start, so one landing ended a player.
+ * 3,000 simulated three-player games: 85% of outs were one debt worth most
+ * of everything the player had, and the next player went out 11 rounds
+ * after the first tower. With this curve it is 65% and 28 rounds. More
+ * starting money was tried and made it worse: towers came sooner. */
+constexpr uint8_t RENT_TIMES[MAX_LEVEL + 1] = {1, 4, 10, 20, 30};
 constexpr uint8_t SHORT_ROUNDS = 15;
 constexpr uint8_t LUCKY_CARDS = 16;
 /** Percent on top of the loan, to lift a mortgage. */
@@ -154,6 +163,11 @@ struct State {
     uint8_t winner;           // NOBODY until over
     uint32_t mortgaged;       // bit per square: a street the bank holds a loan on
     uint8_t outRound[MAX_PLAYERS];   // the round a player went out in; 0 while in
+    /* What a player who went out had when the debt arrived, before the bank
+     * sold or lent anything: its cash, and its streets and houses at what
+     * they cost less what was already borrowed on them (property()). */
+    int32_t outCash[MAX_PLAYERS];
+    int32_t outProperty[MAX_PLAYERS];
 };
 
 /* The choices a player makes. Everything else follows from the rules. The
@@ -199,6 +213,9 @@ struct Event {
     int32_t outOwed = 0;
     uint8_t outOwedTo = NOBODY;
     int32_t outShort = 0;
+    /* What it had when the debt arrived: State::outCash / outProperty. */
+    int32_t outCash = 0;
+    int32_t outProperty = 0;
     /* What the bank did to raise a debt this choice, and for whom. */
     uint8_t raisedFor = NOBODY;
     uint8_t housesSold = 0;
@@ -242,6 +259,9 @@ bool canUnmortgage(const State& s, uint8_t street);
 int32_t loanRoom(const State& s, uint8_t player);
 /** Money plus what streets and houses cost: who wins a Short game. */
 int32_t worth(const State& s, uint8_t player);
+/* A player's streets and houses at what they cost, less what is borrowed on
+ * them: worth() without the cash. */
+int32_t property(const State& s, uint8_t player);
 inline bool isAlive(const State& s, uint8_t p) { return (s.alive >> p) & 1; }
 uint8_t aliveCount(const State& s);
 

@@ -27,6 +27,9 @@
 |---|---|---|
 | One minute on a board | The six-minute walkthrough | [Hacktuber](https://www.youtube.com/@Hacktuber)'s showcase |
 
+**Discussion is open on Reddit:** [r/vibeesp32](https://www.reddit.com/r/vibeesp32/) —
+questions, ideas and feedback, in public, where the next person finds them.
+
 **New in 5.16.**
 
 - **Thirteen new games since 5.14** -- Pencil Math, Sign ABC, Circuits, Word

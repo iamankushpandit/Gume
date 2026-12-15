@@ -97,7 +97,7 @@ static void testRules() {
     s.owner[2] = 1;
     CHECK(rent(s, 1) == 12, "full colour %d", rent(s, 1));
     s.level[1] = 1;
-    CHECK(rent(s, 1) == 30, "one house %d", rent(s, 1));
+    CHECK(rent(s, 1) == 6 * RENT_TIMES[1] && RENT_TIMES[1] == 4, "one house %d", rent(s, 1));
     s.level[1] = 0;
 
     /* Building is the owner's, on a full colour, evenly. */
@@ -326,6 +326,14 @@ static void testGames() {
                 CHECK(ev.outOwed > 0 && ev.outShort > 0 && ev.outShort <= ev.outOwed,
                       "game %u: an out with no reason", g);
                 CHECK(s.outRound[o] != 0, "game %u: no round recorded for an out", g);
+                /* What it had is kept for the out card and the standings:
+                 * never negative, the same in the event as in the state,
+                 * and what the bank raised came out of that property. */
+                CHECK(ev.outCash >= 0 && ev.outProperty >= 0 && ev.outCash == s.outCash[o] &&
+                          ev.outProperty == s.outProperty[o],
+                      "game %u: what an out player had was not kept", g);
+                CHECK(ev.raisedFor != o || ev.raised <= ev.outProperty,
+                      "game %u: the bank raised more than the property was worth", g);
                 ++outs;
             }
             /* The twin hears the same choice through the air's encoding --

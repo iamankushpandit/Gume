@@ -6,6 +6,45 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Vepoly: a tower no longer ends a game in one landing.** Rent with houses
+was up to sixty times a street's base rent, so a tower on Moon Plaza charged
+$1,320 against $1,000 to start with. Rents now go 1, 4, 10, 20 and 30 times
+base, half what they were at the top. Starting with more money was tried
+first, in 3,000 simulated games, and made it worse: players built towers
+sooner. With the new rents a player goes out about 28 rounds after the
+first tower rather than 11, and most outs are no longer one crushing bill.
+When a player goes out, a card in the middle of the board says what they had
+-- cash, and streets and houses -- what they owed and how short they were;
+the last card shows every player's cash and property. The board's corners,
+Lucky cards, coins, houses and towers are drawn as if seen from above, with
+a lit top and a shadow: a stone jail cell, a police car for Go to Jail, a
+raised Start arrow, piles of coins.
+
+**A new theme, Coast.** Dusk over a tropical coast: a violet sky going dark,
+hot pink, warm white type, and launcher tiles in sunset orange, magenta and
+sea turquoise. Right answers are turquoise and wrong ones coral.
+
+**Names can have small letters.** The keyboard for a player's name, and for
+naming a console in Nearby, typed capitals only. It has a Shift key now, and
+starts each name with a capital and goes on in small letters, as a phone
+does.
+
+**Botany, Animals and Space: the question is no longer cut off.** After
+every answer the counters above the question were cleared with a strip two
+rows deeper than they are, which took the top edge off the question panel.
+The strip now ends above the panel.
+
+**Android: nothing under the system's buttons, and Back goes Home.** On a
+phone held sideways the three navigation buttons and the accessibility
+button sat over the right edge of the screen, on top of the launcher's A to
+Z rail and a game's buttons. Braino now asks Android what it keeps of each
+edge -- the buttons, the camera cutout -- and lays itself out in the rest.
+Back, by button or swipe, now always goes Home; a quick press used to be
+missed.
+
+**The community moved to r/vibeesp32.** The site, the README and the issue
+links point there now; r/gume_braino is gone.
+
 **The site shows Braino on Android.** The Experimental page has one card
 for the Meta Portal+ and the Galaxy Tab A, with both turning from landscape
 to portrait, and a new page tells how Braino came to them, with a

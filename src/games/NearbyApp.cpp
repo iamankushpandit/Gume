@@ -310,16 +310,22 @@ void NearbyApp::updateName(GameHost& host, const TouchPoint& touch) {
             ch = Ui::Typing::acceptRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)
                      ? Ui::Keypad::ACCEPT : 0;
         } else {
-            ch = Ui::Keypad::hit(touch.x, touch.y, W, H, Ui::Keypad::FOOTER_BUTTON);
+            ch = Ui::Keypad::hit(touch.x, touch.y, W, H, Ui::Keypad::FOOTER_BUTTON, keyLower_);
         }
         if (ch == 0) {
             return;
         }
     }
-    if (ch == Ui::Keypad::BACKSPACE) {
+    /* The keyboard is painted only on a full render, so a change of layer
+     * asks for one. */
+    const bool wasLower = keyLower_;
+    if (ch == Ui::Keypad::SHIFT) {
+        keyLower_ = !keyLower_;
+    } else if (ch == Ui::Keypad::BACKSPACE) {
         if (draftLen_ > 0) {
             draft_[--draftLen_] = '\0';
         }
+        if (draftLen_ == 0) keyLower_ = false;
     } else if (ch == Ui::Keypad::ACCEPT) {
         /* An empty draft CLEARS the label, which is why OK is not gated on
          * there being text: without that, a mistyped name would be permanent.
@@ -337,6 +343,11 @@ void NearbyApp::updateName(GameHost& host, const TouchPoint& touch) {
     } else if (draftLen_ < DRAFT_MAX) {
         draft_[draftLen_++] = ch;
         draft_[draftLen_] = '\0';
+        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')) keyLower_ = true;
+    }
+    if (keyLower_ != wasLower && !keypad_.hidden()) {
+        markFullDirty();
+        return;
     }
     markDirty();
 }
@@ -361,7 +372,7 @@ void NearbyApp::renderName(GameHost& host) {
             Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
             Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
         } else {
-            Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON);
+            Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON, keyLower_);
         }
     }
 
@@ -476,6 +487,7 @@ void NearbyApp::update(GameHost& host, const TouchPoint& touch) {
                 const char* existing = board.peerName(namingId_);
                 snprintf(draft_, sizeof(draft_), "%s", existing != nullptr ? existing : "");
                 draftLen_ = static_cast<uint8_t>(strlen(draft_));
+                keyLower_ = draftLen_ > 0;
                 phase_ = Phase::Name;
                 keypad_.begin();
                 markFullDirty();

@@ -1221,6 +1221,7 @@ MP_GOLD, MP_GOLD_EDGE, MP_LUCKY = (246, 196, 40), (170, 120, 20), (124, 72, 196)
 MP_HILITE, MP_HOUSE, MP_TOWER = (0, 190, 255), (40, 170, 80), (214, 40, 48)
 MP_SEAT = [(228, 58, 58), (58, 118, 232), (36, 168, 80), (240, 190, 30)]
 MP_SEAT_NAME = ["Red", "Blue", "Green", "Gold"]
+MP_RENT_TIMES = (1, 4, 10, 20, 30)   # MicroPolyRules.h's RENT_TIMES
 MP_GROUP = [(140, 86, 52), (120, 196, 240), (232, 96, 168), (246, 146, 40),
             (222, 52, 52), (246, 212, 48), (46, 166, 88), (44, 72, 170)]
 # (kind, group, price, name) round the ring -- MicroPolyRules.cpp's BOARD.
@@ -1271,12 +1272,106 @@ def _mp_coin(d, cx, cy, r):
         d.ellipse([cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2], outline=MP_GOLD_EDGE)
 
 
-def _mp_bars(d, x, y, w, h):
+def _mp_mix(a, b):
+    return tuple((p + q) // 2 for p, q in zip(a, b))
+
+
+def _mp_darker(c):
+    return _mp_mix(c, (0, 0, 0))
+
+
+def _mp_lighter(c):
+    return _mp_mix(c, (255, 255, 255))
+
+
+def _mp_shadow(g):
+    return _mp_mix(g, _mp_darker(g))
+
+
+def _mp_fill(d, x, y, w, h, c):
+    if w > 0 and h > 0:
+        d.rectangle([x, y, x + w - 1, y + h - 1], fill=c)
+
+
+def _mp_disc(d, cx, cy, r, c):
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=c)
+
+
+# MicroPolyDraw.cpp's bird's-eye art, restated: lit top, dark rim, a shadow
+# down and to the right.
+def _mp_thick_coin(d, cx, cy, r, ground):
+    _mp_disc(d, cx + 2, cy + 3, r, _mp_shadow(ground))
+    _mp_disc(d, cx, cy + 2, r, MP_GOLD_EDGE)
+    _mp_disc(d, cx, cy, r, MP_GOLD)
+    if r >= 5:
+        d.ellipse([cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2], outline=MP_GOLD_EDGE)
+    _mp_disc(d, cx - r // 2, cy - r // 2, 1, _mp_lighter(MP_GOLD))
+
+
+def _mp_jail_art(d, ox, oy, ground):
+    stone, face = (176, 176, 188), (112, 112, 126)
+    _mp_fill(d, ox + 8, oy + 6, 17, 15, _mp_shadow(ground))
+    _mp_fill(d, ox + 5, oy + 3, 17, 14, stone)
+    _mp_fill(d, ox + 5, oy + 17, 17, 3, face)
+    _mp_fill(d, ox + 5, oy + 3, 17, 1, _mp_lighter(stone))
+    _mp_fill(d, ox + 8, oy + 6, 11, 9, (70, 58, 66))
+    _mp_fill(d, ox + 8, oy + 12, 11, 3, (96, 82, 90))
     for i in range(4):
-        bx = x + 1 + i * (w - 2) // 3
-        d.rectangle([bx, y, bx + 1, y + h - 1], fill=MP_INK)
-    d.line([(x, y), (x + w, y)], fill=MP_INK)
-    d.line([(x, y + h - 1), (x + w, y + h - 1)], fill=MP_INK)
+        bx = ox + 9 + i * 3
+        _mp_fill(d, bx, oy + 5, 1, 11, (232, 232, 240))
+        _mp_fill(d, bx + 1, oy + 5, 1, 11, (90, 90, 104))
+    _mp_fill(d, ox + 8, oy + 6, 11, 1, (232, 232, 240))
+
+
+def _mp_police_art(d, ox, oy, ground):
+    body, glass = (40, 62, 150), (150, 200, 235)
+    d.rounded_rectangle([ox + 5, oy + 10, ox + 26, oy + 22], 4, fill=_mp_shadow(ground))
+    for wx in (6, 18):
+        _mp_fill(d, ox + wx, oy + 7, 4, 2, MP_INK)
+        _mp_fill(d, ox + wx, oy + 20, 4, 2, MP_INK)
+    d.rounded_rectangle([ox + 3, oy + 8, ox + 24, oy + 20], 4, fill=body)
+    _mp_fill(d, ox + 10, oy + 8, 8, 13, (250, 250, 250))
+    _mp_fill(d, ox + 6, oy + 10, 3, 9, glass)
+    _mp_fill(d, ox + 20, oy + 10, 2, 9, glass)
+    _mp_fill(d, ox + 5, oy + 9, 18, 1, _mp_lighter(body))
+    _mp_fill(d, ox + 12, oy + 10, 4, 4, (226, 40, 40))
+    _mp_fill(d, ox + 12, oy + 15, 4, 4, (40, 96, 236))
+
+
+def _mp_start_art(d, ox, ay, ground):
+    top, side, lit = (30, 150, 70), (16, 96, 44), (120, 210, 140)
+    for k, tone in ((2, _mp_shadow(ground)), (1, side), (0, top)):
+        d.polygon([(ox + 5 + k, ay - 2 + k), (ox + 14 + k, ay - 10 + k), (ox + 14 + k, ay + 6 + k)], fill=tone)
+        _mp_fill(d, ox + 14 + k, ay - 5 + k, 10, 7, tone)
+    d.line([(ox + 6, ay - 3), (ox + 13, ay - 9)], fill=lit)
+    _mp_fill(d, ox + 14, ay - 5, 10, 1, lit)
+
+
+def _mp_lucky_art(d, ox, oy, ground):
+    d.rounded_rectangle([ox + 9, oy + 6, ox + 23, oy + 26], 3, fill=_mp_shadow(ground))
+    d.rounded_rectangle([ox + 7, oy + 4, ox + 21, oy + 24], 3, fill=MP_LUCKY)
+    _mp_fill(d, ox + 9, oy + 5, 11, 1, _mp_lighter(MP_LUCKY))
+    _mp_fill(d, ox + 8, oy + 6, 1, 17, _mp_lighter(MP_LUCKY))
+
+
+def _mp_house3d(d, hx, hy, band):
+    _mp_fill(d, hx + 1, hy + 1, 5, 5, _mp_darker(band))
+    _mp_fill(d, hx, hy, 5, 5, MP_HOUSE)
+    _mp_fill(d, hx, hy, 5, 2, _mp_lighter(MP_HOUSE))
+    _mp_fill(d, hx + 4, hy + 2, 1, 3, _mp_darker(MP_HOUSE))
+
+
+def _mp_tower3d(d, x, y, w, h, band):
+    _mp_fill(d, x + 1, y + 1, w, h, _mp_darker(band))
+    _mp_fill(d, x, y, w, h, MP_TOWER)
+    if w >= h:
+        _mp_fill(d, x, y, w, 1, _mp_lighter(MP_TOWER))
+        for k in range(x + 2, x + w - 1, 3):
+            d.point((k, y + h // 2 + 1), fill=MP_GOLD)
+    else:
+        _mp_fill(d, x, y, 1, h, _mp_lighter(MP_TOWER))
+        for k in range(y + 2, y + h - 1, 3):
+            d.point((x + w // 2 + 1, k), fill=MP_GOLD)
 
 
 def _mp_die(d, x, y, s, face):
@@ -1335,13 +1430,13 @@ def _mp_square(d, q, owner, level, tokens, focus):
         across = side in (0, 2)
         if level == 4:
             if across:
-                d.rectangle([bx + 6, by + 1, bx + bw - 7, by + bh - 2], fill=MP_TOWER, outline=WHITE)
+                _mp_tower3d(d, bx + 6, by + 1, bw - 13, bh - 3, MP_GROUP[group])
             else:
-                d.rectangle([bx + 1, by + 6, bx + bw - 2, by + bh - 7], fill=MP_TOWER, outline=WHITE)
+                _mp_tower3d(d, bx + 1, by + 6, bw - 3, bh - 13, MP_GROUP[group])
         else:
             for h in range(level):
                 hx, hy = (bx + 3 + h * 8, by + 1) if across else (bx + 1, by + 3 + h * 8)
-                d.rectangle([hx, hy, hx + 4, hy + 4], fill=MP_HOUSE, outline=WHITE)
+                _mp_house3d(d, hx, hy, MP_GROUP[group])
         if owner is not None:
             oc = MP_SEAT[owner]
             d.rectangle([fx, fy, fx + fw - 1, fy + fh - 1], outline=oc)
@@ -1350,31 +1445,27 @@ def _mp_square(d, q, owner, level, tokens, focus):
             py = fy + 5 if side == 2 else fy + fh - 5
             _mp_text_c(d, str(price), fx + fw // 2, py, F1, (110, 110, 110))
     elif kind == "start":
-        g = (30, 150, 70)
-        d.polygon([(x + 5, cy - 2), (x + 14, cy - 10), (x + 14, cy + 6)], fill=g)
-        d.rectangle([x + 14, cy - 5, x + 23, cy + 1], fill=g)
+        _mp_start_art(d, x, cy - 1, ground)
         _mp_text_c(d, "+100", cx, y + MP_CELL - 6, F1, (20, 100, 40))
     elif kind == "jail":
-        d.rectangle([x + 6, y + 3, x + 22, y + 17], fill=(255, 170, 60))
-        _mp_bars(d, x + 6, y + 3, 16, 15)
+        _mp_jail_art(d, x, y, ground)
         _mp_text_c(d, "Jail", cx, y + MP_CELL - 5, F1, MP_INK)
     elif kind == "rest":
-        for ox, oy in ((-5, 4), (5, 4), (0, -4)):
-            _mp_coin(d, cx + ox, cy + oy, 6)
+        for ox, oy in ((0, -5), (-5, 3), (5, 3)):
+            _mp_thick_coin(d, cx + ox, cy + oy, 6, ground)
     elif kind == "tojail":
-        _mp_bars(d, x + 9, y + 4, 12, 12)
-        d.polygon([(x + 4, cy + 6), (x + 11, cy + 2), (x + 11, cy + 10)], fill=MP_TOWER)
-        d.rectangle([x + 11, cy + 4, x + 23, cy + 7], fill=MP_TOWER)
+        _mp_police_art(d, x, y, ground)
     elif kind == "lucky":
-        d.rounded_rectangle([x + 7, y + 4, x + 21, y + 24], 3, fill=MP_LUCKY)
+        _mp_lucky_art(d, x, y, ground)
         _mp_text_c(d, "?", cx, cy + 1, F2, WHITE)
     elif kind == "toll":
-        _mp_coin(d, cx, cy - 4, 8)
+        _mp_thick_coin(d, cx, cy - 4, 8, ground)
         _mp_text_c(d, "$", cx, cy - 3, F2, MP_GOLD_EDGE)
         _mp_text_c(d, "75", cx, y + MP_CELL - 5, F1, MP_INK)
     for i, c in enumerate(tokens):
         tx = fx + fw // 2 + (5 if i & 1 else -5)
         ty = fy + fh // 2 + (5 if i & 2 else -5)
+        _mp_disc(d, tx + 1, ty + 2, 4, _mp_shadow(ground))
         _mp_token(d, tx, ty, 4, c)
     if focus:
         d.rectangle([x + 1, y + 1, x + MP_CELL - 2, y + MP_CELL - 2], outline=MP_HILITE)
@@ -1400,8 +1491,8 @@ def _mp_card(d, focus, card, owners, levels, turn_name, turn_colour, rnd):
         _mp_text_c(d, name, x + w // 2, y + 12, F2, on_fill(band))
         base = price // 10
         rows = ["Price $%d   Rent $%d" % (price, base), "Both colours: rent $%d" % (base * 2),
-                "Houses $%d/%d/%d" % (base * 5, base * 15, base * 40),
-                "Tower $%d  Build $%d" % (base * 60, 50 * (1 + group // 2))]
+                "Houses $%d/%d/%d" % (base * MP_RENT_TIMES[1], base * MP_RENT_TIMES[2], base * MP_RENT_TIMES[3]),
+                "Tower $%d  Build $%d" % (base * MP_RENT_TIMES[4], 50 * (1 + group // 2))]
         for i, row in enumerate(rows):
             d.text((x + 6, y + 24 + i * 10), row, font=F1, fill=MP_INK)
         if owners.get(focus) is None:
@@ -6458,14 +6549,14 @@ def profiles_pick():
 
 # ---------------------------------------------------------------- keypad
 # Mirrors Ui::Keypad exactly: ragged QWERTY rows (10/10/9/7) centred, a
-# three-key action row, and the whole block ANCHORED TO THE BOTTOM above the
+# four-key action row (Shift, Space, DEL, OK), and the whole block ANCHORED TO THE BOTTOM above the
 # caller's reserved footer. Keep this in step with src/ui/Keypad.cpp -- a
 # mock-up of a keyboard that is not the keyboard is worse than no mock-up.
-KP_KEYS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM", " <>"]
+KP_KEYS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM", "^ <>"]
 KP_FOOTER_BUTTON = 34
 
 
-def _keypad(d, screen_w=None, screen_h=None, reserve=KP_FOOTER_BUTTON):
+def _keypad(d, screen_w=None, screen_h=None, reserve=KP_FOOTER_BUTTON, lower=False):
     sw = screen_w if screen_w is not None else W
     sh = screen_h if screen_h is not None else H
     tall = sh > sw
@@ -6478,10 +6569,10 @@ def _keypad(d, screen_w=None, screen_h=None, reserve=KP_FOOTER_BUTTON):
         y = y0 + r * pitch
         if r == 4:
             unit = key_w + gap
-            widths = [4 * unit - gap, 3 * unit - gap, 3 * unit - gap]
-            x = 8
+            widths = [2 * unit - gap, 4 * unit - gap, 2 * unit - gap, 2 * unit - gap]
+            x = (sw - (10 * unit - gap)) // 2
             for c, ch in enumerate(row):
-                label = {"<": "DEL", ">": "OK", " ": "SPACE"}[ch]
+                label = {"<": "DEL", ">": "OK", " ": "SPACE", "^": "ABC" if lower else "abc"}[ch]
                 fill = (150, 60, 60) if ch == "<" else GREEN if ch == ">" else PANEL
                 tc = WHITE if ch in "<>" else TEXT
                 button(d, (x, y, widths[c], key_h), label, fill, tc, F1)
@@ -6490,7 +6581,8 @@ def _keypad(d, screen_w=None, screen_h=None, reserve=KP_FOOTER_BUTTON):
         n = len(row)
         x0 = (sw - (n * key_w + (n - 1) * gap)) // 2
         for c, ch in enumerate(row):
-            button(d, (x0 + c * (key_w + gap), y, key_w, key_h), ch, PANEL, TEXT, F2)
+            label = ch.lower() if lower else ch
+            button(d, (x0 + c * (key_w + gap), y, key_w, key_h), label, PANEL, TEXT, F2)
     return y0
 
 
@@ -6513,7 +6605,7 @@ def profiles_rename():
     btn_w = 52
     bx = (W - btn_w) // 2
     button(d, (bx, H - 30, btn_w, 22), "Cancel", f=F1)
-    _keypad(d)
+    _keypad(d, lower=True)
     return im
 
 
@@ -6529,11 +6621,11 @@ def nearby_name():
     field_w = min(240, W - 40)
     fx = (W - field_w) // 2
     d.rounded_rectangle([fx, 28, fx + field_w, 58], 4, fill=SURFACE, outline=OUTLINE)
-    draft = "RAVI"
+    draft = "Ravi"
     d.text((W / 2 - d.textlength(draft, font=F4) / 2, 34), draft, font=F4, fill=TEXT)
     btn_w = 52
     button(d, ((W - btn_w) // 2, H - 30, btn_w, 22), "Cancel", f=F1)
-    _keypad(d)
+    _keypad(d, lower=True)
     return im
 
 
