@@ -228,6 +228,20 @@ def check(problems):
             problems.append(
                 "system app '%s' has no explicit capability declaration" % app.id)
 
+    # 8. Every game has one subject, or the first-time setup's sets of games
+    # leave it out of the one it belongs in (GameSubjects::of() files a game
+    # it does not know under Puzzles, so nothing is ever unreachable).
+    filed = re.findall(r'\{"([a-z0-9]+)", Subject::\w+\}',
+                       read("src", "engine", "GameSubjects.cpp"))
+    for game_id in sorted(set(filed)):
+        if filed.count(game_id) > 1:
+            problems.append("GameSubjects.cpp: '%s' has more than one subject" % game_id)
+        if game_id not in known:
+            problems.append("GameSubjects.cpp: '%s' is not a playable game" % game_id)
+    for app in apps:
+        if app.id not in filed:
+            problems.append("GameSubjects.cpp: '%s' has no subject" % app.id)
+
 
 def main():
     problems = []
