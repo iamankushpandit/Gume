@@ -665,7 +665,7 @@ void BrainoApp::leaveActiveGame() {
     /* A join request belongs to the visit it was made for: taken, or not,
      * it goes when that screen does (settleCarryOn() sets it afresh). */
     asking_join_ = false;
-    joinFrom_[0] = ' ';
+    joinFrom_[0] = '\0';
     joinApp_ = nullptr;
     noteGameLeft();     // before end(): the question is about the game as it stood
     activeGame_->end(*this);
