@@ -10,8 +10,8 @@ anybody writes code.
 Each entry says **what** it is, **why** it might be worth doing, its
 **status** -- *idea*, *partly done*, or *blocked on the owner* -- and, where it
 matters, what it costs against the two budgets that bind on a board: **flash**
-(3,474,509 of 3,670,016 bytes of the app partition, 94.7%, on the 4 MB boards,
-leaving about 191 KB) and the **20 ms frame budget**.
+(3,559,857 of 3,670,016 bytes of the app partition, 97.0%, on the 4 MB boards,
+leaving about 107 KB) and the **20 ms frame budget**.
 
 Three things are deliberately not repeated here: `docs/FRAMEWORK_PLAN.md` (the
 framework design, summarised in section 3), `docs/RENDER_AUDIT.md` (an
@@ -602,6 +602,24 @@ from the screen.
   way, without changing what the existing form means.
 
 **Status: idea.** No flash cost to speak of; the screen is the cost.
+
+### 4.9 The games in Spanish, French, Hindi and Russian
+
+**What.** The system screens come in five languages; the games are still in
+English. Converting one is mechanical and is written up in
+`docs/LANGUAGES.md`.
+
+**Why.** A player who reads Hindi can find a game today and cannot read its
+question.
+
+**Cost.** About 165 KB for every game's own text in all four languages, and
+about 610 KB more for the facts in Botany, Animals, Human Body and Space. The
+app partition has about 107 KB left.
+
+**Status: blocked on the owner**, three times over: where the room comes from
+(a larger `app0`, an image a language, or fewer games converted); how a name is
+typed in Cyrillic or Devanagari, since the on-screen keyboard has Latin letters
+only; and who reads the drafts, because nobody who speaks these languages has.
 
 ---
 
