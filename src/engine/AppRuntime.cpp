@@ -656,6 +656,7 @@ uint8_t BrainoApp::rotationForActiveScreen() {
 
 void BrainoApp::leaveActiveGame() {
     if (activeGame_ == nullptr) {
+        applyPlayerLook();
         return;
     }
     const char* leaving = Watchdog::context();
@@ -673,6 +674,7 @@ void BrainoApp::leaveActiveGame() {
     Ui::clearBoardStops();
     Ui::clearOverlayStops();
     Watchdog::noteScreenLeft(leaving, heapAtLaunch_);
+    applyPlayerLook();   // the player may have changed: theme before the next paint
 }
 
 void BrainoApp::goHome() {

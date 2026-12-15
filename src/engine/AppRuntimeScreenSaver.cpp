@@ -228,7 +228,7 @@ void BrainoApp::renderScreenSaver() {
      * but Pong lives in engine/Savers.cpp; Pong, with or without its clock,
      * is the rest of this function. */
     if (!ssav_initialized_) {
-        saver_.style = Savers::fromStored(board_.saverStyle());
+        saver_.style = Savers::fromStored(board_.activeSaverStyle());
     }
     if (!Savers::isPong(saver_.style)) {
         if (!ssav_initialized_) {

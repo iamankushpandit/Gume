@@ -18,6 +18,7 @@
 #include "BoardConfig.h"
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
+#include "hal/PlayerLook.h"
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
 #include "hal/TrafficLog.h"
@@ -509,6 +510,21 @@ public:
     uint8_t saverStyle();
     void setSaverStyle(uint8_t style);
 
+    /* A player's own theme and saver, given by the administrator in
+     * Profiles: PlayerLook::NONE for "the console's", else a ThemeMode or a
+     * Savers::Style number. One "p<N>_look" key per player (PlayerLook.h),
+     * moved and cleared with the player. Guest and the administrator have
+     * none -- they see the console's -- so a write for either is refused.
+     * The active player's is mirrored in RAM, reloaded on a change of
+     * player. */
+    PlayerLook::Look playerLook(uint8_t profileIndex);
+    bool setPlayerLook(uint8_t profileIndex, PlayerLook::Look look);
+    /* What the active player sees: their own theme or saver if they have
+     * one, the console's if not. themeMode() and saverStyle() stay the
+     * console's. */
+    ThemeMode activeThemeMode();
+    uint8_t activeSaverStyle();
+
     /* Deep sleep: after a while asleep, suspend the whole device
      * (SystemSuspend). Off by default, global like every device setting, and
      * meaningful only where SystemSuspend::supported() -- Settings does not
@@ -945,6 +961,10 @@ private:
      * with no entry is at its default, which the caller passes in. */
     bool visibilityCached_ = false;
     uint8_t visibilityProfile_ = 0xFF;
+    /* The active player's own look, and whose it is (0xFF: not loaded). */
+    uint8_t lookProfile_ = 0xFF;
+    PlayerLook::Look look_;
+    PlayerLook::Look activeLook();
     GameVisibility::Table visibility_;
     void loadVisibility(uint8_t profileIndex);
     /** Build "p<N>_gvis" without allocating. */

@@ -83,10 +83,14 @@ private:
     void cmdGames(int argc, char** argv, Print& out);
     void cmdGame(int argc, char** argv, Print& out);
     void cmdLevel(int argc, char** argv, Print& out);
+    void cmdLook(int argc, char** argv, Print& out);
     void cmdNotice(int argc, char** argv, Print& out);
     void replyIdentify(Print& out);
     void repaintAfterConsoleChange();
     void refreshAfterProfileChange();
+    /* Puts the active player's theme on (theirs or the console's); true when
+     * it changed. See AppRuntimeContext.cpp. */
+    bool applyPlayerLook();
 
 public:
 
