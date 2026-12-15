@@ -419,6 +419,7 @@ void TFT_eSPI::noteTextMeasured(const char* text) { HostFit::measured(text); }
 
 void TFT_eSPI::noteTextDrawn(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w,
                              int32_t h, bool onGround) {
+    notePagerLabel(text, x, y, w, h);
     HostFit::drawn(text, font, x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), w, h,
                    vpX_, vpY_, vpW_, vpH_);
     if (onGround && HostFit::on) HostFit::groundNext();

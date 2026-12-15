@@ -295,8 +295,13 @@ def page_for(strings):
 def filed_under(code, text):
     """The letter a title is filed under in the launcher's A to Z."""
     first = unicodedata.normalize("NFD", text)[0].upper()
-    if code == "hi" and "ऄ" <= first <= "ह":
-        return first
+    if code == "hi":
+        # The vowels share one stop and the few titles in Latin letters
+        # another: Hindi has more first letters than the rail has room for at
+        # a size a finger or the d-pad can hit (LetterRail::MIN_PITCH).
+        if "ऄ" <= first <= "औ":
+            return "अ"
+        return first if "क" <= first <= "ह" else "#"
     if first == "Е" or (code == "ru" and "А" <= first <= "Я"):
         return first
     return first if "A" <= first <= "Z" else "#"
@@ -318,9 +323,9 @@ def sort_entries(code, translated):
 
     def key(t):
         letter = filed_under(code, text_of[t])
-        # Hindi and Russian titles that stay in Latin letters come last, and
-        # '#' after them.
-        latin = code in ("hi", "ru") and "A" <= letter <= "Z"
+        # Russian titles that stay in Latin letters come last, and '#' after
+        # them.
+        latin = code == "ru" and "A" <= letter <= "Z"
         return (2 if letter == "#" else (1 if latin else 0), letter, order(text_of[t]))
 
     ranked = sorted(set(all_titles), key=key)

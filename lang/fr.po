@@ -1813,7 +1813,7 @@ msgstr "Invité joue sans garder les scores"
 #: src/games/ProfileApp.cpp
 #, fuzzy
 msgid "Edit"
-msgstr "Modifier"
+msgstr "Éditer"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy

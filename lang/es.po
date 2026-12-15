@@ -1933,7 +1933,7 @@ msgstr "gana el menor"
 #: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Switch player"
-msgstr "Cambiar jugador"
+msgstr "Otro jugador"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
