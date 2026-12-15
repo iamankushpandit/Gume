@@ -90,6 +90,56 @@ once a list that scrolls that way has had its turn. Without it a lone
 control at one end of a wide row -- Wi-Fi's Show box, beside its field --
 was reachable only from the keys under it. `test/host/focus_math_test.cpp`.
 
+**`RingColour.h` is the colour of the ring, and it is measured.** Pure C++,
+called by `engine/AppRuntimeSelector.cpp`'s `ringTones()`: `forControl()`
+for a control (fill, the outline the ring replaces, and both grounds a
+control can sit on, since which one is not recorded) and `forGlyph()` for a
+header glyph or a tab's bar (the ground, and the ink beside it). Contrast is
+WCAG's, as `check_contrast.py` computes it -- RGB distance called a pale
+yellow and a pale grey far apart -- and a control's ring has a second tone,
+a keyline of the theme's bg or text one row inside it, so art inside the
+control in the ring's own colour still meets a line that is not. The floors
+(`FLOOR` 3:1, `SOFT_FLOOR` 1.5:1) are held for every theme by
+`test/host/ring_colour_test.cpp`, which reads the palettes out of `Ui.cpp`
+itself, so a new theme is measured from the commit that adds it.
+`tools/gen_screens.py --rings` restates the same rules to draw
+`docs/theme-sheets/selector-rings.png`; change both. The PC build draws its
+own selector as an overlay outside the panel (`host/src/HostPlatform.cpp`)
+and never runs this.
+
+## Lang, LangText, LangFont -- the language the screens are in
+
+[docs/LANGUAGES.md](../../docs/LANGUAGES.md) is how to use them; this is how
+they are built.
+
+- **`Lang.{h,cpp}` is the one door.** `tr(english)` hashes the English and
+  binary-searches one sorted list of hashes shared by every language; a
+  string that is missing, or an English console, gets the argument back. No
+  heap, no copy, no `String`: ten comparisons and at most seven short strings
+  stepped over, so it is called per draw and nothing caches its result.
+- **`LangText` is the encoding.** Valid UTF-8 plus two private forms: one
+  byte for the 64 characters a language uses most, two for a Devanagari
+  shape. A byte means nothing on its own and the one-byte form depends on the
+  current language, so text is read from its front with `next()`, cut with
+  `safeLength()` / `copy()`, and never kept across a change of language. Pure;
+  `test/host/lang_text_test.cpp`.
+- **`LangFont` draws what the panel's fonts cannot.** `TftRenderer` sends it
+  any text with a byte above 126, and it draws the ASCII in it with the
+  panel's own font and the rest from `LangGlyphs.cpp`, in the panel font's
+  cell. Plain English never reaches it, which is why an English console draws
+  exactly the pixels it did. `textWidth()` adds the same advances. The PC
+  build has a typeface with every letter and says so
+  (`PanelArt::drawsEveryLetter()`), unless `BRAINO_TEXT=board`.
+- **Hindi is taller than the cell**: its vowel signs stand above and below
+  the line. A block of lines steps by `Lang::lineHeight(font)`, never a
+  typed-in number, and a row with a ground of its own asks `Lang::tall()`.
+- **`Ui::fitInto()` cuts to a width and marks the cut with a full stop;
+  `Ui::shortenInto()` cuts and does not.** Both write into the caller's
+  buffer and end between characters.
+- `drawTopBar()` translates the title it is given and `RowList` its labels
+  and headings, because every caller passes English. Everything else is
+  translated by whoever draws it.
+
 ## LetterRail -- the launcher's A-Z rail
 
 `LetterRail.h` is the rail's arithmetic and nothing else: the order titles
@@ -97,6 +147,11 @@ sort in (`compareTitles()`), the letter a title is filed under (`keyOf()`,
 `SYSTEM` for the system apps' stop), the index of stops built from the
 launcher's own entries, which page a stop opens and which stops are lit on
 a page, and where each stop's box goes and which one a finger is over.
+**In another language the order is worked out when the firmware is built**:
+the generator files each title under its place and its letter, and
+`Lang::sortRank()` reads that, because the alphabet's order -- and which
+letter an accented capital goes under -- is not a comparison of bytes.
+`check_lang.py` refuses more than the 22 letters a 320x240 rail holds.
 Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
 (`engine/AppRuntimeLauncherRail.cpp`) and `LauncherLayout::railArea()` /
 `railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the
@@ -110,7 +165,7 @@ grid leaves room. Nothing in it lists letters: they come from the titles.
 
 ## Theme
 
-Twenty-three palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
+Twenty-five palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon, then Colour-safe (for players who see colour differently; `tools/check_contrast.py` checks it through three colour-blind simulations), then Coast (dusk over a tropical coast; a mood, not a copy of anything) -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
 
 Three of those roles were constants until the period themes needed them, and each one had silently made a whole class of theme impossible:
 
@@ -192,8 +247,14 @@ this key" and "what did the finger land on", so those two cannot disagree --
 which is the failure both PIN pads had, drawing DEL and OK below the bottom of
 a 240px panel where there was physically nothing to press.
 
-Rows are ragged (10/10/9/7 plus a three-key action row) and centred, because
-that is what QWERTY is. **It is anchored to the BOTTOM of the panel**, above a
+Rows are ragged (10/10/9/7 plus a four-key action row: Shift, Space, DEL, OK)
+and centred, because that is what QWERTY is. **It types small letters too**:
+the table is the capitals and `lower` turns a letter small, in `keyAt()`,
+`hit()` and `draw()` alike. The layer is the caller's, like its draft, and a
+name field behaves like a phone -- a capital while the draft is empty, small
+letters after the first letter, `SHIFT` turns it over (ProfileRename.cpp,
+NearbyApp.cpp). It was capitals only, so the firmware could name a player
+"admin" and a person could not. **It is anchored to the BOTTOM of the panel**, above a
 `bottomReserve` the caller names -- `FOOTER_BUTTON` for a Cancel at
 `screenH-30`, `FOOTER_NONE` otherwise. It used to be placed from the top with a
 per-orientation fudge of -2 or -22, which was right for exactly the two

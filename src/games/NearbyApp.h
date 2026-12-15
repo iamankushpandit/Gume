@@ -109,6 +109,7 @@ private:
     char namingId_[5] = {0};
     char draft_[DRAFT_MAX + 1] = {0};
     uint8_t draftLen_ = 0;
+    bool keyLower_ = false;   // the keypad's layer: Ui::Keypad::SHIFT turns it over
 
     /* Action-chip ids. Poke chips take 0..MAX_POKE_TARGETS-1 and Name chips
      * take that plus NAME_ACTION_BASE, so one hit test resolves both without a
@@ -131,5 +132,10 @@ private:
     bool drawnSharing_ = false;
     bool drawnToggle_ = false;
     int16_t scrollAnchorY_ = 0;
+    /* The console a press on an arrivals notice opened this screen on
+     * (NearbyPlay::takeFocus()), until the list has been scrolled to it once;
+     * and the row its section starts at, found by rebuildRows(). */
+    char focusId_[5] = {0};
+    int16_t focusRow_ = -1;
     int16_t scrollStartOffset_ = 0;
 };

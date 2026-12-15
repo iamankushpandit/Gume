@@ -5,9 +5,12 @@
     "Every key except pin is optional; a key left out is a setting left alone.",
     "settings: any key `get` lists on the board (theme, brightness, layout,",
     "flip, sound, volume, saver, sleep, idle, wakelock, light, beacon, nearby,",
-    "ntp, ntp_hours, timezone); true/false mean on/off.",
+    "ntp, ntp_hours, timezone, setup); true/false mean on/off.",
+    "setup is put to \"done\" on a board still asking its first-time questions,",
+    "unless it is listed here.",
     "wifi may be {\"ssid\": ..., \"password\": ...} or the string \"clear\".",
-    "Players are addressed by name. games: {\"all\" or a name: {id: true/false}}."
+    "Players are addressed by name. games: {\"all\" or a name: {id: true/false}}.",
+    "looks: {a name: {\"theme\": name, \"saver\": key}}, \"console\" for the console's."
   ],
   "pin": "0000",
   "settings": {
@@ -20,5 +23,6 @@
   "profiles": ["Player1", "Player2"],
   "rename_profiles": {},
   "remove_profiles": [],
-  "games": {}
+  "games": {},
+  "looks": {}
 }

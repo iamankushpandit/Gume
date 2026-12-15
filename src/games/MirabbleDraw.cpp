@@ -90,13 +90,6 @@ uint16_t seatColour(uint8_t seat) {
     return seat == 0 ? Ui::rgb(255, 178, 48) : Ui::rgb(84, 176, 255);
 }
 
-/* Digits three pixels by five, for the value in a tile's corner: font 1 is
- * eight high and would sit on the letter. */
-constexpr uint8_t DIGITS[10][5] = {
-    {7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}, {7, 1, 7, 4, 7}, {7, 1, 7, 1, 7}, {5, 5, 7, 1, 1},
-    {7, 4, 7, 1, 7}, {7, 4, 7, 5, 7}, {7, 1, 2, 2, 2}, {7, 5, 7, 5, 7}, {7, 5, 7, 1, 7},
-};
-
 uint32_t fnv(uint32_t h, uint8_t b) { return (h ^ b) * 16777619U; }
 
 }   // namespace
@@ -134,6 +127,23 @@ Rect MirabbleGame::lobbyRowRect(uint8_t row) {
     return Rect{10, static_cast<int16_t>(68 + row * 34), 300, 30};
 }
 
+namespace {
+constexpr int16_t LEVEL_CHIP_W = 92;
+constexpr int16_t LEVEL_CHIP_GAP = 8;
+}   // namespace
+
+Rect MirabbleGame::computerRect() {
+    Rect r = lobbyRowRect(1);
+    r.w = static_cast<int16_t>(r.w - LEVEL_CHIP_W - LEVEL_CHIP_GAP);
+    return r;
+}
+
+Rect MirabbleGame::levelChipRect() {
+    const Rect row = lobbyRowRect(1);
+    static_assert(Ui::CHIP_H <= 30, "the chip shares the computer's row");
+    return Rect{static_cast<int16_t>(row.x + row.w - LEVEL_CHIP_W), row.y, LEVEL_CHIP_W, row.h};
+}
+
 Rect MirabbleGame::resultRect() {
     return Rect{static_cast<int16_t>(BX + 19), static_cast<int16_t>(BY + 46), 160, 104};
 }
@@ -153,13 +163,17 @@ uint8_t MirabbleGame::cellAt(int16_t x, int16_t y) {
 
 // ---- tiles ---------------------------------------------------------------------
 
-void MirabbleGame::drawValue(Ui::Renderer& tft, int16_t x, int16_t y, uint8_t value, uint16_t colour) {
+/* A tile's value, in font 1 with its bottom-right corner at (right, bottom).
+ * It was a hand-plotted digit three pixels by five, which on a scaled panel
+ * -- every tablet -- came out as specks; the font goes through the same
+ * renderer as the letter beside it, so it is as sharp as the letter. */
+void MirabbleGame::drawValue(Ui::Renderer& tft, int16_t right, int16_t bottom, uint8_t value, uint16_t colour) {
     if (value > 9) return;
-    for (uint8_t r = 0; r < 5; ++r) {
-        for (uint8_t c = 0; c < 3; ++c) {
-            if (DIGITS[value][r] & (4 >> c)) tft.drawPixel(x + c, y + r, colour);
-        }
-    }
+    const char text[2] = {static_cast<char>('0' + value), 0};
+    tft.setTextDatum(BR_DATUM);
+    tft.setTextColor(colour);
+    tft.drawString(text, right, bottom, 1);
+    tft.setTextDatum(MC_DATUM);
 }
 
 void MirabbleGame::drawTile(Ui::Renderer& tft, const Rect& r, uint8_t letter, uint8_t tone) {
@@ -183,13 +197,15 @@ void MirabbleGame::drawTile(Ui::Renderer& tft, const Rect& r, uint8_t letter, ui
     char s[2] = {Mb::glyph(letter), 0};
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(ink());
+    /* The value sits in the face's bottom-right corner, clear of the letter:
+     * the face is r.w - 1 by r.h - 2, and font 1's digits are 5 by 7. */
     if (big) {
-        tft.drawString(s, r.x + 11, r.y + 13, 4);
-        drawValue(tft, static_cast<int16_t>(r.x + r.w - 6), static_cast<int16_t>(r.y + r.h - 9),
+        tft.drawString(s, r.x + 10, r.y + 13, 4);
+        drawValue(tft, static_cast<int16_t>(r.x + r.w - 3), static_cast<int16_t>(r.y + r.h - 3),
                   Mb::letterValue(letter), ink());
     } else {
-        tft.drawString(s, r.x + 7, r.y + 8, 2);
-        drawValue(tft, static_cast<int16_t>(r.x + r.w - 5), static_cast<int16_t>(r.y + r.h - 8),
+        tft.drawString(s, r.x + 6, r.y + 8, 2);
+        drawValue(tft, static_cast<int16_t>(r.x + r.w - 2), static_cast<int16_t>(r.y + r.h - 2),
                   Mb::letterValue(letter), ink());
     }
     tft.setTextDatum(TL_DATUM);
@@ -517,9 +533,10 @@ void MirabbleGame::renderLobby(AppContext& host) {
     Ui::drawButton(tft, lobbyRowRect(0),
                    savedBehind_ == Mode::Local ? "Carry on: two players" : "Two players",
                    Ui::panel(), Ui::outline(), Ui::text());
-    Ui::drawButton(tft, lobbyRowRect(1),
-                   savedBehind_ == Mode::Computer ? "Carry on: the computer" : "Play the computer",
+    Ui::drawButton(tft, computerRect(),
+                   savedBehind_ == Mode::Computer ? "Carry on: computer" : "Play the computer",
                    Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawChip(tft, levelChipRect(), "Level", levelName(level_));
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(static_cast<uint8_t>(i + 2)), seats_[i]);
     }
@@ -560,6 +577,11 @@ void MirabbleGame::renderDynamic(AppContext& host) {
         if (lobbyStale_) {
             renderLobby(host);
             lobbyStale_ = false;
+            levelStale_ = false;
+        } else if (levelStale_) {
+            /* A press on the chip changes the chip and nothing else. */
+            Ui::drawChip(tft, levelChipRect(), "Level", levelName(level_));
+            levelStale_ = false;
         }
         return;
     }

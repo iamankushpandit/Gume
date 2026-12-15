@@ -285,6 +285,9 @@ public:
     virtual const char* headerNotice() = 0;
     virtual void openWifi() = 0;
     virtual void openProfiles() = 0;
+    /* The administrator's setup again, or only its tour
+     * (engine/SetupScreen.h). Both end on the player picker. */
+    virtual void openSetup(bool tourOnly) = 0;
     /* Tell the runtime the layout or the flip was just changed, so the screen
      * that is up turns now. A screen never sets a rotation itself: which one
      * it gets is the runtime's decision, made in one place. */

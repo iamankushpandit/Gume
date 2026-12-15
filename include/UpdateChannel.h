@@ -16,7 +16,7 @@
  * This is a notice, not an update
  * ------------------------------------------------------------------------
  * Braino does not update itself. There is no OTA path, no downloaded image
- * and no second app partition to put one in -- huge_app.csv has a single
+ * and no second app partition to put one in -- partitions.csv has a single
  * `app0` slot, and on a 4MB board the firmware does not fit twice with room
  * for anything else. What this does is smaller and, on a device handed to
  * young players, better: it reads one small file, compares a version string

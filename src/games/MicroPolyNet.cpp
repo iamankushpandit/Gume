@@ -175,6 +175,16 @@ void MicroPolyGame::updateLobby(AppContext& host, const TouchPoint& touch) {
         markDirty();
         return;
     }
+    if (temperRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        /* Easy, Fair, Tough, and round again. Kept on its own. */
+        temper_ = static_cast<Mp::Deal::Temper>((static_cast<uint8_t>(temper_) + 1) % Mp::Deal::TEMPERS);
+        const uint8_t blob[2] = {0xD7, static_cast<uint8_t>(temper_)};
+        host.saveBlob(TEMPER_KEY, blob, sizeof(blob));
+        host.playSound(Sound::Tap);
+        lobbyParts_ |= 0x10;
+        markDirty();
+        return;
+    }
     const Rect fresh{163, startRect().y, 147, startRect().h};
     if (savedBehind_ && carryOnRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         host.playSound(Sound::Select);

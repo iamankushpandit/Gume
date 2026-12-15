@@ -27,12 +27,26 @@ class TFT_eSPI;
  * mask is drawn as it always was; host/src/HostLogoArt.cpp rasterises the
  * same SVG the mask was made from, at the panel's real resolution, into the
  * same box. `which` is a Ui::Logo, and the mask is passed so the platform
- * can place what it draws exactly where the mask's ink is. */
+ * can place what it draws exactly where the mask's ink is.
+ *
+ * `x0`, `y0` and `zoom` are in the panel's logical pixels and may be
+ * fractional: a game's splash draws the mark on the 320x240 canvas, which
+ * ScaledRenderer stretches by 1.6 or 3.2, and the mask's blocks at that size
+ * were the one coarse thing on the screen. `zoom` is how many logical pixels
+ * one mask pixel covers -- 1 everywhere but a scaled canvas. */
 namespace PanelArt {
 
-bool drawLogo(TFT_eSPI& panel, uint8_t which, int16_t x0, int16_t y0,
+bool drawLogo(TFT_eSPI& panel, uint8_t which, float x0, float y0, float zoom,
               const uint8_t* bits, int16_t width, int16_t height, int16_t stride,
               uint16_t colour);
+
+/* A few letters in the platform's own typeface (UTF-8, so the trade mark's
+ * "TM" and the copyright sign), their capitals `capH` logical pixels tall
+ * with the top of a capital at `capTop`, starting at `x`. For the signs a
+ * screen draws as small one-bit masks because the panel's fonts have none:
+ * false means "draw the mask", and on a board that is the art. */
+bool drawLetters(TFT_eSPI& panel, const char* utf8, float x, float capTop, float capH,
+                 uint16_t colour);
 
 /* An arc one pixel thick, centred on pixel (cx, cy), from `fromDeg` to `toDeg`
  * (0 is to the right, angles grow clockwise, as y does). The few glyphs that
@@ -49,5 +63,11 @@ bool drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, int16_t fr
  * says so; a board declines and ClockArt fills the same shape a logical
  * pixel at a time. */
 bool drawCapsules(TFT_eSPI& panel, const float* pieces, uint16_t count, uint16_t colour);
+
+/* Whether the panel driver itself draws accents, Cyrillic and the Hindi
+ * shapes of LangText.h. A board's driver has ASCII only, and
+ * ui/LangFont.h draws the rest from its small pictures; the PC build draws
+ * every letter from one typeface. */
+bool drawsEveryLetter();
 
 }  // namespace PanelArt

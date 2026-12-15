@@ -124,6 +124,14 @@ int16_t logoWidth(Logo which = Logo::Badge);
 int16_t logoHeight(Logo which = Logo::Badge);
 int16_t logoCentre(Logo which = Logo::Badge);
 
+/* The copyright line -- the sign, then the holder BRAINO_COPYRIGHT_SHORT
+ * names -- in font 1, its top-left at (x, y). Font 1 has no copyright sign,
+ * which is why that macro spells it "(C)": the sign is drawn instead, in the
+ * platform's typeface where it has one (Renderer::drawLettersArt()) and as a
+ * seven-pixel mask on a board, sized as the text beside it. */
+int16_t copyrightWidth(Ui::Renderer& tft);
+void drawCopyright(Ui::Renderer& tft, int16_t x, int16_t y, uint16_t ink, uint16_t bg);
+
 /* ONE HEIGHT FOR EVERY STATUS GLYPH IN A HEADER ROW. The sync dot, the Wi-Fi
  * fan and the Bluetooth rune are all drawn inside a box this tall, centred on
  * the `cy` they are given. They were 13, 13 and 17 once, chosen separately,
@@ -270,6 +278,13 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
 /* Truncate `text` to fit `maxW` at `font`, ending in '.' when it was cut.
  * Header and row values both need this; System Info had its own copy. */
 String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font);
+/* The same into the caller's buffer, which allocates nothing. */
+void fitInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+             uint8_t font);
+/* And without the mark, for where it would read as part of the words. None
+ * of the three cuts a character in half. */
+void shortenInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+                 uint8_t font);
 
 void drawLabel(Ui::Renderer& tft, const Rect& r, const String& text, uint16_t color, uint8_t font = 2, Align align = Align::Left);
 int16_t drawWrappedText(Ui::Renderer& tft, const String& text, const Rect& r, uint16_t color, uint8_t font = 2, Align align = Align::Left);
@@ -295,6 +310,15 @@ int16_t drawWrappedText(Ui::Renderer& tft, const String& text, const Rect& r, ui
 constexpr uint8_t WRAP_LINE_MAX = 52;
 uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t font,
                   char (*lines)[WRAP_LINE_MAX], uint8_t maxLines);
+/* A paragraph, left-aligned at x, its first line at y and the rest `step`
+ * apart -- further in a language whose letters are taller than the step
+ * (Lang::lineHeight()). A line ends where the text has a '\n' and wherever
+ * one is wider than maxW, so English can be broken where it reads best and a
+ * translation, which has its own idea of that, is simply written without.
+ * Draws in the colours already set, and returns where the next line would
+ * start. Allocates nothing. */
+int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
+                  int16_t step, uint8_t font = 1);
 /* Smooth semicircular hop from x1 to x2, peaking `height` above baseY.
  * Plotted as short chords around a half ellipse -- drawing two straight lines
  * to a midpoint (as the number line game did) renders a triangle, not an arc. */
@@ -382,7 +406,13 @@ enum class Theme : uint8_t {
     Ember = 20,
     Sand = 21,
     Neon = 22,
-    Count = 23,
+    /* For players who see colour differently -- deuteranopia, protanopia and
+     * tritanopia. Its status colours and tiles differ in lightness as well as
+     * hue, measured through all three by tools/check_contrast.py. */
+    ColourSafe = 23,
+    /* Dusk over a tropical coast: violet, hot pink, sunset tiles. */
+    Coast = 24,
+    Count = 25,
 };
 
 /* drawButton() paints a drop shadow offset from the button rect by this much,

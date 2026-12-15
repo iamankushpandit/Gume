@@ -50,6 +50,7 @@
 #include "hal/modules/Modules.h"
 #include "ui/FocusMath.h"
 #include "ui/LauncherLayout.h"
+#include "ui/RingColour.h"
 
 namespace {
 
@@ -105,48 +106,27 @@ bool sameBox(const Rect& a, const Rect& b) {
 int16_t centreX(const Rect& r) { return static_cast<int16_t>(r.x + r.w / 2); }
 int16_t centreY(const Rect& r) { return static_cast<int16_t>(r.y + r.h / 2); }
 
-/* How far apart two RGB565 colours look: squared distance with the weights
- * the eye gives red, green and blue (2:4:3), on 8-bit channels. */
-int32_t colourDistance(uint16_t a, uint16_t b) {
-    const int32_t dr = static_cast<int32_t>((a >> 11) & 0x1F) * 255 / 31 -
-                       static_cast<int32_t>((b >> 11) & 0x1F) * 255 / 31;
-    const int32_t dg = static_cast<int32_t>((a >> 5) & 0x3F) * 255 / 63 -
-                       static_cast<int32_t>((b >> 5) & 0x3F) * 255 / 63;
-    const int32_t db = static_cast<int32_t>(a & 0x1F) * 255 / 31 -
-                       static_cast<int32_t>(b & 0x1F) * 255 / 31;
-    return 2 * dr * dr + 4 * dg * dg + 3 * db * db;
-}
-
-/* The ring's colour on a control: whichever of the theme's own strong colours
- * stands furthest from BOTH the control's fill, which the inner line sits on,
- * and its outline, which the outer line replaces. A fixed accent vanished on
- * every theme whose buttons are drawn near it; taking the theme's colours
- * keeps the ring in the palette, so it still looks like this theme. */
-uint16_t ringColour(const Focus::Target& t) {
-    const uint16_t candidates[] = {Ui::accent(), Ui::warning(), Ui::text(), Ui::success(),
-                                   Ui::error()};
-    uint16_t best = candidates[0];
-    int32_t bestScore = -1;
-    for (const uint16_t c : candidates) {
-        const int32_t toFill = colourDistance(c, t.fill);
-        const int32_t toOutline = colourDistance(c, t.outline);
-        const int32_t score = toFill < toOutline ? toFill : toOutline;
-        if (score > bestScore) {
-            best = c;
-            bestScore = score;
-        }
-    }
-    return best;
+/* The ring's two tones, measured rather than chosen (ui/RingColour.h says
+ * how and why). A control is measured against its fill, the outline the
+ * ring replaces and the ground outside it -- bg or a card's surface, which
+ * one is not recorded, so both; a header glyph against the header's ground
+ * and the glyph it frames; a tab's bar against the tab and its label. */
+RingColour::Tones ringTones(const Focus::Target& t) {
+    const RingColour::Theme theme{Ui::accent(), Ui::warning(), Ui::success(), Ui::error(),
+                                  Ui::text(),   Ui::barText(), Ui::bg()};
+    if (t.header || t.ring == Focus::Ring::TabBar) return RingColour::forGlyph(theme, t.fill, t.ink);
+    return RingColour::forControl(theme, t.fill, t.outline, Ui::bg(), Ui::surface());
 }
 
 /* A header control: a glyph, not a fill and an outline, so its colours are
  * the header's -- what the ring has to stand out against. */
-Focus::Target headerTarget(const Rect& r, uint16_t ground, Focus::Ring ring) {
+Focus::Target headerTarget(const Rect& r, uint16_t ground, uint16_t ink, Focus::Ring ring) {
     Focus::Target t;
     t.box = r;
     t.radius = 4;
     t.fill = ground;
     t.outline = ground;
+    t.ink = ink;
     t.header = true;
     t.ring = ring;
     return t;
@@ -164,12 +144,16 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
     if (activeGame_ == nullptr) return n;
     const int16_t w = static_cast<int16_t>(renderer_.width());
     const int16_t h = static_cast<int16_t>(renderer_.height());
+    /* The header's ground and the ink its glyphs are drawn in: text on
+     * surface for the launcher's and the player picker's, barText on the
+     * bar for the top bar's. */
     uint16_t ground = Ui::surface();
+    uint16_t ink = Ui::text();
     /* A glyph fills its CONTROL_H rect, so its ring goes round the outside,
      * in the gap the header leaves between controls; Home's rect has room
      * round its house, so its ring goes inside; the name gets a bar under it. */
     auto add = [&](const Rect& r, Focus::Ring ring = Focus::Ring::Around) {
-        if (r.w > 0 && r.h > 0 && n < max) out[n++] = headerTarget(r, ground, ring);
+        if (r.w > 0 && r.h > 0 && n < max) out[n++] = headerTarget(r, ground, ink, ring);
     };
     if (activeGame_ == &launcher_) {
         const Board::LayoutMode mode = board_.layoutMode();
@@ -186,6 +170,7 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
         return n;
     }
     ground = Ui::bar();
+    ink = Ui::barText();
     add(LauncherLayout::topBarHomeRect(), Focus::Ring::Inset);
     add(LauncherLayout::topBarLockRect(w));
     if (Board::hasSound()) add(LauncherLayout::topBarSpeakerRect(w));
@@ -272,7 +257,8 @@ void BrainoApp::selectorFollowScreen() {
 
 void BrainoApp::selectorPaintRing(const Focus::Target& t, bool on) {
     const Rect& b = t.box;
-    const uint16_t ring = ringColour(t);
+    const RingColour::Tones tones = ringTones(t);
+    const uint16_t ring = tones.ring;
     Focus::setRecording(false);
     const uint16_t ground = t.fill;
     if (t.ring == Focus::Ring::TabBar) {
@@ -280,6 +266,8 @@ void BrainoApp::selectorPaintRing(const Focus::Target& t, bool on) {
          * is a bar across the inside of the tab, restored in its own fill. */
         renderer_.fillRect(b.x + 6, b.y + b.h - 5, b.w - 12, 2, on ? ring : t.fill);
     } else if (t.ring == Focus::Ring::Around) {
+        /* In the gap the header leaves round a glyph: two rows of the ring,
+         * on a ground and beside a glyph it was measured against. */
         renderer_.drawRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2, on ? ring : ground);
         renderer_.drawRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4, on ? ring : ground);
     } else if (t.ring == Focus::Ring::Inset) {
@@ -288,9 +276,26 @@ void BrainoApp::selectorPaintRing(const Focus::Target& t, bool on) {
     } else if (t.ring == Focus::Ring::Under) {
         renderer_.fillRect(b.x, b.y + b.h - 2, b.w, 2, on ? ring : ground);
     } else if (b.w > 8 && b.h > 8) {
-        const int16_t inner = t.radius > 2 ? static_cast<int16_t>(t.radius - 2) : 0;
+        /* Three rows in from the edge, all of them known: the outline, the
+         * row inside it (the fill, or a button's bevel), and the fill. The
+         * ring takes the first two -- two pixels, which is what reads on a
+         * 2.4-inch panel -- and the keyline the third, so whatever is drawn
+         * inside the control, an icon in the ring's own colour included, the
+         * ring is framed by a line that is not that colour. Nothing outside
+         * the control is touched: its shadow and its neighbours are not
+         * known, and this panel cannot be read back. */
+        const int16_t r1 = t.radius > 1 ? static_cast<int16_t>(t.radius - 1) : 0;
+        const int16_t r2 = t.radius > 2 ? static_cast<int16_t>(t.radius - 2) : 0;
         renderer_.drawRoundRect(b.x, b.y, b.w, b.h, t.radius, on ? ring : t.outline);
-        renderer_.drawRoundRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4, inner, on ? ring : t.fill);
+        renderer_.drawRoundRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, r1, on ? ring : t.fill);
+        renderer_.drawRoundRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4, r2,
+                                on ? tones.keyline : t.fill);
+        if (!on && t.bevel) {
+            /* Ui::drawButton()'s bevel, unpressed: a pressed button is drawn
+             * a pixel lower, so stillDrawn() has already said no. */
+            renderer_.drawFastHLine(b.x + 4, b.y + 1, b.w - 8, Ui::shade(t.fill, 138));
+            renderer_.drawFastHLine(b.x + 4, b.y + b.h - 2, b.w - 8, Ui::shade(t.fill, 68));
+        }
     }
     Focus::setRecording(true);
 }

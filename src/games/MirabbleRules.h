@@ -41,8 +41,9 @@
  *   loses it -- or after four turns in a row with no word played (passes and
  *   swaps, by either player), each then losing what is left on their own
  *   rack. Without that, two players who can find nothing would swap for ever.
- * - The word list (MirabbleWords.h) is a helper, not a referee: a play the
- *   list does not know is still legal here. The screen asks "Sure?" first.
+ * - The word list (MirabbleWords.h, ENABLE: every word of two to eight
+ *   letters) is a helper, not a referee: a play the list does not know is
+ *   still legal here. The screen names the word and asks once first.
  */
 namespace Mb {
 
@@ -154,16 +155,39 @@ uint8_t letterAt(const State& s, const Move& m, uint8_t cell);
 /* ---- the computer ----------------------------------------------------------
  *
  * Tries every word on the list in every row and column it could fit, keeps
- * the best-scoring legal play. Across frames: stepSearch() looks at words
+ * the best-scoring legal play; a word the rack and the board cannot spell is
+ * dropped before any square is tried. Across frames: stepSearch() looks at words
  * until stop() says the frame's slice is spent, so no position can hold the
  * loop. It skips a share of the list fixed by the seed, which is what keeps
  * it beatable -- a console that always finds the best word on the board is a
  * worse opponent for a young player than one that sometimes does not -- and
  * deterministic in (position, seed). Only list words, so its plays are
- * always real words. */
+ * always real words.
+ *
+ * Three levels, chosen in the lobby. They differ in how much of the list the
+ * computer reads, how long a word it will try and what score it aims at:
+ *
+ *   Easy     only Easy's own words -- about a thousand everyday words of
+ *            up to five letters (MirabbleWords.h) -- and only a play whose
+ *            every word, cross-words too, is one of them. It reads half of
+ *            them each turn and plays the best scoring at most EASY_AIM.
+ *            Its plays are the words a young player knows and might make.
+ *   Medium   two thirds of the whole list, up to seven letters, aiming at
+ *            most MEDIUM_AIM
+ *   Hard     every word, every length, the best play it can find
+ *
+ * An aim is a ceiling it prefers, not a wall: with nothing under it, it plays
+ * the lowest play over it rather than swapping a rack that has a word. */
+enum class Level : uint8_t { Easy, Medium, Hard };
+constexpr uint8_t LEVELS = 3;
+constexpr uint16_t EASY_AIM = 8;
+constexpr uint16_t MEDIUM_AIM = 26;
+
 struct Search {
-    uint16_t next;      // the word looked at next
+    uint32_t next;      // the word looked at next
+    WordCursor cursor;  // reading the list in order, at word `next`
     uint32_t seed;
+    Level level;
     uint8_t have[LETTERS + 1];   // rack letters by count
     uint8_t onBoard[LETTERS + 1];
     Move best;
@@ -172,12 +196,12 @@ struct Search {
     uint8_t done;
 };
 
-void beginSearch(Search& sr, const State& s, uint32_t seed);
+void beginSearch(Search& sr, const State& s, uint32_t seed, Level level = Level::Hard);
 /** True once every word has been looked at; `sr.found` says whether one fits. */
 template <typename Stop>
 bool stepSearch(Search& sr, const State& s, Stop stop);
-/** One word, every place it fits. Used by stepSearch(). */
-void tryWord(Search& sr, const State& s, uint16_t index);
+/** One word, every place it fits; `index` is its place in the list. Used by stepSearch(). */
+void tryWord(Search& sr, const State& s, uint32_t index, const char* text, uint8_t len);
 
 /* ---- on the air (Mb::Net) ----------------------------------------------------
  *
@@ -217,9 +241,21 @@ uint32_t tableSeed(uint8_t session, const char* a, const char* b);
 
 template <typename Stop>
 bool stepSearch(Search& sr, const State& s, Stop stop) {
+    if (sr.level == Level::Easy) {
+        while (sr.next < EASY_WORD_COUNT) {
+            if (stop()) return false;
+            uint8_t len = 0;
+            const char* word = easyWordAt(static_cast<uint16_t>(sr.next), len);
+            tryWord(sr, s, sr.next, word, len);
+            ++sr.next;
+        }
+        sr.done = 1;
+        return true;
+    }
     while (sr.next < WORD_COUNT) {
         if (stop()) return false;
-        tryWord(sr, s, sr.next);
+        if (!sr.cursor.next()) break;
+        tryWord(sr, s, sr.next, sr.cursor.word, sr.cursor.len);
         ++sr.next;
     }
     sr.done = 1;

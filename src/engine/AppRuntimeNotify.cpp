@@ -10,6 +10,7 @@
 #include "AppRuntime.h"
 
 #include "engine/NearbyPlay.h"
+#include "ui/Lang.h"
 
 /* The notification strip -- what is laid along the bottom of the screen, and
  * when.
@@ -63,12 +64,41 @@ void BrainoApp::tickUpdateNotice(uint32_t nowMs) {
     }
     if (!board_.updateNoticeDue()) return;
 
-    snprintf(updateBanner_, sizeof(updateBanner_),
-             "%s available - ask admin to update", board_.latestKnownVersion());
+    composeUpdateNotice();
     updateBannerActive_ = true;
     updateBannerShownMs_ = nowMs;
     board_.markUpdateNoticeShown();
     requestBannerRepaint();
+}
+
+void BrainoApp::composeUpdateNotice() {
+    snprintf(updateBanner_, sizeof(updateBanner_),
+             Lang::tr("%s available - ask admin to update"), board_.latestKnownVersion());
+}
+
+/* THE LANGUAGE CHANGED, from Settings, the first set-up or a cable: whoever
+ * changed it called Lang::setCurrent() and nothing else, and this is found by
+ * looking, once a frame, before the screen draws. Everything on the panel is
+ * in the old words, so this is a scene change and earns the full repaint.
+ *
+ * A composed notice is worse than old: its letters are coded for the language
+ * it was written in (ui/LangText.h) and would come out as others. The update
+ * notice is written again; the ones from Nearby are news already old, and
+ * go. */
+void BrainoApp::tickLanguage() {
+    if (languageDrawn_ == Lang::current()) return;
+    languageDrawn_ = Lang::current();
+    composeUpdateNotice();
+    NearbyPlay::dropNotices();
+    requestBannerRepaint();
+    /* The question on the way into a game holds words already put together in
+     * the last language. Home asks nothing and loses nothing: the game goes
+     * on waiting, and its tile asks again. */
+    if (activeGame_ == &carryOn_) {
+        goHome();
+        return;
+    }
+    if (activeGame_ != nullptr) activeGame_->requestRender();
 }
 
 void BrainoApp::tickBatteryWarning(uint32_t nowMs) {
@@ -119,8 +149,8 @@ void BrainoApp::tickBatteryWarning(uint32_t nowMs) {
     if (batteryEverHidden_ && nowMs - batteryHiddenMs_ < BATTERY_REPEAT_MS) {
         return;
     }
-    batteryBanner_ = (level == 2) ? "Battery empty - plug in the charger"
-                                  : "Battery low - time to charge";
+    batteryBanner_ = (level == 2) ? Lang::key("Battery empty - plug in the charger")
+                                  : Lang::key("Battery low - time to charge");
     batteryShownMs_ = nowMs;
     requestBannerRepaint();
 }
@@ -145,8 +175,11 @@ void BrainoApp::requestBannerRepaint() {
  * own notice goes first only because somebody at a cable has just asked to
  * see it. */
 const char* BrainoApp::noticeText() const {
+    /* While the console is being set up, only what cannot wait: a newer
+     * version and who is in the room are not questions being asked now. */
+    if (setupOpen_) return benchNoticeActive_ ? benchNotice_ : batteryBanner_;
     return benchNoticeActive_           ? benchNotice_
-         : (batteryBanner_ != nullptr)  ? batteryBanner_
+         : (batteryBanner_ != nullptr)  ? Lang::tr(batteryBanner_)
          : updateBannerActive_          ? updateBanner_
                                         : NearbyPlay::banner();
 }
@@ -236,7 +269,8 @@ bool BrainoApp::settleNotice() {
         barDrawsSeen_ = Ui::topBarDraws();
         barScreen_ = activeGame_;
     }
-    if (activeGame_ != nullptr && barScreen_ == activeGame_) {
+    /* Not the setup, whose tour shows a top bar as a picture. */
+    if (activeGame_ != nullptr && barScreen_ == activeGame_ && activeGame_ != &setup_) {
         bool changed = liftStrip();
         if (text != topBarNotice_ || bannerNeedsPaint_) {
             topBarNotice_ = text;
@@ -287,11 +321,32 @@ void BrainoApp::noticeOffPanel() {
  * notice is taken from Nearby here; the invitation itself stays on the air
  * until it is answered in the game or withdrawn. */
 void BrainoApp::pressNotice(uint32_t nowMs) {
+    if (setupOpen_ || tourOffered_) {
+        /* During the setup a notice is only put away: what it would open is
+         * another screen. The one offering the tour opens the tour. */
+        const bool tour = tourOffered_ && benchNoticeActive_;
+        dismissNotice(nowMs);
+        if (tour) openSetup(true);
+        return;
+    }
     char from[5];
     uint8_t gameIndex = 0;
-    const bool invite = !benchNoticeActive_ && batteryBanner_ == nullptr && !updateBannerActive_ &&
-                        NearbyPlay::bannerInvitation(from, gameIndex);
+    const bool nearbyUp = !benchNoticeActive_ && batteryBanner_ == nullptr && !updateBannerActive_;
+    const bool invite = nearbyUp && NearbyPlay::bannerInvitation(from, gameIndex);
+    char arrived[5];
+    const bool arrivals = nearbyUp && !invite && NearbyPlay::bannerArrivals(arrived);
     dismissNotice(nowMs);
+    /* "0BE1, 7E09 and 2 more are nearby" opens Nearby, on the first of them:
+     * the list where the administrator names consoles. Naming stays the
+     * administrator's -- Nearby shows the Name chips to nobody else -- and
+     * Nearby hidden from this player is not opened, like a hidden game. */
+    if (arrivals) {
+        const AppDefinition& nearby = appById("nearby");
+        if (!nearby.visible(board_) || !nearby.availableTo(board_)) return;
+        NearbyPlay::requestFocus(arrived);
+        launch(nearby);
+        return;
+    }
     if (!invite || gameIndex >= playableAppCount()) return;
     const AppDefinition& app = playableAppAt(gameIndex);
     if (!app.visible(board_)) return;   // a game hidden from this player is not offered
@@ -301,6 +356,7 @@ void BrainoApp::pressNotice(uint32_t nowMs) {
 void BrainoApp::dismissNotice(uint32_t nowMs) {
     if (benchNoticeActive_) {
         benchNoticeActive_ = false;
+        tourOffered_ = false;
     } else if (batteryBanner_ != nullptr) {
         batteryBanner_ = nullptr;
         batteryHiddenMs_ = nowMs;
@@ -325,6 +381,7 @@ void BrainoApp::cmdNotice(int, char** argv, Print& out) {
 }
 
 void BrainoApp::showBenchNotice(const char* words, uint32_t ms) {
+    tourOffered_ = false;   // these words are another notice's
     snprintf(benchNotice_, sizeof(benchNotice_), "%s", words);
     benchNoticeActive_ = benchNotice_[0] != '\0';
     benchNoticeShownMs_ = millis();
@@ -335,6 +392,7 @@ void BrainoApp::showBenchNotice(const char* words, uint32_t ms) {
 void BrainoApp::tickBenchNotice(uint32_t nowMs) {
     if (benchNoticeActive_ && nowMs - benchNoticeShownMs_ >= benchNoticeMs_) {
         benchNoticeActive_ = false;
+        tourOffered_ = false;
         requestBannerRepaint();
     }
 }

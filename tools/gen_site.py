@@ -23,6 +23,9 @@ from platformio.ini.
 Writes, into DIR (default `site/_build`, which is not committed):
 
     index.html                             the page, from site/index.template.html
+    privacy.html, learning.html            PRIVACY.md and docs/RESEARCH.md,
+                                           rendered by tools/doc_pages.py into
+                                           site/doc.template.html
     featured.html                             the Featured page, from
                                            site/featured.template.html and
                                            site/featured.json
@@ -52,6 +55,7 @@ import shutil
 import sys
 
 from app_registry_parser import playable_apps
+import doc_pages
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -61,7 +65,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RELEASE_CACHE = os.path.join(ROOT, "site", "_releases")
 
 # Offsets are the standard Arduino-ESP32 layout, and match what `pio run
-# -t upload` sends. huge_app.csv moves the partition *contents*, not these.
+# -t upload` sends. partitions.csv moves the partition *contents*, not these.
 PARTS = (
     ("bootloader.bin", 0x1000),
     ("partitions.bin", 0x8000),
@@ -304,6 +308,15 @@ SCREEN_CAPTIONS = {
     "wordsearch-tall": "Word Search, Tall layout",
     "spanish": "Spanish: what does the word mean?",
     "spanish-say": "Spanish: say it in Spanish",
+    "botany": "Botany: what is the arrow pointing at?",
+    "botany-eat": "Botany: which part of a potato do we eat?",
+
+    "humanbody": "Human Body: which organ is lit up?",
+    "humanbody-bones": "Human Body: the skeleton, one bone lit",
+    "humanbody-steps": "Human Body: food's journey, in order",
+
+    "animals": "Animals: what kind of animal is it?",
+    "animals-answered": "Animals: the fact after an answer",
     "piano": "Piano: one octave, tap a key",
     "chess": "Chess: tap a piece to see its moves",
     "chess-lobby": "Chess: two levels, either colour, three ways to play",
@@ -332,6 +345,7 @@ SCREEN_CAPTIONS = {
     "math-words": "Math: a word problem",
     "carry-on": "Carry on? A game left by mistake is still there",
     "notice": "A notice along the bottom of the screen",
+    "launcher-nearby": "Launcher: this console's tag, and consoles nearby",
     "maze": "Maze",
     "memory": "Memory",
     "microku": "Microku",
@@ -1482,12 +1496,18 @@ def main():
     featured = featured_entries()
 
     page = read("site", "index.template.html")
-    validate_assets(page)
+    # Every page's pictures come out of one folder, so they are checked
+    # against every page at once: one only the Android guide shows is not
+    # an orphan.
+    validate_assets(page + read("site", "experimental.template.html")
+                    + read("site", "android.template.html"))
     raw_assets = referenced_assets(page)
     page = apply_anbernic(page, args.anbernic)
     hidden_assets = raw_assets - referenced_assets(page)
     for key, value in (
         ("{{VERSION}}", release),
+        # How many games: counted from the registry, never typed into the page.
+        ("{{GAME_COUNT}}", str(len(catalog))),
         # The RG40XX V card is its own release, tagged beside every v* tag
         # (CLAUDE.md, "Cutting a release"); the page links straight to it.
         ("{{CARD_TAG}}", card_tag(release)),
@@ -1538,6 +1558,35 @@ def main():
         handle.write(featured_page)
     shutil.copytree(FEATURED_DIR, os.path.join(out, "featured"))
 
+    # The privacy policy and the learning-design page: each is a document in
+    # the repository (PRIVACY.md, docs/RESEARCH.md), rendered into one shared
+    # shell, so the site cannot say something the document does not.
+    doc_template = read("site", "doc.template.html")
+    for name, source, title, description in doc_pages.PAGES:
+        source = source.replace(os.sep, "/")
+        try:
+            _, body = doc_pages.render(doc_pages.read(source), source, args.repo)
+        except doc_pages.DocError as error:
+            die("%s cannot be published as %s:\n%s" % (source, name, error))
+        doc_page = doc_template
+        for key, value in (
+            ("{{VERSION}}", release),
+            ("{{DOC_TITLE}}", escape(title)),
+            ("{{DOC_DESCRIPTION}}", escape(description)),
+            ("{{DOC_SOURCE}}", source),
+            ("{{DOC_BODY}}", body),
+            ("{{BUILT}}", datetime.date.today().isoformat()),
+            ("{{REPO}}", args.repo),
+        ):
+            doc_page = doc_page.replace(key, value)
+        leftover = re.findall(r"\{\{[A-Z_]+\}\}", doc_page)
+        if leftover:
+            die("doc template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
+        doc_page = doc_page.replace('<li><a href="%s">' % name,
+                                    '<li><a href="%s" aria-current="page">' % name, 1)
+        with open(os.path.join(out, name), "w", encoding="utf-8") as handle:
+            handle.write(doc_page)
+
     # The Experimental page: builds that are not releases, each from the CI
     # run that built it, for the person who offered to test it. Rendering
     # also publishes each build's parts and manifest under experimental/<id>/
@@ -1548,6 +1597,7 @@ def main():
         ("{{VERSION}}", release),
         ("{{INSTALLER_SCRIPT}}", escape(INSTALLER_SCRIPT)),
         ("{{EXPERIMENTAL_CARDS}}", render_experimental_cards(out, experimental, supported, args.repo)),
+        ("{{GAME_COUNT}}", str(len(catalog))),
         ("{{COUNTER_SCRIPT}}", counter_script()),
         ("{{BUILT}}", datetime.date.today().isoformat()),
         ("{{REPO}}", args.repo),
@@ -1558,6 +1608,21 @@ def main():
         die("experimental template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
     with open(os.path.join(out, "experimental.html"), "w", encoding="utf-8") as handle:
         handle.write(experimental_page)
+
+    # The Android story: Braino on the Portal+ and the Galaxy Tab A. It says
+    # what runs there, not how it is put there.
+    android_page = read("site", "android.template.html")
+    for key, value in (
+        ("{{VERSION}}", release),
+        ("{{BUILT}}", datetime.date.today().isoformat()),
+        ("{{REPO}}", args.repo),
+    ):
+        android_page = android_page.replace(key, value)
+    leftover = re.findall(r"\{\{[A-Z_]+\}\}", android_page)
+    if leftover:
+        die("android template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
+    with open(os.path.join(out, "android.html"), "w", encoding="utf-8") as handle:
+        handle.write(android_page)
 
     # Only the stills the page shows: the six on Home and one per game on the
     # Games tab. Publishing the rest of docs/screens would be shipping images

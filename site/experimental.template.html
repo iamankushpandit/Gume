@@ -44,7 +44,7 @@
   .nav li a:hover,.nav li a:focus-visible{background:rgba(255,255,255,.1)}
   .nav li a[aria-current="page"]{background:rgba(255,255,255,.14)}
   .nav a.star{display:inline-block;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap;background:var(--yellow);color:var(--ink)}
-  @media (max-width:760px){
+  @media (max-width:1120px){
     .nav{flex-wrap:wrap;row-gap:8px}
     .nav ul{order:3;flex:1 0 100%;overflow-x:auto;scrollbar-width:none}
     .nav ul::-webkit-scrollbar{display:none}
@@ -88,6 +88,20 @@
   .none{padding:40px 0;font-size:clamp(20px,2vw,26px);color:var(--muted);max-width:760px}
   .none a{color:var(--fg)}
 
+  .group h2{font-size:clamp(34px,4.6vw,64px);font-weight:900;letter-spacing:-.04em;color:var(--yellow)}
+  .group .lead{margin:18px 0 28px;font-size:clamp(17px,1.4vw,20px);color:var(--muted);max-width:760px}
+  .group .lead b{color:var(--fg)}
+  .card .shot{display:flex;align-items:flex-end;justify-content:center;height:360px;padding:28px 24px 0;background:radial-gradient(ellipse at 50% 100%,#262a36 0%,var(--ink-2) 70%)}
+  .card .shot img{max-height:100%;width:auto}
+  .card.wide{grid-column:1/-1}
+  .card.wide .shot{height:auto;padding:24px}
+  .card.wide .shot img{max-width:100%;height:auto}
+  .card ul.facts{margin:4px 0 0;padding-left:18px;font-size:15px}
+  .card ul.facts li{margin:3px 0}
+  .card .k{display:block;margin-top:8px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .card a.go{margin-top:18px;display:block;text-align:center;padding:16px 20px;border-radius:14px;background:var(--yellow);color:var(--ink);font-weight:800;font-size:18px;text-decoration:none}
+  .card a.go:hover{background:#ffe14d}
+
   footer{padding:60px var(--gutter) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
   footer a{color:#fff}
   @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -103,7 +117,8 @@
     <li><a href="index.html#start">Get started</a></li>
     <li><a href="index.html#flash">Install</a></li>
     <li><a href="index.html#games">Games</a></li>
-    <li><a href="index.html#privacy">Privacy</a></li>
+    <li><a href="learning.html">Learning design</a></li>
+    <li><a href="privacy.html">Privacy</a></li>
     <li><a href="index.html#community">Community</a></li>
     <li><a href="featured.html">Featured</a></li>
     <li><a href="experimental.html" aria-current="page">Experimental</a></li>
@@ -127,10 +142,48 @@
     from one of these, and it keeps its profiles and scores; to go back,
     install a release from the <a href="index.html#flash">Install</a> page.
   </p>
+  <p>
+    Further down: <a href="#android">Braino on two Android devices</a>, the
+    Meta Portal+ and the Samsung Galaxy Tab A 8.0.
+  </p>
 </header>
 
 <section class="group" id="builds" aria-label="Experimental builds">
 {{EXPERIMENTAL_CARDS}}
+</section>
+
+<section class="group" id="android" aria-labelledby="h-android">
+  <h2 id="h-android">Android devices.</h2>
+  <p class="lead">
+    Braino runs on two Android devices as <b>the whole device</b>: it is what
+    they start into, and Home leads back to it. Every game, Nearby play with
+    other consoles, Wi-Fi and the clock work on both. It is not offered for
+    download yet. <a href="android.html">How it came along</a>.
+  </p>
+  <div class="cards">
+    <article class="card wide">
+      <div class="shot"><img src="assets/android-rotate.gif" alt="A Meta Portal+ on its stand and a Galaxy Tab A are both turned from landscape to portrait, and Braino's home screen stands up on each" loading="lazy"></div>
+      <div class="body">
+        <span class="kicker">Android 9 and 7.1 &middot; experimental</span>
+        <h3>Meta Portal+ and Galaxy Tab A 8.0</h3>
+        <p class="board">The first-generation Portal+, a 15.6-inch screen on a speaker base that pivots, and the 2015 Tab A 8.0 (SM-T350), an 8-inch tablet with a battery. One Braino on both.</p>
+        <span class="k">Works</span>
+        <ul class="facts">
+          <li>All {{GAME_COUNT}} games, at each screen's own resolution</li>
+          <li>Turning the device: the home screen stands up in portrait</li>
+          <li>Nearby play between the two and with the boards, over Bluetooth</li>
+          <li>Sleep, and waking with a tap, the power key or Home</li>
+          <li>The Tab A's battery badge</li>
+        </ul>
+        <span class="k">Not yet</span>
+        <ul class="facts">
+          <li>The update check (it needs HTTPS)</li>
+          <li>The Portal's start-up logo stays Meta's</li>
+        </ul>
+        <a class="go" href="android.html#gallery">Watch it on both</a>
+      </div>
+    </article>
+  </div>
 </section>
 </main>
 
@@ -139,6 +192,8 @@
   <span>
     <a href="index.html">Home</a> &middot;
     <a href="{{REPO}}">Source on GitHub</a> &middot;
+    <a href="learning.html">Learning design</a> &middot;
+    <a href="privacy.html">Privacy policy</a> &middot;
     <a href="{{REPO}}/blob/main/CHANGELOG.md">Changelog</a> &middot;
     <a href="{{REPO}}/issues">Open an issue</a> &middot;
     <a href="https://github.com/iamankushpandit">iamankushpandit</a> &middot;

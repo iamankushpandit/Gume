@@ -23,7 +23,7 @@
 void SystemInfoApp::addModuleRows() {
     rows_.addSection("Module");
     for (uint8_t i = 0; i < Modules::count(); ++i) {
-        char state[40];
+        char state[RowList::VALUE_MAX];
         Modules::describe(i, state, sizeof(state));
         rows_.addRow(Modules::driver(i).name, state,
                      Modules::present(i) ? Ui::text() : Ui::muted());

@@ -437,31 +437,42 @@ def draw():
     y += size * 25.4 / 72 * 0.9
     d.text(at(M, y), "The console you\u2019re glad they asked for.", font=bold(48), fill=FG)
     y += 22
-    y = paragraph(d, M, y, "40+ games \u2014 handwriting, maths, flags, the periodic table, "
-                  "chess across the room \u2014 with new ones on their way, and most of "
-                  "them grow with each player. "
-                  "On an ESP32 touchscreen board, the Attaky Cyber Deck Plus or the "
-                  "Anbernic RG40XX V.", regular(25), W, MUTED) + 8
+    y = paragraph(d, M, y, "49 games \u2014 handwriting, maths, money, flags, the periodic "
+                  "table, chess across the room \u2014 and most of them grow with each "
+                  "player. On an ESP32 touchscreen board, the Attaky Cyber Deck Plus, "
+                  "the Anbernic RG40XX V, and now, as an experiment, a Meta Portal+ "
+                  "or a Galaxy Tab A.", regular(25), W, MUTED) + 8
 
-    # The three devices, with their names under them.
-    # Full bleed, so the picture's own black meets the page edge rather than
-    # sitting in a box a shade darker than the page.
-    # The picture has black above and below the devices; cover crops into it.
-    lh = 128
-    # Fitted whole rather than cropped: its black is the page's black, so the
-    # sides it leaves empty do not show.
+    # The devices, with their names under them: the photographed three on the
+    # left, the two Android devices drawn around Braino's own screens on the
+    # right.
+    lh = 112
+    lw = 268                                 # the photograph's share of the width
     # A pool of near-black behind the devices, soft at its edges, so the
     # background photo does not show through the handheld's translucent body.
-    pool(page, (-BLEED, y - 8, TRIM_W + 2 * BLEED, lh + 26), 0.94, feather=18)
-    picture(page, "devices-lineup3.jpg", (0, y, TRIM_W, lh), fit="contain", lighten=True)
+    pool(page, (-BLEED, y - 8, TRIM_W + 2 * BLEED, lh + 30), 0.94, feather=18)
+    # Fitted whole rather than cropped: its black is the page's black, so the
+    # sides it leaves empty do not show.
+    picture(page, "devices-lineup3.jpg", (2, y, lw, lh), fit="contain", lighten=True)
     shown = lh * 2.4                         # the picture is 2400 x 1000
-    names = ("ESP32 boards", "Attaky Cyber Deck Plus", "Anbernic RG40XX V")
+    centres = [2 + (lw - shown) / 2 + shown * f for f in (0.213, 0.53, 0.822)]
+    base = y + lh - 10                       # where the photographed devices stand
+    for name, box in (("android-portal.png", (lw + 4, 72)), ("android-tab-a.png", (lw + 80, 64))):
+        im = Image.open(os.path.join(ASSETS, name)).convert("RGBA")
+        w = px(box[1])
+        im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+        page.paste(im, (at(box[0], 0)[0], at(0, base)[1] - im.height), im)
+        centres.append(box[0] + box[1] / 2)
+    names = ("ESP32 boards", "Attaky Cyber Deck Plus", "Anbernic RG40XX V",
+             "Meta Portal+", "Galaxy Tab A")
     for i, n in enumerate(names):
-        # each device's centre across the picture, measured from its pixels
-        cx = (TRIM_W - shown) / 2 + shown * (0.213, 0.53, 0.822)[i]
-        tw = d.textlength(n, font=bold(24)) / MM
-        d.text(at(cx - tw / 2, y + lh + 2), n, font=bold(24), fill=YELLOW)
-    y += lh + 16
+        tw = d.textlength(n, font=bold(21)) / MM
+        d.text(at(centres[i] - tw / 2, y + lh + 2), n, font=bold(21), fill=YELLOW)
+    kick = "EXPERIMENTAL"
+    mid = (centres[3] + centres[4]) / 2
+    tw = d.textlength(kick, font=bold(14)) / MM
+    d.text(at(mid - tw / 2, y + lh + 11), kick, font=bold(14), fill=MUTED)
+    y += lh + 20
 
     # The band.
     d.rectangle([px(SLUG), at(0, y)[1], px(PAGE_W - SLUG), at(0, y + 17)[1]], fill=PINK)
@@ -478,8 +489,10 @@ def draw():
                                    "Braino installs from Attaky\u2019s firmware site."),
         ("ANBERNIC RG40XX V", "Write the card image to a microSD card, put it in and "
                               "switch on. Braino is the whole handheld."),
+        ("ANDROID, EXPERIMENTAL", "A Meta Portal+ or a Galaxy Tab A 8.0 that starts "
+                                  "into Braino. Not offered for download yet."),
     )
-    cw = (W - 2 * 8) / 3
+    cw = (W - (len(cols) - 1) * 8) / len(cols)
     bottom = y
     for i, (h, t) in enumerate(cols):
         x = M + i * (cw + 8)

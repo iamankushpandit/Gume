@@ -50,8 +50,12 @@ constexpr uint32_t BANNER_MS = 5000;
 /** Queued notifications. Older ones are dropped when a burst overflows. */
 constexpr uint8_t MAX_EVENTS = 6;
 
-/** Longest notification text, sized to the top bar at font 2. */
-constexpr uint8_t BANNER_MAX = 40;
+/** Longest notification text, in bytes: a line of any language and then some.
+ *  What fits the bar is the drawing's to measure. */
+constexpr uint8_t BANNER_MAX = 80;
+/** The length a list of arrivals is kept to, by naming fewer of them: about
+ *  what the top bar holds at font 2. */
+constexpr uint8_t ARRIVALS_MAX = 40;
 
 /* THE FIND ALERT -- how long a lost console makes itself known for, and how
  * often. Long enough to walk through a house and follow the sound; bounded,
@@ -148,6 +152,15 @@ const char* banner();
  * launcher index of the game it names (BleBeacon::GAME_NONE when the game is
  * not one this console has). False for every other notice. */
 bool bannerInvitation(char (&deviceId)[5], uint8_t& gameIndex);
+/* When the notice up now announces consoles that came into range (one notice
+ * for every console heard inside NearbyArrivals::GATHER_MS): the first one it
+ * names. False for every other notice. */
+bool bannerArrivals(char (&deviceId)[5]);
+/* A press on that notice opens Nearby on that console: the runtime asks with
+ * requestFocus() before it launches Nearby, and Nearby takes the request once,
+ * in begin(). Local only -- nothing here reaches the radio. */
+void requestFocus(const char* deviceId);
+bool takeFocus(char (&deviceId)[5]);
 /* What this console calls another: the owner's label for it, or its tag. */
 const char* nameOf(Board& board, const char* deviceId);
 
@@ -160,6 +173,10 @@ uint32_t bannerGeneration();
  * place: a notice that changed its words under the finger would look as
  * though the press had done nothing. */
 void dismissBanner(uint32_t nowMs);
+
+/* Every notice, shown or waiting, gone: the language they were written in is
+ * no longer the one the screens are in. */
+void dropNotices();
 
 /** How many peers are currently in range, strongest signal first. */
 uint8_t peerCount();

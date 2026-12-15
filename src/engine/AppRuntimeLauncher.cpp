@@ -15,20 +15,10 @@
 #include "hal/BleBeacon.h"
 #include "hal/Clock.h"
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 
 namespace {
-void copyFittedText(Ui::Renderer& tft, const char* source, char* dest, size_t cap,
-                    int16_t maxW, uint8_t font) {
-    if (cap == 0) {
-        return;
-    }
-    snprintf(dest, cap, "%s", source != nullptr ? source : "");
-    while (dest[0] != '\0' && strlen(dest) > 2 && tft.textWidth(dest, font) > maxW) {
-        dest[strlen(dest) - 1] = '\0';
-    }
-}
-
 /* The player's name in the space profileRect() gives it, left-aligned and
  * centred on the rect's height: font 2 when the whole name fits, font 1 when
  * it does not. profileRect() is sized so that font 1 always holds a full
@@ -38,7 +28,7 @@ void copyFittedText(Ui::Renderer& tft, const char* source, char* dest, size_t ca
 void drawProfileName(Ui::Renderer& tft, const char* name, const Rect& r) {
     char text[Board::PROFILE_NAME_MAX + 1];
     const uint8_t font = tft.textWidth(name, 2) <= r.w ? 2 : 1;
-    copyFittedText(tft, name, text, sizeof(text), r.w, font);
+    Ui::shortenInto(tft, name, text, sizeof(text), r.w, font);
     tft.setTextDatum(ML_DATUM);
     tft.drawString(text, r.x, static_cast<int16_t>(r.y + r.h / 2), font);
 }
@@ -65,6 +55,15 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
 
     if (BleBeacon::active()) {
         Ui::drawBleBadge(tft, LauncherLayout::bleCx(mode, lW), badgeCy, Ui::surface());
+    }
+    /* This console's tag, as the beacon carries it -- read from the beacon,
+     * never retyped -- where LauncherLayout measured room for it. Text only,
+     * so it is nothing to press and no stop for the d-pad's selector. */
+    if (LauncherLayout::beaconIdShown(mode, lW)) {
+        tft.setTextColor(Ui::text(), Ui::surface());
+        tft.setTextDatum(MR_DATUM);
+        tft.drawString(BleBeacon::configured().deviceId, LauncherLayout::beaconIdRight(mode, lW),
+                       badgeCy, 1);
     }
     /* Padlock and speaker: drawn here, but their taps are taken by the runtime
      * before update() ever sees them. The speaker is absent on a board with
@@ -168,6 +167,25 @@ void LauncherApp::begin(GameHost& host) {
     markFullDirty();
 }
 
+/* The launcher as a picture for the tour, on its first page: drawn by the
+ * code that draws the real one, so it cannot show anything that is not
+ * there. It is not the active screen and takes no press. */
+void LauncherApp::drawAsPicture(GameHost& host) {
+    page_ = 0;
+    railDown_ = false;
+    clampPage(host);
+    requestRender();
+    render(host);
+    clearDirty();
+}
+
+Rect LauncherApp::railBox(GameHost& host) const {
+    const int16_t w = static_cast<int16_t>(host.display().width());
+    const int16_t h = static_cast<int16_t>(host.display().height());
+    const Board::LayoutMode mode = host.board().layoutMode();
+    return LauncherLayout::railArea(mode, w, h, LauncherLayout::railWidth(mode, w, h, letters_.count));
+}
+
 void LauncherApp::clampPage(GameHost& host) {
     const uint8_t pageSize = host.launcherPageSize();
     buildLetters(host);
@@ -211,14 +229,13 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
     const uint8_t pageSize = host.launcherPageSize();
     buildLetters(host);
     const uint8_t pages = max<uint8_t>(1, (slotCount(host.launcherEntryCount(), pageSize) + pageSize - 1) / pageSize);
-    const int16_t pY = static_cast<int16_t>(lH - 28);
-    if (Rect{8, pY, 74, 24}.contains(touch.x, touch.y, TOUCH_HIT_SLOP) && page_ > 0) {
+    if (LauncherLayout::pagerPrevRect(lW, lH).contains(touch.x, touch.y, TOUCH_HIT_SLOP) && page_ > 0) {
         --page_;
         host.playSound(Sound::Tap);
         requestGridPaint();
         return;
     }
-    if (Rect{static_cast<int16_t>(lW - 82), pY, 74, 24}.contains(touch.x, touch.y, TOUCH_HIT_SLOP) &&
+    if (LauncherLayout::pagerNextRect(lW, lH).contains(touch.x, touch.y, TOUCH_HIT_SLOP) &&
         page_ + 1 < pages) {
         ++page_;
         host.playSound(Sound::Tap);
@@ -308,11 +325,11 @@ void LauncherApp::drawHeader(GameHost& host) {
         Ui::drawLogo(tft,
                      static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
                      16, Ui::text(), Ui::Logo::Word);
-        tft.setTextColor(Ui::muted(), Ui::surface());
+        Ui::drawCopyright(tft, static_cast<int16_t>(lW - 8 - Ui::copyrightWidth(tft)), 13, Ui::muted(),
+                          Ui::surface());
         tft.setTextDatum(MR_DATUM);
-        tft.drawString(BRAINO_COPYRIGHT_SHORT, static_cast<int16_t>(lW - 8), 17, 1);
         tft.setTextColor(Ui::text(), Ui::surface());
-        drawProfileName(tft, board.profileName(board.activeProfile()).c_str(), profileBtn);
+        drawProfileName(tft, board.shownProfileName(board.activeProfile()), profileBtn);
 
         /* The rule under the mark's row; the status group and its hairline
          * take the two rows beneath it, as they take the two in landscape. */
@@ -325,10 +342,9 @@ void LauncherApp::drawHeader(GameHost& host) {
         Ui::drawLogo(tft,
                      static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
                      16, Ui::text(), Ui::Logo::Word);
-        tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(BRAINO_COPYRIGHT_SHORT, 10, 38, 1);
+        Ui::drawCopyright(tft, 10, 38, Ui::muted(), Ui::surface());
         tft.setTextColor(Ui::text(), Ui::surface());
-        drawProfileName(tft, board.profileName(board.activeProfile()).c_str(), profileBtn);
+        drawProfileName(tft, board.shownProfileName(board.activeProfile()), profileBtn);
 
     }
     const Rect area = measureNoticeArea(host);
@@ -371,11 +387,11 @@ Rect LauncherApp::measureNoticeArea(GameHost& host) {
     /* drawProfileName()'s choice of font, so the box starts where the name
      * actually ends. Each width is taken inside one expression, while the
      * name's temporary is alive. */
-    const int16_t wide = tft.textWidth(board.profileName(board.activeProfile()).c_str(), 2);
-    const int16_t narrow = tft.textWidth(board.profileName(board.activeProfile()).c_str(), 1);
+    const int16_t wide = tft.textWidth(board.shownProfileName(board.activeProfile()), 2);
+    const int16_t narrow = tft.textWidth(board.shownProfileName(board.activeProfile()), 1);
     const int16_t nameW = wide <= name.w ? wide : narrow;
     const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
-    const int16_t copyEnd = static_cast<int16_t>(10 + tft.textWidth(BRAINO_COPYRIGHT_SHORT, 1));
+    const int16_t copyEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
     const int16_t x0 = static_cast<int16_t>((nameEnd > copyEnd ? nameEnd : copyEnd) + 12);
     const int16_t x1 = static_cast<int16_t>(LauncherLayout::headerDividerX(mode, lW) - 8);
     if (x1 - x0 < NOTICE_MIN_W) return Rect{0, 0, 0, 0};
@@ -421,6 +437,8 @@ void LauncherApp::renderDynamic(GameHost& host) {
      * this distinguishes "the whole screen was just wiped" from "only the
      * content changed". */
     const bool fullPaint = needsFullRender();
+    const bool pagerOnly = pagerOnly_ && !fullPaint;
+    pagerOnly_ = false;
 
     const uint8_t pageSize = host.launcherPageSize();
     const uint8_t start = page_ * pageSize;
@@ -431,6 +449,13 @@ void LauncherApp::renderDynamic(GameHost& host) {
     /* A portrait tile is taller than it is wide, so a subtitle that does not
      * fit across it goes onto two lines; a landscape tile has one line for it. */
     const bool wrapSubtitles = tall;
+    if (pagerOnly) {
+        /* A notice came or went in the pager row: that row's middle is all
+         * that changed. */
+        drawPagerMiddle(host, max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize));
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
     const Styles styles = chooseStyles(host, total);
 
     for (uint8_t slot = 0; slot < pageSize; ++slot) {
@@ -511,30 +536,45 @@ void LauncherApp::renderDynamic(GameHost& host) {
 
     const uint8_t pages = max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize);
     if (pages > 1) {
-        const int16_t pY = static_cast<int16_t>(lH - 28);
-        Ui::drawPagerButton(tft, Rect{8, pY, 74, 24}, "Prev", page_ > 0);
-        Ui::drawPagerButton(tft, Rect{static_cast<int16_t>(lW - 82), pY, 74, 24},
-                            "Next", page_ + 1 < pages);
-        const char* notice = host.headerNotice();
-        if (tall && notice != nullptr && noticeW_ > 0) {
-            Ui::drawNoticeBox(tft, noticeArea(host), notice);
-            tft.setTextDatum(TL_DATUM);
-            drawRail(host, railW, pageSize, slotCount(total, pageSize));
-            return;
-        }
-        char pageText[8];
-        snprintf(pageText, sizeof(pageText), "%u/%u", page_ + 1, pages);
-        /* Cleared first, because the string can get NARROWER. drawString with
-         * an opaque background only paints behind the glyphs it draws, so
-         * "10/12" -> "9/12" would leave the last character of the old text on
-         * screen. Harmless while a full clear preceded every paint; a real
-         * artefact now that paging repaints this strip alone. */
-        tft.fillRect(static_cast<int16_t>(lW / 2 - 40), pY,
-                     80, 24, Ui::bg());
-        tft.setTextColor(Ui::text(), Ui::bg());
-        tft.setTextDatum(MC_DATUM);
-        tft.drawString(pageText, lW / 2, static_cast<int16_t>(pY + 12), 2);
+        Ui::drawPagerButton(tft, LauncherLayout::pagerPrevRect(lW, lH), Lang::tr("Prev"), page_ > 0);
+        Ui::drawPagerButton(tft, LauncherLayout::pagerNextRect(lW, lH), Lang::tr("Next"),
+                            page_ + 1 < pages);
     }
+    drawPagerMiddle(host, pages);
     drawRail(host, railW, pageSize, slotCount(total, pageSize));
     tft.setTextDatum(TL_DATUM);
+}
+
+/* Between Prev and Next: the page number, or -- in portrait, while a notice
+ * is up -- the notice in its place. ONE OR THE OTHER, NEVER BOTH. The number
+ * used to be cleared with an 80x24 box of its own, narrower and lower than
+ * the notice's, so when a notice went the number came back in the middle of
+ * what was left of it ("1/9" over the notice's words); and with a single page
+ * the notice was not drawn at all. So the slot is the notice's box whenever
+ * portrait has one (noticeArea(), measured by drawHeader()), and it is cleared
+ * whole before the number goes back. It lies 6px clear of Prev and Next and
+ * below the grid, so nothing else is touched. */
+void LauncherApp::drawPagerMiddle(GameHost& host, uint8_t pages) {
+    Ui::Renderer& tft = host.display();
+    const int16_t lW = static_cast<int16_t>(tft.width());
+    const int16_t pY = LauncherLayout::pagerPrevRect(lW, static_cast<int16_t>(tft.height())).y;
+    const bool tall = host.board().layoutMode() == Board::LayoutMode::Vertical;
+    const bool noticeSlot = tall && noticeW_ > 0;
+    const char* notice = host.headerNotice();
+    if (noticeSlot && notice != nullptr) {
+        Ui::drawNoticeBox(tft, noticeArea(host), notice);
+        return;
+    }
+    /* Cleared first, because the string can get NARROWER: drawString with
+     * an opaque background only paints behind the glyphs it draws, so
+     * "10/12" -> "9/12" would leave the last character of the old one. */
+    const Rect slot = noticeSlot ? noticeArea(host)
+                                 : Rect{static_cast<int16_t>(lW / 2 - 40), pY, 80, 24};
+    tft.fillRect(slot.x, slot.y, slot.w, slot.h, Ui::bg());
+    if (pages <= 1) return;
+    char pageText[8];
+    snprintf(pageText, sizeof(pageText), "%u/%u", page_ + 1, pages);
+    tft.setTextColor(Ui::text(), Ui::bg());
+    tft.setTextDatum(MC_DATUM);
+    tft.drawString(pageText, lW / 2, static_cast<int16_t>(pY + 12), 2);
 }

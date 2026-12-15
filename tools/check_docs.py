@@ -33,8 +33,13 @@ import sys
 
 import elf_size
 import envs as envs_tool
+import doc_pages
 import gen_site
 from app_registry_parser import playable_apps
+
+# The app partition as the documents write it ("3,670,016"), from
+# partitions.csv by way of elf_size -- never typed here.
+FLASH_CAP = "{:,}".format(elf_size.FLASH_CAPACITY)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -265,7 +270,8 @@ def check_player_wording(problems):
     docs = list(rulebooks()) + ["README.md"]
     docs += sorted("docs/" + n for n in os.listdir(os.path.join(ROOT, "docs"))
                    if n.endswith(".md"))
-    docs += ["site/index.template.html", "site/featured.template.html"]
+    docs += ["PRIVACY.md", "site/index.template.html",
+             "site/featured.template.html", "site/doc.template.html"]
     for path in sorted(set(docs)):
         if not os.path.exists(os.path.join(ROOT, *path.split("/"))):
             continue
@@ -352,8 +358,8 @@ def check_size_agreement(problems):
             fail(problems, "%s: no figure of the form 'N / %s'" % (label, capacity))
         return set(found)
 
-    readme_flash = numbers(readme, "README.md", "3,145,728")
-    claude_flash = numbers(claude, "CLAUDE.md", "3,145,728")
+    readme_flash = numbers(readme, "README.md", FLASH_CAP)
+    claude_flash = numbers(claude, "CLAUDE.md", FLASH_CAP)
     if readme_flash and claude_flash and readme_flash != claude_flash:
         fail(problems, "flash figures disagree: README %s vs CLAUDE.md %s"
              % (sorted(readme_flash), sorted(claude_flash)))
@@ -511,18 +517,23 @@ def check_site(problems):
     template = read("site", "index.template.html")
     featured_template = read("site", "featured.template.html")
     experimental_template = read("site", "experimental.template.html")
+    android_template = read("site", "android.template.html")
+    doc_template = read("site", "doc.template.html")
     generator = read("tools", "gen_site.py")
 
-    # Three templates share one generator. A placeholder the generator fills
+    # Five templates share one generator. A placeholder the generator fills
     # has to appear in at least one of them, or it is a value computed for
     # nobody; one that appears in a template without being filled is caught
     # at generation time, so this is the other half.
-    templates = (template, featured_template, experimental_template)
+    templates = (template, featured_template, experimental_template,
+                 android_template, doc_template)
     for placeholder in sorted(set(re.findall(r'\("(\{\{[A-Z_]+\}\})"', generator))):
         if not any(placeholder in text for text in templates):
             fail(problems, "gen_site.py substitutes %s but none of site/"
-                           "index.template.html, site/featured.template.html "
-                           "and site/experimental.template.html contains it"
+                           "index.template.html, site/featured.template.html, "
+                           "site/experimental.template.html, "
+                           "site/android.template.html and "
+                           "site/doc.template.html contains it"
                            % placeholder)
 
     if re.search(r"\d+\.\d+\.\d+", template):
@@ -559,6 +570,16 @@ def check_site(problems):
     check_older_versions(problems)
     check_site_screens(problems)
     check_featured(problems)
+    check_doc_pages(problems)
+
+
+def check_doc_pages(problems):
+    """The privacy policy and the learning-design page are documents in the
+    repository rendered onto the site (tools/doc_pages.py). Each must render
+    and every relative link in it must name a file that exists, or the page
+    either fails to generate on main or sends a reader to a 404."""
+    for problem in doc_pages.validate():
+        fail(problems, problem + " -- the Pages build publishes this document")
 
 
 def check_older_versions(problems):
@@ -723,7 +744,7 @@ def check_badges(problems):
         return
     figures = elf_size.build_figures(elf_size.default_elf(ROOT))
     if figures is None:
-        stated = re.search(r"([\d,]{6,})\s*/\s*3,145,728", readme)
+        stated = re.search(r"([\d,]{6,})\s*/\s*" + re.escape(FLASH_CAP), readme)
         if not stated:
             return
         flash = int(stated.group(1).replace(",", ""))

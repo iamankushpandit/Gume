@@ -28,6 +28,7 @@
 #include "BoardExpander.h"
 #include "modules/Modules.h"
 #include "ui/Ui.h"
+#include "ui/Lang.h"
 
 Board::Board() : sdSpi_(VSPI) {}
 
@@ -288,6 +289,19 @@ String Board::profileName(uint8_t index) {
     return String("Player ") + static_cast<int>(index + 1);
 }
 
+const char* Board::shownProfileName(uint8_t index) {
+    if (index == GUEST_INDEX) return Lang::tr("Guest");
+    char key[10];
+    snprintf(key, sizeof(key), "pname%u", index);
+    shownName_[0] = '\0';
+    if (prefs_.isKey(key)) prefs_.getString(key, shownName_, sizeof(shownName_));
+    if (shownName_[0] == '\0') {
+        snprintf(shownName_, sizeof(shownName_), Lang::tr("Player %u"),
+                 static_cast<unsigned>(index + 1));
+    }
+    return shownName_;
+}
+
 void Board::copyProfileName(uint8_t index, char* out, size_t cap) {
     if (out == nullptr || cap == 0) return;
     out[0] = '\0';
@@ -348,6 +362,8 @@ void Board::removePlayer(uint8_t index) {
 
     visibilityCached_ = false;
 
+    lookProfile_ = 0xFF;
+
     if (oldActive == index) {
         setActiveProfile(GUEST_INDEX);
     } else if (oldActive > index && oldActive < n) {
@@ -379,6 +395,34 @@ Board::ThemeMode Board::themeMode() {
         return ThemeMode::Dark;
     }
     return static_cast<ThemeMode>(cachedTheme_);
+}
+
+uint8_t Board::language() {
+    if (!languageCached_) {
+        cachedLanguage_ = prefs_.getUChar("language", 0);
+        languageCached_ = true;
+    }
+    return cachedLanguage_;
+}
+
+void Board::setLanguage(uint8_t id) {
+    prefs_.putUChar("language", id);
+    cachedLanguage_ = id;
+    languageCached_ = true;
+}
+
+uint8_t Board::setupStage() {
+    if (!setupStageCached_) {
+        cachedSetupStage_ = prefs_.getUChar("setupStage", 0);
+        setupStageCached_ = true;
+    }
+    return cachedSetupStage_;
+}
+
+void Board::setSetupStage(uint8_t stage) {
+    if (setupStage() == stage) return;
+    prefs_.putUChar("setupStage", stage);
+    cachedSetupStage_ = stage;
 }
 
 void Board::setThemeMode(ThemeMode mode) {
@@ -538,6 +582,62 @@ void Board::setSaverStyle(uint8_t style) {
     saverStyleCached_ = true;
 }
 
+namespace {
+void lookKey(char* out, size_t cap, uint8_t profileIndex) {
+    snprintf(out, cap, "p%u_look", static_cast<unsigned>(profileIndex));
+}
+}
+
+PlayerLook::Look Board::playerLook(uint8_t profileIndex) {
+    if (!PlayerLook::hasOwn(profileIndex, GUEST_INDEX, adminProfileIndex()) ||
+        profileIndex >= playerCount()) {
+        return PlayerLook::Look{};
+    }
+    char key[12];
+    lookKey(key, sizeof(key), profileIndex);
+    /* isKey() first: a missing key is the usual case and getUShort() logs
+     * NOT_FOUND for it. */
+    if (!prefs_.isKey(key)) return PlayerLook::Look{};
+    return PlayerLook::unpack(prefs_.getUShort(key, 0));
+}
+
+bool Board::setPlayerLook(uint8_t profileIndex, PlayerLook::Look look) {
+    if (!PlayerLook::hasOwn(profileIndex, GUEST_INDEX, adminProfileIndex()) ||
+        profileIndex >= playerCount()) {
+        return false;
+    }
+    char key[12];
+    lookKey(key, sizeof(key), profileIndex);
+    const uint16_t v = PlayerLook::pack(look);
+    if (v == 0) {
+        if (prefs_.isKey(key)) prefs_.remove(key);   // nothing given: no entry
+    } else {
+        prefs_.putUShort(key, v);
+    }
+    if (profileIndex == lookProfile_) look_ = look;
+    return true;
+}
+
+PlayerLook::Look Board::activeLook() {
+    const uint8_t active = activeProfile();
+    if (lookProfile_ != active) {
+        look_ = playerLook(active);
+        lookProfile_ = active;
+    }
+    return look_;
+}
+
+Board::ThemeMode Board::activeThemeMode() {
+    const uint8_t console = static_cast<uint8_t>(themeMode());
+    return static_cast<ThemeMode>(PlayerLook::effective(
+        activeLook().theme, console, static_cast<uint8_t>(ThemeMode::Count)));
+}
+
+uint8_t Board::activeSaverStyle() {
+    const uint8_t own = activeLook().saver;
+    return own != PlayerLook::NONE ? own : saverStyle();
+}
+
 void Board::setWakeLockEnabled(bool enabled) {
     prefs_.putBool("wakeLock", enabled);
     cachedWakeLock_ = enabled;
@@ -605,10 +705,26 @@ bool Board::setGameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bo
                       profileIndex, game.value);
         return false;
     }
+    storeVisibility(profileIndex, visibility_);
+    return true;
+}
+
+GameVisibility::Table Board::visibilityOf(uint8_t profileIndex) {
+    if (profileIndex == GUEST_INDEX) return GameVisibility::Table{};
+    if (!visibilityCached_ || visibilityProfile_ != profileIndex) {
+        loadVisibility(profileIndex);
+    }
+    return visibility_;
+}
+
+void Board::storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table) {
+    if (profileIndex == GUEST_INDEX) return;
+    if (&table != &visibility_) visibility_ = table;
+    visibilityProfile_ = profileIndex;
+    visibilityCached_ = true;
     char key[16];
     visibilityKey(key, sizeof(key), profileIndex);
     uint8_t blob[GameVisibility::BLOB_BYTES];
     visibility_.store(blob);
     prefs_.putBytes(key, blob, sizeof(blob));
-    return true;
 }

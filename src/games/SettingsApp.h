@@ -76,10 +76,15 @@ private:
     int16_t gridRowHeight() const;
     Rect gridCell(uint8_t row, uint8_t col) const;   // col 0/1
     Rect gridWide(uint8_t row) const;                // spans both columns
+    Rect gridThird(uint8_t row, uint8_t col) const;  // col 0..2, for short labels
 
     Rect tabRect(uint8_t index) const;
     Rect tabRectFor(Tab tab) const;
     Rect changePinRect() const;
+    /* The first-time setup once more, and the administrator's tour by itself
+     * (engine/SetupScreen.h). */
+    Rect setupAgainRect() const;
+    Rect tourRect() const;
     /* Re-runs the three-point touch wizard. It lives on Admin rather than
      * Device because Device has no room left and because this is maintenance,
      * not preference -- and it is the only way back from a calibration that
@@ -96,6 +101,7 @@ private:
     Rect lightRect() const;
     Rect bleRect() const;
     Rect wifiRect() const;
+    Rect languageRect() const;
     Rect ntpSyncRect() const;
     Rect nearbyRect() const;
     Rect resetRect() const;

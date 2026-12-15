@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Modules.h"
+#include "ui/Lang.h"
 
 /* A typing keyboard: Attaky's two-half matrix keyboard, on the boards that
  * can carry one. See KeyboardProfile in include/BoardProfile.h for the
@@ -307,7 +308,7 @@ char typedChar() {
 }
 
 constexpr Modules::Driver DRIVER = {
-    /* name           */ "Keyboard",
+    /* name           */ Lang::key("Keyboard"),
     /* tag            */ "keyboard",
     /* order          */ 10,
     /* provides       */ static_cast<uint8_t>(ModuleCapability::Typing),

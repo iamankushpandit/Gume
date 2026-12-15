@@ -51,7 +51,7 @@ file(GLOB FIRMWARE_SOURCES CONFIGURE_DEPENDS
   "${REPO_ROOT}/src/ui/*.cpp"
   "${REPO_ROOT}/src/hal/*.cpp")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX
-  "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32|DevicePoseEsp32|DataFilesEsp32|SystemFactsEsp32)\.cpp$")
+  "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32|DevicePoseEsp32|LauncherTextEsp32|DataFilesEsp32|SystemFactsEsp32)\.cpp$")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/ui/PanelArtEsp32\\.cpp$")
 list(APPEND FIRMWARE_SOURCES
   "${REPO_ROOT}/src/main.cpp"
@@ -84,10 +84,10 @@ add_custom_target(embed_mark DEPENDS ${STAMP_DIR}/BrainoMarkSvg.h)
 # no device needs a font directory. Rasterised by host/third_party/stb.
 add_custom_command(
   OUTPUT ${STAMP_DIR}/BrainoFontTtf.h
-  COMMAND ${CMAKE_COMMAND} -DFONT=${BRAINO_HOST_DIR}/fonts/FreeSans-Latin.ttf
+  COMMAND ${CMAKE_COMMAND} -DFONT=${BRAINO_HOST_DIR}/fonts/FreeSans-Braino.ttf
           -DOUTPUT=${STAMP_DIR}/BrainoFontTtf.h
           -P ${BRAINO_HOST_DIR}/cmake/EmbedFont.cmake
-  DEPENDS ${BRAINO_HOST_DIR}/fonts/FreeSans-Latin.ttf
+  DEPENDS ${BRAINO_HOST_DIR}/fonts/FreeSans-Braino.ttf
           ${BRAINO_HOST_DIR}/cmake/EmbedFont.cmake
   COMMENT "Embedding the font")
 add_custom_target(embed_font DEPENDS ${STAMP_DIR}/BrainoFontTtf.h)

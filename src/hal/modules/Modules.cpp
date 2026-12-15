@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Modules.h"
+#include "ui/Lang.h"
 
 #if GUME_HAS_ATTAKY_MODULES
 #include <Arduino.h>
@@ -143,27 +144,28 @@ void describe(uint8_t index, char* out, size_t cap) {
     if (index >= s_count) return;
     const Driver& d = *s_drivers[index];
     if (!s_present[index]) {
-        snprintf(out, cap, "Not found");
+        snprintf(out, cap, Lang::tr("Not found"));
         return;
     }
     static const struct {
         ModuleCapability capability;
         const char* text;
     } WORDS[] = {
-        {ModuleCapability::NavKeys, "keys"},  {ModuleCapability::Typing, "typing"},
-        {ModuleCapability::Battery, "battery"}, {ModuleCapability::Storage, "SD"},
-        {ModuleCapability::Sound, "sound"},
+        {ModuleCapability::NavKeys, Lang::key("keys")},  {ModuleCapability::Typing, Lang::key("typing")},
+        {ModuleCapability::Battery, Lang::key("battery")}, {ModuleCapability::Storage, "SD"},
+        {ModuleCapability::Sound, Lang::key("sound")},
     };
-    char gives[32] = "not used";
+    char gives[48];
+    snprintf(gives, sizeof(gives), "%s", Lang::tr("not used"));
     size_t used = 0;
     for (const auto& w : WORDS) {
         if (!(d.provides & static_cast<uint8_t>(w.capability))) continue;
         used += static_cast<size_t>(snprintf(gives + used, sizeof(gives) - used, "%s%s",
-                                             used == 0 ? "" : ", ", w.text));
+                                             used == 0 ? "" : ", ", Lang::tr(w.text)));
         if (used >= sizeof(gives)) break;
     }
     /* Found by elimination is not found: say so. */
-    snprintf(out, cap, "%s (%s)", d.byElimination ? "Assumed" : "Found", gives);
+    snprintf(out, cap, "%s (%s)", d.byElimination ? Lang::tr("Assumed") : Lang::tr("Found"), gives);
 }
 
 void heldControls(HeldControls& into) {

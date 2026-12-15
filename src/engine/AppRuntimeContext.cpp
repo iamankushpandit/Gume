@@ -82,6 +82,17 @@ bool BrainoApp::consolePlayerScore(uint8_t slot, const char* key, uint32_t& out)
     return true;
 }
 
+/* The theme the active player sees: their own if the administrator gave
+ * them one, the console's if not (Board::activeThemeMode()). Called on every
+ * change of screen, from leaveActiveGame(), so a change of player has the
+ * new theme in place before the next screen's first, full, paint. */
+bool BrainoApp::applyPlayerLook() {
+    const Ui::Theme want = static_cast<Ui::Theme>(board_.activeThemeMode());
+    if (Ui::currentTheme() == want) return false;
+    Ui::setTheme(want);
+    return true;
+}
+
 void BrainoApp::loadBlob(const char* key, void* dst, size_t len) {
     board_.loadBlob(key, dst, len);
 }

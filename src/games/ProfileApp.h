@@ -10,6 +10,8 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "engine/Savers.h"
+#include "hal/PlayerLook.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
 
@@ -47,8 +49,17 @@ public:
     bool headerControls(int16_t screenW, int16_t screenH, Rect& lock,
                         Rect& speaker) const override;
 
+    /* For the administrator's tour (engine/SetupTour.cpp), which shows this
+     * screen and points at parts of it: the picker, or one player's games
+     * list, painted on the panel by the code that draws the real one. It is
+     * not the active screen then, and takes no press. */
+    void drawAsPicture(GameHost& host, bool gamesList, uint8_t player);
+    static Rect slotRect(uint8_t i, int16_t screenW, int16_t screenH);
+    static Rect menuRect(uint8_t i, int16_t screenW, int16_t screenH);
+    static Rect gameCheckRect(uint8_t row, int16_t screenW);
+
 private:
-    enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry };
+    enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry, Look };
 
     /* What a successful PIN entry should do. Both routes into the admin
      * profile are gated: switching to it, and opening its Edit menu (which
@@ -56,8 +67,6 @@ private:
     enum class PinPurpose : uint8_t { Switch, OpenMenu };
 
     Rect headerRect(int16_t screenW, int16_t screenH) const;
-    Rect slotRect(uint8_t i, int16_t screenW, int16_t screenH) const;
-    Rect menuRect(uint8_t i, int16_t screenW, int16_t screenH) const;
     Rect pinKeyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect pinDeleteRect(int16_t screenW, int16_t screenH) const;
     Rect pinConfirmRect(int16_t screenW, int16_t screenH) const;
@@ -74,7 +83,6 @@ private:
     void drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent, int8_t charger);
     Rect keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect menuActionRect(uint8_t i, int16_t screenW, int16_t screenH) const;
-    Rect gameCheckRect(uint8_t row, int16_t screenW) const;
     Rect gamesBackRect(int16_t screenW) const;
     Rect gamesPrevRect(int16_t screenH) const;
     Rect gamesNextRect(int16_t screenW, int16_t screenH) const;
@@ -105,6 +113,19 @@ private:
     void updateRename(GameHost& host, const TouchPoint& touch);
     void renderRename(GameHost& host);
 
+    /* A player's own theme and saver (ProfileLook.cpp). Only the
+     * administrator opens it, and only for a player who can have one
+     * (PlayerLook::hasOwn()): Guest and the administrator see the
+     * console's. Each step is stored as it is made, and the theme being
+     * picked is the one the screen is drawn in until Back. */
+    bool lookOffered(Board& board) const;
+    void openLook(GameHost& host);
+    void updateLook(GameHost& host, const TouchPoint& touch);
+    void renderLook(GameHost& host);
+    Rect lookArrowRect(uint8_t row, bool next, int16_t screenW, int16_t screenH) const;
+    Rect lookNameRect(uint8_t row, int16_t screenW, int16_t screenH) const;
+    Rect lookPreviewRect(int16_t screenW, int16_t screenH) const;
+
     Phase phase_ = Phase::Pick;
     /* What the picker last drew in its chrome, so renderChrome() repaints
      * only what changed. */
@@ -119,7 +140,16 @@ private:
     uint8_t profileToSwitchTo_ = 0;
     PinPurpose pinPurpose_ = PinPurpose::Switch;
     String draft_;
+    /* The keypad's layer while naming: capitals for the first letter, small
+     * letters after it, Shift to turn it over (Ui::Keypad::SHIFT). */
+    bool keyLower_ = false;
     /* Whether this visit's text field leaves its on-screen keypad off,
      * because a keyboard is typing. See ui/TypingPanel.h. */
     Ui::KeypadChoice keypad_;
+    /* The look being given, and the saver's preview under it. A frame in
+     * which nothing else changed moves the preview alone (lookPreviewOnly_). */
+    PlayerLook::Look lookDraft_;
+    Savers::Preview lookPreview_;
+    bool lookPreviewRunning_ = false;
+    bool lookPreviewOnly_ = false;
 };

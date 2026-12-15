@@ -20,7 +20,6 @@ contact_links:
       Anything that is not yet a bug or a port. Asking before building a
       board port is encouraged rather than merely tolerated.
   - name: Community discussion on Reddit
-    url: https://www.reddit.com/r/gume_braino/
+    url: https://www.reddit.com/r/vibeesp32/
     about: >-
-      r/gume_braino -- questions, ideas and feedback from people building
-      and using Braino, out in the open.
+      r/vibeesp32 -- questions, ideas and feedback, out in the open.

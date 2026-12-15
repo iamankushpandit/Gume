@@ -13,6 +13,7 @@
 #include "engine/NearbyPlay.h"
 #include "engine/Savers.h"
 #include "hal/SystemSuspend.h"
+#include "ui/Lang.h"
 
 using namespace ConsoleText;
 
@@ -63,6 +64,17 @@ void listThemes(Print& out) {
     }
 }
 
+void listLanguages(Print& out) {
+    bool first = true;
+    for (uint8_t i = 0; i < Lang::COUNT; ++i) {
+        const Lang::Id id = static_cast<Lang::Id>(i);
+        if (!Lang::available(id)) continue;
+        if (!first) out.print('|');
+        first = false;
+        out.print(Lang::englishName(id));
+    }
+}
+
 void listZones(Print& out) {
     for (uint8_t i = 0; i < Board::tzZoneCount(); ++i) {
         if (i) out.print('|');
@@ -92,11 +104,28 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
                  const Ui::Theme t = static_cast<Ui::Theme>(i);
                  if (strcasecmp(v, Ui::themeName(t)) == 0) {
                      a.board_.setThemeMode(static_cast<Board::ThemeMode>(i));
-                     Ui::setTheme(t);
+                     a.applyPlayerLook();   // a player with their own keeps it
                      return nullptr;
                  }
              }
              return "range unknown theme";
+         }},
+        /* The English name, like every other reply: "Spanish", never a name in
+         * its own letters, which a terminal may not draw. */
+        {"language", nullptr, listLanguages,
+         [](BrainoApp&, char* o, size_t n) {
+             snprintf(o, n, "%s", Lang::englishName(Lang::current()));
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             for (uint8_t i = 0; i < Lang::COUNT; ++i) {
+                 const Lang::Id id = static_cast<Lang::Id>(i);
+                 if (Lang::available(id) && strcasecmp(v, Lang::englishName(id)) == 0) {
+                     a.board_.setLanguage(i);
+                     Lang::setCurrent(id);
+                     return nullptr;
+                 }
+             }
+             return "range unknown language";
          }},
         {"brightness", "25-100", nullptr,
          [](BrainoApp& a, char* o, size_t n) { snprintf(o, n, "%u", (unsigned)a.board_.brightness()); },
@@ -284,6 +313,25 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
                  }
              }
              return "range unknown zone -- get timezone lists them";
+         }},
+        /* The first-time setup. `done` puts it away, so a bench can be set up
+         * from here instead of on the glass: the runtime closes it on its
+         * next frame (settleSetup()). `again` has the next start run it. */
+        {"setup", "done|again", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             const uint8_t stage = a.board_.setupStage();
+             if (stage == SetupFlow::STAGE_DONE || stage == SetupFlow::STAGE_OFFER) {
+                 snprintf(o, n, "done");
+             } else {
+                 snprintf(o, n, "step-%u", (unsigned)stage);
+             }
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             const bool done = strcasecmp(v, "done") == 0;
+             if (!done && strcasecmp(v, "again") != 0) return "range setup is done|again";
+             a.board_.setSetupStage(done ? SetupFlow::STAGE_DONE
+                                         : static_cast<uint8_t>(SetupFlow::ORDER[0]));
+             return nullptr;
          }},
     };
     count = sizeof(TABLE) / sizeof(TABLE[0]);

@@ -651,6 +651,69 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
                 tft.drawLine(cx + 3, cy - 7 + k, cx + 6, cy - 11 + k, amber());
             }
             break;
+        case LauncherIcon::Crossword: {
+            /* Three words of loose squares: one across, two down through it,
+             * the crossing they share in the one accent. Rule 5: Microku and
+             * Word Search are squares and letters on a plate; this is the
+             * only icon with no plate, its silhouette the words themselves. */
+            constexpr int16_t PITCH = 9, CELL = 7;
+            const uint8_t squares[][2] = {
+                {1, 0}, {1, 1}, {1, 2}, {1, 3},      // across, on the second row
+                {0, 2}, {2, 2}, {3, 2},              // down the third column
+                {2, 0}, {3, 0},                      // down the first
+            };
+            for (const auto& s : squares) {
+                const bool cross = s[0] == 1 && s[1] == 2;
+                tft.fillRoundRect(static_cast<int16_t>(cx - 17 + s[1] * PITCH),
+                                  static_cast<int16_t>(cy - 17 + s[0] * PITCH), CELL, CELL, 2,
+                                  cross ? amber() : snow());
+            }
+            break;
+        }
+        case LauncherIcon::Botany:
+            /* A seedling with its first flower, standing in a mound of soil.
+             * Rule 5: nothing else in the set grows -- the only other green
+             * thing is a leaf-free tile colour, and no icon has a stem with
+             * leaves off it. Rule 2: snow stem and leaves, the soil in the
+             * quiet second solid, and the flower the one accent. */
+            tft.fillRoundRect(cx - 15, cy + 9, 30, 9, RADIUS, steel());
+            strokeV(tft, static_cast<int16_t>(cx - 1), static_cast<int16_t>(cy - 9), 18, snow());
+            tft.fillTriangle(cx, cy + 4, cx - 16, cy - 6, cx - 6, cy - 6, snow());
+            tft.fillTriangle(cx, cy + 4, cx - 16, cy - 6, cx - 12, cy + 3, snow());
+            tft.fillTriangle(cx, cy + 8, cx + 16, cy - 1, cx + 6, cy - 1, snow());
+            tft.fillTriangle(cx, cy + 8, cx + 16, cy - 1, cx + 12, cy + 7, snow());
+            tft.fillCircle(cx, cy - 12, 6, amber());
+            tft.fillCircle(cx, cy - 12, 2, ink());
+        case LauncherIcon::HumanBody:
+            /* A whole figure -- head, body, arms apart, two legs -- with a
+             * heart on its chest. Rule 5: Profiles is two head-and-shoulders
+             * busts, round all over; this is the only icon in the set with
+             * limbs. Rule 2: a snow figure, the heart the one accent. */
+            tft.fillCircle(cx, cy - 13, 5, snow());
+            tft.fillRoundRect(cx - 7, cy - 7, 14, 16, RADIUS, snow());
+            tft.fillRoundRect(cx - 14, cy - 6, 5, 14, 2, snow());
+            tft.fillRoundRect(cx + 9, cy - 6, 5, 14, 2, snow());
+            tft.fillRoundRect(cx - 6, cy + 7, 5, 11, 2, snow());
+            tft.fillRoundRect(cx + 1, cy + 7, 5, 11, 2, snow());
+            tft.fillCircle(cx, cy - 2, 2, coral());
+            tft.fillCircle(cx + 4, cy - 2, 2, coral());
+            tft.fillTriangle(cx - 2, cy - 1, cx + 6, cy - 1, cx + 2, cy + 4, coral());
+        case LauncherIcon::Animals:
+            /* A paw print: four toes over a pad. Rule 5: nothing else in the
+             * set is a cluster of loose blobs round a bigger one -- Cinnamon
+             * is four equal pads in a square, Mosaic four tiles on a plate.
+             * Rule 2: snow alone; the shape is the whole message. Toes reach
+             * 18 out and 17 up, the pad 15 down, all inside ICON_HALF, with
+             * three pixels or more between any two blobs so the toes read as
+             * toes rather than one cloud. */
+            tft.fillCircle(cx - 14, cy - 2, 4, snow());
+            tft.fillCircle(cx - 6, cy - 12, 5, snow());
+            tft.fillCircle(cx + 6, cy - 12, 5, snow());
+            tft.fillCircle(cx + 14, cy - 2, 4, snow());
+            tft.fillCircle(cx, cy + 7, 8, snow());
+            tft.fillCircle(cx - 6, cy + 9, 6, snow());
+            tft.fillCircle(cx + 6, cy + 9, 6, snow());
+            break;
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

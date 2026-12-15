@@ -16,6 +16,7 @@
  * slice -- because those numbers are as true here as anywhere. */
 
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 
 #include <cstring>
 
@@ -76,7 +77,7 @@ Stats stats() { return stats_; }
 
 const LastRun& lastRun() { return lastRun_; }
 
-const char* resetReasonText(int) { return "Host start"; }
+const char* resetReasonText(int) { return Lang::key("Host start"); }
 
 void printReport() {
     Serial.printf("[wdt] host build: frames=%lu worst=%lums work=%lums\n",

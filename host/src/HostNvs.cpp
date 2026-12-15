@@ -36,6 +36,7 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -160,10 +161,16 @@ void load() {
     loaded = true;
     FILE* f = std::fopen(filePath().c_str(), "r");
     if (!f) return;
-    char line[4096];
+    /* A line holds a whole value as hex, so a blob of N bytes is a line of
+     * 2N characters and more. This was a 4,096-character buffer, and fgets()
+     * cut anything longer in two: the traffic log (src/hal/TrafficLog.h,
+     * 2,052 bytes) came back short and was thrown away at every start. Read
+     * each line whole, however long. */
+    char* line = nullptr;
+    size_t lineCap = 0;
     bool readableSecret = false;      // any secret stored readable
     bool readableDroppable = false;   // ...one that must not be, key or no key
-    while (std::fgets(line, sizeof(line), f)) {
+    while (::getline(&line, &lineCap, f) != -1) {
         char* ns = std::strtok(line, "\t\n");
         char* key = std::strtok(nullptr, "\t\n");
         char* type = std::strtok(nullptr, "\t\n");
@@ -199,6 +206,7 @@ void load() {
         }
         store[ns][key] = e;
     }
+    std::free(line);
     std::fclose(f);
     /* A file from before sealing, or from a run with no key: rewrite it now,
      * so a readable copy does not sit on the card until the next change --

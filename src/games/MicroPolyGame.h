@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "engine/Game.h"
+#include "games/MicroPolyDeal.h"
 #include "games/MicroPolyRules.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
@@ -134,6 +135,26 @@ private:
     void take(const Saved& in);
     void fill(Saved& out) const;
 
+    // ---- deals with a computer (MicroPolyTrade.cpp) --------------------------------
+    /** Can a deal be opened over this street now? */
+    bool canDeal(uint8_t square) const;
+    void openDeal(AppContext& host, uint8_t square);
+    void closeDeal();
+    void updateDeal(AppContext& host, const TouchPoint& touch);
+    void sendOffer(AppContext& host);
+    void settleDeal(AppContext& host, int32_t money);
+    /** The streets or the partner changed: a new haggle, from round 0. */
+    void newHaggle();
+    void cyclePartner();
+    void cycleGive();
+    void cycleGet();
+    void stepMoney(AppContext& host, int32_t by);
+    bool partnerRefuses(uint8_t partner) const;
+    void renderDeal(Ui::Renderer& tft, uint8_t parts);
+    void drawDealStreet(Ui::Renderer& tft, const Rect& r, const char* label, uint8_t street) const;
+    static Rect temperRect();
+    void loadTemper(AppContext& host);
+
     // ---- geometry and drawing (MicroPolyDraw.cpp) ----------------------------------
     static Rect squareRect(uint8_t square);
     /** The square a tap means, or NO_SQUARE. */
@@ -146,6 +167,11 @@ private:
     static Rect newsRect();
     static Rect primaryRect();
     static Rect secondaryRect();
+    /* The secondary row split in two, for a street of the player's own:
+     * Build or Deal on the left, Borrow or Repay on the right. */
+    static Rect secondaryLeftRect();
+    static Rect bankRect();
+    void pressBank(AppContext& host);
     static Rect actionRect();
     static Rect seatChipRect(uint8_t seat);
     static Rect lengthRect(uint8_t which);
@@ -160,6 +186,8 @@ private:
     void drawSquare(Ui::Renderer& tft, uint8_t square) const;
     void drawBanner(Ui::Renderer& tft) const;
     void drawCard(Ui::Renderer& tft) const;
+    void drawStandings(Ui::Renderer& tft, const Rect& r) const;
+    void drawOutCard(Ui::Renderer& tft, const Rect& r, uint8_t player) const;
     void drawStreetCard(Ui::Renderer& tft, const Rect& r, uint8_t square) const;
     void drawDice(Ui::Renderer& tft) const;
     void drawPlayers(Ui::Renderer& tft) const;
@@ -173,9 +201,12 @@ private:
     struct Buttons {
         char primary[16];
         char secondary[16];
+        char bank[8];      // Borrow or Repay, when the row is split
         bool primaryOn;
         bool secondaryOn;
         bool primaryGo;    // drawn as the thing to do next
+        bool split;        // the secondary row is two buttons
+        bool bankOn;
     };
     Buttons buttons() const;
     uint32_t buttonsSignature(const Buttons& b, bool sure) const;
@@ -191,6 +222,30 @@ private:
     uint8_t colour_[Mp::MAX_PLAYERS] = {0, 1, 2, 3};
     uint8_t seatKindOf_[Mp::MAX_PLAYERS] = {1, 2, 0, 0};   // SeatKind per player
     bool shortGame_ = true;
+    /* How hard the computers bargain. The lobby's choice, kept in its own
+     * blob so the saved game's layout did not change for it. */
+    Mp::Deal::Temper temper_ = Mp::Deal::Temper::Fair;
+    static constexpr char TEMPER_KEY[] = "mpoly_deals";
+
+    // A deal being haggled over. Never saved: leaving the screen closes it.
+    bool dealOpen_ = false;
+    Mp::Deal::Offer offer_{};
+    uint8_t haggleRound_ = 0;
+    uint32_t haggleSeed_ = 0;
+    int32_t counter_ = 0;
+    bool hasCounter_ = false;
+    char reply_[48] = {0};
+    uint8_t replyTone_ = 0;      // 0 plain, 1 a counter, 2 no, 3 yes
+    uint8_t refused_ = 0;        // partners who stopped haggling this turn
+    uint32_t refusedKey_ = 0;    // ...which turn: the rolls and the seat
+    uint8_t dealParts_ = 0;      // parts of the sheet to repaint
+    /* A deal between two people on this console: the terms on the table,
+     * and whose answer they wait for -- the partner after an offer, the
+     * player whose turn it is after a counter. NOBODY before the first. */
+    bool tableUp_ = false;
+    int32_t tableMoney_ = 0;
+    uint8_t answering_ = Mp::NOBODY;
+    bool partnerIsPerson() const { return offer_.partner < Mp::MAX_PLAYERS && !isComputer(offer_.partner); }
     Mode mode_ = Mode::Lobby;
     uint32_t timerMs_ = 0;
 
@@ -202,7 +257,13 @@ private:
     bool hopping_ = false;
 
     uint8_t focus_ = Mp::NO_SQUARE;
-    int8_t card_ = -1;           // a Lucky card in the middle, or -1
+    int8_t card_ = -1;           // a Lucky card in the middle, OUT_CARD + a seat, or -1
+    /* The middle's card for a player who has just gone out: card_ is
+     * OUT_CARD plus the seat. Lucky cards are numbered well below it. */
+    static constexpr int8_t OUT_CARD = 100;
+    int32_t outOwed_ = 0;        // that player's debt, for the card
+    uint8_t outOwedTo_ = Mp::NOBODY;
+    int32_t outShort_ = 0;
     char message_[64] = {0};
     uint32_t confirmUntilMs_ = 0;
     char lobbyNote_[32] = {0};
@@ -271,7 +332,7 @@ private:
         uint8_t lastByUs;
     };
     static constexpr uint16_t SAVE_MAGIC = 0x3D01;
-    static constexpr uint8_t SAVE_VERSION = 1;
+    static constexpr uint8_t SAVE_VERSION = 3;   // 2: mortgages; 3: what an out player had
     static constexpr char SAVE_KEY[] = "mpoly_game";
     static constexpr uint32_t CONFIRM_MS = 3000;
 };

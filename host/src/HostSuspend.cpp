@@ -48,6 +48,7 @@
 #include <thread>
 
 #include "HostBattery.h"
+#include "ui/Lang.h"
 
 namespace {
 
@@ -161,6 +162,6 @@ bool enter() {
     return ok;
 }
 
-const char* wakeHint() { return "power"; }
+const char* wakeHint() { return Lang::key("power"); }
 
 }   // namespace SystemSuspend

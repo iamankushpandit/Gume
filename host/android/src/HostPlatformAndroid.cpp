@@ -63,6 +63,14 @@ int FRAME_W = GAME_CANVAS_WIDTH, FRAME_H = GAME_CANVAS_HEIGHT;
 int PHYS_W = GAME_CANVAS_WIDTH, PHYS_H = GAME_CANVAS_HEIGHT;
 int density = 1;
 
+/* The buffer the window is given: the window's own pixels, found once. The
+ * panel sits inside it at (OFF_X, OFF_Y), clear of what the system keeps --
+ * a phone's on-screen buttons, its accessibility button, a camera cutout --
+ * and what it does not cover is drawn black. On a tablet with no on-screen
+ * buttons the offsets are the few pixels a whole UI scale leaves over. */
+int WIN_W = GAME_CANVAS_WIDTH, WIN_H = GAME_CANVAS_HEIGHT;
+int OFF_X = 0, OFF_Y = 0;
+
 /* The window, as last configured. Android takes it away while the activity
  * is not visible (APP_CMD_TERM_WINDOW) and hands back a new one; until then
  * there is nowhere to present, and the firmware keeps running regardless. */
@@ -79,6 +87,12 @@ bool touchDown = false;
 int32_t touchId = -1;
 float touchX = 0.0f, touchY = 0.0f;   // window pixels
 bool backHeld = false;
+/* A Back press lasts at least this long. A phone's Back -- the button or the
+ * swipe -- sends down and up together, often inside one pump, and the
+ * firmware reads BOOT once a frame: a press that was never seen held went
+ * nowhere. */
+constexpr uint32_t BACK_PRESS_MS = 150;
+uint32_t backPressUntilMs = 0;
 
 /* While the firmware's panel sleeps, Android has the screen switched off
  * (HostScreenPowerAndroid.cpp), and what wakes it is Android's -- the power
@@ -141,10 +155,10 @@ void findPanel(int w, int h) {
  * stretches the buffer over the whole window, so the mapping is the ratio
  * of the two, divided by the UI scale. */
 void toFrame(float wx, float wy, int16_t& fx, int16_t& fy) {
-    const int ww = window ? ANativeWindow_getWidth(window) : PHYS_W;
-    const int wh = window ? ANativeWindow_getHeight(window) : PHYS_H;
-    int x = ww > 0 ? static_cast<int>(wx * PHYS_W / ww) / density : 0;
-    int y = wh > 0 ? static_cast<int>(wy * PHYS_H / wh) / density : 0;
+    const int ww = window ? ANativeWindow_getWidth(window) : WIN_W;
+    const int wh = window ? ANativeWindow_getHeight(window) : WIN_H;
+    int x = ww > 0 ? (static_cast<int>(wx * WIN_W / ww) - OFF_X) / density : 0;
+    int y = wh > 0 ? (static_cast<int>(wy * WIN_H / wh) - OFF_Y) / density : 0;
     x = std::max(0, std::min(FRAME_W - 1, x));
     y = std::max(0, std::min(FRAME_H - 1, y));
     fx = static_cast<int16_t>(x);
@@ -190,18 +204,29 @@ void present(uint32_t now) {
     shown.asleep = panel->asleep();
     /* Asleep: one black frame, then nothing until it wakes. */
     if (shownOnce && shown == lastShown) return;
-    if (!useGeometry(Geometry::Frame, PHYS_W, PHYS_H)) return;
+    if (!useGeometry(Geometry::Frame, WIN_W, WIN_H)) return;
 
     ANativeWindow_Buffer buf;
     if (ANativeWindow_lock(window, &buf, nullptr) != 0) return;
     auto* dst = static_cast<uint16_t*>(buf.bits);
-    const int w = std::min(PHYS_W, static_cast<int>(buf.width));
-    const int h = std::min(PHYS_H, static_cast<int>(buf.height));
-    if (!shown.displayOn) {
-        for (int y = 0; y < h; ++y) std::memset(dst + y * buf.stride, 0, w * sizeof(uint16_t));
-    } else {
-        const uint16_t* src = panel->frame();
-        for (int y = 0; y < h; ++y) copyRow(dst + y * buf.stride, src + y * PHYS_W, w, shown.lamp);
+    const int bw = static_cast<int>(buf.width);
+    const int bh = static_cast<int>(buf.height);
+    const int w = std::max(0, std::min(PHYS_W, bw - OFF_X));
+    const int h = std::max(0, std::min(PHYS_H, bh - OFF_Y));
+    const uint16_t* src = panel->frame();
+    /* Every row whole, margins included: the window has more than one
+     * buffer, and each must be black where the panel does not reach. */
+    for (int y = 0; y < bh; ++y) {
+        uint16_t* row = dst + y * buf.stride;
+        const int py = y - OFF_Y;
+        if (py < 0 || py >= h || !shown.displayOn) {
+            std::memset(row, 0, static_cast<size_t>(bw) * sizeof(uint16_t));
+            continue;
+        }
+        if (OFF_X > 0) std::memset(row, 0, static_cast<size_t>(OFF_X) * sizeof(uint16_t));
+        copyRow(row + OFF_X, src + py * PHYS_W, w, shown.lamp);
+        const int right = OFF_X + w;
+        if (right < bw) std::memset(row + right, 0, static_cast<size_t>(bw - right) * sizeof(uint16_t));
     }
     ANativeWindow_unlockAndPost(window);
     lastShown = shown;
@@ -279,6 +304,7 @@ int32_t onInput(android_app*, AInputEvent* event) {
         /* Back is the BOOT key, so it goes Home, as B does on a gamepad.
          * Consumed, so the system never finishes the activity on it. */
         backHeld = AKeyEvent_getAction(event) != AKEY_EVENT_ACTION_UP;
+        if (backHeld) backPressUntilMs = nowMs() + BACK_PRESS_MS;
         return 1;
     }
     return 0;
@@ -336,7 +362,27 @@ bool begin(int, char**) {
         std::fprintf(stderr, "[host] no window to draw in\n");
         return false;
     }
-    findPanel(ANativeWindow_getWidth(window), ANativeWindow_getHeight(window));
+    WIN_W = ANativeWindow_getWidth(window);
+    WIN_H = ANativeWindow_getHeight(window);
+    /* What the system keeps of each edge. The window's insets are known only
+     * once its views are laid out, a moment after the window itself. */
+    int inset[4] = {0, 0, 0, 0};
+    for (int tries = 0; tries < 40 && !HostAndroidScreen::systemInsets(inset); ++tries) {
+        HostAndroid::pump(25);
+    }
+    const int cw = std::max(1, WIN_W - inset[0] - inset[2]);
+    const int ch = std::max(1, WIN_H - inset[1] - inset[3]);
+    findPanel(cw, ch);
+    if (PHYS_W > cw || PHYS_H > ch) {
+        /* The canvas floor in findPanel() is larger than what is left: use
+         * the whole window rather than draw off its edge. */
+        inset[0] = inset[1] = inset[2] = inset[3] = 0;
+        findPanel(WIN_W, WIN_H);
+    }
+    OFF_X = inset[0] + (WIN_W - inset[0] - inset[2] - PHYS_W) / 2;
+    OFF_Y = inset[1] + (WIN_H - inset[1] - inset[3] - PHYS_H) / 2;
+    std::printf("[host] window %dx%d, system keeps l%d t%d r%d b%d: panel at %d,%d\n", WIN_W, WIN_H,
+                inset[0], inset[1], inset[2], inset[3], OFF_X, OFF_Y);
     return true;
 }
 
@@ -403,7 +449,8 @@ Contact contact() {
 
 bool homeHeld() {
     if (wakePressing && static_cast<int32_t>(wakePressUntilMs - nowMs()) <= 0) wakePressing = false;
-    return backHeld || wakePressing;
+    const bool backLatched = static_cast<int32_t>(backPressUntilMs - nowMs()) > 0;
+    return backHeld || backLatched || wakePressing;
 }
 
 /* The firmware's lamp. On a board it is a PWM on the backlight; here it is

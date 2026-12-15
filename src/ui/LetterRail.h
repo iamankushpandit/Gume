@@ -25,7 +25,7 @@
 
 namespace LetterRail {
 
-constexpr uint8_t MAX_LETTERS = 28;   // A-Z, '#' for a title that starts with neither, SYSTEM
+constexpr uint8_t MAX_LETTERS = 36;   // the longest alphabet (Russian, 33), '#' and SYSTEM
 /* The last stop on the rail: the system apps -- About, Settings, Wi-Fi and
  * the rest -- filed together after the games, behind a gear rather than
  * among them, so the first tile anybody sees is a game. */
@@ -35,7 +35,9 @@ constexpr int16_t MAX_PITCH = 40;     // past this a rail of few letters is a la
 constexpr uint8_t MAX_COLS = 2;
 
 /* The letter a title is filed under: its first character, as a capital, or
- * '#' for anything that is not a letter. */
+ * '#' for anything that is not a letter. English's rule; a translation's
+ * letter comes with its place in that language's order (Lang::sortRank()),
+ * which is why the index below holds characters rather than bytes. */
 inline char keyOf(const char* title) {
     if (title == nullptr || title[0] == '\0') return '#';
     char c = title[0];
@@ -68,14 +70,14 @@ inline int compareTitles(const char* a, const char* b) {
  * title for a game and SYSTEM for a system app. */
 struct Index {
     uint8_t count = 0;
-    char letter[MAX_LETTERS] = {};
+    uint16_t letter[MAX_LETTERS] = {};
     uint8_t first[MAX_LETTERS] = {};
 
     template <typename KeyAt>
     void build(uint8_t total, KeyAt keyAt) {
         count = 0;
         for (uint8_t i = 0; i < total; ++i) {
-            const char k = keyAt(i);
+            const uint16_t k = keyAt(i);
             if (count > 0 && letter[count - 1] == k) continue;
             if (count == MAX_LETTERS) break;
             letter[count] = k;

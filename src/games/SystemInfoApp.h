@@ -35,12 +35,20 @@ private:
         uint32_t tx = 0;
     };
 
-    static constexpr uint8_t TAB_COUNT = 6;
+    static constexpr uint8_t TAB_COUNT = 7;
     static constexpr uint8_t TAB_BATTERY = 4;
+    static constexpr uint8_t TAB_TRAFFIC = 6;
+    /* The Traffic tab's two chips (RowList::addAction ids). */
+    static constexpr int8_t TRAFFIC_OLDER = 1;
+    static constexpr int8_t TRAFFIC_NEWER = 2;
     static constexpr uint32_t REFRESH_MS = 1000;
     static const char* const TAB_LABELS[TAB_COUNT];
+    static const char* const TAB_SHORT_LABELS[TAB_COUNT];
+    /* The full labels where they fit whole at font 1, the short ones where
+     * they do not (portrait). */
+    const char* const* tabLabels(Ui::Renderer& tft, int16_t screenW) const;
 
-    Rect tabRect(uint8_t idx, int16_t screenW, int16_t stripY) const;
+    Rect tabRect(Ui::Renderer& tft, uint8_t idx, int16_t screenW, int16_t stripY) const;
     Rect contentRect(int16_t screenW, int16_t screenH) const;
 
     bool refreshTelemetry(bool force);
@@ -65,6 +73,8 @@ private:
     void buildBleRows(GameHost& host);
     void buildAppStateRows(GameHost& host);
     void buildPowerRows(GameHost& host);   // SystemInfoPower.cpp
+    void buildTrafficRows(GameHost& host); // SystemInfoTraffic.cpp
+    uint8_t trafficPages(GameHost& host);  // SystemInfoTraffic.cpp
 
     uint8_t tab_ = 0;
     uint32_t lastRefreshMs_ = 0;
@@ -77,7 +87,8 @@ private:
     bool trafficBytes_ = false;
     RowList rows_;
     bool rowsStale_ = true;
-    int16_t scrollOffset_[TAB_COUNT] = {0, 0, 0, 0, 0, 0};
+    int16_t scrollOffset_[TAB_COUNT] = {};
+    uint8_t trafficPage_ = 0;   // the Traffic tab's page, 0 the newest
     bool bleAdvanced_ = false;   // Advanced BLE diagnostics expanded
     bool scrolling_ = false;
     int16_t scrollAnchorY_ = 0;

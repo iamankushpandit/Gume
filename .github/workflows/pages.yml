@@ -213,19 +213,21 @@ jobs:
           path: .pio/build_cache
           key: objects-pages-${{ runner.os }}-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
 
-      # Flash is the scarce resource here (3 MB partition), so put the image
-      # size where a reviewer sees it without opening the build log.
+      # Flash is the scarce resource here (the app partition in
+      # partitions.csv), so put the image size where a reviewer sees it
+      # without opening the build log. The capacity is read from the table.
       - name: Report image sizes
         run: |
+          cap=$(python -c "import sys; sys.path.insert(0, 'tools'); import elf_size; print(elf_size.FLASH_CAPACITY)")
           {
             echo '### Firmware image sizes'
             echo
-            echo '| Environment | firmware.bin | of 3,145,728 |'
+            echo "| Environment | firmware.bin | of $cap |"
             echo '|---|---:|---:|'
             for env in $(python tools/envs.py --product); do
               bytes=$(stat -c%s ".pio/build/$env/firmware.bin")
               printf '| %s | %s | %.1f%% |\n' "$env" "$bytes" \
-                "$(python -c "print($bytes / 3145728 * 100)")"
+                "$(python -c "print($bytes / $cap * 100)")"
             done
           } >> "$GITHUB_STEP_SUMMARY"
 

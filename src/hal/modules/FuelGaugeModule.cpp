@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Modules.h"
+#include "ui/Lang.h"
 
 /* The power module's gauge. Attaky make three power modules and they carry
  * three different chips, all on the touch bus:
@@ -239,7 +240,7 @@ bool readBattery(float& volts, uint8_t& percent) {
 }
 
 constexpr Modules::Driver DRIVER = {
-    /* name           */ "Power module",
+    /* name           */ Lang::key("Power module"),
     /* tag            */ "fuel-gauge",
     /* order          */ 30,
     /* provides       */ static_cast<uint8_t>(ModuleCapability::Battery),

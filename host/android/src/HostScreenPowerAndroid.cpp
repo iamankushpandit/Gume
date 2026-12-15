@@ -196,6 +196,26 @@ int16_t lampPercent() { return -1; }
 
 namespace HostAndroidScreen {
 
+bool systemInsets(int out[4]) {
+    out[0] = out[1] = out[2] = out[3] = 0;
+    JNIEnv* e = env();
+    jobject a = activity();
+    if (!e || !a) return false;
+    if (!screenClass) screenClass = loadScreenClass(e, a);
+    if (!screenClass) return false;
+    const jmethodID insets =
+        e->GetStaticMethodID(screenClass, "insets", "(Landroid/app/Activity;)[I");
+    if (cleared(e) || !insets) return false;
+    auto* arr = static_cast<jintArray>(e->CallStaticObjectMethod(screenClass, insets, a));
+    if (cleared(e) || !arr) return false;
+    jint v[4] = {0, 0, 0, 0};
+    if (e->GetArrayLength(arr) == 4) e->GetIntArrayRegion(arr, 0, 4, v);
+    e->DeleteLocalRef(arr);
+    if (cleared(e)) return false;
+    for (int i = 0; i < 4; ++i) out[i] = v[i] > 0 ? static_cast<int>(v[i]) : 0;
+    return true;
+}
+
 bool takeHomePress() { return homeRequested.exchange(false); }
 
 void setBrightness(float level) {

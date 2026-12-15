@@ -96,10 +96,20 @@ GPL terms already described in
 
 ## Bundled work
 
-Every asset compiled into the firmware is MIT or public domain, and the
-libraries keep their own permissive licences. The full table, including the
-one attribution obligation that survives (`mledoze/countries`, ODbL), is in the
-README's [Credits and licensing](README.md#credits-and-licensing) section.
+The artwork compiled into the firmware is MIT or public domain, the letters
+are under the GPL like the code, and the libraries keep their own permissive
+licences. The full table, including the one attribution obligation that
+survives (`mledoze/countries`, ODbL), is in the README's
+[Credits and licensing](README.md#credits-and-licensing) section.
+
+**The typeface is GNU FreeSans**, from GNU FreeFont 20120503, copyright the
+GNU FreeFont contributors, under the GNU GPL version 3 or any later version
+with the font exception. It is modified: cut down to the alphabets the screens
+use. The PC, handheld and Android builds carry it as a font file
+([host/fonts/](host/fonts/README.md), which has the source, the changes and
+the licence); every ESP32 image carries small pictures of its accented,
+Cyrillic and Devanagari letters, drawn from that file by `tools/gen_lang.py`
+(`src/ui/LangGlyphs.cpp`).
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

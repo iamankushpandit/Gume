@@ -15,11 +15,16 @@
 #include <TFT_eSPI.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
+#include "HostFit.h"
+#include "HostLangGlyphs.h"
 #include "HostText.h"
+#include "ui/LangText.h"
+#include "ui/PanelArt.h"
 
 /* TFT_eSPI's built-in fonts, from the copy of the library CMake fetches at the
  * version platformio.ini pins. Including the data rather than vendoring it
@@ -48,25 +53,6 @@ const FontInfo* fontInfo(uint8_t font) {
     return nullptr;
 }
 
-/* TFT_eSPI decodes UTF-8 before drawing. Fonts 2 and 4 then drop anything
- * outside 32..127; the GLCD font draws codes up to 255. */
-uint16_t nextCodepoint(const char*& s) {
-    const uint8_t c = static_cast<uint8_t>(*s++);
-    if (c < 0x80) return c;
-    if ((c & 0xE0) == 0xC0 && (*s & 0xC0) == 0x80) {
-        const uint16_t cp = static_cast<uint16_t>(((c & 0x1F) << 6) | (*s & 0x3F));
-        ++s;
-        return cp;
-    }
-    if ((c & 0xF0) == 0xE0 && (s[0] & 0xC0) == 0x80 && (s[1] & 0xC0) == 0x80) {
-        const uint16_t cp = static_cast<uint16_t>(((c & 0x0F) << 12) | ((s[0] & 0x3F) << 6) |
-                                                  (s[1] & 0x3F));
-        s += 2;
-        return cp;
-    }
-    return c;
-}
-
 }   // namespace
 
 /* ---- text in the TrueType face (HostText.h) ------------------------------
@@ -75,7 +61,13 @@ uint16_t nextCodepoint(const char*& s) {
  * baseline, the same datums -- so a screen's boxes hold it; drawn from
  * FreeSans with capitals as tall as the bitmap font's, at the real
  * resolution. Fonts 6, 7 and 8 are not loaded by this firmware and still draw
- * nothing; fonts 2 and 4 still draw only 32..126, as TFT_eSPI does. */
+ * nothing.
+ *
+ * Every letter of a translation is drawn here too, which is what a board
+ * does with the pictures of ui/LangFont.h: LangText::next() reads the same
+ * strings, an accent or a Cyrillic letter is another glyph of the face, and a
+ * Hindi one is a shape of it at the size and on the baseline the board's
+ * pictures were made at (HostLangGlyphs.h). */
 
 namespace {
 
@@ -137,13 +129,27 @@ const CapRows& capRows(uint8_t font) {
     return rows[font];
 }
 
-/* Whether this firmware font draws `code` at all, as TFT_eSPI decides. */
+/* Whether this firmware font draws `code` at all: what TFT_eSPI would, and
+ * what LangFont adds to it. */
 bool drawsCode(uint8_t font, uint16_t code) {
     if (code == 0) return false;
-    if (font == 1) return code <= 255;
-    return code >= 32 && code <= 126;
+    if (code <= 255) return font == 1 || (code >= 32 && code != 127);
+    return code >= LangText::PRIVATE || HostText::advanceUnits(code) > 0;
 }
 
+/* The Hindi shape `code` is, or null when it is an ordinary character. */
+const HostLangGlyph* hindiShape(uint16_t code) {
+    constexpr size_t COUNT = sizeof(HOST_LANG_GLYPHS) / sizeof(HOST_LANG_GLYPHS[0]);
+    const size_t i = static_cast<size_t>(code) - LangText::PRIVATE;
+    return code >= LangText::PRIVATE && i < COUNT ? &HOST_LANG_GLYPHS[i] : nullptr;
+}
+
+int langFontIndex(uint8_t font) { return font == 1 ? 0 : (font == 2 ? 1 : 2); }
+
+/* Font units to real pixels at `emPx` an em. */
+int32_t fromUnits(int32_t units, int32_t emPx) {
+    return static_cast<int32_t>(std::lround(static_cast<double>(units) * emPx / HostText::emUnits()));
+}
 
 }   // namespace
 
@@ -205,11 +211,15 @@ int32_t TFT_eSPI::ttAdvance(const char* text, uint8_t font) const {
     const int32_t cap = ttCapPx(font);
     const int32_t wide = ttWidthPermille(font);
     if (cap <= 0 || !HostText::glyph(cap, wide, 'H')) return -1;
+    if (!PanelArt::drawsEveryLetter()) return -1;   // the board's own letters were asked for
+    const int32_t hindiPx = HOST_LANG_HINDI_PX[langFontIndex(font)] * textSize_ * scale_;
     int32_t pen = 0;
     while (*text) {
-        const uint16_t code = nextCodepoint(text);
+        const uint16_t code = LangText::next(text);
         if (!drawsCode(font, code)) continue;
-        if (const HostText::Glyph* g = HostText::glyph(cap, wide, code)) {
+        if (const HostLangGlyph* shape = hindiShape(code)) {
+            pen += fromUnits(shape->advance, hindiPx);
+        } else if (const HostText::Glyph* g = HostText::glyph(cap, wide, code)) {
             pen += g->advance;
         } else if (font == 1) {
             pen += 6 * textSize_ * scale_;   // drawn from the bitmap instead
@@ -240,16 +250,41 @@ int32_t TFT_eSPI::ttDraw(const char* text, int32_t x, int32_t y, uint8_t font, i
     const int32_t cap = ttCapPx(font);
     const int32_t wide = ttWidthPermille(font);
     const int32_t d = scale_;
-    if (textFg_ != textBg_ && w > 0 && h > 0) fillRectQuiet(x, y, w, h, textBg_);
+    const int at = langFontIndex(font);
+    const int32_t hindiPx = HOST_LANG_HINDI_PX[at] * textSize_ * d;
+    const int32_t foot = static_cast<int32_t>(capRows(font).bottom + 1) * textSize_ * d;
+    const int32_t hindiFoot = HOST_LANG_HINDI_BASE[at] * textSize_ * d;
+    if (textFg_ != textBg_ && w > 0 && h > 0) {
+        /* The cell, and the rows above and below it an accent or a vowel sign
+         * reaches: LangFont::draw() clears the same. */
+        int32_t above = 0, below = h * d;
+        if (!LangText::plain(text)) {
+            for (const char* p = text; *p;) {
+                const uint16_t code = LangText::next(p);
+                if (code < 0x80) continue;
+                const HostLangGlyph* shape = hindiShape(code);
+                const HostText::Glyph* g = shape ? HostText::shape(hindiPx, shape->glyph)
+                                                 : HostText::glyph(cap, wide, code);
+                if (!g || g->h == 0) continue;
+                const int32_t top = (shape ? hindiFoot - fromUnits(shape->dy, hindiPx) : foot) + g->yoff;
+                above = std::min(above, top);
+                below = std::max(below, top + g->h);
+            }
+        }
+        const int32_t rowsAbove = (-above + d - 1) / d;
+        fillRectQuiet(x, y - rowsAbove, w, rowsAbove + (below + d - 1) / d, textBg_);
+    }
     const int32_t ax = vpDatum_ ? x + vpX_ : x;
     const int32_t ay = vpDatum_ ? y + vpY_ : y;
-    const int32_t baseline = (ay + static_cast<int32_t>(capRows(font).bottom + 1) * textSize_) * d;
+    const int32_t baseline = ay * d + foot;
     int32_t pen = ax * d;
     const int32_t start = pen;
     while (*text) {
-        const uint16_t code = nextCodepoint(text);
+        const uint16_t code = LangText::next(text);
         if (!drawsCode(font, code)) continue;
-        const HostText::Glyph* g = HostText::glyph(cap, wide, code);
+        const HostLangGlyph* shape = hindiShape(code);
+        const HostText::Glyph* g = shape ? HostText::shape(hindiPx, shape->glyph)
+                                         : HostText::glyph(cap, wide, code);
         if (!g) {
             if (font == 1) {
                 /* No such glyph in the face: the bitmap's, at the logical
@@ -263,11 +298,13 @@ int32_t TFT_eSPI::ttDraw(const char* text, int32_t x, int32_t y, uint8_t font, i
             continue;
         }
         if (g->w > 0) {
-            const int32_t gx = pen + g->xoff, gy = baseline + g->yoff;
+            const int32_t gx = pen + g->xoff + (shape ? fromUnits(shape->dx, hindiPx) : 0);
+            const int32_t gy = (shape ? ay * d + hindiFoot - fromUnits(shape->dy, hindiPx) : baseline) +
+                               g->yoff;
             const int32_t lx0 = gx / d - (vpDatum_ ? vpX_ : 0);
             const int32_t ly0 = gy / d - (vpDatum_ ? vpY_ : 0);
             forgetMarksUnder(lx0, ly0, (g->w + d - 1) / d + 1, (g->h + d - 1) / d + 1);
-            beginShape('G', gx, gy, code, cap, wide);
+            beginShape('G', gx, gy, code, shape ? hindiPx : cap, wide);
             for (int32_t j = 0; j < g->h; ++j) {
                 const uint8_t* row = g->alpha.data() + j * g->w;
                 for (int32_t i = 0; i < g->w; ++i) {
@@ -275,7 +312,7 @@ int32_t TFT_eSPI::ttDraw(const char* text, int32_t x, int32_t y, uint8_t font, i
                 }
             }
         }
-        pen += g->advance;
+        pen += shape ? fromUnits(shape->advance, hindiPx) : g->advance;
     }
     return (pen - start + d - 1) / d;
 }
@@ -288,6 +325,7 @@ int16_t TFT_eSPI::fontHeight(int16_t font) const {
 
 int16_t TFT_eSPI::textWidth(const char* text, uint8_t font) const {
     if (!text) return 0;
+    HostFit::measured(text);
     /* The same advances ttDraw() moves by, so a width measured here is the
      * width drawn: Ui::fitted(), wrapping and centring depend on it. */
     const int32_t real = ttAdvance(text, font);
@@ -295,7 +333,7 @@ int16_t TFT_eSPI::textWidth(const char* text, uint8_t font) const {
     if (font == 1) {
         int32_t n = 0;
         while (*text) {
-            if (nextCodepoint(text)) ++n;
+            if (LangText::next(text)) ++n;
         }
         return static_cast<int16_t>(n * 6 * textSize_);
     }
@@ -377,6 +415,16 @@ int16_t TFT_eSPI::drawChar(uint16_t code, int32_t x, int32_t y, uint8_t font) {
     return static_cast<int16_t>(width * size);
 }
 
+void TFT_eSPI::noteTextMeasured(const char* text) { HostFit::measured(text); }
+
+void TFT_eSPI::noteTextDrawn(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w,
+                             int32_t h, bool onGround) {
+    notePagerLabel(text, x, y, w, h);
+    HostFit::drawn(text, font, x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), w, h,
+                   vpX_, vpY_, vpW_, vpH_);
+    textGround_ = onGround;
+}
+
 int16_t TFT_eSPI::drawString(const char* text, int32_t x, int32_t y, uint8_t font) {
     if (!text) return 0;
     const int32_t w = textWidth(text, font);
@@ -407,11 +455,13 @@ int16_t TFT_eSPI::drawString(const char* text, int32_t x, int32_t y, uint8_t fon
     } else {
         const char* s = text;
         while (*s) {
-            const uint16_t code = nextCodepoint(s);
+            const uint16_t code = LangText::next(s);
             advance += drawChar(code, x + advance, y, font);
         }
     }
     notePagerLabel(text, x, y, advance, h);
+    HostFit::drawn(text, font, x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), advance, h,
+                   vpX_, vpY_, vpW_, vpH_);
     if (advance > 0 && h > 0) noteIconPrim(Prim::Text, x, y, x + advance - 1, y + h - 1);
     return static_cast<int16_t>(advance);
 }

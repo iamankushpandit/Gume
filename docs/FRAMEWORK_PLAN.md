@@ -291,7 +291,7 @@ already exists. Three ways to turn it into *selection*, in increasing cost:
 3. **On-demand builds** via `workflow_dispatch`, ~3–5 minutes, needing rate
    limiting and some abuse thinking. Only if there is real demand.
 
-Current headroom: **about 550 KB** of the 3 MB app partition, which is over 80% used -- see the README's headline table for today's exact figure. Room
+Current headroom: **about 550 KB** of the app partition, which is over 80% used -- see the README's headline table for today's exact figure. Room
 for a meaningful number of small apps before option 1 stops working — but not
 unlimited, and *shared*, which is why §9 makes it a CI gate.
 
@@ -300,7 +300,7 @@ unlimited, and *shared*, which is why §9 makes it a CI gate.
 ## 6. The resource model — what makes an ecosystem survivable
 
 This is the section that matters most and is easiest to skip. A plugin
-architecture on a device with 3 MB of flash, no garbage collector and a 20 ms
+architecture on a device with 3.5 MB for the app, no garbage collector and a 20 ms
 frame budget lives or dies on resource discipline, not on interface design.
 
 ### 6.1 Static RAM: apps must stop being permanently resident

@@ -46,7 +46,7 @@ body:
         - label: Panel is at least 320x240 in landscape
         - label: Has a touch controller
         - label: Backlight is on a GPIO
-        - label: At least 4 MB flash (the app partition is 3 MB)
+        - label: At least 4 MB flash (the app partition is 3.5 MB)
 
   - type: checkboxes
     id: optional

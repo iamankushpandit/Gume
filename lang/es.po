@@ -1,0 +1,4807 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+#
+# Braino! in Spanish.
+#
+# MACHINE-DRAFTED, AND WAITING FOR A READER. These translations were drafted
+# with an AI tool and no Spanish speaker has been through them yet. Every entry
+# marked "fuzzy" is such a draft: it is used on the device as it stands, and
+# taking the mark off is how you say you have read it and it is right. Poedit
+# opens this file and shows them as "Needs work".
+#
+# The words are for young players: short, plain, informal. docs/LANGUAGES.md
+# has the rest -- how wide a string may be, what %s and %d are for.
+msgid ""
+msgstr ""
+"Project-Id-Version: Braino!\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/games/MemoryGame.cpp src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Memory"
+msgstr "Memoria"
+
+#: src/games/MemoryGame.cpp
+#, fuzzy
+msgid "Memory Match"
+msgstr "Parejas"
+
+#: src/games/MemoryGame.cpp
+#, fuzzy
+msgid "Match pairs."
+msgstr "Busca parejas."
+
+#: src/games/MemoryGame.cpp
+#, fuzzy
+msgid "Flip cards to find matching pairs."
+msgstr "Da la vuelta a las cartas y busca parejas."
+
+#: src/games/MemoryGame.cpp
+#, fuzzy
+msgid "moves"
+msgstr "turnos"
+
+#: src/games/MoneyGame.cpp
+#, fuzzy
+msgid "Money"
+msgstr "Dinero"
+
+#: src/games/MoneyGame.cpp
+#, fuzzy
+msgid "Coins and notes."
+msgstr "Monedas y billetes."
+
+#: src/games/MoneyGame.cpp
+#, fuzzy
+msgid "Coins, notes and change in six currencies."
+msgstr "Monedas, billetes y cambio en seis monedas."
+
+#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp
+#, fuzzy
+msgid "pts"
+msgstr "ptos"
+
+#: src/games/FlagGame.cpp
+#, fuzzy
+msgid "Flags"
+msgstr "Banderas"
+
+#: src/games/FlagGame.cpp
+#, fuzzy
+msgid "Guess the Flag"
+msgstr "Adivina la bandera"
+
+#: src/games/FlagGame.cpp
+#, fuzzy
+msgid "Guess the flag."
+msgstr "Adivina la bandera."
+
+#: src/games/FlagGame.cpp
+#, fuzzy
+msgid "Name the flag, then its capital."
+msgstr "Di la bandera y luego su capital."
+
+#: src/games/MicrokuGame.cpp
+#, fuzzy
+msgid "Microku"
+msgstr "Microku"
+
+#: src/games/MicrokuGame.cpp
+#, fuzzy
+msgid "Mini sudoku."
+msgstr "Mini sudoku."
+
+#: src/games/MicrokuGame.cpp
+#, fuzzy
+msgid "Solve tiny Sudoku-style boards."
+msgstr "Resuelve sudokus pequeños."
+
+#: src/games/MicrokuGame.cpp
+#, fuzzy
+msgid "size"
+msgstr "tamaño"
+
+#: src/games/NumberLineGame.cpp
+#, fuzzy
+msgid "Number Line"
+msgstr "La recta"
+
+#: src/games/NumberLineGame.cpp
+#, fuzzy
+msgid "Jump to number."
+msgstr "Salta al número."
+
+#: src/games/NumberLineGame.cpp
+#, fuzzy
+msgid "Hop along a number line."
+msgstr "Salta por la recta numérica."
+
+#: src/games/GreWordsGame.cpp
+#, fuzzy
+msgid "GRE Words"
+msgstr "Vocab. GRE"
+
+#: src/games/GreWordsGame.cpp
+#, fuzzy
+msgid "Vocabulary."
+msgstr "Vocabulario."
+
+#: src/games/GreWordsGame.cpp
+#, fuzzy
+msgid "Learn GRE vocabulary."
+msgstr "Aprende vocabulario GRE en inglés."
+
+#: src/games/TraceGame.cpp
+#, fuzzy
+msgid "Trace"
+msgstr "Trazar"
+
+#: src/games/TraceGame.cpp
+#, fuzzy
+msgid "ABC abc 123."
+msgstr "ABC abc 123."
+
+#: src/games/TraceGame.cpp
+#, fuzzy
+msgid "Trace letters, numbers and words."
+msgstr "Traza letras, números y palabras."
+
+#: src/games/CountingGame.cpp
+#, fuzzy
+msgid "Counting"
+msgstr "Contar"
+
+#: src/games/CountingGame.cpp
+#, fuzzy
+msgid "Tap number."
+msgstr "Toca el número."
+
+#: src/games/CountingGame.cpp
+#, fuzzy
+msgid "Count objects, tap the number."
+msgstr "Cuenta los objetos y toca el número."
+
+#: src/games/CountingGame.cpp
+#, fuzzy
+msgid "streak"
+msgstr "seguidas"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
+msgid "Tic-Tac-Toe"
+msgstr "3 en raya"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
+msgid "Classic grid."
+msgstr "El clásico."
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
+msgid "Play Xs and Os on a 3x3 board."
+msgstr "Juega con X y O en un tablero de 3x3."
+
+#: src/games/MathGame.cpp
+#, fuzzy
+msgid "Math"
+msgstr "Mates"
+
+#: src/games/MathGame.cpp
+#, fuzzy
+msgid "Sums and word problems."
+msgstr "Sumas y problemas."
+
+#: src/games/MathGame.cpp
+#, fuzzy
+msgid "Sums and word problems, timed."
+msgstr "Sumas y problemas, con tiempo."
+
+#: src/games/MultiplicationGame.cpp
+#, fuzzy
+msgid "Multiply"
+msgstr "Tablas"
+
+#: src/games/MultiplicationGame.cpp
+#, fuzzy
+msgid "Multiplication"
+msgstr "Multiplicar"
+
+#: src/games/MultiplicationGame.cpp
+#, fuzzy
+msgid "Times tables."
+msgstr "Las tablas."
+
+#: src/games/MultiplicationGame.cpp
+#, fuzzy
+msgid "Times tables, then division."
+msgstr "Las tablas y luego dividir."
+
+#: src/games/TimeGame.cpp
+#, fuzzy
+msgid "Time"
+msgstr "La hora"
+
+#: src/games/TimeGame.cpp
+#, fuzzy
+msgid "Read clocks."
+msgstr "Lee relojes."
+
+#: src/games/TimeGame.cpp
+#, fuzzy
+msgid "Read the clock and pick the time."
+msgstr "Mira el reloj y elige la hora."
+
+#: src/games/WhackAMoleGame.cpp
+#, fuzzy
+msgid "Whack"
+msgstr "Topos"
+
+#: src/games/WhackAMoleGame.cpp
+#, fuzzy
+msgid "Whack A Mole"
+msgstr "Caza al topo"
+
+#: src/games/WhackAMoleGame.cpp
+#, fuzzy
+msgid "Hit targets."
+msgstr "Dale al topo."
+
+#: src/games/WhackAMoleGame.cpp
+#, fuzzy
+msgid "Tap the mole before it escapes."
+msgstr "Toca el topo antes de que se escape."
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "Cinnamon"
+msgstr "Canela"
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "Cinnamon Says"
+msgstr "Canela dice"
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "Repeat pattern."
+msgstr "Repite la serie."
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "Watch the pattern, then repeat it."
+msgstr "Mira la serie y luego repítela."
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "steps"
+msgstr "pasos"
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "Shapes"
+msgstr "Figuras"
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "Shape & Color"
+msgstr "Forma y color"
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "Match outlines."
+msgstr "Une siluetas."
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "Shapes by outline, sides, name and turn."
+msgstr "Figuras por silueta, lados, nombre y giro."
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "taps"
+msgstr "toques"
+
+#: src/games/FractionGame.cpp
+#, fuzzy
+msgid "Fractions"
+msgstr "Fracciones"
+
+#: src/games/FractionGame.cpp
+#, fuzzy
+msgid "Pie slices."
+msgstr "Trozos de tarta."
+
+#: src/games/FractionGame.cpp
+#, fuzzy
+msgid "Match the pie chart."
+msgstr "Busca el círculo que coincide."
+
+#: src/games/MazeGame.cpp
+#, fuzzy
+msgid "Maze"
+msgstr "Laberinto"
+
+#: src/games/MazeGame.cpp
+#, fuzzy
+msgid "Drag dot."
+msgstr "Arrastra el punto."
+
+#: src/games/MazeGame.cpp
+#, fuzzy
+msgid "Drag the dot to the exit."
+msgstr "Lleva el punto hasta la salida."
+
+#: src/games/MazeGame.cpp
+#, fuzzy
+msgid "lvl"
+msgstr "niv."
+
+#: src/games/SortGame.cpp
+#, fuzzy
+msgid "Sorting"
+msgstr "Ordenar"
+
+#: src/games/SortGame.cpp
+#, fuzzy
+msgid "Order nums."
+msgstr "Ordena números."
+
+#: src/games/SortGame.cpp
+#, fuzzy
+msgid "Order numbers up or down."
+msgstr "Ordena números de menor a mayor o al revés."
+
+#: src/games/ColorMixGame.cpp
+#, fuzzy
+msgid "Color Mix"
+msgstr "Mezclas"
+
+#: src/games/ColorMixGame.cpp
+#, fuzzy
+msgid "Mix colors."
+msgstr "Mezcla colores."
+
+#: src/games/ColorMixGame.cpp
+#, fuzzy
+msgid "Mix two colours."
+msgstr "Mezcla dos colores."
+
+#: src/games/SlidingPuzzleGame.cpp
+#, fuzzy
+msgid "Slide"
+msgstr "Puzle"
+
+#: src/games/SlidingPuzzleGame.cpp
+#, fuzzy
+msgid "Slide Puzzle"
+msgstr "Puzle deslizante"
+
+#: src/games/SlidingPuzzleGame.cpp
+#, fuzzy
+msgid "Number puzzle."
+msgstr "Puzle de números."
+
+#: src/games/SlidingPuzzleGame.cpp
+#, fuzzy
+msgid "Slide tiles into order."
+msgstr "Desliza las fichas y ponlas en orden."
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "Odd One"
+msgstr "El intruso"
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "Odd One Out"
+msgstr "El intruso"
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "Find different."
+msgstr "Busca el distinto."
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "Timed runs, or Practice with no clock."
+msgstr "Contrarreloj, o práctica sin reloj."
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "right"
+msgstr "aciertos"
+
+#: src/games/ObjectAddGame.cpp
+#, fuzzy
+msgid "Shape Arith"
+msgstr "Suma formas"
+
+#: src/games/ObjectAddGame.cpp
+#, fuzzy
+msgid "Add & subtract."
+msgstr "Suma y resta."
+
+#: src/games/ObjectAddGame.cpp
+#, fuzzy
+msgid "Add and take away shapes."
+msgstr "Suma y resta figuras."
+
+#: src/games/FingerCountGame.cpp
+#, fuzzy
+msgid "Fingers"
+msgstr "Dedos"
+
+#: src/games/FingerCountGame.cpp
+#, fuzzy
+msgid "Finger Counting"
+msgstr "Contar con dedos"
+
+#: src/games/FingerCountGame.cpp
+#, fuzzy
+msgid "Count on hands."
+msgstr "Cuenta con manos."
+
+#: src/games/FingerCountGame.cpp
+#, fuzzy
+msgid "Count on two hands."
+msgstr "Cuenta con las dos manos."
+
+#: src/games/SequenceGame.cpp
+#, fuzzy
+msgid "Calendar"
+msgstr "Calendario"
+
+#: src/games/SequenceGame.cpp
+#, fuzzy
+msgid "Days & months."
+msgstr "Días y meses."
+
+#: src/games/SequenceGame.cpp
+#, fuzzy
+msgid "Days and months in order."
+msgstr "Los días y los meses en orden."
+
+#: src/games/StatesGame.cpp
+#, fuzzy
+msgid "US States"
+msgstr "EE. UU."
+
+#: src/games/StatesGame.cpp
+#, fuzzy
+msgid "States & capitals."
+msgstr "Estados y capitales."
+
+#: src/games/StatesGame.cpp
+#, fuzzy
+msgid "US states and their capitals."
+msgstr "Los estados de EE. UU. y sus capitales."
+
+#: src/games/StateFlagGame.cpp
+#, fuzzy
+msgid "State Flags"
+msgstr "Band. EUA"
+
+#: src/games/StateFlagGame.cpp
+#, fuzzy
+msgid "Name the flag."
+msgstr "Di la bandera."
+
+#: src/games/StateFlagGame.cpp
+#, fuzzy
+msgid "Name the state flag, then capital."
+msgstr "Di la bandera del estado y su capital."
+
+#: src/games/StateMapGame.cpp
+#, fuzzy
+msgid "State Maps"
+msgstr "Mapas EUA"
+
+#: src/games/StateMapGame.cpp
+#, fuzzy
+msgid "Name the outline."
+msgstr "Di la silueta."
+
+#: src/games/StateMapGame.cpp
+#, fuzzy
+msgid "Name the state outline, then capital."
+msgstr "Di el estado por su silueta y su capital."
+
+#: src/games/PercentCircleGame.cpp
+#, fuzzy
+msgid "Percent"
+msgstr "Porcentajes"
+
+#: src/games/PercentCircleGame.cpp
+#, fuzzy
+msgid "Circle parts."
+msgstr "Partes del círculo."
+
+#: src/games/PercentCircleGame.cpp
+#, fuzzy
+msgid "Percentages on a circle."
+msgstr "Porcentajes en un círculo."
+
+#: src/games/DiceGame.cpp
+#, fuzzy
+msgid "Dice"
+msgstr "Dados"
+
+#: src/games/DiceGame.cpp
+#, fuzzy
+msgid "Roll the dice."
+msgstr "Tira los dados."
+
+#: src/games/DiceGame.cpp
+#, fuzzy
+msgid "Throw one, two or three dice."
+msgstr "Tira uno, dos o tres dados."
+
+#: src/games/CoinFlipGame.cpp
+#, fuzzy
+msgid "Coin Flip"
+msgstr "Cara o cruz"
+
+#: src/games/CoinFlipGame.cpp
+#, fuzzy
+msgid "Heads or tails."
+msgstr "Cara o cruz."
+
+#: src/games/CoinFlipGame.cpp
+#, fuzzy
+msgid "Spin a coin, best of 1, 3 or 5."
+msgstr "Lanza una moneda, al mejor de 1, 3 o 5."
+
+#: src/games/ElementsGame.cpp
+#, fuzzy
+msgid "Elements"
+msgstr "Elementos"
+
+#: src/games/ElementsGame.cpp
+#, fuzzy
+msgid "Periodic table."
+msgstr "Tabla periódica."
+
+#: src/games/ElementsGame.cpp
+#, fuzzy
+msgid "Explore the periodic table."
+msgstr "Explora la tabla periódica."
+
+#: src/games/PianoGame.cpp
+#, fuzzy
+msgid "Piano"
+msgstr "Piano"
+
+#: src/games/PianoGame.cpp
+#, fuzzy
+msgid "Play a tune."
+msgstr "Toca una melodía."
+
+#: src/games/PianoGame.cpp
+#, fuzzy
+msgid "One octave. Tap a key, hear a note."
+msgstr "Una octava. Toca una tecla y suena."
+
+#: src/games/ChessGame.cpp
+#, fuzzy
+msgid "Chess"
+msgstr "Ajedrez"
+
+#: src/games/ChessGame.cpp
+#, fuzzy
+msgid "Friend or computer."
+msgstr "Amigo u ordenador."
+
+#: src/games/ChessGame.cpp
+#, fuzzy
+msgid "A friend or the computer. Tap to see moves."
+msgstr "Un amigo o el ordenador. Toca y verás jugadas."
+
+#: src/games/SeaBattleGame.cpp
+#, fuzzy
+msgid "Sea Battle"
+msgstr "Barcos"
+
+#: src/games/SeaBattleGame.cpp
+#, fuzzy
+msgid "Sink the fleet."
+msgstr "Hunde la flota."
+
+#: src/games/SeaBattleGame.cpp
+#, fuzzy
+msgid "Two players. Hunt the hidden ships."
+msgstr "Dos jugadores. Busca los barcos ocultos."
+
+#: src/games/CursiveGame.cpp
+#, fuzzy
+msgid "Cursive"
+msgstr "Letra ligada"
+
+#: src/games/CursiveGame.cpp
+#, fuzzy
+msgid "Joined-up letters."
+msgstr "Letras unidas."
+
+#: src/games/CursiveGame.cpp
+#, fuzzy
+msgid "Trace joined-up letters and words."
+msgstr "Traza letras y palabras unidas."
+
+#: src/games/CursiveGame.cpp
+#, fuzzy
+msgid "traced"
+msgstr "trazadas"
+
+#: src/games/LudoGame.cpp
+#, fuzzy
+msgid "Ludo"
+msgstr "Parchís"
+
+#: src/games/LudoGame.cpp
+#, fuzzy
+msgid "Race home."
+msgstr "A la meta."
+
+#: src/games/LudoGame.cpp
+#, fuzzy
+msgid "Race four tokens home. Play friends or CPU."
+msgstr "Lleva cuatro fichas a casa. Amigos o CPU."
+
+#: src/games/BackgammonGame.cpp
+#, fuzzy
+msgid "Backgammon"
+msgstr "Backgammon"
+
+#: src/games/BackgammonGame.cpp
+#, fuzzy
+msgid "Vs friend or computer."
+msgstr "Amigo u ordenador."
+
+#: src/games/BackgammonGame.cpp
+#, fuzzy
+msgid "Race your 15 checkers home and off."
+msgstr "Lleva tus 15 fichas a casa y sácalas."
+
+#: src/games/GoGame.cpp
+#, fuzzy
+msgid "Go"
+msgstr "Go"
+
+#: src/games/GoGame.cpp
+#, fuzzy
+msgid "Vs friend, computer or nearby."
+msgstr "Amigo, ordenador o cerca."
+
+#: src/games/GoGame.cpp
+#, fuzzy
+msgid "Surround to capture. 9x9, five rule sets."
+msgstr "Rodea para capturar. 9x9, cinco reglas."
+
+#: src/games/GoGame.cpp
+#, fuzzy
+msgid "wins"
+msgstr "victorias"
+
+#: src/games/SpaceGame.cpp
+#, fuzzy
+msgid "Space"
+msgstr "Espacio"
+
+#: src/games/SpaceGame.cpp
+#, fuzzy
+msgid "Space Quiz"
+msgstr "Quiz espacial"
+
+#: src/games/SpaceGame.cpp
+#, fuzzy
+msgid "Planets & the air above."
+msgstr "Planetas y aire."
+
+#: src/games/SpaceGame.cpp
+#, fuzzy
+msgid "The solar system, and the air above us."
+msgstr "El sistema solar y el aire de arriba."
+
+#: src/games/RomanGame.cpp
+#, fuzzy
+msgid "Roman"
+msgstr "Romanos"
+
+#: src/games/RomanGame.cpp
+#, fuzzy
+msgid "Roman Numerals"
+msgstr "Números romanos"
+
+#: src/games/RomanGame.cpp
+#, fuzzy
+msgid "Read them and write them."
+msgstr "Lee y escribe."
+
+#: src/games/RomanGame.cpp
+#, fuzzy
+msgid "Read and write Roman numerals."
+msgstr "Lee y escribe números romanos."
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "Pencil Math"
+msgstr "A lápiz"
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "Pencil"
+msgstr "Lápiz"
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "Every step by hand."
+msgstr "Paso a paso."
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "Add, take away, times, divide, step by step."
+msgstr "Suma, resta, multiplica y divide por pasos."
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "stars"
+msgstr "estrellas"
+
+#: src/games/SignGame.cpp
+#, fuzzy
+msgid "Sign ABC"
+msgstr "Señas ABC"
+
+#: src/games/SignGame.cpp
+#, fuzzy
+msgid "Hand alphabet A to Z."
+msgstr "Manos de la A a la Z."
+
+#: src/games/SignGame.cpp
+#, fuzzy
+msgid "Learn the ASL hand alphabet, A to Z."
+msgstr "El alfabeto manual ASL, de la A a la Z."
+
+#: src/games/SignGame.cpp
+#, fuzzy
+msgid "in a row"
+msgstr "seguidas"
+
+#: src/games/CircuitsGame.cpp
+#, fuzzy
+msgid "Circuits"
+msgstr "Circuitos"
+
+#: src/games/CircuitsGame.cpp
+#, fuzzy
+msgid "Build & power."
+msgstr "Monta y enciende."
+
+#: src/games/CircuitsGame.cpp
+#, fuzzy
+msgid "Build a circuit, then switch it on."
+msgstr "Monta un circuito y enciéndelo."
+
+#: src/games/WordSearchGame.cpp
+#, fuzzy
+msgid "Word Search"
+msgstr "Sopa letras"
+
+#: src/games/WordSearchGame.cpp
+#, fuzzy
+msgid "Find hidden words."
+msgstr "Busca palabras."
+
+#: src/games/WordSearchGame.cpp
+#, fuzzy
+msgid "Find every word hidden in the letters."
+msgstr "Busca las palabras ocultas entre las letras."
+
+#: src/games/MancalaGame.cpp
+#, fuzzy
+msgid "Mancala"
+msgstr "Mancala"
+
+#: src/games/MancalaGame.cpp
+#, fuzzy
+msgid "Sow & capture."
+msgstr "Siembra y captura."
+
+#: src/games/MancalaGame.cpp
+#, fuzzy
+msgid "Sow seeds round the board; fill your store."
+msgstr "Siembra semillas y llena tu almacén."
+
+#: src/games/MosaicGame.cpp
+#, fuzzy
+msgid "Mosaic"
+msgstr "Mosaico"
+
+#: src/games/MosaicGame.cpp
+#, fuzzy
+msgid "Build a tile wall."
+msgstr "Haz un muro."
+
+#: src/games/MosaicGame.cpp
+#, fuzzy
+msgid "Pick tiles, fill rows, build a bright wall."
+msgstr "Elige azulejos, llena filas y haz un muro."
+
+#: src/games/MirabbleGame.cpp
+#, fuzzy
+msgid "Mirabble"
+msgstr "Mirabble"
+
+#: src/games/MirabbleGame.cpp
+#, fuzzy
+msgid "Word tiles for two."
+msgstr "Letras para dos."
+
+#: src/games/MirabbleGame.cpp
+#, fuzzy
+msgid "Build words from letter tiles, near or far."
+msgstr "Forma palabras con fichas, cerca o lejos."
+
+#: src/games/MicroPolyGame.cpp
+#, fuzzy
+msgid "Vepoly"
+msgstr "Vepoly"
+
+#: src/games/MicroPolyGame.cpp
+#, fuzzy
+msgid "Buy, build, collect."
+msgstr "Compra y cobra."
+
+#: src/games/MicroPolyGame.cpp
+#, fuzzy
+msgid "Buy streets, build houses, collect rent."
+msgstr "Compra calles, haz casas y cobra alquiler."
+
+#: src/games/SpanishGame.cpp
+#, fuzzy
+msgid "Spanish"
+msgstr "Español"
+
+#: src/games/SpanishGame.cpp
+#, fuzzy
+msgid "First words."
+msgstr "Primeras palabras."
+
+#: src/games/SpanishGame.cpp
+#, fuzzy
+msgid "First words in Spanish, both ways round."
+msgstr "Primeras palabras en inglés y español."
+
+#: src/games/CrosswordGame.cpp
+#, fuzzy
+msgid "Crossword"
+msgstr "Crucigrama"
+
+#: src/games/CrosswordGame.cpp
+#, fuzzy
+msgid "Fill in the words."
+msgstr "Pon las palabras."
+
+#: src/games/CrosswordGame.cpp
+#, fuzzy
+msgid "Read each clue and spell the word."
+msgstr "Lee cada pista y escribe la palabra."
+
+#: src/games/BotanyGame.cpp
+#, fuzzy
+msgid "Botany"
+msgstr "Botánica"
+
+#: src/games/BotanyGame.cpp
+#, fuzzy
+msgid "How plants live and grow."
+msgstr "Cómo viven las plantas."
+
+#: src/games/BotanyGame.cpp
+#, fuzzy
+msgid "Plants: their parts, needs and seeds."
+msgstr "Las plantas: partes, necesidades y semillas."
+
+#: src/games/HumanBodyGame.cpp
+#, fuzzy
+msgid "Human Body"
+msgstr "El cuerpo"
+
+#: src/games/HumanBodyGame.cpp
+#, fuzzy
+msgid "Organs & bones."
+msgstr "Órganos y huesos."
+
+#: src/games/HumanBodyGame.cpp
+#, fuzzy
+msgid "Organs, bones, senses and staying well."
+msgstr "Órganos, huesos, sentidos y salud."
+
+#: src/games/AnimalsGame.cpp
+#, fuzzy
+msgid "Animals"
+msgstr "Animales"
+
+#: src/games/AnimalsGame.cpp
+#, fuzzy
+msgid "How they live."
+msgstr "Cómo viven."
+
+#: src/games/AnimalsGame.cpp
+#, fuzzy
+msgid "Groups, babies, food, homes and life cycles."
+msgstr "Grupos, crías, comida, casas y ciclos de vida."
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Scores"
+msgstr "Puntos"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Best & worst."
+msgstr "Mejor y peor."
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Settings"
+msgstr "Ajustes"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Device prefs."
+msgstr "De la consola."
+
+#: src/engine/AppRegistry.cpp src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Network & time."
+msgstr "Red y hora."
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Profiles"
+msgstr "Perfiles"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Switch player."
+msgstr "Cambia de jugador."
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "System Info"
+msgstr "Sistema"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Device status."
+msgstr "Su estado."
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "About"
+msgstr "Acerca de"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Company info."
+msgstr "Qué es Braino!"
+
+#: src/engine/AppRegistry.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Nearby"
+msgstr "Cerca"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Who else is here."
+msgstr "Quién está aquí."
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "%s wants to play with you."
+msgstr "%s quiere jugar contigo."
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Play %s?"
+msgstr "¿Jugar a %s?"
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Join"
+msgstr "Unirme"
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Not now"
+msgstr "Ahora no"
+
+#: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp host/src/HostTft.cpp
+#, fuzzy
+msgid "Prev"
+msgstr "Ant."
+
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
+#, fuzzy
+msgid "Next"
+msgstr "Sig."
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing under here can be touched yet"
+msgstr "Aún no se puede tocar nada debajo"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing under here can be touched"
+msgstr "No se puede tocar nada debajo"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing below can be touched"
+msgstr "Nada de abajo responde aún"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing below is live"
+msgstr "Abajo nada responde"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Locked"
+msgstr "Bloqueado"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press and hold the button"
+msgstr "Mantén pulsado el botón"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Hold to unlock"
+msgstr "Mantén pulsado"
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "%s available - ask admin to update"
+msgstr "Hay %s: pide a Admin que actualice"
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "Battery empty - plug in the charger"
+msgstr "Batería agotada: enchufa el cargador"
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "Battery low - time to charge"
+msgstr "Batería baja: hay que cargar"
+
+#: src/engine/AppRuntimeSetup.cpp
+#, fuzzy
+msgid "Press here for a tour."
+msgstr "Pulsa aquí para un recorrido."
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Carry on?"
+msgstr "¿Seguir?"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Your game is where you left it."
+msgstr "Tu juego está donde lo dejaste."
+
+#: src/engine/CarryOnScreen.h src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Carry on"
+msgstr "Seguir"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "New game"
+msgstr "Juego nuevo"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Numbers"
+msgstr "Números"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Words"
+msgstr "Palabras"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "World and science"
+msgstr "Mundo y ciencia"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Puzzles"
+msgstr "Puzles"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Board games"
+msgstr "Juegos de mesa"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s nearby, playing %s"
+msgstr "%s está cerca y juega a %s"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is nearby"
+msgstr "%s está cerca"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %s are nearby"
+msgstr "%s y %s están cerca"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s, %s and %s are nearby"
+msgstr "%s, %s y %s están cerca"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %u more are nearby"
+msgstr "%s y %u más están cerca"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s, %s and %u more are nearby"
+msgstr "%s, %s y %u más están cerca"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%u consoles are nearby"
+msgstr "%u consolas están cerca"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s beat your %s: %lu"
+msgstr "%s superó tu %s: %lu"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s wants to play %s"
+msgstr "%s quiere jugar a %s"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s wants to play"
+msgstr "%s quiere jugar"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is looking for you"
+msgstr "%s te está buscando"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s poked you!"
+msgstr "¡%s te saluda!"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is playing %s"
+msgstr "%s juega a %s"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Pong + clock"
+msgstr "Pong + reloj"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Pong"
+msgstr "Pong"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Flip clock"
+msgstr "Reloj de tarjetas"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Analog clock"
+msgstr "Reloj de agujas"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Digital clock"
+msgstr "Reloj digital"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Bounce"
+msgstr "Rebote"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Stars"
+msgstr "Estrellas"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Leave setup"
+msgstr "Salir"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
+#, fuzzy
+msgid "End tour"
+msgstr "Salir"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Skip setup"
+msgstr "Saltar todo"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Close"
+msgstr "Cerca"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#, fuzzy
+msgid "New player"
+msgstr "Jugador nuevo"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Name"
+msgstr "Nombre"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "New PIN"
+msgstr "PIN nuevo"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Once more"
+msgstr "Otra vez"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Administrator"
+msgstr "Administrador"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Players"
+msgstr "Jugadores"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Games"
+msgstr "Juegos"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Carry on setting up"
+msgstr "Seguir preparando"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Language"
+msgstr "Idioma"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Welcome"
+msgstr "Hola"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Which way up"
+msgstr "Posición"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Time zone"
+msgstr "Zona horaria"
+
+#: src/engine/SetupDraw.cpp src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Sound"
+msgstr "Sonido"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Screen"
+msgstr "Pantalla"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nearby play"
+msgstr "Juego cercano"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Privacy"
+msgstr "Privacidad"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Tour"
+msgstr "Recorrido"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finished"
+msgstr "Terminado"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Back"
+msgstr "Atrás"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Start"
+msgstr "Empezar"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finish"
+msgstr "Acabar"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Choose four digits"
+msgstr "Elige cuatro cifras"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The same four again"
+msgstr "Las mismas cuatro otra vez"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The administrator's PIN"
+msgstr "El PIN de Admin"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000?"
+msgstr "¿Dejar 0000?"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Every new console starts with 0000, so anyone can open the settings and the players' games with it."
+msgstr "Todas las consolas nuevas empiezan con 0000, así que cualquiera puede abrir los ajustes y los juegos de cada jugador."
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000"
+msgstr "Dejar 0000"
+
+#: src/engine/SetupEntry.cpp src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a PIN"
+msgstr "Elegir un PIN"
+
+#: src/engine/SetupEntry.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "DEL"
+msgstr "BOR"
+
+#: src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "OK"
+msgstr "OK"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Four digits"
+msgstr "Cuatro cifras"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Those did not match"
+msgstr "No eran iguales"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "That is not the PIN"
+msgstr "Ese no es el PIN"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Type a name"
+msgstr "Escribe un nombre"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "There is one already"
+msgstr "Ese nombre ya está"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "This is the administrator's profile."
+msgstr "Este es el perfil de Admin."
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Remove %s?"
+msgstr "¿Quitar a %s?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Their scores and their list of games go too."
+msgstr "También se van sus puntos y su lista de juegos."
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s"
+msgstr "Juegos de %s"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s: tick to show"
+msgstr "Juegos de %s: marca los que verá"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Who will play?"
+msgstr "¿Quién va a jugar?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Choose games for a player"
+msgstr "Elige juegos para un jugador"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Rename"
+msgstr "Renombrar"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Remove"
+msgstr "Quitar"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Keep"
+msgstr "Dejar"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "One by one"
+msgstr "Uno a uno"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "All games"
+msgstr "Todos"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Scores and other apps"
+msgstr "Puntos y otras apps"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "%u of %u"
+msgstr "%u de %u"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Add a player"
+msgstr "Añadir un jugador"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip the rest?"
+msgstr "¿Saltar el resto?"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. The administrator's PIN stays 0000, the same as every new console's. Set up again is in Settings, on the Admin tab."
+msgstr "La consola funciona tal como está. El PIN de Admin sigue siendo 0000, como en todas las consolas nuevas. Puedes prepararla otra vez en Ajustes, pestaña Admin."
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. Set up again is in Settings, on the Admin tab."
+msgstr "La consola funciona tal como está. Puedes prepararla otra vez en Ajustes, pestaña Admin."
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip"
+msgstr "Saltar"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a language"
+msgstr "Elige un idioma"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Let's set it up"
+msgstr "Vamos a prepararla"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "A few questions about the screen, a PIN, Wi-Fi, the players and their games. Any of them can be skipped."
+msgstr "Unas preguntas sobre la pantalla, un PIN, el Wi-Fi, los jugadores y sus juegos. Puedes saltar cualquiera."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which way up?"
+msgstr "¿En qué posición?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Hold the console the way it will be used, and press the one that puts these words the right way up."
+msgstr "Sujeta la consola como la vas a usar y pulsa la posición que deja estas palabras derechas."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Who looks after it?"
+msgstr "¿Quién la cuida?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator sets up players and games and changes the settings. This is the name on that profile."
+msgstr "Admin prepara los jugadores y los juegos y cambia los ajustes. Este es el nombre de su perfil."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Lock the settings"
+msgstr "Protege los ajustes"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. It is 0000 now, the same as on every new console."
+msgstr "Cuatro cifras que se piden antes de cambiar los ajustes o los juegos de alguien. Ahora es 0000, como en todas las consolas nuevas."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. A PIN is set."
+msgstr "Cuatro cifras que se piden antes de cambiar los ajustes o los juegos de alguien. Ya hay un PIN."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Join Wi-Fi?"
+msgstr "¿Conectar el Wi-Fi?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "It is optional, and every game works without it. It sets the clock, and shows when there is a newer version."
+msgstr "No hace falta: todos los juegos funcionan sin él. Pone el reloj en hora y avisa si hay una versión nueva."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which time zone is it in?"
+msgstr "¿En qué zona horaria está?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "How loud?"
+msgstr "¿Qué volumen?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Light and colours"
+msgstr "Luz y colores"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Play with others?"
+msgstr "¿Jugar con otros?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "This uses Bluetooth, and stays off unless you switch it on. Consoles in the same room can then play board games together."
+msgstr "Usa Bluetooth y está apagado hasta que lo enciendas. Así las consolas de la misma sala juegan juntas a juegos de mesa."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Anyone in range can see which game is open and the best score in it. No name is ever sent."
+msgstr "Quien esté cerca ve qué juego está abierto y su mejor marca. Nunca se envía un nombre."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "What stays here"
+msgstr "Lo que se queda aquí"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "Los nombres y niveles se quedan en esta consola. Sin cuentas, sin anuncios, sin rastreo."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names, scores and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "Los nombres, puntos y niveles se quedan en esta consola. Sin cuentas, sin anuncios, sin rastreo."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Wi-Fi gets the time, the time zone and the newest version number. It never sends a name."
+msgstr "El Wi-Fi trae la hora, la zona horaria y el número de la versión más nueva. Nunca envía un nombre."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "With no Wi-Fi set up, it never goes online."
+msgstr "Sin Wi-Fi, nunca se conecta a internet."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth is off."
+msgstr "El Bluetooth está apagado."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends the game that is open and its best score, never a name."
+msgstr "El Bluetooth envía el juego abierto y su mejor marca, nunca un nombre."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends this console's own tag, never a name."
+msgstr "El Bluetooth envía la etiqueta de esta consola, nunca un nombre."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "All set"
+msgstr "Todo listo"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "Ahora la consola pregunta quién juega. Preparar otra vez y el recorrido están en Ajustes, pestaña Admin."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator's PIN is still 0000."
+msgstr "El PIN de Admin sigue siendo 0000."
+
+#: src/engine/SetupSteps.cpp src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Auto"
+msgstr "Auto"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the name"
+msgstr "Cambiar el nombre"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the PIN"
+msgstr "Cambiar el PIN"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "No network yet"
+msgstr "Aún sin red"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Set up, not connected"
+msgstr "Guardada, sin conexión"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connected"
+msgstr "Conectado"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a network"
+msgstr "Elegir una red"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Automatic"
+msgstr "Automática"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "On"
+msgstr "Sí"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Mute"
+msgstr "Silencio"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Test"
+msgstr "Probar"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Saver"
+msgstr "Salvapantallas"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Off"
+msgstr "No"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Every game has a tile. Press one to play it."
+msgstr "Cada juego tiene su botón. Pulsa uno para jugar."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it."
+msgstr "Ant. y Sig. pasan la página. Una letra de la derecha lleva a los juegos que empiezan por ella."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "This is who is playing. Press the name to change player."
+msgstr "Aquí pone quién juega. Pulsa el nombre para cambiar de jugador."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it. The speaker beside it mutes the sound."
+msgstr "El candado apaga la pantalla y la bloquea. El altavoz de al lado quita el sonido."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it."
+msgstr "El candado apaga la pantalla y la bloquea."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The gear opens Settings. Only the administrator sees it."
+msgstr "El engranaje abre Ajustes. Solo lo ve Admin."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back. The BOOT button does the same."
+msgstr "La casa sale del juego, y el juego te espera hasta que vuelvas. El botón BOOT hace lo mismo."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back."
+msgstr "La casa sale del juego, y el juego te espera hasta que vuelvas."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
+msgstr "Al encenderse, la consola pregunta quién juega. El perfil de Admin pide el PIN."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Edit renames a player, removes one, and opens their list of games."
+msgstr "Editar cambia el nombre de un jugador, lo quita y abre su lista de juegos."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "A player sees the games that are ticked here. Only the administrator can change the ticks."
+msgstr "Cada jugador ve los juegos marcados aquí. Solo Admin puede cambiar las marcas."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "After the games in the launcher:"
+msgstr "Después de los juegos:"
+
+#: src/engine/SplashScreen.cpp
+#, fuzzy
+msgid "Tap to start"
+msgstr "Toca para empezar"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Educational games for %s."
+msgstr "Juegos educativos para %s."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Copyright 2026."
+msgstr "Copyright 2026."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Version %s"
+msgstr "Versión %s"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "%u games built in"
+msgstr "%u juegos incluidos"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "195 flags and 50 US states, stored."
+msgstr "195 banderas y 50 estados de EE. UU."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Two-console play: experimental."
+msgstr "Juego entre dos consolas: en pruebas."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Up to 5 players, plus a Guest."
+msgstr "Hasta 5 jugadores y un invitado."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What the radios do"
+msgstr "Qué hacen las radios"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Wi-Fi: clock only; sync every %uh."
+msgstr "Wi-Fi: solo la hora; cada %u h."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Wi-Fi: clock sync is off."
+msgstr "Wi-Fi: la hora no se sincroniza."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No time-zone web lookup."
+msgstr "No busca la zona horaria en la web."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Plus one-off time-zone lookup."
+msgstr "Y busca una vez la zona horaria."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: connected"
+msgstr "Ahora: conectado"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: set up, not connected"
+msgstr "Ahora: configurado, sin conexión"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: no network set up"
+msgstr "Ahora: sin red configurada"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Bluetooth beacon"
+msgstr "Baliza Bluetooth"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: broadcasting %s"
+msgstr "Ahora: emite %s"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: off, broadcasting nothing"
+msgstr "Ahora: apagada, no emite nada"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Nearby on: game + best score."
+msgstr "Con Cerca: juego y mejor marca."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Nearby off: no game, no score."
+msgstr "Sin Cerca: ni juego ni marca."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No name, no profile, no location."
+msgstr "Ni nombre, ni perfil, ni lugar."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Never sent: names, scores, progress."
+msgstr "Nunca envía nombres, puntos ni avances."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What it asked the internet"
+msgstr "Qué pidió a internet"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Each time query, time-zone\nlookup and update check of the\nlast 31 days is kept here."
+msgstr "Aquí se guarda cada consulta de hora, de zona horaria y de versión nueva de los últimos 31 días."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: none kept"
+msgstr "Ahora: ninguna guardada"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: %lu request kept"
+msgstr "Ahora: %lu consulta guardada"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: %lu requests kept"
+msgstr "Ahora: %lu consultas guardadas"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "It is never sent. It keeps no IP\naddress, network name or place."
+msgstr "Nunca se envía. No guarda dirección IP, nombre de red ni lugar."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
+msgstr "Un administrador puede leerla en Sistema, en la pestaña Tráfico."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The Wi-Fi password"
+msgstr "La contraseña del Wi-Fi"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Kept in this device's memory\nas plain text, not encrypted."
+msgstr "Se guarda en la memoria de este aparato como texto normal, sin cifrar."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Anyone holding the device with\na USB cable can read it. Over\nthe air, nobody can."
+msgstr "Quien tenga el aparato y un cable USB puede leerla. Por el aire, nadie puede."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This is how nearly every ESP32\ndevice works, open source or\nnot. It is not specific to us."
+msgstr "Así funcionan casi todos los aparatos ESP32, sean abiertos o no. No es algo solo nuestro."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Use it knowing this"
+msgstr "Úsala sabiendo esto"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Use a network you would not\nmind sharing: a phone hotspot,\nor a guest network."
+msgstr "Usa una red que no te importe compartir: la del móvil o una red de invitados."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This console is provided as is,\nwith no warranty and no\nresponsibility accepted for any\nloss or damage. Using it means\naccepting that, and the risk\ndescribed here."
+msgstr "Esta consola se ofrece tal cual, sin garantía, y nadie responde por pérdidas o daños. Usarla es aceptar esto y el riesgo que se explica aquí."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The buttons on the board"
+msgstr "Los botones de la placa"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "BOOT  goes back to the menu."
+msgstr "BOOT  vuelve al menú."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "It also wakes the screen, just\nas touching it does."
+msgstr "También enciende la pantalla, igual que al tocarla."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Everything it does can be done\nby touch as well."
+msgstr "Todo lo que hace se puede hacer también tocando."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "RESET  restarts the console."
+msgstr "RESET  reinicia la consola."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores and settings are kept."
+msgstr "Los puntos y ajustes se guardan."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Neither button erases anything."
+msgstr "Ningún botón borra nada."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Artwork credits"
+msgstr "Créditos de imágenes"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Flags: lipis/flag-icons (MIT)."
+msgstr "Banderas: lipis/flag-icons (MIT)."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "State flags: fonttools/region-flags."
+msgstr "De estados: fonttools/region-flags."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "State outlines: Natural Earth."
+msgstr "Siluetas: Natural Earth."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Capitals: mledoze/countries (ODbL)."
+msgstr "Capitales: mledoze/countries (ODbL)."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No accounts. No tracking."
+msgstr "Sin cuentas. Sin rastreo."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "See \"What the radios do\"."
+msgstr "Mira \"Qué hacen las radios\"."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores and progress live in this\ndevice's own memory."
+msgstr "Puntos y avances se quedan en este aparato."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This build"
+msgstr "Esta versión"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Which firmware is on this device."
+msgstr "Qué programa lleva este aparato."
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Branch"
+msgstr "Rama"
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Commit"
+msgstr "Commit"
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Built"
+msgstr "Hecha"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Updates"
+msgstr "Novedades"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Braino does not update itself."
+msgstr "Braino no se actualiza solo."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Installed"
+msgstr "Instalada"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Latest available"
+msgstr "La más nueva"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Checking is switched off"
+msgstr "La consulta está apagada"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Not checked yet"
+msgstr "Aún sin consultar"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Get it from"
+msgstr "Consíguela en"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The check sends nothing about\nthis device -- not even its version."
+msgstr "No enviamos nada de este aparato, ni su versión."
+
+#: src/games/AboutModules.cpp
+#, fuzzy
+msgid "Modules"
+msgstr "Módulos"
+
+#: src/games/AboutModules.cpp
+#, fuzzy
+msgid "What is clipped on, checked at start-up."
+msgstr "Lo que hay conectado, visto al arrancar."
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Near"
+msgstr "Muy cerca"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Far"
+msgstr "Lejos"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Radio"
+msgstr "Radio"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Beacon"
+msgstr "Baliza"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Turn on in"
+msgstr "Enciéndela en"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Settings > Beacon"
+msgstr "Ajustes > Baliza"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Then"
+msgstr "Luego"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Settings > Nearby"
+msgstr "Ajustes > Cerca"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sharing"
+msgstr "Compartir"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Shares"
+msgstr "Comparte"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Game open + best score"
+msgstr "Juego abierto y marca"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Never shares"
+msgstr "No comparte"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Names, profiles"
+msgstr "Nombres ni perfiles"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "You appear as"
+msgstr "Te ven como"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "You"
+msgstr "Tú"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Your tag"
+msgstr "Tu etiqueta"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Listening"
+msgstr "Escuchando"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Yes"
+msgstr "Sí"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Bluetooth unavailable"
+msgstr "Sin Bluetooth"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Radio starting"
+msgstr "Radio arrancando"
+
+#: src/games/NearbyApp.cpp src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Found"
+msgstr "Encontrado"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Nobody yet"
+msgstr "Nadie aún"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Range"
+msgstr "Alcance"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "A few metres"
+msgstr "Unos metros"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Tag"
+msgstr "Etiqueta"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Distance"
+msgstr "Distancia"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Playing"
+msgstr "Juega a"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Choosing a game"
+msgstr "Eligiendo juego"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not sharing"
+msgstr "Sin compartir"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Their best"
+msgstr "Su mejor marca"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Your best"
+msgstr "Tu mejor marca"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Not played yet"
+msgstr "Sin jugar aún"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "They are ahead of you"
+msgstr "Te lleva ventaja"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Poked %s"
+msgstr "%s: saludado"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Poke %s"
+msgstr "Saludar a %s"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Finding %s"
+msgstr "Buscando %s"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Find %s"
+msgstr "Buscar %s"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Rename %s"
+msgstr "Renombrar %s"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Name %s"
+msgstr "Nombrar %s"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Name for %s"
+msgstr "Nombre para %s"
+
+#: src/games/NearbyApp.cpp src/games/ProfileApp.cpp src/games/ProfileRename.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Cancel"
+msgstr "Atrás"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "(no name)"
+msgstr "(sin nombre)"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Needs Beacon in Settings"
+msgstr "Activa la baliza en Ajustes"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Sharing: %s"
+msgstr "Compartir: %s"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Waiting for %s"
+msgstr "Esperando a %s"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Keep waiting"
+msgstr "Esperar más"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "End game"
+msgstr "Terminar"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Out of range, or switched off"
+msgstr "Lejos o apagada"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Not in this game for %us"
+msgstr "Fuera de este juego hace %u s"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Nothing heard for %us"
+msgstr "Sin noticias hace %u s"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Who is playing?"
+msgstr "¿Quién juega?"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Guest plays without saving scores"
+msgstr "Invitado juega sin guardar puntos"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Edit"
+msgstr "Editar"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Add Player"
+msgstr "Añadir"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Max %u"
+msgstr "Máximo %u"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Done"
+msgstr "Listo"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "%s (Admin)"
+msgstr "%s (Admin)"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Theme and saver"
+msgstr "Tema y salvapantallas"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Admin profile cannot be removed"
+msgstr "El perfil admin no se puede quitar"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Only the admin can remove a player"
+msgstr "Solo Admin puede quitar jugadores"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Removing also clears their scores"
+msgstr "Al quitarlo se borran sus puntos"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Tap to show or hide from launcher"
+msgstr "Toca para mostrar u ocultar"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Only the admin can change these"
+msgstr "Solo Admin puede cambiarlos"
+
+#: src/games/ProfileLook.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Theme"
+msgstr "Tema"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Theme: the console's"
+msgstr "Tema: el de la consola"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver"
+msgstr "Salvapantallas"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver: the console's"
+msgstr "Salvapantallas: el de la consola"
+
+#: src/games/ProfilePin.cpp
+#, fuzzy
+msgid "Enter Admin PIN"
+msgstr "PIN de Admin"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Mine"
+msgstr "Míos"
+
+#: src/games/ScoresApp.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Device"
+msgstr "Consola"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Practice"
+msgstr "Práctica"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "No games played yet"
+msgstr "Aún sin partidas"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "lower is better"
+msgstr "gana el más bajo"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "lower wins"
+msgstr "gana el menor"
+
+#: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Switch player"
+msgstr "Otro jugador"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Add a player to compete"
+msgstr "Añade un jugador para competir"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u.%us"
+msgstr "%u.%u s"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Guests' practice is not kept"
+msgstr "La práctica de Invitado no se guarda"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Switch to a player to keep it"
+msgstr "Cambia a un jugador para guardarla"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "No practice yet"
+msgstr "Aún no hay práctica"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Start a number game and pick Practice"
+msgstr "Abre un juego numérico, elige Práctica"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Overall"
+msgstr "Total"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Level %u"
+msgstr "Nivel %u"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "every level together"
+msgstr "todos los niveles juntos"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "bars: % right  dots: time each"
+msgstr "barras: % bien  puntos: tiempo"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Not practised yet"
+msgstr "Aún sin practicar"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "0s"
+msgstr "0 s"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u session"
+msgstr "%u sesión"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u sessions"
+msgstr "%u sesiones"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u day"
+msgstr "%u día"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u days"
+msgstr "%u días"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u%% right of %lu, %s each, over %s"
+msgstr "%u%% bien de %lu, %s cada una, en %s"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u%% of %lu, %s each, %s"
+msgstr "%u%% de %lu, %s cada una, %s"
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Enter new PIN"
+msgstr "PIN nuevo"
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Re-enter new PIN"
+msgstr "Repite el PIN nuevo"
+
+#: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Power"
+msgstr "Energía"
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Admin"
+msgstr "Admin"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Light: %s"
+msgstr "Luz: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon: %s"
+msgstr "Baliza: %s"
+
+#: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Network"
+msgstr "Red"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sync: %uh"
+msgstr "Hora: %u h"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Nearby: %s"
+msgstr "Cerca: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "needs Beacon"
+msgstr "pide Baliza"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Tap to ERASE"
+msgstr "Toca y BORRA"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Reset device"
+msgstr "Borrar todo"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Settings locked. Only Admin can change."
+msgstr "Ajustes bloqueados. Solo Admin los cambia."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Erases scores, names, Wi-Fi and settings"
+msgstr "Borra puntos, nombres, Wi-Fi y ajustes"
+
+#: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Brightness"
+msgstr "Brillo"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver then sleep"
+msgstr "Salvapantallas y reposo"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep only"
+msgstr "Solo reposo"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver only"
+msgstr "Solo salvapantallas"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "When idle: %s"
+msgstr "Sin uso: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Idle after: %um"
+msgstr "Espera: %u min"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Idle after: %us"
+msgstr "Espera: %u s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "No saver"
+msgstr "Sin salvapantallas"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep: %s"
+msgstr "Reposo: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "at idle"
+msgstr "al parar"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "never"
+msgstr "nunca"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep after: %um"
+msgstr "Reposo: %u min"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep after: %us"
+msgstr "Reposo: %u s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Hold unlock: %s"
+msgstr "Bloqueo: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Deep sleep: %s"
+msgstr "Suspender: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Screen off at %us. No screen saver."
+msgstr "Se apaga a los %u s. Sin salvapantallas."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver at %us. Screen never turns off."
+msgstr "Salvapantallas a los %u s. No se apaga."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver at %us, screen off at %us."
+msgstr "Salvapantallas a los %u s, reposo a los %u s."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "A touch lights the screen; hold to go back."
+msgstr "Un toque la enciende; mantén para volver."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Any touch goes straight back to what you were doing."
+msgstr "Cualquier toque vuelve a lo que hacías."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saves battery. After %um asleep, %s wakes it."
+msgstr "Ahorra batería. Tras %u min, despierta con: %s."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Deep sleep saves battery when left asleep %um."
+msgstr "Suspender ahorra batería tras %u min en reposo."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sound: not on this board"
+msgstr "Sonido: no en esta placa"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sound: %s"
+msgstr "Sonido: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Muted"
+msgstr "Silencio"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Volume"
+msgstr "Volumen"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "%u%% (muted)"
+msgstr "%u%% (silencio)"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Test sound"
+msgstr "Probar"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Say hello"
+msgstr "Saludar"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Find alert: %s"
+msgstr "Al buscarla: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Ring"
+msgstr "Suena"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Quiet"
+msgstr "Callada"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "This board has no speaker or audio codec."
+msgstr "Esta placa no tiene altavoz."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "The case LED still flashes for right and wrong."
+msgstr "La luz avisa igual si aciertas o fallas."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Muted: no beeps, no cues, no startup voice."
+msgstr "Silencio: ni pitidos ni voz al arrancar."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Volume is capped for young ears."
+msgstr "El volumen tiene tope para cuidar el oído."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Every sound is made by the device, not a file."
+msgstr "La consola crea cada sonido; no son archivos."
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Change admin PIN"
+msgstr "Cambiar PIN de Admin"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN guards the admin profile. It\nis still 0000 -- change it."
+msgstr "El PIN protege el perfil de Admin. Aún es 0000: cámbialo."
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN guards the admin profile."
+msgstr "El PIN protege el perfil de Admin."
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "No admin profile is set"
+msgstr "No hay perfil de Admin"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Admin profile: %s"
+msgstr "Perfil de Admin: %s"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "Preparar otra vez"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Take the tour"
+msgstr "Ver el recorrido"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Recalibrate touch"
+msgstr "Calibrar pantalla"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "This panel needs no calibration."
+msgstr "Esta pantalla no necesita calibrarse."
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN is entered twice, and must match."
+msgstr "El PIN se escribe dos veces, igual."
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Only the admin can change settings."
+msgstr "Solo Admin puede cambiar los ajustes."
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%s ago"
+msgstr "hace %s"
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Never"
+msgstr "Nunca"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Board"
+msgstr "Placa"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE"
+msgstr "BLE"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Batt"
+msgstr "Bat"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "App"
+msgstr "App"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Traffic"
+msgstr "Tráfico"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mem"
+msgstr "Mem"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Net"
+msgstr "Red"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Firmware"
+msgstr "Programa"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Reset"
+msgstr "Reinicio"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Uptime"
+msgstr "Encendida"
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Battery"
+msgstr "Batería"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No reading"
+msgstr "Sin lectura"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fuel gauge"
+msgstr "Medidor"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not answering"
+msgstr "No responde"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Charge level"
+msgstr "Carga"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Critical - charge now"
+msgstr "Crítica: carga ya"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Low - charge soon"
+msgstr "Baja: carga pronto"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " (sensor fault)"
+msgstr " (fallo del sensor)"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sensor out of range"
+msgstr "Sensor fuera de rango"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BAT ADC"
+msgstr "ADC batería"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " raw"
+msgstr " bruto"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "ADC pin"
+msgstr "Pin del ADC"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Heap"
+msgstr "Memoria libre"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Used"
+msgstr "Usado"
+
+#: src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Free"
+msgstr "Libre"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Min free"
+msgstr "Mínimo libre"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Largest"
+msgstr "Bloque mayor"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fragmented"
+msgstr "Fragmentado"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu / %lu entries"
+msgstr "%lu / %lu entradas"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu entries"
+msgstr "%lu entradas"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Namespaces"
+msgstr "Espacios"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%u%% warn, %u%% critical"
+msgstr "%u%% aviso, %u%% crítico"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Quota"
+msgstr "Límites"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Partition"
+msgstr "Partición"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stats unavailable"
+msgstr "Sin datos"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu data entries"
+msgstr "%lu entradas de datos"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No namespace"
+msgstr "Sin datos"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "App data"
+msgstr "Datos de la app"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Watchdog"
+msgstr "Vigilante"
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp src/hal/SystemFactsEsp32.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "CPU"
+msgstr "CPU"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Loop load"
+msgstr "Carga del bucle"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Worst work"
+msgstr "Mayor trabajo"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Worst frame"
+msgstr "Peor cuadro"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Loops"
+msgstr "Vueltas"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Boot count"
+msgstr "Arranques"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Status"
+msgstr "Estado"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Disconnected"
+msgstr "Desconectado"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Purpose"
+msgstr "Para qué"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP + TZ lookup if auto"
+msgstr "NTP y zona si es auto"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP server"
+msgstr "Servidor NTP"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fallbacks"
+msgstr "Reservas"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TZ lookup"
+msgstr "Buscar zona"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Disabled (manual zone)"
+msgstr "No (zona a mano)"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Time sync"
+msgstr "Hora"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Synced"
+msgstr "Sincronizada"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Free-running"
+msgstr "Sin sincronizar"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Resync"
+msgstr "Sincronizar"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last sync"
+msgstr "Última vez"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Since sync"
+msgstr "Desde entonces"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Link"
+msgstr "Enlace"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Hostname"
+msgstr "Nombre en red"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "MAC"
+msgstr "MAC"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Saved SSID"
+msgstr "Red guardada"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "None"
+msgstr "Ninguna"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "SSID"
+msgstr "SSID"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "RSSI"
+msgstr "RSSI"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Channel"
+msgstr "Canal"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "PHY"
+msgstr "PHY"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BSSID"
+msgstr "BSSID"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "IP"
+msgstr "IP"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Gateway"
+msgstr "Puerta enlace"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Subnet"
+msgstr "Subred"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "DNS"
+msgstr "DNS"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "RX"
+msgstr "RX"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Counters off"
+msgstr "Sin contadores"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TX"
+msgstr "TX"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "stats disabled"
+msgstr "sin datos"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "bytes"
+msgstr "bytes"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "packets"
+msgstr "paquetes"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Counters"
+msgstr "Contadores"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Recent calls"
+msgstr "Últimas llamadas"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Log"
+msgstr "Registro"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No calls recorded yet"
+msgstr "Aún sin llamadas"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "T-"
+msgstr "T-"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advertising"
+msgstr "Emitiendo"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mode"
+msgstr "Modo"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE Beacon"
+msgstr "Baliza BLE"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On (radio down)"
+msgstr "Sí (radio parada)"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Broadcasting"
+msgstr "Emite"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nothing"
+msgstr "Nada"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On Air"
+msgstr "En el aire"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Config"
+msgstr "Configuración"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Family ID"
+msgstr "ID de familia"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Device ID"
+msgstr "ID del aparato"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mfr Data"
+msgstr "Datos fabr."
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mfr (cfg)"
+msgstr "Fabr. (conf.)"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Company"
+msgstr "Compañía"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " unassigned"
+msgstr " sin asignar"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Family"
+msgstr "Familia"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Version"
+msgstr "Versión"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Game index"
+msgstr "Núm. de juego"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Best score"
+msgstr "Mejor marca"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Raw"
+msgstr "En bruto"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Service UUID"
+msgstr "UUID servicio"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Service Data"
+msgstr "Datos servicio"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Player info"
+msgstr "Datos jugador"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not Broadcast"
+msgstr "No se emite"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Player name"
+msgstr "Nombre jugador"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Profile name"
+msgstr "Nombre perfil"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Location"
+msgstr "Lugar"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi password"
+msgstr "Clave del Wi-Fi"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi SSID"
+msgstr "SSID del Wi-Fi"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "IP address"
+msgstr "Dirección IP"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Game progress"
+msgstr "Avances"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Open game"
+msgstr "Juego abierto"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Broadcast"
+msgstr "Se emite"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Usage history"
+msgstr "Historial de uso"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Hide advanced"
+msgstr "Ocultar detalles"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Show advanced"
+msgstr "Ver detalles"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advanced"
+msgstr "Detalles"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Interval"
+msgstr "Intervalo"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TX power"
+msgstr "Potencia TX"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Controller default"
+msgstr "La del chip"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Adv type"
+msgstr "Tipo de aviso"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connectable undirected"
+msgstr "Conectable"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Non-connectable"
+msgstr "No conectable"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE address"
+msgstr "Dirección BLE"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stack down"
+msgstr "Radio parada"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%u of %u bytes"
+msgstr "%u de %u bytes"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Payload"
+msgstr "Contenido"
+
+#: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
+#, fuzzy
+msgid "Light"
+msgstr "Claro"
+
+#: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
+#, fuzzy
+msgid "Dark"
+msgstr "Oscuro"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Layout"
+msgstr "Posición"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Profile"
+msgstr "Perfil"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Touch cal"
+msgstr "Calibración"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Calibrated"
+msgstr "Calibrada"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Uncalibrated"
+msgstr "Sin calibrar"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "SD card"
+msgstr "Tarjeta SD"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Ready"
+msgstr "Lista"
+
+#: src/games/SystemInfoApp.cpp src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Not found"
+msgstr "No hay"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi creds"
+msgstr "Datos Wi-Fi"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stored"
+msgstr "Guardados"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not set"
+msgstr "Sin poner"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP enabled"
+msgstr "NTP activo"
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "No"
+msgstr "No"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Display sleep"
+msgstr "Reposo de pantalla"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Panel"
+msgstr "Panel"
+
+#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Asleep"
+msgstr "En reposo"
+
+#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Awake"
+msgstr "Despierta"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sleeps"
+msgstr "Reposos"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wakes"
+msgstr "Despertares"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last sleep"
+msgstr "Último reposo"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last wake"
+msgstr "Último despertar"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last slept"
+msgstr "Durmió"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wake delay"
+msgstr "Tarda en volver"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "State"
+msgstr "Estado"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Armed"
+msgstr "Armado"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not armed"
+msgstr "Sin armar"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stalls"
+msgstr "Atascos"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Claims"
+msgstr "Qué decimos"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Internet use"
+msgstr "Uso de internet"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP only"
+msgstr "Solo NTP"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE beacon"
+msgstr "Baliza BLE"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advertising -- see BLE tab"
+msgstr "Emitiendo: ver BLE"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Off; nothing broadcast"
+msgstr "No; nada se emite"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%u nearby"
+msgstr "%u cerca"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On, Bluetooth unavailable"
+msgstr "Sí, sin Bluetooth"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On, radio starting"
+msgstr "Sí, radio arrancando"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Temp"
+msgstr "Temp."
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not shown; ESP32 reading not trusted"
+msgstr "No se muestra: no es fiable"
+
+#: src/games/SystemInfoModules.cpp
+#, fuzzy
+msgid "Module"
+msgstr "Módulo"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Now"
+msgstr "Ahora"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Measured by"
+msgstr "Medido por"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Not measured"
+msgstr "Sin medir"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Charging at"
+msgstr "Cargando a"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Draw"
+msgstr "Consumo"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "No current sensor"
+msgstr "Sin sensor de corriente"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "On charger"
+msgstr "Con cargador"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Cannot tell"
+msgstr "No se sabe"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Real lamp"
+msgstr "Luz real"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Result"
+msgstr "Resultado"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "On battery"
+msgstr "Con batería"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Most drain"
+msgstr "Lo que más gasta"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Left like this"
+msgstr "Así dura"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "States"
+msgstr "Estados"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Measuring"
+msgstr "Midiendo"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Nothing on battery yet"
+msgstr "Aún nada con batería"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Key"
+msgstr "Clave"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "W Wi-Fi  B Bluetooth  L lights"
+msgstr "W Wi-Fi  B Bluetooth  L luces"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Start over"
+msgstr "Empezar de nuevo"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "SNTP client"
+msgstr "Cliente SNTP"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Clock"
+msgstr "Reloj"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Update"
+msgstr "Versión nueva"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: newest %u.%u.%u%s"
+msgstr "%s: la última es %u.%u.%u%s"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: time received%s"
+msgstr "%s: hora recibida%s"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: failed (%d)"
+msgstr "%s: falló (%d)"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: refused, HTTP %d"
+msgstr "%s: negado, HTTP %d"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: answer not used%s"
+msgstr "%s: respuesta no usada%s"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: no answer"
+msgstr "%s: sin respuesta"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: name not found"
+msgstr "%s: nombre no hallado"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: not sent"
+msgstr "%s: no enviado"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Last 31 days"
+msgstr "Últimos 31 días"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Nothing yet"
+msgstr "Nada aún"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "No request in 31 days"
+msgstr "Nada pedido en 31 días"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%u-%u of %u, newest first"
+msgstr "%u-%u de %u, primero lo nuevo"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Showing"
+msgstr "Se ven"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Clock not set"
+msgstr "Sin hora"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid " x%u to %s"
+msgstr " x%u, hasta %s"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Older"
+msgstr "Más viejas"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Newer"
+msgstr "Más nuevas"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Where it goes"
+msgstr "Adónde va"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Clock (NTP)"
+msgstr "Reloj (NTP)"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "If no answer"
+msgstr "Si no contesta"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "This list"
+msgstr "Esta lista"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Kept"
+msgstr "Se guarda"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Here, 31 days, then dropped"
+msgstr "Aquí 31 días; luego se borra"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Sent"
+msgstr "Se envía"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not kept"
+msgstr "No se guarda"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Any IP address, network name,"
+msgstr "Ni dirección IP, ni red,"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "place or reply body"
+msgstr "ni lugar, ni respuesta"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not listed"
+msgstr "No sale aquí"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Bluetooth beacon: not a request"
+msgstr "La baliza: no es una consulta"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "WI-FI"
+msgstr "WI-FI"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "No saved network"
+msgstr "Sin red guardada"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Scan Wi-Fi"
+msgstr "Buscar Wi-Fi"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Forget"
+msgstr "Olvidar"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "TIME"
+msgstr "HORA"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "not synced"
+msgstr "sin sincronizar"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "needs Wi-Fi"
+msgstr "pide Wi-Fi"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Auto time: %s"
+msgstr "Hora auto: %s"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Zone: Auto"
+msgstr "Zona: auto"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Sync now"
+msgstr "Poner en hora"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Zone detected automatically"
+msgstr "La zona se detecta sola"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Tap the zone to change it"
+msgstr "Toca la zona para cambiarla"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Choose your time zone"
+msgstr "Elige tu zona horaria"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Scanning"
+msgstr "Buscando"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Looking for networks"
+msgstr "Buscando redes"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Please wait..."
+msgstr "Espera un momento..."
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "No networks found"
+msgstr "No hay redes"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "%d found - tap to connect"
+msgstr "%d redes: toca una"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "code %d"
+msgstr "código %d"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "2.4GHz only - a 5GHz-only network will not appear"
+msgstr "Solo 2,4 GHz: una red solo de 5 GHz no saldrá"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connecting to"
+msgstr "Conectando a"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connected!"
+msgstr "¡Conectado!"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connection failed"
+msgstr "No se pudo conectar"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "NOT saved - empty SSID"
+msgstr "NO guardada: sin nombre"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Saved: %s"
+msgstr "Guardada: %s"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Clock sync started"
+msgstr "Poniendo la hora"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Tap to return"
+msgstr "Toca para volver"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "< back   %s"
+msgstr "< atrás   %s"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "Password"
+msgstr "Contraseña"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "Show"
+msgstr "Ver"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "JOIN"
+msgstr "ENTRAR"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "CAPS"
+msgstr "MAYÚS"
+
+#: src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "SPACE"
+msgstr "ESPACIO"
+
+#: src/hal/BleBeacon.cpp
+#, fuzzy
+msgid "BLE Connectable"
+msgstr "BLE conectable"
+
+#: src/hal/BleBeacon.cpp
+#, fuzzy
+msgid "BLE Advertise Only"
+msgstr "BLE solo emite"
+
+#: src/hal/Board.cpp
+#, fuzzy
+msgid "Guest"
+msgstr "Invitado"
+
+#: src/hal/Board.cpp
+#, fuzzy
+msgid "Player %u"
+msgstr "Jugador %u"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Eastern"
+msgstr "EE. UU. Este"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Central"
+msgstr "EE. UU. Centro"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Mountain"
+msgstr "EE. UU. Montaña"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Arizona"
+msgstr "EE. UU. Arizona"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Pacific"
+msgstr "EE. UU. Pacífico"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Alaska"
+msgstr "EE. UU. Alaska"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Hawaii"
+msgstr "Hawái"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Brazil (Sao Paulo)"
+msgstr "Brasil (Sao Paulo)"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "UK / Ireland"
+msgstr "R. Unido / Irlanda"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Central Europe"
+msgstr "Europa Central"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "East Europe"
+msgstr "Europa del Este"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "India"
+msgstr "India"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "China"
+msgstr "China"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Japan / Korea"
+msgstr "Japón / Corea"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Sydney"
+msgstr "Sídney"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "New Zealand"
+msgstr "Nueva Zelanda"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the top-left target"
+msgstr "Mantén pulsada la marca de arriba"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the right target"
+msgstr "Mantén pulsada la marca derecha"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the bottom target"
+msgstr "Mantén pulsada la marca de abajo"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Touch Calibration"
+msgstr "Calibrar pantalla"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration timed out"
+msgstr "Se acabó el tiempo"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration saved"
+msgstr "Calibrado"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration failed"
+msgstr "No se pudo calibrar"
+
+#: src/hal/Clock.cpp
+#, fuzzy
+msgid "Sun Mon Tue Wed Thu Fri Sat"
+msgstr "dom lun mar mié jue vie sáb"
+
+#: src/hal/Clock.cpp
+#, fuzzy
+msgid "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+msgstr "ene feb mar abr may jun jul ago sep oct nov dic"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Other states"
+msgstr "Otros estados"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Lock"
+msgstr "Bloqueo"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " dim"
+msgstr " baja"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " mid"
+msgstr " media"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " full"
+msgstr " alta"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Cell voltage only"
+msgstr "Solo voltaje de la pila"
+
+#: src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Wi-Fi radio"
+msgstr "Radio Wi-Fi"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "On, no power save"
+msgstr "Sí, sin ahorro"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "On, modem sleep"
+msgstr "Sí, con ahorro"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "BT control"
+msgstr "Control BT"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Up"
+msgstr "Activo"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Down"
+msgstr "Parado"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Chip"
+msgstr "Chip"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "SDK"
+msgstr "SDK"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Flash"
+msgstr "Flash"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Chip size"
+msgstr "Tamaño"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgctxt "chip speed"
+msgid "Clock"
+msgstr "Frecuencia"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Sketch"
+msgstr "Programa"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Free app"
+msgstr "Libre para app"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "PSRAM"
+msgstr "PSRAM"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "%s free"
+msgstr "%s libres"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Not present"
+msgstr "No tiene"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "None - use USB power"
+msgstr "No: usa USB"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "NVS"
+msgstr "NVS"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "power on"
+msgstr "encendido"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "external reset"
+msgstr "reinicio externo"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "software restart"
+msgstr "reinicio del programa"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "panic / exception"
+msgstr "fallo del programa"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "interrupt watchdog"
+msgstr "vigilante (interr.)"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "task watchdog"
+msgstr "vigilante (tarea)"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "other watchdog"
+msgstr "otro vigilante"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "deep sleep wake"
+msgstr "despertó del reposo"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "brownout"
+msgstr "bajón de voltaje"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "unknown"
+msgstr "desconocido"
+
+#: src/hal/modules/ExpandFmAm.cpp
+#, fuzzy
+msgid "FM/AM radio"
+msgstr "Radio FM/AM"
+
+#: src/hal/modules/FuelGaugeModule.cpp
+#, fuzzy
+msgid "Power module"
+msgstr "Módulo de energía"
+
+#: src/hal/modules/GamepadModule.cpp
+#, fuzzy
+msgid "Gamepad"
+msgstr "Mando"
+
+#: src/hal/modules/KeyboardModule.cpp
+#, fuzzy
+msgid "Keyboard"
+msgstr "Teclado"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "keys"
+msgstr "teclas"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "typing"
+msgstr "escribir"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "battery"
+msgstr "batería"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "sound"
+msgstr "sonido"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "not used"
+msgstr "sin uso"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Assumed"
+msgstr "Supuesto"
+
+#: src/ui/TypingPanel.cpp
+#, fuzzy
+msgid "Type on the keyboard"
+msgstr "Escribe en el teclado"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Midnight"
+msgstr "Medianoche"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Dusk"
+msgstr "Anochecer"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Paper"
+msgstr "Papel"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Contrast"
+msgstr "Contraste"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Classic"
+msgstr "Clásico"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Silver"
+msgstr "Plata"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Pocket"
+msgstr "Bolsillo"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Ocean"
+msgstr "Océano"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Forest"
+msgstr "Bosque"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Sunset"
+msgstr "Atardecer"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Candy"
+msgstr "Caramelo"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Aurora"
+msgstr "Aurora"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Mocha"
+msgstr "Moca"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Rose"
+msgstr "Rosa"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Slate"
+msgstr "Pizarra"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Arctic"
+msgstr "Ártico"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Plum"
+msgstr "Ciruela"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Mint"
+msgstr "Menta"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Ember"
+msgstr "Brasa"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Sand"
+msgstr "Arena"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Neon"
+msgstr "Neón"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Colour-safe"
+msgstr "Daltonismo"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Coast"
+msgstr "Costa"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Portrait 180"
+msgstr "Vertical 180"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Landscape 180"
+msgstr "Horizontal 180"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Portrait"
+msgstr "Vertical"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Landscape"
+msgstr "Horizontal"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 1"
+msgstr "Proceso 1"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 2"
+msgstr "Proceso 2"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 3"
+msgstr "Proceso 3"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Battery current sensor"
+msgstr "Sensor de corriente"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Battery gauge only"
+msgstr "Solo medidor de batería"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Temperature"
+msgstr "Temperatura"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Governor"
+msgstr "Regulador"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "BT radio"
+msgstr "Radio BT"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Blocked"
+msgstr "Bloqueada"
+
+#: host/src/HostSuspend.cpp
+#, fuzzy
+msgid "power"
+msgstr "encendido"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "System"
+msgstr "Sistema"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Kernel"
+msgstr "Núcleo"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Processor"
+msgstr "Procesador"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "%ld cores"
+msgstr "%ld núcleos"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Storage"
+msgstr "Almacenamiento"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Size"
+msgstr "Tamaño"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Available"
+msgstr "Disponible"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Braino uses"
+msgstr "Braino usa"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "None - mains power"
+msgstr "No: va a la corriente"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Saved data"
+msgstr "Datos guardados"
+
+#: host/src/HostWatchdog.cpp
+#, fuzzy
+msgid "Host start"
+msgstr "Arranque"

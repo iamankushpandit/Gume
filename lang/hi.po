@@ -1,0 +1,4807 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+#
+# Braino! in Hindi.
+#
+# MACHINE-DRAFTED, AND WAITING FOR A READER. These translations were drafted
+# with an AI tool and no Hindi speaker has been through them yet. Every entry
+# marked "fuzzy" is such a draft: it is used on the device as it stands, and
+# taking the mark off is how you say you have read it and it is right. Poedit
+# opens this file and shows them as "Needs work".
+#
+# The words are for young players: short, plain, informal. docs/LANGUAGES.md
+# has the rest -- how wide a string may be, what %s and %d are for.
+msgid ""
+msgstr ""
+"Project-Id-Version: Braino!\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/games/MemoryGame.cpp src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Memory"
+msgstr "याददाश्त"
+
+#: src/games/MemoryGame.cpp
+#, fuzzy
+msgid "Memory Match"
+msgstr "जोड़ी मिलाओ"
+
+#: src/games/MemoryGame.cpp
+#, fuzzy
+msgid "Match pairs."
+msgstr "जोड़ी मिलाओ।"
+
+#: src/games/MemoryGame.cpp
+#, fuzzy
+msgid "Flip cards to find matching pairs."
+msgstr "पत्ते पलटो और जोड़ियाँ ढूँढो।"
+
+#: src/games/MemoryGame.cpp
+#, fuzzy
+msgid "moves"
+msgstr "चालें"
+
+#: src/games/MoneyGame.cpp
+#, fuzzy
+msgid "Money"
+msgstr "पैसे"
+
+#: src/games/MoneyGame.cpp
+#, fuzzy
+msgid "Coins and notes."
+msgstr "सिक्के और नोट।"
+
+#: src/games/MoneyGame.cpp
+#, fuzzy
+msgid "Coins, notes and change in six currencies."
+msgstr "छह देशों के सिक्के, नोट और छुट्टे।"
+
+#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp
+#, fuzzy
+msgid "pts"
+msgstr "अंक"
+
+#: src/games/FlagGame.cpp
+#, fuzzy
+msgid "Flags"
+msgstr "झंडे"
+
+#: src/games/FlagGame.cpp
+#, fuzzy
+msgid "Guess the Flag"
+msgstr "झंडा पहचानो"
+
+#: src/games/FlagGame.cpp
+#, fuzzy
+msgid "Guess the flag."
+msgstr "झंडा पहचानो।"
+
+#: src/games/FlagGame.cpp
+#, fuzzy
+msgid "Name the flag, then its capital."
+msgstr "झंडा पहचानो, फिर राजधानी।"
+
+#: src/games/MicrokuGame.cpp
+#, fuzzy
+msgid "Microku"
+msgstr "माइक्रोकू"
+
+#: src/games/MicrokuGame.cpp
+#, fuzzy
+msgid "Mini sudoku."
+msgstr "छोटा सुडोकू।"
+
+#: src/games/MicrokuGame.cpp
+#, fuzzy
+msgid "Solve tiny Sudoku-style boards."
+msgstr "छोटे-छोटे सुडोकू हल करो।"
+
+#: src/games/MicrokuGame.cpp
+#, fuzzy
+msgid "size"
+msgstr "आकार"
+
+#: src/games/NumberLineGame.cpp
+#, fuzzy
+msgid "Number Line"
+msgstr "संख्या रेखा"
+
+#: src/games/NumberLineGame.cpp
+#, fuzzy
+msgid "Jump to number."
+msgstr "अंक पर कूदो।"
+
+#: src/games/NumberLineGame.cpp
+#, fuzzy
+msgid "Hop along a number line."
+msgstr "संख्या रेखा पर कूदो।"
+
+#: src/games/GreWordsGame.cpp
+#, fuzzy
+msgid "GRE Words"
+msgstr "GRE शब्द"
+
+#: src/games/GreWordsGame.cpp
+#, fuzzy
+msgid "Vocabulary."
+msgstr "शब्द ज्ञान।"
+
+#: src/games/GreWordsGame.cpp
+#, fuzzy
+msgid "Learn GRE vocabulary."
+msgstr "GRE के अंग्रेज़ी शब्द सीखो।"
+
+#: src/games/TraceGame.cpp
+#, fuzzy
+msgid "Trace"
+msgstr "लिखो"
+
+#: src/games/TraceGame.cpp
+#, fuzzy
+msgid "ABC abc 123."
+msgstr "ABC abc 123."
+
+#: src/games/TraceGame.cpp
+#, fuzzy
+msgid "Trace letters, numbers and words."
+msgstr "अक्षर, अंक और शब्द लिखो।"
+
+#: src/games/CountingGame.cpp
+#, fuzzy
+msgid "Counting"
+msgstr "गिनती"
+
+#: src/games/CountingGame.cpp
+#, fuzzy
+msgid "Tap number."
+msgstr "अंक छुओ।"
+
+#: src/games/CountingGame.cpp
+#, fuzzy
+msgid "Count objects, tap the number."
+msgstr "चीज़ें गिनो और अंक छुओ।"
+
+#: src/games/CountingGame.cpp
+#, fuzzy
+msgid "streak"
+msgstr "लगातार"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
+msgid "Tic-Tac-Toe"
+msgstr "काटा ज़ीरो"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
+msgid "Classic grid."
+msgstr "पुराना खेल।"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
+msgid "Play Xs and Os on a 3x3 board."
+msgstr "3x3 पर X और O खेलो।"
+
+#: src/games/MathGame.cpp
+#, fuzzy
+msgid "Math"
+msgstr "गणित"
+
+#: src/games/MathGame.cpp
+#, fuzzy
+msgid "Sums and word problems."
+msgstr "सवाल और पहेली।"
+
+#: src/games/MathGame.cpp
+#, fuzzy
+msgid "Sums and word problems, timed."
+msgstr "घड़ी के साथ सवाल।"
+
+#: src/games/MultiplicationGame.cpp
+#, fuzzy
+msgid "Multiply"
+msgstr "पहाड़े"
+
+#: src/games/MultiplicationGame.cpp
+#, fuzzy
+msgid "Multiplication"
+msgstr "गुणा"
+
+#: src/games/MultiplicationGame.cpp
+#, fuzzy
+msgid "Times tables."
+msgstr "पहाड़े सीखो।"
+
+#: src/games/MultiplicationGame.cpp
+#, fuzzy
+msgid "Times tables, then division."
+msgstr "पहाड़े, फिर भाग।"
+
+#: src/games/TimeGame.cpp
+#, fuzzy
+msgid "Time"
+msgstr "समय"
+
+#: src/games/TimeGame.cpp
+#, fuzzy
+msgid "Read clocks."
+msgstr "घड़ी पढ़ो।"
+
+#: src/games/TimeGame.cpp
+#, fuzzy
+msgid "Read the clock and pick the time."
+msgstr "घड़ी देखो और समय चुनो।"
+
+#: src/games/WhackAMoleGame.cpp
+#, fuzzy
+msgid "Whack"
+msgstr "छछूंदर"
+
+#: src/games/WhackAMoleGame.cpp
+#, fuzzy
+msgid "Whack A Mole"
+msgstr "छछूंदर पकड़ो"
+
+#: src/games/WhackAMoleGame.cpp
+#, fuzzy
+msgid "Hit targets."
+msgstr "जल्दी मारो।"
+
+#: src/games/WhackAMoleGame.cpp
+#, fuzzy
+msgid "Tap the mole before it escapes."
+msgstr "छछूंदर भागे, उससे पहले छुओ।"
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "Cinnamon"
+msgstr "दालचीनी"
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "Cinnamon Says"
+msgstr "दालचीनी बोली"
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "Repeat pattern."
+msgstr "दोहराओ।"
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "Watch the pattern, then repeat it."
+msgstr "क्रम देखो, फिर दोहराओ।"
+
+#: src/games/CinnamonGame.cpp
+#, fuzzy
+msgid "steps"
+msgstr "कदम"
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "Shapes"
+msgstr "आकृतियाँ"
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "Shape & Color"
+msgstr "आकार और रंग"
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "Match outlines."
+msgstr "आकार मिलाओ।"
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "Shapes by outline, sides, name and turn."
+msgstr "आकार: रेखा, भुजा, नाम और घुमाव।"
+
+#: src/games/ShapeColorGame.cpp
+#, fuzzy
+msgid "taps"
+msgstr "छुअन"
+
+#: src/games/FractionGame.cpp
+#, fuzzy
+msgid "Fractions"
+msgstr "भिन्न"
+
+#: src/games/FractionGame.cpp
+#, fuzzy
+msgid "Pie slices."
+msgstr "गोले के हिस्से।"
+
+#: src/games/FractionGame.cpp
+#, fuzzy
+msgid "Match the pie chart."
+msgstr "वही हिस्सा वाला गोला ढूँढो।"
+
+#: src/games/MazeGame.cpp
+#, fuzzy
+msgid "Maze"
+msgstr "भूलभुलैया"
+
+#: src/games/MazeGame.cpp
+#, fuzzy
+msgid "Drag dot."
+msgstr "बिंदु खींचो।"
+
+#: src/games/MazeGame.cpp
+#, fuzzy
+msgid "Drag the dot to the exit."
+msgstr "बिंदु को बाहर तक ले जाओ।"
+
+#: src/games/MazeGame.cpp
+#, fuzzy
+msgid "lvl"
+msgstr "स्तर"
+
+#: src/games/SortGame.cpp
+#, fuzzy
+msgid "Sorting"
+msgstr "क्रम"
+
+#: src/games/SortGame.cpp
+#, fuzzy
+msgid "Order nums."
+msgstr "अंक लगाओ।"
+
+#: src/games/SortGame.cpp
+#, fuzzy
+msgid "Order numbers up or down."
+msgstr "अंकों को क्रम में लगाओ।"
+
+#: src/games/ColorMixGame.cpp
+#, fuzzy
+msgid "Color Mix"
+msgstr "रंग मिलाओ"
+
+#: src/games/ColorMixGame.cpp
+#, fuzzy
+msgid "Mix colors."
+msgstr "रंग मिलाओ।"
+
+#: src/games/ColorMixGame.cpp
+#, fuzzy
+msgid "Mix two colours."
+msgstr "दो रंग मिलाओ।"
+
+#: src/games/SlidingPuzzleGame.cpp
+#, fuzzy
+msgid "Slide"
+msgstr "खिसकाओ"
+
+#: src/games/SlidingPuzzleGame.cpp
+#, fuzzy
+msgid "Slide Puzzle"
+msgstr "खिसकाओ पहेली"
+
+#: src/games/SlidingPuzzleGame.cpp
+#, fuzzy
+msgid "Number puzzle."
+msgstr "अंकों की पहेली।"
+
+#: src/games/SlidingPuzzleGame.cpp
+#, fuzzy
+msgid "Slide tiles into order."
+msgstr "टाइलें खिसकाकर क्रम में लगाओ।"
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "Odd One"
+msgstr "सबसे अलग"
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "Odd One Out"
+msgstr "सबसे अलग"
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "Find different."
+msgstr "अलग ढूँढो।"
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "Timed runs, or Practice with no clock."
+msgstr "घड़ी के साथ, या आराम से अभ्यास।"
+
+#: src/games/OddOneOutGame.cpp
+#, fuzzy
+msgid "right"
+msgstr "सही"
+
+#: src/games/ObjectAddGame.cpp
+#, fuzzy
+msgid "Shape Arith"
+msgstr "आकार +/-"
+
+#: src/games/ObjectAddGame.cpp
+#, fuzzy
+msgid "Add & subtract."
+msgstr "जोड़ो, घटाओ।"
+
+#: src/games/ObjectAddGame.cpp
+#, fuzzy
+msgid "Add and take away shapes."
+msgstr "आकार जोड़ो और घटाओ।"
+
+#: src/games/FingerCountGame.cpp
+#, fuzzy
+msgid "Fingers"
+msgstr "उंगलियाँ"
+
+#: src/games/FingerCountGame.cpp
+#, fuzzy
+msgid "Finger Counting"
+msgstr "उंगली पर गिनती"
+
+#: src/games/FingerCountGame.cpp
+#, fuzzy
+msgid "Count on hands."
+msgstr "हाथ पर गिनो।"
+
+#: src/games/FingerCountGame.cpp
+#, fuzzy
+msgid "Count on two hands."
+msgstr "दो हाथों पर गिनो।"
+
+#: src/games/SequenceGame.cpp
+#, fuzzy
+msgid "Calendar"
+msgstr "कैलेंडर"
+
+#: src/games/SequenceGame.cpp
+#, fuzzy
+msgid "Days & months."
+msgstr "दिन और महीने।"
+
+#: src/games/SequenceGame.cpp
+#, fuzzy
+msgid "Days and months in order."
+msgstr "दिन और महीने क्रम में।"
+
+#: src/games/StatesGame.cpp
+#, fuzzy
+msgid "US States"
+msgstr "US राज्य"
+
+#: src/games/StatesGame.cpp
+#, fuzzy
+msgid "States & capitals."
+msgstr "राज्य, राजधानी।"
+
+#: src/games/StatesGame.cpp
+#, fuzzy
+msgid "US states and their capitals."
+msgstr "अमेरिका के राज्य और राजधानियाँ।"
+
+#: src/games/StateFlagGame.cpp
+#, fuzzy
+msgid "State Flags"
+msgstr "US झंडे"
+
+#: src/games/StateFlagGame.cpp
+#, fuzzy
+msgid "Name the flag."
+msgstr "झंडा पहचानो।"
+
+#: src/games/StateFlagGame.cpp
+#, fuzzy
+msgid "Name the state flag, then capital."
+msgstr "राज्य का झंडा, फिर राजधानी।"
+
+#: src/games/StateMapGame.cpp
+#, fuzzy
+msgid "State Maps"
+msgstr "US नक्शे"
+
+#: src/games/StateMapGame.cpp
+#, fuzzy
+msgid "Name the outline."
+msgstr "नक्शा पहचानो।"
+
+#: src/games/StateMapGame.cpp
+#, fuzzy
+msgid "Name the state outline, then capital."
+msgstr "राज्य का नक्शा, फिर राजधानी।"
+
+#: src/games/PercentCircleGame.cpp
+#, fuzzy
+msgid "Percent"
+msgstr "प्रतिशत"
+
+#: src/games/PercentCircleGame.cpp
+#, fuzzy
+msgid "Circle parts."
+msgstr "गोले के भाग।"
+
+#: src/games/PercentCircleGame.cpp
+#, fuzzy
+msgid "Percentages on a circle."
+msgstr "गोले पर प्रतिशत।"
+
+#: src/games/DiceGame.cpp
+#, fuzzy
+msgid "Dice"
+msgstr "पासा"
+
+#: src/games/DiceGame.cpp
+#, fuzzy
+msgid "Roll the dice."
+msgstr "पासा फेंको।"
+
+#: src/games/DiceGame.cpp
+#, fuzzy
+msgid "Throw one, two or three dice."
+msgstr "एक, दो या तीन पासे फेंको।"
+
+#: src/games/CoinFlipGame.cpp
+#, fuzzy
+msgid "Coin Flip"
+msgstr "सिक्का"
+
+#: src/games/CoinFlipGame.cpp
+#, fuzzy
+msgid "Heads or tails."
+msgstr "चित या पट।"
+
+#: src/games/CoinFlipGame.cpp
+#, fuzzy
+msgid "Spin a coin, best of 1, 3 or 5."
+msgstr "सिक्का उछालो: 1, 3 या 5 बार।"
+
+#: src/games/ElementsGame.cpp
+#, fuzzy
+msgid "Elements"
+msgstr "तत्व"
+
+#: src/games/ElementsGame.cpp
+#, fuzzy
+msgid "Periodic table."
+msgstr "आवर्त सारणी।"
+
+#: src/games/ElementsGame.cpp
+#, fuzzy
+msgid "Explore the periodic table."
+msgstr "आवर्त सारणी देखो।"
+
+#: src/games/PianoGame.cpp
+#, fuzzy
+msgid "Piano"
+msgstr "पियानो"
+
+#: src/games/PianoGame.cpp
+#, fuzzy
+msgid "Play a tune."
+msgstr "धुन बजाओ।"
+
+#: src/games/PianoGame.cpp
+#, fuzzy
+msgid "One octave. Tap a key, hear a note."
+msgstr "एक सप्तक। छुओ और सुर सुनो।"
+
+#: src/games/ChessGame.cpp
+#, fuzzy
+msgid "Chess"
+msgstr "शतरंज"
+
+#: src/games/ChessGame.cpp
+#, fuzzy
+msgid "Friend or computer."
+msgstr "दोस्त या कंप्यूटर।"
+
+#: src/games/ChessGame.cpp
+#, fuzzy
+msgid "A friend or the computer. Tap to see moves."
+msgstr "दोस्त या कंप्यूटर। छुओ, चालें दिखेंगी।"
+
+#: src/games/SeaBattleGame.cpp
+#, fuzzy
+msgid "Sea Battle"
+msgstr "जहाज़ी जंग"
+
+#: src/games/SeaBattleGame.cpp
+#, fuzzy
+msgid "Sink the fleet."
+msgstr "जहाज़ डुबाओ।"
+
+#: src/games/SeaBattleGame.cpp
+#, fuzzy
+msgid "Two players. Hunt the hidden ships."
+msgstr "दो खिलाड़ी। छिपे जहाज़ ढूँढो।"
+
+#: src/games/CursiveGame.cpp
+#, fuzzy
+msgid "Cursive"
+msgstr "जुड़े अक्षर"
+
+#: src/games/CursiveGame.cpp
+#, fuzzy
+msgid "Joined-up letters."
+msgstr "जुड़े अक्षर।"
+
+#: src/games/CursiveGame.cpp
+#, fuzzy
+msgid "Trace joined-up letters and words."
+msgstr "जुड़े अक्षर और शब्द लिखो।"
+
+#: src/games/CursiveGame.cpp
+#, fuzzy
+msgid "traced"
+msgstr "लिखे"
+
+#: src/games/LudoGame.cpp
+#, fuzzy
+msgid "Ludo"
+msgstr "लूडो"
+
+#: src/games/LudoGame.cpp
+#, fuzzy
+msgid "Race home."
+msgstr "घर पहुँचो।"
+
+#: src/games/LudoGame.cpp
+#, fuzzy
+msgid "Race four tokens home. Play friends or CPU."
+msgstr "चार गोटियाँ घर लाओ।"
+
+#: src/games/BackgammonGame.cpp
+#, fuzzy
+msgid "Backgammon"
+msgstr "बैकगैमन"
+
+#: src/games/BackgammonGame.cpp
+#, fuzzy
+msgid "Vs friend or computer."
+msgstr "दोस्त या कंप्यूटर।"
+
+#: src/games/BackgammonGame.cpp
+#, fuzzy
+msgid "Race your 15 checkers home and off."
+msgstr "15 गोटियाँ घर लाओ और निकालो।"
+
+#: src/games/GoGame.cpp
+#, fuzzy
+msgid "Go"
+msgstr "गो"
+
+#: src/games/GoGame.cpp
+#, fuzzy
+msgid "Vs friend, computer or nearby."
+msgstr "दोस्त या कंप्यूटर।"
+
+#: src/games/GoGame.cpp
+#, fuzzy
+msgid "Surround to capture. 9x9, five rule sets."
+msgstr "घेरो और पकड़ो। 9x9, पाँच नियम।"
+
+#: src/games/GoGame.cpp
+#, fuzzy
+msgid "wins"
+msgstr "जीत"
+
+#: src/games/SpaceGame.cpp
+#, fuzzy
+msgid "Space"
+msgstr "अंतरिक्ष"
+
+#: src/games/SpaceGame.cpp
+#, fuzzy
+msgid "Space Quiz"
+msgstr "अंतरिक्ष क्विज़"
+
+#: src/games/SpaceGame.cpp
+#, fuzzy
+msgid "Planets & the air above."
+msgstr "ग्रह और हवा।"
+
+#: src/games/SpaceGame.cpp
+#, fuzzy
+msgid "The solar system, and the air above us."
+msgstr "सौर मंडल और ऊपर की हवा।"
+
+#: src/games/RomanGame.cpp
+#, fuzzy
+msgid "Roman"
+msgstr "रोमन"
+
+#: src/games/RomanGame.cpp
+#, fuzzy
+msgid "Roman Numerals"
+msgstr "रोमन अंक"
+
+#: src/games/RomanGame.cpp
+#, fuzzy
+msgid "Read them and write them."
+msgstr "पढ़ो और लिखो।"
+
+#: src/games/RomanGame.cpp
+#, fuzzy
+msgid "Read and write Roman numerals."
+msgstr "रोमन अंक पढ़ो और लिखो।"
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "Pencil Math"
+msgstr "हाथ से"
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "Pencil"
+msgstr "हाथ से"
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "Every step by hand."
+msgstr "कदम-कदम पर।"
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "Add, take away, times, divide, step by step."
+msgstr "जोड़, घटा, गुणा, भाग: कदम-कदम।"
+
+#: src/games/PencilMathGame.cpp
+#, fuzzy
+msgid "stars"
+msgstr "तारे"
+
+#: src/games/SignGame.cpp
+#, fuzzy
+msgid "Sign ABC"
+msgstr "इशारे ABC"
+
+#: src/games/SignGame.cpp
+#, fuzzy
+msgid "Hand alphabet A to Z."
+msgstr "A से Z इशारे।"
+
+#: src/games/SignGame.cpp
+#, fuzzy
+msgid "Learn the ASL hand alphabet, A to Z."
+msgstr "ASL के हाथ के अक्षर, A से Z।"
+
+#: src/games/SignGame.cpp
+#, fuzzy
+msgid "in a row"
+msgstr "लगातार"
+
+#: src/games/CircuitsGame.cpp
+#, fuzzy
+msgid "Circuits"
+msgstr "सर्किट"
+
+#: src/games/CircuitsGame.cpp
+#, fuzzy
+msgid "Build & power."
+msgstr "जोड़ो, जलाओ।"
+
+#: src/games/CircuitsGame.cpp
+#, fuzzy
+msgid "Build a circuit, then switch it on."
+msgstr "सर्किट बनाओ, फिर चालू करो।"
+
+#: src/games/WordSearchGame.cpp
+#, fuzzy
+msgid "Word Search"
+msgstr "शब्द खोज"
+
+#: src/games/WordSearchGame.cpp
+#, fuzzy
+msgid "Find hidden words."
+msgstr "शब्द ढूँढो।"
+
+#: src/games/WordSearchGame.cpp
+#, fuzzy
+msgid "Find every word hidden in the letters."
+msgstr "अक्षरों में छिपे शब्द ढूँढो।"
+
+#: src/games/MancalaGame.cpp
+#, fuzzy
+msgid "Mancala"
+msgstr "मनकला"
+
+#: src/games/MancalaGame.cpp
+#, fuzzy
+msgid "Sow & capture."
+msgstr "बोओ और पाओ।"
+
+#: src/games/MancalaGame.cpp
+#, fuzzy
+msgid "Sow seeds round the board; fill your store."
+msgstr "बीज बोओ और अपना भंडार भरो।"
+
+#: src/games/MosaicGame.cpp
+#, fuzzy
+msgid "Mosaic"
+msgstr "मोज़ेक"
+
+#: src/games/MosaicGame.cpp
+#, fuzzy
+msgid "Build a tile wall."
+msgstr "दीवार बनाओ।"
+
+#: src/games/MosaicGame.cpp
+#, fuzzy
+msgid "Pick tiles, fill rows, build a bright wall."
+msgstr "टाइल चुनो, कतार भरो, दीवार बनाओ।"
+
+#: src/games/MirabbleGame.cpp
+#, fuzzy
+msgid "Mirabble"
+msgstr "मिरैबल"
+
+#: src/games/MirabbleGame.cpp
+#, fuzzy
+msgid "Word tiles for two."
+msgstr "दो के शब्द।"
+
+#: src/games/MirabbleGame.cpp
+#, fuzzy
+msgid "Build words from letter tiles, near or far."
+msgstr "अक्षरों से शब्द बनाओ।"
+
+#: src/games/MicroPolyGame.cpp
+#, fuzzy
+msgid "Vepoly"
+msgstr "वेपोली"
+
+#: src/games/MicroPolyGame.cpp
+#, fuzzy
+msgid "Buy, build, collect."
+msgstr "खरीदो, बनाओ।"
+
+#: src/games/MicroPolyGame.cpp
+#, fuzzy
+msgid "Buy streets, build houses, collect rent."
+msgstr "सड़कें खरीदो, घर बनाओ, किराया लो।"
+
+#: src/games/SpanishGame.cpp
+#, fuzzy
+msgid "Spanish"
+msgstr "स्पेनिश"
+
+#: src/games/SpanishGame.cpp
+#, fuzzy
+msgid "First words."
+msgstr "पहले शब्द।"
+
+#: src/games/SpanishGame.cpp
+#, fuzzy
+msgid "First words in Spanish, both ways round."
+msgstr "अंग्रेज़ी और स्पेनिश के पहले शब्द।"
+
+#: src/games/CrosswordGame.cpp
+#, fuzzy
+msgid "Crossword"
+msgstr "शब्द पहेली"
+
+#: src/games/CrosswordGame.cpp
+#, fuzzy
+msgid "Fill in the words."
+msgstr "शब्द भरो।"
+
+#: src/games/CrosswordGame.cpp
+#, fuzzy
+msgid "Read each clue and spell the word."
+msgstr "इशारा पढ़ो और शब्द लिखो।"
+
+#: src/games/BotanyGame.cpp
+#, fuzzy
+msgid "Botany"
+msgstr "पौधे"
+
+#: src/games/BotanyGame.cpp
+#, fuzzy
+msgid "How plants live and grow."
+msgstr "पौधे कैसे जीते हैं।"
+
+#: src/games/BotanyGame.cpp
+#, fuzzy
+msgid "Plants: their parts, needs and seeds."
+msgstr "पौधे: भाग, ज़रूरतें और बीज।"
+
+#: src/games/HumanBodyGame.cpp
+#, fuzzy
+msgid "Human Body"
+msgstr "शरीर"
+
+#: src/games/HumanBodyGame.cpp
+#, fuzzy
+msgid "Organs & bones."
+msgstr "अंग और हड्डी।"
+
+#: src/games/HumanBodyGame.cpp
+#, fuzzy
+msgid "Organs, bones, senses and staying well."
+msgstr "अंग, हड्डियाँ, इंद्रियाँ और सेहत।"
+
+#: src/games/AnimalsGame.cpp
+#, fuzzy
+msgid "Animals"
+msgstr "जानवर"
+
+#: src/games/AnimalsGame.cpp
+#, fuzzy
+msgid "How they live."
+msgstr "कैसे जीते हैं।"
+
+#: src/games/AnimalsGame.cpp
+#, fuzzy
+msgid "Groups, babies, food, homes and life cycles."
+msgstr "समूह, बच्चे, खाना, घर और जीवन।"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Scores"
+msgstr "स्कोर"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Best & worst."
+msgstr "अच्छे और बुरे।"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Settings"
+msgstr "सेटिंग"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Device prefs."
+msgstr "इस कंसोल की।"
+
+#: src/engine/AppRegistry.cpp src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi"
+msgstr "वाई-फ़ाई"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Network & time."
+msgstr "नेटवर्क, समय।"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Profiles"
+msgstr "खिलाड़ी"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Switch player."
+msgstr "खिलाड़ी बदलो।"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "System Info"
+msgstr "सिस्टम"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Device status."
+msgstr "मशीन का हाल।"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "About"
+msgstr "परिचय"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Company info."
+msgstr "हमारे बारे में।"
+
+#: src/engine/AppRegistry.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Nearby"
+msgstr "पास में"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Who else is here."
+msgstr "और कौन है।"
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "%s wants to play with you."
+msgstr "%s तुम्हारे साथ खेलना चाहता है।"
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Play %s?"
+msgstr "%s खेलें?"
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Join"
+msgstr "खेलो"
+
+#: src/engine/AppRuntimeKeep.cpp
+#, fuzzy
+msgid "Not now"
+msgstr "अभी नहीं"
+
+#: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp host/src/HostTft.cpp
+#, fuzzy
+msgid "Prev"
+msgstr "पीछे"
+
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
+#, fuzzy
+msgid "Next"
+msgstr "आगे"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing under here can be touched yet"
+msgstr "अभी नीचे कुछ नहीं छू सकते"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing under here can be touched"
+msgstr "नीचे कुछ नहीं छू सकते"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing below can be touched"
+msgstr "नीचे सब बंद है"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Nothing below is live"
+msgstr "नीचे सब बंद"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Locked"
+msgstr "लॉक है"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press and hold the button"
+msgstr "बटन दबाकर रखो"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Hold to unlock"
+msgstr "दबाकर रखो"
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "%s available - ask admin to update"
+msgstr "%s आया है: एडमिन से कहो"
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "Battery empty - plug in the charger"
+msgstr "बैटरी खत्म: चार्जर लगाओ"
+
+#: src/engine/AppRuntimeNotify.cpp
+#, fuzzy
+msgid "Battery low - time to charge"
+msgstr "बैटरी कम है: चार्ज करो"
+
+#: src/engine/AppRuntimeSetup.cpp
+#, fuzzy
+msgid "Press here for a tour."
+msgstr "सैर के लिए यहाँ छुओ।"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Carry on?"
+msgstr "आगे खेलें?"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "Your game is where you left it."
+msgstr "खेल वहीं है जहाँ छोड़ा था।"
+
+#: src/engine/CarryOnScreen.h src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Carry on"
+msgstr "आगे खेलो"
+
+#: src/engine/CarryOnScreen.h
+#, fuzzy
+msgid "New game"
+msgstr "नया खेल"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Numbers"
+msgstr "अंक"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Words"
+msgstr "शब्द"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "World and science"
+msgstr "दुनिया और विज्ञान"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Puzzles"
+msgstr "पहेलियाँ"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Board games"
+msgstr "बोर्ड के खेल"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s nearby, playing %s"
+msgstr "%s पास में, %s खेल रहा है"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is nearby"
+msgstr "%s पास में है"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %s are nearby"
+msgstr "%s और %s पास में हैं"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s, %s and %s are nearby"
+msgstr "%s, %s और %s पास में हैं"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %u more are nearby"
+msgstr "%s और %u और पास में हैं"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s, %s and %u more are nearby"
+msgstr "%s, %s और %u और पास में हैं"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%u consoles are nearby"
+msgstr "%u कंसोल पास में हैं"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s beat your %s: %lu"
+msgstr "%s तुमसे आगे, %s: %lu"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s wants to play %s"
+msgstr "%s खेलना चाहता है: %s"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s wants to play"
+msgstr "%s खेलना चाहता है"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is looking for you"
+msgstr "%s तुम्हें ढूँढ रहा है"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s poked you!"
+msgstr "%s ने तुम्हें हाय कहा!"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s is playing %s"
+msgstr "%s खेल रहा है: %s"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Pong + clock"
+msgstr "पोंग + घड़ी"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Pong"
+msgstr "पोंग"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Flip clock"
+msgstr "पलटने वाली घड़ी"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Analog clock"
+msgstr "सुई वाली घड़ी"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Digital clock"
+msgstr "अंकों वाली घड़ी"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Bounce"
+msgstr "उछाल"
+
+#: src/engine/Savers.cpp
+#, fuzzy
+msgid "Stars"
+msgstr "तारे"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Leave setup"
+msgstr "बाहर जाओ"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
+#, fuzzy
+msgid "End tour"
+msgstr "सैर बंद"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Skip setup"
+msgstr "सब छोड़ो"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Close"
+msgstr "पास"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#, fuzzy
+msgid "New player"
+msgstr "नया खिलाड़ी"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Name"
+msgstr "नाम"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "New PIN"
+msgstr "नया PIN"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Once more"
+msgstr "एक बार और"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Administrator"
+msgstr "एडमिन"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Players"
+msgstr "खिलाड़ी"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Games"
+msgstr "खेल"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Carry on setting up"
+msgstr "तैयारी आगे बढ़ाओ"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Language"
+msgstr "भाषा"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Welcome"
+msgstr "स्वागत है"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Which way up"
+msgstr "किस तरफ़ ऊपर"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Time zone"
+msgstr "समय क्षेत्र"
+
+#: src/engine/SetupDraw.cpp src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Sound"
+msgstr "आवाज़"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Screen"
+msgstr "स्क्रीन"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nearby play"
+msgstr "पास का खेल"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Privacy"
+msgstr "निजता"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Tour"
+msgstr "सैर"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finished"
+msgstr "पूरा हुआ"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Back"
+msgstr "वापस"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Start"
+msgstr "शुरू"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finish"
+msgstr "पूरा"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Choose four digits"
+msgstr "चार अंक चुनो"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The same four again"
+msgstr "वही चार अंक फिर से"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The administrator's PIN"
+msgstr "एडमिन का PIN"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000?"
+msgstr "0000 ही रखें?"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Every new console starts with 0000, so anyone can open the settings and the players' games with it."
+msgstr "हर नया कंसोल 0000 से शुरू होता है, इसलिए इससे कोई भी सेटिंग और खिलाड़ियों के खेल खोल सकता है।"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000"
+msgstr "0000 रखो"
+
+#: src/engine/SetupEntry.cpp src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a PIN"
+msgstr "PIN चुनो"
+
+#: src/engine/SetupEntry.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "DEL"
+msgstr "मिटा"
+
+#: src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "OK"
+msgstr "ठीक"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Four digits"
+msgstr "चार अंक चाहिए"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Those did not match"
+msgstr "दोनों एक जैसे नहीं"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "That is not the PIN"
+msgstr "यह PIN नहीं है"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Type a name"
+msgstr "नाम लिखो"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "There is one already"
+msgstr "यह नाम पहले से है"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "This is the administrator's profile."
+msgstr "यह एडमिन की प्रोफ़ाइल है।"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Remove %s?"
+msgstr "%s को हटाएँ?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Their scores and their list of games go too."
+msgstr "स्कोर और खेलों की सूची भी चली जाएगी।"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s"
+msgstr "%s के खेल"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s: tick to show"
+msgstr "%s के खेल: दिखाने को चुनो"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Who will play?"
+msgstr "कौन खेलेगा?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Choose games for a player"
+msgstr "खिलाड़ी के लिए खेल चुनो"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Rename"
+msgstr "नाम बदलो"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Remove"
+msgstr "हटाओ"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Keep"
+msgstr "रखो"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "One by one"
+msgstr "एक-एक करके"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "All games"
+msgstr "सारे खेल"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Scores and other apps"
+msgstr "स्कोर और दूसरे ऐप"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "%u of %u"
+msgstr "%u / %u"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Add a player"
+msgstr "खिलाड़ी जोड़ो"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip the rest?"
+msgstr "बाक़ी छोड़ दें?"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. The administrator's PIN stays 0000, the same as every new console's. Set up again is in Settings, on the Admin tab."
+msgstr "कंसोल ऐसे भी चलता है। एडमिन PIN 0000 ही रहेगा, जैसा हर नए कंसोल में होता है। फिर से सेट करना सेटिंग में एडमिन टैब पर है।"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. Set up again is in Settings, on the Admin tab."
+msgstr "कंसोल ऐसे भी चलता है। फिर से सेट करना सेटिंग में एडमिन टैब पर है।"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip"
+msgstr "छोड़ो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a language"
+msgstr "भाषा चुनो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Let's set it up"
+msgstr "चलो, तैयार करें"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "A few questions about the screen, a PIN, Wi-Fi, the players and their games. Any of them can be skipped."
+msgstr "स्क्रीन, PIN, वाई-फ़ाई, खिलाड़ियों और उनके खेलों पर कुछ सवाल। कोई भी सवाल छोड़ सकते हो।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which way up?"
+msgstr "किस तरफ़ ऊपर?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Hold the console the way it will be used, and press the one that puts these words the right way up."
+msgstr "कंसोल को वैसे पकड़ो जैसे खेलोगे, और वह बटन छुओ जिससे ये शब्द सीधे दिखें।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Who looks after it?"
+msgstr "इसे कौन सँभालेगा?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator sets up players and games and changes the settings. This is the name on that profile."
+msgstr "एडमिन खिलाड़ी और खेल तय करता है और सेटिंग बदलता है। यह उस प्रोफ़ाइल का नाम है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Lock the settings"
+msgstr "सेटिंग पर ताला"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. It is 0000 now, the same as on every new console."
+msgstr "चार अंक, जो सेटिंग या किसी के खेल बदलने से पहले पूछे जाते हैं। अभी 0000 है, जैसा हर नए कंसोल में होता है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. A PIN is set."
+msgstr "चार अंक, जो सेटिंग या किसी के खेल बदलने से पहले पूछे जाते हैं। PIN चुना जा चुका है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Join Wi-Fi?"
+msgstr "वाई-फ़ाई जोड़ें?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "It is optional, and every game works without it. It sets the clock, and shows when there is a newer version."
+msgstr "यह ज़रूरी नहीं, हर खेल इसके बिना चलता है। इससे घड़ी मिलती है और नए संस्करण का पता चलता है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which time zone is it in?"
+msgstr "कौन-सा समय क्षेत्र है?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "How loud?"
+msgstr "आवाज़ कितनी?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Light and colours"
+msgstr "रोशनी और रंग"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Play with others?"
+msgstr "औरों के साथ खेलें?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "This uses Bluetooth, and stays off unless you switch it on. Consoles in the same room can then play board games together."
+msgstr "यह ब्लूटूथ से चलता है और जब तक तुम चालू न करो, बंद रहता है। तब एक कमरे के कंसोल साथ में बोर्ड के खेल खेल सकते हैं।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Anyone in range can see which game is open and the best score in it. No name is ever sent."
+msgstr "आसपास वाले देख सकते हैं कि कौन-सा खेल खुला है और उसका सबसे अच्छा स्कोर। नाम कभी नहीं भेजा जाता।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "What stays here"
+msgstr "क्या यहीं रहता है"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "नाम और स्तर इसी कंसोल में रहते हैं। न खाता, न विज्ञापन, न कोई नज़र।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names, scores and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "नाम, स्कोर और स्तर इसी कंसोल में रहते हैं। न खाता, न विज्ञापन, न कोई नज़र।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Wi-Fi gets the time, the time zone and the newest version number. It never sends a name."
+msgstr "वाई-फ़ाई से समय, समय क्षेत्र और नए संस्करण का नंबर आता है। नाम कभी नहीं भेजा जाता।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "With no Wi-Fi set up, it never goes online."
+msgstr "वाई-फ़ाई न हो तो यह कभी इंटरनेट पर नहीं जाता।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth is off."
+msgstr "ब्लूटूथ बंद है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends the game that is open and its best score, never a name."
+msgstr "ब्लूटूथ खुला खेल और उसका सबसे अच्छा स्कोर भेजता है, नाम कभी नहीं।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends this console's own tag, never a name."
+msgstr "ब्लूटूथ इस कंसोल का टैग भेजता है, नाम कभी नहीं।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "All set"
+msgstr "सब तैयार है"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "अब कंसोल पूछेगा कि कौन खेल रहा है। फिर से सेट करना और सैर सेटिंग में एडमिन टैब पर हैं।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator's PIN is still 0000."
+msgstr "एडमिन PIN अभी भी 0000 है।"
+
+#: src/engine/SetupSteps.cpp src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Auto"
+msgstr "अपने आप"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the name"
+msgstr "नाम बदलो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the PIN"
+msgstr "PIN बदलो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "No network yet"
+msgstr "अभी नेटवर्क नहीं"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Set up, not connected"
+msgstr "सेट है, जुड़ा नहीं"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connected"
+msgstr "जुड़ा है"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a network"
+msgstr "नेटवर्क चुनो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Automatic"
+msgstr "अपने आप"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "On"
+msgstr "चालू"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Mute"
+msgstr "चुप"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Test"
+msgstr "सुनो"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Saver"
+msgstr "सेवर"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Off"
+msgstr "बंद"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Every game has a tile. Press one to play it."
+msgstr "हर खेल का एक बटन है। खेलने के लिए उसे छुओ।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it."
+msgstr "पीछे और आगे पन्ना पलटते हैं। दाईं ओर का अक्षर उससे शुरू होने वाले खेलों पर ले जाता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "This is who is playing. Press the name to change player."
+msgstr "यह बताता है कि कौन खेल रहा है। खिलाड़ी बदलने के लिए नाम छुओ।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it. The speaker beside it mutes the sound."
+msgstr "ताला स्क्रीन बंद करके लॉक कर देता है। पास का स्पीकर आवाज़ बंद करता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it."
+msgstr "ताला स्क्रीन बंद करके लॉक कर देता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The gear opens Settings. Only the administrator sees it."
+msgstr "यह पहिया सेटिंग खोलता है। यह सिर्फ़ एडमिन को दिखता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back. The BOOT button does the same."
+msgstr "घर का बटन खेल से बाहर लाता है, और खेल तुम्हारे लौटने तक रुका रहता है। BOOT बटन भी यही करता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back."
+msgstr "घर का बटन खेल से बाहर लाता है, और खेल तुम्हारे लौटने तक रुका रहता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
+msgstr "चालू होने पर कंसोल पूछता है कि कौन खेल रहा है। एडमिन की प्रोफ़ाइल PIN माँगती है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Edit renames a player, removes one, and opens their list of games."
+msgstr "बदलो से खिलाड़ी का नाम बदलता है, वह हटता है, और उसके खेलों की सूची खुलती है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "A player sees the games that are ticked here. Only the administrator can change the ticks."
+msgstr "खिलाड़ी को वही खेल दिखते हैं जिन पर यहाँ निशान है। निशान सिर्फ़ एडमिन बदल सकता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "After the games in the launcher:"
+msgstr "खेलों के बाद:"
+
+#: src/engine/SplashScreen.cpp
+#, fuzzy
+msgid "Tap to start"
+msgstr "छूकर शुरू करो"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Educational games for %s."
+msgstr "%s के लिए सीखने के खेल।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Copyright 2026."
+msgstr "Copyright 2026."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Version %s"
+msgstr "संस्करण %s"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "%u games built in"
+msgstr "%u खेल अंदर"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "195 flags and 50 US states, stored."
+msgstr "195 झंडे और अमेरिका के 50 राज्य।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Two-console play: experimental."
+msgstr "दो कंसोल का खेल: अभी परख रहे हैं।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Up to 5 players, plus a Guest."
+msgstr "5 खिलाड़ी तक, और एक मेहमान।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What the radios do"
+msgstr "रेडियो क्या करते हैं"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Wi-Fi: clock only; sync every %uh."
+msgstr "वाई-फ़ाई: सिर्फ़ समय, हर %u घंटे।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Wi-Fi: clock sync is off."
+msgstr "वाई-फ़ाई: समय मिलाना बंद है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No time-zone web lookup."
+msgstr "समय क्षेत्र वेब से नहीं पूछते।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Plus one-off time-zone lookup."
+msgstr "और एक बार समय क्षेत्र।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: connected"
+msgstr "अभी: जुड़ा है"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: set up, not connected"
+msgstr "अभी: सेट है, जुड़ा नहीं"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: no network set up"
+msgstr "अभी: कोई नेटवर्क सेट नहीं"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Bluetooth beacon"
+msgstr "ब्लूटूथ बीकन"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: broadcasting %s"
+msgstr "अभी: %s भेज रहा है"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: off, broadcasting nothing"
+msgstr "अभी: बंद, कुछ नहीं भेज रहा"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Nearby on: game + best score."
+msgstr "पास में चालू: खेल और सबसे अच्छा स्कोर।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Nearby off: no game, no score."
+msgstr "पास में बंद: न खेल, न स्कोर।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No name, no profile, no location."
+msgstr "न नाम, न प्रोफ़ाइल, न जगह।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Never sent: names, scores, progress."
+msgstr "कभी नहीं भेजते: नाम, स्कोर, प्रगति।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What it asked the internet"
+msgstr "इंटरनेट से क्या पूछा"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Each time query, time-zone\nlookup and update check of the\nlast 31 days is kept here."
+msgstr "पिछले 31 दिन में समय, समय क्षेत्र और नए संस्करण के सारे सवाल यहाँ रहते हैं।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: none kept"
+msgstr "अभी: कुछ नहीं रखा"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: %lu request kept"
+msgstr "अभी: %lu सवाल रखा है"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: %lu requests kept"
+msgstr "अभी: %lu सवाल रखे हैं"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "It is never sent. It keeps no IP\naddress, network name or place."
+msgstr "यह कहीं नहीं भेजा जाता। इसमें IP पता, नेटवर्क का नाम या जगह नहीं रहती।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
+msgstr "एडमिन इसे सिस्टम में ट्रैफ़िक टैब पर पढ़ सकता है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The Wi-Fi password"
+msgstr "वाई-फ़ाई पासवर्ड"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Kept in this device's memory\nas plain text, not encrypted."
+msgstr "इस मशीन की मेमोरी में सादे अक्षरों में रहता है, छिपाकर नहीं।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Anyone holding the device with\na USB cable can read it. Over\nthe air, nobody can."
+msgstr "जिसके पास यह मशीन और USB तार हो, वह पढ़ सकता है। हवा में कोई नहीं।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This is how nearly every ESP32\ndevice works, open source or\nnot. It is not specific to us."
+msgstr "लगभग हर ESP32 मशीन ऐसे ही चलती है, खुली हो या नहीं। यह सिर्फ़ हमारी बात नहीं।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Use it knowing this"
+msgstr "यह जानकर ही चलाओ"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Use a network you would not\nmind sharing: a phone hotspot,\nor a guest network."
+msgstr "ऐसा नेटवर्क लो जिसे बाँट सको: फ़ोन का हॉटस्पॉट या मेहमान नेटवर्क।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This console is provided as is,\nwith no warranty and no\nresponsibility accepted for any\nloss or damage. Using it means\naccepting that, and the risk\ndescribed here."
+msgstr "यह कंसोल जैसा है वैसा मिलता है, बिना गारंटी। नुकसान की ज़िम्मेदारी किसी की नहीं। चलाने का मतलब है कि तुम्हें यह और यहाँ बताया खतरा मंज़ूर है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The buttons on the board"
+msgstr "बोर्ड के बटन"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "BOOT  goes back to the menu."
+msgstr "BOOT  मेन्यू पर लौटता है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "It also wakes the screen, just\nas touching it does."
+msgstr "यह स्क्रीन को जगाता भी है, जैसे छूने से।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Everything it does can be done\nby touch as well."
+msgstr "जो यह करता है, वह छूकर भी हो सकता है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "RESET  restarts the console."
+msgstr "RESET  कंसोल फिर शुरू करता है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores and settings are kept."
+msgstr "स्कोर और सेटिंग बनी रहती हैं।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Neither button erases anything."
+msgstr "कोई बटन कुछ नहीं मिटाता।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Artwork credits"
+msgstr "चित्र किसके हैं"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Flags: lipis/flag-icons (MIT)."
+msgstr "झंडे: lipis/flag-icons (MIT)."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "State flags: fonttools/region-flags."
+msgstr "राज्य झंडे: fonttools/region-flags."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "State outlines: Natural Earth."
+msgstr "राज्य नक्शे: Natural Earth."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Capitals: mledoze/countries (ODbL)."
+msgstr "राजधानी: mledoze/countries (ODbL)."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "No accounts. No tracking."
+msgstr "न खाता, न पीछा।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "See \"What the radios do\"."
+msgstr "देखो \"रेडियो क्या करते हैं\"।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores and progress live in this\ndevice's own memory."
+msgstr "स्कोर और प्रगति इसी मशीन की मेमोरी में रहते हैं।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "This build"
+msgstr "यह बिल्ड"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Which firmware is on this device."
+msgstr "इस मशीन में कौन सा प्रोग्राम है।"
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Branch"
+msgstr "शाखा"
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Commit"
+msgstr "कमिट"
+
+#: src/games/AboutApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Built"
+msgstr "बना"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Updates"
+msgstr "अपडेट"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Braino does not update itself."
+msgstr "Braino खुद अपडेट नहीं होता।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Installed"
+msgstr "अभी है"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Latest available"
+msgstr "सबसे नया"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Checking is switched off"
+msgstr "जाँच बंद है"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Not checked yet"
+msgstr "अभी जाँचा नहीं"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Get it from"
+msgstr "यहाँ से लो"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "The check sends nothing about\nthis device -- not even its version."
+msgstr "इस मशीन का कुछ नहीं भेजते, संस्करण भी नहीं।"
+
+#: src/games/AboutModules.cpp
+#, fuzzy
+msgid "Modules"
+msgstr "मॉड्यूल"
+
+#: src/games/AboutModules.cpp
+#, fuzzy
+msgid "What is clipped on, checked at start-up."
+msgstr "क्या लगा है, चालू होते समय देखा।"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Near"
+msgstr "बहुत पास"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Far"
+msgstr "दूर"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Radio"
+msgstr "रेडियो"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Beacon"
+msgstr "बीकन"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Turn on in"
+msgstr "यहाँ चालू करो"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Settings > Beacon"
+msgstr "सेटिंग > बीकन"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Then"
+msgstr "फिर"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Settings > Nearby"
+msgstr "सेटिंग > पास में"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sharing"
+msgstr "साझा"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Shares"
+msgstr "साझा करता है"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Game open + best score"
+msgstr "खुला खेल और स्कोर"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Never shares"
+msgstr "कभी नहीं"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Names, profiles"
+msgstr "नाम, प्रोफ़ाइल"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "You appear as"
+msgstr "तुम दिखते हो"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "You"
+msgstr "तुम"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Your tag"
+msgstr "तुम्हारा टैग"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Listening"
+msgstr "सुन रहा है"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Yes"
+msgstr "हाँ"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Bluetooth unavailable"
+msgstr "ब्लूटूथ नहीं है"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Radio starting"
+msgstr "रेडियो शुरू हो रहा है"
+
+#: src/games/NearbyApp.cpp src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Found"
+msgstr "मिले"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Nobody yet"
+msgstr "अभी कोई नहीं"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Range"
+msgstr "दायरा"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "A few metres"
+msgstr "कुछ मीटर"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Tag"
+msgstr "टैग"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Distance"
+msgstr "दूरी"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Playing"
+msgstr "खेल रहा है"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Choosing a game"
+msgstr "खेल चुन रहा है"
+
+#: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not sharing"
+msgstr "साझा नहीं"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Their best"
+msgstr "उनका सबसे अच्छा"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Your best"
+msgstr "तुम्हारा सबसे अच्छा"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Not played yet"
+msgstr "अभी नहीं खेला"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "They are ahead of you"
+msgstr "वे तुमसे आगे हैं"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Poked %s"
+msgstr "%s को हाय कहा"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Poke %s"
+msgstr "%s को हाय कहो"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Finding %s"
+msgstr "%s को ढूँढ रहे हैं"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Find %s"
+msgstr "%s को ढूँढो"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Rename %s"
+msgstr "%s का नाम बदलो"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Name %s"
+msgstr "%s को नाम दो"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Name for %s"
+msgstr "%s का नाम"
+
+#: src/games/NearbyApp.cpp src/games/ProfileApp.cpp src/games/ProfileRename.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Cancel"
+msgstr "रद्द"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "(no name)"
+msgstr "(नाम नहीं)"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Needs Beacon in Settings"
+msgstr "सेटिंग में बीकन चालू करो"
+
+#: src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Sharing: %s"
+msgstr "साझा: %s"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Waiting for %s"
+msgstr "%s का इंतज़ार"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Keep waiting"
+msgstr "रुको"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "End game"
+msgstr "खेल खत्म"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Out of range, or switched off"
+msgstr "दूर है, या बंद है"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Not in this game for %us"
+msgstr "%u सेकंड से इस खेल में नहीं"
+
+#: src/games/NearbyWatch.cpp
+#, fuzzy
+msgid "Nothing heard for %us"
+msgstr "%u सेकंड से कुछ नहीं सुना"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Who is playing?"
+msgstr "कौन खेल रहा है?"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Guest plays without saving scores"
+msgstr "मेहमान के स्कोर नहीं रखे जाते"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Edit"
+msgstr "बदलो"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Add Player"
+msgstr "जोड़ो"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Max %u"
+msgstr "ज़्यादा से ज़्यादा %u"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Done"
+msgstr "हो गया"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "%s (Admin)"
+msgstr "%s (एडमिन)"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Theme and saver"
+msgstr "थीम और सेवर"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Admin profile cannot be removed"
+msgstr "एडमिन को हटा नहीं सकते"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Only the admin can remove a player"
+msgstr "खिलाड़ी सिर्फ़ एडमिन हटा सकता है"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Removing also clears their scores"
+msgstr "हटाने से स्कोर भी मिटेंगे"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Tap to show or hide from launcher"
+msgstr "दिखाने या छिपाने के लिए छुओ"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Only the admin can change these"
+msgstr "सिर्फ़ एडमिन बदल सकता है"
+
+#: src/games/ProfileLook.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Theme"
+msgstr "थीम"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Theme: the console's"
+msgstr "थीम: कंसोल वाली"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver"
+msgstr "स्क्रीन सेवर"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver: the console's"
+msgstr "स्क्रीन सेवर: कंसोल वाला"
+
+#: src/games/ProfilePin.cpp
+#, fuzzy
+msgid "Enter Admin PIN"
+msgstr "एडमिन PIN"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Mine"
+msgstr "मेरे"
+
+#: src/games/ScoresApp.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Device"
+msgstr "कंसोल"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Practice"
+msgstr "अभ्यास"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "No games played yet"
+msgstr "अभी कोई खेल नहीं खेला"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "lower is better"
+msgstr "कम बेहतर है"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "lower wins"
+msgstr "कम वाला जीते"
+
+#: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Switch player"
+msgstr "खिलाड़ी बदलो"
+
+#: src/games/ScoresApp.cpp
+#, fuzzy
+msgid "Add a player to compete"
+msgstr "मुकाबले के लिए खिलाड़ी जोड़ो"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u.%us"
+msgstr "%u.%u से"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Guests' practice is not kept"
+msgstr "मेहमान का अभ्यास नहीं रखा जाता"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Switch to a player to keep it"
+msgstr "रखने के लिए खिलाड़ी चुनो"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "No practice yet"
+msgstr "अभी कोई अभ्यास नहीं"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Start a number game and pick Practice"
+msgstr "अंकों का खेल खोलो और अभ्यास चुनो"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Overall"
+msgstr "कुल"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Level %u"
+msgstr "स्तर %u"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "every level together"
+msgstr "सारे स्तर साथ में"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "bars: % right  dots: time each"
+msgstr "पट्टी: % सही  बिंदु: समय"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Not practised yet"
+msgstr "अभी अभ्यास नहीं किया"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "0s"
+msgstr "0 से"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u session"
+msgstr "%u बार"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u sessions"
+msgstr "%u बार"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u day"
+msgstr "%u दिन"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u days"
+msgstr "%u दिन"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u%% right of %lu, %s each, over %s"
+msgstr "%u%% सही, कुल %lu, हर एक %s, %s में"
+
+#: src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "%u%% of %lu, %s each, %s"
+msgstr "%u%%, कुल %lu, हर एक %s, %s"
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Enter new PIN"
+msgstr "नया PIN"
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Re-enter new PIN"
+msgstr "नया PIN फिर से"
+
+#: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Power"
+msgstr "पावर"
+
+#: src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Admin"
+msgstr "एडमिन"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Light: %s"
+msgstr "बत्ती: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon: %s"
+msgstr "बीकन: %s"
+
+#: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Network"
+msgstr "नेटवर्क"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sync: %uh"
+msgstr "समय: %u घं"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Nearby: %s"
+msgstr "पास में: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "needs Beacon"
+msgstr "बीकन चाहिए"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Tap to ERASE"
+msgstr "छूकर मिटाओ"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Reset device"
+msgstr "सब मिटाओ"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Settings locked. Only Admin can change."
+msgstr "सेटिंग बंद हैं। सिर्फ़ एडमिन बदल सकता है।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Erases scores, names, Wi-Fi and settings"
+msgstr "स्कोर, नाम, वाई-फ़ाई और सेटिंग मिटेंगे"
+
+#: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Brightness"
+msgstr "चमक"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver then sleep"
+msgstr "सेवर, फिर नींद"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep only"
+msgstr "सिर्फ़ नींद"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver only"
+msgstr "सिर्फ़ सेवर"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "When idle: %s"
+msgstr "खाली होने पर: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Idle after: %um"
+msgstr "रुको: %u मिनट"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Idle after: %us"
+msgstr "रुको: %u सेकंड"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "No saver"
+msgstr "सेवर नहीं"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep: %s"
+msgstr "नींद: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "at idle"
+msgstr "तुरंत"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "never"
+msgstr "कभी नहीं"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep after: %um"
+msgstr "नींद: %u मिनट"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sleep after: %us"
+msgstr "नींद: %u सेकंड"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Hold unlock: %s"
+msgstr "लॉक: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Deep sleep: %s"
+msgstr "गहरी नींद: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Screen off at %us. No screen saver."
+msgstr "%u सेकंड पर स्क्रीन बंद। सेवर नहीं।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver at %us. Screen never turns off."
+msgstr "%u सेकंड पर सेवर। स्क्रीन बंद नहीं होती।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saver at %us, screen off at %us."
+msgstr "%u सेकंड पर सेवर, %u सेकंड पर बंद।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "A touch lights the screen; hold to go back."
+msgstr "छूने से जागे; लौटने को दबाकर रखो।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Any touch goes straight back to what you were doing."
+msgstr "छूते ही वहीं लौटोगे जहाँ थे।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Saves battery. After %um asleep, %s wakes it."
+msgstr "बैटरी बचे। %u मिनट नींद, %s से जागे।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Deep sleep saves battery when left asleep %um."
+msgstr "%u मिनट की नींद के बाद बैटरी बचाता है।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sound: not on this board"
+msgstr "आवाज़: इस बोर्ड पर नहीं"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Sound: %s"
+msgstr "आवाज़: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Muted"
+msgstr "चुप"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Volume"
+msgstr "आवाज़ कितनी"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "%u%% (muted)"
+msgstr "%u%% (चुप)"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Test sound"
+msgstr "सुनकर देखो"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Say hello"
+msgstr "नमस्ते बोलो"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Find alert: %s"
+msgstr "ढूँढने पर: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Ring"
+msgstr "बजे"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Quiet"
+msgstr "चुप"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "This board has no speaker or audio codec."
+msgstr "इस बोर्ड में स्पीकर नहीं है।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "The case LED still flashes for right and wrong."
+msgstr "सही-गलत पर बत्ती फिर भी चमकती है।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Muted: no beeps, no cues, no startup voice."
+msgstr "चुप: न बीप, न धुन, न शुरू की आवाज़।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Volume is capped for young ears."
+msgstr "कानों के लिए आवाज़ की हद तय है।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Every sound is made by the device, not a file."
+msgstr "हर आवाज़ कंसोल खुद बनाता है, फ़ाइल नहीं।"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Change admin PIN"
+msgstr "एडमिन PIN बदलो"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN guards the admin profile. It\nis still 0000 -- change it."
+msgstr "PIN एडमिन प्रोफ़ाइल को बचाता है। अभी 0000 है, इसे बदलो।"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN guards the admin profile."
+msgstr "PIN एडमिन प्रोफ़ाइल को बचाता है।"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "No admin profile is set"
+msgstr "कोई एडमिन प्रोफ़ाइल नहीं"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Admin profile: %s"
+msgstr "एडमिन प्रोफ़ाइल: %s"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "फिर से सेट करो"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Take the tour"
+msgstr "सैर करो"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Recalibrate touch"
+msgstr "छुअन फिर से ठीक करो"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "This panel needs no calibration."
+msgstr "इस स्क्रीन को ठीक करना ज़रूरी नहीं।"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN is entered twice, and must match."
+msgstr "PIN दो बार, एक जैसा लिखो।"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Only the admin can change settings."
+msgstr "सेटिंग सिर्फ़ एडमिन बदल सकता है।"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%s ago"
+msgstr "%s पहले"
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Never"
+msgstr "कभी नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Board"
+msgstr "बोर्ड"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE"
+msgstr "BLE"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Batt"
+msgstr "बैट."
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "App"
+msgstr "ऐप"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Traffic"
+msgstr "ट्रैफ़िक"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mem"
+msgstr "मेमो."
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Net"
+msgstr "नेट"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Firmware"
+msgstr "प्रोग्राम"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Reset"
+msgstr "रीसेट"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Uptime"
+msgstr "कब से चालू"
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Battery"
+msgstr "बैटरी"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No reading"
+msgstr "पता नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fuel gauge"
+msgstr "बैटरी मीटर"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not answering"
+msgstr "जवाब नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Charge level"
+msgstr "कितनी चार्ज"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Critical - charge now"
+msgstr "बहुत कम: अभी चार्ज करो"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Low - charge soon"
+msgstr "कम: जल्दी चार्ज करो"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " (sensor fault)"
+msgstr " (सेंसर खराब)"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sensor out of range"
+msgstr "सेंसर हद से बाहर"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BAT ADC"
+msgstr "बैटरी ADC"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " raw"
+msgstr " कच्चा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "ADC pin"
+msgstr "ADC पिन"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Heap"
+msgstr "हीप"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Used"
+msgstr "इस्तेमाल"
+
+#: src/games/SystemInfoApp.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Free"
+msgstr "खाली"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Min free"
+msgstr "सबसे कम खाली"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Largest"
+msgstr "सबसे बड़ा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fragmented"
+msgstr "टुकड़े"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu / %lu entries"
+msgstr "%lu / %lu प्रविष्टियाँ"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu entries"
+msgstr "%lu प्रविष्टियाँ"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Namespaces"
+msgstr "नेमस्पेस"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%u%% warn, %u%% critical"
+msgstr "%u%% चेतावनी, %u%% खतरा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Quota"
+msgstr "हद"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Partition"
+msgstr "पार्टिशन"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stats unavailable"
+msgstr "जानकारी नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%lu data entries"
+msgstr "%lu प्रविष्टियाँ"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No namespace"
+msgstr "नेमस्पेस नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "App data"
+msgstr "ऐप का डेटा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Watchdog"
+msgstr "पहरेदार"
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp src/hal/SystemFactsEsp32.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "CPU"
+msgstr "CPU"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Loop load"
+msgstr "लूप का बोझ"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Worst work"
+msgstr "सबसे भारी काम"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Worst frame"
+msgstr "सबसे धीमा फ़्रेम"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Loops"
+msgstr "लूप"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Boot count"
+msgstr "कितनी बार चालू"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Status"
+msgstr "हाल"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Disconnected"
+msgstr "जुड़ा नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Purpose"
+msgstr "किस लिए"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP + TZ lookup if auto"
+msgstr "NTP, और अपने आप हो तो क्षेत्र"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP server"
+msgstr "NTP सर्वर"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Fallbacks"
+msgstr "दूसरे सर्वर"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TZ lookup"
+msgstr "क्षेत्र की खोज"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Disabled (manual zone)"
+msgstr "बंद (क्षेत्र खुद चुना)"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Time sync"
+msgstr "समय"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Synced"
+msgstr "मिला हुआ"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Free-running"
+msgstr "मिला नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Resync"
+msgstr "फिर मिलाना"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last sync"
+msgstr "पिछली बार"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Since sync"
+msgstr "तब से"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Link"
+msgstr "जोड़"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Hostname"
+msgstr "नेटवर्क पर नाम"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "MAC"
+msgstr "MAC"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Saved SSID"
+msgstr "रखा नेटवर्क"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "None"
+msgstr "कोई नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "SSID"
+msgstr "SSID"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "RSSI"
+msgstr "RSSI"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Channel"
+msgstr "चैनल"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "PHY"
+msgstr "PHY"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BSSID"
+msgstr "BSSID"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "IP"
+msgstr "IP"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Gateway"
+msgstr "गेटवे"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Subnet"
+msgstr "सबनेट"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "DNS"
+msgstr "DNS"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "RX"
+msgstr "RX"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Counters off"
+msgstr "गिनती बंद"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TX"
+msgstr "TX"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "stats disabled"
+msgstr "जानकारी बंद"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "bytes"
+msgstr "बाइट"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "packets"
+msgstr "पैकेट"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Counters"
+msgstr "गिनती"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Recent calls"
+msgstr "पिछली कॉल"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Log"
+msgstr "लॉग"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "No calls recorded yet"
+msgstr "अभी कोई कॉल नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "T-"
+msgstr "T-"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advertising"
+msgstr "भेज रहा है"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mode"
+msgstr "तरीका"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE Beacon"
+msgstr "BLE बीकन"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On (radio down)"
+msgstr "चालू (रेडियो बंद)"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Broadcasting"
+msgstr "भेजता है"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nothing"
+msgstr "कुछ नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On Air"
+msgstr "हवा में"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Config"
+msgstr "सेटिंग"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Family ID"
+msgstr "परिवार ID"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Device ID"
+msgstr "मशीन ID"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mfr Data"
+msgstr "निर्माता डेटा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Mfr (cfg)"
+msgstr "निर्माता (सेट)"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Company"
+msgstr "कंपनी"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid " unassigned"
+msgstr " तय नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Family"
+msgstr "परिवार"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Version"
+msgstr "संस्करण"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Game index"
+msgstr "खेल का नंबर"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Best score"
+msgstr "सबसे अच्छा स्कोर"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Raw"
+msgstr "कच्चा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Service UUID"
+msgstr "सर्विस UUID"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Service Data"
+msgstr "सर्विस डेटा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Player info"
+msgstr "खिलाड़ी की बात"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not Broadcast"
+msgstr "नहीं भेजते"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Player name"
+msgstr "खिलाड़ी का नाम"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Profile name"
+msgstr "प्रोफ़ाइल का नाम"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Location"
+msgstr "जगह"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi password"
+msgstr "वाई-फ़ाई पासवर्ड"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi SSID"
+msgstr "वाई-फ़ाई SSID"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "IP address"
+msgstr "IP पता"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Game progress"
+msgstr "खेल की प्रगति"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Open game"
+msgstr "खुला खेल"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Broadcast"
+msgstr "भेजते हैं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Usage history"
+msgstr "इस्तेमाल का इतिहास"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Hide advanced"
+msgstr "बारीकियाँ छिपाओ"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Show advanced"
+msgstr "बारीकियाँ दिखाओ"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advanced"
+msgstr "बारीकियाँ"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Interval"
+msgstr "अंतराल"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "TX power"
+msgstr "TX ताकत"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Controller default"
+msgstr "चिप की अपनी"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Adv type"
+msgstr "विज्ञापन"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connectable undirected"
+msgstr "जुड़ सकता है"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Non-connectable"
+msgstr "जुड़ नहीं सकता"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE address"
+msgstr "BLE पता"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stack down"
+msgstr "रेडियो बंद"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%u of %u bytes"
+msgstr "%u / %u बाइट"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Payload"
+msgstr "सामान"
+
+#: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
+#, fuzzy
+msgid "Light"
+msgstr "उजला"
+
+#: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
+#, fuzzy
+msgid "Dark"
+msgstr "गहरा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Layout"
+msgstr "दिशा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Profile"
+msgstr "प्रोफ़ाइल"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Touch cal"
+msgstr "छुअन"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Calibrated"
+msgstr "ठीक किया"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Uncalibrated"
+msgstr "ठीक नहीं किया"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "SD card"
+msgstr "SD कार्ड"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Ready"
+msgstr "तैयार"
+
+#: src/games/SystemInfoApp.cpp src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Not found"
+msgstr "नहीं मिला"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wi-Fi creds"
+msgstr "वाई-फ़ाई जानकारी"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stored"
+msgstr "रखी है"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not set"
+msgstr "सेट नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP enabled"
+msgstr "NTP चालू"
+
+#: src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "No"
+msgstr "नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Display sleep"
+msgstr "स्क्रीन की नींद"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Panel"
+msgstr "स्क्रीन"
+
+#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Asleep"
+msgstr "सो रही"
+
+#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Awake"
+msgstr "जाग रही"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Sleeps"
+msgstr "कितनी बार सोई"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wakes"
+msgstr "कितनी बार जागी"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last sleep"
+msgstr "पिछली नींद"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last wake"
+msgstr "पिछली बार जागी"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Last slept"
+msgstr "कितनी देर सोई"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Wake delay"
+msgstr "जागने में देर"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "State"
+msgstr "हाल"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Armed"
+msgstr "तैयार"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not armed"
+msgstr "तैयार नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Stalls"
+msgstr "अटका"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Claims"
+msgstr "हमारे वादे"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Internet use"
+msgstr "इंटरनेट"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "NTP only"
+msgstr "सिर्फ़ NTP"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "BLE beacon"
+msgstr "BLE बीकन"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Advertising -- see BLE tab"
+msgstr "भेज रहा है: BLE देखो"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Off; nothing broadcast"
+msgstr "बंद; कुछ नहीं भेजता"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "%u nearby"
+msgstr "%u पास में"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On, Bluetooth unavailable"
+msgstr "चालू, ब्लूटूथ नहीं"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "On, radio starting"
+msgstr "चालू, रेडियो शुरू हो रहा"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Temp"
+msgstr "ताप"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not shown; ESP32 reading not trusted"
+msgstr "नहीं दिखाते; भरोसा नहीं"
+
+#: src/games/SystemInfoModules.cpp
+#, fuzzy
+msgid "Module"
+msgstr "मॉड्यूल"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Now"
+msgstr "अभी"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Measured by"
+msgstr "किससे नापा"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Not measured"
+msgstr "नापा नहीं"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Charging at"
+msgstr "चार्ज हो रही"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Draw"
+msgstr "खपत"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "No current sensor"
+msgstr "करंट सेंसर नहीं"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "On charger"
+msgstr "चार्जर पर"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Cannot tell"
+msgstr "पता नहीं"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Real lamp"
+msgstr "असली बत्ती"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Result"
+msgstr "नतीजा"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "On battery"
+msgstr "बैटरी पर"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Most drain"
+msgstr "सबसे ज़्यादा खर्च"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Left like this"
+msgstr "ऐसे चले तो"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "States"
+msgstr "हालतें"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Measuring"
+msgstr "नाप रहे हैं"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Nothing on battery yet"
+msgstr "बैटरी पर अभी कुछ नहीं"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Key"
+msgstr "निशान"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "W Wi-Fi  B Bluetooth  L lights"
+msgstr "W वाई-फ़ाई  B ब्लूटूथ  L बत्ती"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Start over"
+msgstr "फिर से शुरू"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "SNTP client"
+msgstr "SNTP क्लाइंट"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Clock"
+msgstr "घड़ी"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Update"
+msgstr "अपडेट"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: newest %u.%u.%u%s"
+msgstr "%s: सबसे नया %u.%u.%u%s"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: time received%s"
+msgstr "%s: समय मिला%s"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: failed (%d)"
+msgstr "%s: नहीं हुआ (%d)"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: refused, HTTP %d"
+msgstr "%s: मना किया, HTTP %d"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: answer not used%s"
+msgstr "%s: जवाब काम नहीं आया%s"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: no answer"
+msgstr "%s: जवाब नहीं"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: name not found"
+msgstr "%s: नाम नहीं मिला"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%s: not sent"
+msgstr "%s: भेजा नहीं"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Last 31 days"
+msgstr "पिछले 31 दिन"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Nothing yet"
+msgstr "अभी कुछ नहीं"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "No request in 31 days"
+msgstr "31 दिन में कोई सवाल नहीं"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "%u-%u of %u, newest first"
+msgstr "%u-%u, कुल %u, नया पहले"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Showing"
+msgstr "दिख रहे"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Clock not set"
+msgstr "घड़ी सेट नहीं"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid " x%u to %s"
+msgstr " x%u, %s तक"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Older"
+msgstr "पुराने"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Newer"
+msgstr "नए"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Where it goes"
+msgstr "कहाँ जाता है"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Clock (NTP)"
+msgstr "घड़ी (NTP)"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "If no answer"
+msgstr "जवाब न मिले तो"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "This list"
+msgstr "यह सूची"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Kept"
+msgstr "रखते हैं"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Here, 31 days, then dropped"
+msgstr "यहाँ 31 दिन, फिर मिटा"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Sent"
+msgstr "भेजते हैं"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not kept"
+msgstr "नहीं रखते"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Any IP address, network name,"
+msgstr "IP पता, नेटवर्क का नाम,"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "place or reply body"
+msgstr "जगह या जवाब"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not listed"
+msgstr "सूची में नहीं"
+
+#: src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Bluetooth beacon: not a request"
+msgstr "ब्लूटूथ बीकन: यह सवाल नहीं"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "WI-FI"
+msgstr "वाई-फ़ाई"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "No saved network"
+msgstr "कोई नेटवर्क नहीं रखा"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Scan Wi-Fi"
+msgstr "नेटवर्क खोजो"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Forget"
+msgstr "भूल जाओ"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "TIME"
+msgstr "समय"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "not synced"
+msgstr "मिला नहीं"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "needs Wi-Fi"
+msgstr "वाई-फ़ाई चाहिए"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Auto time: %s"
+msgstr "अपने आप समय: %s"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Zone: Auto"
+msgstr "क्षेत्र: अपने आप"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Sync now"
+msgstr "अभी मिलाओ"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Zone detected automatically"
+msgstr "क्षेत्र अपने आप मिला"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Tap the zone to change it"
+msgstr "क्षेत्र बदलने के लिए छुओ"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Choose your time zone"
+msgstr "अपना समय क्षेत्र चुनो"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Scanning"
+msgstr "खोज"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Looking for networks"
+msgstr "नेटवर्क खोज रहे हैं"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Please wait..."
+msgstr "ज़रा रुको..."
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "No networks found"
+msgstr "कोई नेटवर्क नहीं मिला"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "%d found - tap to connect"
+msgstr "%d मिले: जुड़ने को छुओ"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "code %d"
+msgstr "कोड %d"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "2.4GHz only - a 5GHz-only network will not appear"
+msgstr "सिर्फ़ 2.4 GHz: 5 GHz वाला नहीं दिखेगा"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connecting to"
+msgstr "जुड़ रहे हैं"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connected!"
+msgstr "जुड़ गया!"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Connection failed"
+msgstr "नहीं जुड़ा"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "NOT saved - empty SSID"
+msgstr "नहीं रखा: नाम खाली है"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Saved: %s"
+msgstr "रखा: %s"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Clock sync started"
+msgstr "घड़ी मिला रहे हैं"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Tap to return"
+msgstr "लौटने के लिए छुओ"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "< back   %s"
+msgstr "< वापस   %s"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "Password"
+msgstr "पासवर्ड"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "Show"
+msgstr "दिखाओ"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "JOIN"
+msgstr "जुड़ो"
+
+#: src/games/WifiPassword.cpp
+#, fuzzy
+msgid "CAPS"
+msgstr "ABC"
+
+#: src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "SPACE"
+msgstr "खाली"
+
+#: src/hal/BleBeacon.cpp
+#, fuzzy
+msgid "BLE Connectable"
+msgstr "BLE जुड़ सकता है"
+
+#: src/hal/BleBeacon.cpp
+#, fuzzy
+msgid "BLE Advertise Only"
+msgstr "BLE सिर्फ़ भेजता है"
+
+#: src/hal/Board.cpp
+#, fuzzy
+msgid "Guest"
+msgstr "मेहमान"
+
+#: src/hal/Board.cpp
+#, fuzzy
+msgid "Player %u"
+msgstr "खिलाड़ी %u"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Eastern"
+msgstr "US पूर्व"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Central"
+msgstr "US मध्य"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Mountain"
+msgstr "US पहाड़ी"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Arizona"
+msgstr "US एरिज़ोना"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Pacific"
+msgstr "US प्रशांत"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "US Alaska"
+msgstr "US अलास्का"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Hawaii"
+msgstr "हवाई"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Brazil (Sao Paulo)"
+msgstr "ब्राज़ील (साओ पाउलो)"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "UK / Ireland"
+msgstr "UK / आयरलैंड"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Central Europe"
+msgstr "मध्य यूरोप"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "East Europe"
+msgstr "पूर्वी यूरोप"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "India"
+msgstr "भारत"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "China"
+msgstr "चीन"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Japan / Korea"
+msgstr "जापान / कोरिया"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "Sydney"
+msgstr "सिडनी"
+
+#: src/hal/BoardNetwork.cpp
+#, fuzzy
+msgid "New Zealand"
+msgstr "न्यूज़ीलैंड"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the top-left target"
+msgstr "ऊपर वाला निशान दबाकर रखो"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the right target"
+msgstr "दाईं ओर का निशान दबाकर रखो"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Tap and hold the bottom target"
+msgstr "नीचे वाला निशान दबाकर रखो"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Touch Calibration"
+msgstr "स्क्रीन ठीक करो"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration timed out"
+msgstr "समय खत्म हुआ"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration saved"
+msgstr "ठीक हो गई"
+
+#: src/hal/BoardTouch.cpp
+#, fuzzy
+msgid "Calibration failed"
+msgstr "ठीक नहीं हुई"
+
+#: src/hal/Clock.cpp
+#, fuzzy
+msgid "Sun Mon Tue Wed Thu Fri Sat"
+msgstr "रवि सोम मंगल बुध गुरु शुक्र शनि"
+
+#: src/hal/Clock.cpp
+#, fuzzy
+msgid "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+msgstr "जन फ़र मार्च अप्रै मई जून जुल अग सित अक्टू नव दिस"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Other states"
+msgstr "बाकी हालतें"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Lock"
+msgstr "लॉक"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " dim"
+msgstr " धीमी"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " mid"
+msgstr " बीच की"
+
+#: src/hal/PowerLedger.cpp
+#, fuzzy
+msgid " full"
+msgstr " पूरी"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Cell voltage only"
+msgstr "सिर्फ़ सेल का वोल्टेज"
+
+#: src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Wi-Fi radio"
+msgstr "वाई-फ़ाई रेडियो"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "On, no power save"
+msgstr "चालू, बचत नहीं"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "On, modem sleep"
+msgstr "चालू, बचत में"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "BT control"
+msgstr "BT कंट्रोल"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Up"
+msgstr "चालू"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Down"
+msgstr "बंद"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Chip"
+msgstr "चिप"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "SDK"
+msgstr "SDK"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Flash"
+msgstr "Flash"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Chip size"
+msgstr "चिप का आकार"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgctxt "chip speed"
+msgid "Clock"
+msgstr "गति"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Sketch"
+msgstr "प्रोग्राम"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Free app"
+msgstr "ऐप की खाली जगह"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "PSRAM"
+msgstr "PSRAM"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "%s free"
+msgstr "%s खाली"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "Not present"
+msgstr "नहीं है"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "None - use USB power"
+msgstr "नहीं: USB से चलाओ"
+
+#: src/hal/SystemFactsEsp32.cpp
+#, fuzzy
+msgid "NVS"
+msgstr "NVS"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "power on"
+msgstr "चालू किया"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "external reset"
+msgstr "बाहर से रीसेट"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "software restart"
+msgstr "प्रोग्राम से शुरू"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "panic / exception"
+msgstr "प्रोग्राम रुक गया"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "interrupt watchdog"
+msgstr "पहरेदार (इंटरप्ट)"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "task watchdog"
+msgstr "पहरेदार (काम)"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "other watchdog"
+msgstr "दूसरा पहरेदार"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "deep sleep wake"
+msgstr "गहरी नींद से जागा"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "brownout"
+msgstr "बिजली कम पड़ी"
+
+#: src/hal/Watchdog.cpp
+#, fuzzy
+msgid "unknown"
+msgstr "पता नहीं"
+
+#: src/hal/modules/ExpandFmAm.cpp
+#, fuzzy
+msgid "FM/AM radio"
+msgstr "FM/AM रेडियो"
+
+#: src/hal/modules/FuelGaugeModule.cpp
+#, fuzzy
+msgid "Power module"
+msgstr "पावर मॉड्यूल"
+
+#: src/hal/modules/GamepadModule.cpp
+#, fuzzy
+msgid "Gamepad"
+msgstr "गेमपैड"
+
+#: src/hal/modules/KeyboardModule.cpp
+#, fuzzy
+msgid "Keyboard"
+msgstr "कीबोर्ड"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "keys"
+msgstr "बटन"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "typing"
+msgstr "लिखना"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "battery"
+msgstr "बैटरी"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "sound"
+msgstr "आवाज़"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "not used"
+msgstr "काम में नहीं"
+
+#: src/hal/modules/Modules.cpp
+#, fuzzy
+msgid "Assumed"
+msgstr "माना हुआ"
+
+#: src/ui/TypingPanel.cpp
+#, fuzzy
+msgid "Type on the keyboard"
+msgstr "कीबोर्ड पर लिखो"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Midnight"
+msgstr "आधी रात"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Dusk"
+msgstr "साँझ"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Paper"
+msgstr "काग़ज़"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Contrast"
+msgstr "साफ़"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Classic"
+msgstr "पुराना"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Silver"
+msgstr "चाँदी"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Pocket"
+msgstr "पॉकेट"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Ocean"
+msgstr "सागर"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Forest"
+msgstr "जंगल"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Sunset"
+msgstr "सूर्यास्त"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Candy"
+msgstr "मिठाई"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Aurora"
+msgstr "अरोरा"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Mocha"
+msgstr "मोका"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Rose"
+msgstr "गुलाब"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Slate"
+msgstr "स्लेट"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Arctic"
+msgstr "आर्कटिक"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Plum"
+msgstr "जामुन"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Mint"
+msgstr "पुदीना"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Ember"
+msgstr "अंगारा"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Sand"
+msgstr "रेत"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Neon"
+msgstr "नियॉन"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Colour-safe"
+msgstr "रंग-सुरक्षित"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Coast"
+msgstr "तट"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Portrait 180"
+msgstr "खड़ा 180"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Landscape 180"
+msgstr "आड़ा 180"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Portrait"
+msgstr "खड़ा"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgid "Landscape"
+msgstr "आड़ा"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 1"
+msgstr "प्रोसेस 1"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 2"
+msgstr "प्रोसेस 2"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Busiest 3"
+msgstr "प्रोसेस 3"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Battery current sensor"
+msgstr "बैटरी करंट सेंसर"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Battery gauge only"
+msgstr "सिर्फ़ बैटरी मीटर"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Temperature"
+msgstr "तापमान"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Governor"
+msgstr "गवर्नर"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "BT radio"
+msgstr "BT रेडियो"
+
+#: host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "Blocked"
+msgstr "बंद है"
+
+#: host/src/HostSuspend.cpp
+#, fuzzy
+msgid "power"
+msgstr "पावर"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "System"
+msgstr "सिस्टम"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Kernel"
+msgstr "कर्नेल"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Processor"
+msgstr "प्रोसेसर"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "%ld cores"
+msgstr "%ld कोर"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Storage"
+msgstr "स्टोरेज"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Size"
+msgstr "आकार"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Available"
+msgstr "मौजूद"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Braino uses"
+msgstr "Braino ले रहा"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "None - mains power"
+msgstr "नहीं: बिजली से चलता है"
+
+#: host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Saved data"
+msgstr "रखा डेटा"
+
+#: host/src/HostWatchdog.cpp
+#, fuzzy
+msgid "Host start"
+msgstr "शुरुआत"
