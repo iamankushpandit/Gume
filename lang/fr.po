@@ -988,7 +988,7 @@ msgstr "Système"
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Device status."
-msgstr "État de l'appareil."
+msgstr "Son état."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
