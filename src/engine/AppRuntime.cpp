@@ -19,6 +19,7 @@
 #include "hal/PowerMonitor.h"
 #include "hal/PanelSize.h"
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 #include "ui/Stops.h"
 
@@ -142,6 +143,7 @@ void BrainoApp::begin() {
      * silently collapses every theme that is not Light into Dark the moment a
      * third one exists. */
     Ui::setTheme(static_cast<Ui::Theme>(board_.themeMode()));
+    Lang::setCurrent(static_cast<Lang::Id>(board_.language()));
 
     /* First-boot: automatically create default Admin profile with PIN 0000. */
     if (board_.playerCount() == 0 && board_.adminProfileIndex() == Board::GUEST_INDEX) {

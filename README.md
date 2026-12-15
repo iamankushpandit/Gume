@@ -2106,6 +2106,7 @@ src/
     FocusMath.h         where the selector goes next (shared with host/)
     Ui.cpp              theme, widgets, badges, map-n-flag blitting
     ClockArt.cpp        drawn clocks: the stroked figures, flip, analog and digital
+    Lang.cpp            the language the screens are in, and tr()
     Keypad.cpp          the one on-screen QWERTY keyboard, bottom-anchored
     TypingPanel.cpp     a text field with a clip-on keyboard typing: no keypad
     RowList.cpp         scrolling label/value list; fixed buffers, no heap

@@ -1957,7 +1957,8 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           found at boot: the module table and one driver
                           file a module -- keyboard, gamepad, fuel gauge,
                           the three Expand modules), Clock, Watchdog
-src/ui/                   Renderer, TftRenderer, ClockArt (the drawn clocks:
+src/ui/                   Renderer, TftRenderer, Lang (the language the screens
+                          are in, and tr()), ClockArt (the drawn clocks:
                           stroked figures, flip, analog, digital),
                           PaintClip (the arithmetic of
                           the renderer's paint clip), Ui, Keypad,

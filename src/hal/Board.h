@@ -390,6 +390,11 @@ public:
 
     ThemeMode themeMode();
     void setThemeMode(ThemeMode mode);
+
+    /* The language the screens are in, as Lang::Id's number: the HAL keeps
+     * it and does not know what it means. Global and RAM-mirrored. */
+    uint8_t language();
+    void setLanguage(uint8_t id);
     /* Backlight brightness as a percentage. The floor is deliberately well
      * above zero: at very low duty the panel is unreadable, and a player who
      * dragged it to the bottom would have no way to see the control to undo
@@ -846,6 +851,8 @@ private:
     uint8_t playersEpoch_ = 0;
     uint8_t cachedProfile_ = 0;
     bool themeCached_ = false;
+    uint8_t cachedLanguage_ = 0;
+    bool languageCached_ = false;
     uint8_t cachedTheme_ = 0;
     bool layoutCached_ = false;
     uint8_t cachedLayout_ = 0;

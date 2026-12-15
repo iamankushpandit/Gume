@@ -381,6 +381,20 @@ Board::ThemeMode Board::themeMode() {
     return static_cast<ThemeMode>(cachedTheme_);
 }
 
+uint8_t Board::language() {
+    if (!languageCached_) {
+        cachedLanguage_ = prefs_.getUChar("language", 0);
+        languageCached_ = true;
+    }
+    return cachedLanguage_;
+}
+
+void Board::setLanguage(uint8_t id) {
+    prefs_.putUChar("language", id);
+    cachedLanguage_ = id;
+    languageCached_ = true;
+}
+
 void Board::setThemeMode(ThemeMode mode) {
     prefs_.putUChar("themeMode", static_cast<uint8_t>(mode));
     cachedTheme_ = static_cast<uint8_t>(mode);
