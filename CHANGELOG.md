@@ -6,6 +6,16 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Braino speaks Spanish, French, Hindi and Russian.** *Settings -> Device*
+has a language button, and everything that is not a game changes with it at
+once: the launcher and every game's name, the card a game opens with, the
+player picker, Settings, Wi-Fi, Scores, System Info, About, Nearby, the lock
+screen and every notice. The launcher sorts and files the games in that
+language's own alphabet. The games themselves are still in English. Each
+translation is a machine draft that nobody who speaks the language has read
+yet; `docs/LANGUAGES.md` says how to correct one. An English console draws
+what it always did.
+
 **Vepoly: a tower no longer ends a game in one landing.** Rent with houses
 was up to sixty times a street's base rent, so a tower on Moon Plaza charged
 $1,320 against $1,000 to start with. Rents now go 1, 4, 10, 20 and 30 times

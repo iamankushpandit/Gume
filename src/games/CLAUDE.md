@@ -40,6 +40,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
 
 - Prefer `AppGame` for ordinary games. Reach the system through `AppContext`: `display()` returns `Ui::Renderer&`, plus `content()`, scoped score/blob helpers, feedback helpers, `drawTopBar()`, `goHome()`, `relaunchActiveGame()`. Only system screens should still depend on `GameHost` / `Board`; `tools/check_catalog.py` fails if a playable app does.
 - Draw with `Ui::` functions so the active Dark/Light theme applies.
+- A string goes through `Lang::tr()` as it is drawn once its game is converted; the games are still in English. How, and what to leave alone, is in [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 - Persist with `getScore()` / `setScore()` / `saveBestScore()` / `loadBlob()` / `saveBlob()` using a plain key: profile prefixing, app-scoped key translation and legacy-key migration all happen inside `Board`, and Guest writes are dropped automatically. Do not build storage keys yourself.
 - Hit test with `Rect{...}.contains(touch.x, touch.y, TOUCH_HIT_SLOP)`.
 - Feedback via `beepOk()` / `beepError()` for a right and a wrong answer: each
