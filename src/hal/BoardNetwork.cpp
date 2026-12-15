@@ -278,7 +278,10 @@ void Board::setTzAutomatic() {
     if (!tzZoneChosen()) return;    // it is already, and has asked or will
     prefs_.putUChar("tzZone", 0xFF);
     tzAutoDetected_ = false;
-    lookUpTimezoneOnce();   // does nothing with no network
+    /* Now if it can be, and otherwise on the next connection, as on a console
+     * that never picked one. With the time switched off there is no lookup at
+     * all, which is what PRIVACY.md says that switch does. */
+    if (ntpEnabled()) lookUpTimezoneOnce();
 }
 
 int16_t Board::tzOffsetMinutes() {

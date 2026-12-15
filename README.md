@@ -79,7 +79,7 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 53 |
-| Flash | 3,504,581 / 3,670,016 bytes of the app partition (**95.5%**) |
+| Flash | 3,504,585 / 3,670,016 bytes of the app partition (**95.5%**) |
 | RAM | 117,548 / 327,680 bytes (**35.9%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
@@ -868,7 +868,9 @@ A new console asks how it is to be set up, one question a screen, with
 2. which way up the screen goes;
 3. the administrator's name, and a PIN typed twice. Keeping 0000 is possible,
    and takes a second press;
-4. Wi-Fi, which is optional, and the time zone once there is a network;
+4. Wi-Fi, which is optional, and the time zone once there is a network. If
+   nobody picks a zone, here or later, the console looks it up when it
+   connects;
 5. sound, brightness and the theme;
 6. the players: add, rename or remove them, up to five with the
    administrator;

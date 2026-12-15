@@ -878,7 +878,7 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,504,581 / 3,670,016 bytes,
+Flash is global and nearly the binding constraint (3,504,585 / 3,670,016 bytes,
 **95.5%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
 at 117,548 / 327,680 (35.9%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
@@ -1269,7 +1269,10 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   - **It stores through the calls the screens make**, each choice as it is
     made, so nothing is applied at the end, any step can be skipped, and
     *Set up again* has nothing to undo. It removes no player outside a first
-    run (`SetupFlow::mayRemovePlayer()`).
+    run (`SetupFlow::mayRemovePlayer()`). **A question nobody answered stores
+    nothing**, so a console that skipped the time zone, or the whole setup,
+    looks it up as any console without a picked zone does: on its first
+    connection after each start, and on Sync.
   - **It is an administrator's session, and there is one way out**
     (`BrainoApp::closeSetup()`): Guest, at the player picker, whether it was
     finished, skipped, closed or put away over serial. Idle ends it as it

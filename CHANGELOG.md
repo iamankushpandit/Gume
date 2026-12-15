@@ -12,9 +12,10 @@ administrator's name and PIN, Wi-Fi and the time zone, sound, brightness and
 theme, the players, each player's games, nearby play, and what stays on the
 console; then a tour of where everything is. Nobody used to be told that the
 administrator's PIN was 0000. Now it is asked for, twice, and keeping 0000
-takes a second press. Every question can be skipped. The step is kept, so a
-console switched off half way carries on where it was, behind the PIN if one
-has been chosen.
+takes a second press. Every question can be skipped, and a time zone nobody
+picks is looked up when the console connects, as it always was. The step is
+kept, so a console switched off half way carries on where it was, behind the
+PIN if one has been chosen.
 
 - **Games can be given by subject.** All games, Numbers, Words, World and
   science, Puzzles or Board games in one press each, or one by one as before.

@@ -646,7 +646,7 @@ public:
     uint8_t tzZoneIndex();
     void setTzZoneIndex(uint8_t index);
     /* Back to automatic: the zone is looked up again, now if the network is
-     * up and otherwise when it next is. */
+     * up and otherwise when it next is; not at all with the time off. */
     void setTzAutomatic();
     static uint8_t tzZoneCount();
     static const char* tzZoneName(uint8_t index);
