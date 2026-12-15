@@ -186,6 +186,18 @@ already did on the 3.2- and 4-inch boards; the pen line is used only to skip
 reading the controller when it says nothing is there. Reported on an
 ESP32-2432S028 (issue 262); not yet checked on that board.
 
+**Documents for educators and reviewers.** A privacy policy
+(`PRIVACY.md`) built only from a new audit of every flow of data off the
+device (`docs/DATA-FLOWS.md`); a write-up of the learning research behind the
+shared engine (`docs/RESEARCH.md`), with every citation checked against its
+DOI; a self-assessed, intended alignment of each game to Common Core, NGSS,
+C3 and the ISTE Standards for Students (`docs/STANDARDS-ALIGNMENT.md`); and a
+checklist of what three education certification programs ask for
+(`docs/CERTIFICATION.md`). The site gains two pages rendered from those
+documents, *Learning design* and *Privacy*, linked from every page's
+navigation and footer, and the README a "For educators" section. Nothing in
+the firmware changed, and nothing has been applied for.
+
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
 
 - **Crossword, a new game.** A small crossword made fresh each time from

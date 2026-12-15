@@ -23,6 +23,9 @@ from platformio.ini.
 Writes, into DIR (default `site/_build`, which is not committed):
 
     index.html                             the page, from site/index.template.html
+    privacy.html, learning.html            PRIVACY.md and docs/RESEARCH.md,
+                                           rendered by tools/doc_pages.py into
+                                           site/doc.template.html
     featured.html                             the Featured page, from
                                            site/featured.template.html and
                                            site/featured.json
@@ -52,6 +55,7 @@ import shutil
 import sys
 
 from app_registry_parser import playable_apps
+import doc_pages
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -1553,6 +1557,35 @@ def main():
     with open(os.path.join(out, "featured.html"), "w", encoding="utf-8") as handle:
         handle.write(featured_page)
     shutil.copytree(FEATURED_DIR, os.path.join(out, "featured"))
+
+    # The privacy policy and the learning-design page: each is a document in
+    # the repository (PRIVACY.md, docs/RESEARCH.md), rendered into one shared
+    # shell, so the site cannot say something the document does not.
+    doc_template = read("site", "doc.template.html")
+    for name, source, title, description in doc_pages.PAGES:
+        source = source.replace(os.sep, "/")
+        try:
+            _, body = doc_pages.render(doc_pages.read(source), source, args.repo)
+        except doc_pages.DocError as error:
+            die("%s cannot be published as %s:\n%s" % (source, name, error))
+        doc_page = doc_template
+        for key, value in (
+            ("{{VERSION}}", release),
+            ("{{DOC_TITLE}}", escape(title)),
+            ("{{DOC_DESCRIPTION}}", escape(description)),
+            ("{{DOC_SOURCE}}", source),
+            ("{{DOC_BODY}}", body),
+            ("{{BUILT}}", datetime.date.today().isoformat()),
+            ("{{REPO}}", args.repo),
+        ):
+            doc_page = doc_page.replace(key, value)
+        leftover = re.findall(r"\{\{[A-Z_]+\}\}", doc_page)
+        if leftover:
+            die("doc template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
+        doc_page = doc_page.replace('<li><a href="%s">' % name,
+                                    '<li><a href="%s" aria-current="page">' % name, 1)
+        with open(os.path.join(out, name), "w", encoding="utf-8") as handle:
+            handle.write(doc_page)
 
     # The Experimental page: builds that are not releases, each from the CI
     # run that built it, for the person who offered to test it. Rendering
