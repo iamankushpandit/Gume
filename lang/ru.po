@@ -1248,7 +1248,7 @@ msgstr "Выйти"
 #: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
 #, fuzzy
 msgid "End tour"
-msgstr "Закончить"
+msgstr "Выйти"
 
 #: src/engine/SetupDraw.cpp
 #, fuzzy
@@ -4669,7 +4669,7 @@ msgstr "Вертикально 180"
 #: src/ui/Ui.cpp
 #, fuzzy
 msgid "Landscape 180"
-msgstr "Горизонтально 180"
+msgstr "Горизонт. 180"
 
 #: src/ui/Ui.cpp
 #, fuzzy

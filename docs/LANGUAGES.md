@@ -3,7 +3,7 @@
 Braino's screens can be read in English, Spanish, French, Hindi and Russian.
 The system screens are translated: the launcher and every game's title, the
 splash, the player picker, Settings, Wi-Fi, Scores, System Info, About, Nearby,
-the lock screen, notices and *Carry on?*. **The games themselves are still in
+the lock screen, notices, *Carry on?*, the first start's setup and the tour. **The games themselves are still in
 English.** This page is for three people: one correcting a translation, one
 adding a language, and one converting a game.
 

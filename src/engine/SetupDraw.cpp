@@ -300,11 +300,15 @@ void SetupScreen::drawWords(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     if (say.headline[0] != '\0') {
         tft.setTextColor(Ui::text(), Ui::bg());
-        if (tft.textWidth(say.headline, 4) <= body.w && bottom - y >= headlineLarge + lineMiddle) {
+        /* Beside the number pad, which starts half way across a wide panel,
+         * the words have the half that is left. */
+        const int16_t room = onPad() && body.w > body.h ? static_cast<int16_t>(body.w / 2 - 12)
+                                                        : body.w;
+        if (tft.textWidth(say.headline, 4) <= room && bottom - y >= headlineLarge + lineMiddle) {
             tft.drawString(say.headline, body.x, y, 4);
             y = static_cast<int16_t>(y + headlineLarge);
         } else {
-            const uint8_t n = Ui::wrapLines(tft, say.headline, body.w, 2, lines, 2);
+            const uint8_t n = Ui::wrapLines(tft, say.headline, room, 2, lines, 2);
             for (uint8_t i = 0; i < n; ++i) {
                 tft.drawString(lines[i], body.x, y, 2);
                 y = static_cast<int16_t>(y + lineMiddle);

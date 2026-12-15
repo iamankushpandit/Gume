@@ -1248,7 +1248,7 @@ msgstr "Quitter"
 #: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
 #, fuzzy
 msgid "End tour"
-msgstr "Arrêter"
+msgstr "Finir"
 
 #: src/engine/SetupDraw.cpp
 #, fuzzy

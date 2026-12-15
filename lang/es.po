@@ -1248,7 +1248,7 @@ msgstr "Salir"
 #: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
 #, fuzzy
 msgid "End tour"
-msgstr "Terminar"
+msgstr "Salir"
 
 #: src/engine/SetupDraw.cpp
 #, fuzzy
@@ -1613,12 +1613,12 @@ msgstr "¿Jugar con otros?"
 #: src/engine/SetupSteps.cpp
 #, fuzzy
 msgid "This uses Bluetooth, and stays off unless you switch it on. Consoles in the same room can then play board games together."
-msgstr "Usa Bluetooth y está apagado hasta que lo enciendas. Así las consolas de la misma sala pueden jugar juntas a juegos de mesa."
+msgstr "Usa Bluetooth y está apagado hasta que lo enciendas. Así las consolas de la misma sala juegan juntas a juegos de mesa."
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
 msgid "Anyone in range can see which game is open and the best score in it. No name is ever sent."
-msgstr "Quien esté cerca puede ver qué juego está abierto y su mejor marca. Nunca se envía un nombre."
+msgstr "Quien esté cerca ve qué juego está abierto y su mejor marca. Nunca se envía un nombre."
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
