@@ -145,6 +145,7 @@ void BrainoApp::begin() {
     Ui::setTheme(static_cast<Ui::Theme>(board_.themeMode()));
     Lang::setCurrent(static_cast<Lang::Id>(board_.language()));
 
+    const bool hadPlayers = board_.playerCount() > 0;
     /* First-boot: automatically create default Admin profile with PIN 0000. */
     if (board_.playerCount() == 0 && board_.adminProfileIndex() == Board::GUEST_INDEX) {
         uint8_t adminIdx = board_.addPlayer("Admin");
@@ -161,7 +162,7 @@ void BrainoApp::begin() {
     if (board_.isAdminProfile(board_.activeProfile())) {
         board_.setActiveProfile(Board::GUEST_INDEX);
     }
-    openProfiles();
+    firstScreen(hadPlayers);
 
     /* The console introduces itself. Synthesised from a phoneme table in
      * BoardAudio.cpp rather than played from a clip -- there is no audio file
@@ -435,12 +436,12 @@ void BrainoApp::loop() {
             pressNotice(nowMs);
             swallowTouch_ = true;
             selectorLetGo();
-        } else if (activeGame_ != &launcher_ && Ui::settingsShown() &&
+        } else if (activeGame_ != &launcher_ && activeGame_ != &setup_ && Ui::settingsShown() &&
             touch.justPressed && settingsButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             /* Only where the gear is drawn: for anyone but the admin the slot
              * is empty, and a press there belongs to the screen. */
             openSettings();
-        } else if (activeGame_ != &launcher_ &&
+        } else if (activeGame_ != &launcher_ && activeGame_ != &setup_ &&
                    touch.justPressed && homeButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             goHome();
         /* Above the screen's own update(), so the tap that locks is consumed
@@ -492,6 +493,7 @@ void BrainoApp::loop() {
          * A no-op on every other screen, and after a press the chrome took. */
         settleCarryOn();
         settleSplash();
+        settleSetup();
         /* Whether the screen, or its chrome, painted this frame: the
          * selector's ring was painted over if so, and goes back on after. */
         bool repainted = false;
@@ -674,6 +676,7 @@ void BrainoApp::leaveActiveGame() {
 }
 
 void BrainoApp::goHome() {
+    if (setupTakesHome()) return;   // during the setup, Home is one step back
     leaveActiveGame();
     NearbyPlay::setActiveApp(board_, nullptr);
     Watchdog::setContext("Launcher");
@@ -700,6 +703,7 @@ void BrainoApp::goHome() {
     beginScreenPaint();
     activeGame_->render(*this);
     activeGame_->clearDirty();
+    offerTour();
 }
 
 void BrainoApp::relaunchActiveGame() {
@@ -715,6 +719,7 @@ void BrainoApp::relaunchActiveGame() {
 }
 
 void BrainoApp::openSettings() {
+    if (setupTakesHome()) return;   // Wi-Fi's own way back, when the setup opened it
     launch(appById("settings"));
 }
 

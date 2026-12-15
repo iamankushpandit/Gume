@@ -285,6 +285,25 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              }
              return "range unknown zone -- get timezone lists them";
          }},
+        /* The first-time setup. `done` puts it away, so a bench can be set up
+         * from here instead of on the glass: the runtime closes it on its
+         * next frame (settleSetup()). `again` has the next start run it. */
+        {"setup", "done|again", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             const uint8_t stage = a.board_.setupStage();
+             if (stage == SetupFlow::STAGE_DONE || stage == SetupFlow::STAGE_OFFER) {
+                 snprintf(o, n, "done");
+             } else {
+                 snprintf(o, n, "step-%u", (unsigned)stage);
+             }
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             const bool done = strcasecmp(v, "done") == 0;
+             if (!done && strcasecmp(v, "again") != 0) return "range setup is done|again";
+             a.board_.setSetupStage(done ? SetupFlow::STAGE_DONE
+                                         : static_cast<uint8_t>(SetupFlow::ORDER[0]));
+             return nullptr;
+         }},
     };
     count = sizeof(TABLE) / sizeof(TABLE[0]);
     return TABLE;

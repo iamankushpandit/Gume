@@ -165,6 +165,10 @@ void BrainoApp::resumeUnderlyingScreen() {
      * is where each screen clears whatever it was part way through. */
     const bool restart = adminEndedByIdle_;
     adminEndedByIdle_ = false;
+    if (setupOpen_) {
+        resumeSetupAfterIdle(restart);
+        return;
+    }
     /* An admin-only screen (Settings, Wi-Fi, System Info) left up when the
      * idle ended the admin session is not the player's to come back to:
      * idle has made them Guest, and Guest does not see these apps at all. */

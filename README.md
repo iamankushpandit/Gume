@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-94.7%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-95.5%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -79,8 +79,8 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 53 |
-| Flash | 3,474,509 / 3,670,016 bytes of the app partition (**94.7%**) |
-| RAM | 117,404 / 327,680 bytes (**35.8%**) |
+| Flash | 3,504,581 / 3,670,016 bytes of the app partition (**95.5%**) |
+| RAM | 117,548 / 327,680 bytes (**35.9%**) |
 | Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -852,6 +852,46 @@ One screen per game, in launcher order.
 
 ## System screens
 
+### The first time it is switched on
+
+<p align="center">
+  <img src="docs/screens/setup-welcome.png" width="360" alt="First-time setup: welcome">
+  <img src="docs/screens/setup-pin.png" width="360" alt="First-time setup: choosing the administrator's PIN">
+  <img src="docs/screens/setup-games.png" width="360" alt="First-time setup: games for one player, by subject">
+  <img src="docs/screens/setup-tour-gear.png" width="360" alt="The tour: the gear that opens Settings">
+</p>
+
+A new console asks how it is to be set up, one question a screen, with
+**Back**, **Next** and a bar that shows how far along it is:
+
+1. the language, when the firmware carries more than one;
+2. which way up the screen goes;
+3. the administrator's name, and a PIN typed twice. Keeping 0000 is possible,
+   and takes a second press;
+4. Wi-Fi, which is optional, and the time zone once there is a network;
+5. sound, brightness and the theme;
+6. the players: add, rename or remove them, up to five with the
+   administrator;
+7. each player's games: all of them, by subject (Numbers, Words, World and
+   science, Puzzles, Board games), or one by one. Scores, About, Nearby and
+   Profiles can be given to a player there too;
+8. nearby play, which uses Bluetooth and stays off unless it is switched on;
+9. what stays on the console and what leaves it;
+10. a tour: where the games, the player's name, the padlock, the speaker, the
+    gear, Home, the player picker and the games lists are.
+
+Each choice is in force as it is made, and every question can be skipped:
+what is not answered stays as a new console has it. **Skip setup** leaves
+the rest, and the last screen opens the player picker with Guest in use.
+
+It runs once. The step it has reached is kept, so a console switched off half
+way carries on there, and asks for the PIN first if one has been chosen. A
+console that already had players when it was updated is not asked anything;
+its administrator is offered the tour, once, by a notice on the home screen.
+*Settings → Admin* has **Set up again** and **Take the tour**. Setting up
+again removes no players and no scores. A factory reset brings the first-time
+questions back.
+
 ### Settings
 
 <p align="center">
@@ -974,7 +1014,8 @@ landscape. Turning the screen over applies to the games too — landscape turned
 over is still landscape. The setting is kept across restarts and cleared by a
 factory reset; over a cable it is `set flip on` on the serial console.
 
-**Admin** holds the PIN that guards the admin profile. See below.
+**Admin** holds the PIN that guards the admin profile (see below), **Set up
+again**, **Take the tour** and, on a resistive panel, the touch calibration.
 
 Like everything else in Settings, the sound controls are **the admin's** —
 the speaker belongs to whoever is in the room, so volume is a device setting
@@ -1034,8 +1075,9 @@ have handed out admin with no PIN at all.
 The admin profile **cannot be removed** — the Remove button greys out on that
 row and says why.
 
-A fresh device ships with the admin profile **Admin** and the PIN **0000**.
-Change it from *Settings → Admin → Change admin PIN*: the new PIN is entered
+A fresh device ships with the admin profile **Admin** and the PIN **0000**,
+and the [first-time setup](#the-first-time-it-is-switched-on) asks for both.
+Change the PIN later from *Settings → Admin → Change admin PIN*: the new PIN is entered
 twice and is only written if both entries match. A mistyped PIN stored anyway
 would lock the owner out of their own device with no recovery short of a
 factory reset.
@@ -2000,6 +2042,15 @@ src/
     AppRuntimePractice.cpp  each player's practice record, kept per game
     CarryOnScreen.cpp  the Carry on? / New game question on the way back in
     SplashScreen.cpp  the card every game opens with: icon, title, subtitle
+    SetupFlow.h         the first-time setup's order, resume and who is asked
+    SetupScreen.cpp     the setup and the tour as one screen: steps and presses
+    SetupDraw.cpp       its frame, progress bar and controls
+    SetupSteps.cpp      its one-choice steps: screen, Wi-Fi, sound, nearby
+    SetupEntry.cpp      its typed steps: a name, and the administrator's PIN
+    SetupPlayers.cpp    its players, and the games each of them sees
+    SetupTour.cpp       the administrator's tour, drawn over the real screens
+    GameSubjects.cpp    the subject each game is in, for giving games by subject
+    AppRuntimeSetup.cpp  when the setup opens, and the one way it ends
     AppRuntimeNotify.cpp  the notice strip: battery, update, nearby
     AppRuntimeIdentity.cpp  boot banner: which board, which build
     AppRuntimeLights.cpp  the console's light test: each light, by name

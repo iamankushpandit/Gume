@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include "engine/AppRegistry.h"
 #include "engine/CarryOnScreen.h"
+#include "engine/SetupScreen.h"
 #include "engine/SplashScreen.h"
 #include "engine/ContentLoader.h"
 #include "engine/Game.h"
@@ -156,6 +157,7 @@ public:
     const char* headerNotice() override { return headerNotice_; }
     void openWifi() override;
     void openProfiles() override;
+    void openSetup(bool tourOnly) override;
     void applyOrientation() override;
 #if GUME_HAS_KEYBOARD
     char typedChar() override { return frameTyped_; }
@@ -229,6 +231,20 @@ private:
      * settleSplash() goes on into the game once it is done. */
     void showSplash(const AppDefinition& app);
     void settleSplash();
+    /* The first-time setup and the administrator's tour (AppRuntimeSetup.cpp).
+     * setupOpen_ from the first step to the last, the Wi-Fi screen it opens
+     * included: goHome() and openSettings() come back to it while it is set. */
+    void firstScreen(bool hadPlayers);
+    void startSetup(SetupFlow::Mode mode);
+    void showSetup();
+    void settleSetup();
+    bool setupPutAway();
+    void closeSetup();
+    void resumeSetupAfterIdle(bool sessionEnded);
+    bool setupTakesHome();
+    void offerTour();
+    bool setupOpen_ = false;
+    bool tourOffered_ = false;
     /* What launch() does once the screen that was up has been left: Carry
      * on?, straight back into a kept game, or begin(). */
     void proceedInto(const AppDefinition& app);
@@ -432,6 +448,7 @@ private:
     LauncherApp launcher_;
     CarryOnScreen carryOn_;
     SplashScreen splash_;
+    SetupScreen setup_;
     KeptGame kept_[PLAYABLE_APP_COUNT];
     /* A press has reached the game since it was begun. A game opened and
      * left untouched has nothing in it to keep. */

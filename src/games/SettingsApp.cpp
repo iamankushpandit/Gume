@@ -149,6 +149,14 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     }
 
     if (tab_ == Tab::Admin) {
+        if (setupAgainRect().contains(touch.x, touch.y, 2)) {
+            host.openSetup(false);
+            return;
+        }
+        if (tourRect().contains(touch.x, touch.y, 2)) {
+            host.openSetup(true);
+            return;
+        }
         if (changePinRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             pinTask_ = PinTask::SetNew;
             keypad_.begin();

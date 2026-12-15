@@ -177,6 +177,25 @@ void LauncherApp::begin(GameHost& host) {
     markFullDirty();
 }
 
+/* The launcher as a picture for the tour, on its first page: drawn by the
+ * code that draws the real one, so it cannot show anything that is not
+ * there. It is not the active screen and takes no press. */
+void LauncherApp::drawAsPicture(GameHost& host) {
+    page_ = 0;
+    railDown_ = false;
+    clampPage(host);
+    requestRender();
+    render(host);
+    clearDirty();
+}
+
+Rect LauncherApp::railBox(GameHost& host) const {
+    const int16_t w = static_cast<int16_t>(host.display().width());
+    const int16_t h = static_cast<int16_t>(host.display().height());
+    const Board::LayoutMode mode = host.board().layoutMode();
+    return LauncherLayout::railArea(mode, w, h, LauncherLayout::railWidth(mode, w, h, letters_.count));
+}
+
 void LauncherApp::clampPage(GameHost& host) {
     const uint8_t pageSize = host.launcherPageSize();
     buildLetters(host);
@@ -220,14 +239,13 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
     const uint8_t pageSize = host.launcherPageSize();
     buildLetters(host);
     const uint8_t pages = max<uint8_t>(1, (slotCount(host.launcherEntryCount(), pageSize) + pageSize - 1) / pageSize);
-    const int16_t pY = static_cast<int16_t>(lH - 28);
-    if (Rect{8, pY, 74, 24}.contains(touch.x, touch.y, TOUCH_HIT_SLOP) && page_ > 0) {
+    if (LauncherLayout::pagerPrevRect(lW, lH).contains(touch.x, touch.y, TOUCH_HIT_SLOP) && page_ > 0) {
         --page_;
         host.playSound(Sound::Tap);
         requestGridPaint();
         return;
     }
-    if (Rect{static_cast<int16_t>(lW - 82), pY, 74, 24}.contains(touch.x, touch.y, TOUCH_HIT_SLOP) &&
+    if (LauncherLayout::pagerNextRect(lW, lH).contains(touch.x, touch.y, TOUCH_HIT_SLOP) &&
         page_ + 1 < pages) {
         ++page_;
         host.playSound(Sound::Tap);
@@ -528,10 +546,8 @@ void LauncherApp::renderDynamic(GameHost& host) {
 
     const uint8_t pages = max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize);
     if (pages > 1) {
-        const int16_t pY = static_cast<int16_t>(lH - 28);
-        Ui::drawPagerButton(tft, Rect{8, pY, 74, 24}, "Prev", page_ > 0);
-        Ui::drawPagerButton(tft, Rect{static_cast<int16_t>(lW - 82), pY, 74, 24},
-                            "Next", page_ + 1 < pages);
+        Ui::drawPagerButton(tft, LauncherLayout::pagerPrevRect(lW, lH), "Prev", page_ > 0);
+        Ui::drawPagerButton(tft, LauncherLayout::pagerNextRect(lW, lH), "Next", page_ + 1 < pages);
     }
     drawPagerMiddle(host, pages);
     drawRail(host, railW, pageSize, slotCount(total, pageSize));
@@ -550,7 +566,7 @@ void LauncherApp::renderDynamic(GameHost& host) {
 void LauncherApp::drawPagerMiddle(GameHost& host, uint8_t pages) {
     Ui::Renderer& tft = host.display();
     const int16_t lW = static_cast<int16_t>(tft.width());
-    const int16_t pY = static_cast<int16_t>(tft.height() - 28);
+    const int16_t pY = LauncherLayout::pagerPrevRect(lW, static_cast<int16_t>(tft.height())).y;
     const bool tall = host.board().layoutMode() == Board::LayoutMode::Vertical;
     const bool noticeSlot = tall && noticeW_ > 0;
     const char* notice = host.headerNotice();

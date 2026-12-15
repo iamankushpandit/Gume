@@ -6,6 +6,31 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**The first time it is switched on, the console asks how to be set up.** One
+question a screen, with Back, Next and a progress bar: which way up, the
+administrator's name and PIN, Wi-Fi and the time zone, sound, brightness and
+theme, the players, each player's games, nearby play, and what stays on the
+console; then a tour of where everything is. Nobody used to be told that the
+administrator's PIN was 0000. Now it is asked for, twice, and keeping 0000
+takes a second press. Every question can be skipped. The step is kept, so a
+console switched off half way carries on where it was, behind the PIN if one
+has been chosen.
+
+- **Games can be given by subject.** All games, Numbers, Words, World and
+  science, Puzzles or Board games in one press each, or one by one as before.
+- **The tour shows the real screens.** The home screen, a game's top bar, the
+  player picker and a games list are drawn by the code that draws them, with a
+  ring round the part being described.
+- **A console that already has players is not asked anything.** Its
+  administrator is offered the tour once, by a notice on the home screen.
+- **Settings → Admin has Set up again and Take the tour.** Setting up again
+  removes no players and no scores. A factory reset brings the first-time
+  questions back.
+- **The serial console has a `setup` setting.** `set setup done` puts the
+  questions away and `set setup again` has the next start ask them;
+  `tools/configure_boards.py` sends the first to a board that is still
+  asking.
+
 **Vepoly: a tower no longer ends a game in one landing.** Rent with houses
 was up to sixty times a street's base rent, so a tower on Moon Plaza charged
 $1,320 against $1,000 to start with. Rents now go 1, 4, 10, 20 and 30 times

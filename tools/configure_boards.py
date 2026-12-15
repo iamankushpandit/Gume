@@ -32,7 +32,11 @@ password and player names. Copy tools/bench_config.example.json to start:
 
 Every key except "pin" is optional; a key left out is left alone.
 
-  settings         any key `get` lists on the board; true/false mean on/off
+  settings         any key `get` lists on the board; true/false mean on/off.
+                   A board still asking its first-time questions is told
+                   `set setup done` first, so it is set up from here and not
+                   on the glass; list "setup" to say otherwise
+                   ("again" asks them at the next start)
   wifi             {"ssid", "password"}, or "clear" to forget the network
   profiles         players that must exist; one already there is skipped
   rename_profiles  {"current name": "new name"}
@@ -186,6 +190,12 @@ class Session:
                 found[val.lower()] = int(key[1:])
         return found
 
+    def asking_first_questions(self):
+        """Whether the first-time setup is up. Firmware from before there was
+        one lists no such setting, and is not asking anything."""
+        fields = dict(FIELD_RE.findall(self.send("get", quiet=True) or ""))
+        return fields.get("setup", "done") != "done"
+
     def close(self):
         try:
             self.send("lock", quiet=True)
@@ -198,7 +208,10 @@ def configure(port, cfg, pin):
     try:
         if not sess.send("unlock " + pin):
             return sess.failures          # nothing else will be accepted
-        for key, val in cfg.get("settings", {}).items():
+        settings = cfg.get("settings", {})
+        if "setup" not in settings and sess.asking_first_questions():
+            sess.send("set setup done")
+        for key, val in settings.items():
             sess.send("set %s %s" % (key, setting_value(val)))
         if "wifi" in cfg:
             w = cfg["wifi"]

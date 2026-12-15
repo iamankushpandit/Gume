@@ -395,6 +395,20 @@ void Board::setLanguage(uint8_t id) {
     languageCached_ = true;
 }
 
+uint8_t Board::setupStage() {
+    if (!setupStageCached_) {
+        cachedSetupStage_ = prefs_.getUChar("setupStage", 0);
+        setupStageCached_ = true;
+    }
+    return cachedSetupStage_;
+}
+
+void Board::setSetupStage(uint8_t stage) {
+    if (setupStage() == stage) return;
+    prefs_.putUChar("setupStage", stage);
+    cachedSetupStage_ = stage;
+}
+
 void Board::setThemeMode(ThemeMode mode) {
     prefs_.putUChar("themeMode", static_cast<uint8_t>(mode));
     cachedTheme_ = static_cast<uint8_t>(mode);
@@ -619,10 +633,26 @@ bool Board::setGameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bo
                       profileIndex, game.value);
         return false;
     }
+    storeVisibility(profileIndex, visibility_);
+    return true;
+}
+
+GameVisibility::Table Board::visibilityOf(uint8_t profileIndex) {
+    if (profileIndex == GUEST_INDEX) return GameVisibility::Table{};
+    if (!visibilityCached_ || visibilityProfile_ != profileIndex) {
+        loadVisibility(profileIndex);
+    }
+    return visibility_;
+}
+
+void Board::storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table) {
+    if (profileIndex == GUEST_INDEX) return;
+    if (&table != &visibility_) visibility_ = table;
+    visibilityProfile_ = profileIndex;
+    visibilityCached_ = true;
     char key[16];
     visibilityKey(key, sizeof(key), profileIndex);
     uint8_t blob[GameVisibility::BLOB_BYTES];
     visibility_.store(blob);
     prefs_.putBytes(key, blob, sizeof(blob));
-    return true;
 }

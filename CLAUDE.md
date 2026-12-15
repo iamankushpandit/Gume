@@ -117,7 +117,7 @@ rule; the last group is the part only reading catches.
 | Players are players, young players or the administrator: no word for an age group in a rulebook, the README, `docs/`, the site templates or any string under `src/` | `check_docs.py` |
 | `AGENTS.md` links every rulebook in the tree | `check_docs.py` |
 | A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree | `check_boards.py` |
-| Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of | `check_catalog.py` |
+| Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of; every game is in one subject | `check_catalog.py` |
 | Every theme's colour pairs meet the contrast floors | `check_contrast.py` |
 | The d-pad selector's ring is seen on every control in every theme | `run_host_tests.py` (`ring_colour_test`) |
 | No `new`/`malloc`, no `String` per frame, no `delay()` under `src/` (a ratchet: counts may only fall) | `check_frame_rules.py` |
@@ -878,9 +878,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,474,509 / 3,670,016 bytes,
-**94.7%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
-at 117,404 / 327,680 (35.8%) -- higher than it was, deliberately: RowList traded
+Flash is global and nearly the binding constraint (3,504,581 / 3,670,016 bytes,
+**95.5%**; NimBLE plus the BT controller account for ~192 KB of that). RAM sits
+at 117,548 / 327,680 (35.9%) -- higher than it was, deliberately: RowList traded
 864 bytes of static RAM for zero heap traffic and storage diagnostics keep their
 profile-move buffers static. On this device that is a good
 trade every time. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
@@ -1043,7 +1043,10 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   read those same helpers. **Any other screen without a top bar overrides
   `Game::headerControls()`** and draws the padlock and speaker itself: the
   player picker does, at `LauncherLayout::pickerLockRect()` /
-  `pickerSpeakerRect()`. Before it, the picker had no padlock and the runtime
+  `pickerSpeakerRect()`, and the first-time setup, at `setupLockRect()` /
+  `setupSpeakerRect()` -- in `LauncherLayout` because the host finds the pair
+  for its Lock and Mute keys there (`placeIcons()` in `host/src/HostTft.cpp`).
+  Before it, the picker had no padlock and the runtime
   still took taps at the top bar's slot -- the middle of the Braino! mark, an
   invisible Lock with no visible one. An empty rect means "none just now", and
   the runtime then takes nothing there; the picker's menu, rename, games list
@@ -1253,6 +1256,35 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   name in the launcher header opens it, which is how anybody changes who is
   playing. Guest's ticks are dropped like every Guest write, so Guest sees
   none of the four.
+- **A new console asks how it is to be set up, once, and one byte says where
+  it is.** `Board::setupStage()` is nothing recorded, the step a first run is
+  on, "offer the tour", or done (`src/engine/SetupFlow.h`: the order, which
+  steps are asked here, where a power cut resumes -- pure, tested by
+  `test/host/setup_flow_test.cpp`). `BrainoApp::firstScreen()` reads it at
+  boot with whether there were players **before** the first boot made its own
+  Admin profile: a console with players and nothing recorded has been in use
+  and is never asked, only offered the tour once. The numbers are stored, so
+  a step keeps its number for ever; a new one takes a new number and goes into
+  `ORDER` wherever it belongs. Five things are load-bearing:
+  - **It stores through the calls the screens make**, each choice as it is
+    made, so nothing is applied at the end, any step can be skipped, and
+    *Set up again* has nothing to undo. It removes no player outside a first
+    run (`SetupFlow::mayRemovePlayer()`).
+  - **It is an administrator's session, and there is one way out**
+    (`BrainoApp::closeSetup()`): Guest, at the player picker, whether it was
+    finished, skipped, closed or put away over serial. Idle ends it as it
+    ends any admin session; a first run carries on at its step, behind the
+    PIN once one has been chosen (`Pane::Gate`), with nobody the
+    administrator until it is given.
+  - **What can be pressed is a `Cell`.** `cell(i)` says where a control is
+    and `press(i)` what it does; drawing and hit testing both walk them. Add
+    a control as a cell, never as a rectangle of its own.
+  - **The tour draws the real screens** (`LauncherApp::drawAsPicture()`,
+    `ProfileApp::drawAsPicture()`, `Ui::drawTopBar()`) and rings the rect
+    that screen lays the control out in. Move a control and the tour follows;
+    type a coordinate into it and it will not.
+  - **Only what cannot wait is a notice while it is up** (`noticeText()`):
+    the battery, and words from the serial console.
 - **Boot must not leave the admin profile active.** `BrainoApp::begin()`
   drops to Guest if it finds admin selected. The picker's Done button goes home
   with whatever is already active, so a remembered admin selection is a PIN
@@ -1647,6 +1679,9 @@ Work through all four groups. Nothing here is optional for a screen that ships.
 3c. If it asks questions at levels, make it a course rather than working a level out of the score: a `Course::Ladder` started from `courseLevel()` in `begin()`, `setCourseLevel()` when the ladder moves, a `QuestionDeck` for a level that can be numbered or `RecentQuestions` for one that cannot, and the level's real mistakes as the wrong options -- in a pure `<Game>Course.h` with a test in `test/host/`. The wiring is in `src/games/CLAUDE.md`, the invariant under "A quiz that teaches is a course" above.
 4. `src/games/GameInstances.h` — the game's instance as a member; `src/engine/AppRegistry.cpp` — its one-line accessor, and a `metadataCatalogApp(...AppMetadata(), instance)` entry at the intended playable position.
 5. `src/engine/AppRegistry.h` — update `PLAYABLE_APP_COUNT`.
+5a. `src/engine/GameSubjects.cpp` -- the game's subject, one line. It is what
+    puts the game in "Numbers" or "Board games" when the first-time setup gives
+    a player a set of games; `check_catalog.py` fails without it.
 5b. **The splash comes before the game is added, not after.** Every game
     opens on its own splash (`src/engine/SplashScreen.h`): its launcher icon
     doubled on its tile colour, its title, its subtitle and a bar that fills
@@ -1837,6 +1872,14 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry, NearbyPla
                           CarryOnScreen (the question asked on the way
                           back into it), SplashScreen (the card a game
                           opens with, made of its metadata),
+                          AppRuntimeSetup (when the first-time setup opens,
+                          and the one way it ends) + SetupFlow (its order,
+                          resume and who is asked; pure, host-tested) +
+                          SetupScreen, SetupDraw, SetupSteps, SetupEntry,
+                          SetupPlayers and SetupTour (one screen: steps and
+                          presses, the frame, the one-choice steps, names and
+                          PINs, players and their games, the tour) +
+                          GameSubjects (the subject each game is in),
                           ConsoleText,
                           ScoreCatalog, Progress,
                           Savers (the screen savers beside Pong),
@@ -2404,6 +2447,10 @@ on standard input); the rules are the same everywhere.
     Read and Update: `get [key]` and `set <key> <value>` over one settings
     table whose rows are exactly the settings the Settings and Wi-Fi screens
     offer, with those screens' choices -- a new setting is a row there too.
+    The one row that is no screen's setting is `setup`: `done` puts the
+    first-time setup away, so a bench can be set up from here, and `again` has
+    the next start run it; it never opens it on the glass, where it would hand
+    an administrator's session to whoever is holding the console.
     Players are full CRUD: `profiles`, `profile-add`, `profile-rename`,
     `profile-remove`. Per-player games are Read and Update: `games <slot>`,
     `game <slot|all> <id> on|off` (`all` is the classroom case); `games`

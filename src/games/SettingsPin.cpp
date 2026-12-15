@@ -10,6 +10,9 @@
 #include "SettingsApp.h"
 
 #include "hal/Board.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The PIN pad, and the Admin tab that is the only way into it.
  *
@@ -35,17 +38,15 @@ constexpr int16_t PIN_DOT_PITCH_BIG = 40;
 int16_t pinDotY(int16_t screenH) { return static_cast<int16_t>(screenH / 2 - 12); }
 }
 
-/* Admin tab: one action for now. Sized like a Device-tab row. */
+/* The Admin tab's rows, stated top down against 240px: tab baseline at 52,
+ * the PIN row 58-88, two lines about the PIN at 94 and 106, the admin's name
+ * at 120, setting up again and the tour side by side 136-166, the
+ * calibration row 174-204, and the footer at 220. The gap above the footer is
+ * the tightest on the tab: there is no room for a fifth thing here. */
 Rect SettingsApp::changePinRect() const { return Rect{8, 58, 304, 30}; }
-
-/* Below the PIN row and its explanation, clear of the footer.
- *
- * The vertical stack is measured against 240px: tab baseline at 52, the PIN
- * row 58-88, two lines of explanation at 100 and 116, the admin's name at
- * 140, this row 164-194, and the footer at 220. That leaves 26px between the
- * button and the footer, which is the tightest gap on the tab -- check it
- * before adding a fourth thing here. */
-Rect SettingsApp::recalibrateRect() const { return Rect{8, 164, 304, 30}; }
+Rect SettingsApp::setupAgainRect() const { return Rect{8, 136, 148, 30}; }
+Rect SettingsApp::tourRect() const { return Rect{164, 136, 148, 30}; }
+Rect SettingsApp::recalibrateRect() const { return Rect{8, 174, 304, 30}; }
 
 /* Abandons a half-finished PIN change. Without it a mis-tap on Change PIN
  * traps the admin on the pad with no way back. */
@@ -295,8 +296,12 @@ void SettingsApp::renderAdminTab(GameHost& host) {
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString("The PIN guards the admin profile. It", 8, 100, 1);
-    tft.drawString("ships as 0000 -- change it.", 8, 116, 1);
+    if (board.adminPin() == 0) {
+        tft.drawString("The PIN guards the admin profile. It", 8, 94, 1);
+        tft.drawString("is still 0000 -- change it.", 8, 106, 1);
+    } else {
+        tft.drawString("The PIN guards the admin profile.", 8, 94, 1);
+    }
 
     /* Name the admin rather than restating that one exists: if the profile is
      * renamed this follows it. */
@@ -307,7 +312,14 @@ void SettingsApp::renderAdminTab(GameHost& host) {
     } else {
         snprintf(who, sizeof(who), "Admin profile: %s", board.profileName(adminIdx).c_str());
     }
-    tft.drawString(who, 8, 140, 1);
+    tft.drawString(who, 8, 120, 1);
+
+    Ui::drawButton(tft, setupAgainRect(), tr("Set up again"),
+                   admin ? Ui::panel() : Ui::surface(), Ui::outline(),
+                   admin ? Ui::text() : Ui::muted(), false, 2);
+    Ui::drawButton(tft, tourRect(), tr("Take the tour"),
+                   admin ? Ui::panel() : Ui::surface(), Ui::outline(),
+                   admin ? Ui::text() : Ui::muted(), false, 2);
 
     /* Offered only where there is something to calibrate. A capacitive
      * controller reports pixels, so the wizard returns immediately and the
@@ -319,9 +331,12 @@ void SettingsApp::renderAdminTab(GameHost& host) {
                        admin ? Ui::panel() : Ui::surface(), Ui::outline(),
                        admin ? Ui::text() : Ui::muted(), false, 2);
     } else {
-        tft.drawString("This panel needs no calibration.", 8, 172, 1);
+        tft.setTextColor(Ui::muted(), Ui::bg());    // a button leaves its own
+        tft.setTextDatum(TL_DATUM);
+        tft.drawString("This panel needs no calibration.", 8, 184, 1);
     }
 
+    tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
     /* Names the PIN now that it is not the only control on the tab. It used to
      * read "Entered twice..." and sat directly under a Recalibrate button,

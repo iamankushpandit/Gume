@@ -47,6 +47,15 @@ public:
     bool headerControls(int16_t screenW, int16_t screenH, Rect& lock,
                         Rect& speaker) const override;
 
+    /* For the administrator's tour (engine/SetupTour.cpp), which shows this
+     * screen and points at parts of it: the picker, or one player's games
+     * list, painted on the panel by the code that draws the real one. It is
+     * not the active screen then, and takes no press. */
+    void drawAsPicture(GameHost& host, bool gamesList, uint8_t player);
+    static Rect slotRect(uint8_t i, int16_t screenW, int16_t screenH);
+    static Rect menuRect(uint8_t i, int16_t screenW, int16_t screenH);
+    static Rect gameCheckRect(uint8_t row, int16_t screenW);
+
 private:
     enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry };
 
@@ -56,8 +65,6 @@ private:
     enum class PinPurpose : uint8_t { Switch, OpenMenu };
 
     Rect headerRect(int16_t screenW, int16_t screenH) const;
-    Rect slotRect(uint8_t i, int16_t screenW, int16_t screenH) const;
-    Rect menuRect(uint8_t i, int16_t screenW, int16_t screenH) const;
     Rect pinKeyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect pinDeleteRect(int16_t screenW, int16_t screenH) const;
     Rect pinConfirmRect(int16_t screenW, int16_t screenH) const;
@@ -74,7 +81,6 @@ private:
     void drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent, int8_t charger);
     Rect keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect menuActionRect(uint8_t i, int16_t screenW, int16_t screenH) const;
-    Rect gameCheckRect(uint8_t row, int16_t screenW) const;
     Rect gamesBackRect(int16_t screenW) const;
     Rect gamesPrevRect(int16_t screenH) const;
     Rect gamesNextRect(int16_t screenW, int16_t screenH) const;
