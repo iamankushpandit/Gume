@@ -11,6 +11,8 @@
 
 #include "engine/AppRegistry.h"
 #include "engine/ConsoleText.h"
+#include "engine/Savers.h"
+#include "ui/Ui.h"
 
 using namespace ConsoleText;
 
@@ -291,4 +293,52 @@ void BrainoApp::cmdLevel(int argc, char** argv, Print& out) {
                "applies=\"%s\"\n",
                app->id(), (unsigned)t, (unsigned)level, profile, (int)!board_.isGuest(),
                open ? "next visit" : "next start");
+}
+
+/* `look 2`, `look 2 theme Dusk`, `look 2 saver flip`, `look 2 theme console`.
+ *
+ * A player's own theme and saver, as the administrator gives them in
+ * Profiles; `console` takes one back to the console's (`get theme`,
+ * `get saver_style`). Guest and the administrator have none and are refused,
+ * as Profiles offers them none. If the player is the active one, their theme
+ * goes on the panel now. */
+void BrainoApp::cmdLook(int argc, char** argv, Print& out) {
+    uint8_t slot = 0;
+    if (!parseSlot(argv[0], board_.playerCount(), slot)) {
+        out.println("err range no such slot -- profiles lists them");
+        return;
+    }
+    if (!PlayerLook::hasOwn(slot, Board::GUEST_INDEX, board_.adminProfileIndex())) {
+        out.println("err refused the administrator sees the console's theme and saver");
+        return;
+    }
+    PlayerLook::Look look = board_.playerLook(slot);
+    if (argc == 2) { out.println("err usage look <slot> [theme|saver <name>|console]"); return; }
+    if (argc == 3) {
+        const bool console = strcasecmp(argv[2], "console") == 0;
+        uint8_t found = PlayerLook::NONE;
+        if (strcasecmp(argv[1], "theme") == 0) {
+            for (uint8_t i = 0; !console && i < static_cast<uint8_t>(Board::ThemeMode::Count); ++i) {
+                if (strcasecmp(argv[2], Ui::themeName(static_cast<Ui::Theme>(i))) == 0) found = i;
+            }
+            if (!console && found == PlayerLook::NONE) { out.println("err range unknown theme"); return; }
+            look.theme = found;
+        } else if (strcasecmp(argv[1], "saver") == 0) {
+            for (uint8_t i = 0; !console && i < static_cast<uint8_t>(Savers::Style::Count); ++i) {
+                if (strcasecmp(argv[2], Savers::key(static_cast<Savers::Style>(i))) == 0) found = i;
+            }
+            if (!console && found == PlayerLook::NONE) { out.println("err range unknown saver"); return; }
+            look.saver = found;
+        } else {
+            out.println("err usage look <slot> [theme|saver <name>|console]");
+            return;
+        }
+        board_.setPlayerLook(slot, look);
+        if (applyPlayerLook() && activeGame_ != nullptr) activeGame_->requestRender();
+    }
+    out.printf("ok profile=\"%u\" theme=\"%s\" saver=\"%s\"\n", (unsigned)slot,
+               look.theme == PlayerLook::NONE ? "console"
+                   : Ui::themeName(static_cast<Ui::Theme>(look.theme)),
+               look.saver == PlayerLook::NONE ? "console"
+                   : Savers::key(static_cast<Savers::Style>(look.saver)));
 }

@@ -27,7 +27,8 @@ password and player names. Copy tools/bench_config.example.json to start:
       "profiles": ["Player1", "Player2"],
       "rename_profiles": {"Player 3": "Player3"},
       "remove_profiles": ["Old player"],
-      "games": {"all": {"chess": false}, "Player1": {"maze": true}}
+      "games": {"all": {"chess": false}, "Player1": {"maze": true}},
+      "looks": {"Player1": {"theme": "Ocean", "saver": "flip"}}
     }
 
 Every key except "pin" is optional; a key left out is left alone.
@@ -43,6 +44,9 @@ Every key except "pin" is optional; a key left out is left alone.
   remove_profiles  players to delete, with their scores and progress. The
                    admin and the active player are refused by the board.
   games            {"all" or a player name: {"game-id": true/false}}
+  looks            {player name: {"theme": name, "saver": key}}: a player's
+                   own theme and saver; "console" for the console's. The
+                   administrator has none and is refused by the board.
 
 Players are addressed by NAME, never by slot: slots shift when a player is
 removed, and a slot number that was right on one board is wrong on the next.
@@ -79,7 +83,7 @@ DEFAULT_CONFIG = os.path.join(HERE, "bench_config.json")
 EXAMPLE_CONFIG = os.path.join(HERE, "bench_config.example.json")
 REPLY_TIMEOUT_S = 3.0
 KNOWN_KEYS = {"pin", "settings", "wifi", "profiles", "rename_profiles",
-              "remove_profiles", "games"}
+              "remove_profiles", "games", "looks"}
 FIELD_RE = re.compile(r'(\w+)="([^"]*)"')
 
 
@@ -245,6 +249,14 @@ def configure(port, cfg, pin):
                 target = str(slot)
             for game_id, visible in games.items():
                 sess.send("game %s %s %s" % (target, game_id, "on" if visible else "off"))
+        for who, look in cfg.get("looks", {}).items():
+            slot = sess.players().get(str(who).lower())
+            if slot is None:
+                print("  --  looks: no player by that name here -- skipped")
+                continue
+            for part in ("theme", "saver"):
+                if part in look:
+                    sess.send("look %d %s %s" % (slot, part, quote(str(look[part]))))
         sess.send("get")
     finally:
         sess.close()
