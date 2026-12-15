@@ -10,7 +10,7 @@ anybody writes code.
 Each entry says **what** it is, **why** it might be worth doing, its
 **status** -- *idea*, *partly done*, or *blocked on the owner* -- and, where it
 matters, what it costs against the two budgets that bind on a board: **flash**
-(3,559,857 of 3,670,016 bytes of the app partition, 97.0%, on the 4 MB boards,
+(3,560,073 of 3,670,016 bytes of the app partition, 97.0%, on the 4 MB boards,
 leaving about 107 KB) and the **20 ms frame budget**.
 
 Three things are deliberately not repeated here: `docs/FRAMEWORK_PLAN.md` (the
