@@ -626,8 +626,12 @@ Deleting a player deletes that player's profile-scoped NVS data and shifts later
 players down with their own scores, mastery and visibility intact; deleting the
 active player switches the device back to Guest.
 
-Device settings — theme, screen position, brightness, Wi-Fi, time zone, the BLE
-beacon — stay global.
+Device settings — theme, screen saver, screen position, brightness, Wi-Fi, time
+zone, the BLE beacon — stay global. The theme and the saver are the console's
+default: the administrator can give a player their own in **Profiles → Edit →
+Theme and saver**, where the saver plays in a window as it is chosen, and the
+console turns to that player's colours when they are picked. Players cannot
+change it themselves; the administrator and Guest always see the console's.
 
 ### Accessibility
 
@@ -1218,7 +1222,9 @@ anyone touching it in March and November.
 
 Seven savers, chosen in **Settings → Power**, where the one chosen plays in
 a small window beside *Idle after* -- tap its left half for the previous one,
-its right half for the next (or use the console's `saver_style`):
+its right half for the next (or use the console's `saver_style`). That is the
+console's saver; a player the administrator has given one of their own in
+Profiles sees theirs:
 
 | Saver | What it shows |
 |---|---|
@@ -2116,6 +2122,7 @@ src/
     BoardNetwork.cpp    Wi-Fi credentials, timezone, NTP sync
     BoardUpdate.cpp     is a newer firmware available (a notice, not an OTA)
     TrafficLog.cpp      every request to the internet, kept 31 days (pure)
+    PlayerLook.h        a player's own theme and saver, or the console's (pure)
     BoardTraffic.cpp    where the traffic log is kept, and lwIP's SNTP answers
     PowerMonitor.cpp    where the battery went: the recorder
     PowerLedger.cpp     where the battery went: the analysis

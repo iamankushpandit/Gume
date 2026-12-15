@@ -1911,8 +1911,9 @@ src/games/                one .h/.cpp pair per game + GameInstances.h +
                           Wi-Fi is WifiApp (phases, input, drawing),
                           WifiPassword (the password phase) and
                           WifiConnect (scan, join, rejoin); Profiles is
-                          ProfileApp, ProfileRename and ProfilePin (the
-                          admin PIN pad).
+                          ProfileApp, ProfileRename, ProfilePin (the
+                          admin PIN pad) and ProfileLook (a player's own
+                          theme and saver).
                           MathCourse, MultiplicationCourse and
                           CountingCourse are those three courses'
                           levels, questions and wrong options -- pure

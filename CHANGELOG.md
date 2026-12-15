@@ -27,6 +27,13 @@ PIN if one has been chosen.
 - **Settings → Admin has Set up again and Take the tour.** Setting up again
   removes no players and no scores. A factory reset brings the first-time
   questions back.
+- **A player can have a theme and a screen saver of their own.** The setup
+  chooses the console's, saver included, and the administrator gives a player
+  another in Profiles → Edit → Theme and saver, where the saver plays in a
+  window as it is chosen. Picking that player turns the console to their
+  colours; the administrator and Guest see the console's. Players have no
+  control for it. The serial console's `look` sets it, and
+  `tools/configure_boards.py` takes a `looks` list.
 - **The serial console has a `setup` setting.** `set setup done` puts the
   questions away and `set setup again` has the next start ask them;
   `tools/configure_boards.py` sends the first to a board that is still
