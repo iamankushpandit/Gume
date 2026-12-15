@@ -12,18 +12,22 @@
 #include "engine/Entropy.h"
 #include "ui/Stops.h"
 
+#include <time.h>
+
 /* Turn flow, input, the computer's pacing and the hopping token. Drawing is
  * in MicroPolyDraw, the nearby session in MicroPolyNet, saving in
  * MicroPolySave; the rules and the computer's choices in MicroPolyRules. */
 
 namespace {
 
+/* The id is "micropoly", from the game's first name, and stays so: it keys
+ * every player's saved game, level and visibility. Players see Vepoly. */
 constexpr AppMetadata MICROPOLY_METADATA = {
     "micropoly",
-    "MicroPoly",
+    "Vepoly",
     nullptr,
     "Buy, build, collect.",
-    "MicroPoly",
+    "Vepoly",
     "Buy streets, build houses, collect rent.",
     nullptr,
     LauncherIcon::MicroPoly,
@@ -50,7 +54,29 @@ const char* MicroPolyGame::title() const {
     return microPolyAppMetadata().title;
 }
 
+/* The clock's offset from UTC with any summer hour taken off: the time zone
+ * the streets are named for (Mp::namesForOffset()). Read from the C
+ * library, which the boards and the Linux and Android builds all set from
+ * their own time zone; an unset clock reads 0, and keeps Vepoly's names. */
+static int16_t standardOffsetMinutes() {
+    const time_t now = time(nullptr);
+    if (now < 1600000000) return 0;   // never set
+    struct tm local;
+    struct tm utc;
+    localtime_r(&now, &local);
+    gmtime_r(&now, &utc);
+    int minutes = (local.tm_hour - utc.tm_hour) * 60 + (local.tm_min - utc.tm_min);
+    const int dayShift = local.tm_yday - utc.tm_yday;
+    if (dayShift == 1 || dayShift < -1) minutes += 24 * 60;
+    if (dayShift == -1 || dayShift > 1) minutes -= 24 * 60;
+    if (local.tm_isdst > 0) minutes -= 60;
+    return static_cast<int16_t>(minutes);
+}
+
 void MicroPolyGame::begin(AppContext& host) {
+    Mp::useNames(Mp::namesForOffset(standardOffsetMinutes()));
+    dealOpen_ = false;
+    loadTemper(host);
     confirmUntilMs_ = 0;
     confirmShown_ = false;
     openGame(host);   // the nearby game, else the player's own, else the lobby
@@ -59,6 +85,10 @@ void MicroPolyGame::begin(AppContext& host) {
 }
 
 void MicroPolyGame::end(AppContext& host) {
+    if (dealOpen_) {
+        dealOpen_ = false;   // a haggle does not outlive the screen
+        focus_ = Mp::NO_SQUARE;
+    }
     if (mode_ == Mode::Waiting) {
         /* An invitation stands while somebody is here to see it answered. */
         host.nearbyStop();
@@ -120,7 +150,14 @@ void MicroPolyGame::setPhaseMessage() {
             break;
         case Mp::Phase::Buy: {
             const Mp::Square& sq = Mp::square(state_.pos[p]);
-            snprintf(line, sizeof(line), "Buy %s for $%u?", sq.name, static_cast<unsigned>(sq.price));
+            if (state_.cash[p] < sq.price && humanHere(p)) {
+                /* Offered because the bank would lend enough: say how. */
+                snprintf(line, sizeof(line), "%s costs $%u: $%ld short. Tap your street, then Loan.",
+                         sq.shortName, static_cast<unsigned>(sq.price),
+                         static_cast<long>(sq.price - state_.cash[p]));
+            } else {
+                snprintf(line, sizeof(line), "Buy %s for $%u?", sq.name, static_cast<unsigned>(sq.price));
+            }
             break;
         }
         case Mp::Phase::After:
@@ -285,8 +322,20 @@ void MicroPolyGame::finishHop(AppContext& host) {
         focus(Mp::NO_SQUARE);
         middleStale_ = true;
     } else if (ev.outPlayer != Mp::NOBODY) {
-        snprintf(line, sizeof(line), "%s ran out of money and %s out!", seatName(ev.outPlayer),
-                 strcmp(seatName(ev.outPlayer), "You") == 0 ? "are" : "is");
+        /* Why, in the three lines the news has: what was owed, to whom, and
+         * how short the player still was after the bank had sold every house
+         * and lent on every street. */
+        char owed[12];
+        snprintf(owed, sizeof(owed), "$%ld", static_cast<long>(ev.outOwed));
+        const char* out = seatName(ev.outPlayer);
+        const bool youOut = strcmp(out, "You") == 0;
+        if (ev.outOwedTo != Mp::NOBODY) {
+            snprintf(line, sizeof(line), "%s %s out: owed %s %s, $%ld short after loans.", out,
+                     youOut ? "are" : "is", seatName(ev.outOwedTo), owed, static_cast<long>(ev.outShort));
+        } else {
+            snprintf(line, sizeof(line), "%s %s out: owed the bank %s, $%ld short after loans.", out,
+                     youOut ? "are" : "is", owed, static_cast<long>(ev.outShort));
+        }
         host.playSound(Sound::GameOver);
     } else if (ev.jailed) {
         snprintf(line, sizeof(line), "%s %s off to Jail!", who, you ? "go" : "goes");
@@ -295,12 +344,26 @@ void MicroPolyGame::finishHop(AppContext& host) {
         snprintf(line, sizeof(line), "%s bought %s!", who, Mp::square(ev.landed).name);
         host.playSound(Sound::Coin);
         host.pulseRgb(0, 200, 255, 250);
+    } else if (ev.mortgaged) {
+        snprintf(line, sizeof(line), "%s borrowed $%ld on %s.", who, static_cast<long>(ev.got),
+                 Mp::square(ev.landed).shortName);
+        host.playSound(Sound::Coin);
+    } else if (ev.unmortgaged) {
+        snprintf(line, sizeof(line), "%s repaid the loan on %s.", who, Mp::square(ev.landed).shortName);
+        host.playSound(Sound::Pop);
     } else if (ev.built) {
         snprintf(line, sizeof(line), "%s built on %s.", who, Mp::square(ev.landed).name);
         host.playSound(Sound::Pop);
     } else if (ev.paidTo != Mp::NOBODY && ev.paid > 0) {
-        snprintf(line, sizeof(line), "%s paid $%ld rent to %s.", who, static_cast<long>(ev.paid),
-                 seatName(ev.paidTo));
+        if (ev.raised > 0 && ev.raisedFor == ev.player) {
+            /* The rent took a loan or a house to pay: say so, so a street
+             * turning grey is not a mystery. */
+            snprintf(line, sizeof(line), "%s paid $%ld rent to %s; the bank raised $%ld.", who,
+                     static_cast<long>(ev.paid), seatName(ev.paidTo), static_cast<long>(ev.raised));
+        } else {
+            snprintf(line, sizeof(line), "%s paid $%ld rent to %s.", who, static_cast<long>(ev.paid),
+                     seatName(ev.paidTo));
+        }
         host.playSound(Sound::Whoosh);
     } else if (ev.got > 0 && ev.landed == Mp::REST) {
         snprintf(line, sizeof(line), "%s collected the $%ld pot!", who, static_cast<long>(ev.got));
@@ -354,7 +417,10 @@ void MicroPolyGame::finishHop(AppContext& host) {
 
 void MicroPolyGame::markChanges(const Mp::State& was, const Mp::State& next) {
     for (uint8_t q = 0; q < Mp::SQUARES; ++q) {
-        if (was.owner[q] != next.owner[q] || was.level[q] != next.level[q]) markSquare(q);
+        if (was.owner[q] != next.owner[q] || was.level[q] != next.level[q] ||
+            Mp::isMortgaged(was, q) != Mp::isMortgaged(next, q)) {
+            markSquare(q);
+        }
     }
     for (uint8_t p = 0; p < Mp::MAX_PLAYERS; ++p) {
         if (was.pos[p] != next.pos[p] || ((was.alive ^ next.alive) & (1U << p))) {
@@ -416,11 +482,31 @@ void MicroPolyGame::pressSecondary(AppContext& host) {
         choose(host, Mp::Act::Build, focus_, true);
         return;
     }
+    if (canDeal(focus_)) {
+        openDeal(host, focus_);
+        return;
+    }
     if (state_.phase == Mp::Phase::Roll && Mp::legal(state_, Mp::Act::PayFine)) {
         choose(host, Mp::Act::PayFine, Mp::NO_SQUARE, true);
         return;
     }
     host.beepError();
+}
+
+/* Borrow on the street in the middle, or repay its loan: the bank, on a
+ * game on this console only -- neither goes on the air. */
+void MicroPolyGame::pressBank(AppContext& host) {
+    if (!ourMove() || mode_ != Mode::Local || focus_ == Mp::NO_SQUARE) {
+        host.beepError();
+        return;
+    }
+    if (Mp::canMortgage(state_, focus_)) {
+        choose(host, Mp::Act::Mortgage, focus_, true);
+    } else if (Mp::canUnmortgage(state_, focus_)) {
+        choose(host, Mp::Act::Unmortgage, focus_, true);
+    } else {
+        host.beepError();
+    }
 }
 
 void MicroPolyGame::pressAction(AppContext& host, uint32_t now) {
@@ -459,6 +545,21 @@ void MicroPolyGame::tapSquare(AppContext& host, uint8_t square) {
     }
     if (card_ >= 0) card_ = -1;
     focus(square);
+    /* The player's own street: what the bank would lend on it, or what its
+     * loan costs to repay -- the buttons have room for a word, not a sum. */
+    if (mode_ == Mode::Local && ourMove() && state_.owner[square] == state_.turn) {
+        char line[64];
+        const Mp::Square& sq = Mp::square(square);
+        if (Mp::isMortgaged(state_, square)) {
+            snprintf(line, sizeof(line), "%s has a loan. Repay $%ld.", sq.shortName,
+                     static_cast<long>(Mp::liftCost(square)));
+            setMessage(line);
+        } else if (Mp::canMortgage(state_, square)) {
+            snprintf(line, sizeof(line), "Loan on %s: get $%ld, repay $%ld.", sq.shortName,
+                     static_cast<long>(Mp::mortgageValue(square)), static_cast<long>(Mp::liftCost(square)));
+            setMessage(line);
+        }
+    }
 }
 
 void MicroPolyGame::updatePlay(AppContext& host, const TouchPoint& touch, uint32_t now) {
@@ -488,7 +589,11 @@ void MicroPolyGame::updatePlay(AppContext& host, const TouchPoint& touch, uint32
         return;
     }
     if (secondaryRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        pressSecondary(host);
+        if (buttons().split && touch.x >= bankRect().x) {
+            pressBank(host);
+        } else {
+            pressSecondary(host);
+        }
         return;
     }
     const uint8_t sq = squareAt(touch.x, touch.y);
@@ -505,6 +610,16 @@ void MicroPolyGame::updatePlay(AppContext& host, const TouchPoint& touch, uint32
 }
 
 void MicroPolyGame::update(AppContext& host, const TouchPoint& touch) {
+    if (dealOpen_) {
+        Ui::clearBoardStops();
+        if (mode_ != Mode::Local || !ourMove()) {
+            closeDeal();
+            return;
+        }
+        updateDeal(host, touch);
+        if (dealParts_ != 0) markDirty();   // a part of the sheet changed
+        return;
+    }
     /* The player pressed this console's invitation on the launcher and said
      * Join: take it as a press on this lobby's Accept, wherever the game
      * opened (AppContext::nearbyTakeJoin()). */

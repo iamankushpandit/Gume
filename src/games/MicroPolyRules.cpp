@@ -9,6 +9,7 @@
 
 #include "MicroPolyRules.h"
 
+#include <stdio.h>
 #include <string.h>
 
 namespace Mp {
@@ -44,6 +45,76 @@ const Square BOARD[SQUARES] = {
     {Kind::Street, 7, 220, "Moon Plaza", "Moon"},
 };
 
+/* The names each set gives the streets, in board order (the sixteen
+ * streets as they come round the ring), as {full, short}. A colour pair is
+ * two neighbouring streets, so two neighbouring places. */
+struct Place {
+    const char* name;
+    const char* shortName;
+};
+const Place PLACES[NAME_SETS - 1][16] = {
+    {   // US Eastern
+        {"Vermont", "Vermont"}, {"New York", "New York"},
+        {"New Jersey", "New Jersey"}, {"Delaware", "Delaware"},
+        {"Maryland", "Maryland"}, {"Virginia", "Virginia"},
+        {"North Carolina", "N.Carolina"}, {"South Carolina", "S.Carolina"},
+        {"Georgia", "Georgia"}, {"Florida", "Florida"},
+        {"Ohio", "Ohio"}, {"West Virginia", "W.Virginia"},
+        {"Michigan", "Michigan"}, {"Indiana", "Indiana"},
+        {"Kentucky", "Kentucky"}, {"Tennessee", "Tennessee"},
+    },
+    {   // US Central
+        {"Texas", "Texas"}, {"Oklahoma", "Oklahoma"},
+        {"Kansas", "Kansas"}, {"Nebraska", "Nebraska"},
+        {"South Dakota", "S.Dakota"}, {"North Dakota", "N.Dakota"},
+        {"Minnesota", "Minnesota"}, {"Wisconsin", "Wisconsin"},
+        {"Iowa", "Iowa"}, {"Illinois", "Illinois"},
+        {"Missouri", "Missouri"}, {"Kentucky", "Kentucky"},
+        {"Louisiana", "Louisiana"}, {"Arkansas", "Arkansas"},
+        {"Alabama", "Alabama"}, {"Tennessee", "Tennessee"},
+    },
+    {   // US West: Mountain, Pacific, Alaska, Hawaii
+        {"New Mexico", "New Mexico"}, {"Texas", "Texas"},
+        {"North Dakota", "N.Dakota"}, {"South Dakota", "S.Dakota"},
+        {"Utah", "Utah"}, {"Arizona", "Arizona"},
+        {"Wyoming", "Wyoming"}, {"Colorado", "Colorado"},
+        {"Idaho", "Idaho"}, {"Montana", "Montana"},
+        {"California", "California"}, {"Nevada", "Nevada"},
+        {"Washington", "Washington"}, {"Oregon", "Oregon"},
+        {"Alaska", "Alaska"}, {"Hawaii", "Hawaii"},
+    },
+    {   // India
+        {"Goa", "Goa"}, {"Karnataka", "Karnataka"},
+        {"Kerala", "Kerala"}, {"Tamil Nadu", "Tamil Nadu"},
+        {"Odisha", "Odisha"}, {"Andhra Pradesh", "Andhra"},
+        {"Bihar", "Bihar"}, {"Jharkhand", "Jharkhand"},
+        {"Gujarat", "Gujarat"}, {"Rajasthan", "Rajasthan"},
+        {"Punjab", "Punjab"}, {"Haryana", "Haryana"},
+        {"Assam", "Assam"}, {"Nagaland", "Nagaland"},
+        {"Manipur", "Manipur"}, {"Mizoram", "Mizoram"},
+    },
+};
+
+/* BOARD with the names of the set in use. square() reads this. */
+Square current[SQUARES];
+Names currentSet = Names::Classic;
+bool currentReady = false;
+
+void fillCurrent() {
+    uint8_t street = 0;
+    for (uint8_t q = 0; q < SQUARES; ++q) {
+        current[q] = BOARD[q];
+        if (BOARD[q].kind != Kind::Street) continue;
+        if (currentSet != Names::Classic) {
+            const Place& p = PLACES[static_cast<uint8_t>(currentSet) - 1][street];
+            current[q].name = p.name;
+            current[q].shortName = p.shortName;
+        }
+        ++street;
+    }
+    currentReady = true;
+}
+
 const char* const LUCKY_TEXT[LUCKY_CARDS] = {
     "Advance to Start. Collect $100.",
     "You found $50 in your coat!",
@@ -56,11 +127,11 @@ const char* const LUCKY_TEXT[LUCKY_CARDS] = {
     "Take a break: go to Rest Stop.",
     "Repairs: pay $25 per house.",
     "Spelling bee prize: collect $75.",
-    "Bike trip to Moon Plaza.",
+    "Bike trip to %s.",
     "Dentist visit. Pay $50.",
     "Bake sale win: collect $40.",
     "Flat tyre! Pay $40.",
-    "Kite day: advance to Kite Hill.",
+    "Kite day: advance to %s.",
 };
 
 /* Rent as a multiple of a street's base rent (a tenth of its price), by the
@@ -94,9 +165,9 @@ void finish(State& s, Event& ev) {
     ev.over = true;
 }
 
-/* The bank sells for a player who owes `need` and has less: houses first,
- * the most built-up street first, then streets, cheapest first. Always the
- * same order, so every console sells the same things. */
+/* The bank raises money for a player who owes `need` and has less: houses
+ * first, the most built-up street first, then a mortgage on each street,
+ * cheapest first. Always the same order, so every console does the same. */
 void raise(State& s, uint8_t p, int32_t need, Event& ev) {
     while (s.cash[p] < need) {
         uint8_t pick = NO_SQUARE;
@@ -107,16 +178,22 @@ void raise(State& s, uint8_t p, int32_t need, Event& ev) {
         if (pick != NO_SQUARE) {
             --s.level[pick];
             s.cash[p] += houseCost(BOARD[pick].group) / 2;
+            ev.raised += houseCost(BOARD[pick].group) / 2;
+            ++ev.housesSold;
+            ev.raisedFor = p;
             ev.sold = true;
             continue;
         }
         for (uint8_t q = 0; q < SQUARES; ++q) {
-            if (s.owner[q] != p) continue;
+            if (s.owner[q] != p || isMortgaged(s, q)) continue;
             if (pick == NO_SQUARE || BOARD[q].price < BOARD[pick].price) pick = q;
         }
         if (pick == NO_SQUARE) return;
-        s.owner[pick] = NOBODY;
-        s.cash[p] += BOARD[pick].price / 2;
+        s.mortgaged |= 1UL << pick;
+        s.cash[p] += mortgageValue(pick);
+        ev.raised += mortgageValue(pick);
+        ++ev.loansTaken;
+        ev.raisedFor = p;
         ev.sold = true;
     }
 }
@@ -131,10 +208,15 @@ void pay(State& s, uint8_t p, int32_t amount, uint8_t to, Event& ev) {
         given = s.cash[p];   // everything left goes to whoever was owed
         s.alive = static_cast<uint8_t>(s.alive & ~(1U << p));
         ev.outPlayer = p;
+        ev.outOwed = amount;
+        ev.outOwedTo = to;
+        ev.outShort = amount - s.cash[p];
+        s.outRound[p] = static_cast<uint8_t>(s.round < 255 ? s.round : 255);
         for (uint8_t q = 0; q < SQUARES; ++q) {
             if (s.owner[q] == p) {
                 s.owner[q] = NOBODY;
                 s.level[q] = 0;
+                s.mortgaged &= ~(1UL << q);   // the bank's loan goes with it
             }
         }
         s.jail[p] = 0;
@@ -243,7 +325,9 @@ void land(State& s, uint32_t seed, uint8_t p, Event& ev, bool fromCard) {
         case Kind::Street: {
             const uint8_t owner = s.owner[at];
             if (owner == NOBODY) {
-                if (s.cash[p] >= sq.price) s.phase = Phase::Buy;
+                /* Buyable with the money on hand, or with what the bank
+                 * would lend on the player's streets. */
+                if (s.cash[p] + loanRoom(s, p) >= sq.price) s.phase = Phase::Buy;
             } else if (owner != p && isAlive(s, owner)) {
                 pay(s, p, rent(s, at), owner, ev);
             }
@@ -294,7 +378,25 @@ void settle(State& s, Event& ev) {
 
 }   // namespace
 
-const Square& square(uint8_t index) { return BOARD[index % SQUARES]; }
+const Square& square(uint8_t index) {
+    if (!currentReady) fillCurrent();
+    return current[index % SQUARES];
+}
+
+void useNames(Names names) {
+    currentSet = static_cast<uint8_t>(names) < NAME_SETS ? names : Names::Classic;
+    fillCurrent();
+}
+
+Names currentNames() { return currentSet; }
+
+Names namesForOffset(int16_t m) {
+    if (m == -300) return Names::UsEast;
+    if (m == -360) return Names::UsCentral;
+    if (m == -420 || m == -480 || m == -540 || m == -600) return Names::UsWest;
+    if (m == 330) return Names::India;
+    return Names::Classic;
+}
 
 uint16_t houseCost(uint8_t group) { return static_cast<uint16_t>(50 * (1 + group / 2)); }
 
@@ -337,7 +439,21 @@ uint8_t luckyCard(uint32_t seed, uint8_t draw) {
     return deck[draw % LUCKY_CARDS];
 }
 
-const char* luckyText(uint8_t card) { return LUCKY_TEXT[card % LUCKY_CARDS]; }
+/* A card that sends a token to a street names it as the streets are named
+ * now: square 23 is the last street, square 4 the third. */
+const char* luckyText(uint8_t card) {
+    static char text[48];
+    const char* t = LUCKY_TEXT[card % LUCKY_CARDS];
+    if (card % LUCKY_CARDS == 11) {
+        snprintf(text, sizeof(text), t, square(23).name);
+        return text;
+    }
+    if (card % LUCKY_CARDS == 15) {
+        snprintf(text, sizeof(text), t, square(4).name);
+        return text;
+    }
+    return t;
+}
 
 void reset(State& s, uint8_t players, uint8_t first, uint8_t roundLimit) {
     memset(&s, 0, sizeof(s));
@@ -375,7 +491,7 @@ bool ownsGroup(const State& s, uint8_t player, uint8_t group) {
 int32_t rent(const State& s, uint8_t street) {
     const Square& sq = BOARD[street];
     const uint8_t owner = s.owner[street];
-    if (sq.kind != Kind::Street || owner == NOBODY) return 0;
+    if (sq.kind != Kind::Street || owner == NOBODY || isMortgaged(s, street)) return 0;
     const int32_t base = sq.price / 10;
     const uint8_t level = s.level[street];
     if (level == 0) return ownsGroup(s, owner, sq.group) ? base * 2 : base;
@@ -388,7 +504,44 @@ bool canBuild(const State& s, uint8_t street) {
     if (sq.kind != Kind::Street || s.owner[street] != s.turn) return false;
     if (!ownsGroup(s, s.turn, sq.group) || s.level[street] >= MAX_LEVEL) return false;
     if (s.level[street] > s.level[partner(street)]) return false;   // build evenly
+    if (isMortgaged(s, street) || isMortgaged(s, partner(street))) return false;
     return s.cash[s.turn] >= houseCost(sq.group);
+}
+
+int32_t mortgageValue(uint8_t street) {
+    return street < SQUARES ? BOARD[street].price / 2 : 0;
+}
+
+int32_t liftCost(uint8_t street) {
+    const int32_t loan = mortgageValue(street);
+    return loan + (loan * MORTGAGE_INTEREST + 99) / 100;
+}
+
+bool canMortgage(const State& s, uint8_t street) {
+    /* On a Buy too: borrowing to buy the street just landed on. */
+    if (street >= SQUARES ||
+        (s.phase != Phase::Roll && s.phase != Phase::After && s.phase != Phase::Buy)) {
+        return false;
+    }
+    if (BOARD[street].kind != Kind::Street || s.owner[street] != s.turn) return false;
+    if (isMortgaged(s, street)) return false;
+    return s.level[street] == 0 && s.level[partner(street)] == 0;
+}
+
+int32_t loanRoom(const State& s, uint8_t player) {
+    int32_t room = 0;
+    for (uint8_t q = 0; q < SQUARES; ++q) {
+        if (BOARD[q].kind != Kind::Street || s.owner[q] != player || isMortgaged(s, q)) continue;
+        if (s.level[q] != 0 || s.level[partner(q)] != 0) continue;
+        room += mortgageValue(q);
+    }
+    return room;
+}
+
+bool canUnmortgage(const State& s, uint8_t street) {
+    if (street >= SQUARES || (s.phase != Phase::Roll && s.phase != Phase::After)) return false;
+    if (s.owner[street] != s.turn || !isMortgaged(s, street)) return false;
+    return s.cash[s.turn] >= liftCost(street);
 }
 
 int32_t worth(const State& s, uint8_t player) {
@@ -396,6 +549,7 @@ int32_t worth(const State& s, uint8_t player) {
     for (uint8_t q = 0; q < SQUARES; ++q) {
         if (s.owner[q] != player) continue;
         w += BOARD[q].price + s.level[q] * houseCost(BOARD[q].group);
+        if (isMortgaged(s, q)) w -= mortgageValue(q);   // what is owed on it
     }
     return w;
 }
@@ -410,6 +564,8 @@ bool legal(const State& s, Act act, uint8_t sq) {
         case Act::Pass: return s.phase == Phase::Buy;
         case Act::Build: return canBuild(s, sq);
         case Act::End: return s.phase == Phase::After && !s.again;
+        case Act::Mortgage: return canMortgage(s, sq);
+        case Act::Unmortgage: return canUnmortgage(s, sq);
         default: return false;
     }
 }
@@ -481,6 +637,20 @@ bool apply(State& s, uint32_t seed, Act act, uint8_t sq, Event& ev) {
             ev.landed = sq;
             break;
         case Act::End: advanceTurn(s); break;
+        case Act::Mortgage:
+            s.mortgaged |= 1UL << sq;
+            s.cash[p] += mortgageValue(sq);
+            ev.got = mortgageValue(sq);
+            ev.mortgaged = true;
+            ev.landed = sq;
+            break;
+        case Act::Unmortgage:
+            s.mortgaged &= ~(1UL << sq);
+            s.cash[p] -= liftCost(sq);
+            ev.paid = liftCost(sq);
+            ev.unmortgaged = true;
+            ev.landed = sq;
+            break;
         default: return false;
     }
     settle(s, ev);
@@ -493,10 +663,32 @@ Act botChoose(const State& s, uint32_t seed, uint8_t& sq) {
     const uint32_t coin = mix(seed ^ 0xB07U ^ (static_cast<uint32_t>(s.rolls) << 8) ^ s.turn);
     if (s.phase == Phase::Buy) {
         const uint8_t at = s.pos[p];
-        const int32_t left = s.cash[p] - BOARD[at].price;
+        const int32_t price = BOARD[at].price;
         const uint8_t mate = partner(at);
         const bool completes = s.owner[mate] == p;
-        if (completes || left >= 150 || (left >= 60 && coin % 3 != 0)) return Act::Buy;
+        if (s.cash[p] < price) {
+            /* Short of the price: borrow for it, as a player may, when the
+             * street completes a pair or would leave a good cushion after
+             * the loans -- cheapest street first, never the pair's own. */
+            const int32_t after = s.cash[p] + loanRoom(s, p) - price;
+            if (completes || after >= 150) {
+                uint8_t pick = NO_SQUARE;
+                for (uint8_t q = 0; q < SQUARES; ++q) {
+                    if (!canMortgage(s, q) || BOARD[q].group == BOARD[at].group) continue;
+                    if (pick == NO_SQUARE || BOARD[q].price < BOARD[pick].price) pick = q;
+                }
+                if (pick != NO_SQUARE) {
+                    sq = pick;
+                    return Act::Mortgage;
+                }
+            }
+            return Act::Pass;
+        }
+        const int32_t left = s.cash[p] - price;
+        /* What the bank would still lend counts as a cushion, so a street it
+         * borrowed for is then bought. */
+        const int32_t cushion = left + loanRoom(s, p);
+        if (completes || cushion >= 150 || (left >= 60 && coin % 3 != 0)) return Act::Buy;
         return Act::Pass;
     }
     if (s.phase == Phase::Roll || s.phase == Phase::After) {
@@ -507,6 +699,16 @@ Act botChoose(const State& s, uint32_t seed, uint8_t& sq) {
                 sq = q;
                 return Act::Build;
             }
+        }
+        /* Then lift a mortgage, dearest street first, when well off. */
+        uint8_t lift = NO_SQUARE;
+        for (uint8_t q = 0; q < SQUARES; ++q) {
+            if (!canUnmortgage(s, q) || s.cash[p] - liftCost(q) < 400) continue;
+            if (lift == NO_SQUARE || BOARD[q].price > BOARD[lift].price) lift = q;
+        }
+        if (lift != NO_SQUARE) {
+            sq = lift;
+            return Act::Unmortgage;
         }
         if (s.phase == Phase::Roll && s.jail[p] > 0 && s.cash[p] >= FINE + 300) return Act::PayFine;
         if (legal(s, Act::Roll)) return Act::Roll;

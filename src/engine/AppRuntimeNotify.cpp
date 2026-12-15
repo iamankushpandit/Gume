@@ -289,9 +289,22 @@ void BrainoApp::noticeOffPanel() {
 void BrainoApp::pressNotice(uint32_t nowMs) {
     char from[5];
     uint8_t gameIndex = 0;
-    const bool invite = !benchNoticeActive_ && batteryBanner_ == nullptr && !updateBannerActive_ &&
-                        NearbyPlay::bannerInvitation(from, gameIndex);
+    const bool nearbyUp = !benchNoticeActive_ && batteryBanner_ == nullptr && !updateBannerActive_;
+    const bool invite = nearbyUp && NearbyPlay::bannerInvitation(from, gameIndex);
+    char arrived[5];
+    const bool arrivals = nearbyUp && !invite && NearbyPlay::bannerArrivals(arrived);
     dismissNotice(nowMs);
+    /* "0BE1, 7E09 and 2 more are nearby" opens Nearby, on the first of them:
+     * the list where the administrator names consoles. Naming stays the
+     * administrator's -- Nearby shows the Name chips to nobody else -- and
+     * Nearby hidden from this player is not opened, like a hidden game. */
+    if (arrivals) {
+        const AppDefinition& nearby = appById("nearby");
+        if (!nearby.visible(board_) || !nearby.availableTo(board_)) return;
+        NearbyPlay::requestFocus(arrived);
+        launch(nearby);
+        return;
+    }
     if (!invite || gameIndex >= playableAppCount()) return;
     const AppDefinition& app = playableAppAt(gameIndex);
     if (!app.visible(board_)) return;   // a game hidden from this player is not offered

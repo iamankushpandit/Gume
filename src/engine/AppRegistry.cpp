@@ -64,6 +64,10 @@ Game& mosaic(GameInstances& games) { return games.mosaic; }
 Game& mirabble(GameInstances& games) { return games.mirabble; }
 Game& microPoly(GameInstances& games) { return games.microPoly; }
 Game& spanish(GameInstances& games) { return games.spanish; }
+Game& crossword(GameInstances& games) { return games.crossword; }
+Game& botany(GameInstances& games) { return games.botany; }
+Game& humanBody(GameInstances& games) { return games.humanBody; }
+Game& animals(GameInstances& games) { return games.animals; }
 Game& scores(GameInstances& games) { return games.scores; }
 Game& profiles(GameInstances& games) { return games.profile; }
 Game& settings(GameInstances& games) { return games.settings; }
@@ -151,6 +155,11 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     /* Landscape only, like Ludo: a square board and a panel beside it. */
     metadataCatalogApp(microPolyAppMetadata(), microPoly),
     metadataCatalogApp(spanishAppMetadata(), spanish),
+    /* Landscape only: the grid, the clue beside it and the tiles under both. */
+    metadataCatalogApp(crosswordAppMetadata(), crossword),
+    metadataCatalogApp(botanyAppMetadata(), botany),
+    metadataCatalogApp(humanBodyAppMetadata(), humanBody),
+    metadataCatalogApp(animalsAppMetadata(), animals),
     /* Follows layout: every rect is measured against the live panel, and the
      * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "Best & worst.", LauncherIcon::Scores, scores,

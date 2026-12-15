@@ -33,7 +33,7 @@
  * Every sound Braino makes is generated one sample at a time from the segment
  * scripts below: a few oscillators, a noise source and three formant
  * resonators. There is no WAV, no PCM table, no sample bank. That is a flash
- * decision before it is an aesthetic one -- the app partition is 3 MB and
+ * decision before it is an aesthetic one -- the app partition is 3.5 MB and
  * already three quarters full, and a second of 16-bit 16kHz mono audio is
  * 32 KB, so the fourteen cues in `Sound` would cost more than the entire game
  * catalogue's artwork. As synthesis they cost a few hundred bytes of const

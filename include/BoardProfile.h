@@ -27,7 +27,7 @@
  * Not every board can be supported, and this file is where that is decided.
  * Braino! needs a colour panel of at least the size the games are drawn at,
  * touch as its only input, a controllable backlight, and a 4 MB part to hold
- * the 3 MB app. A board missing any of those cannot run this firmware, and
+ * the 3.5 MB app. A board missing any of those cannot run this firmware, and
  * `include/BoardConfig.h` refuses to compile for it rather than producing
  * something that boots into a screen nobody can read or press. Saying no at
  * the compiler is the kindest place to say it.
@@ -361,7 +361,7 @@ struct AudioProfile {
 };
 
 /* What the part has, as distinct from what the PCB wires. `flashBytes` gates
- * support outright: the app partition is 3 MB (huge_app.csv), so a 4 MB part
+ * support outright: the app partition is 3.5 MB (partitions.csv), so a 4 MB part
  * is the floor and nothing smaller can hold this firmware. It is declared
  * rather than probed because the answer has to be known before the build, not
  * after it has failed to fit. */

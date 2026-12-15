@@ -132,11 +132,88 @@ bool boardEmpty(const State& s) {
 
 // ---- the word list ---------------------------------------------------------------
 
+/* The table is front-coded bits (tools/gen_mirabble_words.py has the layout):
+ * a bucket's first word is its letters, 5 bits each; every other word is 3
+ * bits of letters shared with the word before, then the rest. */
+namespace {
+
+constexpr uint8_t PREFIX_BITS = 3;
+constexpr uint8_t LETTER_BITS = 5;
+
+uint8_t readBits(uint32_t& bit, uint8_t n) {
+    uint8_t v = 0;
+    for (uint8_t i = 0; i < n; ++i, ++bit) {
+        v = static_cast<uint8_t>((v << 1) | ((WORD_BITS[bit >> 3] >> (7 - (bit & 7))) & 1));
+    }
+    return v;
+}
+
+/* Read one word of `len` letters at `bit` over `word`, which holds the word
+ * before it unless `first`. */
+void readWord(uint32_t& bit, uint8_t len, bool first, char* word) {
+    const uint8_t shared = first ? 0 : readBits(bit, PREFIX_BITS);
+    for (uint8_t i = shared; i < len; ++i) {
+        word[i] = static_cast<char>('A' + readBits(bit, LETTER_BITS));
+    }
+}
+
+}   // namespace
+
 bool isWord(const char* text, uint8_t len) {
     if (len < MIN_WORD_LEN || len > MAX_WORD_LEN) return false;
-    const char* block = WORDS_BY_LEN[len];
+    for (uint8_t i = 0; i < len; ++i) {
+        if (text[i] < 'A' || text[i] > 'Z') return false;
+    }
+    /* The last bucket whose first word is not after `text`... */
+    int32_t lo = FIRST_BUCKET_BY_LEN[len];
+    int32_t hi = static_cast<int32_t>(FIRST_BUCKET_BY_LEN[len + 1]) - 1;
+    int32_t found = -1;
+    char word[MAX_WORD_LEN];
+    while (lo <= hi) {
+        const int32_t mid = (lo + hi) / 2;
+        uint32_t bit = BUCKET_START[mid];
+        readWord(bit, len, true, word);
+        const int c = memcmp(text, word, len);
+        if (c == 0) return true;
+        if (c < 0) {
+            hi = mid - 1;
+        } else {
+            found = mid;
+            lo = mid + 1;
+        }
+    }
+    if (found < 0) return false;
+    /* ...then the rest of that bucket, in order. */
+    const uint16_t inLen = static_cast<uint16_t>((found - FIRST_BUCKET_BY_LEN[len]) * WORD_BUCKET);
+    uint16_t left = static_cast<uint16_t>(WORD_COUNT_BY_LEN[len] - inLen);
+    if (left > WORD_BUCKET) left = WORD_BUCKET;
+    uint32_t bit = BUCKET_START[found];
+    for (uint16_t i = 0; i < left; ++i) {
+        readWord(bit, len, i == 0, word);
+        const int c = memcmp(text, word, len);
+        if (c == 0) return true;
+        if (c < 0) return false;
+    }
+    return false;
+}
+
+uint8_t wordAt(uint32_t index, char* out) {
+    for (uint8_t len = MIN_WORD_LEN; len <= MAX_WORD_LEN; ++len) {
+        if (index < WORD_COUNT_BY_LEN[len]) {
+            uint32_t bit = BUCKET_START[FIRST_BUCKET_BY_LEN[len] + index / WORD_BUCKET];
+            for (uint32_t i = 0; i <= index % WORD_BUCKET; ++i) readWord(bit, len, i == 0, out);
+            return len;
+        }
+        index -= WORD_COUNT_BY_LEN[len];
+    }
+    return 0;
+}
+
+bool isEasyWord(const char* text, uint8_t len) {
+    if (len < MIN_WORD_LEN || len > EASY_MAX_WORD_LEN) return false;
+    const char* block = EASY_WORDS_BY_LEN[len];
     int32_t lo = 0;
-    int32_t hi = static_cast<int32_t>(WORD_COUNT_BY_LEN[len]) - 1;
+    int32_t hi = static_cast<int32_t>(EASY_COUNT_BY_LEN[len]) - 1;
     while (lo <= hi) {
         const int32_t mid = (lo + hi) / 2;
         const int c = memcmp(text, block + mid * len, len);
@@ -150,15 +227,32 @@ bool isWord(const char* text, uint8_t len) {
     return false;
 }
 
-uint8_t wordAt(uint16_t index, char* out) {
-    for (uint8_t len = MIN_WORD_LEN; len <= MAX_WORD_LEN; ++len) {
-        if (index < WORD_COUNT_BY_LEN[len]) {
-            memcpy(out, WORDS_BY_LEN[len] + static_cast<uint32_t>(index) * len, len);
-            return len;
-        }
-        index = static_cast<uint16_t>(index - WORD_COUNT_BY_LEN[len]);
+const char* easyWordAt(uint16_t index, uint8_t& len) {
+    for (len = MIN_WORD_LEN; len <= EASY_MAX_WORD_LEN; ++len) {
+        if (index < EASY_COUNT_BY_LEN[len]) return EASY_WORDS_BY_LEN[len] + index * len;
+        index = static_cast<uint16_t>(index - EASY_COUNT_BY_LEN[len]);
     }
-    return 0;
+    len = 0;
+    return nullptr;
+}
+
+void WordCursor::begin() {
+    bit = 0;
+    inLen = 0;
+    len = MIN_WORD_LEN;
+}
+
+bool WordCursor::next() {
+    while (len != 0 && inLen >= WORD_COUNT_BY_LEN[len]) {
+        inLen = 0;
+        len = len < MAX_WORD_LEN ? static_cast<uint8_t>(len + 1) : 0;
+    }
+    if (len == 0) return false;
+    /* Buckets follow one another in the table, so reading on is reading the
+     * next word; only a bucket's first word is written whole. */
+    readWord(bit, len, inLen % WORD_BUCKET == 0, word);
+    ++inLen;
+    return true;
 }
 
 // ---- the board and the bag ---------------------------------------------------------
@@ -404,9 +498,11 @@ bool swap(State& s, const uint8_t* letters, uint8_t n) {
 
 // ---- the computer --------------------------------------------------------------------
 
-void beginSearch(Search& sr, const State& s, uint32_t seed) {
+void beginSearch(Search& sr, const State& s, uint32_t seed, Level level) {
     memset(&sr, 0, sizeof(sr));
+    sr.cursor.begin();
     sr.seed = seed;
+    sr.level = level;
     for (uint8_t i = 0; i < RACK; ++i) {
         const uint8_t l = s.rack[s.toMove][i];
         if (l != EMPTY && l <= LETTERS) ++sr.have[l];
@@ -420,25 +516,68 @@ void beginSearch(Search& sr, const State& s, uint32_t seed) {
     }
 }
 
-void tryWord(Search& sr, const State& s, uint16_t index) {
-    /* A third of the list is not looked at in any one search, chosen by the
-     * seed: the computer misses plays, as a person does. */
-    if (mix(sr.seed ^ (static_cast<uint32_t>(index) * 2654435761U)) % 3 == 0) return;
-    char text[MAX_WORD_LEN];
-    const uint8_t len = wordAt(index, text);
-    if (len == 0) return;
+namespace {
+
+/* Is a play scoring `score` nearer the level's aim than the best so far?
+ * Under the aim, higher is better; over it, lower is better, and anything
+ * under beats anything over. Hard has no aim. */
+bool better(const Search& sr, uint16_t score) {
+    if (!sr.found) return true;
+    const uint16_t aim = sr.level == Level::Easy     ? EASY_AIM
+                         : sr.level == Level::Medium ? MEDIUM_AIM
+                                                     : 0xFFFF;
+    const bool under = score <= aim;
+    const bool bestUnder = sr.bestScore <= aim;
+    if (under != bestUnder) return under;
+    return under ? score > sr.bestScore : score < sr.bestScore;
+}
+
+/* Is every word the play makes, the cross-words too, one of Easy's? A word
+ * of Easy's laid beside a tile can make a second word nobody young knows. */
+bool allEasy(const State& s, const Move& m, const Result& r) {
+    char text[SIZE + 1];
+    for (uint8_t i = 0; i < r.wordCount; ++i) {
+        if (r.words[i].len > EASY_MAX_WORD_LEN) return false;
+        wordText(s, m, r.words[i], text);
+        if (!isEasyWord(text, r.words[i].len)) return false;
+    }
+    return true;
+}
+
+}   // namespace
+
+void tryWord(Search& sr, const State& s, uint32_t index, const char* text, uint8_t len) {
+    /* A share of the list is not looked at in any one search, chosen by the
+     * seed: the computer misses plays, as a person does. Easy reads half of
+     * its own list, Medium two thirds of the whole one, Hard all of it. */
+    const uint32_t mixed = mix(sr.seed ^ (index * 2654435761U));
+    if (sr.level == Level::Easy && (mixed & 1) != 0) return;
+    if (sr.level == Level::Medium && mixed % 3 == 0) return;
+    const uint8_t longest = sr.level == Level::Easy     ? EASY_MAX_WORD_LEN
+                            : sr.level == Level::Medium ? 7
+                                                        : MAX_WORD_LEN;
+    if (len < MIN_WORD_LEN || len > longest) return;
     uint8_t w[MAX_WORD_LEN];
     uint8_t need[LETTERS + 1] = {0};
     for (uint8_t i = 0; i < len; ++i) {
         w[i] = static_cast<uint8_t>(text[i] - 'A' + 1);
         ++need[w[i]];
     }
-    /* Every letter must come from the rack or be somewhere on the board. */
+    /* What the rack cannot supply has to be on the board already, as many of
+     * each letter as are short, and at least one tile has to come from the
+     * rack. With eighty thousand words this is what keeps the search short:
+     * most words fail here, before a single square is tried. */
+    uint8_t short_ = 0;
     for (uint8_t l = 1; l <= LETTERS; ++l) {
-        if (need[l] > sr.have[l] && sr.onBoard[l] == 0) return;
+        if (need[l] > sr.have[l]) {
+            const uint8_t missing = static_cast<uint8_t>(need[l] - sr.have[l]);
+            if (missing > sr.onBoard[l]) return;
+            short_ = static_cast<uint8_t>(short_ + missing);
+        }
     }
+    if (short_ >= len) return;
     const bool empty = sr.onBoard[0] == 0;
-    if (empty && len > RACK) return;
+    if (empty && (len > RACK || short_ > 0)) return;
 
     for (uint8_t across = 0; across < 2; ++across) {
         for (uint8_t line = 0; line < SIZE; ++line) {
@@ -477,7 +616,8 @@ void tryWord(Search& sr, const State& s, uint16_t index) {
                 if (empty && !centre) continue;
                 const Result r = evaluate(s, m);
                 if (!r.ok() || r.unknown != MAX_WORDS) continue;
-                if (!sr.found || r.score > sr.bestScore) {
+                if (sr.level == Level::Easy && !allEasy(s, m, r)) continue;
+                if (better(sr, r.score)) {
                     sr.best = m;
                     sr.bestScore = r.score;
                     sr.found = 1;

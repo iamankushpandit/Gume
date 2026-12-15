@@ -21,9 +21,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Braino! &mdash; a learning console for ESP32 boards and handhelds</title>
-<meta name="description" content="Braino! is an open-source learning console for ESP32 touchscreen boards, the Attaky Cyber Deck Plus and the Anbernic RG40XX V handheld: 40+ games that grow with each player, and more on the way, no accounts, nothing collected about the player.">
+<meta name="description" content="Braino! is an open-source learning console for ESP32 touchscreen boards, the Attaky Cyber Deck Plus and the Anbernic RG40XX V handheld: {{GAME_COUNT}} games that grow with each player, and more on the way, no accounts, nothing collected about the player.">
 <meta property="og:title" content="Braino! &mdash; a learning console for ESP32 boards and handhelds">
-<meta property="og:description" content="Open source. An ESP32 touchscreen board, an Attaky Cyber Deck Plus or a retro handheld becomes a learning console and nothing else. 40+ games and more on the way, no accounts, nothing collected.">
+<meta property="og:description" content="Open source. An ESP32 touchscreen board, an Attaky Cyber Deck Plus or a retro handheld becomes a learning console and nothing else. {{GAME_COUNT}} games and more on the way, no accounts, nothing collected.">
 <meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
 <meta name="theme-color" content="#0b0c10">
 <link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
@@ -407,7 +407,7 @@
     <p class="sub">
       Braino! is a learning console that takes over a device entirely: an
       ESP32 touchscreen board, the Attaky Cyber Deck Plus, or the Anbernic
-      RG40XX V handheld. 40+ games &mdash; handwriting, maths, flags,
+      RG40XX V handheld. {{GAME_COUNT}} games &mdash; handwriting, maths, flags,
       the periodic table, chess across the room &mdash; with new ones on their way, and most of
       them grow with each player.
     </p>
@@ -556,7 +556,7 @@
 <section class="chapter flip" data-bg="#2f33b5">
   <div>
     <h2>They find<br>each other.</h2>
-    <p class="body">Chess, Go, Sea Battle, Backgammon, Mancala, Mosaic, Mirabble and MicroPoly for two, Ludo for up to four, across consoles in the same room over Bluetooth Low Energy. A lobby shows who is there, who is free and who is already playing, and an invitation stands until it is answered.</p>
+    <p class="body">Chess, Go, Sea Battle, Backgammon, Mancala, Mosaic, Mirabble and Vepoly for two, Ludo for up to four, across consoles in the same room over Bluetooth Low Energy. A lobby shows who is there, who is free and who is already playing, and an invitation stands until it is answered.</p>
     <p class="body">It is a beacon, not pairing: no phone in the middle, no internet. The beacon is off by default, and only an administrator turns it on.</p>
     <p class="body muted">Dice are never sent. Every console rolls for itself, and checks every move it hears against its own board.</p>
   </div>
@@ -640,7 +640,7 @@
     <details><summary>What does &ldquo;flash&rdquo; mean?</summary><p>It is the maker word for installing software onto a board like this one, and the Install tab does it for you. Installing an update later keeps the players, scores and touch calibration already on the console, unless you choose to erase it.</p></details>
     <details><summary>Do I need a 3D printer?</summary><p>No. Braino runs on the bare board exactly as it arrives; the case is optional.</p></details>
     <details><summary>Is it open source?</summary><p>Yes, under GPL-3.0: read it, change it, build your own from it. There is no account to make.</p></details>
-    <details><summary>Something went wrong.</summary><p>Ask on <a href="https://www.reddit.com/r/gume_braino/">r/gume_braino</a> or <a href="{{REPO}}/issues">open an issue</a>, and say which board you have and what the screen shows.</p></details>
+    <details><summary>Something went wrong.</summary><p>Ask in <a href="{{REPO}}/discussions">Discussions</a> or <a href="{{REPO}}/issues">open an issue</a>, and say which board you have and what the screen shows.</p></details>
   </div>
 
   <h3 class="dev" id="start-attaky">Attaky Cyber Deck Plus.</h3>
@@ -946,10 +946,6 @@ diskutil eject /dev/diskN</code></pre>
       <b>Start a discussion</b>
       <span>For an idea rather than a defect &mdash; a game worth adding, a board worth porting, or thinking out loud about any of it.</span>
     </a>
-    <a href="https://www.reddit.com/r/gume_braino/">
-      <b>r/gume_braino</b>
-      <span>The community on Reddit &mdash; questions, ideas and feedback, out in the open.</span>
-    </a>
     <a href="mailto:esp32.gume@proton.me">
       <b>esp32.gume@proton.me</b>
       <span>Email, for anything that does not belong in public.</span>
@@ -967,7 +963,6 @@ diskutil eject /dev/diskN</code></pre>
     <a href="{{REPO}}/blob/main/CHANGELOG.md">Changelog</a> &middot;
     <a href="{{REPO}}/issues">Open an issue</a> &middot;
     <a href="{{REPO}}/discussions">Discussions</a> &middot;
-    <a href="https://www.reddit.com/r/gume_braino/">r/gume_braino</a> &middot;
     <a href="https://github.com/iamankushpandit">iamankushpandit</a> &middot;
     <a href="mailto:esp32.gume@proton.me">esp32.gume@proton.me</a> &middot; GPL-3.0-or-later
   </span>

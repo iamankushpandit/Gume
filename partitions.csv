@@ -1,0 +1,28 @@
+# Braino's flash layout, the same on every ESP32 board.
+#
+# It replaced the core's huge_app.csv in 5.16.0, which gave the app 3 MB, the
+# data files 896 KB and a 64 KB core-dump partition nothing ever read. The app
+# had reached 97.5% of its 3 MB, so it takes 512 KB from the data partition,
+# which now holds 448 KB -- the practice history is tens of KB -- and the
+# core dump's 64 KB goes to the data files.
+#
+# nvs and otadata do not move, and that is load-bearing: the players, their
+# scores and levels, the settings, the touch calibration and the Wi-Fi network
+# are all NVS, and an update that writes this table over huge_app.csv keeps
+# every one of them. What it does not keep is the data partition, whose start
+# moves from 0x310000 to 0x390000: the first boot on this table finds no file
+# system there and formats one, so the practice history starts again, once.
+#
+# The 16 MB boards (FNK0104B, Attaky Core) use this table too. The catalogue
+# has to fit the 4 MB boards, so a larger app on the S3 would buy nothing, and
+# the 12 MB above 0x400000 stays unallocated for the OTA decision in
+# docs/IDEAS.md (2.8) rather than being promised to a data partition now.
+#
+# The data partition keeps the label and subtype "spiffs": DataFilesEsp32.cpp
+# mounts LittleFS by that label.
+#
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x5000,
+otadata,  data, ota,     0xe000,   0x2000,
+app0,     app,  ota_0,   0x10000,  0x380000,
+spiffs,   data, spiffs,  0x390000, 0x70000,

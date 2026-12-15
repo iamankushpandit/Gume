@@ -282,6 +282,10 @@ int targets(Target* out, int max) {
         t.radius = m.radius;
         t.outline = m.outline;
         t.fill = m.fill;
+        /* drawButton()'s bevel, as it draws it: only for a button seen whole,
+         * since a clipped one's bevel rows may be outside the clip. */
+        t.bevel = m.button && m.w > 10 && m.h > 8 && m.vx0 == m.x && m.vy0 == m.y &&
+                  m.vx1 == m.x + m.w - 1 && m.vy1 == m.y + m.h - 1;
         out[count++] = t;
     }
     /* Tabs are not drawn as a fill and an outline of one rectangle (a rounded
@@ -295,6 +299,7 @@ int targets(Target* out, int max) {
         t.radius = 6;
         t.outline = Ui::outline();
         t.fill = tm.fill;
+        t.ink = Ui::text();   // the label the bar sits under
         t.tab = true;
         t.ring = Ring::TabBar;
         out[count++] = t;

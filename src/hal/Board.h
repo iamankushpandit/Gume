@@ -20,6 +20,7 @@
 #include "hal/HeldControls.h"
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
+#include "hal/TrafficLog.h"
 
 class WiFiClient;   // readHttpBody() takes one; only the two callers need the type
 
@@ -114,7 +115,8 @@ public:
         Ember = 20,
         Sand = 21,
         Neon = 22,
-        Count = 23,
+        ColourSafe = 23,
+        Count = 24,
     };
 
     enum class LayoutMode : uint8_t {
@@ -718,6 +720,12 @@ public:
     uint8_t networkActivityCount() const;
     NetworkActivity networkActivity(uint8_t newestFirstIndex) const;
 
+    /* Every request made to the internet in the last 31 days, with what came
+     * back (hal/TrafficLog.h, BoardTraffic.cpp). Kept in NVS, never sent.
+     * Loaded on first use and expired against the clock on every call, so
+     * read it on a rebuild, not per frame. */
+    const Traffic::Log& trafficLog();
+
 private:
     /* WiFi.mode(WIFI_STA) and WiFi.begin() with the saved network, the
      * station named first. Shared by beginTimeSync() and the wake from a
@@ -794,6 +802,17 @@ private:
     static void legacyScopedKeyForProfile(char* out, size_t cap, uint8_t profileIndex, const char* key);
     void logNetworkActivity(const char* fmt, ...);
     void noteTimeSyncSuccess();
+    /* BoardTraffic.cpp: one call at the place each request is made. */
+    void recordTraffic(const Traffic::Entry& entry);
+    void loadTraffic();
+    void saveTraffic();
+    /* lwIP's SNTP client asks on its own schedule, on its own task; its
+     * answers are counted there and recorded here, from the loop. */
+    void watchSntp();
+    void drainSntpAnswers();
+    /* The clock has just been set: date what was recorded before it. */
+    void trafficClockSet();
+    static Traffic::Host ntpHostFor(const char* host, const char* setServer);
     void loadNtpEnabled();
     void loadUpdateState();
     bool fetchUpdateManifest();
@@ -991,6 +1010,10 @@ private:
     NetworkActivity networkActivity_[NETWORK_ACTIVITY_CAP]{};
     uint8_t networkActivityNext_ = 0;
     uint8_t networkActivityUsed_ = 0;
+    /* 2,052 bytes, static like the rest of the board: the log allocates
+     * nothing, and is read from NVS once. */
+    Traffic::Log trafficLog_;
+    bool trafficLoaded_ = false;
 };
 
 #include "BoardAccess.h"

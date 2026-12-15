@@ -37,9 +37,14 @@ public:
      * strip. Measured from what the header draws, so it moves with the name. */
     Rect noticeArea(GameHost& host);
     /* The notice came, went or changed: in portrait it is drawn in the pager
-     * row, so the grid is repainted; in landscape the runtime repaints the
-     * header. */
-    void noticeChanged() { markDirty(); }
+     * row, so that row's middle is repainted and nothing else -- not the
+     * tiles, not the rail. A page turn already pending still repaints the
+     * grid, and with it the same middle. In landscape the runtime repaints
+     * the header. */
+    void noticeChanged() {
+        if (!needsRender()) pagerOnly_ = true;
+        markDirty();
+    }
     static constexpr int16_t NOTICE_MIN_W = 120;
 
 private:
@@ -114,7 +119,16 @@ private:
                              uint8_t font);
 
     /* A page turned: repaint the grid and the pager. */
-    void requestGridPaint() { markDirty(); }
+    void requestGridPaint() {
+        pagerOnly_ = false;
+        markDirty();
+    }
+    /* The next dynamic render is for the pager row's middle alone: a notice
+     * came or went there (noticeChanged()). */
+    bool pagerOnly_ = false;
+    /* The pager row's middle: the page number, or in portrait a notice in
+     * its place. AppRuntimeLauncher.cpp. */
+    void drawPagerMiddle(GameHost& host, uint8_t pages);
 
     /* Where drawHeader() last put the clock, so the minute can redraw the
      * time alone (renderClock()). */

@@ -378,10 +378,10 @@ static_assert(BOARD.hasBacklightControl(),
               "and screen blanking both need it, so this board cannot be "
               "supported");
 
-/* Flash. The app partition is 3 MB (huge_app.csv), and the firmware is most of
+/* Flash. The app partition is 3.5 MB (partitions.csv), and the firmware is most of
  * it -- a 2 MB part cannot hold this build however it is partitioned. */
 static_assert(BOARD.memory.flashBytes >= 4u * 1024u * 1024u,
-              "board has less than 4 MB of flash; the 3 MB app partition does "
+              "board has less than 4 MB of flash; the 3.5 MB app partition does "
               "not fit, so this board cannot be supported");
 
 /* ---- Optional hardware: stated so the guards cannot be forgotten ------- */

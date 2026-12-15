@@ -189,6 +189,37 @@ int16_t bleCx(Board::LayoutMode mode, int16_t screenW) {
     return static_cast<int16_t>(lockRect(mode, screenW).x - GAP - 5);
 }
 
+/* Three pixels clear of the rune's 9px box, on its left. */
+int16_t beaconIdRight(Board::LayoutMode mode, int16_t screenW) {
+    return static_cast<int16_t>(bleCx(mode, screenW) - 5 - 3);
+}
+
+namespace {
+int16_t nameLeft(Board::LayoutMode mode) {
+    return tallMode(mode) ? static_cast<int16_t>(8)
+                          : static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word) + 10);
+}
+/* The status group's top row's left edge: the clock at its widest. */
+int16_t topRowLeft(Board::LayoutMode mode, int16_t screenW) {
+    return static_cast<int16_t>(clockRight(mode, screenW) - CLOCK_RESERVE);
+}
+int16_t dividerFor(Board::LayoutMode mode, int16_t screenW, int16_t badgeLeft) {
+    const int16_t topLeft = topRowLeft(mode, screenW);
+    return static_cast<int16_t>((topLeft < badgeLeft ? topLeft : badgeLeft) - GAP);
+}
+}   // namespace
+
+bool beaconIdShown(Board::LayoutMode mode, int16_t screenW) {
+    if (!BleBeacon::active() || BleBeacon::configured().deviceId[0] == '\0') return false;
+    /* Measured, not assumed: with the tag in the badge row, does the name
+     * beside the hairline still hold a whole name at font 1 (6px a
+     * character, as drawProfileName() falls back to)? */
+    const int16_t divider = dividerFor(mode, screenW,
+                                       static_cast<int16_t>(beaconIdRight(mode, screenW) - BEACON_ID_W));
+    const int16_t nameW = static_cast<int16_t>(divider - 4 - nameLeft(mode));
+    return nameW >= static_cast<int16_t>(Board::PROFILE_NAME_MAX * 6);
+}
+
 /* Speaker against the right edge, 8px in like the gear everywhere else, and
  * the padlock 4px before it. Vertically on the prompt row (32..48 at font 2):
  * the header above holds the mark and the copyright and has no room for two
@@ -224,9 +255,7 @@ int16_t headerHeight(Board::LayoutMode mode) {
  * launcher uses when it fits. */
 Rect profileRect(Board::LayoutMode mode, int16_t screenW) {
     const int16_t rightLimit = static_cast<int16_t>(headerDividerX(mode, screenW) - 4);
-    const int16_t x = tallMode(mode)
-        ? static_cast<int16_t>(8)
-        : static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word) + 10);
+    const int16_t x = nameLeft(mode);
     return Rect{x, static_cast<int16_t>(topY(mode) - 1), static_cast<int16_t>(rightLimit - x), 20};
 }
 
@@ -236,11 +265,11 @@ Rect profileRect(Board::LayoutMode mode, int16_t screenW) {
  * clock (at its widest) on the top row, or the badge row's outermost glyph --
  * the rune while the beacon is on, else the padlock. */
 int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t topLeft = static_cast<int16_t>(clockRight(mode, screenW) - CLOCK_RESERVE);
-    const int16_t badgeLeft = BleBeacon::active()
-        ? static_cast<int16_t>(bleCx(mode, screenW) - 5)
-        : lockRect(mode, screenW).x;
-    return static_cast<int16_t>((topLeft < badgeLeft ? topLeft : badgeLeft) - GAP);
+    const int16_t badgeLeft = beaconIdShown(mode, screenW)
+        ? static_cast<int16_t>(beaconIdRight(mode, screenW) - BEACON_ID_W)
+        : BleBeacon::active() ? static_cast<int16_t>(bleCx(mode, screenW) - 5)
+                              : lockRect(mode, screenW).x;
+    return dividerFor(mode, screenW, badgeLeft);
 }
 
 /* From the top of the status group's top row to the foot of its badge row. */

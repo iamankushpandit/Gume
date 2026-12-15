@@ -60,10 +60,15 @@ public:
                     uint16_t colour) override {
         return PanelArt::drawArc(tft_, cx, cy, radius, fromDeg, toDeg, colour);
     }
-    bool drawLogoArt(uint8_t which, int16_t x0, int16_t y0, const uint8_t* bits,
+    bool drawLogoArt(uint8_t which, float x0, float y0, float zoom, const uint8_t* bits,
                      int16_t width, int16_t height, int16_t stride,
                      uint16_t colour) override {
-        return PanelArt::drawLogo(tft_, which, x0, y0, bits, width, height, stride, colour);
+        return PanelArt::drawLogo(tft_, which, x0, y0, zoom, bits, width, height, stride, colour);
+    }
+    bool drawLettersArt(const char* utf8, float x, float capTop, float capH, uint16_t colour,
+                        bool asText = false) override {
+        (void)asText;   // the panel draws its text and its shapes at one scale
+        return PanelArt::drawLetters(tft_, utf8, x, capTop, capH, colour);
     }
     void drawFastHLine(int32_t x, int32_t y, int32_t w, uint16_t color) override {
         tft_.drawFastHLine(x, y, w, color);

@@ -18,6 +18,16 @@ A peripheral the board does not wire is `PIN_NONE`, and the caller guards: `BOAR
 - `BoardTouch.cpp` - touch ADC, calibration, coordinate mapping
 - `BoardPower.cpp` - battery telemetry, backlight brightness, panel sleep/wake
 - `BoardNetwork.cpp` - Wi-Fi credentials, timezone, NTP sync, network activity log
+- `TrafficLog.{h,cpp}` + `BoardTraffic.cpp` - the record of every request to
+  the internet, kept 31 days in NVS (`traffic`, one 2,052-byte blob) for
+  System Info's Traffic tab. `TrafficLog` is pure and host-tested
+  (`test/host/traffic_log_test.cpp`); `BoardTraffic.cpp` is its key, the
+  clock, and lwIP's SNTP client, whose answers arrive on lwIP's task and are
+  only counted there -- the loop records them (`drainSntpAnswers()`), because
+  NVS is the loop's. Record at the place a request is made, with
+  `recordTraffic()`, and never make a request to have something to record.
+  What a record may hold is stated at the top of `TrafficLog.h`: a summary,
+  never a body, and nothing that identifies the network or the person
 - `BoardUpdate.cpp` - the update-availability check: fetch, parse, version
   compare, and the once-a-day gate. A notice, never an update -- nothing here
   downloads or installs firmware. See `include/UpdateChannel.h`. It compares

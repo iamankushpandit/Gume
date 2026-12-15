@@ -224,8 +224,17 @@ bool Board::fetchUpdateManifest() {
      * compiled-in host. */
     http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
 
+    /* What came back, for the Traffic tab: the version it named, never the
+     * manifest itself. */
+    const auto note = [this](Traffic::Result result, int code, size_t bytes) {
+        recordTraffic(Traffic::make(Traffic::Flow::Update, Traffic::Host::UpdateManifest, result,
+                                    static_cast<int16_t>(code),
+                                    static_cast<uint16_t>(bytes > 0xFFFF ? 0xFFFF : bytes)));
+    };
+
     if (!http.begin(client, BRAINO_UPDATE_MANIFEST_URL)) {
         logNetworkActivity("HTTP update begin fail");
+        note(Traffic::Result::NotSent, 0, 0);
         return false;
     }
     logNetworkActivity("HTTP update GET");
@@ -234,6 +243,7 @@ bool Board::fetchUpdateManifest() {
     if (code != 200) {
         Serial.printf("[update] manifest fetch failed, http %d\n", code);
         logNetworkActivity("HTTP update %d", code);
+        note(Traffic::Result::HttpStatus, code, 0);
         http.end();
         return false;
     }
@@ -263,6 +273,7 @@ bool Board::fetchUpdateManifest() {
 
     if (used == 0) {
         logNetworkActivity("HTTP update empty");
+        note(Traffic::Result::BadReply, code, 0);
         return false;
     }
 
@@ -322,6 +333,7 @@ bool Board::fetchUpdateManifest() {
     if (picked[0] == '\0') {
         Serial.println("[update] manifest had no entry for this board");
         logNetworkActivity("HTTP update no entry");
+        note(Traffic::Result::BadReply, code, used);
         return false;
     }
 
@@ -338,6 +350,23 @@ bool Board::fetchUpdateManifest() {
                   BOARD_NAME, latestVersion_, FIRMWARE_VERSION,
                   updateAvailable() ? " -- newer available" : "");
     logNetworkActivity("HTTP update ok %s", latestVersion_);
+    {
+        /* isReleaseVersion() has already said a.b.c in digits. */
+        unsigned long part[3] = {0, 0, 0};
+        const char* p = latestVersion_;
+        for (uint8_t i = 0; i < 3 && *p != '\0'; ++i) {
+            char* end = nullptr;
+            part[i] = strtoul(p, &end, 10);
+            if (part[i] > 255) part[i] = 255;
+            p = (*end == '.') ? end + 1 : end;
+        }
+        recordTraffic(Traffic::withVersion(
+            Traffic::make(Traffic::Flow::Update, Traffic::Host::UpdateManifest,
+                          Traffic::Result::Ok, static_cast<int16_t>(code),
+                          static_cast<uint16_t>(used > 0xFFFF ? 0xFFFF : used)),
+            static_cast<uint8_t>(part[0]), static_cast<uint8_t>(part[1]),
+            static_cast<uint8_t>(part[2])));
+    }
     return true;
 }
 

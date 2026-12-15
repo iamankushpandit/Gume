@@ -54,8 +54,12 @@
 #include "games/WordSearchGame.h"
 #include "games/SlidingPuzzleGame.h"
 #include "games/SortGame.h"
+#include "games/BotanyGame.h"
 #include "games/SpaceGame.h"
 #include "games/SpanishGame.h"
+#include "games/CrosswordGame.h"
+#include "games/HumanBodyGame.h"
+#include "games/AnimalsGame.h"
 #include "games/StateFlagGame.h"
 #include "games/StateMapGame.h"
 #include "games/StatesGame.h"
@@ -118,6 +122,10 @@ struct GameInstances {
     MirabbleGame mirabble;
     MicroPolyGame microPoly;
     SpanishGame spanish;
+    CrosswordGame crossword;
+    BotanyGame botany;
+    HumanBodyGame humanBody;
+    AnimalsGame animals;
     ProfileApp profile;
     ScoresApp scores;
     AboutApp about;

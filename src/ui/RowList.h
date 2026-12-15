@@ -59,6 +59,13 @@ public:
     /** Discard the current contents. O(1) -- no deallocation to do. */
     void clear() { count_ = 0; }
 
+    /* Where the value column starts, from the list's left edge. 0, the
+     * default, is half the width and never less than 92px, which leaves a
+     * value about 23 characters at 320px. A list whose values are host names
+     * and whose labels are short (System Info's Traffic tab) moves it left.
+     * Not reset by clear(): whoever sets it sets it back. */
+    void setValueColumn(int16_t fromLeft) { valueColumn_ = fromLeft; }
+
     void addSection(const char* title);
     void addRow(const char* label, const char* value, uint16_t valueColor = 0, int16_t height = 16);
     void addMeter(uint8_t pct, uint16_t color);
@@ -84,6 +91,9 @@ public:
 
     uint8_t count() const { return count_; }
     int16_t totalHeight() const;
+    /** Where row `index` starts, as a scroll offset: the list's top padding
+     * and every row before it. */
+    int16_t rowTop(uint8_t index) const;
 
     /** Clamp `offset` to the scrollable range for a viewport of height h. */
     void clampScroll(int16_t& offset, int16_t viewportH) const;
@@ -138,6 +148,7 @@ private:
     Row rows_[MAX_ROWS];
     uint8_t count_ = 0;
     Rect actionRect_{};
+    int16_t valueColumn_ = 0;
     ActionHit actionHits_[MAX_ACTIONS];
     uint8_t actionHitCount_ = 0;
 

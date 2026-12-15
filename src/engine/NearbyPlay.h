@@ -148,6 +148,15 @@ const char* banner();
  * launcher index of the game it names (BleBeacon::GAME_NONE when the game is
  * not one this console has). False for every other notice. */
 bool bannerInvitation(char (&deviceId)[5], uint8_t& gameIndex);
+/* When the notice up now announces consoles that came into range (one notice
+ * for every console heard inside NearbyArrivals::GATHER_MS): the first one it
+ * names. False for every other notice. */
+bool bannerArrivals(char (&deviceId)[5]);
+/* A press on that notice opens Nearby on that console: the runtime asks with
+ * requestFocus() before it launches Nearby, and Nearby takes the request once,
+ * in begin(). Local only -- nothing here reaches the radio. */
+void requestFocus(const char* deviceId);
+bool takeFocus(char (&deviceId)[5]);
 /* What this console calls another: the owner's label for it, or its tag. */
 const char* nameOf(Board& board, const char* deviceId);
 

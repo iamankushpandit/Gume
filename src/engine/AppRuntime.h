@@ -712,4 +712,8 @@ private:
      * without waiting for a screen switch. */
     int8_t lastBatteryPercent_ = -1;
     int8_t lastBatteryCharger_ = -1;
+    /* Whether the beacon was on the air when the header was last asked for:
+     * the launcher's rune and this console's tag beside it come and go with
+     * it, and the header's hairline moves with them. */
+    bool lastBeaconActive_ = false;
 };

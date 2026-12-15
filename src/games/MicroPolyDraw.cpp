@@ -49,6 +49,10 @@ constexpr int16_t ROW_H = 21;
 constexpr Rect NEWS_RECT{PANEL_X, 34 + 4 * ROW_H, PANEL_W, 34};
 constexpr Rect PRIMARY_RECT{PANEL_X, 154, PANEL_W - Ui::BUTTON_SHADOW_DX, 24};
 constexpr Rect SECONDARY_RECT{PANEL_X, 182, PANEL_W - Ui::BUTTON_SHADOW_DX, 22};
+constexpr int16_t SPLIT_GAP = 4;
+constexpr int16_t SPLIT_W = (SECONDARY_RECT.w - SPLIT_GAP) / 2;
+constexpr Rect SECONDARY_LEFT{PANEL_X, 182, SPLIT_W, 22};
+constexpr Rect BANK_RECT{static_cast<int16_t>(PANEL_X + SECONDARY_RECT.w - SPLIT_W), 182, SPLIT_W, 22};
 constexpr Rect ACTION_RECT{PANEL_X, 208, PANEL_W - Ui::BUTTON_SHADOW_DX, 22};
 static_assert(PANEL_W >= 100, "the panel cannot hold a name and its money");
 static_assert(NEWS_RECT.y + NEWS_RECT.h <= PRIMARY_RECT.y, "the news runs into the buttons");
@@ -141,13 +145,15 @@ Rect MicroPolyGame::playerRect(uint8_t seat) {
 Rect MicroPolyGame::newsRect() { return NEWS_RECT; }
 Rect MicroPolyGame::primaryRect() { return PRIMARY_RECT; }
 Rect MicroPolyGame::secondaryRect() { return SECONDARY_RECT; }
+Rect MicroPolyGame::secondaryLeftRect() { return SECONDARY_LEFT; }
+Rect MicroPolyGame::bankRect() { return BANK_RECT; }
 Rect MicroPolyGame::actionRect() { return ACTION_RECT; }
 
 Rect MicroPolyGame::seatChipRect(uint8_t seat) {
     return Rect{static_cast<int16_t>(10 + seat * 76), 38, 70, 48};
 }
 Rect MicroPolyGame::lengthRect(uint8_t which) {
-    return Rect{static_cast<int16_t>(which == 0 ? 10 : 163), 94, 147, 26};
+    return Rect{static_cast<int16_t>(which == 0 ? 10 : 112), 94, 96, 26};
 }
 Rect MicroPolyGame::startRect() { return Rect{10, 128, 300, 30}; }
 Rect MicroPolyGame::carryOnRect() { return Rect{10, 128, 147, 30}; }
@@ -296,6 +302,25 @@ void MicroPolyGame::drawSquare(Ui::Renderer& tft, uint8_t q) const {
             const uint16_t oc = seatColour(colour_[owner]);
             tft.drawRect(room.x, room.y, room.w, room.h, oc);
             tft.drawRect(room.x + 1, room.y + 1, room.w - 2, room.h - 2, oc);
+            if (Mp::isMortgaged(view_, q)) {
+                /* The bank holds a loan on it: grey stripes inside the
+                 * frame, under the tokens that stand there. */
+                const int16_t x0 = static_cast<int16_t>(room.x + 2), y0 = static_cast<int16_t>(room.y + 2);
+                const int16_t w = static_cast<int16_t>(room.w - 4), h = static_cast<int16_t>(room.h - 4);
+                for (int16_t k = 0; k < w + h; k += 5) {
+                    int16_t ax = static_cast<int16_t>(x0 + k), ay = y0;
+                    if (ax > x0 + w - 1) {
+                        ay = static_cast<int16_t>(y0 + (ax - (x0 + w - 1)));
+                        ax = static_cast<int16_t>(x0 + w - 1);
+                    }
+                    int16_t bx = x0, by = static_cast<int16_t>(y0 + k);
+                    if (by > y0 + h - 1) {
+                        bx = static_cast<int16_t>(x0 + (by - (y0 + h - 1)));
+                        by = static_cast<int16_t>(y0 + h - 1);
+                    }
+                    tft.drawLine(ax, ay, bx, by, Ui::rgb(160, 160, 160));
+                }
+            }
         } else {
             /* For sale: the price, small, on the outer edge. */
             char price[6];
@@ -358,13 +383,19 @@ void MicroPolyGame::drawSquare(Ui::Renderer& tft, uint8_t q) const {
         }
     }
 
-    /* Tokens on this square, up to four, in the open part's quarters. */
+    /* Tokens on this square, up to four, in the open part's quarters. A
+     * player who is out keeps their token where it stopped, crossed out, so
+     * the board still shows where the game ended for them. */
     uint8_t here = 0;
     for (uint8_t p = 0; p < view_.players; ++p) {
-        if (!Mp::isAlive(view_, p) || view_.pos[p] != q) continue;
+        if (view_.pos[p] != q) continue;
         const int16_t tx = static_cast<int16_t>(room.x + room.w / 2 + ((here & 1) ? 5 : -5));
         const int16_t ty = static_cast<int16_t>(room.y + room.h / 2 + ((here & 2) ? 5 : -5));
         drawToken(tft, tx, ty, TOKEN_R, colour_[p]);
+        if (!Mp::isAlive(view_, p)) {
+            tft.drawLine(tx - TOKEN_R - 1, ty - TOKEN_R - 1, tx + TOKEN_R + 1, ty + TOKEN_R + 1, ink());
+            tft.drawLine(tx - TOKEN_R - 1, ty + TOKEN_R + 1, tx + TOKEN_R + 1, ty - TOKEN_R - 1, ink());
+        }
         ++here;
     }
     if (focus_ == q) {
@@ -382,12 +413,12 @@ void MicroPolyGame::drawBanner(Ui::Renderer& tft) const {
     tft.drawRoundRect(b.x, b.y, b.w, b.h, 6, bannerLow());
     tft.drawFastHLine(b.x + 6, b.y + 2, b.w - 12, Ui::rgb(240, 110, 110));
     tft.setTextDatum(MC_DATUM);
-    const uint8_t font = tft.textWidth("MicroPoly", 4) <= b.w - 10 ? 4 : 2;
+    const uint8_t font = tft.textWidth("Vepoly", 4) <= b.w - 10 ? 4 : 2;
     /* A drop shadow under the name, then the name. */
     tft.setTextColor(bannerLow());
-    tft.drawString("MicroPoly", b.x + b.w / 2 + 1, b.y + b.h / 2 + 2, font);
+    tft.drawString("Vepoly", b.x + b.w / 2 + 1, b.y + b.h / 2 + 2, font);
     tft.setTextColor(Ui::rgb(255, 255, 255));
-    tft.drawString("MicroPoly", b.x + b.w / 2, b.y + b.h / 2 + 1, font);
+    tft.drawString("Vepoly", b.x + b.w / 2, b.y + b.h / 2 + 1, font);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -432,7 +463,9 @@ void MicroPolyGame::drawStreetCard(Ui::Renderer& tft, const Rect& r, uint8_t q) 
     } else {
         drawToken(tft, static_cast<int16_t>(x + 4), static_cast<int16_t>(y + 3), 4, colour_[owner]);
         const uint8_t level = view_.level[q];
-        if (level == Mp::MAX_LEVEL) {
+        if (Mp::isMortgaged(view_, q)) {
+            snprintf(line, sizeof(line), "%.10s  Loan: no rent", seatName(owner));
+        } else if (level == Mp::MAX_LEVEL) {
             snprintf(line, sizeof(line), "%.10s  Tower  Rent $%ld", seatName(owner),
                      static_cast<long>(Mp::rent(view_, q)));
         } else {
@@ -442,6 +475,35 @@ void MicroPolyGame::drawStreetCard(Ui::Renderer& tft, const Rect& r, uint8_t q) 
         tft.setTextColor(ink(), Ui::rgb(255, 255, 255));
         tft.drawString(line, static_cast<int16_t>(x + 12), y, 1);
     }
+}
+
+/* A card's words, wrapped and centred in `r` with the card's own colour
+ * behind them. Ui::drawWrappedText() paints the theme's page colour behind
+ * every line, which on a card is a box of the wrong colour round each one:
+ * on the Lucky card's purple, a white box under white words on every light
+ * theme. Font 2, or font 1 when it needs more lines than fit. */
+static void drawCardWords(Ui::Renderer& tft, const char* text, const Rect& r, uint16_t ink,
+                          uint16_t ground) {
+    constexpr uint8_t MAX_LINES = 4;
+    char lines[MAX_LINES][Ui::WRAP_LINE_MAX];
+    uint8_t font = 2;
+    int16_t lineH = 18;
+    uint8_t fit = static_cast<uint8_t>(r.h / lineH < MAX_LINES ? r.h / lineH : MAX_LINES);
+    uint8_t n = Ui::wrapLines(tft, text, r.w, font, lines, fit);
+    if (n > fit) {
+        font = 1;
+        lineH = 11;
+        fit = static_cast<uint8_t>(r.h / lineH < MAX_LINES ? r.h / lineH : MAX_LINES);
+        n = Ui::wrapLines(tft, text, r.w, font, lines, fit);
+    }
+    if (n > fit) n = fit;
+    tft.setTextColor(ink, ground);
+    tft.setTextDatum(TC_DATUM);
+    for (uint8_t i = 0; i < n; ++i) {
+        tft.drawString(lines[i], static_cast<int16_t>(r.x + r.w / 2), static_cast<int16_t>(r.y + i * lineH),
+                       font);
+    }
+    tft.setTextDatum(TL_DATUM);
 }
 
 void MicroPolyGame::drawCard(Ui::Renderer& tft) const {
@@ -456,10 +518,10 @@ void MicroPolyGame::drawCard(Ui::Renderer& tft) const {
         tft.setTextColor(gold(), lucky());
         tft.drawString("Lucky!", r.x + r.w / 2, r.y + 14, 2);
         tft.setTextDatum(TL_DATUM);
-        Ui::drawWrappedText(tft, Mp::luckyText(static_cast<uint8_t>(card_)),
-                            Rect{static_cast<int16_t>(r.x + 8), static_cast<int16_t>(r.y + 26),
-                                 static_cast<int16_t>(r.w - 16), static_cast<int16_t>(r.h - 30)},
-                            Ui::rgb(255, 255, 255), 2, Align::Center);
+        drawCardWords(tft, Mp::luckyText(static_cast<uint8_t>(card_)),
+                      Rect{static_cast<int16_t>(r.x + 8), static_cast<int16_t>(r.y + 26),
+                           static_cast<int16_t>(r.w - 16), static_cast<int16_t>(r.h - 30)},
+                      Ui::rgb(255, 255, 255), lucky());
         return;
     }
     if (focus_ != Mp::NO_SQUARE) {
@@ -487,10 +549,10 @@ void MicroPolyGame::drawCard(Ui::Renderer& tft) const {
         tft.drawString(sq.name, r.x + r.w / 2, r.y + 13, 2);
         tft.setTextDatum(TL_DATUM);
         tft.drawFastHLine(r.x + 8, r.y + 24, r.w - 16, Ui::rgb(200, 200, 200));
-        Ui::drawWrappedText(tft, what,
-                            Rect{static_cast<int16_t>(r.x + 6), static_cast<int16_t>(r.y + 30),
-                                 static_cast<int16_t>(r.w - 12), static_cast<int16_t>(r.h - 34)},
-                            ink(), 2, Align::Center);
+        drawCardWords(tft, what,
+                      Rect{static_cast<int16_t>(r.x + 6), static_cast<int16_t>(r.y + 30),
+                           static_cast<int16_t>(r.w - 12), static_cast<int16_t>(r.h - 34)},
+                      ink(), Ui::rgb(255, 255, 255));
         return;
     }
     /* Nothing picked: whose turn it is, large, or who won. */
@@ -499,15 +561,12 @@ void MicroPolyGame::drawCard(Ui::Renderer& tft) const {
     if (who == Mp::NOBODY) return;
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
     if (over) {
-        for (int8_t i = -1; i <= 1; ++i) {
-            Ui::drawStarShape(tft, static_cast<int16_t>(cx + i * 40), static_cast<int16_t>(r.y + 20), 8, gold(), true);
-        }
+        drawStandings(tft, r);
+        return;
     }
     drawToken(tft, cx, static_cast<int16_t>(r.y + 22), 11, colour_[who]);
     char line[32];
-    if (over) {
-        snprintf(line, sizeof(line), "%.10s won!", seatName(who));
-    } else if (strcmp(seatName(who), "You") == 0) {
+    if (strcmp(seatName(who), "You") == 0) {
         snprintf(line, sizeof(line), "Your turn");
     } else {
         snprintf(line, sizeof(line), "%.10s's turn", seatName(who));
@@ -524,6 +583,65 @@ void MicroPolyGame::drawCard(Ui::Renderer& tft) const {
     tft.setTextColor(Ui::rgb(60, 100, 70), felt());
     tft.drawString(line, cx, r.y + 68, 1);
     tft.setTextDatum(TL_DATUM);
+}
+
+/* The game is over: who won and why -- the only one left, or the richest
+ * when the rounds ran out -- then every player, best first: what they were
+ * worth (money, plus streets and houses at what they cost, less loans) or
+ * the round they went out in. Understanding why the game ended is the
+ * point of having played it. */
+void MicroPolyGame::drawStandings(Ui::Renderer& tft, const Rect& r) const {
+    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+    const uint8_t w = view_.winner;
+    char line[40];
+    snprintf(line, sizeof(line), "%.10s won!", seatName(w));
+    tft.setTextDatum(TC_DATUM);
+    tft.setTextColor(ink(), felt());
+    drawToken(tft, static_cast<int16_t>(r.x + 12), static_cast<int16_t>(r.y + 11), 6, colour_[w]);
+    tft.drawString(line, cx, r.y + 3, 2);
+    const bool lastLeft = Mp::aliveCount(view_) <= 1;
+    if (lastLeft) {
+        snprintf(line, sizeof(line), "The only player left");
+    } else {
+        snprintf(line, sizeof(line), "Richest after %u rounds", static_cast<unsigned>(view_.roundLimit));
+    }
+    tft.setTextColor(Ui::rgb(60, 100, 70), felt());
+    tft.drawString(line, cx, r.y + 21, 1);
+
+    /* Best first: those still in by worth, then the rest by how late they
+     * lasted. */
+    uint8_t order[Mp::MAX_PLAYERS];
+    uint8_t n = 0;
+    for (uint8_t p = 0; p < view_.players; ++p) order[n++] = p;
+    auto better = [&](uint8_t a, uint8_t b) {
+        const bool ia = Mp::isAlive(view_, a), ib = Mp::isAlive(view_, b);
+        if (ia != ib) return ia;
+        if (ia) return Mp::worth(view_, a) > Mp::worth(view_, b);
+        return view_.outRound[a] > view_.outRound[b];
+    };
+    for (uint8_t i = 1; i < n; ++i) {
+        const uint8_t v = order[i];
+        uint8_t j = i;
+        while (j > 0 && better(v, order[j - 1])) {
+            order[j] = order[j - 1];
+            --j;
+        }
+        order[j] = v;
+    }
+    tft.setTextDatum(TL_DATUM);
+    for (uint8_t i = 0; i < n; ++i) {
+        const uint8_t p = order[i];
+        const int16_t y = static_cast<int16_t>(r.y + 34 + i * 11);
+        drawToken(tft, static_cast<int16_t>(r.x + 10), static_cast<int16_t>(y + 4), 3, colour_[p]);
+        if (Mp::isAlive(view_, p)) {
+            snprintf(line, sizeof(line), "%.10s  worth $%ld", seatName(p), static_cast<long>(Mp::worth(view_, p)));
+        } else {
+            snprintf(line, sizeof(line), "%.10s  out in round %u", seatName(p),
+                     static_cast<unsigned>(view_.outRound[p]));
+        }
+        tft.setTextColor(ink(), felt());
+        tft.drawString(line, r.x + 18, y, 1);
+    }
 }
 
 void MicroPolyGame::drawDice(Ui::Renderer& tft) const {
@@ -585,13 +703,22 @@ void MicroPolyGame::drawPlayers(Ui::Renderer& tft) const {
     }
 }
 
+/* The news: up to three lines of font 1. It was drawn with a line height
+ * of 18 for a font 8 pixels tall, so the box held one line and anything
+ * longer than the panel is wide lost its second half. */
 void MicroPolyGame::drawNews(Ui::Renderer& tft) const {
     tft.fillRect(NEWS_RECT.x, NEWS_RECT.y, NEWS_RECT.w, NEWS_RECT.h, Ui::bg());
     tft.drawFastHLine(NEWS_RECT.x, NEWS_RECT.y, NEWS_RECT.w, Ui::outline());
-    Ui::drawWrappedText(tft, message_,
-                        Rect{NEWS_RECT.x, static_cast<int16_t>(NEWS_RECT.y + 3), NEWS_RECT.w,
-                             static_cast<int16_t>(NEWS_RECT.h - 3)},
-                        Ui::text(), 1, Align::Left);
+    constexpr uint8_t LINES = 3;
+    constexpr int16_t LINE_H = 10;
+    static_assert(3 + LINES * LINE_H <= NEWS_RECT.h, "the news overflows its box");
+    char lines[LINES][Ui::WRAP_LINE_MAX];
+    uint8_t n = Ui::wrapLines(tft, message_, NEWS_RECT.w, 1, lines, LINES);
+    if (n > LINES) n = LINES;
+    tft.setTextColor(Ui::text(), Ui::bg());
+    for (uint8_t i = 0; i < n; ++i) {
+        tft.drawString(lines[i], NEWS_RECT.x, static_cast<int16_t>(NEWS_RECT.y + 3 + i * LINE_H), 1);
+    }
 }
 
 MicroPolyGame::Buttons MicroPolyGame::buttons() const {
@@ -610,22 +737,51 @@ MicroPolyGame::Buttons MicroPolyGame::buttons() const {
     b.primaryOn = true;
     b.primaryGo = true;
     switch (state_.phase) {
-        case Mp::Phase::Buy:
-            snprintf(b.primary, sizeof(b.primary), "Buy $%u",
-                     static_cast<unsigned>(Mp::square(state_.pos[state_.turn]).price));
+        case Mp::Phase::Buy: {
+            const uint16_t price = Mp::square(state_.pos[state_.turn]).price;
+            snprintf(b.primary, sizeof(b.primary), "Buy $%u", static_cast<unsigned>(price));
+            /* Offered because the bank would lend enough: Buy waits until it
+             * has, and a street of the player's own splits the row so the
+             * loan is one press away. */
+            b.primaryOn = state_.cash[state_.turn] >= price;
+            b.primaryGo = b.primaryOn;
             snprintf(b.secondary, sizeof(b.secondary), "Pass");
             b.secondaryOn = true;
+            b.split = mode_ == Mode::Local && focus_ != Mp::NO_SQUARE &&
+                      Mp::square(focus_).kind == Mp::Kind::Street && state_.owner[focus_] == state_.turn;
+            if (b.split) {
+                const bool loan = Mp::isMortgaged(state_, focus_);
+                snprintf(b.bank, sizeof(b.bank), loan ? "Repay" : "Loan");
+                b.bankOn = !loan && Mp::canMortgage(state_, focus_);
+            }
             return b;
+        }
         case Mp::Phase::After:
             snprintf(b.primary, sizeof(b.primary), state_.again ? "Roll again" : "End turn");
             break;
         default: break;
     }
+    /* The player's own street, on this console: the row splits, and the
+     * bank's button takes its right half. */
+    b.split = mode_ == Mode::Local && focus_ != Mp::NO_SQUARE &&
+              Mp::square(focus_).kind == Mp::Kind::Street && state_.owner[focus_] == state_.turn;
+    if (b.split) {
+        const bool loan = Mp::isMortgaged(state_, focus_);
+        snprintf(b.bank, sizeof(b.bank), loan ? "Repay" : "Loan");
+        b.bankOn = loan ? Mp::canUnmortgage(state_, focus_) : Mp::canMortgage(state_, focus_);
+    }
     if (focus_ != Mp::NO_SQUARE && Mp::canBuild(state_, focus_)) {
-        snprintf(b.secondary, sizeof(b.secondary), "Build $%u",
-                 static_cast<unsigned>(Mp::houseCost(Mp::square(focus_).group)));
+        if (b.split) {
+            snprintf(b.secondary, sizeof(b.secondary), "Build");
+        } else {
+            snprintf(b.secondary, sizeof(b.secondary), "Build $%u",
+                     static_cast<unsigned>(Mp::houseCost(Mp::square(focus_).group)));
+        }
         b.secondaryOn = true;
-    } else if (state_.phase == Mp::Phase::Roll && Mp::legal(state_, Mp::Act::PayFine)) {
+    } else if (canDeal(focus_)) {
+        snprintf(b.secondary, sizeof(b.secondary), "Deal");
+        b.secondaryOn = true;
+    } else if (state_.phase == Mp::Phase::Roll && Mp::legal(state_, Mp::Act::PayFine) && !b.split) {
         snprintf(b.secondary, sizeof(b.secondary), "Pay $%u", static_cast<unsigned>(Mp::FINE));
         b.secondaryOn = true;
     }
@@ -636,6 +792,8 @@ uint32_t MicroPolyGame::buttonsSignature(const Buttons& b, bool sure) const {
     uint32_t h = 2166136261U;
     for (const char* c = b.primary; *c != 0; ++c) h = (h ^ static_cast<uint8_t>(*c)) * 16777619U;
     for (const char* c = b.secondary; *c != 0; ++c) h = (h ^ static_cast<uint8_t>(*c)) * 16777619U;
+    for (const char* c = b.bank; *c != 0; ++c) h = (h ^ static_cast<uint8_t>(*c)) * 16777619U;
+    h = (h ^ (b.split ? 32U : 0U) ^ (b.bankOn ? 64U : 0U)) * 16777619U;
     h = (h ^ (b.primaryOn ? 1U : 0U) ^ (b.secondaryOn ? 2U : 0U) ^ (sure ? 4U : 0U) ^
          (state_.phase == Mp::Phase::Over ? 8U : 0U) ^ (mode_ == Mode::Waiting ? 16U : 0U)) *
         16777619U;
@@ -652,7 +810,12 @@ void MicroPolyGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     } else {
         Ui::drawPagerButton(tft, PRIMARY_RECT, b.primary, b.primaryOn);
     }
-    Ui::drawPagerButton(tft, SECONDARY_RECT, b.secondary, b.secondaryOn);
+    if (b.split) {
+        Ui::drawPagerButton(tft, SECONDARY_LEFT, b.secondary, b.secondaryOn);
+        Ui::drawPagerButton(tft, BANK_RECT, b.bank, b.bankOn);
+    } else {
+        Ui::drawPagerButton(tft, SECONDARY_RECT, b.secondary, b.secondaryOn);
+    }
     if (mode_ == Mode::Waiting) {
         Ui::drawButton(tft, ACTION_RECT, "Cancel", Ui::panel(), Ui::outline(), Ui::text());
     } else if (state_.phase == Mp::Phase::Over) {
@@ -723,7 +886,7 @@ void MicroPolyGame::renderLobby(AppContext& host) {
         const Rect fresh{163, startRect().y, 147, startRect().h};
         Ui::drawButton(tft, fresh, "New game", Ui::panel(), Ui::outline(), Ui::text());
     } else {
-        Ui::drawButton(tft, startRect(), "Start MicroPoly", Ui::success(), Ui::outline(),
+        Ui::drawButton(tft, startRect(), "Start Vepoly", Ui::success(), Ui::outline(),
                        Ui::onFill(Ui::success()));
     }
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
@@ -752,6 +915,11 @@ void MicroPolyGame::renderStatic(AppContext& host) {
     host.drawTopBar(title());
     if (mode_ == Mode::Lobby) {
         lobbyStale_ = true;
+        return;
+    }
+    if (dealOpen_) {
+        renderDeal(tft, 0x3F);
+        dealParts_ = 0;
         return;
     }
     /* A heavy frame round the board, the felt in the middle, the banner. */
@@ -784,12 +952,23 @@ void MicroPolyGame::renderDynamic(AppContext& host) {
                 const bool on = (w == 0) == shortGame_;
                 const Rect r = lengthRect(w);
                 tft.fillRect(r.x, r.y, r.w + Ui::BUTTON_SHADOW_DX, r.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
-                Ui::drawButton(tft, r, w == 0 ? "Short: 15 rounds" : "Long: to the end",
+                Ui::drawButton(tft, r, w == 0 ? "15 rounds" : "To the end",
                                on ? Ui::accent() : Ui::panel(), Ui::outline(),
                                on ? Ui::onFill(Ui::accent()) : Ui::text());
             }
+            /* How hard the computers bargain over a deal. */
+            const Rect t = temperRect();
+            tft.fillRect(t.x, t.y, t.w + Ui::BUTTON_SHADOW_DX, t.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
+            char deals[20];
+            snprintf(deals, sizeof(deals), "Deals: %s", Mp::Deal::profile(temper_).name);
+            Ui::drawButton(tft, t, deals, Ui::panel(), Ui::outline(), Ui::text());
         }
         lobbyParts_ = 0;
+        return;
+    }
+    if (dealOpen_) {
+        if (dealParts_ != 0) renderDeal(tft, dealParts_);
+        dealParts_ = 0;
         return;
     }
     if (dirty_ != 0) {

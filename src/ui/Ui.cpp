@@ -13,6 +13,8 @@
 #include "ui/LauncherLayout.h"
 #include "ui/FocusRecorder.h"
 #include "ui/LogoMask.h"
+#include "AppVersion.h"
+#include <string.h>
 #include "ui/TftRenderer.h"
 #include <WiFi.h>
 #include "map_n_flag.h"
@@ -195,6 +197,27 @@ constexpr Palette PALETTES[static_cast<uint8_t>(Ui::Theme::Count)] = {
     {0x0021, 0x0000, 0x7FFF, 0x0863, 0x18E6, 0xF7BF, 0xADBB, 0x5291,
      DARK_SUCCESS, DARK_ERROR, DARK_WARNING, 0x06FE,
      {0xD956, 0x04B9, 0x79FB}, 4},
+    /* Colour-safe -- for players who see colour differently: red-green
+     * (deuteranopia, protanopia) or blue-yellow (tritanopia).
+     *
+     * Built from the Okabe-Ito set rather than chosen by eye, and every
+     * colour that carries a meaning differs in LIGHTNESS as well as hue,
+     * because lightness is what survives all three. A right answer is a
+     * bright bluish green and a wrong one a darker vermillion: the pair a
+     * player must never confuse, and tools/check_contrast.py holds them 1.5x
+     * apart in luminance in normal vision and through a simulation of each
+     * of the three (Machado et al. 2009). The warning is a pale yellow, the
+     * accent a cornflower blue, and the tiles a dark blue, a mid reddish
+     * purple and a light orange -- three steps of lightness, so the launcher
+     * reads as three kinds of tile in every view. A dark ground because the
+     * ladder runs upward from it: protanopia darkens the vermillion, and on a
+     * dark ground that only moves it further from the green.
+     *
+     * "Green is correct" in a quiz's own words stays true here -- the right
+     * answer is still a green, just one a red-green player can tell apart. */
+    {0x1083, 0x0041, 0xFFFF, 0x1905, 0x2988, 0xF79E, 0xB5B8, 0x634F,
+     0x2EB5, 0xE2C2, 0xFF4A, 0x7D5E,
+     {0x0396, 0xCBD4, 0xF5A5}, 6},
 };
 
 /* The live palette, copied out of PALETTES by setTheme(). The accessors below
@@ -244,6 +267,7 @@ static_assert(static_cast<uint8_t>(Ui::Theme::Mint) == static_cast<uint8_t>(Boar
 static_assert(static_cast<uint8_t>(Ui::Theme::Ember) == static_cast<uint8_t>(Board::ThemeMode::Ember), "theme enums disagree: Ember");
 static_assert(static_cast<uint8_t>(Ui::Theme::Sand) == static_cast<uint8_t>(Board::ThemeMode::Sand), "theme enums disagree: Sand");
 static_assert(static_cast<uint8_t>(Ui::Theme::Neon) == static_cast<uint8_t>(Board::ThemeMode::Neon), "theme enums disagree: Neon");
+static_assert(static_cast<uint8_t>(Ui::Theme::ColourSafe) == static_cast<uint8_t>(Board::ThemeMode::ColourSafe), "theme enums disagree: ColourSafe");
 static_assert(static_cast<uint8_t>(Ui::Theme::Count) == static_cast<uint8_t>(Board::ThemeMode::Count), "theme enums disagree: Count");
 
 namespace Ui {
@@ -324,6 +348,7 @@ const char* themeName(Theme t) {
         case Theme::Ember:         return "Ember";
         case Theme::Sand:          return "Sand";
         case Theme::Neon:          return "Neon";
+        case Theme::ColourSafe:    return "Colour-safe";
         case Theme::Count:        break;
     }
     return "Dark";
@@ -635,7 +660,7 @@ void drawLogo(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t colour,
     const int16_t x0 = static_cast<int16_t>(cx - art.centre);
     const int16_t y0 = static_cast<int16_t>(cy - art.height / 2);
     /* A platform that can draw the mark better than its mask does (PanelArt). */
-    if (tft.drawLogoArt(static_cast<uint8_t>(which), x0, y0, art.bits, art.width,
+    if (tft.drawLogoArt(static_cast<uint8_t>(which), x0, y0, 1.0f, art.bits, art.width,
                         art.height, art.stride, colour)) {
         return;
     }
@@ -667,6 +692,34 @@ int16_t logoHeight(Logo which) {
 
 int16_t logoCentre(Logo which) {
     return logoArt(which).centre;
+}
+
+namespace {
+/* Seven rows, the height of font 1's capitals. tools/gen_screens.py draws
+ * the same bits (SPLASH_COPY). */
+constexpr int16_t COPY_W = 7, COPY_H = 7, COPY_GAP = 3;
+constexpr uint8_t COPY_BITS[COPY_H][1] = {
+    {0x38}, {0x44}, {0xBA}, {0xA2}, {0xBA}, {0x44}, {0x38},
+};
+
+const char* copyrightHolder() {
+    const char* line = BRAINO_COPYRIGHT_SHORT;
+    return strncmp(line, "(C) ", 4) == 0 ? line + 4 : line;
+}
+}   // namespace
+
+int16_t copyrightWidth(Ui::Renderer& tft) {
+    return static_cast<int16_t>(COPY_W + COPY_GAP + tft.textWidth(copyrightHolder(), 1));
+}
+
+void drawCopyright(Ui::Renderer& tft, int16_t x, int16_t y, uint16_t ink, uint16_t bg) {
+    if (!tft.drawLettersArt("\xC2\xA9", x, y, COPY_H, ink, true)) {
+        tft.drawMask(x, y, &COPY_BITS[0][0], COPY_W, COPY_H, 1, ink);
+    }
+    /* Leaves the datum top-left, as it draws. */
+    tft.setTextDatum(TL_DATUM);
+    tft.setTextColor(ink, bg);
+    tft.drawString(copyrightHolder(), static_cast<int16_t>(x + COPY_W + COPY_GAP), y, 1);
 }
 
 /* THE GEAR: a wheel, eight teeth and a bore, built from fills.
@@ -1771,12 +1824,19 @@ void drawStarShape(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, ui
     for (int i = 0; i < 10; ++i) {
         const float angle = -PI / 2.0f + i * PI / 5.0f;
         const int16_t rr = (i % 2 == 0) ? radius : inner;
-        px[i] = cx + static_cast<int16_t>(cosf(angle) * rr);
-        py[i] = cy + static_cast<int16_t>(sinf(angle) * rr);
+        /* Rounded, not truncated: truncation pulls every point towards the
+         * centre on the left and top only, so the arms came out uneven. */
+        px[i] = cx + static_cast<int16_t>(lroundf(cosf(angle) * rr));
+        py[i] = cy + static_cast<int16_t>(lroundf(sinf(angle) * rr));
     }
     if (filled) {
-        for (int i = 1; i < 9; ++i) {
-            tft.fillTriangle(px[0], py[0], px[i], py[i], px[i + 1], py[i + 1], color);
+        /* A star is not convex, so it is filled from its centre, one
+         * triangle per edge. It used to be a fan from the top point, whose
+         * triangles crossed the notches between the arms and filled them
+         * in: the "star" was a lumpy pentagon. */
+        for (int i = 0; i < 10; ++i) {
+            const int next = (i + 1) % 10;
+            tft.fillTriangle(cx, cy, px[i], py[i], px[next], py[next], color);
         }
     }
     for (int i = 0; i < 10; ++i) {

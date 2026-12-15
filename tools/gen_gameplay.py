@@ -244,6 +244,19 @@ def spanish():
             + tap(gs.spanish_say(False), gs.spanish_say(), (84, 209)))
 
 
+def botany():
+    return (tap(gs.botany(), gs.botany(True), (236, 163))
+            + tap(gs.botany_eat(False), gs.botany_eat(), (84, 163)))
+
+def humanbody():
+    return (tap(gs.humanbody(), gs.humanbody(True), (264, 163))
+            + tap(gs.humanbody_bones(), gs.humanbody_bones(True), (152, 163))
+            + tap(gs.humanbody_steps(False), gs.humanbody_steps(), (264, 163)))
+
+def animals():
+    return quiz(gs.animals, gs.BLUE, gs.WHITE, after=gs.animals_answered)
+
+
 def time():
     return tap(gs.time_game(), gs.time_game(True), (84, 169))
 
@@ -452,21 +465,47 @@ def circuits():
 
 
 def wordsearch():
-    """Drag ROBIN down its slant, then mark BEAR by tapping its two ends."""
+    """Drag ROBIN down its slant and watch it fly along the word, then mark
+    BEAR by tapping its two ends and watch it walk up its slant."""
     def at(r, c):
         return (10 + c * 28 + 14, 37 + r * 28 + 14)
+
+    def played(found, word, lift=None):
+        """A found word's scene, every other step of WordSearchArt's 24."""
+        out = []
+        for step in range(0, 24, 2):
+            im = gs.wordsearch(found=found, line=None, scene=(word, step))
+            out.append((finger(im, lift, "lift") if step == 0 else im, 80))
+        return out
+
     base = gs.wordsearch(line=None)
     frames = [(base, WAIT), (finger(base, at(0, 2), "hover"), 160)]
     for k in range(5):
         held = gs.wordsearch(line=((0, 2), (k, k + 2)))
         frames.append((finger(held, at(k, k + 2), "press"), 200 if k == 0 else 170))
-    robin = gs.wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=None)
-    frames.append((finger(robin, at(4, 6), "lift"), 140))
-    frames.append((robin, 900))
-    held = gs.wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=((4, 3), (4, 3)))
-    bear = gs.wordsearch(found=("BEAR", "CLOUD", "PLANT", "ROBIN"), line=None)
+    three = ("CLOUD", "PLANT", "ROBIN")
+    robin = gs.wordsearch(found=three, line=None)
+    frames += played(three, "ROBIN", lift=at(4, 6))
+    frames.append((robin, 600))
+    held = gs.wordsearch(found=three, line=((4, 3), (4, 3)))
+    four = ("BEAR",) + three
+    bear = gs.wordsearch(found=four, line=None)
     return (frames + tap(robin, held, at(4, 3), wait=300, after_ms=500)
-            + tap(held, bear, at(1, 6), wait=0)[1:])
+            + tap(held, bear, at(1, 6), wait=0)[1:3]
+            + played(four, "BEAR", lift=at(1, 6)) + [(bear, AFTER)])
+
+
+def crossword():
+    """Spell GRAPE from its tiles; it turns green and RIVER comes up next."""
+    def tile(i):
+        return (30 + i * 34 + 15, 211)
+    states = [gs.crossword(typed=t) for t in ("", "R", "RA", "RAP")]
+    river = gs.crossword(solved=("TIGER", "TRAIN", "GRAPE"), sel="RIVER", typed="", tiles="EVOIRT")
+    picks = (1, 4, 0)          # R, A, P in PRESAL
+    frames = []
+    for k, i in enumerate(picks):
+        frames += tap(states[k], states[k + 1], tile(i), wait=WAIT if k == 0 else 250, after_ms=250)
+    return frames + tap(states[3], river, tile(2), wait=250)
 
 
 def oddone():
@@ -720,7 +759,13 @@ SEQUENCES = {
     "signs": signs,
     "circuits": circuits,
     "wordsearch": wordsearch,
+    "crossword": crossword,
     "spanish": spanish,
+    "botany": botany,
+
+    "humanbody": humanbody,
+
+    "animals": animals,
     "time": time,
     "money": lambda: quiz(gs.money, gs.BLUE, gs.TEXT),
     "fractions": lambda: quiz(gs.fractions, gs.BLUE, gs.WHITE),

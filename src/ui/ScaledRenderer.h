@@ -150,8 +150,20 @@ public:
                   uint16_t color) override {
         inner_.drawLine(sx(x0), sy(y0), sx(x1), sy(y1), color);
     }
+    /* A logical pixel is the block from its own edge to the next one's, so
+     * neighbouring pixels meet with no gap at any scale. It was one physical
+     * pixel at the scaled position: on a 3x tablet a digit drawn a pixel at
+     * a time came out as a sprinkle of specks (Mirabble's tile values). */
     void drawPixel(int32_t x, int32_t y, uint16_t color) override {
-        inner_.drawPixel(sx(x), sy(y), color);
+        const int32_t x0 = sx(x);
+        const int32_t y0 = sy(y);
+        const int32_t w = sx(x + 1) - x0;
+        const int32_t h = sy(y + 1) - y0;
+        if (w <= 1 && h <= 1) {
+            inner_.drawPixel(x0, y0, color);
+        } else {
+            inner_.fillRect(x0, y0, w > 0 ? w : 1, h > 0 ? h : 1, color);
+        }
     }
     void drawCircle(int32_t x, int32_t y, int32_t radius, uint16_t color) override {
         inner_.drawCircle(sx(x), sy(y), sr(radius), color);
@@ -207,20 +219,42 @@ public:
         return true;
     }
 
-    /* The product mark on a scaled canvas (a game's splash). Drawn as its
-     * mask's runs, but each run covers from where its edge lands to where the
-     * next one does: as one-pixel drawFastHLine()s -- Ui::drawLogo()'s own
-     * fallback -- a scale of 1.5 left every third row of the panel blank and
-     * the mark came out striped. Edges rather than sizes, so neighbouring
-     * runs meet exactly at any scale. */
-    bool drawLogoArt(uint8_t which, int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,
-                     int16_t height, int16_t stride, uint16_t colour) override {
-        (void)which;
+    /* The product mark on a scaled canvas (a game's splash). Offered to the
+     * panel first, moved and sized into ITS pixels, so a platform that draws
+     * the mark from its artwork (PanelArt::drawLogo) draws it at the size it
+     * appears: left to the mask, the footer's wordmark was blocks 1.6 or 3.2
+     * panel pixels square on a tablet, the coarsest thing on the screen.
+     * Where the panel declines -- a board -- it is drawn as its mask's runs,
+     * each covering from where its edge lands to where the next one does: as
+     * one-pixel drawFastHLine()s, Ui::drawLogo()'s own fallback, a scale of
+     * 1.5 left every third row of the panel blank and the mark came out
+     * striped. Edges rather than sizes, so neighbouring runs meet exactly. */
+    bool drawLogoArt(uint8_t which, float x0, float y0, float zoom, const uint8_t* bits,
+                     int16_t width, int16_t height, int16_t stride, uint16_t colour) override {
         if (bits == nullptr) {
             return false;
         }
-        drawMask(x0, y0, bits, width, height, stride, colour);
+        const float rs = scaleX_ < scaleY_ ? scaleX_ : scaleY_;
+        if (inner_.drawLogoArt(which, offsetX_ + x0 * scaleX_, offsetY_ + y0 * scaleY_, zoom * rs,
+                               bits, width, height, stride, colour)) {
+            return true;
+        }
+        /* A zoomed mark is the outer canvas's to draw, through this one. */
+        if (zoom != 1.0f) {
+            return false;
+        }
+        drawMask(static_cast<int16_t>(x0), static_cast<int16_t>(y0), bits, width, height, stride,
+                 colour);
         return true;
+    }
+    /* Placed like everything else here; sized like the mark, or -- for a
+     * sign in a line of text -- like that text, at the whole textScale_. */
+    bool drawLettersArt(const char* utf8, float x, float capTop, float capH, uint16_t colour,
+                        bool asText = false) override {
+        const float rs = asText ? static_cast<float>(textScale_)
+                                : (scaleX_ < scaleY_ ? scaleX_ : scaleY_);
+        return inner_.drawLettersArt(utf8, offsetX_ + x * scaleX_, offsetY_ + capTop * scaleY_,
+                                     capH * rs, colour, asText);
     }
     void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width, int16_t height,
                   int16_t stride, uint16_t colour) override {

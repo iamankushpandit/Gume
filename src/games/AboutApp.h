@@ -27,6 +27,9 @@ private:
     void renderIntro(Ui::Renderer& tft);
     void renderGames(Ui::Renderer& tft, int16_t w);
     void renderRadios(Ui::Renderer& tft, Board& board);
+    /* What System Info's Traffic tab keeps, and the count of it, read from
+     * the log. */
+    void renderTraffic(Ui::Renderer& tft, Board& board);
     void renderPassword(Ui::Renderer& tft);
     void renderWarranty(Ui::Renderer& tft);
     /* Only reached on a board whose profile wires a BOOT key; see

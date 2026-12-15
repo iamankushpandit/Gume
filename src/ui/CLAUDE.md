@@ -90,6 +90,23 @@ once a list that scrolls that way has had its turn. Without it a lone
 control at one end of a wide row -- Wi-Fi's Show box, beside its field --
 was reachable only from the keys under it. `test/host/focus_math_test.cpp`.
 
+**`RingColour.h` is the colour of the ring, and it is measured.** Pure C++,
+called by `engine/AppRuntimeSelector.cpp`'s `ringTones()`: `forControl()`
+for a control (fill, the outline the ring replaces, and both grounds a
+control can sit on, since which one is not recorded) and `forGlyph()` for a
+header glyph or a tab's bar (the ground, and the ink beside it). Contrast is
+WCAG's, as `check_contrast.py` computes it -- RGB distance called a pale
+yellow and a pale grey far apart -- and a control's ring has a second tone,
+a keyline of the theme's bg or text one row inside it, so art inside the
+control in the ring's own colour still meets a line that is not. The floors
+(`FLOOR` 3:1, `SOFT_FLOOR` 1.5:1) are held for every theme by
+`test/host/ring_colour_test.cpp`, which reads the palettes out of `Ui.cpp`
+itself, so a new theme is measured from the commit that adds it.
+`tools/gen_screens.py --rings` restates the same rules to draw
+`docs/theme-sheets/selector-rings.png`; change both. The PC build draws its
+own selector as an overlay outside the panel (`host/src/HostPlatform.cpp`)
+and never runs this.
+
 ## LetterRail -- the launcher's A-Z rail
 
 `LetterRail.h` is the rail's arithmetic and nothing else: the order titles
@@ -110,7 +127,7 @@ grid leaves room. Nothing in it lists letters: they come from the titles.
 
 ## Theme
 
-Twenty-three palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
+Twenty-four palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon, then Colour-safe (for players who see colour differently; `tools/check_contrast.py` checks it through three colour-blind simulations) -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
 
 Three of those roles were constants until the period themes needed them, and each one had silently made a whole class of theme impossible:
 

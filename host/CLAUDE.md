@@ -345,6 +345,9 @@ their boxes in pixels for the 2.8-inch panel's text, so on a panel with
 twice the pixels the text cannot grow without leaving its box. The scale is
 what lets text be the right size for the panel. `BRAINO_UI_SCALE=n` asks for
 less, down to 1 (the full-resolution layout, as the 4-inch board has).
+`BRAINO_LAUNCHER_TEXT=orientation` sizes the launcher's titles and
+subtitles for the way up the window is now rather than for both, which is
+what the Android build always does (`LauncherText::perOrientation()`).
 `[host] panel 640x480 (display mode), ui scale 2: laid out on 320x240` in
 the log says what was found.
 
@@ -380,7 +383,15 @@ and paints the one-bit `LogoMask` only when it declines. Here
 fill) at the real resolution, into the mask's own box, and sets the trade
 mark sign in FreeSans at the height of the mask's sign -- the small
 wordmarks carry none, as on a board. At a UI scale of 1 it declines, so a
-320x240 window shows exactly the board's mark.
+320x240 window shows exactly the board's mark. **That includes a mark on a
+game's canvas**: a game's splash draws its footer through `ScaledRenderer`,
+which hands the mark on moved and sized into the panel's pixels (`zoom`),
+and the footer's trade mark and copyright signs go the same way as letters
+(`Renderer::drawLettersArt()` -> `PanelArt::drawLetters()`), the copyright
+sized as the text beside it. Before, the canvas drew all three as its own
+blocks -- 1.6 or 3.2 real pixels square on a tablet, the coarsest thing on
+the screen. Anything that draws the mark or a sign on a scaled canvas gets
+this by going through those two calls.
 
 **Nor are the shapes** (`src/HostTftShapes.cpp`). Every icon in the header
 and on the launcher's tiles is drawn from primitives, and drawn as blocks of

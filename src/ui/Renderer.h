@@ -129,10 +129,22 @@ public:
         return false;
     }
 
-    virtual bool drawLogoArt(uint8_t which, int16_t x0, int16_t y0, const uint8_t* bits,
+    /* `zoom` is how many of this renderer's pixels one mask pixel covers;
+     * x0 and y0 may be fractional once a scaled canvas has moved them. */
+    virtual bool drawLogoArt(uint8_t which, float x0, float y0, float zoom, const uint8_t* bits,
                              int16_t width, int16_t height, int16_t stride, uint16_t colour) {
-        (void)which; (void)x0; (void)y0; (void)bits; (void)width; (void)height;
+        (void)which; (void)x0; (void)y0; (void)zoom; (void)bits; (void)width; (void)height;
         (void)stride; (void)colour;
+        return false;
+    }
+    /* Letters in the platform's own typeface (PanelArt::drawLetters): the
+     * trade mark and copyright signs a screen otherwise draws as masks.
+     * `asText` sizes them as a scaled canvas sizes its text rather than its
+     * shapes, for a sign that sits in a line of text. False means "draw the
+     * mask". */
+    virtual bool drawLettersArt(const char* utf8, float x, float capTop, float capH,
+                                uint16_t colour, bool asText = false) {
+        (void)utf8; (void)x; (void)capTop; (void)capH; (void)colour; (void)asText;
         return false;
     }
 

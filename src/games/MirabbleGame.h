@@ -161,6 +161,9 @@ private:
     static Rect swapRect();
     static Rect actionRect();
     static Rect lobbyRowRect(uint8_t row);
+    /* The computer's row is the button and, beside it, the level chip. */
+    static Rect computerRect();
+    static Rect levelChipRect();
     /** The cell under a press on the board, or NO_CELL. */
     static uint8_t cellAt(int16_t x, int16_t y);
     static void drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbySeat& seat);
@@ -168,7 +171,7 @@ private:
      * 1 laid this turn, 2 the other side's last turn, 3 a rack tile, 4 a
      * rack tile picked up, 5 marked to swap. */
     static void drawTile(Ui::Renderer& tft, const Rect& r, uint8_t letter, uint8_t tone);
-    static void drawValue(Ui::Renderer& tft, int16_t x, int16_t y, uint8_t value, uint16_t ink);
+    static void drawValue(Ui::Renderer& tft, int16_t right, int16_t bottom, uint8_t value, uint16_t ink);
     void drawCell(Ui::Renderer& tft, uint8_t cell) const;
     void drawPanel(Ui::Renderer& tft);
     void drawScores(Ui::Renderer& tft) const;
@@ -207,6 +210,13 @@ private:
 
     Mb::Search search_{};
     bool searching_ = false;
+    /* The computer's level: the player's last choice, kept on its own under
+     * LEVEL_KEY so it holds across games and the saved game's layout did not
+     * have to change. */
+    Mb::Level level_ = Mb::Level::Medium;
+    static constexpr char LEVEL_KEY[] = "mb_level";
+    void loadLevel(AppContext& host);
+    static const char* levelName(Mb::Level level);
     uint32_t timerMs_ = 0;
 
     // ---- a nearby game --------------------------------------------------------------------
@@ -247,6 +257,7 @@ private:
     bool confirmShown_ = false;
     bool resultShown_ = false;
     bool lobbyStale_ = true;
+    bool levelStale_ = false;
 
     struct Saved {
         uint16_t magic;

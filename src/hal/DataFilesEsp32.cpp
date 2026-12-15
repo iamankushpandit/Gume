@@ -8,7 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 /* The ESP32 boards' answer to DataFiles: LittleFS on the partition labelled
- * "spiffs" in huge_app.csv (896 KB). LittleFS rather than SPIFFS because it
+ * "spiffs" in partitions.csv (448 KB). LittleFS rather than SPIFFS because it
  * survives a power cut in the middle of a write -- a console is switched off
  * by a child, not shut down -- and keeps its directory in flash, not RAM.
  *
@@ -33,7 +33,7 @@ Mount mount = Mount::NotTried;
 bool up() {
     if (mount == Mount::NotTried) {
         /* formatOnFail, our own base path, two files open at most (a write
-         * and its .tmp), the partition huge_app.csv calls "spiffs". */
+         * and its .tmp), the partition partitions.csv calls "spiffs". */
         mount = LittleFS.begin(true, "/braino", 2, "spiffs") ? Mount::Up : Mount::Failed;
         Serial.printf("[files] data partition %s (%u of %u bytes used)\n",
                       mount == Mount::Up ? "mounted" : "would not mount",

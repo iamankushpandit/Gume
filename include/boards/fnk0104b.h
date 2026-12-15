@@ -216,8 +216,8 @@ inline constexpr BoardProfile BOARD = {
         /* fuelGaugeAddress */ 0,
     },
 
-    /* 16 MB part, read off the chip. Partitioned huge_app.csv for now, which
-     * uses 3 MB of it -- consistent with the other boards, and one fewer
+    /* 16 MB part, read off the chip. Partitioned partitions.csv for now, which
+     * uses 4 MB of it -- consistent with the other boards, and one fewer
      * variable during bring-up. */
     MemoryProfile{
         /* flashBytes */ 16u * 1024u * 1024u,

@@ -158,22 +158,33 @@ bool PanelArt::drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, 
     return true;
 }
 
-bool PanelArt::drawLogo(TFT_eSPI& panel, uint8_t which, int16_t x0, int16_t y0,
+/* A logical position that may be fractional, as a whole logical pixel and a
+ * remainder in real ones: blendArt() takes both. */
+static void split(float v, int scale, int32_t& whole, int32_t& real) {
+    whole = static_cast<int32_t>(std::floor(v));
+    real = static_cast<int32_t>(std::lround((v - static_cast<float>(whole)) * scale));
+}
+
+bool PanelArt::drawLogo(TFT_eSPI& panel, uint8_t which, float x0, float y0, float zoom,
                         const uint8_t* bits, int16_t width, int16_t height, int16_t stride,
                         uint16_t colour) {
     const int scale = panel.frameScale();
-    if (scale < 2 || !bits || height <= 0) return false;
+    /* Real pixels per mask pixel. At exactly one the mask IS the art. */
+    const float rs = static_cast<float>(scale) * zoom;
+    if (rs < 1.05f || !bits || height <= 0) return false;
+    const int realH = static_cast<int>(std::lround(height * rs));
 
     static std::map<std::pair<int, int>, Drawn> cache;
-    const auto key = std::make_pair(static_cast<int>(which), scale);
+    const auto key = std::make_pair(static_cast<int>(which), realH);
     auto it = cache.find(key);
     if (it == cache.end()) {
         Drawn d;
         const HostSplash::MarkPart part = partOf(which);
-        const std::vector<float> cover = HostSplash::markPart(part, height * scale, d.artW);
+        const std::vector<float> cover = HostSplash::markPart(part, realH, d.artW);
         if (d.artW <= 0) return false;
         if (part != HostSplash::MarkPart::Icon) {
-            findSign(d, bits, width, height, stride, (d.artW + scale - 1) / scale);
+            findSign(d, bits, width, height, stride,
+                     static_cast<int>(std::ceil(static_cast<float>(d.artW) / rs)));
         }
         d.art.resize(cover.size());
         for (size_t k = 0; k < cover.size(); ++k) {
@@ -182,22 +193,57 @@ bool PanelArt::drawLogo(TFT_eSPI& panel, uint8_t which, int16_t x0, int16_t y0,
         it = cache.emplace(key, std::move(d)).first;
     }
     const Drawn& d = it->second;
-    panel.blendArt(x0, y0, 0, 0, d.art.data(), d.artW, height * scale, colour);
+    int32_t lx, ly, dx, dy;
+    split(x0, scale, lx, dx);
+    split(y0, scale, ly, dy);
+    panel.blendArt(lx, ly, dx, dy, d.art.data(), d.artW, realH, colour);
 
     /* The sign, in FreeSans, its capitals the height of the mask's sign. */
     if (d.tmX >= 0) {
-        const int cap = d.tmH * scale;
-        int pen = d.tmX * scale;
-        const int baseline = (d.tmY + d.tmH) * scale;
+        const int cap = static_cast<int>(std::lround(d.tmH * rs));
+        int pen = dx + static_cast<int>(std::lround(d.tmX * rs));
+        const int baseline = dy + static_cast<int>(std::lround((d.tmY + d.tmH) * rs));
         for (const char c : {'T', 'M'}) {
             const HostText::Glyph* g = HostText::glyph(cap, 1000, static_cast<uint32_t>(c));
             if (!g) return true;   // the art is down; a missing sign is no reason to redraw
             if (g->w > 0) {
-                panel.blendArt(x0, y0, pen + g->xoff, baseline + g->yoff, g->alpha.data(), g->w,
+                panel.blendArt(lx, ly, pen + g->xoff, baseline + g->yoff, g->alpha.data(), g->w,
                                g->h, colour);
             }
             pen += g->advance;
         }
+    }
+    return true;
+}
+
+/* The letters at the real resolution, in the typeface the rest of the
+ * screen's text is drawn in. Declines at a UI scale of one when they are no
+ * bigger than the masks they stand in for (five and seven rows): there the
+ * mask was drawn for those pixels. Only ASCII and two-byte UTF-8 are read,
+ * which is the copyright sign and everything else asked of it. */
+bool PanelArt::drawLetters(TFT_eSPI& panel, const char* utf8, float x, float capTop, float capH,
+                           uint16_t colour) {
+    const int scale = panel.frameScale();
+    if (!utf8 || capH <= 0.0f || (scale < 2 && capH < 8.0f)) return false;
+    const int cap = static_cast<int>(std::lround(capH * scale));
+    if (cap < 4 || !HostText::glyph(cap, 1000, 'H')) return false;
+    int32_t lx, ly, dx, dy;
+    split(x, scale, lx, dx);
+    split(capTop, scale, ly, dy);
+    int pen = dx;
+    const int baseline = dy + cap;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(utf8); *p;) {
+        uint32_t code = *p++;
+        if ((code & 0xE0u) == 0xC0u && (*p & 0xC0u) == 0x80u) {
+            code = ((code & 0x1Fu) << 6) | (*p++ & 0x3Fu);
+        }
+        const HostText::Glyph* g = HostText::glyph(cap, 1000, code);
+        if (!g) continue;
+        if (g->w > 0) {
+            panel.blendArt(lx, ly, pen + g->xoff, baseline + g->yoff, g->alpha.data(), g->w, g->h,
+                           colour);
+        }
+        pen += g->advance;
     }
     return true;
 }

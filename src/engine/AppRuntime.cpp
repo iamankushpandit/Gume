@@ -64,7 +64,7 @@ void BrainoApp::beginScreenPaint() {
  *
  * A playable game that does NOT follow layout is the original contract: it is
  * authored against a fixed 320x240 landscape canvas, forced to landscape by
- * rotationForActiveScreen(), and scaled up on a bigger panel. All 31 games in
+ * rotationForActiveScreen(), and scaled up on a bigger panel. Every game in
  * the catalog work that way and are unaffected by this.
  *
  * A playable game that DOES follow layout has opted out of both halves at
@@ -302,6 +302,15 @@ void BrainoApp::loop() {
     if (percentNow != lastBatteryPercent_ || chargerNow != lastBatteryCharger_) {
         lastBatteryPercent_ = percentNow;
         lastBatteryCharger_ = chargerNow;
+        requestChromeRender();
+    }
+
+    /* The beacon comes on the air a moment after it is switched on, and goes
+     * when it is switched off, whatever screen did it: the launcher header's
+     * rune and this console's tag beside it follow, header-only. */
+    const bool beaconNow = BleBeacon::active();
+    if (beaconNow != lastBeaconActive_) {
+        lastBeaconActive_ = beaconNow;
         requestChromeRender();
     }
 

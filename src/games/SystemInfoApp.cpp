@@ -24,6 +24,7 @@
 #include <esp_system.h>
 #include <esp_wifi.h>
 #include <lwip/opt.h>
+#include <string.h>
 #include <time.h>
 
 #if MIB2_STATS
@@ -103,8 +104,30 @@ String wifiPhyText() {
 }
 
 const char* const SystemInfoApp::TAB_LABELS[TAB_COUNT] = {
-    "Board", "Memory", "Network", "BLE", "Batt", "App"
+    "Board", "Memory", "Network", "BLE", "Batt", "App", "Traffic"
 };
+/* For a strip too narrow to hold the others whole: portrait, 240px. Seven
+ * labels need about 280px at a board's font 1, and a label TFT_eSPI cuts
+ * loses its end without a mark ("Netw"). These need 238 there. */
+const char* const SystemInfoApp::TAB_SHORT_LABELS[TAB_COUNT] = {
+    "Board", "Mem", "Net", "BLE", "Batt", "App", "Traffic"
+};
+
+namespace {
+/* What a label needs at font 1, measured -- the Linux build's font 1 is
+ * wider than a board's, and a width typed in as six pixels a character cut
+ * "Mem" to "Me" there -- plus the ten a tab keeps for its outline and margin
+ * (Ui::drawTab: w - 2, then room = w - 8). */
+int16_t tabNeed(Ui::Renderer& tft, const char* label) {
+    return static_cast<int16_t>(tft.textWidth(label, 1) + 10);
+}
+}
+
+const char* const* SystemInfoApp::tabLabels(Ui::Renderer& tft, int16_t screenW) const {
+    int16_t need = 0;
+    for (uint8_t i = 0; i < TAB_COUNT; ++i) need = static_cast<int16_t>(need + tabNeed(tft, TAB_LABELS[i]));
+    return need <= screenW ? TAB_LABELS : TAB_SHORT_LABELS;
+}
 
 const char* SystemInfoApp::title() const {
     return "System Info";
@@ -127,6 +150,7 @@ void SystemInfoApp::begin(GameHost& host) {
     scrollAnchorY_ = 0;
     scrollStartOffset_ = 0;
     bleAdvanced_ = false;
+    trafficPage_ = 0;
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
         scrollOffset_[i] = 0;
     }
@@ -144,22 +168,23 @@ void SystemInfoApp::end(GameHost& host) {
     scrolling_ = false;
 }
 
-Rect SystemInfoApp::tabRect(uint8_t idx, int16_t screenW, int16_t stripY) const {
-    /* The strip's width is shared out by the length of each label, so that
-     * every one is drawn whole. Six equal tabs across 320px are 53px each,
-     * which cut "Network" to "Networ" and left "BLE" with room to spare. In
-     * the order of TAB_LABELS; the sum is what the width is divided by. */
-    static constexpr uint8_t TAB_WEIGHT[TAB_COUNT] = {7, 8, 9, 5, 6, 5};
-    constexpr uint8_t TAB_WEIGHT_SUM = 40;
-    static_assert(TAB_WEIGHT[0] + TAB_WEIGHT[1] + TAB_WEIGHT[2] + TAB_WEIGHT[3] +
-                  TAB_WEIGHT[4] + TAB_WEIGHT[5] == TAB_WEIGHT_SUM,
-                  "the tab weights and their sum disagree");
-    uint16_t before = 0;
-    for (uint8_t i = 0; i < idx && i < TAB_COUNT; ++i) before = static_cast<uint16_t>(before + TAB_WEIGHT[i]);
-    const uint16_t after = static_cast<uint16_t>(before + TAB_WEIGHT[idx < TAB_COUNT ? idx : 0]);
-    const int16_t x = static_cast<int16_t>(static_cast<int32_t>(screenW) * before / TAB_WEIGHT_SUM);
+Rect SystemInfoApp::tabRect(Ui::Renderer& tft, uint8_t idx, int16_t screenW, int16_t stripY) const {
+    /* The strip's width is shared out by what each label needs, so that
+     * every one is drawn whole. Six equal tabs across 320px were 53px each,
+     * which cut "Network" to "Networ" and left "BLE" with room to spare. The
+     * labels are the ones tabLabels() picks for this width. */
+    const char* const* labels = tabLabels(tft, screenW);
+    int16_t sum = 0;
+    int16_t before = 0;
+    for (uint8_t i = 0; i < TAB_COUNT; ++i) {
+        if (i < idx) before = static_cast<int16_t>(before + tabNeed(tft, labels[i]));
+        sum = static_cast<int16_t>(sum + tabNeed(tft, labels[i]));
+    }
+    const int16_t after = static_cast<int16_t>(
+        before + tabNeed(tft, labels[idx < TAB_COUNT ? idx : 0]));
+    const int16_t x = static_cast<int16_t>(static_cast<int32_t>(screenW) * before / sum);
     const int16_t nextX = (idx + 1 >= TAB_COUNT) ? screenW
-        : static_cast<int16_t>(static_cast<int32_t>(screenW) * after / TAB_WEIGHT_SUM);
+        : static_cast<int16_t>(static_cast<int32_t>(screenW) * after / sum);
     return Rect{x, stripY, static_cast<int16_t>(nextX - x), TAB_STRIP_H};
 }
 
@@ -238,7 +263,7 @@ void SystemInfoApp::update(GameHost& host, const TouchPoint& touch) {
 
         const int16_t W = host.display().width();
         for (uint8_t i = 0; i < TAB_COUNT; ++i) {
-            if (tabRect(i, W, tabStripY()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            if (tabRect(host.display(), i, W, tabStripY()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 if (tab_ != i) {
                     tab_ = i;
                     scrolling_ = false;
@@ -249,9 +274,27 @@ void SystemInfoApp::update(GameHost& host, const TouchPoint& touch) {
             }
         }
 
+        /* The Traffic tab's two chips turn its pages. Asked by id, since
+         * both can be on screen at once. */
+        if (tab_ == TAB_TRAFFIC) {
+            const int8_t id = rows_.actionAt(touch.x, touch.y);
+            if (id == TRAFFIC_OLDER || id == TRAFFIC_NEWER) {
+                if (id == TRAFFIC_OLDER) {
+                    if (trafficPage_ + 1 < trafficPages(host)) ++trafficPage_;
+                } else if (trafficPage_ > 0) {
+                    --trafficPage_;
+                }
+                scrollOffset_[tab_] = 0;
+                rowsStale_ = true;
+                host.board().beepOk();
+                markDirty();
+                return;
+            }
+        }
+
         /* The chip position comes from the previous frame's draw, which is
          * the frame the user was looking at when they touched it. */
-        if (rows_.actionRect().w > 0 &&
+        if (tab_ != TAB_TRAFFIC && rows_.actionRect().w > 0 &&
             rows_.actionRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             if (tab_ == TAB_BATTERY) {
                 PowerMonitor::reset();
@@ -282,12 +325,13 @@ void SystemInfoApp::drawTabStrip(Ui::Renderer& tft, int16_t screenW) {
      * unselected tab: they lost their shape against it. The selected tab is
      * filled with the list's own colour, which is what is under it. */
     tft.fillRect(0, tabStripY(), screenW, TAB_STRIP_H + 1, Ui::bg());
+    const char* const* labels = tabLabels(tft, screenW);
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
-        Ui::drawTab(tft, tabRect(i, screenW, tabStripY()), TAB_LABELS[i], i == tab_,
+        Ui::drawTab(tft, tabRect(tft, i, screenW, tabStripY()), labels[i], i == tab_,
                     Ui::surface());
     }
     Ui::drawTabBaseline(tft, static_cast<int16_t>(tabStripY() + TAB_STRIP_H),
-                        0, screenW, tabRect(tab_, screenW, tabStripY()));
+                        0, screenW, tabRect(tft, tab_, screenW, tabStripY()));
 }
 
 void SystemInfoApp::buildBoardRows(GameHost& host) {
@@ -711,6 +755,7 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
 }
 
 void SystemInfoApp::rebuildRows(GameHost& host) {
+    rows_.setValueColumn(0);   // the Traffic tab moves it; every other tab is default
     switch (tab_) {
         case 0: buildBoardRows(host); break;
         case 1: buildMemoryRows(host); break;
@@ -718,6 +763,7 @@ void SystemInfoApp::rebuildRows(GameHost& host) {
         case 3: buildBleRows(host); break;
         case TAB_BATTERY: buildPowerRows(host); break;
         case 5: buildAppStateRows(host); break;
+        case TAB_TRAFFIC: buildTrafficRows(host); break;
     }
     rowsStale_ = false;
 }

@@ -88,25 +88,14 @@ void drawCentred(Ui::Renderer& tft, const char* text, int16_t cx, int16_t y, int
     tft.drawString(text, cx, y, font);
     tft.setTextDatum(TL_DATUM);
 }
-/* The trade mark and copyright signs, drawn: the panel's smallest font is
- * eight pixels, which made a "TM" as tall as the name it qualifies, and it
- * has no copyright sign at all. Five rows for TM, small and raised as the
- * sign is set in print; seven for (c), the height of font 1's capitals
- * beside it. tools/gen_screens.py draws the same bits (SPLASH_TM, _COPY). */
-constexpr int16_t TM_W = 9, TM_H = 5, COPY_W = 7, COPY_H = 7;
+/* The trade mark sign, drawn: the panel's smallest font is eight pixels,
+ * which made a "TM" as tall as the name it qualifies. Five rows, small and
+ * raised as the sign is set in print. tools/gen_screens.py draws the same
+ * bits (SPLASH_TM). The copyright sign is Ui::drawCopyright()'s. */
+constexpr int16_t TM_W = 9, TM_H = 5;
 constexpr uint8_t TM_BITS[TM_H][2] = {
     {0xE8, 0x80}, {0x4D, 0x80}, {0x4A, 0x80}, {0x48, 0x80}, {0x48, 0x80},
 };
-constexpr uint8_t COPY_BITS[COPY_H][1] = {
-    {0x38}, {0x44}, {0xBA}, {0xA2}, {0xBA}, {0x44}, {0x38},
-};
-
-/* The holder's name from the firmware's own copyright line, which spells the
- * sign "(C) " for the fonts that have no other way. */
-const char* copyrightHolder() {
-    const char* line = BRAINO_COPYRIGHT_SHORT;
-    return strncmp(line, "(C) ", 4) == 0 ? line + 4 : line;
-}
 
 /* The product's mark with its trade mark sign, then the copyright, as one
  * centred row in the muted ink. The small wordmark is too small for the
@@ -117,21 +106,19 @@ const char* copyrightHolder() {
 void drawFooter(Ui::Renderer& tft, int16_t cx, int16_t y) {
     const int16_t markW = Ui::logoWidth(Ui::Logo::WordSmall);
     const int16_t markH = Ui::logoHeight(Ui::Logo::WordSmall);
-    const char* holder = copyrightHolder();
-    const int16_t holderW = static_cast<int16_t>(tft.textWidth(holder, 1));
-    const int16_t x0 = static_cast<int16_t>(
-        cx - (markW + 1 + TM_W + 8 + COPY_W + 3 + holderW) / 2);
+    const int16_t x0 = static_cast<int16_t>(cx - (markW + 1 + TM_W + 8 + Ui::copyrightWidth(tft)) / 2);
     const uint16_t ink = Ui::muted();
     Ui::drawLogo(tft, static_cast<int16_t>(x0 + Ui::logoCentre(Ui::Logo::WordSmall)),
                  static_cast<int16_t>(y + markH / 2), ink, Ui::Logo::WordSmall);
-    tft.drawMask(static_cast<int16_t>(x0 + markW + 1), static_cast<int16_t>(y + 1),
-                 &TM_BITS[0][0], TM_W, TM_H, 2, ink);
+    /* The signs in the platform's typeface where it has one (the Linux
+     * build), so on a tablet they are as smooth as the name beside them;
+     * the masks on a board, where they are drawn for those very pixels. */
+    const int16_t tmX = static_cast<int16_t>(x0 + markW + 1);
+    if (!tft.drawLettersArt("TM", tmX, static_cast<float>(y + 1), TM_H, ink)) {
+        tft.drawMask(tmX, static_cast<int16_t>(y + 1), &TM_BITS[0][0], TM_W, TM_H, 2, ink);
+    }
     const int16_t textY = static_cast<int16_t>(y + (markH - 8) / 2 + 1);
-    const int16_t copyX = static_cast<int16_t>(x0 + markW + 1 + TM_W + 8);
-    tft.drawMask(copyX, textY, &COPY_BITS[0][0], COPY_W, COPY_H, 1, ink);
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(ink, Ui::bg());
-    tft.drawString(holder, static_cast<int16_t>(copyX + COPY_W + 3), textY, 1);
+    Ui::drawCopyright(tft, static_cast<int16_t>(x0 + markW + 1 + TM_W + 8), textY, ink, Ui::bg());
 }
 }  // namespace
 

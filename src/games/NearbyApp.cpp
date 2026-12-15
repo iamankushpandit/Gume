@@ -75,6 +75,8 @@ void NearbyApp::begin(GameHost& host) {
     scrollOffset_ = 0;
     scrolling_ = false;
     phase_ = Phase::List;
+    focusRow_ = -1;
+    if (!NearbyPlay::takeFocus(focusId_)) focusId_[0] = '\0';
     markFullDirty();
 }
 
@@ -170,6 +172,9 @@ void NearbyApp::rebuildRows(GameHost& host) {
          * name is struck through by the rule -- accepted: a truncated name is
          * worse than a decorated one. */
         const char* label = board.peerName(peer.deviceId);
+        if (focusId_[0] != '\0' && strncmp(focusId_, peer.deviceId, sizeof(focusId_)) == 0) {
+            focusRow_ = rows_.count();
+        }
         rows_.addSection(label != nullptr ? label : peer.deviceId);
         if (label != nullptr) {
             rows_.addRow("Tag", peer.deviceId, Ui::muted());
@@ -560,6 +565,18 @@ void NearbyApp::renderDynamic(GameHost& host) {
     const Rect cr = contentRect(W, H);
     if (rowsStale_) {
         rebuildRows(host);
+        /* Opened from an arrivals notice: once, the list starts at the
+         * first console it named, where its Name chip is: that console's
+         * heading at the top of the list. If the console has gone again
+         * the list starts at the top as usual. */
+        if (focusId_[0] != '\0') {
+            if (focusRow_ >= 0) {
+                scrollOffset_ = static_cast<int16_t>(rows_.rowTop(static_cast<uint8_t>(focusRow_)) -
+                                                     RowList::PAD_Y);
+            }
+            focusId_[0] = '\0';
+            focusRow_ = -1;
+        }
     }
     rows_.clampScroll(scrollOffset_, cr.h);
     /* After a full render the screen under the list was just cleared, so the

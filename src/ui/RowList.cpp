@@ -133,6 +133,14 @@ int16_t RowList::totalHeight() const {
     return total;
 }
 
+int16_t RowList::rowTop(uint8_t index) const {
+    int16_t top = PAD_Y;
+    for (uint8_t i = 0; i < index && i < count_; ++i) {
+        top = static_cast<int16_t>(top + rows_[i].height);
+    }
+    return top;
+}
+
 void RowList::clampScroll(int16_t& offset, int16_t viewportH) const {
     const int16_t maxScroll = static_cast<int16_t>(max<int16_t>(0, totalHeight() - viewportH));
     if (offset < 0) offset = 0;
@@ -161,6 +169,7 @@ void RowList::drawScrollBar(Ui::Renderer& tft, const Rect& r, int16_t totalH, in
 
 uint32_t RowList::layoutHash() const {
     uint32_t h = mix(FNV_OFFSET, count_);
+    h = mix(h, static_cast<uint32_t>(static_cast<uint16_t>(valueColumn_)));
     for (uint8_t i = 0; i < count_; ++i) {
         h = mix(h, static_cast<uint32_t>(rows_[i].kind));
         h = mix(h, static_cast<uint32_t>(static_cast<uint16_t>(rows_[i].height)));
@@ -186,7 +195,8 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
     const int16_t rightPad = needsScrollBar
         ? static_cast<int16_t>(PAD_X + SCROLLBAR_W + 6) : PAD_X;
     const int16_t labelX = static_cast<int16_t>(r.x + PAD_X);
-    const int16_t valueX = static_cast<int16_t>(r.x + max<int16_t>(92, r.w / 2));
+    const int16_t valueX = static_cast<int16_t>(
+        r.x + (valueColumn_ > 0 ? valueColumn_ : max<int16_t>(92, r.w / 2)));
     const int16_t right = static_cast<int16_t>(r.x + r.w - rightPad);
     /* A row repainted on its own may clear up to here and no further: the
      * scrollbar track starts at r.x + r.w - SCROLLBAR_W - 2 and is not redrawn

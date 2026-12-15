@@ -156,6 +156,7 @@ Policy half of Nearby play: resolves a peer's game index against `AppRegistry`, 
 - **Off by default, and gated on the beacon.** `tick()` re-derives `board.nearbyEnabled() && BleBeacon::enabled()` every frame rather than relying on an ordering contract with Settings, so the feature follows the radio in both directions. Both reads are from RAM.
 - **NVS reads are change-driven.** A peer's record is looked up only when its game or score actually changed. A beacon repeats every second; looking a record up at that rate would put a flash lookup inside the frame budget for no new information.
 - **One notification per thing that changed.** `Known[]` remembers what was already announced, so a repeating beacon does not repeat its banner.
+- **Arrivals are gathered.** A console heard for the first time joins `arrivals_[]` instead of raising a notice; `GATHER_MS` (5s, `NearbyArrivals.h`) after the first, `announceArrivals()` raises one notice for every one still in range (`NearbyArrivals::compose()`, pure and host-tested), and a game change heard meanwhile updates its entry rather than raising "is playing". The queued notice carries the first console's tag (`eventArrival_`), so `bannerArrivals()` can tell the runtime what a press on it should open: Nearby, on that console (`requestFocus()` / `takeFocus()`, local only).
 - **Nothing identifying.** Profile names are never read here. A peer is four hex digits of its own MAC; the only numbers that travel are a game index and a best score.
 
 ## Progress.{h,cpp}

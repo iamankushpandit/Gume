@@ -124,6 +124,14 @@ int16_t logoWidth(Logo which = Logo::Badge);
 int16_t logoHeight(Logo which = Logo::Badge);
 int16_t logoCentre(Logo which = Logo::Badge);
 
+/* The copyright line -- the sign, then the holder BRAINO_COPYRIGHT_SHORT
+ * names -- in font 1, its top-left at (x, y). Font 1 has no copyright sign,
+ * which is why that macro spells it "(C)": the sign is drawn instead, in the
+ * platform's typeface where it has one (Renderer::drawLettersArt()) and as a
+ * seven-pixel mask on a board, sized as the text beside it. */
+int16_t copyrightWidth(Ui::Renderer& tft);
+void drawCopyright(Ui::Renderer& tft, int16_t x, int16_t y, uint16_t ink, uint16_t bg);
+
 /* ONE HEIGHT FOR EVERY STATUS GLYPH IN A HEADER ROW. The sync dot, the Wi-Fi
  * fan and the Bluetooth rune are all drawn inside a box this tall, centred on
  * the `cy` they are given. They were 13, 13 and 17 once, chosen separately,
@@ -382,7 +390,11 @@ enum class Theme : uint8_t {
     Ember = 20,
     Sand = 21,
     Neon = 22,
-    Count = 23,
+    /* For players who see colour differently -- deuteranopia, protanopia and
+     * tritanopia. Its status colours and tiles differ in lightness as well as
+     * hue, measured through all three by tools/check_contrast.py. */
+    ColourSafe = 23,
+    Count = 24,
 };
 
 /* drawButton() paints a drop shadow offset from the button rect by this much,

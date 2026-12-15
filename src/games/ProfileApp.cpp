@@ -358,10 +358,8 @@ void ProfileApp::drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H) {
                  15, Ui::text(), Ui::Logo::Word);
     // The mark is the brand's, the copyright is the author's -- two
     // different facts, and AppVersion.h is where both are spelled.
-    tft.setTextColor(Ui::muted(), Ui::surface());
-    tft.setTextDatum(MR_DATUM);
-    tft.drawString(BRAINO_COPYRIGHT_SHORT, W - 8, 15, 1);
-    tft.setTextDatum(TL_DATUM);
+    Ui::drawCopyright(tft, static_cast<int16_t>(W - 8 - Ui::copyrightWidth(tft)), 11, Ui::muted(),
+                      Ui::surface());
 }
 
 /* The badge in the gap between Add Player and Done, centred on that row.

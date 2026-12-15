@@ -41,12 +41,16 @@ constexpr uint8_t PAGE_CONTROLS = PAGE_FIRST_GAME + GAME_PAGES;
 constexpr uint8_t MODULE_PAGES = GUME_HAS_ATTAKY_MODULES ? 1 : 0;
 constexpr uint8_t PAGE_MODULES = PAGE_CONTROLS + CONTROLS_PAGES;
 constexpr uint8_t PAGE_RADIOS = PAGE_MODULES + MODULE_PAGES;
+/* What the radio page's Wi-Fi lines asked, kept: the traffic log. Right
+ * after it, because it is the same subject -- what goes out -- seen from the
+ * other end. */
+constexpr uint8_t PAGE_TRAFFIC = PAGE_RADIOS + 1;
 /* And then what the radio LEAVES BEHIND, which is the question the radio page
  * raises and does not answer: the network password is kept on the device. It
  * is two pages because it is two things -- what is true, and what the owner is
  * accepting by using it -- and because eight font-1 lines is what a page
  * holds. */
-constexpr uint8_t PAGE_PASSWORD = PAGE_RADIOS + 1;
+constexpr uint8_t PAGE_PASSWORD = PAGE_TRAFFIC + 1;
 constexpr uint8_t PAGE_WARRANTY = PAGE_PASSWORD + 1;
 constexpr uint8_t PAGE_CREDITS = PAGE_WARRANTY + 1;
 /* The build stamp gets a page of its own rather than a line on the intro.
@@ -243,6 +247,37 @@ void AboutApp::renderRadios(Ui::Renderer& tft, Board& board) {
                  : "Never sent: names, scores, progress.", 1);
 }
 
+/* THE RECORD OF WHAT WAS ASKED, said where the owner reads about the radios.
+ * The count is read from the log itself, so it is what System Info's Traffic
+ * tab lists; the rest is what hal/TrafficLog.h keeps and does not keep, and
+ * must be re-read if that changes. */
+void AboutApp::renderTraffic(Ui::Renderer& tft, Board& board) {
+    drawLine(tft, 48, "What it asked the internet", 2);
+    tft.setTextColor(Ui::muted(), Ui::surface());
+    drawLine(tft, 74, "Each time query, time-zone", 1);
+    drawLine(tft, 88, "lookup and update check of the", 1);
+    drawLine(tft, 102, "last 31 days is kept here.", 1);
+
+    const Traffic::Log& log = board.trafficLog();
+    uint32_t requests = 0;
+    for (uint8_t i = 0; i < log.count(); ++i) requests += log.newest(i).count;
+    char now[40];
+    if (requests == 0) {
+        snprintf(now, sizeof(now), "Now: none kept");
+    } else {
+        snprintf(now, sizeof(now), "Now: %lu request%s kept",
+                 static_cast<unsigned long>(requests), requests == 1 ? "" : "s");
+    }
+    tft.setTextColor(Ui::text(), Ui::surface());
+    drawLine(tft, 120, now, 1);
+
+    tft.setTextColor(Ui::muted(), Ui::surface());
+    drawLine(tft, 138, "It is never sent. It keeps no IP", 1);
+    drawLine(tft, 152, "address, network name or place.", 1);
+    drawLine(tft, 172, "An administrator can read it in", 1);
+    drawLine(tft, 186, "System Info, on the Traffic tab.", 1);
+}
+
 /* What the physical keys do -- which is the one thing About cannot leave to the
  * launcher to explain, because there is nothing on screen to point at. A key
  * nobody knows about is the same as no key.
@@ -436,6 +471,8 @@ void AboutApp::render(GameHost& host) {
         renderGames(tft, w);
     } else if (page_ == PAGE_RADIOS) {
         renderRadios(tft, board);
+    } else if (page_ == PAGE_TRAFFIC) {
+        renderTraffic(tft, board);
     } else if (page_ == PAGE_PASSWORD) {
         renderPassword(tft);
     } else if (page_ == PAGE_WARRANTY) {

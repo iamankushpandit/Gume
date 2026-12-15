@@ -10,6 +10,7 @@
 #include "AppRuntime.h"
 
 #include <string.h>
+#include "hal/LauncherText.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
 
@@ -112,7 +113,13 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
      * or more, so an icon is never twice its title's weight on one screen
      * and half of it on the next. Both follow chooseStyles(), which is the
      * same in both orientations, so the icon is too. */
-    const uint8_t iconScale = (title.height() >= 24 && s >= 1.6f) ? 2 : 1;
+    /* Where the writing is sized to the orientation up now (the Android
+     * tablets) a landscape icon is NOT doubled to go with the larger title:
+     * tried on the Portal+, a doubled icon filled its tile edge to edge and
+     * the owner found the whole tile too big. The writing one step up beside
+     * the icon as it was is the proportion wanted. */
+    const bool keepIcon = !tall && LauncherText::perOrientation();
+    const uint8_t iconScale = (title.height() >= 24 && s >= 1.6f && !keepIcon) ? 2 : 1;
     Ui::ScaledRenderer icon{tft};
     icon.setScale(static_cast<float>(iconScale), static_cast<float>(iconScale));
 

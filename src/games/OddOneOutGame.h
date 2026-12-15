@@ -15,6 +15,7 @@
 #include "ui/Ui.h"
 
 #include "OddOneCourse.h"
+#include "OddOneTimes.h"
 
 struct AppMetadata;
 
@@ -22,7 +23,11 @@ const AppMetadata& oddOneOutAppMetadata();
 
 /* Odd One Out: a course in seeing a difference. What each level deals, and
  * the guarantee that exactly one card is alone, are in OddOneCourse.h; this
- * is the screen. */
+ * is the screen. It opens on a choice of two modes (OddOneTimes.h):
+ * Timed, the run against the clock and the other players, and Practice, the
+ * same grids with no clock and a Next button. OddOneOutModes.cpp draws and
+ * answers the parts that belong to one mode only: the choice, the bar chart
+ * after a timed right answer, and Practice's strip. */
 class OddOneOutGame : public AppGame {
 public:
     const char* title() const override;
@@ -37,6 +42,9 @@ public:
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
+    /* Choose: the two modes, before a run. Play: the grid, in either. */
+    enum class Phase : uint8_t { Choose, Play };
+
     /* A run lasts until five wrong answers in a row; then it is rated
      * against the best run of every other player on this console. A run is
      * ranked by right answers, and between equal counts by the faster
@@ -68,6 +76,31 @@ private:
     void renderOver(AppContext& host);
     static Rect againRect();
     static Rect homeRect();
+
+    /* OddOneOutModes.cpp */
+    void startRun(AppContext& host);
+    void updateChoose(AppContext& host, const TouchPoint& touch);
+    void renderChoose(AppContext& host);
+    void recordTime(AppContext& host);
+    void renderChart(Ui::Renderer& tft) const;
+    void renderPracticeStrip(Ui::Renderer& tft) const;
+    void renderPracticeHeader(Ui::Renderer& tft) const;
+    static Rect chooseRect(uint8_t index);
+    static Rect nextRect();
+    bool practice() const { return mode_ == OddOneTimes::Mode::Practice; }
+
+    Phase phase_ = Phase::Choose;
+    OddOneTimes::Mode mode_ = OddOneTimes::Mode::Timed;
+    /* The mode chosen last and the fastest right answer per level, read in
+     * begin() and written only when either changes. */
+    OddOneTimes::Save save_ = {};
+    /* Timed, a right answer: the ring shows alone for a moment, then the
+     * chart of this answer against the fastest before it. */
+    OddOneTimes::Result chart_ = {};
+    bool chartDue_ = false;
+    bool chartUp_ = false;
+    bool drawnChart_ = false;
+    uint32_t chartAt_ = 0;
 
     Course::Ladder ladder_;
     /* Rounds are generated, too many to number: no grid comes back within
@@ -109,6 +142,7 @@ private:
     bool newBest_ = false;
 
     uint16_t drawnScore_ = 0xFFFF;
+    uint16_t drawnRounds_ = 0xFFFF;
     uint8_t drawnMisses_ = 0xFF;
     bool drawnRings_ = false;
     bool drawnReaction_ = false;

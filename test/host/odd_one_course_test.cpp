@@ -22,10 +22,17 @@
 // asks; the odd card is bigger and smaller, up and down, about equally often;
 // it is in each of the nine places; sizes stay readable on a card; and on the
 // ignore-the-rest levels the cards really do differ among themselves.
+// And OddOneTimes.h: a saved blob of an unknown version starts over; the
+// fastest per level is kept only when beaten and the chart is shown against
+// the one before; bars scale to the longer time and never vanish; the
+// seconds read to a tenth and never "0.0 s"; the gap between the two bars is
+// counted in the tenths they are labelled with, and the heading says it.
 #include "OddOneCourse.h"
+#include "OddOneTimes.h"
 #include "engine/Course.h"
 
 #include <cstdio>
+#include <cstring>
 
 using namespace OddOneCourse;
 
@@ -161,6 +168,89 @@ int main() {
     ladder.start(LEVEL_COUNT, 0);
     for (int i = 0; i < 200; ++i) ladder.answer(true);
     CHECK(ladder.level() == LEVEL_COUNT, "climbs to the top");
+
+    {
+        using namespace OddOneTimes;
+        Save save{};
+        save.version = 7;
+        save.mode = 1;
+        save.bestMs[0] = 500;
+        sanitise(save);
+        CHECK(save.version == SAVE_VERSION && save.mode == 0 && save.bestMs[0] == 0,
+              "an unknown blob starts over");
+        save.mode = 9;
+        sanitise(save);
+        CHECK(modeOf(save) == Mode::Timed, "a bad mode is Timed");
+        save.mode = 1;
+        sanitise(save);
+        CHECK(modeOf(save) == Mode::Practice, "Practice is kept");
+
+        Result r = record(save, 3, 1500);
+        CHECK(r.newBest && r.fastestMs == 0 && save.bestMs[2] == 1500, "first time is the fastest");
+        r = record(save, 3, 1800);
+        CHECK(!r.newBest && r.fastestMs == 1500 && save.bestMs[2] == 1500, "slower keeps the best");
+        r = record(save, 3, 1200);
+        CHECK(r.newBest && r.fastestMs == 1500 && save.bestMs[2] == 1200, "faster replaces it");
+        r = record(save, 3, 1200);
+        CHECK(!r.newBest, "a tie is not a new best");
+        r = record(save, 0, 900);
+        CHECK(r.newBest && save.bestMs[0] == 900, "level 0 is level 1");
+        r = record(save, 99, 900);
+        CHECK(r.newBest && save.bestMs[LEVEL_COUNT - 1] == 900, "past the top is the top level");
+        CHECK(save.bestMs[1] == 0, "other levels untouched");
+
+        CHECK(toMs(0) == 1 && toMs(999) == 1 && toMs(1500000) == 1500 && toMs(4000000000u) == 0xFFFF,
+              "milliseconds clamp");
+        CHECK(barWidth(1000, 1000, 96, 4) == 96, "the longer fills");
+        CHECK(barWidth(500, 1000, 96, 4) == 48, "half is half");
+        CHECK(barWidth(1, 60000, 96, 4) == 4, "never shorter than the least");
+        CHECK(barWidth(700, 0, 96, 4) == 96, "nothing to compare fills");
+
+        char text[16];
+        seconds(1240, text, sizeof(text));
+        CHECK(std::strcmp(text, "1.2 s") == 0, "1240 ms reads %s", text);
+        seconds(1250, text, sizeof(text));
+        CHECK(std::strcmp(text, "1.3 s") == 0, "1250 ms reads %s", text);
+        seconds(20, text, sizeof(text));
+        CHECK(std::strcmp(text, "0.1 s") == 0, "20 ms reads %s", text);
+        seconds(0xFFFF, text, sizeof(text));
+        CHECK(std::strcmp(text, "65.5 s") == 0, "the longest reads %s", text);
+
+        /* The gap, in the tenths the bars are labelled with. */
+        char head[40];
+        Result g{1640, 1240, false};
+        CHECK(gapTenths(g) == 4, "1.6 behind 1.2 is 4 tenths, got %d", gapTenths(g));
+        CHECK(!chartHeading(g, head, sizeof(head)), "behind is not good news");
+        CHECK(std::strcmp(head, "0.4 s behind your fastest") == 0, "behind reads %s", head);
+        g = Result{940, 1240, true};
+        CHECK(gapTenths(g) == -3, "0.9 ahead of 1.2 is -3, got %d", gapTenths(g));
+        CHECK(chartHeading(g, head, sizeof(head)), "ahead is good news");
+        CHECK(std::strcmp(head, "New fastest! 0.3 s faster") == 0, "ahead reads %s", head);
+        g = Result{1210, 1240, true};
+        CHECK(gapTenths(g) == 0 && chartHeading(g, head, sizeof(head)) &&
+                  std::strcmp(head, "New fastest, only just!") == 0,
+              "a hair faster reads %s", head);
+        g = Result{1240, 1210, false};
+        CHECK(!chartHeading(g, head, sizeof(head)) && std::strcmp(head, "Same as your fastest!") == 0,
+              "a hair slower reads %s", head);
+        g = Result{2140, 0, true};
+        CHECK(chartHeading(g, head, sizeof(head)) && std::strcmp(head, "New fastest!") == 0,
+              "the first reads %s", head);
+        g = Result{12340, 2000, false};
+        chartHeading(g, head, sizeof(head));
+        CHECK(std::strcmp(head, "10.3 s behind your fastest") == 0, "a long gap reads %s", head);
+        /* Every pair of times the bars can show: the gap and the two figures
+         * agree, and the heading fits its buffer. */
+        for (uint32_t you = 1; you <= 0xFFFF; you += 97) {
+            for (uint32_t fast = 1; fast <= 0xFFFF; fast += 911) {
+                const Result p{static_cast<uint16_t>(you), static_cast<uint16_t>(fast), you < fast};
+                CHECK(gapTenths(p) == static_cast<int>(tenthsOf(p.youMs)) - tenthsOf(p.fastestMs),
+                      "gap agrees with the figures");
+                chartHeading(p, head, sizeof(head));
+                CHECK(std::strlen(head) < 30, "heading %s fits", head);
+            }
+        }
+    }
 
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;

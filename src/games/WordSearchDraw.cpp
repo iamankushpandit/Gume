@@ -140,6 +140,7 @@ WordSearchGame::Look WordSearchGame::lookOf(uint8_t row, uint8_t col) const {
     if (wrongFrom_ != NONE && onLine(wrongFrom_, wrongTo_, row, col)) return Wrong;
     if (onLine(anchor_, dragTo_, row, col)) return Picked;
     if (hintCell_ != NONE && hintCell_ == row * WS::MAX_COLS + col) return Hinted;
+    if (sceneWord_ != NONE && WS::covers(puzzle_.words[sceneWord_], row, col)) return Playing;
     for (uint8_t i = 0; i < puzzle_.count; ++i) {
         if ((found_ & (1u << i)) != 0 && WS::covers(puzzle_.words[i], row, col)) return Found;
     }
@@ -150,6 +151,20 @@ WordSearchGame::Look WordSearchGame::lookOf(uint8_t row, uint8_t col) const {
  * cell a stop for the d-pad -- then the letter. Paints the whole box. */
 void WordSearchGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col, Look look) const {
     const Rect r = cellRect(row, col);
+    if (look == Playing) {
+        /* This cell's frame of the scene, in this cell's box alone. */
+        const WS::Placed& w = puzzle_.words[sceneWord_];
+        uint8_t k = 0;
+        while (k + 1 < w.len && (w.row + WS::DR[w.dir] * k != row || w.col + WS::DC[w.dir] * k != col)) ++k;
+        const Rect first = cellRect(w.row, w.col);
+        const int16_t s = cellSize();
+        const WordSearchArt::Path path{static_cast<int16_t>(first.x + first.w / 2),
+                                       static_cast<int16_t>(first.y + first.h / 2),
+                                       static_cast<int16_t>(WS::DC[w.dir] * s),
+                                       static_cast<int16_t>(WS::DR[w.dir] * s), w.len};
+        WordSearchArt::drawCell(tft, r, sceneArt_, path, k, sceneStep_);
+        return;
+    }
     const uint16_t fill = look == Found  ? Ui::success()
                         : look == Hinted ? Ui::warning()
                         : look == Picked ? Ui::accent()
@@ -236,15 +251,20 @@ void WordSearchGame::renderDynamic(AppContext& host) {
         }
         drawnGrid_ = true;
     } else {
+        /* A cell repaints when its look changed, or when it is playing a
+         * scene that has moved on a frame. */
+        const bool nextFrame = sceneDrawn_ != sceneStep_;
         for (uint8_t r = 0; r < puzzle_.rows; ++r) {
             for (uint8_t c = 0; c < puzzle_.cols; ++c) {
                 const Look look = lookOf(r, c);
-                if (look == drawnLook_[r][c]) continue;
+                if (look == drawnLook_[r][c] && !(look == Playing && nextFrame)) continue;
                 drawCell(tft, r, c, look);
                 drawnLook_[r][c] = look;
             }
         }
     }
+
+    sceneDrawn_ = sceneStep_;
 
     if (!drawnPanel_) {
         for (uint8_t i = 0; i < WS::MAX_WORDS; ++i) drawWordRow(tft, i);
