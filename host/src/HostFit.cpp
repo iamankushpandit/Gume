@@ -103,7 +103,7 @@ void filledNow(int32_t x, int32_t y, int32_t w, int32_t h) {
 }
 
 void measuredNow(const char* text) {
-    if (text == nullptr || *text == '\0') return;
+    if (text == nullptr || *text == '\0' || std::strlen(text) < 2) return;
     if (!s_measured.empty() && s_measured.back() == text) return;
     s_measured.push_back(text);
     if (s_measured.size() > 80) s_measured.pop_front();
@@ -117,16 +117,34 @@ void drawnNow(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, i
     /* Ui::fitted() leaves a '.' where it cut, having measured the whole. */
     if (now.size() > 1 && now.back() == '.') {
         const std::string kept = now.substr(0, now.size() - 1);
-        for (size_t i = s_measured.size(); i-- > 0;) {
-            const std::string& m = s_measured[i];
-            if (m.size() > now.size() && m.compare(0, kept.size(), kept) == 0) {
-                say("cut", m, font, static_cast<int32_t>(m.size() - kept.size()), now);
-                break;
+        const std::string* all = nullptr;
+        for (const std::string& m : s_measured) {
+            if (m.size() > now.size() && m.compare(0, kept.size(), kept) == 0 &&
+                (all == nullptr || m.size() > all->size())) {
+                all = &m;
             }
         }
+        if (all != nullptr) say("cut", *all, font, 0, now);
     }
-    const bool inRows = y + h > clipY && y < clipY + clipH;
-    if (inRows && (x < clipX || x + w > clipX + clipW + 1)) {
+    /* Ui::shortened() takes one character off at a time and leaves no mark:
+     * the measurements before this one are the same words, each a character
+     * longer than the next. Wrapping drops whole words, so it is not this. */
+    const std::string* whole = nullptr;
+    size_t len = now.size();
+    for (size_t i = s_measured.size(); i-- > 0;) {
+        const std::string& m = s_measured[i];
+        if (m == now && whole == nullptr) continue;
+        if (m.size() <= len || m.size() > len + 3 || m.compare(0, now.size(), now) != 0) break;
+        const char* rest = m.c_str() + len;
+        LangText::next(rest);
+        if (*rest != '\0') break;
+        whole = &m;
+        len = m.size();
+    }
+    if (whole != nullptr) say("short", *whole, font, 0, now);
+
+    if (y + h <= clipY || y >= clipY + clipH) return;   // scrolled out of its list
+    if ((x < clipX || x + w > clipX + clipW + 1)) {
         say("edge", now, font, std::max(clipX - x, x + w - clipX - clipW), "");
     }
     const int32_t cx = x + w / 2, cy = y + h / 2;

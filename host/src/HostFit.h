@@ -14,9 +14,10 @@
 /* BRAINO_FIT_LOG=1: says on the log every text that does not fit where it is
  * drawn. A translation is usually longer than its English, and looking at a
  * thousand photographs does not find the one label whose last letter is off
- * the panel; this does. Four kinds, each logged once a run:
+ * the panel; this does. Five kinds, each logged once a run:
  *
  *   cut      Ui::fitted() shortened it: what was measured, and what was drawn
+ *   short    Ui::shortened() did, with no mark
  *   edge     some of it is outside the panel or the viewport, sideways
  *   box      it is wider than the button or the card it is centred in
  *   over     it is drawn on top of other words nothing has painted out

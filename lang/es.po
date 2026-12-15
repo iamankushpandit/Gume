@@ -113,7 +113,7 @@ msgstr "tamaño"
 #: src/games/NumberLineGame.cpp
 #, fuzzy
 msgid "Number Line"
-msgstr "Recta numérica"
+msgstr "La recta"
 
 #: src/games/NumberLineGame.cpp
 #, fuzzy
@@ -128,7 +128,7 @@ msgstr "Salta por la recta numérica."
 #: src/games/GreWordsGame.cpp
 #, fuzzy
 msgid "GRE Words"
-msgstr "Palabras GRE"
+msgstr "Vocab. GRE"
 
 #: src/games/GreWordsGame.cpp
 #, fuzzy
@@ -178,7 +178,7 @@ msgstr "seguidas"
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
 msgid "Tic-Tac-Toe"
-msgstr "Tres en raya"
+msgstr "3 en raya"
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
@@ -423,7 +423,7 @@ msgstr "aciertos"
 #: src/games/ObjectAddGame.cpp
 #, fuzzy
 msgid "Shape Arith"
-msgstr "Sumar figuras"
+msgstr "Suma formas"
 
 #: src/games/ObjectAddGame.cpp
 #, fuzzy
@@ -488,7 +488,7 @@ msgstr "Los estados de EE. UU. y sus capitales."
 #: src/games/StateFlagGame.cpp
 #, fuzzy
 msgid "State Flags"
-msgstr "Banderas EE.UU."
+msgstr "Band. EUA"
 
 #: src/games/StateFlagGame.cpp
 #, fuzzy
@@ -503,7 +503,7 @@ msgstr "Di la bandera del estado y su capital."
 #: src/games/StateMapGame.cpp
 #, fuzzy
 msgid "State Maps"
-msgstr "Mapas EE.UU."
+msgstr "Mapas EUA"
 
 #: src/games/StateMapGame.cpp
 #, fuzzy
@@ -608,7 +608,7 @@ msgstr "Un amigo o el ordenador. Toca y verás jugadas."
 #: src/games/SeaBattleGame.cpp
 #, fuzzy
 msgid "Sea Battle"
-msgstr "Batalla naval"
+msgstr "Barcos"
 
 #: src/games/SeaBattleGame.cpp
 #, fuzzy
@@ -733,7 +733,7 @@ msgstr "Lee y escribe números romanos."
 #: src/games/PencilMathGame.cpp
 #, fuzzy
 msgid "Pencil Math"
-msgstr "Mates a lápiz"
+msgstr "A lápiz"
 
 #: src/games/PencilMathGame.cpp
 #, fuzzy
@@ -793,7 +793,7 @@ msgstr "Monta un circuito y enciéndelo."
 #: src/games/WordSearchGame.cpp
 #, fuzzy
 msgid "Word Search"
-msgstr "Sopa de letras"
+msgstr "Sopa letras"
 
 #: src/games/WordSearchGame.cpp
 #, fuzzy
@@ -878,7 +878,7 @@ msgstr "Primeras palabras."
 #: src/games/SpanishGame.cpp
 #, fuzzy
 msgid "First words in Spanish, both ways round."
-msgstr "Primeras palabras, de inglés a español y al revés."
+msgstr "Primeras palabras en inglés y español."
 
 #: src/games/CrosswordGame.cpp
 #, fuzzy
@@ -913,7 +913,7 @@ msgstr "Las plantas: partes, necesidades y semillas."
 #: src/games/HumanBodyGame.cpp
 #, fuzzy
 msgid "Human Body"
-msgstr "Cuerpo humano"
+msgstr "El cuerpo"
 
 #: src/games/HumanBodyGame.cpp
 #, fuzzy
