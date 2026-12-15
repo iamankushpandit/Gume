@@ -8229,7 +8229,7 @@ def setup_timezone(w=W, h=H):
     im, d = _setup_frame(w, h, "Time zone", 6)
     d.text((8, SETUP_BODY_TOP), _say("Which time zone is it in?"), font=F2, fill=TEXT)
     source = (ROOT / "src" / "hal" / "BoardNetwork.cpp").read_text(encoding="utf-8")
-    names = ["Automatic"] + re.findall(r'^\s*\{"([^"]+)",\s*"', source, re.M)
+    names = ["Automatic"] + re.findall(r'^\s*\{(?:Lang::key\()?"([^"]+)"\)?,\s*"', source, re.M)
     cols = 1 if w < 280 else 2
     per = _setup_list_rows(h) * cols
     for i, name in enumerate(names[:per]):
