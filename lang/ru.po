@@ -1033,12 +1033,12 @@ msgstr "Не сейчас"
 #: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Prev"
-msgstr "Назад"
+msgstr "Пред."
 
 #: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
-msgstr "Далее"
+msgstr "След."
 
 #: src/engine/AppRuntimeLock.cpp
 #, fuzzy

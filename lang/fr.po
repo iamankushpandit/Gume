@@ -2543,7 +2543,7 @@ msgstr "%lu entrées"
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "No namespace"
-msgstr "Pas d'espace"
+msgstr "Pas de données"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy

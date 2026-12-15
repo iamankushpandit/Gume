@@ -13,6 +13,7 @@
 #include "hal/LauncherText.h"
 #include "ui/Lang.h"
 #include "ui/LangText.h"
+#include "ui/LauncherIconArt.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
 
@@ -124,19 +125,33 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
     const char* const subtitle = Lang::tr(entry.subtitle());
     if (tall) {
         const int16_t cxT = static_cast<int16_t>(r.x + r.w / 2);
-        const int16_t iconY = static_cast<int16_t>(r.y + r.h * 0.3125f);
-        drawLauncherIcon(icon, entry.icon(), r, fill,
-                         static_cast<int16_t>(cxT / iconScale),
-                         static_cast<int16_t>(iconY / iconScale));
         /* With wrapping on, the title sits one subtitle line higher on
          * EVERY tile, whether its own subtitle wraps or not. A grid
          * implies its cells are alike -- titles at two heights on one page
          * would read as a fault, and would jump as pages turn. */
         const int16_t textW = static_cast<int16_t>(r.w - 6);   // chooseStyles() measures against the same
-        const int16_t subPitch = static_cast<int16_t>(sub.height() + 2 * sub.size);
-        const int16_t subY = static_cast<int16_t>(r.y + r.h * 0.906f);
+        /* A Hindi line already carries room above and below it for its vowel
+         * signs; two pixels more a line is two the title needs. */
+        const int16_t subPitch = static_cast<int16_t>(
+            sub.height() + (Lang::tall() ? 0 : 2 * sub.size));
+        int16_t subY = static_cast<int16_t>(r.y + r.h * 0.906f);
+        if (Lang::tall()) {
+            // Its lowest signs stay two rows clear of the frame.
+            subY = min<int16_t>(subY, static_cast<int16_t>(r.y + r.h - 3 - sub.height() / 2));
+        }
         const int16_t titleY = static_cast<int16_t>(
             r.y + r.h * 0.708f - (wrapSubtitles ? subPitch : 0));
+        /* The icon gives way to the title. Hindi's two lines of subtitle are
+         * six pixels more a tile than anybody else's, and on a 240px panel
+         * that put the title over the bottom of every icon. */
+        int16_t iconY = static_cast<int16_t>(r.y + r.h * 0.3125f);
+        if (Lang::tall()) {
+            iconY = min<int16_t>(iconY, static_cast<int16_t>(
+                titleY - (title.height() + 1) / 2 - LauncherIconArt::ICON_HALF * iconScale));
+        }
+        drawLauncherIcon(icon, entry.icon(), r, fill,
+                         static_cast<int16_t>(cxT / iconScale),
+                         static_cast<int16_t>(iconY / iconScale));
         /* THE INK FOLLOWS THE FILL, which the theme chose. A fixed
          * white here is how Classic drew white labels on light grey tiles
          * at 1.3:1 and Pocket on pale green at 2.6:1 -- unreadable, and
