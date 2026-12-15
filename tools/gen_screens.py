@@ -3219,6 +3219,44 @@ def profiles_pin():
     return im
 
 
+def profiles_look(given=True):
+    """Profiles -> a player -> Theme and saver (ProfileLook.cpp): a caption, a
+    < name > row each for the theme and the saver, and the saver running in a
+    box under them, no wider than a panel's shape. The administrator gives
+    one or leaves the console's, which is muted and says so."""
+    im, d = blank()
+    lab = "Ada"
+    d.text((W / 2 - d.textlength(lab, font=F4) / 2, 8), lab, font=F4, fill=TEXT)
+    button(d, (W - 72, 4, 64, 24), _say("Back"), f=F2)
+    margin, arrow, row_h, cap_y, pitch, cap_to_row = 8, 40, 28, 40, 44, 10
+    rows = ((_say("Theme"), "Dark") if not given else (_say("Theme"), "Ocean"),
+            (_say("Screen saver"), _say("Flip clock")))
+    for i, (cap, name) in enumerate(rows):
+        if not given:
+            cap = _say("Theme: the console's") if i == 0 else _say("Screen saver: the console's")
+        cy = cap_y + i * pitch
+        _centred(d, cap, W // 2, cy + 4, F1, MUTED)
+        y = cy + cap_to_row
+        button(d, (margin, y, arrow, row_h), "<")
+        button(d, (W - margin - arrow, y, arrow, row_h), ">")
+        r = (margin + arrow + 4, y, W - 2 * (margin + arrow + 4), row_h)
+        d.rectangle([r[0], r[1], r[0] + r[2] - 1, r[1] + r[3] - 1], fill=SURFACE, outline=OUTLINE)
+        _centred(d, name, r[0] + r[2] // 2, r[1] + r[3] // 2, F2, TEXT if given else MUTED)
+    top = cap_y + pitch + cap_to_row + row_h + 10
+    bh = H - margin - top
+    bw = min(W - 2 * margin, bh * 4 // 3)
+    bx = (W - bw) // 2
+    d.rectangle([bx, top, bx + bw - 1, top + bh - 1], fill=(0, 0, 0))
+    flip_clock(d, W // 2, top + bh // 2 - 14, bw - 24, bh // 2, (11, 20, 7), (0, 0, 0),
+               SAVER_CARD, SAVER_INK, SAVER_DIM)
+    return im
+
+
+def profiles_look_console():
+    """The same screen for a player left on the console's theme and saver."""
+    return profiles_look(False)
+
+
 def profiles_games():
     """Per-player game visibility: Profiles -> Edit -> Games.
 
@@ -3548,6 +3586,9 @@ SCREENS = [
     ("settings-pin", settings_pin, "Settings: setting a new admin PIN"),
     ("profiles-pin", profiles_pin, "Profiles: the admin PIN prompt"),
     ("profiles-games", profiles_games, "Profiles: which games a player sees"),
+    ("profiles-look", profiles_look, "Profiles: a player's own theme and screen saver"),
+    ("profiles-look-console", profiles_look_console,
+     "Profiles: a player left on the console's theme and screen saver"),
     ("network-time", network_time, "Network & Time"),
     ("timezone", timezone_picker, "Time zone picker"),
     ("screensaver", screensaver, "Pong screen saver"),
@@ -7935,7 +7976,8 @@ def _say(text):
         _SETUP_SOURCE = "".join(
             (ROOT / "src" / "engine" / n).read_text(encoding="utf-8")
             for n in ("SetupDraw.cpp", "SetupSteps.cpp", "SetupEntry.cpp",
-                      "SetupPlayers.cpp", "SetupTour.cpp", "GameSubjects.cpp"))
+                      "SetupPlayers.cpp", "SetupTour.cpp", "GameSubjects.cpp",
+                      "Savers.cpp", "../games/ProfileLook.cpp"))
     if '"%s"' % text not in _SETUP_SOURCE:
         raise SystemExit("gen_screens.py: the setup no longer says \"%s\"" % text)
     return text
@@ -8207,10 +8249,12 @@ def setup_sound(w=W, h=H):
 
 def setup_look(w=W, h=H):
     im, d = _setup_frame(w, h, "Screen", 8)
-    _setup_words(d, w, _setup_grid(w, h, 2, 0)[1], "Light and colours")
-    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 2, 0), "-", "+"), 1.0)
-    r = _setup_ends(d, _setup_grid(w, h, 2, 1), "<", ">")
+    _setup_words(d, w, _setup_grid(w, h, 3, 0)[1], "Light and colours")
+    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 3, 0), "-", "+"), 1.0)
+    r = _setup_ends(d, _setup_grid(w, h, 3, 1), "<", ">")
     _centred(d, "Dark", r[0] + r[2] // 2, r[1] + 15, F2, TEXT)
+    r = _setup_ends(d, _setup_grid(w, h, 3, 2), "<", ">")
+    _centred(d, "%s: %s" % (_say("Saver"), _say("Pong + clock")), r[0] + r[2] // 2, r[1] + 15, F2, TEXT)
     return im
 
 
@@ -8528,7 +8572,7 @@ SETUP_SCREENS = [
     ("setup-wifi", setup_wifi, "First-time setup: Wi-Fi, if you want it"),
     ("setup-timezone", setup_timezone, "First-time setup: the time zone"),
     ("setup-sound", setup_sound, "First-time setup: sound and volume"),
-    ("setup-look", setup_look, "First-time setup: brightness and theme"),
+    ("setup-look", setup_look, "First-time setup: brightness, theme and saver"),
     ("setup-players", setup_players, "First-time setup: who will play"),
     ("setup-player", setup_player, "First-time setup: one player"),
     ("setup-games-for", setup_games_for, "First-time setup: whose games"),
@@ -8567,7 +8611,7 @@ SETUP_TALL_SCREENS = [(name, _setup_tall(fn), what) for name, fn, what in [
     ("setup-wifi-tall", setup_wifi, "First-time setup: Wi-Fi, if you want it, Tall layout"),
     ("setup-timezone-tall", setup_timezone, "First-time setup: the time zone, Tall layout"),
     ("setup-sound-tall", setup_sound, "First-time setup: sound and volume, Tall layout"),
-    ("setup-look-tall", setup_look, "First-time setup: brightness and theme, Tall layout"),
+    ("setup-look-tall", setup_look, "First-time setup: brightness, theme and saver, Tall layout"),
     ("setup-players-tall", setup_players, "First-time setup: who will play, Tall layout"),
     ("setup-player-tall", setup_player, "First-time setup: one player, Tall layout"),
     ("setup-games-for-tall", setup_games_for, "First-time setup: whose games, Tall layout"),
@@ -8736,6 +8780,7 @@ THEME_SHEET_SCREENS = (
     "settings-sound",       # a slider and its track
     "settings-admin",       # destructive actions, the error colour
     "settings-pin",         # a keypad and its dots
+    "profiles-look-console", # muted "the console's" in boxes on the surface
     "setup-welcome",        # the mark and a strip of its own
     "setup-games",          # three states of one button, told apart by colour
     "setup-tour-gear",      # the tour's ring on the launcher header

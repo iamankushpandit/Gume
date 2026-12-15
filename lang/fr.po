@@ -1350,7 +1350,7 @@ msgstr "Visite"
 msgid "Finished"
 msgstr "Terminé"
 
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Back"
 msgstr "Retour"
@@ -1729,6 +1729,11 @@ msgstr "Muet"
 #, fuzzy
 msgid "Test"
 msgstr "Essayer"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Saver"
+msgstr "Économiseur"
 
 #: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
@@ -2417,6 +2422,11 @@ msgstr "%s (Admin)"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
+msgid "Theme and saver"
+msgstr "Thème et économiseur"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
 msgid "Admin profile cannot be removed"
 msgstr "Le profil Admin ne se retire pas"
 
@@ -2439,6 +2449,26 @@ msgstr "Touche pour montrer ou cacher"
 #, fuzzy
 msgid "Only the admin can change these"
 msgstr "Seul Admin peut les changer"
+
+#: src/games/ProfileLook.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Theme"
+msgstr "Thème"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Theme: the console's"
+msgstr "Thème : celui de la console"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver"
+msgstr "Économiseur"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver: the console's"
+msgstr "Économiseur : celui de la console"
 
 #: src/games/ProfilePin.cpp
 #, fuzzy
@@ -3540,11 +3570,6 @@ msgstr "%u octets sur %u"
 msgid "Payload"
 msgstr "Contenu"
 
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Theme"
-msgstr "Thème"
-
 #: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
 #, fuzzy
 msgid "Light"
@@ -3559,11 +3584,6 @@ msgstr "Sombre"
 #, fuzzy
 msgid "Layout"
 msgstr "Position"
-
-#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
-#, fuzzy
-msgid "Saver"
-msgstr "Économiseur"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy

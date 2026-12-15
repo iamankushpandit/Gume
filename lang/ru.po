@@ -1350,7 +1350,7 @@ msgstr "Обзор"
 msgid "Finished"
 msgstr "Готово"
 
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Back"
 msgstr "Назад"
@@ -1729,6 +1729,11 @@ msgstr "Без звука"
 #, fuzzy
 msgid "Test"
 msgstr "Проверить"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Saver"
+msgstr "Заставка"
 
 #: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
@@ -2417,6 +2422,11 @@ msgstr "%s (Админ)"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
+msgid "Theme and saver"
+msgstr "Тема и заставка"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
 msgid "Admin profile cannot be removed"
 msgstr "Профиль Админа убрать нельзя"
 
@@ -2439,6 +2449,26 @@ msgstr "Нажми, чтобы показать или скрыть"
 #, fuzzy
 msgid "Only the admin can change these"
 msgstr "Менять может только Админ"
+
+#: src/games/ProfileLook.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Theme"
+msgstr "Тема"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Theme: the console's"
+msgstr "Тема: как у консоли"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver"
+msgstr "Заставка"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver: the console's"
+msgstr "Заставка: как у консоли"
 
 #: src/games/ProfilePin.cpp
 #, fuzzy
@@ -3540,11 +3570,6 @@ msgstr "%u из %u байт"
 msgid "Payload"
 msgstr "Содержимое"
 
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Theme"
-msgstr "Тема"
-
 #: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
 #, fuzzy
 msgid "Light"
@@ -3559,11 +3584,6 @@ msgstr "Тёмная"
 #, fuzzy
 msgid "Layout"
 msgstr "Положение"
-
-#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
-#, fuzzy
-msgid "Saver"
-msgstr "Заставка"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy

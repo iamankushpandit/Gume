@@ -120,14 +120,26 @@ Rect ProfileApp::keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t scre
     return Rect{static_cast<int16_t>(margin + col * (keyW + gap)),
                 static_cast<int16_t>(y0 + row * pitch), keyW, keyH};
 }
+/* 0 Rename, 1 Games, 2 Remove, 3 Cancel, 4 Theme and saver. Portrait is one
+ * column, Theme and saver after Games; landscape is three rows, Rename and
+ * Games, Theme and saver across, Remove and Cancel -- five rows do not fit
+ * above the note on a 240px panel. */
 Rect ProfileApp::menuActionRect(uint8_t i, int16_t screenW, int16_t screenH) const {
-    const bool tall = screenH > screenW;
-    const int16_t actionW = static_cast<int16_t>(min<int16_t>(200, screenW - 40));
-    const int16_t actionH = tall ? 38 : 34;
-    const int16_t y0 = tall ? 82 : 64;
-    const int16_t pitch = tall ? 44 : 38;
-    return Rect{static_cast<int16_t>((screenW - actionW) / 2),
-                static_cast<int16_t>(y0 + i * pitch), actionW, actionH};
+    if (screenH > screenW) {
+        const int16_t actionW = static_cast<int16_t>(min<int16_t>(200, screenW - 40));
+        const uint8_t row = i == 4 ? 2 : (i < 2 ? i : static_cast<uint8_t>(i + 1));
+        return Rect{static_cast<int16_t>((screenW - actionW) / 2),
+                    static_cast<int16_t>(76 + row * 42), actionW, 36};
+    }
+    const int16_t wide = static_cast<int16_t>(min<int16_t>(300, screenW - 40));
+    const int16_t gap = 8;
+    const int16_t half = static_cast<int16_t>((wide - gap) / 2);
+    const int16_t x0 = static_cast<int16_t>((screenW - wide) / 2);
+    const uint8_t row = i < 2 ? 0 : (i == 4 ? 1 : 2);
+    const int16_t y = static_cast<int16_t>(64 + row * 42);
+    if (i == 4) return Rect{x0, y, wide, 34};
+    const bool right = (i == 1 || i == 3);
+    return Rect{static_cast<int16_t>(right ? x0 + half + gap : x0), y, half, 34};
 }
 
 Rect ProfileApp::gameCheckRect(uint8_t row, int16_t screenW) {
@@ -173,6 +185,10 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
      * put the keypad back, so the field can still be finished. */
     if ((phase_ == Phase::Rename || phase_ == Phase::PinEntry) && keypad_.lost()) {
         markFullDirty();
+    }
+    if (phase_ == Phase::Look && !hostTypedChar(host)) {   // its preview runs every frame
+        updateLook(host, touch);
+        return;
     }
     const char typed = hostTypedChar(host);
     if (!touch.justPressed && typed == 0) return;
@@ -279,6 +295,14 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
         if (menuActionRect(3, W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             phase_ = Phase::Pick;
             markFullDirty();
+            return;
+        }
+        if (menuActionRect(4, W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            if (!lookOffered(board)) {
+                board.beepError();
+                return;
+            }
+            openLook(host);
         }
         return;
     }
@@ -445,6 +469,10 @@ void ProfileApp::renderDynamic(GameHost& host) {
         renderPinDots(host);
         return;
     }
+    if (phase_ == Phase::Look) {
+        renderLook(host);
+        return;
+    }
 
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
@@ -536,6 +564,10 @@ void ProfileApp::renderDynamic(GameHost& host) {
                        Ui::outline(), canRemove ? Ui::inkFor(Ui::stopFill()) : Ui::muted(),
                        false, 2);
         Ui::drawButton(tft, menuActionRect(3, W, H), tr("Cancel"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+        const bool lookOn = lookOffered(board);
+        Ui::drawButton(tft, menuActionRect(4, W, H), tr("Theme and saver"),
+                       lookOn ? Ui::panel() : Ui::surface(), Ui::outline(),
+                       lookOn ? Ui::text() : Ui::muted(), false, 2);
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
         const char* note = targetIsAdmin ? tr("Admin profile cannot be removed")

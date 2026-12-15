@@ -104,7 +104,7 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
                  const Ui::Theme t = static_cast<Ui::Theme>(i);
                  if (strcasecmp(v, Ui::themeName(t)) == 0) {
                      a.board_.setThemeMode(static_cast<Board::ThemeMode>(i));
-                     Ui::setTheme(t);
+                     a.applyPlayerLook();   // a player with their own keeps it
                      return nullptr;
                  }
              }

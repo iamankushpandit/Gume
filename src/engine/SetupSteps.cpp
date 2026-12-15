@@ -10,6 +10,7 @@
 #include "SetupScreen.h"
 
 #include "engine/NearbyPlay.h"
+#include "engine/Savers.h"
 #include "hal/DevicePose.h"
 #include "ui/Lang.h"
 
@@ -63,7 +64,14 @@ constexpr uint8_t SLIDER_STEP = 10;
 
 /* The cells of the two steps with a slider on them. */
 enum SoundCell : uint8_t { SOUND_ON, SOUND_OFF, SOUND_TEST, SOUND_LESS, SOUND_MORE, SOUND_CELLS };
-enum LookCell : uint8_t { LOOK_LESS, LOOK_MORE, LOOK_BACK, LOOK_NAME, LOOK_ON, LOOK_CELLS };
+/* Three rows: brightness, the theme, the screen saver -- the console's own,
+ * which every player sees unless the administrator gives one their own in
+ * Profiles. */
+enum LookCell : uint8_t {
+    LOOK_LESS, LOOK_MORE, LOOK_BACK, LOOK_NAME, LOOK_ON,
+    LOOK_SAVER_BACK, LOOK_SAVER_NAME, LOOK_SAVER_ON, LOOK_CELLS
+};
+constexpr uint8_t LOOK_ROWS = 3;
 
 void say(char* out, size_t cap, const char* words) { snprintf(out, cap, "%s", words); }
 
@@ -242,14 +250,22 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
         }
         case Step::Look: {
             if (i >= LOOK_CELLS) return false;
-            const Rect row = gridRect(w, h, 2, i <= LOOK_MORE ? 0 : 1, 1, 0);
+            const Rect row = gridRect(w, h, LOOK_ROWS,
+                                      i <= LOOK_MORE ? 0 : (i <= LOOK_ON ? 1 : 2), 1, 0);
             if (i == LOOK_NAME) {
                 out.r = between(row);
                 out.style = Style::Field;
                 say(out.text, sizeof(out.text), tr(Ui::themeName(Ui::currentTheme())));
                 return true;
             }
-            const bool left = i == LOOK_LESS || i == LOOK_BACK;
+            if (i == LOOK_SAVER_NAME) {
+                out.r = between(row);
+                out.style = Style::Field;
+                snprintf(out.text, sizeof(out.text), "%s: %s", tr("Saver"),
+                         tr(Savers::name(Savers::fromStored(board.saverStyle()))));
+                return true;
+            }
+            const bool left = i == LOOK_LESS || i == LOOK_BACK || i == LOOK_SAVER_BACK;
             out.r = left ? leftEnd(row) : rightEnd(row);
             say(out.text, sizeof(out.text), i == LOOK_LESS   ? "-"
                                             : i == LOOK_MORE ? "+"
@@ -341,6 +357,13 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
                                     static_cast<int16_t>(board.brightness() + step),
                                     static_cast<int16_t>(Board::BRIGHTNESS_MIN),
                                     static_cast<int16_t>(100))));
+            } else if (i == LOOK_SAVER_BACK || i == LOOK_SAVER_ON || i == LOOK_SAVER_NAME) {
+                constexpr uint8_t COUNT = static_cast<uint8_t>(Savers::Style::Count);
+                const uint8_t now = static_cast<uint8_t>(Savers::fromStored(board.saverStyle()));
+                board.setSaverStyle(static_cast<uint8_t>(
+                    (now + (i == LOOK_SAVER_BACK ? COUNT - 1 : 1)) % COUNT));
+                host.playSound(Sound::Tap);
+                markDirty();            // the name's cell, nothing else moves
             } else {
                 chooseTheme(host, i == LOOK_ON);
             }
@@ -389,7 +412,8 @@ void SetupScreen::chooseTheme(GameHost& host, bool on) {
 bool SetupScreen::sliderRect(GameHost& host, Rect& out) const {
     if (!onStep(Step::Sound) && !onStep(Step::Look)) return false;
     out = between(gridRect(static_cast<int16_t>(host.display().width()),
-                           static_cast<int16_t>(host.display().height()), 2,
+                           static_cast<int16_t>(host.display().height()),
+                           onStep(Step::Sound) ? 2 : LOOK_ROWS,
                            onStep(Step::Sound) ? 1 : 0, 1, 0));
     return true;
 }

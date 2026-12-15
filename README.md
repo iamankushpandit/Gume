@@ -626,8 +626,12 @@ Deleting a player deletes that player's profile-scoped NVS data and shifts later
 players down with their own scores, mastery and visibility intact; deleting the
 active player switches the device back to Guest.
 
-Device settings — theme, screen position, brightness, Wi-Fi, time zone, the BLE
-beacon — stay global.
+Device settings — theme, screen saver, screen position, brightness, Wi-Fi, time
+zone, the BLE beacon — stay global. The theme and the saver are the console's
+default: the administrator can give a player their own in **Profiles → Edit →
+Theme and saver**, where the saver plays in a window as it is chosen, and the
+console turns to that player's colours when they are picked. Players cannot
+change it themselves; the administrator and Guest always see the console's.
 
 ### Accessibility
 
@@ -871,7 +875,7 @@ A new console asks how it is to be set up, one question a screen, with
 4. Wi-Fi, which is optional, and the time zone once there is a network. If
    nobody picks a zone, here or later, the console looks it up when it
    connects;
-5. sound, brightness and the theme;
+5. sound, brightness, the theme and the screen saver;
 6. the players: add, rename or remove them, up to five with the
    administrator;
 7. each player's games: all of them, by subject (Numbers, Words, World and
@@ -1236,7 +1240,9 @@ anyone touching it in March and November.
 
 Seven savers, chosen in **Settings → Power**, where the one chosen plays in
 a small window beside *Idle after* -- tap its left half for the previous one,
-its right half for the next (or use the console's `saver_style`):
+its right half for the next (or use the console's `saver_style`). That is the
+console's saver; a player the administrator has given one of their own in
+Profiles sees theirs:
 
 | Saver | What it shows |
 |---|---|
@@ -1997,6 +2003,7 @@ PIN: after `unlock <PIN>`,
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
+| A player's look | `look <slot>` (their theme and saver, or `console`), `look <slot> theme <name>`, `look <slot> saver <key>`, `look <slot> console` (back to the console's). Not for the administrator or Guest, who see the console's |
 | A notice | `notice "<words>"` shows the words as a [notice](#notices) for six seconds, to look at the strip on a panel; `notice ""` takes it down |
 | Levels | `level <game-id>` (the level the player in use has reached in that game; 0 if never set), `level <game-id> <1-63>` (put them on that level), `level <game-id>:<track> [<level>]` for a game that keeps more than one, tracks 0-3 |
 | Lights | `lights` blinks every light the firmware drives, one at a time and each for four seconds: the status LED's red, green and blue, then the lights of any module clipped on, and last of all every light at rest. The serial log names each step as it starts. `lights <step>` holds one step for twelve seconds, `lights off` stops |
@@ -2133,6 +2140,7 @@ src/
     BoardNetwork.cpp    Wi-Fi credentials, timezone, NTP sync
     BoardUpdate.cpp     is a newer firmware available (a notice, not an OTA)
     TrafficLog.cpp      every request to the internet, kept 31 days (pure)
+    PlayerLook.h        a player's own theme and saver, or the console's (pure)
     BoardTraffic.cpp    where the traffic log is kept, and lwIP's SNTP answers
     PowerMonitor.cpp    where the battery went: the recorder
     PowerLedger.cpp     where the battery went: the analysis

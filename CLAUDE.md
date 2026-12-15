@@ -1226,6 +1226,20 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   After changing a string: `python3 tools/gen_lang.py --sync`, translate the
   new entries, `python3 tools/gen_lang.py` (Linux or WSL), then
   `python tools/check_lang.py`.
+- **The theme and the saver are the console's, and a player may have their
+  own.** The setup and Settings choose the console's; the administrator gives
+  a player another in Profiles -> Edit -> *Theme and saver* (or the console's
+  `look`), and the player has no control for it. One `p<N>_look` U16 per
+  player, absent meaning "the console's" (`src/hal/PlayerLook.h`, pure,
+  `test/host/player_look_test.cpp`), so it moves and clears with the player's
+  other keys. **The administrator and Guest have no look of their own**: they
+  see the console's, so the console's own setting is always what an
+  administrator is looking at when changing it. `Board::activeThemeMode()` /
+  `activeSaverStyle()` answer for the active player from a RAM mirror reset
+  wherever the visibility mirror is; `BrainoApp::applyPlayerLook()` sets the
+  theme in `leaveActiveGame()`, so a change of player is in the new theme
+  before the next screen's full paint, and the saver reads
+  `activeSaverStyle()` as it starts.
 - **The admin PIN gates every route to admin powers**: switching to the admin
   profile, opening its Edit menu (rename plus its per-player game list), and
   the serial console's `unlock` (see "The serial console"). One profile is admin
@@ -1922,8 +1936,9 @@ src/games/                one .h/.cpp pair per game + GameInstances.h +
                           Wi-Fi is WifiApp (phases, input, drawing),
                           WifiPassword (the password phase) and
                           WifiConnect (scan, join, rejoin); Profiles is
-                          ProfileApp, ProfileRename and ProfilePin (the
-                          admin PIN pad).
+                          ProfileApp, ProfileRename, ProfilePin (the
+                          admin PIN pad) and ProfileLook (a player's own
+                          theme and saver).
                           MathCourse, MultiplicationCourse and
                           CountingCourse are those three courses'
                           levels, questions and wrong options -- pure
@@ -2008,7 +2023,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           (every cue and the spoken phrase),
                           Sound.h (the cue vocabulary), BoardButton (the BOOT
                           key), BoardUpdate (is a newer firmware available --
-                          a notice, never an OTA), TrafficLog (every
+                          a notice, never an OTA), PlayerLook (a
+                          player's own theme and saver, or the console's;
+                          pure and host-tested), TrafficLog (every
                           request to the internet, kept 31 days; pure and
                           host-tested) + BoardTraffic (its NVS key and
                           lwIP's SNTP answers), PowerProbe (what each

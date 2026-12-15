@@ -1350,7 +1350,7 @@ msgstr "सैर"
 msgid "Finished"
 msgstr "पूरा हुआ"
 
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Back"
 msgstr "वापस"
@@ -1729,6 +1729,11 @@ msgstr "चुप"
 #, fuzzy
 msgid "Test"
 msgstr "सुनो"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#, fuzzy
+msgid "Saver"
+msgstr "सेवर"
 
 #: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
@@ -2417,6 +2422,11 @@ msgstr "%s (एडमिन)"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
+msgid "Theme and saver"
+msgstr "थीम और सेवर"
+
+#: src/games/ProfileApp.cpp
+#, fuzzy
 msgid "Admin profile cannot be removed"
 msgstr "एडमिन को हटा नहीं सकते"
 
@@ -2439,6 +2449,26 @@ msgstr "दिखाने या छिपाने के लिए छुओ"
 #, fuzzy
 msgid "Only the admin can change these"
 msgstr "सिर्फ़ एडमिन बदल सकता है"
+
+#: src/games/ProfileLook.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Theme"
+msgstr "थीम"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Theme: the console's"
+msgstr "थीम: कंसोल वाली"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver"
+msgstr "स्क्रीन सेवर"
+
+#: src/games/ProfileLook.cpp
+#, fuzzy
+msgid "Screen saver: the console's"
+msgstr "स्क्रीन सेवर: कंसोल वाला"
 
 #: src/games/ProfilePin.cpp
 #, fuzzy
@@ -3540,11 +3570,6 @@ msgstr "%u / %u बाइट"
 msgid "Payload"
 msgstr "सामान"
 
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Theme"
-msgstr "थीम"
-
 #: src/games/SystemInfoApp.cpp src/ui/Ui.cpp
 #, fuzzy
 msgid "Light"
@@ -3559,11 +3584,6 @@ msgstr "गहरा"
 #, fuzzy
 msgid "Layout"
 msgstr "दिशा"
-
-#: src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
-#, fuzzy
-msgid "Saver"
-msgstr "सेवर"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy

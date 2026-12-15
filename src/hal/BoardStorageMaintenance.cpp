@@ -423,6 +423,7 @@ void Board::clearProfileSlot(uint8_t slot) {
     nvs_close(handle);
     clearPlayerFiles(slot);
     visibilityCached_ = false;
+    lookProfile_ = 0xFF;
 }
 
 void Board::moveProfileSlot(uint8_t fromSlot, uint8_t toSlot) {
@@ -448,4 +449,5 @@ void Board::moveProfileSlot(uint8_t fromSlot, uint8_t toSlot) {
     writeProfileNameForMove(toSlot, name);
     clearProfileSlot(fromSlot);
     visibilityCached_ = false;
+    lookProfile_ = 0xFF;
 }

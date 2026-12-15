@@ -362,6 +362,8 @@ void Board::removePlayer(uint8_t index) {
 
     visibilityCached_ = false;
 
+    lookProfile_ = 0xFF;
+
     if (oldActive == index) {
         setActiveProfile(GUEST_INDEX);
     } else if (oldActive > index && oldActive < n) {
@@ -578,6 +580,62 @@ void Board::setSaverStyle(uint8_t style) {
     prefs_.putUChar("saverStyle", style);
     cachedSaverStyle_ = style;
     saverStyleCached_ = true;
+}
+
+namespace {
+void lookKey(char* out, size_t cap, uint8_t profileIndex) {
+    snprintf(out, cap, "p%u_look", static_cast<unsigned>(profileIndex));
+}
+}
+
+PlayerLook::Look Board::playerLook(uint8_t profileIndex) {
+    if (!PlayerLook::hasOwn(profileIndex, GUEST_INDEX, adminProfileIndex()) ||
+        profileIndex >= playerCount()) {
+        return PlayerLook::Look{};
+    }
+    char key[12];
+    lookKey(key, sizeof(key), profileIndex);
+    /* isKey() first: a missing key is the usual case and getUShort() logs
+     * NOT_FOUND for it. */
+    if (!prefs_.isKey(key)) return PlayerLook::Look{};
+    return PlayerLook::unpack(prefs_.getUShort(key, 0));
+}
+
+bool Board::setPlayerLook(uint8_t profileIndex, PlayerLook::Look look) {
+    if (!PlayerLook::hasOwn(profileIndex, GUEST_INDEX, adminProfileIndex()) ||
+        profileIndex >= playerCount()) {
+        return false;
+    }
+    char key[12];
+    lookKey(key, sizeof(key), profileIndex);
+    const uint16_t v = PlayerLook::pack(look);
+    if (v == 0) {
+        if (prefs_.isKey(key)) prefs_.remove(key);   // nothing given: no entry
+    } else {
+        prefs_.putUShort(key, v);
+    }
+    if (profileIndex == lookProfile_) look_ = look;
+    return true;
+}
+
+PlayerLook::Look Board::activeLook() {
+    const uint8_t active = activeProfile();
+    if (lookProfile_ != active) {
+        look_ = playerLook(active);
+        lookProfile_ = active;
+    }
+    return look_;
+}
+
+Board::ThemeMode Board::activeThemeMode() {
+    const uint8_t console = static_cast<uint8_t>(themeMode());
+    return static_cast<ThemeMode>(PlayerLook::effective(
+        activeLook().theme, console, static_cast<uint8_t>(ThemeMode::Count)));
+}
+
+uint8_t Board::activeSaverStyle() {
+    const uint8_t own = activeLook().saver;
+    return own != PlayerLook::NONE ? own : saverStyle();
 }
 
 void Board::setWakeLockEnabled(bool enabled) {
