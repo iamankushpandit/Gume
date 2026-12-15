@@ -49,7 +49,6 @@ enum Page : uint8_t {
 
 constexpr int16_t EDGE = 8;             // the card's, from the panel's
 constexpr int16_t PAD = 8;              // inside the card
-constexpr int16_t LINE_H = 18;
 constexpr int16_t BUTTON_H = 24;
 constexpr int16_t RING = 4;             // how far the ring reaches past its control
 constexpr uint8_t MAX_LINES = 7;
@@ -57,30 +56,33 @@ constexpr int16_t APP_W = 38;           // an app's tile on the last page, round
 constexpr int16_t APP_H = 34;
 constexpr int16_t APP_PITCH_MAX = 56;
 
+/* From one line of the card to the next: taller in Hindi. */
+int16_t lineH() { return max<int16_t>(18, static_cast<int16_t>(Lang::lineHeight(2) + 1)); }
+
 const char* pageWords(uint8_t page) {
     switch (page) {
         case PAGE_TILES:
-            return "Every game has a tile. Press one to play it.";
+            return Lang::key("Every game has a tile. Press one to play it.");
         case PAGE_PAGES:
-            return "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it.";
+            return Lang::key("Prev and Next turn the page. A letter on the right goes straight to the games that begin with it.");
         case PAGE_NAME:
-            return "This is who is playing. Press the name to change player.";
+            return Lang::key("This is who is playing. Press the name to change player.");
         case PAGE_LOCK:
             return Board::hasSound()
-                ? "The padlock turns the screen off and locks it. The speaker beside it mutes the sound."
-                : "The padlock turns the screen off and locks it.";
+                ? Lang::key("The padlock turns the screen off and locks it. The speaker beside it mutes the sound.")
+                : Lang::key("The padlock turns the screen off and locks it.");
         case PAGE_GEAR:
-            return "The gear opens Settings. Only the administrator sees it.";
+            return Lang::key("The gear opens Settings. Only the administrator sees it.");
         case PAGE_GAME:
             return BOARD.hasBootButton()
-                ? "Home leaves a game, and the game waits for you to come back. The BOOT button does the same."
-                : "Home leaves a game, and the game waits for you to come back.";
+                ? Lang::key("Home leaves a game, and the game waits for you to come back. The BOOT button does the same.")
+                : Lang::key("Home leaves a game, and the game waits for you to come back.");
         case PAGE_PICKER:
-            return "The console starts by asking who is playing. The administrator's profile asks for the PIN.";
+            return Lang::key("The console starts by asking who is playing. The administrator's profile asks for the PIN.");
         case PAGE_EDIT:
-            return "Edit renames a player, removes one, and opens their list of games.";
+            return Lang::key("Edit renames a player, removes one, and opens their list of games.");
         case PAGE_GAMES:
-            return "A player sees the games that are ticked here. Only the administrator can change the ticks.";
+            return Lang::key("A player sees the games that are ticked here. Only the administrator can change the ticks.");
         default:
             return "";
     }
@@ -151,7 +153,7 @@ Rect SetupScreen::tourCard(GameHost& host) const {
     char lines[MAX_LINES][Ui::WRAP_LINE_MAX];
     const uint8_t n = Ui::wrapLines(tft, tr(pageWords(tourPage_)),
                                     static_cast<int16_t>(cardW - 2 * PAD), 2, lines, MAX_LINES);
-    const int16_t cardH = static_cast<int16_t>(PAD + n * LINE_H + 4 + BUTTON_H + PAD);
+    const int16_t cardH = static_cast<int16_t>(PAD + n * lineH() + 4 + BUTTON_H + PAD);
     /* The pager under the rail is part of what that page is about. */
     const bool low = sideways || t.y + t.h / 2 > h / 2;
     const int16_t y = low ? LauncherLayout::headerHeight(host.board().layoutMode())
@@ -252,7 +254,7 @@ void SetupScreen::drawTour(GameHost& host) {
         tft.setTextDatum(TL_DATUM);
         for (uint8_t i = 0; i < n; ++i) {
             tft.drawString(lines[i], static_cast<int16_t>(c.x + PAD),
-                           static_cast<int16_t>(c.y + PAD + i * LINE_H), 2);
+                           static_cast<int16_t>(c.y + PAD + i * lineH()), 2);
         }
     }
 

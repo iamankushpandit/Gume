@@ -3151,12 +3151,12 @@ def settings_admin():
     im, d = blank(); topbar(d, "Settings")
     settings_tabs(d, 3)
     button(d, (8, 58, 304, 30), "Change admin PIN")
-    d.text((8, 94), "The PIN guards the admin profile. It", font=F1, fill=MUTED)
-    d.text((8, 106), "is still 0000 -- change it.", font=F1, fill=MUTED)
+    d.text((8, 93), "The PIN guards the admin profile. It", font=F1, fill=MUTED)
+    d.text((8, 105), "is still 0000 -- change it.", font=F1, fill=MUTED)
     d.text((8, 120), "Admin profile: Admin", font=F1, fill=MUTED)
-    button(d, (8, 136, 148, 30), "Set up again")
-    button(d, (164, 136, 148, 30), "Take the tour")
-    button(d, (8, 174, 304, 30), "Recalibrate touch")
+    button(d, (8, 140, 148, 30), "Set up again")
+    button(d, (164, 140, 148, 30), "Take the tour")
+    button(d, (8, 176, 304, 30), "Recalibrate touch")
     lab = "The PIN is entered twice, and must match."
     d.text((160 - d.textlength(lab, font=F1) / 2, 220), lab, font=F1, fill=MUTED)
     return im
@@ -8246,7 +8246,7 @@ def _setup_subjects():
     counts = {}
     for subject in re.findall(r'\{"[a-z0-9-]+",\s*Subject::(\w+)\}', source):
         counts[subject] = counts.get(subject, 0) + 1
-    names = re.findall(r'case Subject::(\w+):\s*return "([^"]+)";', source)
+    names = re.findall(r'case Subject::(\w+):\s*return Lang::key\("([^"]+)"\);', source)
     if not counts or len(names) != len(counts):
         raise SystemExit("gen_screens.py: cannot read the subjects out of GameSubjects.cpp")
     return [(name, counts[key]) for key, name in names]

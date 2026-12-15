@@ -38,9 +38,6 @@ constexpr int16_t ROW_H = 23;
 constexpr int16_t ROW_PITCH = ROW_H + 4;
 constexpr int16_t PAGER_W = 62;
 constexpr int16_t NARROW = 280;                 // a panel under this is portrait at 2.8 inches
-constexpr int16_t HEADLINE_LARGE = 28;          // font 4 and its air
-constexpr int16_t LINE_MIDDLE = 18;             // font 2
-constexpr int16_t LINE_SMALL = 11;              // font 1
 constexpr int16_t PARAGRAPH_GAP = 6;
 
 /* Five rows -- five players, or four rows of games and a pager -- on the
@@ -49,6 +46,14 @@ static_assert(LIST_TOP + 5 * ROW_PITCH - (ROW_PITCH - ROW_H) <= 240 - FOOTER_UP 
               "a list of five would run into the footer");
 
 int16_t footerW(int16_t w) { return w < NARROW ? 62 : 74; }
+
+/* From one line of words to the next, with a little air: English's at least,
+ * and more in a language whose lines are taller. */
+int16_t linePitch(uint8_t font) {
+    const int16_t least = font == 4 ? 28 : font == 2 ? 18 : 11;
+    const int16_t tall = static_cast<int16_t>(Lang::lineHeight(font) + 1);
+    return tall > least ? tall : least;
+}
 
 /* A label at the larger of two sizes it fits at. */
 uint8_t fontFor(Ui::Renderer& tft, const char* text, int16_t room) {
@@ -132,43 +137,43 @@ bool SetupScreen::hasBack(Board& board) const {
 }
 
 const char* SetupScreen::middleLabel() const {
-    if (pane_ == Pane::Gate) return "Leave setup";
+    if (pane_ == Pane::Gate) return Lang::key("Leave setup");
     if (pane_ != Pane::Step || step_ == Step::Finish) return nullptr;
-    if (step_ == Step::Tour) return "End tour";
-    return mode_ == SetupFlow::Mode::First ? "Skip setup" : "Close";
+    if (step_ == Step::Tour) return Lang::key("End tour");
+    return mode_ == SetupFlow::Mode::First ? Lang::key("Skip setup") : Lang::key("Close");
 }
 
 const char* SetupScreen::heading() const {
     if (note_ != nullptr) return note_;
     switch (pane_) {
-        case Pane::Skip:        return "Skip setup";
-        case Pane::Name:        return nameFor_ == NO_PLAYER ? "New player" : "Name";
-        case Pane::Pin:         return "New PIN";
-        case Pane::PinAgain:    return "Once more";
-        case Pane::KeepPin:     return "Administrator";
+        case Pane::Skip:        return Lang::key("Skip setup");
+        case Pane::Name:        return nameFor_ == NO_PLAYER ? Lang::key("New player") : Lang::key("Name");
+        case Pane::Pin:         return Lang::key("New PIN");
+        case Pane::PinAgain:    return Lang::key("Once more");
+        case Pane::KeepPin:     return Lang::key("Administrator");
         case Pane::Player:
-        case Pane::Remove:      return "Players";
+        case Pane::Remove:      return Lang::key("Players");
         case Pane::PlayerGames:
-        case Pane::GameList:    return "Games";
-        case Pane::Gate:        return "Carry on setting up";
+        case Pane::GameList:    return Lang::key("Games");
+        case Pane::Gate:        return Lang::key("Carry on setting up");
         case Pane::Step:        break;
     }
     switch (step_) {
-        case Step::Language:    return "Language";
-        case Step::Welcome:     return "Welcome";
-        case Step::Orientation: return "Which way up";
+        case Step::Language:    return Lang::key("Language");
+        case Step::Welcome:     return Lang::key("Welcome");
+        case Step::Orientation: return Lang::key("Which way up");
         case Step::AdminName:
-        case Step::AdminPin:    return "Administrator";
-        case Step::Wifi:        return "Wi-Fi";
-        case Step::TimeZone:    return "Time zone";
-        case Step::Sound:       return "Sound";
-        case Step::Look:        return "Screen";
-        case Step::Players:     return "Players";
-        case Step::Games:       return "Games";
-        case Step::Nearby:      return "Nearby play";
-        case Step::Privacy:     return "Privacy";
-        case Step::Tour:        return "Tour";
-        case Step::Finish:      return "Finished";
+        case Step::AdminPin:    return Lang::key("Administrator");
+        case Step::Wifi:        return Lang::key("Wi-Fi");
+        case Step::TimeZone:    return Lang::key("Time zone");
+        case Step::Sound:       return Lang::key("Sound");
+        case Step::Look:        return Lang::key("Screen");
+        case Step::Players:     return Lang::key("Players");
+        case Step::Games:       return Lang::key("Games");
+        case Step::Nearby:      return Lang::key("Nearby play");
+        case Step::Privacy:     return Lang::key("Privacy");
+        case Step::Tour:        return Lang::key("Tour");
+        case Step::Finish:      return Lang::key("Finished");
     }
     return "";
 }
@@ -269,6 +274,8 @@ void SetupScreen::drawWords(GameHost& host) {
 
     Words say;
     words(host, say);
+    const int16_t headlineLarge = linePitch(4);
+    const int16_t lineMiddle = linePitch(2);
     char lines[12][Ui::WRAP_LINE_MAX];
     constexpr uint8_t MAX_LINES = sizeof(lines) / sizeof(lines[0]);
     /* What the paragraphs take at the middle size. */
@@ -276,7 +283,7 @@ void SetupScreen::drawWords(GameHost& host) {
     for (const char* text : say.text) {
         if (text == nullptr) continue;
         need = static_cast<int16_t>(
-            need + Ui::wrapLines(tft, text, body.w, 2, lines, MAX_LINES) * LINE_MIDDLE +
+            need + Ui::wrapLines(tft, text, body.w, 2, lines, MAX_LINES) * lineMiddle +
             PARAGRAPH_GAP);
     }
     need = static_cast<int16_t>(need - PARAGRAPH_GAP);
@@ -285,7 +292,7 @@ void SetupScreen::drawWords(GameHost& host) {
      * their size. */
     const int16_t markH = Ui::logoHeight(Ui::Logo::BadgeMid);
     if ((onStep(Step::Welcome) || onStep(Step::Finish)) &&
-        y + markH + 6 + HEADLINE_LARGE + need <= bottom) {
+        y + markH + 6 + headlineLarge + need <= bottom) {
         Ui::drawLogo(tft, static_cast<int16_t>(tft.width() / 2),
                      static_cast<int16_t>(y + markH / 2), Ui::accent(), Ui::Logo::BadgeMid);
         y = static_cast<int16_t>(y + markH + 6);
@@ -293,21 +300,21 @@ void SetupScreen::drawWords(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     if (say.headline[0] != '\0') {
         tft.setTextColor(Ui::text(), Ui::bg());
-        if (tft.textWidth(say.headline, 4) <= body.w && bottom - y >= HEADLINE_LARGE + LINE_MIDDLE) {
+        if (tft.textWidth(say.headline, 4) <= body.w && bottom - y >= headlineLarge + lineMiddle) {
             tft.drawString(say.headline, body.x, y, 4);
-            y = static_cast<int16_t>(y + HEADLINE_LARGE);
+            y = static_cast<int16_t>(y + headlineLarge);
         } else {
             const uint8_t n = Ui::wrapLines(tft, say.headline, body.w, 2, lines, 2);
             for (uint8_t i = 0; i < n; ++i) {
                 tft.drawString(lines[i], body.x, y, 2);
-                y = static_cast<int16_t>(y + LINE_MIDDLE);
+                y = static_cast<int16_t>(y + lineMiddle);
             }
         }
     }
     tft.setTextColor(Ui::muted(), Ui::bg());
     /* Every paragraph at one size: the middle one if all of them fit at it. */
     const uint8_t font = y + need <= bottom ? 2 : 1;
-    const int16_t pitch = font == 2 ? LINE_MIDDLE : LINE_SMALL;
+    const int16_t pitch = linePitch(font);
     for (const char* text : say.text) {
         if (text == nullptr) continue;
         const uint8_t n = Ui::wrapLines(tft, text, body.w, font, lines, MAX_LINES);

@@ -9,6 +9,8 @@
 
 #include "GameSubjects.h"
 
+#include "../ui/Lang.h"
+
 #include <stddef.h>
 #include <string.h>
 
@@ -84,11 +86,11 @@ constexpr Entry ENTRIES[] = {
 
 const char* name(Subject subject) {
     switch (subject) {
-        case Subject::Numbers: return "Numbers";
-        case Subject::Words:   return "Words";
-        case Subject::World:   return "World and science";
-        case Subject::Puzzles: return "Puzzles";
-        case Subject::Boards:  return "Board games";
+        case Subject::Numbers: return Lang::key("Numbers");
+        case Subject::Words:   return Lang::key("Words");
+        case Subject::World:   return Lang::key("World and science");
+        case Subject::Puzzles: return Lang::key("Puzzles");
+        case Subject::Boards:  return Lang::key("Board games");
         case Subject::Count:   break;
     }
     return "";

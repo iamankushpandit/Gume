@@ -97,11 +97,11 @@ private:
         Rect r{};
         Style style = Style::Plain;
         uint8_t on = 0;        // Tick: 0 or 1. Toggle: 0 none, 1 some, 2 all
-        char text[32] = {};
-        char side[24] = {};
+        char text[48] = {};      // a letter may take two bytes
+        char side[32] = {};
     };
     struct Words {
-        char headline[48] = {};
+        char headline[96] = {};
         const char* text[3] = {};       // a paragraph each
     };
     static constexpr uint8_t NO_PLAYER = 0xFF;

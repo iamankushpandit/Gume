@@ -154,7 +154,7 @@ void SetupScreen::enterPin(GameHost& host) {
     /* Four digits or nothing: how many were typed is counted, because the
      * number 0 and an empty pad are the same number. */
     if (digits_ != PIN_LENGTH) {
-        fail(host, "Four digits");
+        fail(host, Lang::key("Four digits"));
         return;
     }
     const uint16_t typed = pin_;
@@ -170,7 +170,7 @@ void SetupScreen::enterPin(GameHost& host) {
         case Pane::PinAgain:
             if (typed != pinFirst_) {
                 openPin(Pane::Pin);
-                fail(host, "Those did not match");
+                fail(host, Lang::key("Those did not match"));
                 return;
             }
             board.setAdminPin(typed);
@@ -183,7 +183,7 @@ void SetupScreen::enterPin(GameHost& host) {
             pin_ = 0;
             digits_ = 0;
             if (typed != board.adminPin()) {
-                fail(host, "That is not the PIN");
+                fail(host, Lang::key("That is not the PIN"));
                 return;
             }
             board.setActiveProfile(board.adminProfileIndex());
@@ -257,7 +257,7 @@ void SetupScreen::commitName(GameHost& host) {
     Board& board = host.board();
     for (size_t n = strlen(draft_); n > 0 && draft_[n - 1] == ' '; --n) draft_[n - 1] = '\0';
     if (draft_[0] == '\0') {
-        fail(host, "Type a name");
+        fail(host, Lang::key("Type a name"));
         return;
     }
     /* Two players with one name cannot be told apart on the picker. */
@@ -265,7 +265,7 @@ void SetupScreen::commitName(GameHost& host) {
     for (uint8_t i = 0; i < board.playerCount(); ++i) {
         board.copyProfileName(i, other, sizeof(other));
         if (i != nameFor_ && strcasecmp(other, draft_) == 0) {
-            fail(host, "There is one already");
+            fail(host, Lang::key("There is one already"));
             return;
         }
     }

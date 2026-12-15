@@ -960,7 +960,7 @@ msgstr "Настройки"
 msgid "Device prefs."
 msgstr "Для устройства."
 
-#: src/engine/AppRegistry.cpp src/games/SystemInfoApp.cpp
+#: src/engine/AppRegistry.cpp src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
@@ -1035,7 +1035,7 @@ msgstr "Не сейчас"
 msgid "Prev"
 msgstr "Пред."
 
-#: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "След."
@@ -1090,6 +1090,11 @@ msgstr "Батарея пуста: включи зарядку"
 msgid "Battery low - time to charge"
 msgstr "Батарея садится: пора заряжать"
 
+#: src/engine/AppRuntimeSetup.cpp
+#, fuzzy
+msgid "Press here for a tour."
+msgstr "Нажми здесь: обзор."
+
 #: src/engine/CarryOnScreen.h
 #, fuzzy
 msgid "Carry on?"
@@ -1100,7 +1105,7 @@ msgstr "Продолжить?"
 msgid "Your game is where you left it."
 msgstr "Игра ждёт на том же месте."
 
-#: src/engine/CarryOnScreen.h
+#: src/engine/CarryOnScreen.h src/engine/SetupScreen.cpp
 #, fuzzy
 msgid "Carry on"
 msgstr "Продолжить"
@@ -1109,6 +1114,31 @@ msgstr "Продолжить"
 #, fuzzy
 msgid "New game"
 msgstr "Новая игра"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Numbers"
+msgstr "Числа"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Words"
+msgstr "Слова"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "World and science"
+msgstr "Мир и наука"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Puzzles"
+msgstr "Головоломки"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Board games"
+msgstr "Настольные"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
@@ -1209,6 +1239,561 @@ msgstr "Мячик"
 #, fuzzy
 msgid "Stars"
 msgstr "Звёзды"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Leave setup"
+msgstr "Выйти"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
+#, fuzzy
+msgid "End tour"
+msgstr "Закончить"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Skip setup"
+msgstr "Пропустить"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Close"
+msgstr "Близко"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#, fuzzy
+msgid "New player"
+msgstr "Новый игрок"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Name"
+msgstr "Имя"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "New PIN"
+msgstr "Новый PIN"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Once more"
+msgstr "Ещё раз"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Administrator"
+msgstr "Администратор"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Players"
+msgstr "Игроки"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Games"
+msgstr "Игры"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Carry on setting up"
+msgstr "Продолжить настройку"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Language"
+msgstr "Язык"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Welcome"
+msgstr "Привет"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Which way up"
+msgstr "Положение"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Time zone"
+msgstr "Часовой пояс"
+
+#: src/engine/SetupDraw.cpp src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Sound"
+msgstr "Звук"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Screen"
+msgstr "Экран"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nearby play"
+msgstr "Игра рядом"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Privacy"
+msgstr "Приватность"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Tour"
+msgstr "Обзор"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finished"
+msgstr "Готово"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Back"
+msgstr "Назад"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Start"
+msgstr "Начать"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finish"
+msgstr "Готово"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Choose four digits"
+msgstr "Выбери четыре цифры"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The same four again"
+msgstr "Те же четыре ещё раз"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The administrator's PIN"
+msgstr "PIN администратора"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000?"
+msgstr "Оставить 0000?"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Every new console starts with 0000, so anyone can open the settings and the players' games with it."
+msgstr "На каждой новой консоли стоит 0000, и с ним любой откроет настройки и игры игроков."
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000"
+msgstr "Оставить 0000"
+
+#: src/engine/SetupEntry.cpp src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a PIN"
+msgstr "Выбрать PIN"
+
+#: src/engine/SetupEntry.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "DEL"
+msgstr "СТЕР"
+
+#: src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "OK"
+msgstr "OK"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Four digits"
+msgstr "Нужно четыре цифры"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Those did not match"
+msgstr "Не совпало"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "That is not the PIN"
+msgstr "Это не тот PIN"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Type a name"
+msgstr "Введи имя"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "There is one already"
+msgstr "Такое имя уже есть"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "This is the administrator's profile."
+msgstr "Это профиль администратора."
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Remove %s?"
+msgstr "Убрать %s?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Their scores and their list of games go too."
+msgstr "Очки и список игр тоже пропадут."
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s"
+msgstr "Игры: %s"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s: tick to show"
+msgstr "Игры для %s: отметь нужные"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Who will play?"
+msgstr "Кто будет играть?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Choose games for a player"
+msgstr "Выбери игры для игрока"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Rename"
+msgstr "Имя"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Remove"
+msgstr "Убрать"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Keep"
+msgstr "Оставить"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "One by one"
+msgstr "По одной"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "All games"
+msgstr "Все игры"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Scores and other apps"
+msgstr "Очки и другое"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "%u of %u"
+msgstr "%u из %u"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Add a player"
+msgstr "Добавить игрока"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip the rest?"
+msgstr "Пропустить остальное?"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. The administrator's PIN stays 0000, the same as every new console's. Set up again is in Settings, on the Admin tab."
+msgstr "Консоль работает и так. PIN администратора останется 0000, как на каждой новой консоли. Настроить заново можно в Настройках, вкладка Админ."
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. Set up again is in Settings, on the Admin tab."
+msgstr "Консоль работает и так. Настроить заново можно в Настройках, вкладка Админ."
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip"
+msgstr "Пропустить"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a language"
+msgstr "Выбери язык"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Let's set it up"
+msgstr "Давай настроим"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "A few questions about the screen, a PIN, Wi-Fi, the players and their games. Any of them can be skipped."
+msgstr "Несколько вопросов: экран, PIN, Wi-Fi, игроки и их игры. Любой можно пропустить."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which way up?"
+msgstr "Как держать?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Hold the console the way it will be used, and press the one that puts these words the right way up."
+msgstr "Возьми консоль так, как будешь держать, и нажми то, с чем эти слова стоят ровно."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Who looks after it?"
+msgstr "Кто за неё отвечает?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator sets up players and games and changes the settings. This is the name on that profile."
+msgstr "Администратор настраивает игроков, игры и консоль. Это имя его профиля."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Lock the settings"
+msgstr "Закрой настройки"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. It is 0000 now, the same as on every new console."
+msgstr "Четыре цифры: их спросят, прежде чем менять настройки или игры игрока. Сейчас 0000, как на каждой новой консоли."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. A PIN is set."
+msgstr "Четыре цифры: их спросят, прежде чем менять настройки или игры игрока. PIN уже выбран."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Join Wi-Fi?"
+msgstr "Подключить Wi-Fi?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "It is optional, and every game works without it. It sets the clock, and shows when there is a newer version."
+msgstr "Не обязательно: все игры работают и без него. Он ставит часы и сообщает о новой версии."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which time zone is it in?"
+msgstr "Какой часовой пояс?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "How loud?"
+msgstr "Какая громкость?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Light and colours"
+msgstr "Свет и цвета"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Play with others?"
+msgstr "Играть с другими?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "This uses Bluetooth, and stays off unless you switch it on. Consoles in the same room can then play board games together."
+msgstr "Это Bluetooth, он выключен, пока ты его не включишь. Тогда консоли в одной комнате играют вместе в настольные игры."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Anyone in range can see which game is open and the best score in it. No name is ever sent."
+msgstr "Все рядом видят, какая игра открыта и её рекорд. Имя никогда не передаётся."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "What stays here"
+msgstr "Что остаётся здесь"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "Имена и уровни остаются в этой консоли. Без учётных записей, рекламы и слежки."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names, scores and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "Имена, очки и уровни остаются в этой консоли. Без учётных записей, рекламы и слежки."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Wi-Fi gets the time, the time zone and the newest version number. It never sends a name."
+msgstr "По Wi-Fi приходят время, часовой пояс и номер новой версии. Имя никогда не отправляется."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "With no Wi-Fi set up, it never goes online."
+msgstr "Без Wi-Fi консоль никогда не выходит в сеть."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth is off."
+msgstr "Bluetooth выключен."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends the game that is open and its best score, never a name."
+msgstr "Bluetooth передаёт открытую игру и её рекорд, но не имя."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends this console's own tag, never a name."
+msgstr "Bluetooth передаёт метку этой консоли, но не имя."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "All set"
+msgstr "Всё готово"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "Сейчас консоль спросит, кто играет. Настройка заново и обзор - в Настройках, вкладка Админ."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator's PIN is still 0000."
+msgstr "PIN администратора всё ещё 0000."
+
+#: src/engine/SetupSteps.cpp src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Auto"
+msgstr "Авто"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the name"
+msgstr "Сменить имя"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the PIN"
+msgstr "Сменить PIN"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "No network yet"
+msgstr "Сети пока нет"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Set up, not connected"
+msgstr "Настроено, нет связи"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connected"
+msgstr "Есть связь"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a network"
+msgstr "Выбрать сеть"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Automatic"
+msgstr "Автоматически"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "On"
+msgstr "Вкл"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Mute"
+msgstr "Без звука"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Test"
+msgstr "Проверить"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Off"
+msgstr "Выкл"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Every game has a tile. Press one to play it."
+msgstr "У каждой игры своя плитка. Нажми и играй."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it."
+msgstr "Пред. и След. листают страницы. Буква справа ведёт к играм на эту букву."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "This is who is playing. Press the name to change player."
+msgstr "Здесь видно, кто играет. Нажми на имя, чтобы сменить игрока."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it. The speaker beside it mutes the sound."
+msgstr "Замок гасит экран и запирает его. Динамик рядом выключает звук."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it."
+msgstr "Замок гасит экран и запирает его."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The gear opens Settings. Only the administrator sees it."
+msgstr "Шестерёнка открывает Настройки. Её видит только администратор."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back. The BOOT button does the same."
+msgstr "Домик выходит из игры, и она ждёт тебя. Кнопка BOOT делает то же самое."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back."
+msgstr "Домик выходит из игры, и она ждёт тебя."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
+msgstr "При включении консоль спрашивает, кто играет. Профиль администратора просит PIN."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Edit renames a player, removes one, and opens their list of games."
+msgstr "Менять - сменить имя игрока, убрать его или открыть список его игр."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "A player sees the games that are ticked here. Only the administrator can change the ticks."
+msgstr "Игрок видит игры, отмеченные здесь. Менять отметки может только администратор."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "After the games in the launcher:"
+msgstr "После игр в меню:"
 
 #: src/engine/SplashScreen.cpp
 #, fuzzy
@@ -1552,11 +2137,6 @@ msgstr "Совсем близко"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
-msgid "Close"
-msgstr "Близко"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Far"
 msgstr "Далеко"
 
@@ -1569,11 +2149,6 @@ msgstr "Радио"
 #, fuzzy
 msgid "Beacon"
 msgstr "Маяк"
-
-#: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
-#, fuzzy
-msgid "Off"
-msgstr "Выкл"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -1654,11 +2229,6 @@ msgstr "Bluetooth нет"
 #, fuzzy
 msgid "Radio starting"
 msgstr "Радио включается"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "Players"
-msgstr "Игроки"
 
 #: src/games/NearbyApp.cpp src/hal/modules/Modules.cpp
 #, fuzzy
@@ -1765,11 +2335,6 @@ msgstr "Имя для %s"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
-#, fuzzy
-msgid "OK"
-msgstr "OK"
-
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "(no name)"
@@ -1784,11 +2349,6 @@ msgstr "Включи Маяк в Настройках"
 #, fuzzy
 msgid "Sharing: %s"
 msgstr "Обмен: %s"
-
-#: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
-#, fuzzy
-msgid "On"
-msgstr "Вкл"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
@@ -1857,21 +2417,6 @@ msgstr "%s (Админ)"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
-msgid "Rename"
-msgstr "Имя"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
-msgid "Games"
-msgstr "Игры"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
-msgid "Remove"
-msgstr "Убрать"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
 msgid "Admin profile cannot be removed"
 msgstr "Профиль Админа убрать нельзя"
 
@@ -1884,11 +2429,6 @@ msgstr "Убрать игрока может только Админ"
 #, fuzzy
 msgid "Removing also clears their scores"
 msgstr "Очки игрока тоже сотрутся"
-
-#: src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
-#, fuzzy
-msgid "Back"
-msgstr "Назад"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
@@ -1904,21 +2444,6 @@ msgstr "Менять может только Админ"
 #, fuzzy
 msgid "Enter Admin PIN"
 msgstr "PIN Админа"
-
-#: src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
-#, fuzzy
-msgid "DEL"
-msgstr "СТЕР"
-
-#: src/games/ProfileRename.cpp
-#, fuzzy
-msgid "New player"
-msgstr "Новый игрок"
-
-#: src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Name"
-msgstr "Имя"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
@@ -2062,18 +2587,8 @@ msgstr "Питание"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
-msgid "Sound"
-msgstr "Звук"
-
-#: src/games/SettingsApp.cpp
-#, fuzzy
 msgid "Admin"
 msgstr "Админ"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Auto"
-msgstr "Авто"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -2317,8 +2832,13 @@ msgstr "Сменить PIN Админа"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
-msgid "The PIN guards the admin profile. It\nships as 0000 -- change it."
-msgstr "PIN бережёт профиль Админа. Сначала он 0000 - смени его."
+msgid "The PIN guards the admin profile. It\nis still 0000 -- change it."
+msgstr "PIN защищает профиль Админа. Сейчас 0000 - смени его."
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN guards the admin profile."
+msgstr "PIN защищает профиль Админа."
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
@@ -2329,6 +2849,16 @@ msgstr "Профиля Админа нет"
 #, fuzzy
 msgid "Admin profile: %s"
 msgstr "Профиль Админа: %s"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "Настроить заново"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Take the tour"
+msgstr "Пройти обзор"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
@@ -2589,11 +3119,6 @@ msgstr "Запусков"
 #, fuzzy
 msgid "Status"
 msgstr "Состояние"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Connected"
-msgstr "Есть связь"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -2867,11 +3392,6 @@ msgstr "Версия"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
-msgid "Nearby play"
-msgstr "Игра рядом"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
 msgid "Game index"
 msgstr "Номер игры"
 
@@ -2894,11 +3414,6 @@ msgstr "UUID службы"
 #, fuzzy
 msgid "Service Data"
 msgstr "Данные службы"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Privacy"
-msgstr "Приватность"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -3344,11 +3859,6 @@ msgstr "Клиент SNTP"
 #, fuzzy
 msgid "Clock"
 msgstr "Часы"
-
-#: src/games/SystemInfoTraffic.cpp
-#, fuzzy
-msgid "Time zone"
-msgstr "Часовой пояс"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy

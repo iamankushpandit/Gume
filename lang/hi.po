@@ -960,7 +960,7 @@ msgstr "सेटिंग"
 msgid "Device prefs."
 msgstr "इस कंसोल की।"
 
-#: src/engine/AppRegistry.cpp src/games/SystemInfoApp.cpp
+#: src/engine/AppRegistry.cpp src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wi-Fi"
 msgstr "वाई-फ़ाई"
@@ -1035,7 +1035,7 @@ msgstr "अभी नहीं"
 msgid "Prev"
 msgstr "पीछे"
 
-#: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "आगे"
@@ -1090,6 +1090,11 @@ msgstr "बैटरी खत्म: चार्जर लगाओ"
 msgid "Battery low - time to charge"
 msgstr "बैटरी कम है: चार्ज करो"
 
+#: src/engine/AppRuntimeSetup.cpp
+#, fuzzy
+msgid "Press here for a tour."
+msgstr "सैर के लिए यहाँ छुओ।"
+
 #: src/engine/CarryOnScreen.h
 #, fuzzy
 msgid "Carry on?"
@@ -1100,7 +1105,7 @@ msgstr "आगे खेलें?"
 msgid "Your game is where you left it."
 msgstr "खेल वहीं है जहाँ छोड़ा था।"
 
-#: src/engine/CarryOnScreen.h
+#: src/engine/CarryOnScreen.h src/engine/SetupScreen.cpp
 #, fuzzy
 msgid "Carry on"
 msgstr "आगे खेलो"
@@ -1109,6 +1114,31 @@ msgstr "आगे खेलो"
 #, fuzzy
 msgid "New game"
 msgstr "नया खेल"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Numbers"
+msgstr "अंक"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Words"
+msgstr "शब्द"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "World and science"
+msgstr "दुनिया और विज्ञान"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Puzzles"
+msgstr "पहेलियाँ"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Board games"
+msgstr "बोर्ड के खेल"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
@@ -1209,6 +1239,561 @@ msgstr "उछाल"
 #, fuzzy
 msgid "Stars"
 msgstr "तारे"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Leave setup"
+msgstr "बाहर जाओ"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
+#, fuzzy
+msgid "End tour"
+msgstr "सैर बंद"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Skip setup"
+msgstr "सब छोड़ो"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Close"
+msgstr "पास"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#, fuzzy
+msgid "New player"
+msgstr "नया खिलाड़ी"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Name"
+msgstr "नाम"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "New PIN"
+msgstr "नया PIN"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Once more"
+msgstr "एक बार और"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Administrator"
+msgstr "एडमिन"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Players"
+msgstr "खिलाड़ी"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Games"
+msgstr "खेल"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Carry on setting up"
+msgstr "तैयारी आगे बढ़ाओ"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Language"
+msgstr "भाषा"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Welcome"
+msgstr "स्वागत है"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Which way up"
+msgstr "किस तरफ़ ऊपर"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Time zone"
+msgstr "समय क्षेत्र"
+
+#: src/engine/SetupDraw.cpp src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Sound"
+msgstr "आवाज़"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Screen"
+msgstr "स्क्रीन"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nearby play"
+msgstr "पास का खेल"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Privacy"
+msgstr "निजता"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Tour"
+msgstr "सैर"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finished"
+msgstr "पूरा हुआ"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Back"
+msgstr "वापस"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Start"
+msgstr "शुरू"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finish"
+msgstr "पूरा"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Choose four digits"
+msgstr "चार अंक चुनो"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The same four again"
+msgstr "वही चार अंक फिर से"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The administrator's PIN"
+msgstr "एडमिन का PIN"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000?"
+msgstr "0000 ही रखें?"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Every new console starts with 0000, so anyone can open the settings and the players' games with it."
+msgstr "हर नया कंसोल 0000 से शुरू होता है, इसलिए इससे कोई भी सेटिंग और खिलाड़ियों के खेल खोल सकता है।"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000"
+msgstr "0000 रखो"
+
+#: src/engine/SetupEntry.cpp src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a PIN"
+msgstr "PIN चुनो"
+
+#: src/engine/SetupEntry.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "DEL"
+msgstr "मिटा"
+
+#: src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "OK"
+msgstr "ठीक"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Four digits"
+msgstr "चार अंक चाहिए"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Those did not match"
+msgstr "दोनों एक जैसे नहीं"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "That is not the PIN"
+msgstr "यह PIN नहीं है"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Type a name"
+msgstr "नाम लिखो"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "There is one already"
+msgstr "यह नाम पहले से है"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "This is the administrator's profile."
+msgstr "यह एडमिन की प्रोफ़ाइल है।"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Remove %s?"
+msgstr "%s को हटाएँ?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Their scores and their list of games go too."
+msgstr "स्कोर और खेलों की सूची भी चली जाएगी।"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s"
+msgstr "%s के खेल"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s: tick to show"
+msgstr "%s के खेल: दिखाने को चुनो"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Who will play?"
+msgstr "कौन खेलेगा?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Choose games for a player"
+msgstr "खिलाड़ी के लिए खेल चुनो"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Rename"
+msgstr "नाम बदलो"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Remove"
+msgstr "हटाओ"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Keep"
+msgstr "रखो"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "One by one"
+msgstr "एक-एक करके"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "All games"
+msgstr "सारे खेल"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Scores and other apps"
+msgstr "स्कोर और दूसरे ऐप"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "%u of %u"
+msgstr "%u / %u"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Add a player"
+msgstr "खिलाड़ी जोड़ो"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip the rest?"
+msgstr "बाक़ी छोड़ दें?"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. The administrator's PIN stays 0000, the same as every new console's. Set up again is in Settings, on the Admin tab."
+msgstr "कंसोल ऐसे भी चलता है। एडमिन PIN 0000 ही रहेगा, जैसा हर नए कंसोल में होता है। फिर से सेट करना सेटिंग में एडमिन टैब पर है।"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. Set up again is in Settings, on the Admin tab."
+msgstr "कंसोल ऐसे भी चलता है। फिर से सेट करना सेटिंग में एडमिन टैब पर है।"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip"
+msgstr "छोड़ो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a language"
+msgstr "भाषा चुनो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Let's set it up"
+msgstr "चलो, तैयार करें"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "A few questions about the screen, a PIN, Wi-Fi, the players and their games. Any of them can be skipped."
+msgstr "स्क्रीन, PIN, वाई-फ़ाई, खिलाड़ियों और उनके खेलों पर कुछ सवाल। कोई भी सवाल छोड़ सकते हो।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which way up?"
+msgstr "किस तरफ़ ऊपर?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Hold the console the way it will be used, and press the one that puts these words the right way up."
+msgstr "कंसोल को वैसे पकड़ो जैसे खेलोगे, और वह बटन छुओ जिससे ये शब्द सीधे दिखें।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Who looks after it?"
+msgstr "इसे कौन सँभालेगा?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator sets up players and games and changes the settings. This is the name on that profile."
+msgstr "एडमिन खिलाड़ी और खेल तय करता है और सेटिंग बदलता है। यह उस प्रोफ़ाइल का नाम है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Lock the settings"
+msgstr "सेटिंग पर ताला"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. It is 0000 now, the same as on every new console."
+msgstr "चार अंक, जो सेटिंग या किसी के खेल बदलने से पहले पूछे जाते हैं। अभी 0000 है, जैसा हर नए कंसोल में होता है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. A PIN is set."
+msgstr "चार अंक, जो सेटिंग या किसी के खेल बदलने से पहले पूछे जाते हैं। PIN चुना जा चुका है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Join Wi-Fi?"
+msgstr "वाई-फ़ाई जोड़ें?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "It is optional, and every game works without it. It sets the clock, and shows when there is a newer version."
+msgstr "यह ज़रूरी नहीं, हर खेल इसके बिना चलता है। इससे घड़ी मिलती है और नए संस्करण का पता चलता है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which time zone is it in?"
+msgstr "कौन-सा समय क्षेत्र है?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "How loud?"
+msgstr "आवाज़ कितनी?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Light and colours"
+msgstr "रोशनी और रंग"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Play with others?"
+msgstr "औरों के साथ खेलें?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "This uses Bluetooth, and stays off unless you switch it on. Consoles in the same room can then play board games together."
+msgstr "यह ब्लूटूथ से चलता है और जब तक तुम चालू न करो, बंद रहता है। तब एक कमरे के कंसोल साथ में बोर्ड के खेल खेल सकते हैं।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Anyone in range can see which game is open and the best score in it. No name is ever sent."
+msgstr "आसपास वाले देख सकते हैं कि कौन-सा खेल खुला है और उसका सबसे अच्छा स्कोर। नाम कभी नहीं भेजा जाता।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "What stays here"
+msgstr "क्या यहीं रहता है"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "नाम और स्तर इसी कंसोल में रहते हैं। न खाता, न विज्ञापन, न कोई नज़र।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names, scores and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "नाम, स्कोर और स्तर इसी कंसोल में रहते हैं। न खाता, न विज्ञापन, न कोई नज़र।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Wi-Fi gets the time, the time zone and the newest version number. It never sends a name."
+msgstr "वाई-फ़ाई से समय, समय क्षेत्र और नए संस्करण का नंबर आता है। नाम कभी नहीं भेजा जाता।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "With no Wi-Fi set up, it never goes online."
+msgstr "वाई-फ़ाई न हो तो यह कभी इंटरनेट पर नहीं जाता।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth is off."
+msgstr "ब्लूटूथ बंद है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends the game that is open and its best score, never a name."
+msgstr "ब्लूटूथ खुला खेल और उसका सबसे अच्छा स्कोर भेजता है, नाम कभी नहीं।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends this console's own tag, never a name."
+msgstr "ब्लूटूथ इस कंसोल का टैग भेजता है, नाम कभी नहीं।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "All set"
+msgstr "सब तैयार है"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "अब कंसोल पूछेगा कि कौन खेल रहा है। फिर से सेट करना और सैर सेटिंग में एडमिन टैब पर हैं।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator's PIN is still 0000."
+msgstr "एडमिन PIN अभी भी 0000 है।"
+
+#: src/engine/SetupSteps.cpp src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Auto"
+msgstr "अपने आप"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the name"
+msgstr "नाम बदलो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the PIN"
+msgstr "PIN बदलो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "No network yet"
+msgstr "अभी नेटवर्क नहीं"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Set up, not connected"
+msgstr "सेट है, जुड़ा नहीं"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connected"
+msgstr "जुड़ा है"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a network"
+msgstr "नेटवर्क चुनो"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Automatic"
+msgstr "अपने आप"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "On"
+msgstr "चालू"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Mute"
+msgstr "चुप"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Test"
+msgstr "सुनो"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Off"
+msgstr "बंद"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Every game has a tile. Press one to play it."
+msgstr "हर खेल का एक बटन है। खेलने के लिए उसे छुओ।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it."
+msgstr "पीछे और आगे पन्ना पलटते हैं। दाईं ओर का अक्षर उससे शुरू होने वाले खेलों पर ले जाता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "This is who is playing. Press the name to change player."
+msgstr "यह बताता है कि कौन खेल रहा है। खिलाड़ी बदलने के लिए नाम छुओ।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it. The speaker beside it mutes the sound."
+msgstr "ताला स्क्रीन बंद करके लॉक कर देता है। पास का स्पीकर आवाज़ बंद करता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it."
+msgstr "ताला स्क्रीन बंद करके लॉक कर देता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The gear opens Settings. Only the administrator sees it."
+msgstr "यह पहिया सेटिंग खोलता है। यह सिर्फ़ एडमिन को दिखता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back. The BOOT button does the same."
+msgstr "घर का बटन खेल से बाहर लाता है, और खेल तुम्हारे लौटने तक रुका रहता है। BOOT बटन भी यही करता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back."
+msgstr "घर का बटन खेल से बाहर लाता है, और खेल तुम्हारे लौटने तक रुका रहता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
+msgstr "चालू होने पर कंसोल पूछता है कि कौन खेल रहा है। एडमिन की प्रोफ़ाइल PIN माँगती है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Edit renames a player, removes one, and opens their list of games."
+msgstr "बदलो से खिलाड़ी का नाम बदलता है, वह हटता है, और उसके खेलों की सूची खुलती है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "A player sees the games that are ticked here. Only the administrator can change the ticks."
+msgstr "खिलाड़ी को वही खेल दिखते हैं जिन पर यहाँ निशान है। निशान सिर्फ़ एडमिन बदल सकता है।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "After the games in the launcher:"
+msgstr "खेलों के बाद:"
 
 #: src/engine/SplashScreen.cpp
 #, fuzzy
@@ -1552,11 +2137,6 @@ msgstr "बहुत पास"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
-msgid "Close"
-msgstr "पास"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Far"
 msgstr "दूर"
 
@@ -1569,11 +2149,6 @@ msgstr "रेडियो"
 #, fuzzy
 msgid "Beacon"
 msgstr "बीकन"
-
-#: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
-#, fuzzy
-msgid "Off"
-msgstr "बंद"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -1654,11 +2229,6 @@ msgstr "ब्लूटूथ नहीं है"
 #, fuzzy
 msgid "Radio starting"
 msgstr "रेडियो शुरू हो रहा है"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "Players"
-msgstr "खिलाड़ी"
 
 #: src/games/NearbyApp.cpp src/hal/modules/Modules.cpp
 #, fuzzy
@@ -1765,11 +2335,6 @@ msgstr "%s का नाम"
 msgid "Cancel"
 msgstr "रद्द"
 
-#: src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
-#, fuzzy
-msgid "OK"
-msgstr "ठीक"
-
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "(no name)"
@@ -1784,11 +2349,6 @@ msgstr "सेटिंग में बीकन चालू करो"
 #, fuzzy
 msgid "Sharing: %s"
 msgstr "साझा: %s"
-
-#: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
-#, fuzzy
-msgid "On"
-msgstr "चालू"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
@@ -1857,21 +2417,6 @@ msgstr "%s (एडमिन)"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
-msgid "Rename"
-msgstr "नाम बदलो"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
-msgid "Games"
-msgstr "खेल"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
-msgid "Remove"
-msgstr "हटाओ"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
 msgid "Admin profile cannot be removed"
 msgstr "एडमिन को हटा नहीं सकते"
 
@@ -1884,11 +2429,6 @@ msgstr "खिलाड़ी सिर्फ़ एडमिन हटा स�
 #, fuzzy
 msgid "Removing also clears their scores"
 msgstr "हटाने से स्कोर भी मिटेंगे"
-
-#: src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
-#, fuzzy
-msgid "Back"
-msgstr "वापस"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
@@ -1904,21 +2444,6 @@ msgstr "सिर्फ़ एडमिन बदल सकता है"
 #, fuzzy
 msgid "Enter Admin PIN"
 msgstr "एडमिन PIN"
-
-#: src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
-#, fuzzy
-msgid "DEL"
-msgstr "मिटा"
-
-#: src/games/ProfileRename.cpp
-#, fuzzy
-msgid "New player"
-msgstr "नया खिलाड़ी"
-
-#: src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Name"
-msgstr "नाम"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
@@ -2062,18 +2587,8 @@ msgstr "पावर"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
-msgid "Sound"
-msgstr "आवाज़"
-
-#: src/games/SettingsApp.cpp
-#, fuzzy
 msgid "Admin"
 msgstr "एडमिन"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Auto"
-msgstr "अपने आप"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -2317,8 +2832,13 @@ msgstr "एडमिन PIN बदलो"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
-msgid "The PIN guards the admin profile. It\nships as 0000 -- change it."
-msgstr "PIN एडमिन प्रोफ़ाइल को बचाता है। शुरू में 0000 है, इसे बदलो।"
+msgid "The PIN guards the admin profile. It\nis still 0000 -- change it."
+msgstr "PIN एडमिन प्रोफ़ाइल को बचाता है। अभी 0000 है, इसे बदलो।"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN guards the admin profile."
+msgstr "PIN एडमिन प्रोफ़ाइल को बचाता है।"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
@@ -2329,6 +2849,16 @@ msgstr "कोई एडमिन प्रोफ़ाइल नहीं"
 #, fuzzy
 msgid "Admin profile: %s"
 msgstr "एडमिन प्रोफ़ाइल: %s"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "फिर से सेट करो"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Take the tour"
+msgstr "सैर करो"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
@@ -2589,11 +3119,6 @@ msgstr "कितनी बार चालू"
 #, fuzzy
 msgid "Status"
 msgstr "हाल"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Connected"
-msgstr "जुड़ा है"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -2867,11 +3392,6 @@ msgstr "संस्करण"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
-msgid "Nearby play"
-msgstr "पास का खेल"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
 msgid "Game index"
 msgstr "खेल का नंबर"
 
@@ -2894,11 +3414,6 @@ msgstr "सर्विस UUID"
 #, fuzzy
 msgid "Service Data"
 msgstr "सर्विस डेटा"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Privacy"
-msgstr "निजता"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -3344,11 +3859,6 @@ msgstr "SNTP क्लाइंट"
 #, fuzzy
 msgid "Clock"
 msgstr "घड़ी"
-
-#: src/games/SystemInfoTraffic.cpp
-#, fuzzy
-msgid "Time zone"
-msgstr "समय क्षेत्र"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy

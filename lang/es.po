@@ -960,7 +960,7 @@ msgstr "Ajustes"
 msgid "Device prefs."
 msgstr "De la consola."
 
-#: src/engine/AppRegistry.cpp src/games/SystemInfoApp.cpp
+#: src/engine/AppRegistry.cpp src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
@@ -1035,7 +1035,7 @@ msgstr "Ahora no"
 msgid "Prev"
 msgstr "Ant."
 
-#: src/engine/AppRuntimeLauncher.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/ProfileApp.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "Sig."
@@ -1090,6 +1090,11 @@ msgstr "Batería agotada: enchufa el cargador"
 msgid "Battery low - time to charge"
 msgstr "Batería baja: hay que cargar"
 
+#: src/engine/AppRuntimeSetup.cpp
+#, fuzzy
+msgid "Press here for a tour."
+msgstr "Pulsa aquí para un recorrido."
+
 #: src/engine/CarryOnScreen.h
 #, fuzzy
 msgid "Carry on?"
@@ -1100,7 +1105,7 @@ msgstr "¿Seguir?"
 msgid "Your game is where you left it."
 msgstr "Tu juego está donde lo dejaste."
 
-#: src/engine/CarryOnScreen.h
+#: src/engine/CarryOnScreen.h src/engine/SetupScreen.cpp
 #, fuzzy
 msgid "Carry on"
 msgstr "Seguir"
@@ -1109,6 +1114,31 @@ msgstr "Seguir"
 #, fuzzy
 msgid "New game"
 msgstr "Juego nuevo"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Numbers"
+msgstr "Números"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Words"
+msgstr "Palabras"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "World and science"
+msgstr "Mundo y ciencia"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Puzzles"
+msgstr "Puzles"
+
+#: src/engine/GameSubjects.cpp
+#, fuzzy
+msgid "Board games"
+msgstr "Juegos de mesa"
 
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
@@ -1209,6 +1239,561 @@ msgstr "Rebote"
 #, fuzzy
 msgid "Stars"
 msgstr "Estrellas"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Leave setup"
+msgstr "Salir"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
+#, fuzzy
+msgid "End tour"
+msgstr "Terminar"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Skip setup"
+msgstr "Saltar todo"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Close"
+msgstr "Cerca"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#, fuzzy
+msgid "New player"
+msgstr "Jugador nuevo"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Name"
+msgstr "Nombre"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "New PIN"
+msgstr "PIN nuevo"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Once more"
+msgstr "Otra vez"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Administrator"
+msgstr "Administrador"
+
+#: src/engine/SetupDraw.cpp src/games/NearbyApp.cpp
+#, fuzzy
+msgid "Players"
+msgstr "Jugadores"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Games"
+msgstr "Juegos"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Carry on setting up"
+msgstr "Seguir preparando"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Language"
+msgstr "Idioma"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Welcome"
+msgstr "Hola"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Which way up"
+msgstr "Posición"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Time zone"
+msgstr "Zona horaria"
+
+#: src/engine/SetupDraw.cpp src/games/SettingsApp.cpp
+#, fuzzy
+msgid "Sound"
+msgstr "Sonido"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Screen"
+msgstr "Pantalla"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Nearby play"
+msgstr "Juego cercano"
+
+#: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Privacy"
+msgstr "Privacidad"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Tour"
+msgstr "Recorrido"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finished"
+msgstr "Terminado"
+
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
+#, fuzzy
+msgid "Back"
+msgstr "Atrás"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Start"
+msgstr "Empezar"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finish"
+msgstr "Acabar"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Choose four digits"
+msgstr "Elige cuatro cifras"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The same four again"
+msgstr "Las mismas cuatro otra vez"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "The administrator's PIN"
+msgstr "El PIN de Admin"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000?"
+msgstr "¿Dejar 0000?"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Every new console starts with 0000, so anyone can open the settings and the players' games with it."
+msgstr "Todas las consolas nuevas empiezan con 0000, así que cualquiera puede abrir los ajustes y los juegos de cada jugador."
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Keep 0000"
+msgstr "Dejar 0000"
+
+#: src/engine/SetupEntry.cpp src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a PIN"
+msgstr "Elegir un PIN"
+
+#: src/engine/SetupEntry.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "DEL"
+msgstr "BOR"
+
+#: src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
+#, fuzzy
+msgid "OK"
+msgstr "OK"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Four digits"
+msgstr "Cuatro cifras"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Those did not match"
+msgstr "No eran iguales"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "That is not the PIN"
+msgstr "Ese no es el PIN"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "Type a name"
+msgstr "Escribe un nombre"
+
+#: src/engine/SetupEntry.cpp
+#, fuzzy
+msgid "There is one already"
+msgstr "Ese nombre ya está"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "This is the administrator's profile."
+msgstr "Este es el perfil de Admin."
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Remove %s?"
+msgstr "¿Quitar a %s?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Their scores and their list of games go too."
+msgstr "También se van sus puntos y su lista de juegos."
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s"
+msgstr "Juegos de %s"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Games for %s: tick to show"
+msgstr "Juegos de %s: marca los que verá"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Who will play?"
+msgstr "¿Quién va a jugar?"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Choose games for a player"
+msgstr "Elige juegos para un jugador"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Rename"
+msgstr "Renombrar"
+
+#: src/engine/SetupPlayers.cpp src/games/ProfileApp.cpp
+#, fuzzy
+msgid "Remove"
+msgstr "Quitar"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Keep"
+msgstr "Dejar"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "One by one"
+msgstr "Uno a uno"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "All games"
+msgstr "Todos"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Scores and other apps"
+msgstr "Puntos y otras apps"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "%u of %u"
+msgstr "%u de %u"
+
+#: src/engine/SetupPlayers.cpp
+#, fuzzy
+msgid "Add a player"
+msgstr "Añadir un jugador"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip the rest?"
+msgstr "¿Saltar el resto?"
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. The administrator's PIN stays 0000, the same as every new console's. Set up again is in Settings, on the Admin tab."
+msgstr "La consola funciona tal como está. El PIN de Admin sigue siendo 0000, como en todas las consolas nuevas. Puedes prepararla otra vez en Ajustes, pestaña Admin."
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "The console works as it is. Set up again is in Settings, on the Admin tab."
+msgstr "La consola funciona tal como está. Puedes prepararla otra vez en Ajustes, pestaña Admin."
+
+#: src/engine/SetupScreen.cpp
+#, fuzzy
+msgid "Skip"
+msgstr "Saltar"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a language"
+msgstr "Elige un idioma"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Let's set it up"
+msgstr "Vamos a prepararla"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "A few questions about the screen, a PIN, Wi-Fi, the players and their games. Any of them can be skipped."
+msgstr "Unas preguntas sobre la pantalla, un PIN, el Wi-Fi, los jugadores y sus juegos. Puedes saltar cualquiera."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which way up?"
+msgstr "¿En qué posición?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Hold the console the way it will be used, and press the one that puts these words the right way up."
+msgstr "Sujeta la consola como la vas a usar y pulsa la posición que deja estas palabras derechas."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Who looks after it?"
+msgstr "¿Quién la cuida?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator sets up players and games and changes the settings. This is the name on that profile."
+msgstr "Admin prepara los jugadores y los juegos y cambia los ajustes. Este es el nombre de su perfil."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Lock the settings"
+msgstr "Protege los ajustes"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. It is 0000 now, the same as on every new console."
+msgstr "Cuatro cifras que se piden antes de cambiar los ajustes o los juegos de alguien. Ahora es 0000, como en todas las consolas nuevas."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Four digits, asked for before the settings or a player's games can be changed. A PIN is set."
+msgstr "Cuatro cifras que se piden antes de cambiar los ajustes o los juegos de alguien. Ya hay un PIN."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Join Wi-Fi?"
+msgstr "¿Conectar el Wi-Fi?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "It is optional, and every game works without it. It sets the clock, and shows when there is a newer version."
+msgstr "No hace falta: todos los juegos funcionan sin él. Pone el reloj en hora y avisa si hay una versión nueva."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Which time zone is it in?"
+msgstr "¿En qué zona horaria está?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "How loud?"
+msgstr "¿Qué volumen?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Light and colours"
+msgstr "Luz y colores"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Play with others?"
+msgstr "¿Jugar con otros?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "This uses Bluetooth, and stays off unless you switch it on. Consoles in the same room can then play board games together."
+msgstr "Usa Bluetooth y está apagado hasta que lo enciendas. Así las consolas de la misma sala pueden jugar juntas a juegos de mesa."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Anyone in range can see which game is open and the best score in it. No name is ever sent."
+msgstr "Quien esté cerca puede ver qué juego está abierto y su mejor marca. Nunca se envía un nombre."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "What stays here"
+msgstr "Lo que se queda aquí"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "Los nombres y niveles se quedan en esta consola. Sin cuentas, sin anuncios, sin rastreo."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Names, scores and levels stay on this console. No accounts, no ads, no tracking."
+msgstr "Los nombres, puntos y niveles se quedan en esta consola. Sin cuentas, sin anuncios, sin rastreo."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Wi-Fi gets the time, the time zone and the newest version number. It never sends a name."
+msgstr "El Wi-Fi trae la hora, la zona horaria y el número de la versión más nueva. Nunca envía un nombre."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "With no Wi-Fi set up, it never goes online."
+msgstr "Sin Wi-Fi, nunca se conecta a internet."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth is off."
+msgstr "El Bluetooth está apagado."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends the game that is open and its best score, never a name."
+msgstr "El Bluetooth envía el juego abierto y su mejor marca, nunca un nombre."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Bluetooth sends this console's own tag, never a name."
+msgstr "El Bluetooth envía la etiqueta de esta consola, nunca un nombre."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "All set"
+msgstr "Todo listo"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "Ahora la consola pregunta quién juega. Preparar otra vez y el recorrido están en Ajustes, pestaña Admin."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "The administrator's PIN is still 0000."
+msgstr "El PIN de Admin sigue siendo 0000."
+
+#: src/engine/SetupSteps.cpp src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Auto"
+msgstr "Auto"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the name"
+msgstr "Cambiar el nombre"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Change the PIN"
+msgstr "Cambiar el PIN"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "No network yet"
+msgstr "Aún sin red"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Set up, not connected"
+msgstr "Guardada, sin conexión"
+
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Connected"
+msgstr "Conectado"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Choose a network"
+msgstr "Elegir una red"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Automatic"
+msgstr "Automática"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
+#, fuzzy
+msgid "On"
+msgstr "Sí"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Mute"
+msgstr "Silencio"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Test"
+msgstr "Probar"
+
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Off"
+msgstr "No"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Every game has a tile. Press one to play it."
+msgstr "Cada juego tiene su botón. Pulsa uno para jugar."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it."
+msgstr "Ant. y Sig. pasan la página. Una letra de la derecha lleva a los juegos que empiezan por ella."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "This is who is playing. Press the name to change player."
+msgstr "Aquí pone quién juega. Pulsa el nombre para cambiar de jugador."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it. The speaker beside it mutes the sound."
+msgstr "El candado apaga la pantalla y la bloquea. El altavoz de al lado quita el sonido."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The padlock turns the screen off and locks it."
+msgstr "El candado apaga la pantalla y la bloquea."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The gear opens Settings. Only the administrator sees it."
+msgstr "El engranaje abre Ajustes. Solo lo ve Admin."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back. The BOOT button does the same."
+msgstr "La casa sale del juego, y el juego te espera hasta que vuelvas. El botón BOOT hace lo mismo."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Home leaves a game, and the game waits for you to come back."
+msgstr "La casa sale del juego, y el juego te espera hasta que vuelvas."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
+msgstr "Al encenderse, la consola pregunta quién juega. El perfil de Admin pide el PIN."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "Edit renames a player, removes one, and opens their list of games."
+msgstr "Editar cambia el nombre de un jugador, lo quita y abre su lista de juegos."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "A player sees the games that are ticked here. Only the administrator can change the ticks."
+msgstr "Cada jugador ve los juegos marcados aquí. Solo Admin puede cambiar las marcas."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "After the games in the launcher:"
+msgstr "Después de los juegos:"
 
 #: src/engine/SplashScreen.cpp
 #, fuzzy
@@ -1552,11 +2137,6 @@ msgstr "Muy cerca"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
-msgid "Close"
-msgstr "Cerca"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Far"
 msgstr "Lejos"
 
@@ -1569,11 +2149,6 @@ msgstr "Radio"
 #, fuzzy
 msgid "Beacon"
 msgstr "Baliza"
-
-#: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
-#, fuzzy
-msgid "Off"
-msgstr "No"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -1654,11 +2229,6 @@ msgstr "Sin Bluetooth"
 #, fuzzy
 msgid "Radio starting"
 msgstr "Radio arrancando"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "Players"
-msgstr "Jugadores"
 
 #: src/games/NearbyApp.cpp src/hal/modules/Modules.cpp
 #, fuzzy
@@ -1765,11 +2335,6 @@ msgstr "Nombre para %s"
 msgid "Cancel"
 msgstr "Atrás"
 
-#: src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
-#, fuzzy
-msgid "OK"
-msgstr "OK"
-
 #: src/games/NearbyApp.cpp
 #, fuzzy
 msgid "(no name)"
@@ -1784,11 +2349,6 @@ msgstr "Activa la baliza en Ajustes"
 #, fuzzy
 msgid "Sharing: %s"
 msgstr "Compartir: %s"
-
-#: src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp host/src/HostPowerProbe.cpp
-#, fuzzy
-msgid "On"
-msgstr "Sí"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
@@ -1857,21 +2417,6 @@ msgstr "%s (Admin)"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
-msgid "Rename"
-msgstr "Renombrar"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
-msgid "Games"
-msgstr "Juegos"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
-msgid "Remove"
-msgstr "Quitar"
-
-#: src/games/ProfileApp.cpp
-#, fuzzy
 msgid "Admin profile cannot be removed"
 msgstr "El perfil admin no se puede quitar"
 
@@ -1884,11 +2429,6 @@ msgstr "Solo Admin puede quitar jugadores"
 #, fuzzy
 msgid "Removing also clears their scores"
 msgstr "Al quitarlo se borran sus puntos"
-
-#: src/games/ProfileApp.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp
-#, fuzzy
-msgid "Back"
-msgstr "Atrás"
 
 #: src/games/ProfileApp.cpp
 #, fuzzy
@@ -1904,21 +2444,6 @@ msgstr "Solo Admin puede cambiarlos"
 #, fuzzy
 msgid "Enter Admin PIN"
 msgstr "PIN de Admin"
-
-#: src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp
-#, fuzzy
-msgid "DEL"
-msgstr "BOR"
-
-#: src/games/ProfileRename.cpp
-#, fuzzy
-msgid "New player"
-msgstr "Jugador nuevo"
-
-#: src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Name"
-msgstr "Nombre"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
@@ -2062,18 +2587,8 @@ msgstr "Energía"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
-msgid "Sound"
-msgstr "Sonido"
-
-#: src/games/SettingsApp.cpp
-#, fuzzy
 msgid "Admin"
 msgstr "Admin"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Auto"
-msgstr "Auto"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -2317,8 +2832,13 @@ msgstr "Cambiar PIN de Admin"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
-msgid "The PIN guards the admin profile. It\nships as 0000 -- change it."
-msgstr "El PIN protege el perfil de Admin. Viene como 0000: cámbialo."
+msgid "The PIN guards the admin profile. It\nis still 0000 -- change it."
+msgstr "El PIN protege el perfil de Admin. Aún es 0000: cámbialo."
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "The PIN guards the admin profile."
+msgstr "El PIN protege el perfil de Admin."
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
@@ -2329,6 +2849,16 @@ msgstr "No hay perfil de Admin"
 #, fuzzy
 msgid "Admin profile: %s"
 msgstr "Perfil de Admin: %s"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "Preparar otra vez"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Take the tour"
+msgstr "Ver el recorrido"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
@@ -2589,11 +3119,6 @@ msgstr "Arranques"
 #, fuzzy
 msgid "Status"
 msgstr "Estado"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Connected"
-msgstr "Conectado"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -2867,11 +3392,6 @@ msgstr "Versión"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
-msgid "Nearby play"
-msgstr "Juego cercano"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
 msgid "Game index"
 msgstr "Núm. de juego"
 
@@ -2894,11 +3414,6 @@ msgstr "UUID servicio"
 #, fuzzy
 msgid "Service Data"
 msgstr "Datos servicio"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Privacy"
-msgstr "Privacidad"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -3344,11 +3859,6 @@ msgstr "Cliente SNTP"
 #, fuzzy
 msgid "Clock"
 msgstr "Reloj"
-
-#: src/games/SystemInfoTraffic.cpp
-#, fuzzy
-msgid "Time zone"
-msgstr "Zona horaria"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
