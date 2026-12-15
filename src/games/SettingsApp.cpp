@@ -12,6 +12,9 @@
 #include "engine/NearbyPlay.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The screen itself: lifecycle, the tab strip, and the one touch handler that
  * routes everything else.
@@ -392,6 +395,20 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     if (ntpSyncRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         cycleNtpResyncHours(board); markControl(ntpSyncRect()); return;
     }
+    if (languageRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        /* Split like the theme button, and through both setters like it: the
+         * board keeps the choice and Lang draws by it. The runtime sees the
+         * change and repaints the whole screen (BrainoApp::tickLanguage()). */
+        const Rect box = languageRect();
+        const bool back = touch.x < box.x + box.w / 2;
+        uint8_t next = board.language();
+        do {
+            next = static_cast<uint8_t>((next + (back ? Lang::COUNT - 1 : 1)) % Lang::COUNT);
+        } while (!Lang::available(static_cast<Lang::Id>(next)));
+        board.setLanguage(next);
+        Lang::setCurrent(static_cast<Lang::Id>(next));
+        return;
+    }
     if (brightRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setBrightness(Ui::sliderValueAt(brightRect(), touch.x, Board::BRIGHTNESS_MIN));
         /* The slider and the readout above it -- same shape as the volume
@@ -418,8 +435,8 @@ void SettingsApp::renderStatic(GameHost& host) {
      * the heading and Back do not change while a PIN is being typed, and
      * repainting them on every digit is what made this screen flash. */
     if (pinTask_ != PinTask::None) {
-        renderPinPadChrome(host, pinTask_ == PinTask::SetNew ? "Enter new PIN"
-                                                             : "Re-enter new PIN");
+        renderPinPadChrome(host, pinTask_ == PinTask::SetNew ? tr("Enter new PIN")
+                                                             : tr("Re-enter new PIN"));
         return;
     }
 
@@ -427,9 +444,9 @@ void SettingsApp::renderStatic(GameHost& host) {
      * these labels whole. Check a new one against the narrowest tab before
      * adding it -- TFT_eSPI drops characters off the right edge without a mark
      * rather than truncating visibly. */
-    static const char* const TAB_LABELS[TAB_COUNT] = {"Device", "Power", "Sound", "Admin"};
+    static const char* const TAB_LABELS[TAB_COUNT] = {Lang::key("Device"), Lang::key("Power"), Lang::key("Sound"), Lang::key("Admin")};
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
-        Ui::drawTab(tft, tabRect(i), TAB_LABELS[i], static_cast<Tab>(i) == tab_);
+        Ui::drawTab(tft, tabRect(i), tr(TAB_LABELS[i]), static_cast<Tab>(i) == tab_);
     }
     Ui::drawTabBaseline(tft, 52, 0, panelW_, tabRectFor(tab_));
 }

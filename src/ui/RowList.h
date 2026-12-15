@@ -10,6 +10,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "ui/Lang.h"
 #include "ui/Ui.h"
 
 /* Scrolling label/value list, as used by System Info.
@@ -38,7 +39,7 @@ class RowList {
 public:
     static constexpr uint8_t MAX_ROWS = 48;
     static constexpr uint8_t LABEL_MAX = 30;   // bytes: a Hindi letter is often two
-    static constexpr uint8_t VALUE_MAX = 34;   // ~200px at font 1
+    static constexpr uint8_t VALUE_MAX = 60;   // ~200px at font 1, in any language
     static constexpr int16_t PAD_X = 6;
     static constexpr int16_t PAD_Y = 6;
     static constexpr int16_t SCROLLBAR_W = 6;
@@ -57,7 +58,16 @@ public:
     };
 
     /** Discard the current contents. O(1) -- no deallocation to do. */
-    void clear() { count_ = 0; }
+    void clear() {
+        count_ = 0;
+        language_ = Lang::current();
+    }
+
+    /** The rows were written in another language than the screens are in now:
+     *  the caller builds them again. What a translation's bytes mean belongs
+     *  to its language (ui/LangText.h), so old rows are not merely out of
+     *  date, they are unreadable. */
+    bool otherLanguage() const { return language_ != Lang::current(); }
 
     /* Where the value column starts, from the list's left edge. 0, the
      * default, is half the width and never less than 92px, which leaves a
@@ -66,27 +76,37 @@ public:
      * Not reset by clear(): whoever sets it sets it back. */
     void setValueColumn(int16_t fromLeft) { valueColumn_ = fromLeft; }
 
+    /* A heading and a row's label are the firmware's own words, so they are
+     * given in English and translated here: addRow("Uptime", ...) is enough,
+     * and tools/lang_catalog.py reads the literal from the call. A value is
+     * shown as it is given -- it may be a network's name -- so a value that
+     * is words goes through Lang::tr() first. A String label is shown as it
+     * is, and so is addNamed(): a heading somebody typed. */
     void addSection(const char* title);
-    void addRow(const char* label, const char* value, uint16_t valueColor = 0, int16_t height = 16);
+    void addNamed(const char* name);
+    void addRow(const char* label, const char* value, uint16_t valueColor = 0, int16_t height = 0);
     void addMeter(uint8_t pct, uint16_t color);
     /* Tappable chip. `actionRect()` reports where the last one landed after a
      * draw; `actionAt()` resolves a touch to the id of whichever chip was hit,
      * which is what a list with one chip per item needs.
      *
      * `id` identifies the chip to the caller and is not drawn. It defaults to
-     * -1 so existing single-chip callers are unaffected. */
+     * -1 so existing single-chip callers are unaffected. The label is shown
+     * as given: several carry a console's name. */
     void addAction(const char* label, int8_t id = -1);
 
     /* String overloads for callers that must build text dynamically. The
      * String is consumed here and never stored, so nothing outlives the call.*/
-    void addRow(const char* label, const String& value, uint16_t valueColor = 0, int16_t height = 16) {
+    void addRow(const char* label, const String& value, uint16_t valueColor = 0, int16_t height = 0) {
         addRow(label, value.c_str(), valueColor, height);
     }
-    void addRow(const String& label, const char* value, uint16_t valueColor = 0, int16_t height = 16) {
-        addRow(label.c_str(), value, valueColor, height);
+    /* height 0 is the list's own: a line of font 1. */
+    void addTextRow(const char* label, const char* value, uint16_t valueColor = 0, int16_t height = 0);
+    void addRow(const String& label, const char* value, uint16_t valueColor = 0, int16_t height = 0) {
+        addTextRow(label.c_str(), value, valueColor, height);
     }
-    void addRow(const String& label, const String& value, uint16_t valueColor = 0, int16_t height = 16) {
-        addRow(label.c_str(), value.c_str(), valueColor, height);
+    void addRow(const String& label, const String& value, uint16_t valueColor = 0, int16_t height = 0) {
+        addTextRow(label.c_str(), value.c_str(), valueColor, height);
     }
 
     uint8_t count() const { return count_; }
@@ -147,6 +167,7 @@ private:
 
     Row rows_[MAX_ROWS];
     uint8_t count_ = 0;
+    Lang::Id language_ = Lang::Id::English;
     Rect actionRect_{};
     int16_t valueColumn_ = 0;
     ActionHit actionHits_[MAX_ACTIONS];

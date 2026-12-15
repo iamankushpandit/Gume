@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 /* The language the screens are in, and the one door to a translated string.
@@ -56,6 +57,11 @@ const char* trc(const char* context, const char* english);
 /** Marks a string a table holds and tr() is given later, so that the
  *  translations have it. Does nothing: `{Lang::key("Sound"), ...}`. */
 constexpr const char* key(const char* english) { return english; }
+
+/** Word `n` of a translated list written as one string of words with spaces
+ *  between them, so that a translator sees the months as twelve and not as
+ *  "Mar" and "May". Empty past the last. */
+void word(const char* list, uint8_t n, char* out, size_t size);
 
 /** Rows from one line of text to the next at this panel font: the font's own
  *  height, and more in Hindi, whose vowel signs stand above and below the

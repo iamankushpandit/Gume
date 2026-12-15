@@ -90,6 +90,18 @@ const char* trc(const char* context, const char* english) {
     return found != nullptr ? found : english;
 }
 
+void word(const char* list, uint8_t n, char* out, size_t size) {
+    if (size == 0) return;
+    for (; n > 0 && *list != '\0'; ++list) {
+        if (*list == ' ') --n;
+    }
+    size_t length = 0;
+    while (list[length] != '\0' && list[length] != ' ') ++length;
+    if (length >= size) length = LangText::safeLength(list, size - 1);
+    memcpy(out, list, length);
+    out[length] = '\0';
+}
+
 bool tall() { return s_strings != nullptr && s_strings->tall; }
 
 int16_t lineHeight(uint8_t font) {

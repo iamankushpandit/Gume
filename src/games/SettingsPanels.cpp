@@ -14,6 +14,9 @@
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
 #include "hal/SystemSuspend.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The tab bodies -- Device, Power and Sound -- and the geometry of their rows.
  *
@@ -27,11 +30,15 @@
 
 /* Device tab: four rows of 30px, then the brightness slider.
  *
- * Network shares a row with the NTP resync cadence: both are clock-related
- * global settings, and keeping the row compact leaves the brightness slider
- * where the existing muscle memory expects it. Reset keeps a slot of its own
- * on the last row rather than sitting beside a harmless toggle -- it is the
- * one destructive control here.
+ * The second row is three to a line -- Light, Beacon and the NTP resync --
+ * because those are the three shortest labels here and Language needed a
+ * place: the grid is four rows by construction and the slider owns what is
+ * under it. Reset keeps a slot of its own on the last row rather than sitting
+ * beside a harmless toggle -- it is the one destructive control here.
+ *
+ * Language shows each language's own name and steps both ways, like the
+ * theme: whoever landed on one they cannot read knows their own when it
+ * comes round.
  *
  * Nearby is deliberately next to Beacon's row rather than beside it: it does
  * nothing unless Beacon is on, and reading downwards is the order you have to
@@ -93,12 +100,22 @@ Rect SettingsApp::gridWide(uint8_t row) const {
                 gridRowHeight()};
 }
 
+/* Three to a row, on the same margins: a third of what two gaps leave. */
+Rect SettingsApp::gridThird(uint8_t row, uint8_t col) const {
+    constexpr int16_t gap = 8;
+    const int16_t colW = static_cast<int16_t>((panelW_ - SETTINGS_MARGIN * 2 - gap * 2) / 3);
+    return Rect{static_cast<int16_t>(SETTINGS_MARGIN + col * (colW + gap)),
+                static_cast<int16_t>(SETTINGS_TOP + row * gridRowPitch()),
+                colW, gridRowHeight()};
+}
+
 Rect SettingsApp::themeRect()   const { return gridCell(0, 0); }
 Rect SettingsApp::layoutRect()  const { return gridCell(0, 1); }
-Rect SettingsApp::lightRect()   const { return gridCell(1, 0); }
-Rect SettingsApp::bleRect()     const { return gridCell(1, 1); }
+Rect SettingsApp::lightRect()   const { return gridThird(1, 0); }
+Rect SettingsApp::bleRect()     const { return gridThird(1, 1); }
+Rect SettingsApp::ntpSyncRect() const { return gridThird(1, 2); }
 Rect SettingsApp::wifiRect()    const { return gridCell(2, 0); }
-Rect SettingsApp::ntpSyncRect() const { return gridCell(2, 1); }
+Rect SettingsApp::languageRect() const { return gridCell(2, 1); }
 Rect SettingsApp::nearbyRect()  const { return gridCell(3, 0); }
 Rect SettingsApp::resetRect()   const { return gridCell(3, 1); }
 
@@ -276,11 +293,11 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const bool admin = isAdmin(board);
 
-    char label[28];
+    char label[80];
     /* Chevrons because the button is split: left half back, right half
      * forward. With nine themes a one-way cycle is nine taps to undo one. */
     snprintf(label, sizeof(label), "< %s >",
-             Ui::themeName(static_cast<Ui::Theme>(board.themeMode())));
+             tr(Ui::themeName(static_cast<Ui::Theme>(board.themeMode()))));
     Ui::drawButton(tft, themeRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
     /* LANDSCAPE and PORTRAIT on screen, Horizontal and Vertical in the code.
@@ -297,30 +314,33 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
      * have fixed nothing. */
     snprintf(label, sizeof(label), "< %s >",
              (DevicePose::available() && board.autoRotate())
-                 ? "Auto"
-                 : Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
-                                       board.screenFlipped()));
+                 ? tr("Auto")
+                 : tr(Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
+                                          board.screenFlipped())));
     Ui::drawButton(tft, layoutRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
-    snprintf(label, sizeof(label), "Light: %s", board.rgbEnabled() ? "On" : "Off");
+    snprintf(label, sizeof(label), tr("Light: %s"), board.rgbEnabled() ? tr("On") : tr("Off"));
     Ui::drawButton(tft, lightRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
-    snprintf(label, sizeof(label), "Beacon: %s", board.bleBeaconEnabled() ? "On" : "Off");
+    snprintf(label, sizeof(label), tr("Beacon: %s"), board.bleBeaconEnabled() ? tr("On") : tr("Off"));
     Ui::drawButton(tft, bleRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
     /* The ink of the fill, not white. A light accent -- High Contrast's cyan,
      * Pocket's lime -- wants black text, and white on it is barely there. */
     const uint16_t wifiFill = admin ? Ui::accent() : Ui::shade(Ui::panel(), 80);
-    Ui::drawButton(tft, wifiRect(), "Network", wifiFill,
+    Ui::drawButton(tft, wifiRect(), tr("Network"), wifiFill,
                    Ui::outline(), admin ? Ui::onFill(wifiFill) : Ui::muted(), false, 2);
-    snprintf(label, sizeof(label), "Sync: %uh", static_cast<unsigned>(board.ntpResyncHours()));
+    snprintf(label, sizeof(label), tr("Sync: %uh"), static_cast<unsigned>(board.ntpResyncHours()));
     Ui::drawButton(tft, ntpSyncRect(), label,
+                   admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
+    snprintf(label, sizeof(label), "< %s >", Lang::ownName(Lang::current()));
+    Ui::drawButton(tft, languageRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
     /* Greyed, not hidden, when the beacon is off: the control is what tells
      * you the feature exists and what it depends on. */
     const bool beaconOn = board.bleBeaconEnabled();
-    snprintf(label, sizeof(label), "Nearby: %s",
-             !beaconOn ? "needs Beacon" : (NearbyPlay::enabled() ? "On" : "Off"));
+    snprintf(label, sizeof(label), tr("Nearby: %s"),
+             !beaconOn ? tr("needs Beacon") : (NearbyPlay::enabled() ? tr("On") : tr("Off")));
     const bool nearbyTextEnabled = admin && beaconOn;
     Ui::drawButton(tft, nearbyRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), nearbyTextEnabled ? Ui::text() : Ui::muted(), false, 2);
@@ -328,17 +348,17 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
         ? (confirmReset_ ? Ui::error() : Ui::shade(Ui::error(), 70))
         : Ui::shade(Ui::panel(), 80);
     Ui::drawButton(tft, resetRect(),
-                   confirmReset_ ? "Tap to ERASE" : "Reset device", resetFill,
+                   confirmReset_ ? tr("Tap to ERASE") : tr("Reset device"), resetFill,
                    Ui::outline(), admin ? Ui::onFill(resetFill) : Ui::muted(), false, 2);
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
     if (!admin) {
-        tft.drawString("Settings locked. Only Admin can change.", 8,
+        tft.drawString(tr("Settings locked. Only Admin can change."), 8,
                        static_cast<int16_t>(brightRect().y - 10), 1);
     } else {
-        tft.drawString(confirmReset_ ? "Erases scores, names, Wi-Fi and settings"
-                                 : "Brightness", 8,
+        tft.drawString(confirmReset_ ? tr("Erases scores, names, Wi-Fi and settings")
+                                 : tr("Brightness"), 8,
                        static_cast<int16_t>(brightRect().y - 10), 1);
         tft.setTextDatum(TR_DATUM);
         snprintf(label, sizeof(label), "%u%%", board.brightness());
@@ -358,24 +378,24 @@ void SettingsApp::renderPowerTab(GameHost& host) {
     const uint16_t sleepSecs = board.sleepSeconds();
 
     const char* actionName =
-        action == Board::IdleAction::SaverThenSleep ? "Saver then sleep" :
-        action == Board::IdleAction::SleepOnly      ? "Sleep only"       : "Saver only";
+        action == Board::IdleAction::SaverThenSleep ? tr("Saver then sleep") :
+        action == Board::IdleAction::SleepOnly      ? tr("Sleep only")       : tr("Saver only");
 
-    char buf[52];
+    char buf[96];
     /* Half a row where Deep sleep shares it: the action alone, which the
      * footnote below spells out. */
     if (SystemSuspend::supported()) {
         snprintf(buf, sizeof(buf), "%s", actionName);
     } else {
-        snprintf(buf, sizeof(buf), "When idle: %s", actionName);
+        snprintf(buf, sizeof(buf), tr("When idle: %s"), actionName);
     }
     Ui::drawButton(tft, idleActionRect(), buf,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
 
     if (idleSecs >= 60 && idleSecs % 60 == 0) {
-        snprintf(buf, sizeof(buf), "Idle after: %um", idleSecs / 60);
+        snprintf(buf, sizeof(buf), tr("Idle after: %um"), idleSecs / 60);
     } else {
-        snprintf(buf, sizeof(buf), "Idle after: %us", idleSecs);
+        snprintf(buf, sizeof(buf), tr("Idle after: %us"), idleSecs);
     }
     Ui::drawButton(tft, idleAfterRect(), buf,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, 2);
@@ -396,9 +416,9 @@ void SettingsApp::renderPowerTab(GameHost& host) {
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(saverLive && admin ? Ui::rgb(236, 236, 242) : Ui::rgb(140, 144, 156), strip);
         if (saverLive) {
-            snprintf(buf, sizeof(buf), "< %s >", Savers::name(Savers::fromStored(board.saverStyle())));
+            snprintf(buf, sizeof(buf), "< %s >", tr(Savers::name(Savers::fromStored(board.saverStyle()))));
         } else {
-            snprintf(buf, sizeof(buf), "No saver");
+            snprintf(buf, sizeof(buf), tr("No saver"));
         }
         const uint8_t font = tft.textWidth(buf, 2) <= name.w - 4 ? 2 : 1;
         tft.drawString(buf, static_cast<int16_t>(name.x + name.w / 2),
@@ -406,7 +426,7 @@ void SettingsApp::renderPowerTab(GameHost& host) {
         if (!saverLive) {
             const Rect a = saverPreviewArea();
             tft.setTextColor(Ui::rgb(110, 116, 130), TFT_BLACK);
-            tft.drawString("Sleep only", static_cast<int16_t>(a.x + a.w / 2),
+            tft.drawString(tr("Sleep only"), static_cast<int16_t>(a.x + a.w / 2),
                            static_cast<int16_t>(a.y + a.h / 2), 1);
         }
         tft.setTextDatum(TL_DATUM);
@@ -417,12 +437,12 @@ void SettingsApp::renderPowerTab(GameHost& host) {
      * control that quietly does nothing. */
     const bool sleepLive = sleepRowActive(board) && admin;
     if (!sleepLive) {
-        snprintf(buf, sizeof(buf), "Sleep: %s",
-                 action == Board::IdleAction::SleepOnly ? "at idle" : "never");
+        snprintf(buf, sizeof(buf), tr("Sleep: %s"),
+                 action == Board::IdleAction::SleepOnly ? tr("at idle") : tr("never"));
     } else if (sleepSecs >= 60 && sleepSecs % 60 == 0) {
-        snprintf(buf, sizeof(buf), "Sleep after: %um", sleepSecs / 60);
+        snprintf(buf, sizeof(buf), tr("Sleep after: %um"), sleepSecs / 60);
     } else {
-        snprintf(buf, sizeof(buf), "Sleep after: %us", sleepSecs);
+        snprintf(buf, sizeof(buf), tr("Sleep after: %us"), sleepSecs);
     }
     Ui::drawButton(tft, sleepAfterRect(), buf,
                    sleepLive ? Ui::panel() : Ui::surface(), Ui::outline(),
@@ -430,15 +450,15 @@ void SettingsApp::renderPowerTab(GameHost& host) {
 
     /* Always live: it guards the saver as well as sleep, so it means
      * something under all three idle policies. */
-    snprintf(buf, sizeof(buf), "Hold unlock: %s",
-             board.wakeLockEnabled() ? "On" : "Off");
+    snprintf(buf, sizeof(buf), tr("Hold unlock: %s"),
+             board.wakeLockEnabled() ? tr("On") : tr("Off"));
     Ui::drawButton(tft, wakeLockRect(), buf,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(),
                    admin ? Ui::text() : Ui::muted(), false, 2);
 
     const bool canSuspend = SystemSuspend::supported();
     if (canSuspend) {
-        snprintf(buf, sizeof(buf), "Deep sleep: %s", board.deepSleepEnabled() ? "On" : "Off");
+        snprintf(buf, sizeof(buf), tr("Deep sleep: %s"), board.deepSleepEnabled() ? tr("On") : tr("Off"));
         Ui::drawButton(tft, deepSleepRect(), buf,
                        admin ? Ui::panel() : Ui::surface(), Ui::outline(),
                        admin ? Ui::text() : Ui::muted(), false, 2);
@@ -446,19 +466,19 @@ void SettingsApp::renderPowerTab(GameHost& host) {
 
     /* Say the resulting behaviour in plain words, composed from the live
      * values -- three settings that interact are hard to hold in your head. */
-    char explain[64];
+    char explain[160];
     if (!admin) {
-        snprintf(explain, sizeof(explain), "Settings locked. Only Admin can change.");
+        snprintf(explain, sizeof(explain), tr("Settings locked. Only Admin can change."));
     } else {
         switch (action) {
             case Board::IdleAction::SleepOnly:
-                snprintf(explain, sizeof(explain), "Screen off at %us. No screen saver.", idleSecs);
+                snprintf(explain, sizeof(explain), tr("Screen off at %us. No screen saver."), idleSecs);
                 break;
             case Board::IdleAction::SaverOnly:
-                snprintf(explain, sizeof(explain), "Saver at %us. Screen never turns off.", idleSecs);
+                snprintf(explain, sizeof(explain), tr("Saver at %us. Screen never turns off."), idleSecs);
                 break;
             default:
-                snprintf(explain, sizeof(explain), "Saver at %us, screen off at %us.",
+                snprintf(explain, sizeof(explain), tr("Saver at %us, screen off at %us."),
                          idleSecs, static_cast<uint16_t>(idleSecs + sleepSecs));
                 break;
         }
@@ -472,8 +492,8 @@ void SettingsApp::renderPowerTab(GameHost& host) {
         /* Say what a touch actually does, because the row above changes it.
          * A stray press in a bag is the case this exists for. */
         tft.drawString(board.wakeLockEnabled()
-                           ? "A touch lights the screen; hold to go back."
-                           : "Any touch goes straight back to what you were doing.",
+                           ? tr("A touch lights the screen; hold to go back.")
+                           : tr("Any touch goes straight back to what you were doing."),
                        8, static_cast<int16_t>(powerFootY + 16), 1);
         /* What Deep sleep buys and what it costs, in the one line there is:
          * the battery, and that a touch no longer wakes it. */
@@ -481,10 +501,10 @@ void SettingsApp::renderPowerTab(GameHost& host) {
             const unsigned minutes =
                 static_cast<unsigned>(SystemSuspend::AFTER_ASLEEP_MS / 60000UL);
             if (board.deepSleepEnabled()) {
-                snprintf(explain, sizeof(explain), "Saves battery. After %um asleep, %s wakes it.",
-                         minutes, SystemSuspend::wakeHint());
+                snprintf(explain, sizeof(explain), tr("Saves battery. After %um asleep, %s wakes it."),
+                         minutes, tr(SystemSuspend::wakeHint()));
             } else {
-                snprintf(explain, sizeof(explain), "Deep sleep saves battery when left asleep %um.",
+                snprintf(explain, sizeof(explain), tr("Deep sleep saves battery when left asleep %um."),
                          minutes);
             }
             tft.drawString(explain, 8, static_cast<int16_t>(powerFootY + 32), 1);
@@ -513,11 +533,11 @@ void SettingsApp::renderSoundTab(GameHost& host) {
      * has a speaker, the sound is not muted, and you are the admin. */
     const bool live = on && admin;
 
-    char label[40];
+    char label[80];
     if (!present) {
-        snprintf(label, sizeof(label), "Sound: not on this board");
+        snprintf(label, sizeof(label), tr("Sound: not on this board"));
     } else {
-        snprintf(label, sizeof(label), "Sound: %s", on ? "On" : "Muted");
+        snprintf(label, sizeof(label), tr("Sound: %s"), on ? tr("On") : tr("Muted"));
     }
     Ui::drawButton(tft, muteRect(), label,
                    (admin && present) ? Ui::panel() : Ui::surface(), Ui::outline(),
@@ -531,7 +551,7 @@ void SettingsApp::renderSoundTab(GameHost& host) {
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString("Volume", 8, static_cast<int16_t>(volumeRect().y - SOUND_CAPTION_H), 1);
+    tft.drawString(tr("Volume"), 8, static_cast<int16_t>(volumeRect().y - SOUND_CAPTION_H), 1);
     tft.setTextDatum(TR_DATUM);
     if (!present) {
         snprintf(label, sizeof(label), "--");
@@ -539,7 +559,7 @@ void SettingsApp::renderSoundTab(GameHost& host) {
         /* The stored level is still shown while muted, greyed. It is what
          * unmuting will come back to, and hiding it makes the switch look
          * like it also reset the volume. */
-        snprintf(label, sizeof(label), "%u%% (muted)", board.volume());
+        snprintf(label, sizeof(label), tr("%u%% (muted)"), board.volume());
     } else {
         snprintf(label, sizeof(label), "%u%%", board.volume());
     }
@@ -551,9 +571,9 @@ void SettingsApp::renderSoundTab(GameHost& host) {
 
     const uint16_t testFill = live ? Ui::accent() : Ui::shade(Ui::panel(), 80);
     const uint16_t testInk = live ? Ui::onFill(testFill) : Ui::muted();
-    Ui::drawButton(tft, testCueRect(), "Test sound", testFill,
+    Ui::drawButton(tft, testCueRect(), tr("Test sound"), testFill,
                    Ui::outline(), testInk, false, 2);
-    Ui::drawButton(tft, testVoiceRect(), "Say hello", testFill,
+    Ui::drawButton(tft, testVoiceRect(), tr("Say hello"), testFill,
                    Ui::outline(), testInk, false, 2);
 
     /* Whether a find from another console rings this one. It is on the Sound
@@ -564,8 +584,8 @@ void SettingsApp::renderSoundTab(GameHost& host) {
      * muted is exactly the state in which this setting decides something: an
      * alert unmutes the console to ring and mutes it again afterwards, and
      * this is the switch that says whether it may. */
-    snprintf(label, sizeof(label), "Find alert: %s",
-             board.findAlertEnabled() ? "Ring" : "Quiet");
+    snprintf(label, sizeof(label), tr("Find alert: %s"),
+             board.findAlertEnabled() ? tr("Ring") : tr("Quiet"));
     Ui::drawButton(tft, findAlertRect(), label,
                    (admin && present) ? Ui::panel() : Ui::surface(), Ui::outline(),
                    (admin && present) ? Ui::text() : Ui::muted(), false, 2);
@@ -575,18 +595,18 @@ void SettingsApp::renderSoundTab(GameHost& host) {
      * characters: TFT_eSPI drops characters off the right edge silently. */
     tft.setTextColor(Ui::muted(), Ui::bg());
     if (!admin) {
-        tft.drawString("Settings locked. Only Admin can change.", 8, soundFootY, 1);
+        tft.drawString(tr("Settings locked. Only Admin can change."), 8, soundFootY, 1);
     } else if (!present) {
-        tft.drawString("This board has no speaker or audio codec.", 8, soundFootY, 1);
-        tft.drawString("The case LED still flashes for right and wrong.", 8,
+        tft.drawString(tr("This board has no speaker or audio codec."), 8, soundFootY, 1);
+        tft.drawString(tr("The case LED still flashes for right and wrong."), 8,
                        static_cast<int16_t>(soundFootY + 16), 1);
     } else if (!on) {
-        tft.drawString("Muted: no beeps, no cues, no startup voice.", 8, soundFootY, 1);
-        tft.drawString("The case LED still flashes for right and wrong.", 8,
+        tft.drawString(tr("Muted: no beeps, no cues, no startup voice."), 8, soundFootY, 1);
+        tft.drawString(tr("The case LED still flashes for right and wrong."), 8,
                        static_cast<int16_t>(soundFootY + 16), 1);
     } else {
-        tft.drawString("Volume is capped for young ears.", 8, soundFootY, 1);
-        tft.drawString("Every sound is made by the device, not a file.", 8,
+        tft.drawString(tr("Volume is capped for young ears."), 8, soundFootY, 1);
+        tft.drawString(tr("Every sound is made by the device, not a file."), 8,
                        static_cast<int16_t>(soundFootY + 16), 1);
     }
     tft.setTextDatum(TL_DATUM);

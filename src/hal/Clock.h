@@ -19,6 +19,10 @@ String dateText();
 /* The same date into a fixed buffer, "--" before NTP has run: for a
  * screen that must not build a String (the savers). */
 void dateText(char* out, size_t cap);
+/** Bytes a date needs in any language. */
+constexpr size_t DATE_MAX = 64;
+/** "Aug" for 7, in the language the screens are in. */
+void monthName(uint8_t month, char* out, size_t cap);
 uint32_t minuteKey();
 /* The time of day as three numbers, 24-hour: NTP's where it has run, the
  * build-time estimate's otherwise -- the same answer timeText() formats. For

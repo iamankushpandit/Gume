@@ -10,6 +10,9 @@
 #include "SettingsApp.h"
 
 #include "hal/Board.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The PIN pad, and the Admin tab that is the only way into it.
  *
@@ -211,7 +214,7 @@ void SettingsApp::renderPinPadChrome(GameHost& host, const char* heading) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
 
-    Ui::drawButton(tft, pinCancelRect(), "Back", Ui::panel(), Ui::outline(),
+    Ui::drawButton(tft, pinCancelRect(), tr("Back"), Ui::panel(), Ui::outline(),
                    Ui::text(), false, 1);
 
     tft.setTextColor(Ui::text(), Ui::bg());
@@ -223,7 +226,7 @@ void SettingsApp::renderPinPadChrome(GameHost& host, const char* heading) {
          * middle and grow (renderPinDots()), with the hint under them. */
         Ui::Typing::drawHint(tft, W, static_cast<int16_t>(pinDotY(H) + PIN_DOT_R_BIG + 14));
         Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
-        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
+        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), tr("OK"));
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -241,12 +244,12 @@ void SettingsApp::renderPinPadChrome(GameHost& host, const char* heading) {
                 digitLabel[0] = static_cast<char>('1' + row * PIN_PAD_COLS + col);
                 label = digitLabel;
             } else if (col == 0) {
-                label = "DEL";
+                label = tr("DEL");
                 fill  = Ui::stopFill();
             } else if (col == 1) {
                 label = "0";
             } else {
-                label = "OK";
+                label = tr("OK");
                 fill  = Ui::goFill();
             }
 
@@ -289,23 +292,23 @@ void SettingsApp::renderAdminTab(GameHost& host) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const bool admin = isAdmin(board);
 
-    Ui::drawButton(tft, changePinRect(), "Change admin PIN",
+    Ui::drawButton(tft, changePinRect(), tr("Change admin PIN"),
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(),
                    admin ? Ui::text() : Ui::muted(), false, 2);
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString("The PIN guards the admin profile. It", 8, 100, 1);
-    tft.drawString("ships as 0000 -- change it.", 8, 116, 1);
+    Ui::drawLines(tft, tr("The PIN guards the admin profile. It\nships as 0000 -- change it."),
+                  8, 100, static_cast<int16_t>(W - 16), 16);
 
     /* Name the admin rather than restating that one exists: if the profile is
      * renamed this follows it. */
-    char who[40];
+    char who[96];
     const uint8_t adminIdx = board.adminProfileIndex();
     if (adminIdx == Board::GUEST_INDEX) {
-        snprintf(who, sizeof(who), "No admin profile is set");
+        snprintf(who, sizeof(who), tr("No admin profile is set"));
     } else {
-        snprintf(who, sizeof(who), "Admin profile: %s", board.profileName(adminIdx).c_str());
+        snprintf(who, sizeof(who), tr("Admin profile: %s"), board.profileName(adminIdx).c_str());
     }
     tft.drawString(who, 8, 140, 1);
 
@@ -315,11 +318,11 @@ void SettingsApp::renderAdminTab(GameHost& host) {
      * the Sound tab refuses to draw its rows on a board with no codec. Say
      * why rather than leaving a gap. */
     if (BOARD.touch.needsCalibration()) {
-        Ui::drawButton(tft, recalibrateRect(), "Recalibrate touch",
+        Ui::drawButton(tft, recalibrateRect(), tr("Recalibrate touch"),
                        admin ? Ui::panel() : Ui::surface(), Ui::outline(),
                        admin ? Ui::text() : Ui::muted(), false, 2);
     } else {
-        tft.drawString("This panel needs no calibration.", 8, 172, 1);
+        tft.drawString(tr("This panel needs no calibration."), 8, 172, 1);
     }
 
     tft.setTextDatum(TC_DATUM);
@@ -329,8 +332,8 @@ void SettingsApp::renderAdminTab(GameHost& host) {
      * font 1 this is 44 characters against a 320px panel, which measures
      * whole -- TFT_eSPI drops characters off the right edge without a mark,
      * so check any rewording rather than assuming it fits. */
-    tft.drawString(admin ? "The PIN is entered twice, and must match."
-                         : "Only the admin can change settings.",
+    tft.drawString(admin ? tr("The PIN is entered twice, and must match.")
+                         : tr("Only the admin can change settings."),
                    W / 2, static_cast<int16_t>(tft.height() - 20), 1);
     tft.setTextDatum(TL_DATUM);
 }

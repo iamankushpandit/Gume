@@ -79,7 +79,9 @@ RowList::Row* RowList::next() {
     return row;
 }
 
-void RowList::addSection(const char* title) {
+void RowList::addSection(const char* title) { addNamed(Lang::tr(title)); }
+
+void RowList::addNamed(const char* title) {
     Row* row = next();
     if (row == nullptr) return;
     row->kind = Kind::Section;
@@ -91,13 +93,17 @@ void RowList::addSection(const char* title) {
 }
 
 void RowList::addRow(const char* label, const char* value, uint16_t valueColor, int16_t height) {
+    addTextRow(Lang::tr(label), value, valueColor, height);
+}
+
+void RowList::addTextRow(const char* label, const char* value, uint16_t valueColor, int16_t height) {
     Row* row = next();
     if (row == nullptr) return;
     row->kind = Kind::Text;
     copyField(row->label, LABEL_MAX, label);
     copyField(row->value, VALUE_MAX, value);
     row->valueColor = valueColor == 0 ? Ui::text() : valueColor;
-    row->height = height;
+    row->height = height > 0 ? height : static_cast<int16_t>(Lang::tall() ? 19 : 16);
 }
 
 void RowList::addMeter(uint8_t pct, uint16_t color) {

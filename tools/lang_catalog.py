@@ -6,8 +6,9 @@ Standard library only, so both can run anywhere the other checks do.
 
 WHERE A STRING COMES FROM. Three places, and nothing is listed by hand:
 
-  - every literal inside `tr(...)`, `Lang::tr(...)` or `Lang::key(...)`, and
-    every `trc("context", "...")`, under src/;
+  - every literal inside `tr(...)`, `Lang::tr(...)` or `Lang::key(...)`,
+    every `trc("context", "...")`, and the label given to RowList's
+    `addRow(...)` and `addSection(...)`, under src/ and host/src/;
   - every app's title, screen title, subtitle, tile label and blurb, and its
     score's label and unit, from AppMetadata and the registry;
   - nothing else. A string a screen draws without tr() is a string that stays
@@ -35,9 +36,10 @@ LANGUAGES = [("es", "Spanish"), ("fr", "French"), ("hi", "Hindi"), ("ru", "Russi
 TOKEN = re.compile(
     r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 LITERAL = r'"(?:\\.|[^"\\\n])*"'
-CALL = re.compile(r'(?<![\w:])(?:Lang::)?(trc|tr)\s*\(|\bLang::(key)\s*\(')
+CALL = re.compile(r'(?<![\w:])(?:Lang::)?(trc|tr)\s*\(|\bLang::(key)\s*\('
+                  r'|\.(addRow|addSection)\s*\(')
 
-ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\", "'": "'", "0": "\0"}
+ESCAPES = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\", "'": "'", "0": "\0"}
 
 
 def unescape(literal):
@@ -86,6 +88,21 @@ def balanced(text, start):
     return i - 1
 
 
+def first_argument(text):
+    """An argument list as far as its first comma at the top level."""
+    depth = i = 0
+    while i < len(text):
+        m = TOKEN.match(text, i)
+        if m:
+            i = m.end()
+            continue
+        if text[i] == "," and depth == 0:
+            return text[:i]
+        depth += {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}.get(text[i], 0)
+        i += 1
+    return text
+
+
 def literals(text):
     """The string literals of an argument list, adjacent ones joined."""
     return ["".join(unescape(x) for x in re.findall(LITERAL, run))
@@ -93,11 +110,13 @@ def literals(text):
 
 
 def source_files():
-    for base, _, names in os.walk(os.path.join(ROOT, "src")):
-        for name in sorted(names):
-            if name.endswith((".cpp", ".h")) and not name.startswith("Lang"):
-                path = os.path.join(base, name)
-                yield os.path.relpath(path, ROOT).replace("\\", "/"), path
+    for top in (("src",), ("host", "src")):
+        for base, dirs, names in os.walk(os.path.join(ROOT, *top)):
+            dirs.sort()
+            for name in sorted(names):
+                if name.endswith((".cpp", ".h")) and not name.startswith(("Lang", "HostLang")):
+                    path = os.path.join(base, name)
+                    yield os.path.relpath(path, ROOT).replace("\\", "/"), path
 
 
 def metadata_strings():
@@ -135,7 +154,8 @@ def wanted():
         with open(path, encoding="utf-8") as handle:
             text = without_comments(handle.read())
         for m in CALL.finditer(text):
-            found = literals(text[m.end():balanced(text, m.end())])
+            inside = text[m.end():balanced(text, m.end())]
+            found = literals(first_argument(inside) if m.group(3) else inside)
             if m.group(1) == "trc":
                 if len(found) < 2:
                     raise ValueError("%s: trc() wants a literal context and string" % rel)

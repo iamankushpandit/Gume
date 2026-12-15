@@ -71,7 +71,7 @@ void drawMark(const State& s, Ui::Renderer& tft) {
 void drawDate(const State& s, Ui::Renderer& tft) {
     const uint16_t dim = Ui::rgb(110, 116, 130);
     tft.fillRect(static_cast<int16_t>(s.markCx - 110), s.dateY, 220, DATE_H + 2, BLACK);
-    char date[24];
+    char date[Clock::DATE_MAX];
     Clock::dateText(date, sizeof(date));
     if (strcmp(date, "--") != 0) {
         tft.setTextDatum(TC_DATUM);
