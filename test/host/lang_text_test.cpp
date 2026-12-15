@@ -195,13 +195,13 @@ void lookups() {
 
 void words() {
     char out[8];
-    Lang::word("one two three", 0, out, sizeof(out));
+    Lang::nthWord("one two three", 0, out, sizeof(out));
     CHECK(std::strcmp(out, "one") == 0, "word 0 was %s", out);
-    Lang::word("one two three", 2, out, sizeof(out));
+    Lang::nthWord("one two three", 2, out, sizeof(out));
     CHECK(std::strcmp(out, "three") == 0, "word 2 was %s", out);
-    Lang::word("one two three", 3, out, sizeof(out));
+    Lang::nthWord("one two three", 3, out, sizeof(out));
     CHECK(out[0] == '\0', "past the last was %s", out);
-    Lang::word("abcdefghijkl", 0, out, sizeof(out));
+    Lang::nthWord("abcdefghijkl", 0, out, sizeof(out));
     CHECK(std::strcmp(out, "abcdefg") == 0, "a long word was %s", out);
 }
 

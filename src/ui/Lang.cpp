@@ -90,7 +90,7 @@ const char* trc(const char* context, const char* english) {
     return found != nullptr ? found : english;
 }
 
-void word(const char* list, uint8_t n, char* out, size_t size) {
+void nthWord(const char* list, uint8_t n, char* out, size_t size) {
     if (size == 0) return;
     for (; n > 0 && *list != '\0'; ++list) {
         if (*list == ' ') --n;

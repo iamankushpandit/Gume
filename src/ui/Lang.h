@@ -60,8 +60,9 @@ constexpr const char* key(const char* english) { return english; }
 
 /** Word `n` of a translated list written as one string of words with spaces
  *  between them, so that a translator sees the months as twelve and not as
- *  "Mar" and "May". Empty past the last. */
-void word(const char* list, uint8_t n, char* out, size_t size);
+ *  "Mar" and "May". Empty past the last. Not word(): the Arduino core has a
+ *  macro of that name. */
+void nthWord(const char* list, uint8_t n, char* out, size_t size);
 
 /** Rows from one line of text to the next at this panel font: the font's own
  *  height, and more in Hindi, whose vowel signs stand above and below the

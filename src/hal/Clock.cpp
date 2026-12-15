@@ -88,7 +88,7 @@ void dateText(char* out, size_t cap) {
     }
     char weekday[20];
     char month[24];
-    Lang::word(Lang::tr("Sun Mon Tue Wed Thu Fri Sat"), static_cast<uint8_t>(t.tm_wday % 7),
+    Lang::nthWord(Lang::tr("Sun Mon Tue Wed Thu Fri Sat"), static_cast<uint8_t>(t.tm_wday % 7),
                weekday, sizeof(weekday));
     monthName(static_cast<uint8_t>(t.tm_mon % 12), month, sizeof(month));
     /* Every language here but English says the day before the month. */
@@ -100,7 +100,7 @@ void dateText(char* out, size_t cap) {
 }
 
 void monthName(uint8_t month, char* out, size_t cap) {
-    Lang::word(Lang::tr("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"), month, out, cap);
+    Lang::nthWord(Lang::tr("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"), month, out, cap);
 }
 
 void monthDay(uint8_t month, uint8_t day, char* out, size_t cap) {
