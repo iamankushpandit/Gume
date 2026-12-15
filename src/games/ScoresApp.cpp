@@ -11,6 +11,7 @@
 #include "ScoresLayout.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
+#include "ui/LangText.h"
 
 using Lang::tr;
 
@@ -142,8 +143,7 @@ void ScoresApp::buildDeviceTable(GameHost& host) {
 
     // Cache holder names to avoid repeated String allocations
     for (uint8_t i = 0; i < board.playerCount(); ++i) {
-        String name = board.shownProfileName(i);
-        snprintf(holderNames_[i], sizeof(holderNames_[i]), "%s", name.c_str());
+        LangText::copy(holderNames_[i], sizeof(holderNames_[i]), board.shownProfileName(i));
     }
     namesIn_ = Lang::current();
 
@@ -292,7 +292,7 @@ void ScoresApp::render(GameHost& host) {
         /* No column headings: best is drawn in success and worst in muted,
          * and a game where lower is better says so in its row. */
         tft.setTextColor(Ui::text(), Ui::bg());
-        drawTabRowNote(tft, board.shownProfileName(board.activeProfile()).c_str(), true, sW);
+        drawTabRowNote(tft, board.shownProfileName(board.activeProfile()), true, sW);
 
         const uint8_t total = playedCount(host);
         if (total == 0) {

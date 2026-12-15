@@ -1468,7 +1468,7 @@ msgstr "Voir \"Ce que font les radios\"."
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Scores and progress live in this\ndevice's own memory."
-msgstr "Scores et progrès restent dans la mémoire de cet appareil."
+msgstr "Scores et progrès restent dans cet appareil."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -1533,7 +1533,7 @@ msgstr "À prendre sur"
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "The check sends nothing about\nthis device -- not even its version."
-msgstr "La demande ne dit rien de cet appareil, pas même sa version."
+msgstr "Rien n'est dit de cet appareil, ni sa version."
 
 #: src/games/AboutModules.cpp
 #, fuzzy
@@ -1763,7 +1763,7 @@ msgstr "Nom pour %s"
 #: src/games/NearbyApp.cpp src/games/ProfileApp.cpp src/games/ProfileRename.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Cancel"
-msgstr "Annuler"
+msgstr "Retour"
 
 #: src/games/NearbyApp.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp
 #, fuzzy

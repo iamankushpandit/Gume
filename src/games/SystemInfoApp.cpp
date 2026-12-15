@@ -34,8 +34,9 @@
 #elif LWIP_STATS && LINK_STATS
 #include <lwip/stats.h>
 
-using Lang::tr;
 #endif
+
+using Lang::tr;
 
 namespace {
 constexpr int16_t TAB_STRIP_H = 24;

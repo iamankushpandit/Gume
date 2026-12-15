@@ -321,8 +321,8 @@ public:
     /** The name as a screen shows it: one somebody typed, as they typed it;
      *  "Guest" and an unnamed "Player 2", which are the firmware's words, in
      *  the language of the screens. profileName() is what is stored, edited
-     *  and sent to the serial console. */
-    String shownProfileName(uint8_t index);
+     *  and sent to the serial console. Good until the next call. */
+    const char* shownProfileName(uint8_t index);
     /* The same name into a caller's buffer, allocating nothing -- for the
      * serial console, which compares and prints names from a fixed buffer. */
     void copyProfileName(uint8_t index, char* out, size_t cap);
@@ -795,6 +795,7 @@ private:
      * cycles and flooded the log with nvs_get_str NOT_FOUND errors. */
     String wifiSsidCache_;
     String wifiPassCache_;
+    char shownName_[32] = {};           // shownProfileName()
     bool wifiCacheLoaded_ = false;
     /* 2: the scoped key format, migrated in begin(). 3: game visibility
      * keyed by id, migrated by migrateGameVisibility() once the runtime can

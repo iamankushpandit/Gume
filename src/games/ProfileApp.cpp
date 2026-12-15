@@ -516,7 +516,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
 
         char who[96];
         snprintf(who, sizeof(who), targetIsAdmin ? tr("%s (Admin)") : "%s",
-                 board.shownProfileName(menuFor_).c_str());
+                 board.shownProfileName(menuFor_));
         tft.drawString(who, W / 2, tall ? 28 : 24, 4);
         Ui::drawButton(tft, menuActionRect(0, W, H), tr("Rename"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
         Ui::drawButton(tft, menuActionRect(1, W, H), tr("Games"), Ui::accent(),

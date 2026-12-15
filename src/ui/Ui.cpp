@@ -821,7 +821,7 @@ void drawTopBar(Board& board, const String& english) {
     /* Looked up here, for every screen with a bar: a screen passes its title
      * as its metadata has it, in English, or anything it made up itself --
      * which is in no table and comes back as it is. */
-    const String title = Lang::tr(english.c_str());
+    const char* const title = Lang::tr(english.c_str());
     const int16_t w = static_cast<int16_t>(tft.width());
     tft.fillRect(0, 0, w, TOP_BAR_HEIGHT, COLOR_BAR);
     // Raised edge: highlight along the top, shadow along the bottom seam.
@@ -881,7 +881,6 @@ void drawTopBar(Board& board, const String& english) {
     }
     s_topBarNoticeRect = Rect{0, 0, 0, 0};
 
-    String fitted = title;
     const int16_t statusLeft =
         static_cast<int16_t>(clockRight - tft.textWidth(Clock::timeText(), 2));
     const int16_t titleLeft = LauncherLayout::topBarTitleLeft(w);
@@ -911,10 +910,9 @@ void drawTopBar(Board& board, const String& english) {
     const bool showClock = titleGap >= TOP_BAR_MIN_TITLE_W &&
                            (titleW <= titleGap || titleW > wideGap);
     const int16_t titleMax = showClock ? titleGap : wideGap;
-    if (titleW > titleMax) {
-        fitted = Ui::fitted(tft, title, titleMax, 2);
-    }
-    tft.drawString(fitted, titleLeft, TOP_BAR_HEIGHT / 2, 2);
+    char shown[96];
+    fitInto(tft, title, shown, sizeof(shown), titleMax, 2);
+    tft.drawString(shown, titleLeft, TOP_BAR_HEIGHT / 2, 2);
     tft.setTextDatum(MR_DATUM);
     /* Right side: clock and its sync badge kept together (the badge describes
      * the clock), then the wifi badge, then the gear. The sync badge goes with
@@ -973,7 +971,8 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
     if (rest == nullptr) {
         tft.drawString(fitted(tft, text, tw, font), tx, by, font);
     } else {
-        const String second = fitted(tft, rest, tw, font);
+        char second[96];
+        fitInto(tft, rest, second, sizeof(second), tw, font);
         tft.drawString(first, tx, static_cast<int16_t>(by - half), font);
         tft.drawString(second, tx, static_cast<int16_t>(by + half + 1), font);
     }
@@ -1130,35 +1129,31 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg) {
     }
 }
 
-namespace {
-/* Without its last character, which in a translation may be several bytes --
- * and, in Hindi, a letter with the vowel signs drawn on it. */
-void dropLast(String& s) {
-    s.remove(LangText::safeLength(s.c_str(), s.length() - 1));
-}
-}  // namespace
-
-String shortened(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font) {
-    String out = text;
-    while (out.length() > 2 && tft.textWidth(out, font) > maxW) dropLast(out);
-    return out;
-}
-
 void shortenInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
                  uint8_t font) {
     LangText::copy(out, size, text);
+    /* A character at a time, which in a translation may be several bytes --
+     * and, in Hindi, a letter with the vowel signs drawn on it. */
     for (size_t n = strlen(out); n > 2 && tft.textWidth(out, font) > maxW;) {
         n = LangText::safeLength(out, n - 1);
         out[n] = '\0';
     }
 }
 
+void fitInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+             uint8_t font) {
+    shortenInto(tft, text, out, size, maxW, font);
+    const size_t n = strlen(out);
+    if (n >= strlen(text) || n < 2) return;
+    /* The mark takes the last character's place. */
+    const size_t at = LangText::safeLength(out, n - 1);
+    out[at] = '.';
+    out[at + 1] = '\0';
+}
+
 String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font) {
-    String out = shortened(tft, text, maxW, font);
-    if (out.length() < text.length() && out.length() > 1) {
-        dropLast(out);
-        out += '.';
-    }
+    char out[192];
+    fitInto(tft, text.c_str(), out, sizeof(out), maxW, font);
     return out;
 }
 
@@ -1573,8 +1568,8 @@ namespace {
  * ground, as ever; without one when the words stand taller than their line,
  * as a Hindi vowel sign does, because the ground would then be painted over
  * the outline the fill was given. */
-void inkOn(Ui::Renderer& tft, const String& words, uint16_t ink, uint16_t fill) {
-    if (LangText::plain(words.c_str())) tft.setTextColor(ink, fill);
+void inkOn(Ui::Renderer& tft, const char* words, uint16_t ink, uint16_t fill) {
+    if (LangText::plain(words)) tft.setTextColor(ink, fill);
     else tft.setTextColor(ink);
 }
 }  // namespace
@@ -1620,10 +1615,11 @@ void drawTab(Ui::Renderer& tft, const Rect& r, const String& label, bool active,
     const int16_t room = static_cast<int16_t>(w - 8);
     uint8_t font = 2;
     if (tft.textWidth(label, 2) > room) font = 1;
-    const String fitted = shortened(tft, label, room, font);
-    inkOn(tft, fitted, active ? COLOR_TEXT : COLOR_MUTED, fill);
+    char shown[96];
+    shortenInto(tft, label.c_str(), shown, sizeof(shown), room, font);
+    inkOn(tft, shown, active ? COLOR_TEXT : COLOR_MUTED, fill);
     /* A pixel lower in the selected tab: its bar takes the top two rows. */
-    tft.drawString(fitted, static_cast<int16_t>(x + w / 2),
+    tft.drawString(shown, static_cast<int16_t>(x + w / 2),
                    static_cast<int16_t>(top + h / 2 + (active ? 1 : 0)), font);
     tft.setTextDatum(TL_DATUM);
     /* A tab is not drawn as a fill and an outline of one rectangle, so the
@@ -1678,9 +1674,10 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
      * is left as it is: each screen chose its own font for it. */
     const int16_t room = static_cast<int16_t>(r.w - 12);
     if (font == 2 && Lang::current() != Lang::Id::English && tft.textWidth(label, 2) > room) font = 1;
-    const String fitted = Ui::fitted(tft, label, room, font);
-    inkOn(tft, fitted, text, fill);
-    tft.drawString(fitted, r.x + r.w / 2, r.y + yOffset + r.h / 2, font);
+    char shown[96];
+    fitInto(tft, label.c_str(), shown, sizeof(shown), room, font);
+    inkOn(tft, shown, text, fill);
+    tft.drawString(shown, r.x + r.w / 2, r.y + yOffset + r.h / 2, font);
     tft.setTextDatum(TL_DATUM);
 }
 

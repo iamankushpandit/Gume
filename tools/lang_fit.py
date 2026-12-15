@@ -182,6 +182,10 @@ def named(where, font, room, *strings):
 named("a Prev or Next button", 1, 64, "Prev", "Next")
 named("a PIN pad key", 1, 50, "DEL", "OK")
 named("a Back button", 1, 58, "Back")
+named("the Cancel under the keyboard", 1, 38, "Cancel")
+named("the last line of an About page", 1, WIDE,
+      "Scores and progress live in this\ndevice's own memory.",
+      "The check sends nothing about\nthis device -- not even its version.")
 named("the player picker's edit button", 1, 46, "Edit")
 named("the Scores footer", 1, 76, "Switch player", "Back")
 named("a Settings tab", 1, 70, "Device", "Power", "Sound", "Admin")

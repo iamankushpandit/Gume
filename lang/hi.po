@@ -1533,7 +1533,7 @@ msgstr "यहाँ से लो"
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "The check sends nothing about\nthis device -- not even its version."
-msgstr "जाँच इस मशीन के बारे में कुछ नहीं भेजती, इसका संस्करण भी नहीं।"
+msgstr "इस मशीन का कुछ नहीं भेजते, संस्करण भी नहीं।"
 
 #: src/games/AboutModules.cpp
 #, fuzzy

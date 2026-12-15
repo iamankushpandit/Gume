@@ -119,6 +119,7 @@ rule; the last group is the part only reading catches.
 | A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree | `check_boards.py` |
 | Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of | `check_catalog.py` |
 | Every theme's colour pairs meet the contrast floors | `check_contrast.py` |
+| Every string the screens translate is in all of `lang/*.po`, with the English's placeholders, and fits where its width is known; the generated tables match the files; untranslated words on a converted screen (a ratchet: may only fall) | `check_lang.py` |
 | The d-pad selector's ring is seen on every control in every theme | `run_host_tests.py` (`ring_colour_test`) |
 | No `new`/`malloc`, no `String` per frame, no `delay()` under `src/` (a ratchet: counts may only fall) | `check_frame_rules.py` |
 | No MAC address or public IP anywhere in the repository | `check_identifiers.py` |
@@ -1192,12 +1193,34 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **Never sample the battery on the render path.** A task samples it every `Board::BATTERY_SAMPLE_MS` (2s) and publishes a snapshot; `Board::readBatteryTelemetry()` and every accessor only read that snapshot. Each accessor used to run its own blocking 10ms conversion, and a top bar calls two of them; a 2s cache after that only moved the cost onto whichever frame found it expired. See `src/hal/CLAUDE.md`.
 - **Ordinary games should not receive the full board anymore.** Use `AppGame` + `AppContext` for catalog games; that surface is limited to `Ui::Renderer` drawing, content, scoped persistence, feedback and basic navigation. The only screens still on `GameHost&` are Launcher, Settings, Wi-Fi, Profiles, Scores, About and System Info, and system screens must guard privileged actions with `requireCapability()`.
 - **Profile scoping is automatic and invisible to games.** `Board::scopedKey()` is **private**; it prefixes `p{N}_` and translates plain game keys into compact app-scoped leaves inside `getScore` / `setScore` / `saveBestScore` / `worstScore` / `loadBlob` / `saveBlob`. `BoardStorage.cpp` owns the schema-versioned migrator from the older key format; `BoardStorageMaintenance.cpp` owns NVS usage telemetry and profile deletion: removing a player clears that slot's `pN_` keys, shifts later slots down with their own persisted data, and clears the old last slot. Just call the storage API with a plain key and per-profile behaviour comes for free. Guest (`GUEST_INDEX == 5`) silently **drops all writes** — that is what makes it a guest rather than a sixth player. The one exception is the state of a game being played against another console, which is the console's and not a player's (`saveConsoleBlob()`, see below).
-- **Device settings are global, not per-profile**: theme, layout, screen flip, brightness,
+- **Device settings are global, not per-profile**: theme, language, layout, screen flip, brightness,
   sound on/off, volume, Wi-Fi credentials, NTP, NTP resync interval, timezone,
   deep sleep.
   Sound belongs on that list for a reason worth stating: the speaker belongs to
   whoever is in the room, and a console that came back loud because a different
   player picked it up is a poor thing to hand a young player in a quiet house. Per-profile: scores, mastery blobs, game visibility, course levels.
+- **A screen's words go through `Lang::tr()`, at the moment they are drawn.**
+  The system screens come in five languages; English is the source's, and a
+  string with no translation comes out in English (`src/ui/Lang.h`,
+  [docs/LANGUAGES.md](docs/LANGUAGES.md)). Four rules:
+  - **Keep English, draw the translation.** A buffer, a table or a member
+    holds the English and `tr()` is called as it is drawn. What `tr()`
+    returns is encoded for the language that is current, so a translated
+    string kept past a change of language draws as noise.
+  - **Never cut text at a byte count.** A letter may be two bytes and a Hindi
+    vowel sign belongs to the letter before it: `LangText::copy()` and
+    `Ui::shortenInto()` end between characters, `strlcpy()` and
+    `String::remove()` do not.
+  - **Never `tr()` what a player typed, a network's name, a game id, a log
+    line or a console reply.** The serial console speaks English to every
+    tool.
+  - **Change it through both setters** -- `Board::setLanguage()` and
+    `Lang::setCurrent()` -- and nothing else: the runtime sees the change and
+    repaints whatever is up (`BrainoApp::tickLanguage()`).
+
+  After changing a string: `python3 tools/gen_lang.py --sync`, translate the
+  new entries, `python3 tools/gen_lang.py` (Linux or WSL), then
+  `python tools/check_lang.py`.
 - **The admin PIN gates every route to admin powers**: switching to the admin
   profile, opening its Edit menu (rename plus its per-player game list), and
   the serial console's `unlock` (see "The serial console"). One profile is admin
@@ -1958,7 +1981,12 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           file a module -- keyboard, gamepad, fuel gauge,
                           the three Expand modules), Clock, Watchdog
 src/ui/                   Renderer, TftRenderer, Lang (the language the screens
-                          are in, and tr()), ClockArt (the drawn clocks:
+                          are in, and tr()) + LangText (how translated text
+                          is encoded and where it may be cut; pure,
+                          host-tested) + LangFont (draws the letters the
+                          panel's fonts lack) + LangStrings and LangGlyphs
+                          (generated from lang/*.po by tools/gen_lang.py),
+                          ClockArt (the drawn clocks:
                           stroked figures, flip, analog, digital),
                           PaintClip (the arithmetic of
                           the renderer's paint clip), Ui, Keypad,
@@ -1976,7 +2004,15 @@ src/ui/                   Renderer, TftRenderer, Lang (the language the screens
                           mask), Stops (what a
                           screen says about its board: whether the d-pad's
                           selector may stop on it just now)
+lang/                     the translations, one .po a language; every entry
+                          marked fuzzy is a machine draft nobody has read
 tools/                    gen_screens.py, gen_site.py, check_docs.py,
+                          gen_lang.py (lang/*.po into the firmware's tables;
+                          needs HarfBuzz and FreeType, so Linux or WSL) +
+                          check_lang.py + lang_catalog.py (the strings the
+                          source asks for) + lang_fit.py (how wide each may
+                          be) + lang_font5x7.py (the small font's accented
+                          and Cyrillic letters),
                           doc_pages.py (PRIVACY.md and docs/RESEARCH.md
                           rendered as site pages; a broken relative link
                           fails it),
@@ -2055,6 +2091,10 @@ site/                     index.template.html — the GitHub Pages landing page;
                           tags beside every release, publishes both as
                           that version's card; it also runs in full once a week
 docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
+                          LANGUAGES.md (correcting a language, adding one,
+                          converting a game, and what it costs in flash),
+                          lang-sheets/ (every system screen in each
+                          language, from the PC build),
                           DATA-FLOWS.md (every flow off the device, with
                           file:line -- PRIVACY.md at the root rests on it),
                           RESEARCH.md, STANDARDS-ALIGNMENT.md and

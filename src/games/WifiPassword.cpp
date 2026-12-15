@@ -11,6 +11,7 @@
 #include <string.h>
 #include "hal/Board.h"
 #include "ui/Lang.h"
+#include "ui/LangText.h"
 
 using Lang::tr;
 
@@ -145,19 +146,14 @@ void WifiApp::renderPassword(GameHost& host) {
     tft.setTextDatum(ML_DATUM);
     /* One '*' per character unless Show is ticked: the length is still
      * there to count, which is what catches a missed or doubled key. */
-    String shown = password_;
-    if (password_.length() > 0 && !showPassword_) {
-        char stars[64];
-        const size_t n = password_.length() < sizeof(stars) - 1 ? password_.length()
-                                                                 : sizeof(stars) - 1;
-        memset(stars, '*', n);
-        stars[n] = '\0';
-        shown = stars;
-    }
+    char typed[64];
+    LangText::copy(typed, sizeof(typed), password_.c_str());
+    if (!showPassword_) memset(typed, '*', strlen(typed));
     const Rect show = showRect();
     const int16_t fieldTextMax = static_cast<int16_t>(show.x - field.x - 16);
-    if (shown.length() == 0) shown = tr("Password");
-    shown = Ui::shortened(tft, shown, fieldTextMax, 2);
+    char shown[64];
+    Ui::shortenInto(tft, typed[0] != '\0' ? typed : tr("Password"), shown, sizeof(shown),
+                    fieldTextMax, 2);
     /* The field is not cleared above the text's own width on a shorter
      * repaint, so wipe the text area first: deleting a character, or
      * switching '*'s for letters, must not leave the old tail behind. */

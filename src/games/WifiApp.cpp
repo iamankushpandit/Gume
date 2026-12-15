@@ -422,7 +422,9 @@ void WifiApp::renderDynamic(GameHost& host) {
             tft.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
             tft.setTextColor(Ui::text(), Ui::surface());
             tft.setTextDatum(ML_DATUM);
-            tft.drawString(Ui::shortened(tft, WiFi.SSID(netIdx_[idx]), 220, 2), r.x + 8, r.y + r.h / 2, 2);
+            char name[33];
+            Ui::shortenInto(tft, WiFi.SSID(netIdx_[idx]).c_str(), name, sizeof(name), 220, 2);
+            tft.drawString(name, r.x + 8, r.y + r.h / 2, 2);
             const int32_t rssi = WiFi.RSSI(netIdx_[idx]);
             const uint8_t bars = rssi > -55 ? 4 : (rssi > -70 ? 3 : (rssi > -80 ? 2 : 1));
             for (uint8_t b = 0; b < 4; ++b) {

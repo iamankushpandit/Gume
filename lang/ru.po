@@ -1468,7 +1468,7 @@ msgstr "Смотри \"Что делает радио\"."
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Scores and progress live in this\ndevice's own memory."
-msgstr "Очки и успехи хранятся в памяти этого устройства."
+msgstr "Очки и успехи хранятся в этом устройстве."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -1533,7 +1533,7 @@ msgstr "Взять здесь"
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "The check sends nothing about\nthis device -- not even its version."
-msgstr "Запрос ничего не говорит об этом устройстве, даже его версию."
+msgstr "О консоли не сообщаем ничего, даже версию."
 
 #: src/games/AboutModules.cpp
 #, fuzzy

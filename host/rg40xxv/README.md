@@ -351,7 +351,7 @@ licence texts and the exact sources of everything in the image, and that
 bundle is what a release must offer beside the image.
 
 - Braino: GPL-3.0-or-later (this repository). Compiled into its binary: GNU
-  FreeFont's FreeSans, cut to Latin (`host/fonts/`, GPL-3.0-or-later with the
+  FreeFont's FreeSans, cut down (`host/fonts/`, GPL-3.0-or-later with the
   font exception; its `COPYING` is in Braino's legal-info), and
   stb_truetype (`host/third_party/stb/`, public domain or MIT, its text at the
   end of the header). Both are in Braino's source, so the source offer covers

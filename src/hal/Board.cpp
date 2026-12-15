@@ -289,14 +289,17 @@ String Board::profileName(uint8_t index) {
     return String("Player ") + static_cast<int>(index + 1);
 }
 
-String Board::shownProfileName(uint8_t index) {
-    if (index == GUEST_INDEX) return String(Lang::tr("Guest"));
+const char* Board::shownProfileName(uint8_t index) {
+    if (index == GUEST_INDEX) return Lang::tr("Guest");
     char key[10];
     snprintf(key, sizeof(key), "pname%u", index);
-    if (prefs_.isKey(key) && prefs_.getString(key, "").length() > 0) return profileName(index);
-    char name[48];
-    snprintf(name, sizeof(name), Lang::tr("Player %u"), static_cast<unsigned>(index + 1));
-    return String(name);
+    shownName_[0] = '\0';
+    if (prefs_.isKey(key)) prefs_.getString(key, shownName_, sizeof(shownName_));
+    if (shownName_[0] == '\0') {
+        snprintf(shownName_, sizeof(shownName_), Lang::tr("Player %u"),
+                 static_cast<unsigned>(index + 1));
+    }
+    return shownName_;
 }
 
 void Board::copyProfileName(uint8_t index, char* out, size_t cap) {

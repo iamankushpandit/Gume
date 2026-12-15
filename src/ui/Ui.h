@@ -278,10 +278,11 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
 /* Truncate `text` to fit `maxW` at `font`, ending in '.' when it was cut.
  * Header and row values both need this; System Info had its own copy. */
 String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font);
-/* The same without the mark, for where it would read as part of the words. */
-String shortened(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font);
-/* shortened() into the caller's buffer, for a screen that draws many labels
- * at once: it allocates nothing. Never cuts a character in half. */
+/* The same into the caller's buffer, which allocates nothing. */
+void fitInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+             uint8_t font);
+/* And without the mark, for where it would read as part of the words. None
+ * of the three cuts a character in half. */
 void shortenInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
                  uint8_t font);
 

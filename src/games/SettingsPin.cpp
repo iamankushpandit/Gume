@@ -308,7 +308,7 @@ void SettingsApp::renderAdminTab(GameHost& host) {
     if (adminIdx == Board::GUEST_INDEX) {
         snprintf(who, sizeof(who), "%s", tr("No admin profile is set"));
     } else {
-        snprintf(who, sizeof(who), tr("Admin profile: %s"), board.shownProfileName(adminIdx).c_str());
+        snprintf(who, sizeof(who), tr("Admin profile: %s"), board.shownProfileName(adminIdx));
     }
     tft.drawString(who, 8, 140, 1);
 

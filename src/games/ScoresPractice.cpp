@@ -119,7 +119,7 @@ void ScoresApp::practiceScanStep(GameHost& host) {
 void ScoresApp::renderPracticeList(GameHost& host, Ui::Renderer& tft, int16_t sW, int16_t sH) {
     Board& board = host.board();
     tft.setTextColor(Ui::text(), Ui::bg());
-    drawTabRowNote(tft, board.shownProfileName(board.activeProfile()).c_str(), true, sW);
+    drawTabRowNote(tft, board.shownProfileName(board.activeProfile()), true, sW);
 
     const Rect message{static_cast<int16_t>(sW * 0.0625f), static_cast<int16_t>(sH * 0.42f),
                        static_cast<int16_t>(sW * 0.875f), 20};
