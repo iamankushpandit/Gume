@@ -321,9 +321,9 @@ private:
     void noteScrollFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
     void noteScrollOutline(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
 
-    /* The icon trackers: up to four places each icon can be (the top bar, the
-     * launcher header in landscape, and in portrait, and the player picker's
-     * own Lock and Mute), with a count of the primitives seen inside each
+    /* The icon trackers: up to five places each icon can be (the top bar, the
+     * launcher header in landscape, and in portrait, the player picker's
+     * own Lock and Mute, and the first-time setup's), with a count of the primitives seen inside each
      * since it was last painted over. Slots are tried in that order, so a
      * place that only resembles an icon cannot win over the real one. */
     enum class Prim : uint8_t { Line, CircleOutline, RoundOutline, RoundFill, CircleFill, Triangle, Text };
@@ -333,7 +333,7 @@ private:
         int32_t tx0 = 0, ty0 = 0, tx1 = 0, ty1 = 0;   // the text drawn in it, for Profile
     };
     static constexpr int ICON_KINDS = 5;
-    static constexpr int ICON_SLOTS = 4;
+    static constexpr int ICON_SLOTS = 5;
     IconTrack icons_[ICON_KINDS][ICON_SLOTS];
     uint8_t iconsRot_ = 0xFF;
     const IconTrack* iconTrack(Icon icon) const;

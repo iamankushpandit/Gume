@@ -100,6 +100,10 @@ Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t scr
 int16_t railCellW(int16_t screenW, int16_t screenH);
 int16_t railWidth(Board::LayoutMode mode, int16_t screenW, int16_t screenH, uint8_t letters);
 Rect railArea(Board::LayoutMode mode, int16_t screenW, int16_t screenH, int16_t railW);
+/* The pager row under the grid: Prev at its left end, Next at its right, the
+ * page number between them. */
+Rect pagerPrevRect(int16_t screenW, int16_t screenH);
+Rect pagerNextRect(int16_t screenW, int16_t screenH);
 /* The space between tiles, and between the outer tiles and the panel edge.
  * Named because the key-focus ring is drawn in it and has to be proved to
  * fit there; see LauncherApp's focus ring. */
@@ -130,6 +134,10 @@ Rect speakerRect(Board::LayoutMode mode, int16_t screenW);
  * ProfileApp because the runtime and the handheld's d-pad read them too. */
 Rect pickerLockRect(int16_t screenW);
 Rect pickerSpeakerRect(int16_t screenW);
+
+/* The same pair in the strip across the top of the first-time setup. */
+Rect setupLockRect(int16_t screenW);
+Rect setupSpeakerRect(int16_t screenW);
 
 Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH);
 uint8_t pageSize(Board::LayoutMode mode, int16_t screenW, int16_t screenH);

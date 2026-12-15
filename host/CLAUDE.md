@@ -40,8 +40,10 @@ Home. L1 (PageUp) and R1 (PageDown) press the screen's own Prev and
 Next buttons, so they turn the launcher's pages and every other pager drawn with
 `Ui::drawPagerButton()`; the panel shim learns where those are from the labels
 it draws, and on a screen without one the keys do nothing rather than press
-whatever sits in that corner. Pushing the cursor against the left or right side
-of the screen does the same after a 250 ms dwell, and again every 700 ms while
+whatever sits in that corner. The selector walked off the end of a row turns the
+page too, but only where there is a Prev as well as a Next: the first-time
+setup's footer has a Next, and a held d-pad would run through its questions.
+Pushing the cursor against the left or right side of the screen does the same after a 250 ms dwell, and again every 700 ms while
 it is held there; the dwell is so that a cursor swept across to a tile by the
 edge does not turn the page under it. Pushing the cursor against the top or bottom of a
 list that has a scroll bar scrolls it: the cursor stays at the edge and the host
