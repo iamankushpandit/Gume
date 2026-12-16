@@ -10,6 +10,8 @@
 #include "RowList.h"
 
 #include "ui/FocusRecorder.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
 
 namespace {
 
@@ -25,14 +27,14 @@ void drawMeterBar(Ui::Renderer& tft, const Rect& r, uint8_t pct, uint16_t fill) 
     }
 }
 
-/* Truncating copy. snprintf already bounds the write; this just makes the
- * truncation explicit so an over-long value is never silently half-shown. */
+/* Truncating copy, which ends between characters: a translation's are not all
+ * one byte (ui/LangText.h). */
 void copyField(char* dst, size_t cap, const char* src) {
     if (src == nullptr) {
         dst[0] = '\0';
         return;
     }
-    snprintf(dst, cap, "%s", src);
+    LangText::copy(dst, cap, src);
 }
 
 /* FNV-1a. A collision leaves one row stale until it next changes, which at
@@ -77,23 +79,31 @@ RowList::Row* RowList::next() {
     return row;
 }
 
-void RowList::addSection(const char* title) {
+void RowList::addSection(const char* title) { addNamed(Lang::tr(title)); }
+
+void RowList::addNamed(const char* title) {
     Row* row = next();
     if (row == nullptr) return;
     row->kind = Kind::Section;
     copyField(row->label, LABEL_MAX, title);
     row->valueColor = Ui::muted();
-    row->height = 18;
+    /* Hindi's vowel signs hang below a heading and stand above the row under
+     * it, and 18 rows do not hold both. */
+    row->height = Lang::tall() ? 22 : 18;
 }
 
 void RowList::addRow(const char* label, const char* value, uint16_t valueColor, int16_t height) {
+    addTextRow(Lang::tr(label), value, valueColor, height);
+}
+
+void RowList::addTextRow(const char* label, const char* value, uint16_t valueColor, int16_t height) {
     Row* row = next();
     if (row == nullptr) return;
     row->kind = Kind::Text;
     copyField(row->label, LABEL_MAX, label);
     copyField(row->value, VALUE_MAX, value);
     row->valueColor = valueColor == 0 ? Ui::text() : valueColor;
-    row->height = height;
+    row->height = height > 0 ? height : static_cast<int16_t>(Lang::tall() ? 19 : 16);
 }
 
 void RowList::addMeter(uint8_t pct, uint16_t color) {
@@ -133,6 +143,14 @@ int16_t RowList::totalHeight() const {
     return total;
 }
 
+int16_t RowList::rowTop(uint8_t index) const {
+    int16_t top = PAD_Y;
+    for (uint8_t i = 0; i < index && i < count_; ++i) {
+        top = static_cast<int16_t>(top + rows_[i].height);
+    }
+    return top;
+}
+
 void RowList::clampScroll(int16_t& offset, int16_t viewportH) const {
     const int16_t maxScroll = static_cast<int16_t>(max<int16_t>(0, totalHeight() - viewportH));
     if (offset < 0) offset = 0;
@@ -161,6 +179,7 @@ void RowList::drawScrollBar(Ui::Renderer& tft, const Rect& r, int16_t totalH, in
 
 uint32_t RowList::layoutHash() const {
     uint32_t h = mix(FNV_OFFSET, count_);
+    h = mix(h, static_cast<uint32_t>(static_cast<uint16_t>(valueColumn_)));
     for (uint8_t i = 0; i < count_; ++i) {
         h = mix(h, static_cast<uint32_t>(rows_[i].kind));
         h = mix(h, static_cast<uint32_t>(static_cast<uint16_t>(rows_[i].height)));
@@ -186,7 +205,8 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
     const int16_t rightPad = needsScrollBar
         ? static_cast<int16_t>(PAD_X + SCROLLBAR_W + 6) : PAD_X;
     const int16_t labelX = static_cast<int16_t>(r.x + PAD_X);
-    const int16_t valueX = static_cast<int16_t>(r.x + max<int16_t>(92, r.w / 2));
+    const int16_t valueX = static_cast<int16_t>(
+        r.x + (valueColumn_ > 0 ? valueColumn_ : max<int16_t>(92, r.w / 2)));
     const int16_t right = static_cast<int16_t>(r.x + r.w - rightPad);
     /* A row repainted on its own may clear up to here and no further: the
      * scrollbar track starts at r.x + r.w - SCROLLBAR_W - 2 and is not redrawn
@@ -249,8 +269,12 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
                  * the strip first would blink the row for every change. */
                 tft.setTextDatum(TL_DATUM);
                 tft.setTextColor(Ui::muted(), Ui::surface());
-                const int16_t labelEnd =
-                    static_cast<int16_t>(labelX + tft.drawString(row.label, labelX, y, 1));
+                /* A label that would run into its value is shortened like
+                 * one: a translation is often longer than the English. */
+                const int16_t labelRoom = static_cast<int16_t>(
+                    (row.value[0] != '\0' ? valueX : right) - labelX - 4);
+                const int16_t labelEnd = static_cast<int16_t>(labelX + tft.drawString(
+                    Ui::fitted(tft, row.label, labelRoom, 1), labelX, y, 1));
                 tft.setTextColor(row.valueColor, Ui::surface());
                 const int16_t valueEnd = static_cast<int16_t>(valueX + tft.drawString(
                     Ui::fitted(tft, row.value, static_cast<int16_t>(right - valueX), 1),

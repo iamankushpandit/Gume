@@ -24,9 +24,13 @@ private:
     Rect prevRect(int16_t w, int16_t h) const;
     Rect nextRect(int16_t w, int16_t h) const;
     void drawLine(Ui::Renderer& tft, int16_t y, const String& text, uint8_t font = 2) const;
+    int16_t paragraph(Ui::Renderer& tft, int16_t y, const char* text) const;
     void renderIntro(Ui::Renderer& tft);
     void renderGames(Ui::Renderer& tft, int16_t w);
     void renderRadios(Ui::Renderer& tft, Board& board);
+    /* What System Info's Traffic tab keeps, and the count of it, read from
+     * the log. */
+    void renderTraffic(Ui::Renderer& tft, Board& board);
     void renderPassword(Ui::Renderer& tft);
     void renderWarranty(Ui::Renderer& tft);
     /* Only reached on a board whose profile wires a BOOT key; see

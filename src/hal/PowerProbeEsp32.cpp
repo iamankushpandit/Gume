@@ -17,6 +17,7 @@
  * hal/CLAUDE.md), so onCharger stays unknown rather than being inferred. */
 
 #include "PowerProbe.h"
+#include "ui/Lang.h"
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -27,7 +28,7 @@ namespace {
 
 class Esp32PowerProbe : public PowerProbe {
 public:
-    const char* source() const override { return "Cell voltage only"; }
+    const char* source() const override { return Lang::key("Cell voltage only"); }
 
     void read(PowerReading& out) override {
         out.cpuMhz = static_cast<int32_t>(getCpuFrequencyMhz());
@@ -35,18 +36,18 @@ public:
         /* Modem sleep off keeps the radio listening continuously, which is the
          * leading suspect for a console that drains overnight with Wi-Fi set. */
         if (WiFi.getMode() == WIFI_OFF) {
-            out.addDetail("Wi-Fi radio", "Off");
+            out.addDetail(Lang::key("Wi-Fi radio"), Lang::key("Off"));
         } else {
             wifi_ps_type_t ps = WIFI_PS_NONE;
             const bool known = esp_wifi_get_ps(&ps) == ESP_OK;
-            out.addDetail("Wi-Fi radio", !known ? "On"
-                                         : ps == WIFI_PS_NONE ? "On, no power save"
-                                                              : "On, modem sleep");
+            out.addDetail(Lang::key("Wi-Fi radio"), !known ? Lang::key("On")
+                                         : ps == WIFI_PS_NONE ? Lang::key("On, no power save")
+                                                              : Lang::key("On, modem sleep"));
         }
         /* Up is not the same as advertising: the teardown is deferred while
          * Wi-Fi runs (see BleBeacon in hal/CLAUDE.md). */
-        out.addDetail("BT control", esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_ENABLED
-                                        ? "Up" : "Down");
+        out.addDetail(Lang::key("BT control"), esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_ENABLED
+                                        ? Lang::key("Up") : Lang::key("Down"));
     }
 };
 

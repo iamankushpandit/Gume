@@ -9,6 +9,9 @@
 
 #include "AppRuntime.h"
 
+#include "hal/LauncherText.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 
 /* The launcher's A-Z rail, and the one text size it writes in. Split out of
@@ -19,7 +22,10 @@ void LauncherApp::buildLetters(GameHost& host) {
     const uint8_t total = host.launcherEntryCount();
     letters_.build(total, [&](uint8_t i) {
         const AppDefinition& e = host.launcherEntry(i);
-        return e.isCatalogApp() ? LetterRail::keyOf(e.title()) : LetterRail::SYSTEM;
+        if (!e.isCatalogApp()) return static_cast<uint16_t>(LetterRail::SYSTEM);
+        uint16_t letter;
+        return Lang::sortRank(e.title(), letter) >= 0
+            ? letter : static_cast<uint16_t>(LetterRail::keyOf(e.title()));
     });
     firstSystem_ = total;
     if (letters_.count > 0 && letters_.letter[letters_.count - 1] == LetterRail::SYSTEM) {
@@ -108,7 +114,8 @@ void LauncherApp::drawRail(GameHost& host, int16_t railW, uint8_t pageSize, uint
             tft.fillRect(sx + (sw - baseW) / 2, sy + side - t, baseW, t, ink);
             continue;
         }
-        const char text[2] = {letters_.letter[i], '\0'};
+        char text[4];
+        LangText::encode(letters_.letter[i], text);
         tft.setTextColor(ink, fill);
         const uint8_t font = (box.h >= 18 && box.w >= 14) ? 2 : 1;
         tft.drawString(text, static_cast<int16_t>(box.x + box.w / 2),
@@ -143,7 +150,9 @@ bool LauncherApp::scrubRail(GameHost& host, const TouchPoint& touch) {
     return true;
 }
 
-/* ONE title size and ONE subtitle size, whichever way up the console is.
+/* ONE title size and ONE subtitle size, whichever way up the console is --
+ * except where LauncherText::perOrientation() says otherwise (the Android
+ * tablets), which measure against the tiles up now alone.
  *
  * The launcher used to pick its sizes from the tiles of the layout up now,
  * which on the Portal+ meant 32px titles in landscape and 16px in portrait:
@@ -175,15 +184,20 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
         int16_t textW;
         int16_t tileH;
     };
+    /* Both orientations, or on a tablet only the one up now. */
+    const bool own = LauncherText::perOrientation();
+    const bool tallNow = host.board().layoutMode() == Board::LayoutMode::Vertical;
     Room rooms[2];
+    uint8_t roomCount = 0;
     for (uint8_t k = 0; k < 2; ++k) {
         const bool tall = k == 1;
+        if (own && tall != tallNow) continue;
         const Board::LayoutMode m = tall ? Board::LayoutMode::Vertical : Board::LayoutMode::Horizontal;
         const int16_t rw = tall ? shortSide : longSide;
         const int16_t rh = tall ? longSide : shortSide;
         const int16_t railW = LauncherLayout::railWidth(m, rw, rh, letters_.count);
         const Rect t = LauncherLayout::tileRect(0, m, rw, rh, railW);
-        rooms[k] = Room{tall, static_cast<int16_t>(tall ? t.w - 6 : t.w * 0.66f - 8), t.h};
+        rooms[roomCount++] = Room{tall, static_cast<int16_t>(tall ? t.w - 6 : t.w * 0.66f - 8), t.h};
     }
 
     Styles out;
@@ -193,7 +207,8 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
         const TextStyle s = TITLES[ti];
         if (ti + 1 == TITLE_COUNT) break;   // the smallest is the floor
         bool fits = true;
-        for (const Room& r : rooms) {
+        for (uint8_t k = 0; k < roomCount; ++k) {
+            const Room& r = rooms[k];
             /* Room for the subtitle under it in landscape; in portrait the
              * icon above and two subtitle lines below share the tile. */
             if (r.tall ? s.height() > r.tileH / 4 : s.height() + 8 + 12 > r.tileH) fits = false;
@@ -201,8 +216,9 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
         tft.setTextSize(s.size);
         for (uint8_t i = 0; fits && i < total; ++i) {
             const AppDefinition& e = host.launcherEntry(i);
-            for (const Room& r : rooms) {
-                if (tft.textWidth(e.title(), s.font) > r.textW) {
+            for (uint8_t k = 0; k < roomCount; ++k) {
+                const Room& r = rooms[k];
+                if (tft.textWidth(Lang::tr(e.title()), s.font) > r.textW) {
                     fits = false;
                     titleHeldBy = e.id();
                     break;
@@ -219,7 +235,8 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
         const TextStyle s = SUBS[si];
         if (si + 1 == SUB_COUNT) break;
         bool fits = true;
-        for (const Room& r : rooms) {
+        for (uint8_t k = 0; k < roomCount; ++k) {
+            const Room& r = rooms[k];
             const int16_t need = r.tall ? static_cast<int16_t>(out.title.height() + 2 * (s.height() + 2))
                                         : static_cast<int16_t>(out.title.height() + s.height() + 12);
             if (r.tall ? need > r.tileH * 52 / 100 : need > r.tileH) fits = false;
@@ -227,8 +244,9 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
         tft.setTextSize(s.size);
         for (uint8_t i = 0; fits && i < total; ++i) {
             const AppDefinition& e = host.launcherEntry(i);
-            for (const Room& r : rooms) {
-                if (!subtitleFits(tft, e.subtitle(), r.textW, r.tall, s.font)) {
+            for (uint8_t k = 0; k < roomCount; ++k) {
+                const Room& r = rooms[k];
+                if (!subtitleFits(tft, Lang::tr(e.subtitle()), r.textW, r.tall, s.font)) {
                     fits = false;
                     subHeldBy = e.id();
                     break;
@@ -240,11 +258,12 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
     out.sub = SUBS[si < SUB_COUNT ? si : SUB_COUNT - 1];
     tft.setTextSize(1);
 
-    const uint32_t key = (static_cast<uint32_t>(w) << 16) ^ static_cast<uint32_t>(h) ^ total;
+    const uint32_t key = (static_cast<uint32_t>(w) << 16) ^ static_cast<uint32_t>(h) ^ total ^ (own ? 0x8000U : 0U) ^
+                         (static_cast<uint32_t>(Lang::current()) << 12);
     if (key != loggedScaleKey_) {
         loggedScaleKey_ = key;
-        Serial.printf("[launcher] %dx%d: titles font %u x%u%s%s, subtitles font %u x%u%s%s\n",
-                      static_cast<int>(w), static_cast<int>(h),
+        Serial.printf("[launcher] %dx%d%s: titles font %u x%u%s%s, subtitles font %u x%u%s%s\n",
+                      static_cast<int>(w), static_cast<int>(h), own ? " (this way up only)" : "",
                       static_cast<unsigned>(out.title.font), static_cast<unsigned>(out.title.size),
                       titleHeldBy ? ", held by " : "", titleHeldBy ? titleHeldBy : "",
                       static_cast<unsigned>(out.sub.font), static_cast<unsigned>(out.sub.size),

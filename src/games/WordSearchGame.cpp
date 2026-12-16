@@ -72,6 +72,7 @@ void WordSearchGame::resume(AppContext& host, uint32_t awayMs) {
     movedOn(until_, awayMs);
     movedOn(wrongUntil_, awayMs);
     movedOn(hintUntil_, awayMs);
+    movedOn(sceneStart_, awayMs);
 }
 
 void WordSearchGame::newPuzzle() {
@@ -87,6 +88,7 @@ void WordSearchGame::newPuzzle() {
     dragging_ = false;
     wrongFrom_ = wrongTo_ = NONE;
     hintCell_ = NONE;
+    sceneWord_ = NONE;
     drawnGrid_ = false;
     drawnPanel_ = false;
 }
@@ -117,6 +119,7 @@ void WordSearchGame::pick(AppContext& host, uint8_t from, uint8_t to) {
         return;
     }
     found_ = static_cast<uint8_t>(found_ | (1u << word));
+    startScene(static_cast<uint8_t>(word));
     if (hintCell_ != NONE) {
         const WS::Placed& w = puzzle_.words[word];
         if (hintCell_ == w.row * WS::MAX_COLS + w.col) hintCell_ = NONE;
@@ -155,6 +158,32 @@ void WordSearchGame::puzzleDone(AppContext& host) {
     until_ = millis() + DONE_MS;
 }
 
+/* The found word's scene starts; one plays at a time, so a word found while
+ * the last one's is still running cuts that one short and its cells settle. */
+void WordSearchGame::startScene(uint8_t word) {
+    sceneWord_ = word;
+    sceneArt_ = WS::artFor(WS::WORDS[puzzle_.words[word].word]);
+    sceneStart_ = millis();
+    sceneStep_ = 0;
+}
+
+/* A frame of the scene is due when its step moves on; past the last, the
+ * cells go back to Found. Repaints are the word's cells and nothing else. */
+void WordSearchGame::tickScene(uint32_t now) {
+    if (sceneWord_ == NONE) return;
+    const uint32_t ran = now - sceneStart_;
+    if (ran >= WordSearchArt::PLAY_MS) {
+        sceneWord_ = NONE;
+        markDirty();
+        return;
+    }
+    const uint8_t step = static_cast<uint8_t>(ran * WordSearchArt::STEPS / WordSearchArt::PLAY_MS);
+    if (step != sceneStep_) {
+        sceneStep_ = step;
+        markDirty();
+    }
+}
+
 /* Light the first letter of the first word not yet found. It costs a slip:
  * a puzzle solved by hints is not a puzzle solved. */
 void WordSearchGame::hint(AppContext& host) {
@@ -174,6 +203,7 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
     canvasW_ = static_cast<int16_t>(host.display().width());
     canvasH_ = static_cast<int16_t>(host.display().height());
     Ui::setBoardStops(gridRect(), phase_ == Phase::Play);
+    tickScene(now);
 
     if (phase_ == Phase::Done) {
         if (now >= until_) {

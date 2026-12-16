@@ -89,6 +89,11 @@
  * of the two it is drawing through. */
 #define TFT_ESPI_PAINT_CLIP 1
 
+/* And it can be told about a line of text ui/LangFont.h draws from its own
+ * pictures, which never passes through drawString() below: BRAINO_FIT_LOG
+ * (host/src/HostFit.h) has to see every line, not only the plain ones. */
+#define TFT_ESPI_NOTES_TEXT 1
+
 class TFT_eSPI {
 public:
     TFT_eSPI(int16_t w = 240, int16_t h = 320) { (void)w; (void)h; }
@@ -98,6 +103,9 @@ public:
     void setRotation(uint8_t r);
     uint8_t getRotation() const { return rotation_; }
     void invertDisplay(bool invert) { inverted_ = invert; }
+    void noteTextMeasured(const char* text);
+    void noteTextDrawn(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, int32_t h,
+                       bool onGround);
     void setTextWrap(bool wrapX, bool wrapY = false) { (void)wrapX; (void)wrapY; }
 
     /* Panel commands. Sleep In/Out and Display On/Off are the only ones the
@@ -148,6 +156,7 @@ public:
         return drawString(text.c_str(), x, y, font);
     }
     int16_t drawCentreString(const char* text, int32_t x, int32_t y, uint8_t font);
+    int16_t drawChar(uint16_t code, int32_t x, int32_t y, uint8_t font);
 
     void setViewport(int32_t x, int32_t y, int32_t w, int32_t h, bool vpDatum = true);
     void resetViewport();
@@ -277,7 +286,6 @@ private:
     void circleQuarters(int32_t x0, int32_t y0, int32_t r, uint8_t corners, uint16_t color);
     void fillCircleHalves(int32_t x0, int32_t y0, int32_t r, uint8_t sides, int32_t stretch,
                           uint16_t color);
-    int16_t drawChar(uint16_t code, int32_t x, int32_t y, uint8_t font);
     /* Round and slanted shapes at the real resolution (HostTftShapes.cpp). */
     bool realShapes() const;
     void realCircle(int32_t ax, int32_t ay, int32_t r, bool filled, uint8_t quarters,
@@ -321,9 +329,9 @@ private:
     void noteScrollFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
     void noteScrollOutline(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
 
-    /* The icon trackers: up to four places each icon can be (the top bar, the
-     * launcher header in landscape, and in portrait, and the player picker's
-     * own Lock and Mute), with a count of the primitives seen inside each
+    /* The icon trackers: up to five places each icon can be (the top bar, the
+     * launcher header in landscape, and in portrait, the player picker's
+     * own Lock and Mute, and the first-time setup's), with a count of the primitives seen inside each
      * since it was last painted over. Slots are tried in that order, so a
      * place that only resembles an icon cannot win over the real one. */
     enum class Prim : uint8_t { Line, CircleOutline, RoundOutline, RoundFill, CircleFill, Triangle, Text };
@@ -333,7 +341,7 @@ private:
         int32_t tx0 = 0, ty0 = 0, tx1 = 0, ty1 = 0;   // the text drawn in it, for Profile
     };
     static constexpr int ICON_KINDS = 5;
-    static constexpr int ICON_SLOTS = 4;
+    static constexpr int ICON_SLOTS = 5;
     IconTrack icons_[ICON_KINDS][ICON_SLOTS];
     uint8_t iconsRot_ = 0xFF;
     const IconTrack* iconTrack(Icon icon) const;
@@ -354,6 +362,7 @@ private:
     TabMark pendingTab_;
     void noteTabFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
     void noteTabSquare(int32_t x, int32_t y, int32_t w, int32_t h);
+    bool textGround_ = false;   // the next fillRect() is a line's own ground
     void logicalToFrame(int32_t x, int32_t y, int16_t& fx, int16_t& fy) const;
 
     /* Controls, in absolute logical coordinates and in the frame. `focusFill_`

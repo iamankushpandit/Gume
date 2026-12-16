@@ -16,7 +16,7 @@ body:
       value: |
         Every game runs on every device Braino runs on: the ESP32 boards, the
         Attaky Cyber Deck Plus and the Anbernic RG40XX V. On the ESP32 boards
-        flash is the binding constraint -- over 80% of the 3 MB app partition is
+        flash is the binding constraint -- over 80% of the 3.5 MB app partition is
         already used, and artwork and data tables dominate. That is not a reason
         not to propose something; it is what your proposal will be weighed
         against, so it is better said up front.

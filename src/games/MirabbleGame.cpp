@@ -12,6 +12,9 @@
 #include "engine/Entropy.h"
 #include "ui/Stops.h"
 
+#include <stdio.h>
+#include <string.h>
+
 /* Turn flow, input and the computer's pacing. Drawing is in MirabbleDraw,
  * the nearby session in MirabbleNet, saving in MirabbleSave; the rules, the
  * word list and the computer's search in MirabbleRules. */
@@ -37,14 +40,31 @@ constexpr uint32_t CPU_THINK_MS = 900;
 /* Its search runs in slices of the frame, never all at once. */
 constexpr uint32_t CPU_SLICE_US = 8000;
 
+/* What is wrong with a play, in the news strip: 106px, so sixteen characters
+ * at font 1. Each names the one rule the play breaks. */
 const char* faultText(Mb::Fault f) {
     switch (f) {
         case Mb::Fault::NotInLine: return "One row or column";
-        case Mb::Fault::Gap: return "Fill the gap";
+        case Mb::Fault::Gap: return "Gap in the word";
         case Mb::Fault::Star: return "Cover the star";
-        case Mb::Fault::Alone: return "Join a word";
-        case Mb::Fault::OneLetter: return "Add one more";
+        case Mb::Fault::Alone: return "Touch a word";
+        case Mb::Fault::OneLetter: return "Add another tile";
+        case Mb::Fault::Taken: return "Square is taken";
+        case Mb::Fault::NotInRack: return "Not your tile";
         default: return "";
+    }
+}
+
+/* The news line for a word the list does not have: the word itself, so the
+ * player knows which -- a crossing word, not only the one they meant. */
+void unknownText(const char* word, char* out, size_t size) {
+    const size_t len = strlen(word);
+    if (len > Mb::MAX_WORD_LEN) {
+        snprintf(out, size, "%s?", word);          // longer than the list holds
+    } else if (len + 12 <= 17) {
+        snprintf(out, size, "%s not a word", word);
+    } else {
+        snprintf(out, size, "%s?", word);
     }
 }
 
@@ -58,10 +78,26 @@ const char* MirabbleGame::title() const {
     return mirabbleAppMetadata().title;
 }
 
+const char* MirabbleGame::levelName(Mb::Level level) {
+    switch (level) {
+        case Mb::Level::Easy: return "Easy";
+        case Mb::Level::Hard: return "Hard";
+        default: return "Medium";
+    }
+}
+
+void MirabbleGame::loadLevel(AppContext& host) {
+    uint8_t stored = static_cast<uint8_t>(Mb::Level::Medium);
+    host.loadBlob(LEVEL_KEY, &stored, sizeof(stored));
+    level_ = stored < Mb::LEVELS ? static_cast<Mb::Level>(stored) : Mb::Level::Medium;
+}
+
 void MirabbleGame::begin(AppContext& host) {
     confirmUntilMs_ = 0;
     confirmShown_ = false;
     sureUntilMs_ = 0;
+    levelStale_ = false;
+    loadLevel(host);
     openGame(host);
     lobbyStale_ = true;
     markFullDirty();
@@ -312,7 +348,7 @@ void MirabbleGame::refreshPreview() {
         if (preview_.unknown != Mb::MAX_WORDS) {
             char odd[Mb::SIZE + 1];
             Mb::wordText(st_, pending_, preview_.words[preview_.unknown], odd);
-            snprintf(line, sizeof(line), "%s?", odd);
+            unknownText(odd, line, sizeof(line));
             setMessage(line, 2);
         } else {
             snprintf(line, sizeof(line), "%s", word);
@@ -441,11 +477,12 @@ void MirabbleGame::pressPlay(AppContext& host, uint32_t now) {
         return;
     }
     if (preview_.unknown != Mb::MAX_WORDS && now >= sureUntilMs_) {
-        /* Not refused: the list is short and written for young players. It
-         * asks once, so a typo is not played by accident. */
+        /* Not refused: the list is ENABLE, so a word it lacks is almost
+         * always a typo, but the other player is the referee, not the
+         * console. It asks once, so a slip is not played by accident. */
         sureUntilMs_ = now + CONFIRM_MS;
         host.playSound(Sound::Tap);
-        setMessage("Not in my list", 2);
+        setMessage("Play it anyway?", 2);
         markDirty();
         return;
     }
@@ -501,7 +538,8 @@ void MirabbleGame::pressAction(AppContext& host, uint32_t now) {
 void MirabbleGame::updateComputer(AppContext& host, uint32_t now) {
     if (now < timerMs_) return;
     if (!searching_) {
-        Mb::beginSearch(search_, st_, seed_ ^ (static_cast<uint32_t>(st_.turn) * 2654435761U));
+        Mb::beginSearch(search_, st_, seed_ ^ (static_cast<uint32_t>(st_.turn) * 2654435761U),
+                        level_);
         searching_ = true;
     }
     const uint32_t t0 = micros();

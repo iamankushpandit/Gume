@@ -74,7 +74,12 @@ public:
 
     static Lamp lampBand(int16_t percent);
     /* "Awake full WBL". W Wi-Fi, B Bluetooth, L the case lights. */
-    static void label(const State& state, char* out, size_t size);
+    /* In the screens' language where `say` is Lang::tr; the serial log and the
+     * console leave it out and get the English. */
+    using Say = const char* (*)(const char*);
+    static void label(const State& state, char* out, size_t size, Say say = asIs);
+
+    static const char* asIs(const char* english) { return english; }
 
     void reset();
     /* `seconds` of time that ended with this reading, spent in `state`. Time on

@@ -21,6 +21,7 @@
 #include "HostLed.h"
 #include "HostPlatform.h"
 #include "HostScreenPower.h"
+#include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 
 
@@ -265,8 +266,10 @@ void TFT_eSPI::beginShape(uint32_t a, int32_t b, int32_t c, int32_t d, int32_t e
 
 void TFT_eSPI::notePagerLabel(const char* text, int32_t x, int32_t y, int32_t w, int32_t h) {
     int slot = -1;
-    if (std::strcmp(text, "Prev") == 0) slot = 0;
-    else if (std::strcmp(text, "Next") == 0) slot = 1;
+    /* In whatever language the screens are in: these are the words
+     * Ui::drawPagerButton() is given. */
+    if (std::strcmp(text, Lang::tr("Prev")) == 0) slot = 0;
+    else if (std::strcmp(text, Lang::tr("Next")) == 0) slot = 1;
     if (slot < 0) return;
     const int32_t cx = x + w / 2;
     const int32_t cy = y + h / 2;
@@ -394,17 +397,19 @@ void TFT_eSPI::placeIcons() {
     const int16_t w = width();
     const Rect places[ICON_KINDS][ICON_SLOTS] = {
         {LauncherLayout::topBarSettingsRect(w), LauncherLayout::gearRect(Mode::Horizontal, w),
-         LauncherLayout::gearRect(Mode::Vertical, w), Rect{}},
+         LauncherLayout::gearRect(Mode::Vertical, w), Rect{}, Rect{}},
         {LauncherLayout::topBarLockRect(w), LauncherLayout::lockRect(Mode::Horizontal, w),
-         LauncherLayout::lockRect(Mode::Vertical, w), LauncherLayout::pickerLockRect(w)},
+         LauncherLayout::lockRect(Mode::Vertical, w), LauncherLayout::pickerLockRect(w),
+         LauncherLayout::setupLockRect(w)},
         {LauncherLayout::topBarSpeakerRect(w), LauncherLayout::speakerRect(Mode::Horizontal, w),
-         LauncherLayout::speakerRect(Mode::Vertical, w), LauncherLayout::pickerSpeakerRect(w)},
+         LauncherLayout::speakerRect(Mode::Vertical, w), LauncherLayout::pickerSpeakerRect(w),
+         LauncherLayout::setupSpeakerRect(w)},
         /* Only the top bar: the launcher has no Home, being it. The empty rects
          * count nothing, and iconTrack() passes over them. */
-        {LauncherLayout::topBarHomeRect(), Rect{}, Rect{}, Rect{}},
+        {LauncherLayout::topBarHomeRect(), Rect{}, Rect{}, Rect{}, Rect{}},
         /* Only the launcher: the top bar names no player. */
         {Rect{}, LauncherLayout::profileRect(Mode::Horizontal, w),
-         LauncherLayout::profileRect(Mode::Vertical, w), Rect{}},
+         LauncherLayout::profileRect(Mode::Vertical, w), Rect{}, Rect{}},
     };
     for (int i = 0; i < ICON_KINDS; ++i) {
         for (int j = 0; j < ICON_SLOTS; ++j) {

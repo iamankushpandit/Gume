@@ -19,6 +19,7 @@
 #include "hal/PowerMonitor.h"
 #include "hal/PanelSize.h"
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 #include "ui/Stops.h"
 
@@ -64,7 +65,7 @@ void BrainoApp::beginScreenPaint() {
  *
  * A playable game that does NOT follow layout is the original contract: it is
  * authored against a fixed 320x240 landscape canvas, forced to landscape by
- * rotationForActiveScreen(), and scaled up on a bigger panel. All 31 games in
+ * rotationForActiveScreen(), and scaled up on a bigger panel. Every game in
  * the catalog work that way and are unaffected by this.
  *
  * A playable game that DOES follow layout has opted out of both halves at
@@ -142,7 +143,10 @@ void BrainoApp::begin() {
      * silently collapses every theme that is not Light into Dark the moment a
      * third one exists. */
     Ui::setTheme(static_cast<Ui::Theme>(board_.themeMode()));
+    Lang::setCurrent(static_cast<Lang::Id>(board_.language()));
+    languageDrawn_ = Lang::current();
 
+    const bool hadPlayers = board_.playerCount() > 0;
     /* First-boot: automatically create default Admin profile with PIN 0000. */
     if (board_.playerCount() == 0 && board_.adminProfileIndex() == Board::GUEST_INDEX) {
         uint8_t adminIdx = board_.addPlayer("Admin");
@@ -159,7 +163,7 @@ void BrainoApp::begin() {
     if (board_.isAdminProfile(board_.activeProfile())) {
         board_.setActiveProfile(Board::GUEST_INDEX);
     }
-    openProfiles();
+    firstScreen(hadPlayers);
 
     /* The console introduces itself. Synthesised from a phoneme table in
      * BoardAudio.cpp rather than played from a clip -- there is no audio file
@@ -305,6 +309,15 @@ void BrainoApp::loop() {
         requestChromeRender();
     }
 
+    /* The beacon comes on the air a moment after it is switched on, and goes
+     * when it is switched off, whatever screen did it: the launcher header's
+     * rune and this console's tag beside it follow, header-only. */
+    const bool beaconNow = BleBeacon::active();
+    if (beaconNow != lastBeaconActive_) {
+        lastBeaconActive_ = beaconNow;
+        requestChromeRender();
+    }
+
     if (view_ == View::Asleep) {
         if (rawTouch.justPressed || rawTouch.down || keyPress) {
             wakeFromSleep();
@@ -424,12 +437,12 @@ void BrainoApp::loop() {
             pressNotice(nowMs);
             swallowTouch_ = true;
             selectorLetGo();
-        } else if (activeGame_ != &launcher_ && Ui::settingsShown() &&
+        } else if (activeGame_ != &launcher_ && activeGame_ != &setup_ && Ui::settingsShown() &&
             touch.justPressed && settingsButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             /* Only where the gear is drawn: for anyone but the admin the slot
              * is empty, and a press there belongs to the screen. */
             openSettings();
-        } else if (activeGame_ != &launcher_ &&
+        } else if (activeGame_ != &launcher_ && activeGame_ != &setup_ &&
                    touch.justPressed && homeButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             goHome();
         /* Above the screen's own update(), so the tap that locks is consumed
@@ -481,6 +494,8 @@ void BrainoApp::loop() {
          * A no-op on every other screen, and after a press the chrome took. */
         settleCarryOn();
         settleSplash();
+        settleSetup();
+        tickLanguage();
         /* Whether the screen, or its chrome, painted this frame: the
          * selector's ring was painted over if so, and goes back on after. */
         bool repainted = false;
@@ -643,13 +658,14 @@ uint8_t BrainoApp::rotationForActiveScreen() {
 
 void BrainoApp::leaveActiveGame() {
     if (activeGame_ == nullptr) {
+        applyPlayerLook();
         return;
     }
     const char* leaving = Watchdog::context();
     /* A join request belongs to the visit it was made for: taken, or not,
      * it goes when that screen does (settleCarryOn() sets it afresh). */
     asking_join_ = false;
-    joinFrom_[0] = ' ';
+    joinFrom_[0] = '\0';
     joinApp_ = nullptr;
     noteGameLeft();     // before end(): the question is about the game as it stood
     activeGame_->end(*this);
@@ -660,9 +676,11 @@ void BrainoApp::leaveActiveGame() {
     Ui::clearBoardStops();
     Ui::clearOverlayStops();
     Watchdog::noteScreenLeft(leaving, heapAtLaunch_);
+    applyPlayerLook();   // the player may have changed: theme before the next paint
 }
 
 void BrainoApp::goHome() {
+    if (setupTakesHome()) return;   // during the setup, Home is one step back
     leaveActiveGame();
     NearbyPlay::setActiveApp(board_, nullptr);
     Watchdog::setContext("Launcher");
@@ -689,6 +707,7 @@ void BrainoApp::goHome() {
     beginScreenPaint();
     activeGame_->render(*this);
     activeGame_->clearDirty();
+    offerTour();
 }
 
 void BrainoApp::relaunchActiveGame() {
@@ -704,6 +723,7 @@ void BrainoApp::relaunchActiveGame() {
 }
 
 void BrainoApp::openSettings() {
+    if (setupTakesHome()) return;   // Wi-Fi's own way back, when the setup opened it
     launch(appById("settings"));
 }
 

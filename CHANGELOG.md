@@ -46,6 +46,98 @@ markings readable, the display's flex label, and the screen under any Braino!
 image already on it. The same name is sold with different glass inside, and
 the pictures are what a port is written from.
 
+**The first time it is switched on, the console asks how to be set up.** One
+question a screen, with Back, Next and a progress bar: which way up, the
+administrator's name and PIN, Wi-Fi and the time zone, sound, brightness and
+theme, the players, each player's games, nearby play, and what stays on the
+console; then a tour of where everything is. Nobody used to be told that the
+administrator's PIN was 0000. Now it is asked for, twice, and keeping 0000
+takes a second press. Every question can be skipped, and a time zone nobody
+picks is looked up when the console connects, as it always was. The step is
+kept, so a console switched off half way carries on where it was, behind the
+PIN if one has been chosen.
+
+- **Games can be given by subject.** All games, Numbers, Words, World and
+  science, Puzzles or Board games in one press each, or one by one as before.
+- **The tour shows the real screens.** The home screen, a game's top bar, the
+  player picker and a games list are drawn by the code that draws them, with a
+  ring round the part being described.
+- **A console that already has players is not asked anything.** Its
+  administrator is offered the tour once, by a notice on the home screen.
+- **Settings → Admin has Set up again and Take the tour.** Setting up again
+  removes no players and no scores. A factory reset brings the first-time
+  questions back.
+- **A player can have a theme and a screen saver of their own.** The setup
+  chooses the console's, saver included, and the administrator gives a player
+  another in Profiles → Edit → Theme and saver, where the saver plays in a
+  window as it is chosen. Picking that player turns the console to their
+  colours; the administrator and Guest see the console's. Players have no
+  control for it. The serial console's `look` sets it, and
+  `tools/configure_boards.py` takes a `looks` list.
+- **The serial console has a `setup` setting.** `set setup done` puts the
+  questions away and `set setup again` has the next start ask them;
+  `tools/configure_boards.py` sends the first to a board that is still
+  asking.
+
+**Braino speaks Spanish, French, Hindi and Russian.** *Settings -> Device*
+has a language button, and everything that is not a game changes with it at
+once: the launcher and every game's name, the card a game opens with, the
+player picker, Settings, Wi-Fi, Scores, System Info, About, Nearby, the lock
+screen and every notice. The launcher sorts and files the games in that
+language's own alphabet. The games themselves are still in English. Each
+translation is a machine draft that nobody who speaks the language has read
+yet; `docs/LANGUAGES.md` says how to correct one. An English console draws
+what it always did.
+
+**Vepoly: a tower no longer ends a game in one landing.** Rent with houses
+was up to sixty times a street's base rent, so a tower on Moon Plaza charged
+$1,320 against $1,000 to start with. Rents now go 1, 4, 10, 20 and 30 times
+base, half what they were at the top. Starting with more money was tried
+first, in 3,000 simulated games, and made it worse: players built towers
+sooner. With the new rents a player goes out about 28 rounds after the
+first tower rather than 11, and most outs are no longer one crushing bill.
+When a player goes out, a card in the middle of the board says what they had
+-- cash, and streets and houses -- what they owed and how short they were;
+the last card shows every player's cash and property. The board's corners,
+Lucky cards, coins, houses and towers are drawn as if seen from above, with
+a lit top and a shadow: a stone jail cell, a police car for Go to Jail, a
+raised Start arrow, piles of coins.
+
+**A new theme, Coast.** Dusk over a tropical coast: a violet sky going dark,
+hot pink, warm white type, and launcher tiles in sunset orange, magenta and
+sea turquoise. Right answers are turquoise and wrong ones coral.
+
+**Names can have small letters.** The keyboard for a player's name, and for
+naming a console in Nearby, typed capitals only. It has a Shift key now, and
+starts each name with a capital and goes on in small letters, as a phone
+does.
+
+**Botany, Animals and Space: the question is no longer cut off.** After
+every answer the counters above the question were cleared with a strip two
+rows deeper than they are, which took the top edge off the question panel.
+The strip now ends above the panel.
+
+**Android: nothing under the system's buttons, and Back goes Home.** On a
+phone held sideways the three navigation buttons and the accessibility
+button sat over the right edge of the screen, on top of the launcher's A to
+Z rail and a game's buttons. Braino now asks Android what it keeps of each
+edge -- the buttons, the camera cutout -- and lays itself out in the rest.
+Back, by button or swipe, now always goes Home; a quick press used to be
+missed.
+
+**The community moved to r/vibeesp32.** The site, the README and the issue
+links point there now; r/gume_braino is gone.
+
+**The site shows Braino on Android.** The Experimental page has one card
+for the Meta Portal+ and the Galaxy Tab A, with both turning from landscape
+to portrait, and a new page tells how Braino came to them, with a
+two-minute demo on each: the home screen, ten games being played, the lock
+screen, the screen saver and the turn to portrait. It says what runs
+there, not how to put it there: Android is not offered for download yet.
+The devices poster shows all five devices, and the site's game count is now
+counted from the registry rather than typed in ("40+" had been stale since
+the catalogue reached 49).
+
 **Updating no longer wipes the players.** Installing an update from the web
 installer erased the whole board first -- every player, score, level, game
 list, touch calibration and Wi-Fi network -- because the installer treats a
@@ -57,7 +149,164 @@ image, each release now carries an update -- `braino-rg40xxv-update.zip` and
 players' partition alone; the Install tab shows it first. The card update has
 not yet been tried on a card.
 
+**Stars are star-shaped.** The filled star -- Mirabble's centre square and
+its winner, Ludo's safe squares, and every other game that draws one -- was
+painted as a fan of triangles from its top point, which filled in the notches
+between the arms and left a lumpy pentagon. It is filled from its centre now,
+and its points are rounded rather than truncated, so the arms are even.
+
+**Bigger launcher titles on an Android tablet held sideways.** On the Portal+
+and the Galaxy Tab A the launcher's titles and subtitles are now sized for the
+way the tablet is held, rather than for whichever way up is tighter, so in
+landscape they are as large as the wide tiles allow. The icons stay their
+usual size. The ESP32 boards and the RG40XX V are unchanged.
+
+**The Braino! mark on a game's splash is smooth on a tablet.** The footer
+under every game's splash drew the wordmark, its trade mark sign and the
+copyright sign as one-bit blocks stretched with the game's canvas -- about
+three real pixels square on the Galaxy Tab A, the one coarse thing on the
+screen. On the Linux and Android builds they are now drawn from the mark's
+artwork and the typeface at the panel's own resolution, the copyright the
+height of the name beside it. The boards are unchanged: there the mask is
+drawn one pixel to one and is the art.
+
+**Vepoly: deals between players, borrowing to buy, and why a game ended.**
+Two people at one console can now deal with each other: one makes an offer,
+passes the console, and the other agrees, counters or says no. Landing on a
+street you cannot quite afford now offers it anyway when the bank would lend
+enough on your streets: take the loan and buy it on the same turn (the
+computer does the same for a street that completes its pair). When a player
+goes out the news says why -- what they owed, to whom, and how short they
+were after every loan -- and the game's last card shows who won and why and
+how everybody finished; an out player's token stays where it stopped,
+crossed out. In a US or Indian time zone the streets are named for states,
+each colour a pair of neighbours.
+
+**Vepoly: deals with the computer, loans from the bank.** A game whose
+streets were all sold was a game nobody could build in again: building needs
+both streets of a colour, and nothing moved a street between players. Now,
+on your turn, tap a computer's street and press **Deal** to buy it, sell it
+one of yours, or swap, with money either way. The computer weighs the deal
+-- more for a street that completes a pair, far more for one that breaks its
+own -- and counters an offer that falls short; each new offer softens it a
+little. How hard it bargains is a new lobby choice, *Deals: Easy, Fair or
+Tough*: Easy takes the price on the second or third try, Tough wants about
+double and stops haggling after four offers in a turn. The bank also lends:
+**Loan** on one of your streets pays half its price, **Repay** costs that
+and ten percent more, and a street with a loan collects no rent and cannot
+be built on. When you owe more than you have, the bank now takes loans on
+your streets instead of selling them. Loans and deals are for a game on one
+console; a game across consoles has neither. A Vepoly game saved before this
+starts afresh. The news under the players now wraps to three lines rather
+than cutting the second half off.
+
+**The d-pad's selector stands out in every theme.** On the Attaky Core the
+ring round the selected control could come out the colour of what it sat on
+or framed -- a header padlock, a button, a tile's icon. Its colour is now
+measured by contrast against the ground outside it, the fill inside it and
+the glyph beside it, and on a button or tile it is two pixels wide with a
+keyline of a second tone inside, so it reads on any fill in all
+twenty-three themes; a host test holds every theme to it, and
+`docs/theme-sheets/selector-rings.png` shows it.
+
+**The console shows what it asked the internet.** System Info has a seventh
+tab, *Traffic*: every request made once Wi-Fi is up -- each NTP time query
+(the firmware's own probe and every answer lwIP's SNTP client gets), the
+ip-api.com time-zone lookup and the daily update check -- with when, which
+server, the HTTP status or why it failed, the size of the answer and what it
+said: the offset, the newest version. The same answer from the same server
+within a day is one row with a count. Kept in the console's own storage for
+31 days, about 2 KB, oldest dropped first past 128 rows; never sent, and it
+adds no request of its own. It keeps no reply body and nothing that
+identifies the network or the person -- no IP address, no network name, no
+place. About has a page for it after *What the radios do*, with the count
+read from the log. The same on the ESP32 boards, the PC build and the
+handhelds, since the requests are made by the same code on all of them.
+On the PC build and the handhelds a stored value longer than about 2 KB used
+to be cut in two when the settings file was read back, because each line went
+through a fixed 4 KB buffer; the loader now reads a line whole. System Info's
+tab strip measures its labels in the font it draws them in, so a narrow strip
+shows "Mem" and "Net" whole there as well as on a board.
+
+**A theme for players who see colour differently.** *Colour-safe*, the
+twenty-fourth, is built from the Okabe-Ito colours: a right answer is a bright
+bluish green and a wrong one a darker vermillion, the warning a pale yellow,
+and the three launcher tiles a dark blue, a reddish purple and a light orange
+-- each pair apart in lightness as well as hue, so they stay apart for
+red-green (deuteranopia, protanopia) and blue-yellow (tritanopia) colour
+vision. `tools/check_contrast.py` now puts this theme through a simulation of
+each of the three and holds right and wrong 1.5 times apart in luminance in
+every view, and `tools/gen_screens.py --themes` writes its sheet as each of
+the three sees it, beside the ordinary one.
+
+**Botany, the fifty-first game.** A whole course about plants, in sixteen
+levels that build on each other, so that a player who climbs them all has met
+every idea a young learner is expected to understand about plants: the parts
+of a plant and what each does; what plants need and why; seeds and growing;
+water's journey through the plant; photosynthesis and respiration in simple
+words; flowers and pollination; fruits and seed dispersal; life cycles; plant
+groups and how they differ; adaptations to habitats; food chains; the parts we
+eat; plants in our lives; and amazing plants. 390 questions, 20 to 34 a level,
+each answer followed by a line or two saying why, so a wrong answer still
+teaches. The first level draws a plant in its own patch of sky and soil and
+points an arrow at its flower, leaf, stem or root; three levels ask from
+tables -- how 16 seeds travel, which group 16 plants are in, which part of 26
+foods we eat -- and always offer the answer each is mistaken for: a potato is
+offered as a root, and the answer is its stem. Like Space it is a
+`Course::Ladder` over a `QuestionDeck`, each player's level kept between
+visits, and `test/host/botany_course_test.cpp` holds every level's size,
+checks that every question has an explanation and fits the screen in both
+orientations, beside the picture too, and that the generated answers are
+right.
+
+**No more presses in a corner nobody touched.** On the 2.8-inch boards,
+whose touch controller is read over pins of its own, a press was accepted
+whenever the controller's pen line read low, even with no pressure behind
+it -- and a line that dipped low with nothing on the glass read the
+controller's idle position, which lands in a corner of the screen.
+Recalibrating only moved the corner. Pressure now decides every press, as it
+already did on the 3.2- and 4-inch boards; the pen line is used only to skip
+reading the controller when it says nothing is there. Reported on an
+ESP32-2432S028 (issue 262); not yet checked on that board.
+
+**Documents for educators and reviewers.** A privacy policy
+(`PRIVACY.md`) built only from a new audit of every flow of data off the
+device (`docs/DATA-FLOWS.md`); a write-up of the learning research behind the
+shared engine (`docs/RESEARCH.md`), with every citation checked against its
+DOI; a self-assessed, intended alignment of each game to Common Core, NGSS,
+C3 and the ISTE Standards for Students (`docs/STANDARDS-ALIGNMENT.md`); and a
+checklist of what three education certification programs ask for
+(`docs/CERTIFICATION.md`). The site gains two pages rendered from those
+documents, *Learning design* and *Privacy*, linked from every page's
+navigation and footer, and the README a "For educators" section. Nothing in
+the firmware changed, and nothing has been applied for.
+
+**The audio and battery probes show the colours the app does** (issue 269).
+A board profile's `invertColours` says the panel needs inverting under the
+driver it is built with, and the app applied it while `audiodiag` and
+`batdiag` did not -- so on a board that sets it, a probe and the app each
+looked right only under a different driver, which read as two programs
+needing two drivers. Both probes now invert exactly as `Board::begin()` does.
+No product image changes.
+
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
+
+- **Crossword, a new game.** A small crossword made fresh each time from
+  177 everyday words, each asked by a short clue ("A pet that barks."). The
+  player presses a word's squares -- or the clue, for the next word -- and
+  spells it from a row of letter tiles under the grid; a right word turns
+  green, a wrong one shows red and its letters go back. Eight levels, from
+  two crossing words to a grid of seven, with extra tiles from level 4. It
+  is a course: each player's level is kept and moves with their answers.
+
+- **A word found in Word Search plays what it names.** For about a second,
+  across the word's own letters, waves roll over SEA, a fish swims along
+  FISH, a star twinkles in STAR, a rock drops into ROCK, a tree grows up
+  through TREE, a robin flies along ROBIN whichever way it runs -- diagonals
+  and backwards included -- and then the letters settle green as before.
+  Every word in the list has a scene (22 kinds, and a passing light for the
+  few no picture suits), drawn from shapes rather than images, and only the
+  word's own cells are repainted while it plays.
 
 - **Money counts notes as well as coins, in six currencies.** The first time
   it opens it asks which money the player uses -- the US dollar, the euro,
@@ -171,6 +420,17 @@ the first tile. Each stop is drawn as a button, so the arrow keys on the
 Attaky Core and the Anbernic reach the rail like everything else. A host test
 covers the rail's arithmetic.
 
+**Consoles in a room are easier to tell apart.** Several consoles coming
+into range at once raise one notice -- "0BE1, 7E09 and 2 more are nearby",
+by the owner's name for any that have one -- five seconds after the first,
+instead of a notice each; pressing it opens Nearby at the first of them,
+where the administrator names consoles. While the beacon is on, the
+launcher shows this console's own tag beside the Bluetooth rune, so people
+can tell each other their numbers; it is left out where it would squeeze the
+player's name. And in portrait the page number no longer comes back on top
+of a notice between Prev and Next: the two share one slot, and a notice
+coming or going repaints that slot alone.
+
 **A notice no longer covers anything, and an invitation can be answered
 from it.** A notice (a newer version, a battery warning, Nearby news) used
 to lie along the bottom of the screen, over whatever a game had there. Now
@@ -199,6 +459,18 @@ longer jump between large in landscape and small in portrait, and an icon is
 doubled only beside the larger writing. Portrait is 3x3 on the 4-inch board
 and the Android frames, and 2x2 on a 240px panel. Every tile's second line now ends with a
 full stop.
+
+**Odd One Out has two modes: Timed and Practice.** It opens on the choice,
+with the one the player chose last filled in, so carrying on is one tap.
+*Timed* is the game as it was -- the reaction clock, the run that five wrong
+in a row ends, the ranking against the other players -- and after each right
+answer it now shows, for a moment, two bars: this answer's time and the
+player's fastest at that level, each in seconds, and how far apart they
+are: "0.4 s behind your fastest", or "New fastest! 0.3 s faster", with the
+gap drawn as its own stretch of the longer bar. The fastest per level is kept for each player. *Practice* is the
+same grids with no clock at all: no time shown or kept, no run to end, and a
+Next button for when the player is ready. Both move the player's level, which
+counts right answers and never speed.
 
 **Word Search is a new game, and the 44th: find every word hidden in the
 letters.** Drag from a word's first letter to its last, or tap one end and
@@ -525,20 +797,40 @@ or a console nearby.** The 47th game. Tap a tile on the rack, tap a square;
 Play says what the word will score before it is pressed, a tile laid this
 turn goes back with a tap, and Undo takes them all back. The 11x11 board,
 its bonus squares and the 82 tiles with their values are Braino's own. All
-seven tiles in one turn is a Mirabble, worth 30 more. The console knows about
-1,800 everyday words, written out by hand for young players in
-`tools/gen_mirabble_words.py`; a word it does not know is not refused, Play
-just asks "Sure?" first. The computer plays only words it knows, from a
-search spread across frames, and skips a third of the list on purpose so it
-can be beaten. Across consoles a turn is one ply per tile -- its letter and
+seven tiles in one turn is a Mirabble, worth 30 more. The console knows
+80,368 words: every word of two to eight letters in ENABLE, the
+public-domain word-game list, front-coded into 183 KB by
+`tools/gen_mirabble_words.py`. A word it does not know -- a typo, or one
+longer than eight letters -- is not refused: the news line names it ("SUEZ
+not a word"), and Play asks "Play it anyway?" first. A play that breaks a
+rule says which one ("Gap in the word", "Touch a word", "Cover the star").
+The computer plays only words it knows, from a
+search spread across frames, at a level the player picks with the Level chip
+beside *Play the computer*. Easy is for the youngest players: it plays only
+from a list of about a thousand everyday words of up to five letters (CAT,
+TAIL, APPLE), every word its play makes has to be on that list, and it aims
+for a small score -- never QI or ZA, never a seven-tile bonus. Medium plays up
+to seven letters from the whole list and aims higher; Hard reads the whole
+list and plays the best it finds. On the same positions Easy averaged 7
+points a word, Medium 20 and Hard 30. Across consoles a turn is one ply per tile -- its letter and
 its square -- then one that says it is complete; the racks never go on the
 air, because both consoles deal the same bag from the table's seed and refuse
 any tile the other player does not hold. Their tiles appear on the board as
 they arrive. The rules, the word list and the computer are pure C++, tested
+by `test/host/mirabble_rules_test.cpp`: every word of the list found and
+every one-letter neighbour judged as the source judges it, the scoring of
+hand-worked boards (crossing words, a bonus counted only on the turn it is
+covered, double and triple letters and words, a Mirabble), the three levels
+against each other, and 40 computer
+games replayed through the wire encoding onto a second copy, which has to
+agree after every turn. Its first list was 1,800 words written by hand, and
+CLUE, GLUE, TRUE and SUE were not on it.
+**MicroPoly, the forty-eighth game: buy streets, collect rent, build
+
 by `test/host/mirabble_rules_test.cpp`, which replays 120 computer games
 through the wire encoding onto a second copy and requires the two to agree
 after every turn.
-**MicroPoly, the forty-eighth game: buy streets, collect rent, build
+**Vepoly, the forty-eighth game: buy streets, collect rent, build
 houses.** A property-trading board game of its own on a ring of 24
 squares -- sixteen streets in eight colours, two Lucky squares, two Tolls
 that fill a pot for whoever lands on Rest Stop, and Jail. Two to four play on
@@ -567,6 +859,45 @@ diaeresis are drawn over the letter the panel actually put down, measured
 rather than guessed. `test/host/spanish_course_test.cpp` refuses a word that
 cannot be folded, so a capital accented letter or an inverted question mark
 cannot reach the panel as a stray glyph.
+
+**Human Body, the fifty-second game.** A whole course in how the body works:
+325 questions over twelve levels, each building on the last -- the senses;
+what the organs do; where they are; the bones by name; what bones do and
+the four kinds of bone; muscles, joints and how a move happens; breathing;
+the heart and blood; food and teeth; the brain and nerves, and how seeing,
+hearing and touch reach it; skin, hair and growing; and staying healthy.
+A body outline, drawn from shapes in the theme's colours, stands beside
+every question, with a sixteen-bone skeleton inside it on the bones levels
+and for any bone or joint. Where-is-it questions light a part to name; job
+questions ask what a part is for and which part does a job; step questions
+put the journeys of air, blood, food, light, sound and a touch in order,
+both ways round. The wrong answers are the real mix-ups, and every answer,
+right or wrong, is followed by a line saying why. It is a course like
+Space, and `test/host/humanbody_course_test.cpp` holds every level to at
+least twenty questions, every question to an explanation, and every
+generated answer to being right.
+
+**Animals, the fifty-third game.** How animals live, as a whole course of
+fourteen levels and 366 questions, each level building on the last: the six
+groups and which one an animal is in; babies and how parents care for them;
+body parts and their jobs; what makes a group a group, and the tricky ones --
+whale, bat, penguin, platypus; how animals move and breathe; what they eat;
+their senses; homes and habitats; fitting in -- camouflage, hibernation,
+migration, keeping warm and cool; food chains and webs; the life cycles of
+the frog, the butterfly and the chicken; how animals talk to each other;
+keeping animals safe -- endangered, extinct, and how to help; and a level of
+amazing animals. Every level holds 20 to 40 questions, so none comes round
+again quickly. Four of the levels are made from
+tables of animals, one question per animal, so a player meets every one.
+The wrong answers are the real mix-ups -- a whale offered as a fish, a bat
+as a bird, a frog as a reptile -- and never a second right answer: a
+duckling is a chick too, so "Chick" is never offered wrong for a bird, and a
+polar bear is never the wrong answer to "lives in the ocean".
+Every answer, right or wrong, is followed by one sentence saying why, so a
+wrong answer still teaches. `test/host/animals_course_test.cpp` checks all of
+it for every question and many seeds: the mix-ups, that every question has
+its explanation, and that every level holds 20 to 40 questions. It is Space's screen, and a course like it: each player's level is
+kept, and every question of a level comes up before any repeats.
 
 ## 5.14.0 — 2026-11-20
 

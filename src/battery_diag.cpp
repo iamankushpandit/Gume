@@ -911,6 +911,11 @@ void setup() {
                              cfg::ADC_VREF_MV, &adcChars);
 
     tft.init();
+    /* As Board::begin() does: invertColours is relative to the driver, and
+     * a probe that skips it shows every colour flipped (issue 269). */
+    if (BOARD.panel.invertColours) {
+        tft.invertDisplay(true);
+    }
     tft.setRotation(BOARD.panel.landscapeRotation);
     pinMode(BOARD.panel.backlightPin, OUTPUT);
     digitalWrite(BOARD.panel.backlightPin, BOARD.panel.backlightActiveHigh ? HIGH : LOW);

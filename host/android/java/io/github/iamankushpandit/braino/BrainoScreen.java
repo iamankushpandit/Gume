@@ -11,8 +11,12 @@ package io.github.iamankushpandit.braino;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Build;
 import android.os.PowerManager;
+import android.view.DisplayCutout;
+import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 
 import java.lang.reflect.Field;
@@ -89,6 +93,42 @@ public final class BrainoScreen {
                 w.setAttributes(lp);
             }
         });
+    }
+
+    /* How much of each edge of the window the system keeps for itself --
+     * the navigation buttons, the accessibility button beside them, the
+     * camera cutout -- in window pixels: {left, top, right, bottom}. A phone
+     * draws its three buttons over the bottom of a full-screen window, so
+     * Braino lays its panel out inside what is left (HostPlatformAndroid.cpp).
+     * Null until the window has been laid out and Android can say. */
+    public static int[] insets(Activity activity) {
+        try {
+            View decor = activity.getWindow().getDecorView();
+            WindowInsets wi = decor.getRootWindowInsets();
+            if (wi == null) return null;
+            int[] r = {
+                Math.max(wi.getSystemWindowInsetLeft(), wi.getStableInsetLeft()),
+                Math.max(wi.getSystemWindowInsetTop(), wi.getStableInsetTop()),
+                Math.max(wi.getSystemWindowInsetRight(), wi.getStableInsetRight()),
+                Math.max(wi.getSystemWindowInsetBottom(), wi.getStableInsetBottom()),
+            };
+            if (Build.VERSION.SDK_INT >= 28 && wi.getDisplayCutout() != null) {
+                DisplayCutout c = wi.getDisplayCutout();
+                r[0] = Math.max(r[0], c.getSafeInsetLeft());
+                r[1] = Math.max(r[1], c.getSafeInsetTop());
+                r[2] = Math.max(r[2], c.getSafeInsetRight());
+                r[3] = Math.max(r[3], c.getSafeInsetBottom());
+            }
+            /* The status bar is hidden (the window is full screen), so the
+             * top is not Android's unless a cutout is there. */
+            if (Build.VERSION.SDK_INT < 28 || wi.getDisplayCutout() == null
+                    || wi.getDisplayCutout().getSafeInsetTop() == 0) {
+                r[1] = 0;
+            }
+            return r;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static PowerManager power;

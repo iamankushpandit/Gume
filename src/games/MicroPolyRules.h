@@ -39,8 +39,10 @@
  *     Jail (just visiting), Rest (collect the pot) and Go to Jail.
  *   - Sixteen streets in eight colour pairs, two Lucky squares and two Toll
  *     squares. A Toll is paid into the pot; landing on Rest collects it.
- *   - Land on a street nobody owns: buy it at its price, or pass. There is no
- *     auction -- a young player should not have to bid against a computer.
+ *   - Land on a street nobody owns: buy it at its price, or pass. Short of
+ *     the price, a player may borrow on their streets first and then buy it,
+ *     on the same turn. There is no auction -- a young player should not
+ *     have to bid against a computer.
  *   - Land on somebody else's street: pay rent. Rent doubles when the owner
  *     has both streets of the colour; houses multiply it further.
  *   - Owning both streets of a colour lets you build, up to three houses and
@@ -48,10 +50,14 @@
  *   - Doubles roll again. A third double in a row goes straight to Jail.
  *   - In Jail: pay the fine before rolling, or roll for doubles. Doubles walk
  *     out (and do not roll again); a third miss pays the fine and walks out.
- *   - Owe more than you have and the bank sells for you: houses first, at
- *     half what they cost, then streets, cheapest first, at half their
- *     price. If that is still not enough, you are out, and whatever money you
- *     had goes to whoever you owed.
+ *   - The bank lends on a street: mortgage it for half its price, and pay
+ *     that back with ten percent on top (MORTGAGE_INTEREST) to lift the
+ *     mortgage. A mortgaged street collects no rent, its colour cannot be
+ *     built on, and a street with a house on its colour cannot be mortgaged.
+ *   - Owe more than you have and the bank raises it for you: houses first, at
+ *     half what they cost, then mortgages on your streets, cheapest first. If
+ *     that is still not enough, you are out, and whatever money you had goes
+ *     to whoever you owed.
  *   - The last player standing wins. A Short game also ends after
  *     SHORT_ROUNDS rounds, and the richest player -- money plus what their
  *     streets and houses cost -- wins it.
@@ -75,8 +81,19 @@ constexpr int32_t TOLL = 75;
 constexpr int32_t FINE = 50;
 /** Three houses, then a tower. */
 constexpr uint8_t MAX_LEVEL = 4;
+/* Rent as a multiple of a street's base rent (a tenth of its price), by the
+ * number of houses; level 0 doubles for a full colour instead. Flattened in
+ * 5.16.0 from {1, 5, 15, 40, 60}: a tower on Moon Plaza charged $1,320 and
+ * three houses $880 against a $1,000 start, so one landing ended a player.
+ * 3,000 simulated three-player games: 85% of outs were one debt worth most
+ * of everything the player had, and the next player went out 11 rounds
+ * after the first tower. With this curve it is 65% and 28 rounds. More
+ * starting money was tried and made it worse: towers came sooner. */
+constexpr uint8_t RENT_TIMES[MAX_LEVEL + 1] = {1, 4, 10, 20, 30};
 constexpr uint8_t SHORT_ROUNDS = 15;
 constexpr uint8_t LUCKY_CARDS = 16;
+/** Percent on top of the loan, to lift a mortgage. */
+constexpr int32_t MORTGAGE_INTEREST = 10;
 
 enum class Kind : uint8_t { Start, Street, Lucky, Toll, Jail, Rest, GoToJail };
 
@@ -85,8 +102,27 @@ struct Square {
     uint8_t group;     // a street's colour, 0..7; 0xFF otherwise
     uint16_t price;    // a street's price, 0 otherwise
     const char* name;  // its full name, for the deed card
-    const char* shortName;   // eight characters at most, for the panel
+    const char* shortName;   // ten characters at most, for the panel
 };
+
+/* Whose names the streets carry. Only names change: every price, colour and
+ * rule is the same in each, so two consoles with different names still play
+ * one game. Each colour pair is two places that border each other. */
+enum class Names : uint8_t {
+    Classic = 0,   // Vepoly's own: Pebble Path to Moon Plaza
+    UsEast,        // Eastern time
+    UsCentral,     // Central time
+    UsWest,        // Mountain, Pacific, Alaska and Hawaii time
+    India,
+};
+constexpr uint8_t NAME_SETS = 5;
+/** The set the streets are called by from now on. Display only. */
+void useNames(Names names);
+Names currentNames();
+/* Which set suits a clock `standardMinutes` east of UTC -- its offset with
+ * any summer hour taken off: the US's four zones and India's. Anything else,
+ * including a clock never set (0), keeps Vepoly's own names. */
+Names namesForOffset(int16_t standardMinutes);
 
 /** The square at `index`, 0..23, counted the way tokens travel. */
 const Square& square(uint8_t index);
@@ -125,6 +161,13 @@ struct State {
     uint16_t round;           // 1 and up
     uint8_t roundLimit;       // 0 for none
     uint8_t winner;           // NOBODY until over
+    uint32_t mortgaged;       // bit per square: a street the bank holds a loan on
+    uint8_t outRound[MAX_PLAYERS];   // the round a player went out in; 0 while in
+    /* What a player who went out had when the debt arrived, before the bank
+     * sold or lent anything: its cash, and its streets and houses at what
+     * they cost less what was already borrowed on them (property()). */
+    int32_t outCash[MAX_PLAYERS];
+    int32_t outProperty[MAX_PLAYERS];
 };
 
 /* The choices a player makes. Everything else follows from the rules. The
@@ -138,6 +181,10 @@ enum class Act : uint8_t {
     Pass = 4,
     Build = 5,    // `square` says where
     End = 6,
+    /* Mortgage a street, and lift the mortgage. A game on one console only:
+     * Net::decode() does not take them, so they never go on the air. */
+    Mortgage = 7,
+    Unmortgage = 8,
 };
 
 /* What a choice did, for the screen to animate and announce. */
@@ -156,8 +203,24 @@ struct Event {
     int32_t got = 0;              // money taken in this choice
     bool bought = false;
     bool built = false;
-    bool sold = false;            // the bank sold something to cover a debt
+    bool sold = false;            // the bank sold or mortgaged something to cover a debt
+    bool mortgaged = false;       // Mortgage: the street the loan is on is `landed`
+    bool unmortgaged = false;     // Unmortgage: likewise
     uint8_t outPlayer = NOBODY;   // a seat that went out
+    /* Why it went out, for the news: what it owed and to whom (NOBODY: the
+     * bank or the pot), and how far short it still was after the bank had
+     * sold every house and lent on every street it had. */
+    int32_t outOwed = 0;
+    uint8_t outOwedTo = NOBODY;
+    int32_t outShort = 0;
+    /* What it had when the debt arrived: State::outCash / outProperty. */
+    int32_t outCash = 0;
+    int32_t outProperty = 0;
+    /* What the bank did to raise a debt this choice, and for whom. */
+    uint8_t raisedFor = NOBODY;
+    uint8_t housesSold = 0;
+    uint8_t loansTaken = 0;
+    int32_t raised = 0;
     bool over = false;
 };
 
@@ -185,8 +248,20 @@ int32_t rent(const State& s, uint8_t street);
 bool ownsGroup(const State& s, uint8_t player, uint8_t group);
 /** Can the player to move build on `street` right now? */
 bool canBuild(const State& s, uint8_t street);
+inline bool isMortgaged(const State& s, uint8_t q) { return q < SQUARES && ((s.mortgaged >> q) & 1U); }
+/** What the bank lends on a street, and what lifting the loan costs. */
+int32_t mortgageValue(uint8_t street);
+int32_t liftCost(uint8_t street);
+/** Can the player to move mortgage `street` now, or lift its mortgage? */
+bool canMortgage(const State& s, uint8_t street);
+bool canUnmortgage(const State& s, uint8_t street);
+/** What the bank would lend `player` on every street it could borrow on. */
+int32_t loanRoom(const State& s, uint8_t player);
 /** Money plus what streets and houses cost: who wins a Short game. */
 int32_t worth(const State& s, uint8_t player);
+/* A player's streets and houses at what they cost, less what is borrowed on
+ * them: worth() without the cash. */
+int32_t property(const State& s, uint8_t player);
 inline bool isAlive(const State& s, uint8_t p) { return (s.alive >> p) & 1; }
 uint8_t aliveCount(const State& s);
 
@@ -194,7 +269,8 @@ uint8_t aliveCount(const State& s);
 
 /* The choice the player to move should make, by a few plain rules: pay out
  * of Jail when rich, buy what it can afford with something to spare, build
- * when it can, then end. Deterministic in (s, seed). */
+ * when it can, lift a mortgage when well off, then end. It never mortgages
+ * for itself: the bank does that when it owes. Deterministic in (s, seed). */
 Act botChoose(const State& s, uint32_t seed, uint8_t& square);
 
 /* ---- two consoles ------------------------------------------------------

@@ -13,8 +13,10 @@
 #include <string.h>
 
 #include "engine/AppRegistry.h"
+#include "engine/NearbyArrivals.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
 
 namespace NearbyPlay {
 
@@ -65,6 +67,28 @@ char events_[MAX_EVENTS][BANNER_MAX];
  * by the time it shows. So it is asked again when it reaches the front. */
 char eventInviter_[MAX_EVENTS][5];
 char bannerInviter_[5] = {0};   // the same, for the notice on screen
+/* Beside each queued notice, the first console an arrivals notice names --
+ * empty for every other notice. A press on that notice opens Nearby on it. */
+char eventArrival_[MAX_EVENTS][5];
+char bannerArrival_[5] = {0};   // the same, for the notice on screen
+
+/* ARRIVALS ARE GATHERED, then announced once. The first console heard starts
+ * a window of NearbyArrivals::GATHER_MS; every console heard inside it joins,
+ * and when it closes one notice names them all. A console that left again
+ * before then is not named. What each was playing when it arrived is kept,
+ * so a lone arrival still says it. */
+struct Arrival {
+    char deviceId[5];
+    uint8_t game;
+    bool shares;
+};
+Arrival arrivals_[BleScan::MAX_SIGHTINGS];
+uint8_t arrivalCount_ = 0;
+uint32_t arrivalsSinceMs_ = 0;
+
+/* The console a press on an arrivals notice asked Nearby to open on, until
+ * Nearby takes it. */
+char focus_[5] = {0};
 uint8_t eventHead_ = 0;
 uint8_t eventCount_ = 0;
 
@@ -95,10 +119,10 @@ const AppDefinition* playableAt(uint8_t index) {
     return &playableAppAt(index);
 }
 
-/** Title of a peer's game, or nullptr when the index is not one we know. */
+/** Title of a peer's game in this console's language, or nullptr when the index is not one we know. */
 const char* gameTitle(uint8_t index) {
     const AppDefinition* app = playableAt(index);
-    return app != nullptr ? app->title() : nullptr;
+    return app != nullptr ? Lang::tr(app->title()) : nullptr;
 }
 
 const AppScoreInfo* gameScore(uint8_t index) {
@@ -110,7 +134,8 @@ bool better(uint32_t candidate, uint32_t incumbent, bool lowerIsBetter) {
     return lowerIsBetter ? candidate < incumbent : candidate > incumbent;
 }
 
-void pushEvent(const char* text, const char* inviter = nullptr) {
+void pushEvent(const char* text, const char* inviter = nullptr,
+               const char* arrival = nullptr) {
     if (eventCount_ == MAX_EVENTS) {
         /* A burst is more interesting at its newest end: drop the oldest
          * rather than refusing the arrival. */
@@ -121,6 +146,8 @@ void pushEvent(const char* text, const char* inviter = nullptr) {
     snprintf(events_[slot], BANNER_MAX, "%s", text);
     snprintf(eventInviter_[slot], sizeof(eventInviter_[slot]), "%s",
              inviter != nullptr ? inviter : "");
+    snprintf(eventArrival_[slot], sizeof(eventArrival_[slot]), "%s",
+             arrival != nullptr ? arrival : "");
     ++eventCount_;
 }
 
@@ -131,6 +158,59 @@ Known* findKnown(const char* deviceId) {
         }
     }
     return nullptr;
+}
+
+Arrival* pendingArrival(const char* deviceId) {
+    for (uint8_t i = 0; i < arrivalCount_; ++i) {
+        if (strncmp(arrivals_[i].deviceId, deviceId, sizeof(arrivals_[i].deviceId)) == 0) {
+            return &arrivals_[i];
+        }
+    }
+    return nullptr;
+}
+
+void noteArrival(const BleScan::Sighting& seen) {
+    if (pendingArrival(seen.deviceId) != nullptr ||
+        arrivalCount_ >= BleScan::MAX_SIGHTINGS) {
+        return;
+    }
+    if (arrivalCount_ == 0) arrivalsSinceMs_ = millis();
+    Arrival& a = arrivals_[arrivalCount_++];
+    snprintf(a.deviceId, sizeof(a.deviceId), "%s", seen.deviceId);
+    a.game = seen.gameIndex;
+    a.shares = seen.sharesActivity;
+}
+
+/* The window has closed: one notice for everyone in it who is still here. */
+void announceArrivals(Board& board) {
+    const char* names[BleScan::MAX_SIGHTINGS];
+    const Arrival* here[BleScan::MAX_SIGHTINGS];
+    uint8_t count = 0;
+    for (uint8_t i = 0; i < arrivalCount_; ++i) {
+        if (findKnown(arrivals_[i].deviceId) == nullptr) continue;   // gone again
+        here[count] = &arrivals_[i];
+        names[count] = displayName(board, arrivals_[i].deviceId);
+        ++count;
+    }
+    arrivalCount_ = 0;
+    if (count == 0) return;
+    char text[BANNER_MAX];
+    const char* title = gameTitle(here[0]->game);
+    if (count == 1 && here[0]->shares && title != nullptr) {
+        snprintf(text, sizeof(text), Lang::tr("%s nearby, playing %s"), names[0], title);
+    } else {
+        const NearbyArrivals::Words words = {
+            Lang::tr("%s is nearby"),
+            Lang::tr("%s and %s are nearby"),
+            Lang::tr("%s, %s and %s are nearby"),
+            Lang::tr("%s and %u more are nearby"),
+            Lang::tr("%s, %s and %u more are nearby"),
+            Lang::tr("%u consoles are nearby"),
+        };
+        NearbyArrivals::compose(text, Lang::tall() ? sizeof(text) : size_t{ARRIVALS_MAX}, names,
+                                count, words);
+    }
+    pushEvent(text, nullptr, here[0]->deviceId);
 }
 
 /* Decide whether this peer's number beats the record on this device and, if
@@ -171,7 +251,7 @@ void evaluateScore(Board& board, Known& entry, const BleScan::Sighting& seen) {
     entry.announcedBeat = true;
     entry.announcedGame = seen.gameIndex;
     entry.announcedScore = seen.bestScore;
-    snprintf(text, sizeof(text), "%s beat your %s: %lu",
+    snprintf(text, sizeof(text), Lang::tr("%s beat your %s: %lu"),
              displayName(board, seen.deviceId), title,
              static_cast<unsigned long>(seen.bestScore));
     pushEvent(text);
@@ -252,10 +332,10 @@ void evaluateInvite(Board& board, Known& entry, const BleScan::Sighting& seen) {
     const char* title = gameTitle(seen.gameIndex);
     char text[BANNER_MAX];
     if (title != nullptr) {
-        snprintf(text, sizeof(text), "%s wants to play %s",
+        snprintf(text, sizeof(text), Lang::tr("%s wants to play %s"),
                  displayName(board, seen.deviceId), title);
     } else {
-        snprintf(text, sizeof(text), "%s wants to play",
+        snprintf(text, sizeof(text), Lang::tr("%s wants to play"),
                  displayName(board, seen.deviceId));
     }
     pushEvent(text, seen.deviceId);
@@ -282,7 +362,7 @@ void evaluatePoke(Board& board, Known& entry, const BleScan::Sighting& seen) {
          * it is, so it does not settle for a blip in a header nobody is
          * looking at. The banner is still raised, because whoever picks it up
          * deserves to know what just happened. */
-        snprintf(text, sizeof(text), "%s is looking for you",
+        snprintf(text, sizeof(text), Lang::tr("%s is looking for you"),
                  displayName(board, seen.deviceId));
         pushEvent(text);
         if (board.findAlertEnabled()) {
@@ -290,7 +370,7 @@ void evaluatePoke(Board& board, Known& entry, const BleScan::Sighting& seen) {
         }
         return;
     }
-    snprintf(text, sizeof(text), "%s poked you!", displayName(board, seen.deviceId));
+    snprintf(text, sizeof(text), Lang::tr("%s poked you!"), displayName(board, seen.deviceId));
     pushEvent(text);
     board.playSound(Sound::Pop);
 }
@@ -319,15 +399,7 @@ void reconcile(Board& board) {
             entry->lastGame = seen.gameIndex;
             entry->lastScore = seen.bestScore;
 
-            const char* title = gameTitle(seen.gameIndex);
-            if (seen.sharesActivity && title != nullptr) {
-                snprintf(text, sizeof(text), "%s nearby, playing %s",
-                         displayName(board, seen.deviceId), title);
-            } else {
-                snprintf(text, sizeof(text), "%s is nearby",
-                         displayName(board, seen.deviceId));
-            }
-            pushEvent(text);
+            noteArrival(seen);
             evaluateScore(board, *entry, seen);
             evaluatePoke(board, *entry, seen);
         } else {
@@ -343,10 +415,17 @@ void reconcile(Board& board) {
             const BleBeacon::Advertisement& ours = BleBeacon::configured();
             const bool partner = ours.hasTurn && entry->hasTurn &&
                                  entry->turnSession == ours.turnSession;
-            if (gameChanged && !partner) {
+            /* A console still waiting in the arrivals window is named
+             * there, with what it plays now, rather than in a second
+             * notice of its own. */
+            Arrival* waiting = pendingArrival(seen.deviceId);
+            if (gameChanged && waiting != nullptr) {
+                waiting->game = seen.gameIndex;
+                waiting->shares = seen.sharesActivity;
+            } else if (gameChanged && !partner) {
                 const char* title = gameTitle(seen.gameIndex);
                 if (seen.sharesActivity && title != nullptr) {
-                    snprintf(text, sizeof(text), "%s is playing %s",
+                    snprintf(text, sizeof(text), Lang::tr("%s is playing %s"),
                              displayName(board, seen.deviceId), title);
                     pushEvent(text);
                 }
@@ -420,6 +499,7 @@ void publish(Board& board) {
 
 void resetPeers() {
     knownCount_ = 0;
+    arrivalCount_ = 0;
     eventHead_ = 0;
     eventCount_ = 0;
     bannerActive_ = false;
@@ -587,6 +667,9 @@ void tick(Board& board) {
     }
 
     const uint32_t now = millis();
+    if (arrivalCount_ > 0 && now - arrivalsSinceMs_ >= NearbyArrivals::GATHER_MS) {
+        announceArrivals(board);
+    }
 
     /* The alert rings on its own clock, and it rings while the panel is
      * asleep: tick() runs every frame in every view, which is what lets a
@@ -636,6 +719,7 @@ void tick(Board& board) {
     if (!bannerActive_ && !bannerHeld_ && eventCount_ > 0) {
         snprintf(banner_, sizeof(banner_), "%s", events_[eventHead_]);
         snprintf(bannerInviter_, sizeof(bannerInviter_), "%s", eventInviter_[eventHead_]);
+        snprintf(bannerArrival_, sizeof(bannerArrival_), "%s", eventArrival_[eventHead_]);
         eventHead_ = static_cast<uint8_t>((eventHead_ + 1) % MAX_EVENTS);
         --eventCount_;
         bannerActive_ = true;
@@ -657,6 +741,23 @@ bool bannerInvitation(char (&deviceId)[5], uint8_t& gameIndex) {
     return true;
 }
 
+bool bannerArrivals(char (&deviceId)[5]) {
+    if (!bannerActive_ || bannerArrival_[0] == '\0') return false;
+    snprintf(deviceId, sizeof(deviceId), "%s", bannerArrival_);
+    return true;
+}
+
+void requestFocus(const char* deviceId) {
+    snprintf(focus_, sizeof(focus_), "%s", deviceId != nullptr ? deviceId : "");
+}
+
+bool takeFocus(char (&deviceId)[5]) {
+    if (focus_[0] == '\0') return false;
+    snprintf(deviceId, sizeof(deviceId), "%s", focus_);
+    focus_[0] = '\0';
+    return true;
+}
+
 void dismissBanner(uint32_t nowMs) {
     if (!bannerActive_) return;
     bannerActive_ = false;
@@ -664,6 +765,13 @@ void dismissBanner(uint32_t nowMs) {
     ++bannerGeneration_;
     bannerHeld_ = true;
     bannerHeldAtMs_ = nowMs;
+}
+
+void dropNotices() {
+    eventCount_ = 0;
+    bannerActive_ = false;
+    banner_[0] = '\0';
+    ++bannerGeneration_;
 }
 
 uint32_t bannerGeneration() { return bannerGeneration_; }

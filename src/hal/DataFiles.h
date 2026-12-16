@@ -18,8 +18,9 @@
  * NVS, which on a 4 MB board is 20 KB and 630 entries for all of it. Practice
  * history (engine/PracticeLog.h) is thirty days of results for every level of
  * eleven games for each of five players: tens of kilobytes, which NVS cannot
- * hold. The 4 MB layout (huge_app.csv) has always carried an 896 KB data
- * partition, labelled "spiffs", that nothing used; this puts it to work.
+ * hold. The 4 MB layout carries a data partition labelled "spiffs" -- 896 KB
+ * under huge_app.csv, which nothing used, and 448 KB under partitions.csv
+ * since the app took 512 KB of it -- and this puts it to work.
  *
  * Release images and the web installer write only up to the end of the
  * firmware, so a reflash leaves these files alone, as it leaves NVS alone; an

@@ -24,20 +24,23 @@
 
 #if GUME_HAS_ATTAKY_MODULES
 #include "hal/modules/Modules.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 void AboutApp::renderModules(Ui::Renderer& tft) {
-    drawLine(tft, 48, "Modules", 2);
+    drawLine(tft, 48, tr("Modules"), 2);
     tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 74, "What is clipped on, checked at start-up.", 1);
+    drawLine(tft, 74, tr("What is clipped on, checked at start-up."), 1);
 
     constexpr int16_t FIRST_Y = 94;
     constexpr int16_t STEP = 14;
     constexpr uint8_t MAX_LINES = 7;   // to y=178, above the panel's foot
     for (uint8_t i = 0; i < Modules::count() && i < MAX_LINES; ++i) {
-        char state[40];
+        char state[64];
         Modules::describe(i, state, sizeof(state));
-        char line[64];
-        snprintf(line, sizeof(line), "%s: %s", Modules::driver(i).name, state);
+        char line[96];
+        snprintf(line, sizeof(line), "%s: %s", tr(Modules::driver(i).name), state);
         tft.setTextColor(Modules::present(i) ? Ui::text() : Ui::muted(), Ui::surface());
         drawLine(tft, static_cast<int16_t>(FIRST_Y + i * STEP), line, 1);
     }

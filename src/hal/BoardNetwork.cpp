@@ -17,6 +17,7 @@
 #include <time.h>
 #include "SleepPower.h"
 #include "Watchdog.h"
+#include "ui/Lang.h"
 
 namespace {
 constexpr const char* DEFAULT_NTP_SERVER = "pool.ntp.org";
@@ -34,22 +35,22 @@ bool clockLooksValid() {
 struct TzZone { const char* name; const char* posix; };
 const TzZone TZ_ZONES[] = {
     {"UTC", "UTC0"},
-    {"US Eastern", "EST5EDT,M3.2.0,M11.1.0"},
-    {"US Central", "CST6CDT,M3.2.0,M11.1.0"},
-    {"US Mountain", "MST7MDT,M3.2.0,M11.1.0"},
-    {"US Arizona", "MST7"},
-    {"US Pacific", "PST8PDT,M3.2.0,M11.1.0"},
-    {"US Alaska", "AKST9AKDT,M3.2.0,M11.1.0"},
-    {"Hawaii", "HST10"},
-    {"Brazil (Sao Paulo)", "<-03>3"},
-    {"UK / Ireland", "GMT0BST,M3.5.0/1,M10.5.0"},
-    {"Central Europe", "CET-1CEST,M3.5.0,M10.5.0/3"},
-    {"East Europe", "EET-2EEST,M3.5.0/3,M10.5.0/4"},
-    {"India", "IST-5:30"},
-    {"China", "CST-8"},
-    {"Japan / Korea", "JST-9"},
-    {"Sydney", "AEST-10AEDT,M10.1.0,M4.1.0/3"},
-    {"New Zealand", "NZST-12NZDT,M9.5.0,M4.1.0/3"},
+    {Lang::key("US Eastern"), "EST5EDT,M3.2.0,M11.1.0"},
+    {Lang::key("US Central"), "CST6CDT,M3.2.0,M11.1.0"},
+    {Lang::key("US Mountain"), "MST7MDT,M3.2.0,M11.1.0"},
+    {Lang::key("US Arizona"), "MST7"},
+    {Lang::key("US Pacific"), "PST8PDT,M3.2.0,M11.1.0"},
+    {Lang::key("US Alaska"), "AKST9AKDT,M3.2.0,M11.1.0"},
+    {Lang::key("Hawaii"), "HST10"},
+    {Lang::key("Brazil (Sao Paulo)"), "<-03>3"},
+    {Lang::key("UK / Ireland"), "GMT0BST,M3.5.0/1,M10.5.0"},
+    {Lang::key("Central Europe"), "CET-1CEST,M3.5.0,M10.5.0/3"},
+    {Lang::key("East Europe"), "EET-2EEST,M3.5.0/3,M10.5.0/4"},
+    {Lang::key("India"), "IST-5:30"},
+    {Lang::key("China"), "CST-8"},
+    {Lang::key("Japan / Korea"), "JST-9"},
+    {Lang::key("Sydney"), "AEST-10AEDT,M10.1.0,M4.1.0/3"},
+    {Lang::key("New Zealand"), "NZST-12NZDT,M9.5.0,M4.1.0/3"},
 };
 constexpr uint8_t TZ_ZONE_COUNT = sizeof(TZ_ZONES) / sizeof(TZ_ZONES[0]);
 }
@@ -88,6 +89,7 @@ Board::NetworkActivity Board::networkActivity(uint8_t newestFirstIndex) const {
 void Board::noteTimeSyncSuccess() {
     lastTimeSyncMs_ = millis();
     lastTimeSyncEpoch_ = time(nullptr);
+    trafficClockSet();
 }
 
 uint32_t Board::lastTimeSyncMs() const {
@@ -273,6 +275,16 @@ void Board::setTzZoneIndex(uint8_t index) {
     }
 }
 
+void Board::setTzAutomatic() {
+    if (!tzZoneChosen()) return;    // it is already, and has asked or will
+    prefs_.putUChar("tzZone", 0xFF);
+    tzAutoDetected_ = false;
+    /* Now if it can be, and otherwise on the next connection, as on a console
+     * that never picked one. With the time switched off there is no lookup at
+     * all, which is what PRIVACY.md says that switch does. */
+    if (ntpEnabled()) lookUpTimezoneOnce();
+}
+
 int16_t Board::tzOffsetMinutes() {
     return static_cast<int16_t>(prefs_.getShort("tzOffMin", 0));
 }
@@ -290,12 +302,19 @@ void Board::setTzOffsetMinutes(int16_t minutes) {
 bool Board::detectTimezone() {
     if (WiFi.status() != WL_CONNECTED) return false;
     const Watchdog::Pause wdtPause;
+    /* What came back, for the Traffic tab: the offset, never the body. */
+    const auto note = [this](Traffic::Result result, int code, size_t bytes) {
+        recordTraffic(Traffic::make(Traffic::Flow::TimeZone, Traffic::Host::IpApi, result,
+                                    static_cast<int16_t>(code),
+                                    static_cast<uint16_t>(bytes > 0xFFFF ? 0xFFFF : bytes)));
+    };
 
     HTTPClient http;
     http.setTimeout(5000);
     if (!http.begin("http://ip-api.com/line/?fields=offset")) {
         Serial.println("[time] tz lookup: http.begin failed");
         logNetworkActivity("HTTP ip-api.com begin fail");
+        note(Traffic::Result::NotSent, 0, 0);
         return false;
     }
     Serial.println("[time] tz lookup: querying ip-api.com");
@@ -305,6 +324,7 @@ bool Board::detectTimezone() {
     if (code != 200) {
         Serial.printf("[time] tz lookup failed, http %d\n", code);
         logNetworkActivity("HTTP ip-api.com %d", code);
+        note(Traffic::Result::HttpStatus, code, 0);
         http.end();
         return false;
     }
@@ -321,6 +341,7 @@ bool Board::detectTimezone() {
     if (declared <= 0 || static_cast<size_t>(declared) > TZ_REPLY_CAP) {
         Serial.printf("[time] tz lookup: a reply of %d bytes is not an offset\n", declared);
         logNetworkActivity("HTTP ip-api.com bad length");
+        note(Traffic::Result::BadReply, code, declared > 0 ? static_cast<size_t>(declared) : 0);
         http.end();
         return false;
     }
@@ -329,18 +350,28 @@ bool Board::detectTimezone() {
                                      static_cast<size_t>(declared), 4000);
     body[used] = '\0';
     http.end();
-    if (used != static_cast<size_t>(declared)) return false;   // cut short: half a number
+    if (used != static_cast<size_t>(declared)) {   // cut short: half a number
+        note(Traffic::Result::BadReply, code, used);
+        return false;
+    }
 
     /* The whole line has to be the number. toInt() took whatever digits a
      * reply happened to start with. */
     char* end = nullptr;
     const long seconds = strtol(body, &end, 10);
-    if (end == body) return false;
-    while (*end == '\r' || *end == '\n' || *end == ' ') ++end;
-    if (*end != '\0') return false;
-    if (seconds < -12 * 3600L || seconds > 14 * 3600L) return false;
+    bool isOffset = end != body;
+    while (isOffset && (*end == '\r' || *end == '\n' || *end == ' ')) ++end;
+    isOffset = isOffset && *end == '\0' && seconds >= -12 * 3600L && seconds <= 14 * 3600L;
+    if (!isOffset) {
+        note(Traffic::Result::BadReply, code, used);
+        return false;
+    }
 
     const int16_t minutes = static_cast<int16_t>(seconds / 60);
+    recordTraffic(Traffic::withOffset(
+        Traffic::make(Traffic::Flow::TimeZone, Traffic::Host::IpApi, Traffic::Result::Ok,
+                      static_cast<int16_t>(code), static_cast<uint16_t>(used)),
+        minutes));
     Serial.printf("[time] detected UTC%+d:%02d from public IP\n",
                   minutes / 60, abs(minutes % 60));
     logNetworkActivity("HTTP ip-api.com ok tz=%+d", minutes / 60);
@@ -510,6 +541,7 @@ void Board::applyTimeConfig() {
     /* ntpServerName_ and appliedTz_ are board members and the two fallbacks
      * are string literals, so every pointer handed over here outlives the
      * daemon that keeps it. Do not inline a String temporary back in. */
+    watchSntp();
     configTzTime(appliedTz_, ntpServerName_, "time.google.com", "time.cloudflare.com");
     Serial.printf("[time] configTzTime %s server=%s\n", appliedTz_, ntpServerName_);
     logNetworkActivity("SNTP cfg %s + fallbacks", ntpServerName_);
@@ -518,11 +550,17 @@ void Board::applyTimeConfig() {
 bool Board::ntpUdpProbe(const char* host) {
     if (WiFi.status() != WL_CONNECTED) return false;
     const Watchdog::Pause wdtPause;
+    /* For the Traffic tab: which compiled-in server, and how it went. */
+    const Traffic::Host server = ntpHostFor(host, ntpServerName_[0] ? ntpServerName_ : nullptr);
+    const auto note = [this, server](Traffic::Result result, uint16_t bytes) {
+        recordTraffic(Traffic::make(Traffic::Flow::Ntp, server, result, 0, bytes));
+    };
 
     IPAddress ip;
     if (!WiFi.hostByName(host, ip)) {
         Serial.printf("[time] DNS FAILED for %s\n", host);
         logNetworkActivity("DNS fail %s", host);
+        note(Traffic::Result::NoName, 0);
         return false;
     }
     Serial.printf("[time] %s -> %s\n", host, ip.toString().c_str());
@@ -532,6 +570,7 @@ bool Board::ntpUdpProbe(const char* host) {
     if (!udp.begin(2390)) {
         Serial.println("[time] udp begin failed");
         logNetworkActivity("NTP UDP open fail");
+        note(Traffic::Result::NotSent, 0);
         return false;
     }
 
@@ -570,6 +609,7 @@ bool Board::ntpUdpProbe(const char* host) {
                 Serial.printf("[time] UDP reply from %s is not a time (mode %u, stratum %u)\n",
                               host, (unsigned)mode, (unsigned)stratum);
                 logNetworkActivity("NTP UDP refused %s", host);
+                note(Traffic::Result::BadReply, 48);
                 return false;
             }
             const uint32_t ntpSecs = (static_cast<uint32_t>(pkt[40]) << 24) |
@@ -578,6 +618,7 @@ bool Board::ntpUdpProbe(const char* host) {
                                       static_cast<uint32_t>(pkt[43]);
             if (ntpSecs == 0) {
                 Serial.println("[time] UDP reply had a zero timestamp");
+                note(Traffic::Result::BadReply, 48);
                 return false;
             }
             const uint32_t unixSecs = ntpSecs - 2208988800UL;
@@ -589,6 +630,7 @@ bool Board::ntpUdpProbe(const char* host) {
                           host, (unsigned)unixSecs);
             noteTimeSyncSuccess();
             logNetworkActivity("NTP UDP ok %s", host);
+            note(Traffic::Result::Ok, 48);
             return true;
         }
         delay(20);
@@ -596,6 +638,7 @@ bool Board::ntpUdpProbe(const char* host) {
     udp.stop();
     Serial.printf("[time] no UDP reply from %s - port 123 blocked?\n", host);
     logNetworkActivity("NTP UDP no reply %s", host);
+    note(Traffic::Result::NoReply, 0);
     return false;
 }
 
@@ -625,6 +668,9 @@ void Board::syncTimeNow() {
 }
 
 void Board::tickTimeSync() {
+    /* What lwIP's SNTP client heard since the last frame, before anything
+     * below can return: it answers while the station rests too. */
+    drainSntpAnswers();
     /* Asleep with the station stopped: nothing here may start it again. The
      * Synced branch in particular would see the link gone at its next resync
      * and go back to Idle, and Idle joins -- the radio would be back on

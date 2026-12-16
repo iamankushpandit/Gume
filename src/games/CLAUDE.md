@@ -40,6 +40,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
 
 - Prefer `AppGame` for ordinary games. Reach the system through `AppContext`: `display()` returns `Ui::Renderer&`, plus `content()`, scoped score/blob helpers, feedback helpers, `drawTopBar()`, `goHome()`, `relaunchActiveGame()`. Only system screens should still depend on `GameHost` / `Board`; `tools/check_catalog.py` fails if a playable app does.
 - Draw with `Ui::` functions so the active Dark/Light theme applies.
+- A string goes through `Lang::tr()` as it is drawn once its game is converted; the games are still in English. How, and what to leave alone, is in [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 - Persist with `getScore()` / `setScore()` / `saveBestScore()` / `loadBlob()` / `saveBlob()` using a plain key: profile prefixing, app-scoped key translation and legacy-key migration all happen inside `Board`, and Guest writes are dropped automatically. Do not build storage keys yourself.
 - Hit test with `Rect{...}.contains(touch.x, touch.y, TOUCH_HIT_SLOP)`.
 - Feedback via `beepOk()` / `beepError()` for a right and a wrong answer: each
@@ -107,7 +108,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
 
 ## The four-button quiz screens
 
-Math, Multiplication, Space, Roman and Spanish are one layout: header counters, a
+Math, Multiplication, Space, Roman, Spanish, Botany and Animals are one layout: header counters, a
 question panel, four answer buttons at
 `(18 + col * 152, 144 + row * 46, 132, 38)`, a strip between them. Time
 (`152 + row * 40`, 34 high, under its dial), Flag (`6 + col * 158`, under
@@ -147,7 +148,7 @@ that, so a label that overflows looks perfect in every mock-up.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, GRE Words, Elements, Circuits, Word Search, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -765,13 +766,56 @@ from each puzzle's tray and requires a verdict whose line fits the screen.
   clears the board's area. A new part needs a case in `drawPart()` that
   stays inside `REACH` along and `HALF_ACROSS` across.
 
+## Crossword
+
+A small crossword, made fresh for each puzzle. `CrosswordCourse.h` holds the
+eight levels, the words with their clues and the generator, and is pure: a
+puzzle is a function of (level, seed), and `test/host/crossword_course_test.cpp`
+builds 24,000 of them. `CrosswordGame.cpp` is the flow and the input,
+`CrosswordDraw.cpp` every pixel. Landscape only.
+
+- **The player chooses letters, never types them.** The chosen word's
+  letters are dealt as tiles under the grid, shuffled, with a few that are
+  not in it from level 4 on (`Level::extras`); a tile puts its letter in the
+  next empty square, Back takes the last one out. A keyboard on this panel
+  is too small for the players this is for, and choosing among a few
+  letters is the spelling worth practising.
+- **A puzzle is fair or it is not dealt.** Every word crosses one already
+  down at a shared letter; nothing touches a word's ends; no new letter sits
+  beside another, so every run of two or more letters across or down is one
+  of the puzzle's words; and the whole fits `MAX_ROWS` x `MAX_COLS`. A word
+  that cannot cross is put back for another (`WORD_TRIES`), so a puzzle is
+  built a word at a time. The test checks every one of those, and that the
+  words are all joined.
+- **A clue is a sentence a parent would say**, a capital to a full stop, at
+  most `CLUE_MAX` characters so it wraps to three lines of font 2 in its box.
+  Add a word only with a clue a young player can answer; the test holds the
+  length, the stop and that no word appears twice.
+- **A word is checked when its last square is filled.** Right, its squares
+  lock green, as does any word across it now complete, and the next word
+  still to do is chosen. Wrong, it shows red for `WRONG_MS` and its letters
+  go back to the tiles. **Hint** locks the first open square's letter.
+- **One answer per puzzle.** Finished with at most `SLIPS_ALLOWED` slips -- a
+  wrong word or a Hint -- it moves the ladder up; otherwise down.
+- **Every square and every tile is a stop**, a fill and an outline of one
+  box with its letter over it, and the clue box is one too: pressing it
+  moves to the next word, which is how the d-pad's selector reaches a word
+  whose squares all cross others. `repaintUnderRing()` puts the letter back.
+- **Only a new puzzle clears the screen.** A tile placed, a word chosen,
+  checked or hinted repaints the squares whose look or letter changed
+  (`drawnLook_`, `drawnChar_`), the tiles that changed, and the clue.
+
 ## Word Search
 
 Find every word hidden in a grid. `WordSearchCourse.h` holds the eight
 levels, the word list and the generator, and is pure: a puzzle is a function
 of (level, seed), and `test/host/word_search_course_test.cpp` builds 24,000
 of them. `WordSearchGame.cpp` is the flow and the input, `WordSearchDraw.cpp`
-every pixel.
+every pixel but the found-word scenes: `WordSearchArt.cpp` (the scenes that
+stay in their cell, and `drawCell()`), `WordSearchArtLife.cpp` (the ones that
+travel along the word -- swimming, flying, walking, hopping, driving) over
+`WordSearchArtKit.h` (their shared colours, frame and shapes), with the
+word-to-scene table in `WordSearchScenes.h`.
 
 - **A word is marked by its two ends, and either way of marking them works.**
   A drag from one end to the other, or a tap on each. The second is not a
@@ -792,6 +836,32 @@ every pixel.
   puzzle is live. `repaintUnderRing()` puts the letter back.
 - **Only a new puzzle clears the grid.** A found word, a line being dragged,
   a red line or a hint repaints the cells whose look changed (`drawnLook_`).
+- **A found word plays a scene of what it names, in its own cells only.**
+  Waves roll across SEA, a fish swims along FISH, a star twinkles in each
+  letter of STAR: 22 scenes in kinds (water and weather, falling and
+  settling, growing, walking, swimming, flying, things that go, sound and
+  shine), and Shine -- a light passing along the word -- for the few words
+  no scene draws well. It is the cells' `Playing` look, for `PLAY_MS` (a
+  second) in `STEPS` frames; then they settle to Found with their letters.
+  Three things hold it in its box:
+  - **Each cell is painted whole, then the scene through a viewport a pixel
+    inside it.** A traveller crossing from one letter to the next is drawn in
+    both, clipped to each, so a word in any of the eight directions --
+    diagonals and backwards included -- shows the scene in its own cells and
+    the gap between cells is never touched. The scene starts from the word's
+    first letter and travels the way the word reads (`Path`).
+  - **A frame repaints only the playing cells, and only when its step moves
+    on** (`sceneDrawn_`), about 24 a second: never a full repaint, never a
+    cell outside the word. One scene plays at a time; a word found while
+    another plays cuts it short and its cells settle.
+  - **Which scene is data, keyed by the word.** `WORD_ART` in
+    `WordSearchScenes.h` names each word, never its index, so a word inserted
+    in `WORDS` cannot slide its neighbours' scenes. A word added to the list
+    needs a row there: `test/host/word_search_scenes_test.cpp` fails until
+    it has one, and fails on a row for a word that is not in the list. The
+    subject's colour is fixed art (an orange fox in every theme, as the
+    launcher icons are); a scene with no sky or water of its own stands on
+    the theme's found colour.
 ## Mancala
 
 `MancalaRules` (the rules and the computer, pure, host-tested by
@@ -910,16 +980,47 @@ are Braino's own, not any published game's.
   them. Tiles laid but not played are `pending_`, never in `st_`: the rack in
   the rules' state still holds them, which is why a restored game simply has
   them back on the rack.
-- **The word list is a helper, not a referee.** About 1,800 everyday words,
-  written out in `tools/gen_mirabble_words.py` -- every one a word a parent
-  would read aloud to a five-year-old; never import a dictionary dump. Edit
-  the script, regenerate `MirabbleWordTable.cpp`, never the output. A word not
-  on it is legal: Play reads "Sure?" once, so a typo is not played by
-  accident, and the other console never consults the list. The computer only
-  plays list words.
+- **The word list is ENABLE, and it is a helper, not a referee.** Every word
+  of two to eight letters in the public-domain ENABLE list, unfiltered --
+  80,368 words, front-coded into 183 KB of bits plus a 10 KB bucket index
+  (`tools/third_party/wordlist/`, packed by `tools/gen_mirabble_words.py`;
+  change the list or the script and regenerate, never the table). The owner
+  chose it on 2026-12-01 in place of a 1,800-word hand-written list that did
+  not know CLUE, GLUE, TRUE or SUE; it replaced a rule here that said never
+  to import one, so the computer can now play any word on it. Never put a
+  tournament list (TWL, Collins) here: they are copyrighted. A word not on it
+  is still legal: the news line names it ("SUEZ not a word") and Play asks
+  "Play it anyway?" once, so a slip is not played by accident; the other
+  console never consults the list. The computer plays only list words.
+- **The computer reads the list in order and filters before it places.**
+  `WordCursor` walks the packed table without going back to the index, and
+  `tryWord()` drops a word before trying a square unless the rack plus the
+  letters already on the board can make it with at least one tile from the
+  rack. That filter is what keeps eighty thousand words inside the think
+  time: about 12 ms a search on a PC, which `mirabble_rules_test` prints.
+- **The computer has three levels, and the player picks one in the lobby.**
+  A Level chip beside *Play the computer* cycles Easy, Medium and Hard and is
+  kept under its own key (`mb_level`), not in the saved game, so the saved
+  game's layout did not change. `Mb::Level` is passed to `beginSearch()`;
+  **Easy never reads the whole list**: it plays from its own ~1,150 everyday
+  words of up to five letters (`MirabbleEasyWordTable.cpp`, written by hand
+  in `tools/gen_mirabble_easy_words.py` and each checked against ENABLE),
+  rejects any play whose words -- cross-words too -- are not all on it
+  (`allEasy()`), reads half of it each turn and prefers the best play at or
+  under `EASY_AIM` (8). The players are as young as three: a computer that
+  plays QI and ZA at them is a dictionary, not an opponent, however low its
+  score. Add a word to Easy's list only if a parent would read it aloud
+  without a pause. Medium two thirds, up to seven letters,
+  under `MEDIUM_AIM`; Hard reads everything and plays the best. An aim is a
+  preference, not a wall: with nothing under it, the lowest play over it.
+  `mirabble_rules_test` checks that each level scores less than the next on
+  the same positions and that Hard beats both over whole games, and prints
+  the averages -- look at them after changing an aim.
+- **A refused play says which rule.** `faultText()` names it in sixteen
+  characters -- the news strip is 106 px -- and an unknown word names the
+  word, so a crossing word the player did not mean is not a mystery.
 - **The computer runs across frames.** `stepSearch()` tries words until the
-  frame's `CPU_SLICE_US` is spent, and skips a third of the list chosen by the
-  seed so it misses plays a person might. Four turns in a row without a word,
+  frame's `CPU_SLICE_US` is spent. Four turns in a row without a word,
   by either side, end the game -- without that, two racks that can make
   nothing swap for ever, which the host test caught.
 - **Two on one console hide the rack between turns** (`Phase::Handover`): the
@@ -934,14 +1035,23 @@ are Braino's own, not any published game's.
 - **On the air** it is one ply per tile plus one to finish (`Mb::Net`): see
   the root `CLAUDE.md` and `docs/BLE_BEACON_SPEC.md`. The racks never travel;
   both consoles deal from `Mb::Net::tableSeed()`.
-## MicroPoly
+## Vepoly
+
+It was MicroPoly until it was renamed before release, and its files,
+classes and id (`micropoly`) keep that name: the id keys every player's
+saved game, level and visibility, so changing it would reset them all.
+Only what a player sees says Vepoly -- the title, the banner on the board
+and the lobby's Start button.
 
 Split like Backgammon: `MicroPolyRules` (the rules, the Lucky deck, the
 computer and the wire encoding), pure and host-tested by
-`test/host/micropoly_rules_test.cpp`; `MicroPolyGame.cpp` (flow, input, the
+`test/host/micropoly_rules_test.cpp`; `MicroPolyDeal` (how a computer
+weighs and haggles over a deal), pure and host-tested by
+`test/host/micropoly_deal_test.cpp`; `MicroPolyGame.cpp` (flow, input, the
 computer's pacing, the hop), `MicroPolyDraw.cpp`, `MicroPolyNet.cpp` (the
-lobby and the nearby game) and `MicroPolySave.cpp`. `MicroPolyRules.h` states
-the rules as played. Every square, street name and card is MicroPoly's own:
+lobby and the nearby game), `MicroPolySave.cpp` and `MicroPolyTrade.cpp` (the
+deal sheet). `MicroPolyRules.h` states
+the rules as played. Every square, street name and card is Vepoly's own:
 keep it that way, and do not borrow another game's names or art.
 
 - **Legality has one definition: `Mp::legal()`**, and one way to change the
@@ -952,11 +1062,76 @@ keep it that way, and do not borrow another game's names or art.
   Buy, Pass, Build (with its street) or End. Money, cards and where a token
   lands are worked out on each console. The test plays a twin game fed
   through the wire encoding and requires it identical after every choice.
+- **The bank lends on a street.** Borrow (`Act::Mortgage`) pays half its
+  price; Repay (`Act::Unmortgage`) costs that and `MORTGAGE_INTEREST` percent
+  more. A street with a loan collects no rent, its colour cannot be built
+  on, and no street with a house on its colour can be borrowed on. The
+  computer repays when it is well off and never borrows for itself.
 - **Debt is settled by the bank, the same way on every console**: houses
-  sold first at half their cost, then streets, cheapest first, at half their
-  price; a player who still cannot pay is out and their money goes to
-  whoever they owed. There is no auction and no trading -- nothing for a
-  young player to be argued out of by a computer.
+  sold first at half their cost, then a loan on each street, cheapest first;
+  a player who still cannot pay is out and their money goes to whoever they
+  owed. Streets stay the player's until then -- the bank used to sell them.
+- **Nobody goes out while the bank could still lend.** Computer or person,
+  a debt sells houses and then takes loans on every street before anyone is
+  out, and the test's four thousand games check every out says why
+  (`Event::outOwed`, `outOwedTo`, `outShort`). The news says it in a line,
+  the bank's help with a debt is named when it happens (`Event::raised`),
+  and the game-over card ranks everybody -- worth for those still in, the
+  round for those out (`State::outRound`). An out player's token stays on
+  its square, crossed out.
+- **Short of a street's price, a player may borrow to buy it** on the same
+  turn: `land()` offers the buy when the money plus `loanRoom()` covers it,
+  `canMortgage()` allows a loan while the buy is open, and the computer
+  borrows for a street that completes a pair or leaves it a cushion.
+- **Rents are one table, `Mp::RENT_TIMES`, and it is flat at the top**
+  ({1, 4, 10, 20, 30} times base). It was {1, 5, 15, 40, 60}, which made a
+  tower cost more than a whole starting purse; 3,000 simulated three-player
+  games showed more starting money only brought towers sooner. The street card and
+  the mock-up read the same table -- never type a multiplier.
+- **Going out shows what the player had**: `pay()` records the cash and
+  `property()` (streets and houses at cost, less loans) from before the bank
+  raised anything, in the event and in `State::outCash` / `outProperty`, and
+  the middle shows it on a card (`card_` is `OUT_CARD` plus the seat) until
+  the next roll or a tap. The game-over standings take the card and dice
+  area together: worth or the round out, then cash and property in columns.
+- **The board is drawn from above**: every special square, house, tower and
+  token has a lit top, a darker side and a shadow down and to the right
+  (`drawJailArt()`, `drawPoliceCarArt()`, `drawStartArt()`,
+  `drawThickCoin()`, `drawLuckyArt()`, `drawHouse3d()`, `drawTower3d()`).
+  Shapes in three tones of a colour, never an image. Nothing inside a square
+  is a fill and an outline of one rectangle, so the d-pad stops only on the
+  square itself.
+- **The streets are named for where the console is**: `Mp::useNames()` with
+  `namesForOffset()` of the clock's standard UTC offset picks US states for
+  the four US zones (each colour a pair of neighbouring states), Indian
+  states for India, and Vepoly's own names elsewhere or on an unset clock.
+  Names are display only -- prices, colours and rules never change -- so two
+  consoles in different zones still play one game; the two Lucky cards that
+  name a street follow the set.
+- **A street can change hands in a deal with a computer**, on the player's
+  own turn, before the roll or after it: buy one of its streets, sell one
+  of yours, or swap, with money either way (`MicroPolyDeal.h`). The
+  computer values a street at its price, more when the deal completes a pair
+  for either side and far more when it breaks its own, and asks a margin on
+  top that the lobby's *Deals* chip sets -- Easy, Fair or Tough. Each offer
+  in one haggle softens it, to a floor; when an offer falls short it
+  counters, and its counter stands on the next round. Fair and Tough stop
+  after a few offers in a turn. This was once ruled out ("nothing for a
+  young player to be argued out of by a computer"); the maintainer asked for
+  it, because a game whose streets are all sold had nothing left to build.
+  A street with a house on its colour, or with a loan, does not trade.
+  **Two people at one console deal by passing it**: an offer puts the terms
+  on the table, the other side answers Agree, Counter (money only -- the
+  streets are fixed once offered) or No deal, and a counter comes back the
+  same way. Nothing about it is the computer's temper.
+- **Loans and deals are this console's alone.** They change the rules state
+  but are not choices on the air -- `Net::decode()` refuses Act 7 and 8, and
+  the test requires that -- so a game across consoles offers neither: two
+  people across a room cannot haggle through a beacon. The bank's own loans
+  under debt are worked out on both consoles alike.
+- **The temper is kept in its own blob** (`mpoly_deals`) and the save's
+  version went to 2 when `State` gained the loans: a game saved before that
+  is not reopened, rather than read wrongly.
 - **The screen draws `view_`, not `state_`.** A choice is applied and saved
   at once; the token walks a square at a time and `view_` becomes `state_`
   when it arrives. Leaving mid-hop finishes the hop -- the rules already
@@ -968,6 +1143,57 @@ keep it that way, and do not borrow another game's names or art.
 - **Nearby is two consoles**, the coin toss deciding who sits in seat 0 and
   rolls first, and the session's low bit carrying Short or Long. Three or
   four people play on one console, passing it.
+
+## Odd One Out
+
+`OddOneCourse.h` deals the grids and `OddOneTimes.h` keeps the times, both
+pure and proved by `test/host/odd_one_course_test.cpp`. `OddOneOutGame.cpp`
+is the run both modes share; `OddOneOutModes.cpp` is what belongs to one
+mode: the choice, Timed's chart and the ranking that ends a timed run, and
+Practice's strip.
+
+- **Every visit opens on the choice of mode** (`Phase::Choose`, `begin()`),
+  Timed or Practice, the one chosen last filled in the accent. Both cards are
+  a fill and an outline of one box, so the d-pad stops on them. The choice
+  is a menu: `keepsGame()` is No there. New game on *Carry on?* comes back to
+  it; Play again after a run does not -- it starts another run in the same
+  mode.
+- **One blob per player, `oddTimes`**: the mode chosen last and the fastest
+  right answer at each level in milliseconds (0 for none). It is written when
+  the mode changes or a level's fastest is beaten, never per answer. Guest's
+  is dropped like every Guest write.
+- **Timed is the game as it was, plus the chart.** A right answer shows its
+  green ring alone for `CHART_AFTER_MS`, then two bars over the middle of the
+  grid -- "You" and "Fastest", the player's best at that level BEFORE this
+  answer, each with its seconds -- until `CHART_HOLD_MS` after the tap. **The
+  gap is the point of it**, shown twice: the heading says it ("0.4 s behind
+  your fastest", "New fastest! 0.3 s faster", `OddOneTimes::chartHeading()`),
+  and the longer bar's stretch past the shorter one is drawn in the warning
+  colour, with a line where it starts. The gap is counted in the tenths the
+  bars are labelled with, never in milliseconds, so the three numbers on the
+  chart always agree; the host test checks that over every pair. A wrong answer has no chart: its time is not
+  comparable with a right one's. The chart is drawn once, as a partial
+  repaint; the next grid is a new scene and repaints whole anyway. Its
+  outline sits a pixel outside its fill so it is not a stop, and its bars
+  are plain fills. Only this player's best is compared: no `AppContext` call
+  reads another player's blob, and a score key per level per player would
+  be eight more NVS entries each.
+- **`resume()` moves on `feedbackUntil_` and `chartAt_`**, so the answer and
+  the chart keep the rest of their time; the reaction clock needs nothing,
+  because the full repaint that follows starts it again.
+- **Practice has no clock anywhere**: no time on the screen, nothing timed
+  or stored, no run that five wrong answers end, no ranking. The header is
+  the level and "Right 5 of 6"; once answered, the hint line says whether it
+  was right and a Next button (a stop) under the grid deals the next one.
+  Both stamps stay 0, so `resume()` moves nothing. `keepsGame()` is Ask once
+  a grid has been answered.
+- **Both modes move the course level.** The ladder counts right answers and
+  never speed, and the two modes deal the same grids, so a level earned in
+  Practice is the level Timed starts at and the reverse. Everything under
+  "A quiz that is a course" holds: `courseLevel()` read in `begin()` only,
+  one `answer()` per grid, `setCourseLevel()` only on a step.
+- **The game is on the fixed 320x240 landscape canvas** (no `followsLayout`),
+  so there is no portrait layout to keep.
 
 ## Tracing games
 

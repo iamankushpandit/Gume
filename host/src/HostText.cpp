@@ -58,6 +58,32 @@ int advanceUnits(uint32_t code) {
 
 int capHeightUnits() { return ready() ? capUnits : 0; }
 
+int emUnits() {
+    /* stb answers a scale; the 'head' table's unitsPerEm is its inverse. */
+    return ready() ? static_cast<int>(std::lround(1.0f / stbtt_ScaleForMappingEmToPixels(&font, 1.0f)))
+                   : 0;
+}
+
+const Glyph* shape(int emPx, uint16_t index) {
+    if (emPx <= 0 || !ready()) return nullptr;
+    const uint64_t key = 1ull << 63 | static_cast<uint64_t>(emPx) << 32 | index;
+    const auto hit = cache.find(key);
+    if (hit != cache.end()) return &hit->second;
+    const float scale = stbtt_ScaleForMappingEmToPixels(&font, static_cast<float>(emPx));
+    Glyph g;
+    int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    stbtt_GetGlyphBitmapBox(&font, index, scale, scale, &x0, &y0, &x1, &y1);
+    if (x1 > x0 && y1 > y0) {
+        g.w = static_cast<int16_t>(x1 - x0);
+        g.h = static_cast<int16_t>(y1 - y0);
+        g.xoff = static_cast<int16_t>(x0);
+        g.yoff = static_cast<int16_t>(y0);
+        g.alpha.assign(static_cast<size_t>(g.w) * g.h, 0);
+        stbtt_MakeGlyphBitmap(&font, g.alpha.data(), g.w, g.h, g.w, scale, scale, index);
+    }
+    return &(cache[key] = std::move(g));
+}
+
 const Glyph* glyph(int capPx, int widthPermille, uint32_t code) {
     if (capPx <= 0 || widthPermille <= 0 || !ready()) return nullptr;
     const uint64_t key = (static_cast<uint64_t>(capPx) << 42) |

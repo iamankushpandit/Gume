@@ -13,6 +13,7 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "WordSearchArt.h"
 #include "WordSearchCourse.h"
 
 struct AppMetadata;
@@ -48,8 +49,10 @@ public:
 
 private:
     enum class Phase : uint8_t { Play, Done };
-    /* How a cell looks; the order is precedence, highest last. */
-    enum Look : uint8_t { Plain, Found, Hinted, Picked, Wrong };
+    /* How a cell looks; the order is precedence, highest last. Playing is
+     * a word just found, its scene running across its cells
+     * (WordSearchArt.cpp) before they settle to Found. */
+    enum Look : uint8_t { Plain, Found, Playing, Hinted, Picked, Wrong };
 
     static constexpr uint8_t NONE = 0xFF;
 
@@ -57,6 +60,8 @@ private:
     void pick(AppContext& host, uint8_t from, uint8_t to);
     void puzzleDone(AppContext& host);
     void hint(AppContext& host);
+    void startScene(uint8_t word);
+    void tickScene(uint32_t now);
 
     /* Geometry, from the puzzle's shape; every rectangle derives from these. */
     int16_t cellSize() const;
@@ -98,6 +103,14 @@ private:
     uint8_t hintCell_ = NONE;
     uint32_t hintUntil_ = 0;
     uint32_t until_ = 0;           // when a finished puzzle gives way
+
+    /* The scene playing over the word last found: which word, when it
+     * started, the frame it is on and the frame last drawn. */
+    uint8_t sceneWord_ = NONE;
+    WordSearch::WordArt sceneArt_ = {};
+    uint32_t sceneStart_ = 0;
+    uint8_t sceneStep_ = 0;
+    uint8_t sceneDrawn_ = NONE;
 
     uint16_t score_ = 0;
     uint16_t streak_ = 0;

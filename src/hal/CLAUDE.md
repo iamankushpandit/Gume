@@ -18,6 +18,16 @@ A peripheral the board does not wire is `PIN_NONE`, and the caller guards: `BOAR
 - `BoardTouch.cpp` - touch ADC, calibration, coordinate mapping
 - `BoardPower.cpp` - battery telemetry, backlight brightness, panel sleep/wake
 - `BoardNetwork.cpp` - Wi-Fi credentials, timezone, NTP sync, network activity log
+- `TrafficLog.{h,cpp}` + `BoardTraffic.cpp` - the record of every request to
+  the internet, kept 31 days in NVS (`traffic`, one 2,052-byte blob) for
+  System Info's Traffic tab. `TrafficLog` is pure and host-tested
+  (`test/host/traffic_log_test.cpp`); `BoardTraffic.cpp` is its key, the
+  clock, and lwIP's SNTP client, whose answers arrive on lwIP's task and are
+  only counted there -- the loop records them (`drainSntpAnswers()`), because
+  NVS is the loop's. Record at the place a request is made, with
+  `recordTraffic()`, and never make a request to have something to record.
+  What a record may hold is stated at the top of `TrafficLog.h`: a summary,
+  never a body, and nothing that identifies the network or the person
 - `BoardUpdate.cpp` - the update-availability check: fetch, parse, version
   compare, and the once-a-day gate. A notice, never an update -- nothing here
   downloads or installs firmware. See `include/UpdateChannel.h`. It compares
@@ -47,7 +57,7 @@ NVS via `Preferences`, in the legacy application namespace.
 
 Five player slots plus a permanent Guest (`MAX_PLAYERS = 5`, `GUEST_INDEX = 5`, names capped at `PROFILE_NAME_MAX = 9` — `NAME_MAX` is a POSIX macro, hence the odd name). **Guest drops every write** through the scoped setters; that is deliberate, not a bug to fix.
 
-Per-profile: scores, best/worst, mastery blobs, game visibility (`gameVisibleFor`). Visibility is one `p<N>_gvis` blob keyed by each game's id, never its launcher index -- `GameVisibility.h` is the table, pure and host-tested, and `Board` keeps the active player's in RAM because the launcher asks it for every tile. Schema 3 (`migrateGameVisibility()`, called by the runtime after `begin()` because only it knows which game is at which index) folds the old per-index `p<N>_gv<I>` bools in. Global: theme, layout, screen flip, brightness, Wi-Fi credentials, NTP, NTP resync interval, timezone.
+Per-profile: scores, best/worst, mastery blobs, game visibility (`gameVisibleFor`). Visibility is one `p<N>_gvis` blob keyed by each game's id, never its launcher index -- `GameVisibility.h` is the table, pure and host-tested, and `Board` keeps the active player's in RAM because the launcher asks it for every tile. Schema 3 (`migrateGameVisibility()`, called by the runtime after `begin()` because only it knows which game is at which index) folds the old per-index `p<N>_gv<I>` bools in. A player's own theme and saver (`p<N>_look`, `PlayerLook.h`; never the administrator's or Guest's) is per-profile too, and absent unless the administrator gave one; `playerLook()` / `setPlayerLook()` refuse the administrator's slot and Guest, and `activeThemeMode()` / `activeSaverStyle()` fall back to the console's. Global: theme, saver, language, layout, screen flip, brightness, Wi-Fi credentials, NTP, NTP resync interval, timezone.
 
 **One slot is the console's own.** `loadConsoleBlob()` / `saveConsoleBlob()` /
 `clearConsoleBlob()` keep a blob under `CONSOLE_SLOT` (9), outside the players'
@@ -67,7 +77,7 @@ Deleting a player is a storage operation, not a name-list edit. `removePlayer()`
 
 **Two kinds of controller, one coordinate.** `BOARD.touch.kind` says which the board wires, and `pollTouch()`'s rotation switch is shared by both — game code never adjusts coordinates itself either way.
 
-*Resistive (XPT2046).* Two wirings. On the E32R32P and the E32R40T (`TOUCH_CS` defined) it shares the display's SPI bus through TFT_eSPI's touch extension; on the E32R28T-1 and the inverted-panel ESP32-2432S028 (no `TOUCH_CS`) it is bit-banged, because the TFT owns HSPI. `readResistiveTouch()` averages samples and applies `BOARD.touch.pressureThreshold`; `mapTouch()` runs the 3-point affine fit, which persists in NVS behind a magic number. `runTouchCalibration()` re-runs the wizard. **A stored fit must also fit the panel**: `loadTouchCalibration()` maps the raw 300..3800 range through it and, outside 75%..125% of the panel, discards it so the boot wizard runs -- NVS outlives an upload, and an E32R40T carried a fit spanning 707x463 of its 480x320 panel, where a fresh one spans 457x306. It logs `[touch] calibration spans WxH of a WxH panel` at every boot.
+*Resistive (XPT2046).* Two wirings. On the E32R32P and the E32R40T (`TOUCH_CS` defined) it shares the display's SPI bus through TFT_eSPI's touch extension; on the E32R28T-1 and the inverted-panel ESP32-2432S028 (no `TOUCH_CS`) it is bit-banged, because the TFT owns HSPI. `readResistiveTouch()` averages samples and applies `BOARD.touch.pressureThreshold`. **Pressure decides every press; the pen IRQ may only say no** -- where `irqUsable`, a high line skips the conversions, and a low one is not a press until pressure agrees. It used to be IRQ low OR pressure high, and a line that dipped low with nothing touching read the controller's idle X and Y, which map to a corner of the screen; recalibrating only moved the corner (issue 262). `mapTouch()` runs the 3-point affine fit, which persists in NVS behind a magic number. `runTouchCalibration()` re-runs the wizard. **A stored fit must also fit the panel**: `loadTouchCalibration()` maps the raw 300..3800 range through it and, outside 75%..125% of the panel, discards it so the boot wizard runs -- NVS outlives an upload, and an E32R40T carried a fit spanning 707x463 of its 480x320 panel, where a fresh one spans 457x306. It logs `[touch] calibration spans WxH of a WxH panel` at every boot.
 
 *Capacitive (FT6336U).* I²C. `readCapacitiveTouch()` does one 5-byte read from `TD_STATUS`, which is immediately followed by the first touch point — count and coordinates in a single transaction per frame. Two things about it are load-bearing:
 
@@ -75,6 +85,8 @@ Deleting a player is a storage operation, not a name-list edit. `removePlayer()`
 - **`hasTouchCalibration()` returns true unconditionally, and `runTouchCalibration()` returns immediately.** There is nothing to fit. This is not a convenience: every caller that sees `false` offers or forces the wizard, and on a capacitive panel that wizard **cannot be completed** — the first crosshair is a screen the owner never gets past. `pressure` is synthesised as `0xFFFF` because capacitive contact is binary and every caller only ever compares it to a threshold; reporting 0 would make a real press look like noise.
 
 **Use `#if GUME_TOUCH_CAPACITIVE`, not `if constexpr`, to separate the two.** In a non-template function both arms of an `if constexpr` are still compiled, so the capacitive arm alone linked Wire into every resistive build — measured at **+4,476 bytes** of flash for code that can never run, on a budget already at 75%. The macro lives in the board header and the profile's `TouchKind` is *derived from it*, so there is still exactly one statement of the fact and the two cannot drift.
+
+The calibration wizard draws through a `Ui::TftRenderer` of its own over the raw driver, because that is what can draw a translated line; it is the one screen in this directory that does.
 
 `TouchPoint` lives in `TouchTypes.h` and carries `down`, `justPressed`, `justReleased`, `x`, `y`, `pressure`; edge flags come from diffing against `lastTouch_`.
 
@@ -440,7 +452,10 @@ board itself.*
   punctuation, so the Wi-Fi password keeps the on-screen symbol page's three
   rows where the keys were (`WifiPassword.cpp`); the names and PINs take
   nothing the keyboard lacks. A new field, or a keyboard with a different
-  layout, has to be checked the same way. **And the
+  layout, has to be checked the same way. The first-time setup's name and
+  PIN take the keyboard too, and keep the on-screen keys beside it
+  (`SetupScreen::readKeyboard()`), so they need no button to bring them back.
+  **And the
   keypad comes back by itself when the keyboard stops answering**:
   `Modules::keyboardAnswering()` counts the per-frame scan's own failures
   (five in a row is gone), and each screen asks `KeypadChoice::lost()`

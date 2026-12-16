@@ -12,6 +12,7 @@
 #include "engine/Game.h"
 #include "engine/PracticeLog.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
 #include "ui/Ui.h"
 
 /*
@@ -92,7 +93,10 @@ private:
 
     DeviceBest deviceRows_[MAX_DEVICE_ROWS];
     uint8_t deviceRowCount_ = 0;
-    char holderNames_[Board::MAX_PLAYERS][Board::PROFILE_NAME_MAX + 1];
+    /* A typed name, or "Player 2" in the language of the screens, which is
+     * longer in bytes than any name somebody can type. */
+    char holderNames_[Board::MAX_PLAYERS][32];
+    Lang::Id namesIn_ = Lang::Id::Count;
     bool deviceStale_ = true;
 
     PracticeRow practiceRows_[MAX_PRACTICE_ROWS];

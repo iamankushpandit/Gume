@@ -56,6 +56,19 @@ public class BrainoActivity extends NativeActivity {
         }
     }
 
+    /* Back that reached the activity rather than libbraino.so -- a phone's
+     * back swipe can, on some versions -- goes Home like the Home key,
+     * instead of closing Braino. Normally the native side takes Back first
+     * (HostPlatformAndroid.cpp) and this is never called. */
+    @Override
+    public void onBackPressed() {
+        try {
+            homePressed();
+        } catch (UnsatisfiedLinkError notYet) {
+            // Before the firmware has started: nothing to go home from.
+        }
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);

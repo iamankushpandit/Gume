@@ -12,7 +12,7 @@ Complete hardware specification and driver configuration for the E32R28T-1 / ESP
 | Specification | Value |
 |---|---|
 | **MCU** | ESP32-32E (ESP32-WROOM-32E module) |
-| **Flash** | 4 MB (3 MB for app via `huge_app.csv` partition) |
+| **Flash** | 4 MB (3.5 MB for app via `partitions.csv`) |
 | **PSRAM** | None |
 | **RAM** | 520 KB SRAM |
 | **Display** | ILI9341 controller, 240×320 pixels (2.8-inch) |
@@ -609,7 +609,7 @@ When adding support for a new board (e.g., ST7789 variant, 4-inch ST7796), verif
 | `iamankushpandit/map-n-flag` | (git) | Flags and state outlines | ~763 KB (images) |
 | Arduino-ESP32 core | (implicit) | SDK, lwIP, SNTP, eFuse cal | ~1.5 MB |
 
-**NimBLE vs Bluedroid:** NimBLE is ~192 KB; Bluedroid is several times that. Flash is the binding constraint on `huge_app.csv` (3 MB partition). Do not switch to Bluedroid.
+**NimBLE vs Bluedroid:** NimBLE is ~192 KB; Bluedroid is several times that. Flash is the binding constraint on the 3.5 MB app partition (`partitions.csv`). Do not switch to Bluedroid.
 
 ---
 

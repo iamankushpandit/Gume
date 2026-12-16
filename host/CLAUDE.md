@@ -40,8 +40,10 @@ Home. L1 (PageUp) and R1 (PageDown) press the screen's own Prev and
 Next buttons, so they turn the launcher's pages and every other pager drawn with
 `Ui::drawPagerButton()`; the panel shim learns where those are from the labels
 it draws, and on a screen without one the keys do nothing rather than press
-whatever sits in that corner. Pushing the cursor against the left or right side
-of the screen does the same after a 250 ms dwell, and again every 700 ms while
+whatever sits in that corner. The selector walked off the end of a row turns the
+page too, but only where there is a Prev as well as a Next: the first-time
+setup's footer has a Next, and a held d-pad would run through its questions.
+Pushing the cursor against the left or right side of the screen does the same after a 250 ms dwell, and again every 700 ms while
 it is held there; the dwell is so that a cursor swept across to a tile by the
 edge does not turn the page under it. Pushing the cursor against the top or bottom of a
 list that has a scroll bar scrolls it: the cursor stays at the edge and the host
@@ -345,6 +347,9 @@ their boxes in pixels for the 2.8-inch panel's text, so on a panel with
 twice the pixels the text cannot grow without leaving its box. The scale is
 what lets text be the right size for the panel. `BRAINO_UI_SCALE=n` asks for
 less, down to 1 (the full-resolution layout, as the 4-inch board has).
+`BRAINO_LAUNCHER_TEXT=orientation` sizes the launcher's titles and
+subtitles for the way up the window is now rather than for both, which is
+what the Android build always does (`LauncherText::perOrientation()`).
 `[host] panel 640x480 (display mode), ui scale 2: laid out on 320x240` in
 the log says what was found.
 
@@ -369,8 +374,13 @@ UI scale. Three rules hold it to the firmware's layout:
   fonts 1 and 4 unchanged; the log says so), keeping the capitals' height.
   So a cut on the PC is a cut on a board, and the other way round.
 - **What TFT_eSPI would not draw, this does not draw.** Fonts 6, 7 and 8 are
-  not loaded and draw nothing; fonts 2 and 4 draw only 32..126; font 1 draws
-  up to 255, from its bitmap where FreeSans has no glyph.
+  not loaded and draw nothing; font 1's bytes above 126 come from its bitmap
+  where FreeSans has no glyph.
+- **Translated text is drawn whole here, in the one typeface**, Cyrillic and
+  Hindi included (`PanelArt::drawsEveryLetter()`; `HostLangGlyphs.h` says
+  which shape each of Hindi's private codes is). An ESP32 draws those letters
+  from its own bitmaps, through `src/ui/LangFont.cpp`, and they differ in
+  width and height: `BRAINO_TEXT=board` runs that path here.
 
 **Nor is the product mark.** `Ui::drawLogo()` offers the mark to the
 renderer first (`Renderer::drawLogoArt()` -> `PanelArt`, `src/ui/PanelArt.h`)
@@ -380,7 +390,15 @@ and paints the one-bit `LogoMask` only when it declines. Here
 fill) at the real resolution, into the mask's own box, and sets the trade
 mark sign in FreeSans at the height of the mask's sign -- the small
 wordmarks carry none, as on a board. At a UI scale of 1 it declines, so a
-320x240 window shows exactly the board's mark.
+320x240 window shows exactly the board's mark. **That includes a mark on a
+game's canvas**: a game's splash draws its footer through `ScaledRenderer`,
+which hands the mark on moved and sized into the panel's pixels (`zoom`),
+and the footer's trade mark and copyright signs go the same way as letters
+(`Renderer::drawLettersArt()` -> `PanelArt::drawLetters()`), the copyright
+sized as the text beside it. Before, the canvas drew all three as its own
+blocks -- 1.6 or 3.2 real pixels square on a tablet, the coarsest thing on
+the screen. Anything that draws the mark or a sign on a scaled canvas gets
+this by going through those two calls.
 
 **Nor are the shapes** (`src/HostTftShapes.cpp`). Every icon in the header
 and on the launcher's tiles is drawn from primitives, and drawn as blocks of
@@ -466,7 +484,8 @@ Everything else reads that one answer:
 | `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change. |
 | `src/HostAudio.cpp`, `HostI2s.cpp` | The codec backend: an SDL queue kept about as deep as the codec board's DMA, so the audio task is paced the way it is on hardware. |
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
-| `src/HostPlatform.cpp` | The window, input, cursor and test aids. |
+| `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |
+| `src/HostInput.cpp` | What a press means, with no SDL in it: the d-pad's selector, the crosshair, each control's job, `BRAINO_TAPS`, and the one touch point all of it becomes. Every time is passed in. It was the middle of `HostPlatform.cpp`, split out unchanged (scripted d-pad walks photograph byte-identical before and after) so a platform without SDL can run the same selector rather than a copy. |
 | `src/HostConsole.cpp`, `HostConsoleDetect.cpp` | Which handheld this is: reading a profile from `consoles/`, and finding this console's from the device tree. Nothing under `include/boards/` has a counterpart chosen at run time; this is it. |
 | `src/HostControls.h` | Which control does which job on that console: a forwarder to `src/hal/ControlJobs.h`, pure arithmetic, tested for every combination of controls. |
 
@@ -874,6 +893,14 @@ Two environment variables, both off by default:
   `4000:up`, `4000:left` and `4000:right` hold the d-pad (for 1000 ms unless a
   hold is given), `4000:a` holds A, and `4000:menu`, `4000:mute` and
   `4000:lock` press M, L2 and R2.
+
+- `BRAINO_TEXT=board` draws all text as an ESP32 board does: the panel's own
+  bitmap fonts, and the bitmaps in `src/ui/LangGlyphs.cpp` for the letters
+  they lack. With `BRAINO_PANEL=320x240` a translation is seen exactly as it
+  is on the 2.8-inch board.
+- `BRAINO_FIT_LOG=1` logs, as `[fit] ...`, every text that does not fit where
+  it is drawn: cut short, past the panel's edge, wider than its button or
+  over other words (`src/HostFit.h`). Use it with `BRAINO_TEXT=board`.
 
 Together they walk to a screen and photograph it. These are pictures of the
 firmware's own drawing, so **unlike `tools/gen_screens.py` they do show

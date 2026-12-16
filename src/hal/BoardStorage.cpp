@@ -269,6 +269,7 @@ void Board::migrateGameVisibility(const uint16_t* keyAtIndex, uint8_t count) {
     Serial.printf("[storage] game visibility: %u setting(s) now keyed by game\n", moved);
     prefs_.putUShort("schema", STORAGE_SCHEMA_VERSION);
     visibilityCached_ = false;
+    lookProfile_ = 0xFF;
 }
 
 void Board::legacyScopedKeyForProfile(char* out, size_t cap, uint8_t profileIndex, const char* key) {
@@ -300,6 +301,7 @@ void Board::setActiveProfile(uint8_t index) {
     cachedProfile_ = index;
     profileCached_ = true;
     visibilityCached_ = false;
+    lookProfile_ = 0xFF;
 }
 
 uint8_t Board::playerCount() {
@@ -320,6 +322,7 @@ void Board::setAdminProfileIndex(uint8_t index) {
     prefs_.putUChar("admin_idx", index);
     cachedAdminIdx_ = index;
     adminIdxCached_ = true;
+    lookProfile_ = 0xFF;   // the administrator has no look of their own
 }
 
 uint16_t Board::adminPin() {

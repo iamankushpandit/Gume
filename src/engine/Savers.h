@@ -19,7 +19,9 @@ class Board;
 /* THE SCREEN SAVERS, beside the self-playing Pong the runtime has always had.
  *
  * Which one runs is a device setting (Board::saverStyle(), Settings -> Power,
- * the console's `saver_style`), stored as the Style's number: entries are
+ * the console's `saver_style`), unless the administrator gave the player
+ * using the console one of their own (Board::activeSaverStyle()). Either is
+ * stored as the Style's number: entries are
  * APPENDED, never reordered, for the same reason as the themes -- a console
  * that had chosen one must not come back up on another.
  *

@@ -18,8 +18,10 @@
 #include "BoardConfig.h"
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
+#include "hal/PlayerLook.h"
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
+#include "hal/TrafficLog.h"
 
 class WiFiClient;   // readHttpBody() takes one; only the two callers need the type
 
@@ -114,7 +116,9 @@ public:
         Ember = 20,
         Sand = 21,
         Neon = 22,
-        Count = 23,
+        ColourSafe = 23,
+        Coast = 24,
+        Count = 25,
     };
 
     enum class LayoutMode : uint8_t {
@@ -315,6 +319,11 @@ public:
     uint8_t activeProfile();
     void setActiveProfile(uint8_t index);
     String profileName(uint8_t index);
+    /** The name as a screen shows it: one somebody typed, as they typed it;
+     *  "Guest" and an unnamed "Player 2", which are the firmware's words, in
+     *  the language of the screens. profileName() is what is stored, edited
+     *  and sent to the serial console. Good until the next call. */
+    const char* shownProfileName(uint8_t index);
     /* The same name into a caller's buffer, allocating nothing -- for the
      * serial console, which compares and prints names from a fixed buffer. */
     void copyProfileName(uint8_t index, char* out, size_t cap);
@@ -387,6 +396,17 @@ public:
 
     ThemeMode themeMode();
     void setThemeMode(ThemeMode mode);
+
+    /* The language the screens are in, as Lang::Id's number: the HAL keeps
+     * it and does not know what it means. Global and RAM-mirrored. */
+    uint8_t language();
+    void setLanguage(uint8_t id);
+
+    /* How far the first-time setup has got, as engine/SetupFlow.h's one
+     * byte: nothing recorded, a step, or done. The console's, not a
+     * player's, and cleared with everything else by a factory reset. */
+    uint8_t setupStage();
+    void setSetupStage(uint8_t stage);
     /* Backlight brightness as a percentage. The floor is deliberately well
      * above zero: at very low duty the panel is unreadable, and a player who
      * dragged it to the bottom would have no way to see the control to undo
@@ -495,6 +515,21 @@ public:
     uint8_t saverStyle();
     void setSaverStyle(uint8_t style);
 
+    /* A player's own theme and saver, given by the administrator in
+     * Profiles: PlayerLook::NONE for "the console's", else a ThemeMode or a
+     * Savers::Style number. One "p<N>_look" key per player (PlayerLook.h),
+     * moved and cleared with the player. Guest and the administrator have
+     * none -- they see the console's -- so a write for either is refused.
+     * The active player's is mirrored in RAM, reloaded on a change of
+     * player. */
+    PlayerLook::Look playerLook(uint8_t profileIndex);
+    bool setPlayerLook(uint8_t profileIndex, PlayerLook::Look look);
+    /* What the active player sees: their own theme or saver if they have
+     * one, the console's if not. themeMode() and saverStyle() stay the
+     * console's. */
+    ThemeMode activeThemeMode();
+    uint8_t activeSaverStyle();
+
     /* Deep sleep: after a while asleep, suspend the whole device
      * (SystemSuspend). Off by default, global like every device setting, and
      * meaningful only where SystemSuspend::supported() -- Settings does not
@@ -523,6 +558,11 @@ public:
     /** False only when the player's table is full of other games and nothing
      *  was stored -- SLOTS is half as long again as the catalogue. */
     bool setGameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bool visible);
+    /* A player's whole table, and back again in ONE write -- for a screen
+     * that shows or hides many games at a press. A write a game would be up
+     * to fifty-seven of them. Guest has no table: storing one is dropped. */
+    GameVisibility::Table visibilityOf(uint8_t profileIndex);
+    void storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table);
     /* Schema 2 -> 3: the per-index visibility keys ("p0_gv12") become each
      * player's id-keyed blob. Board cannot know which game sits at an index,
      * so the runtime calls this straight after begin() with the key of the
@@ -626,6 +666,9 @@ public:
     bool tzZoneChosen();
     uint8_t tzZoneIndex();
     void setTzZoneIndex(uint8_t index);
+    /* Back to automatic: the zone is looked up again, now if the network is
+     * up and otherwise when it next is; not at all with the time off. */
+    void setTzAutomatic();
     static uint8_t tzZoneCount();
     static const char* tzZoneName(uint8_t index);
     static const char* tzZonePosix(uint8_t index);
@@ -718,6 +761,12 @@ public:
     uint8_t networkActivityCount() const;
     NetworkActivity networkActivity(uint8_t newestFirstIndex) const;
 
+    /* Every request made to the internet in the last 31 days, with what came
+     * back (hal/TrafficLog.h, BoardTraffic.cpp). Kept in NVS, never sent.
+     * Loaded on first use and expired against the clock on every call, so
+     * read it on a rebuild, not per frame. */
+    const Traffic::Log& trafficLog();
+
 private:
     /* WiFi.mode(WIFI_STA) and WiFi.begin() with the saved network, the
      * station named first. Shared by beginTimeSync() and the wake from a
@@ -776,6 +825,7 @@ private:
      * cycles and flooded the log with nvs_get_str NOT_FOUND errors. */
     String wifiSsidCache_;
     String wifiPassCache_;
+    char shownName_[32] = {};           // shownProfileName()
     bool wifiCacheLoaded_ = false;
     /* 2: the scoped key format, migrated in begin(). 3: game visibility
      * keyed by id, migrated by migrateGameVisibility() once the runtime can
@@ -794,6 +844,17 @@ private:
     static void legacyScopedKeyForProfile(char* out, size_t cap, uint8_t profileIndex, const char* key);
     void logNetworkActivity(const char* fmt, ...);
     void noteTimeSyncSuccess();
+    /* BoardTraffic.cpp: one call at the place each request is made. */
+    void recordTraffic(const Traffic::Entry& entry);
+    void loadTraffic();
+    void saveTraffic();
+    /* lwIP's SNTP client asks on its own schedule, on its own task; its
+     * answers are counted there and recorded here, from the loop. */
+    void watchSntp();
+    void drainSntpAnswers();
+    /* The clock has just been set: date what was recorded before it. */
+    void trafficClockSet();
+    static Traffic::Host ntpHostFor(const char* host, const char* setServer);
     void loadNtpEnabled();
     void loadUpdateState();
     bool fetchUpdateManifest();
@@ -826,6 +887,10 @@ private:
     uint8_t playersEpoch_ = 0;
     uint8_t cachedProfile_ = 0;
     bool themeCached_ = false;
+    uint8_t cachedLanguage_ = 0;
+    bool languageCached_ = false;
+    uint8_t cachedSetupStage_ = 0;
+    bool setupStageCached_ = false;
     uint8_t cachedTheme_ = 0;
     bool layoutCached_ = false;
     uint8_t cachedLayout_ = 0;
@@ -902,6 +967,10 @@ private:
      * with no entry is at its default, which the caller passes in. */
     bool visibilityCached_ = false;
     uint8_t visibilityProfile_ = 0xFF;
+    /* The active player's own look, and whose it is (0xFF: not loaded). */
+    uint8_t lookProfile_ = 0xFF;
+    PlayerLook::Look look_;
+    PlayerLook::Look activeLook();
     GameVisibility::Table visibility_;
     void loadVisibility(uint8_t profileIndex);
     /** Build "p<N>_gvis" without allocating. */
@@ -991,6 +1060,10 @@ private:
     NetworkActivity networkActivity_[NETWORK_ACTIVITY_CAP]{};
     uint8_t networkActivityNext_ = 0;
     uint8_t networkActivityUsed_ = 0;
+    /* 2,052 bytes, static like the rest of the board: the log allocates
+     * nothing, and is read from NVS once. */
+    Traffic::Log trafficLog_;
+    bool trafficLoaded_ = false;
 };
 
 #include "BoardAccess.h"

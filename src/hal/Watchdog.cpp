@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Watchdog.h"
+#include "ui/Lang.h"
 
 #include <Preferences.h>
 #include <esp_heap_caps.h>
@@ -377,17 +378,17 @@ const LastRun& lastRun() {
 
 const char* resetReasonText(int reason) {
     switch (reason) {
-        case ESP_RST_POWERON:   return "power on";
-        case ESP_RST_EXT:       return "external reset";
-        case ESP_RST_SW:        return "software restart";
-        case ESP_RST_PANIC:     return "panic / exception";
-        case ESP_RST_INT_WDT:   return "interrupt watchdog";
-        case ESP_RST_TASK_WDT:  return "task watchdog";
-        case ESP_RST_WDT:       return "other watchdog";
-        case ESP_RST_DEEPSLEEP: return "deep sleep wake";
-        case ESP_RST_BROWNOUT:  return "brownout";
+        case ESP_RST_POWERON:   return Lang::key("power on");
+        case ESP_RST_EXT:       return Lang::key("external reset");
+        case ESP_RST_SW:        return Lang::key("software restart");
+        case ESP_RST_PANIC:     return Lang::key("panic / exception");
+        case ESP_RST_INT_WDT:   return Lang::key("interrupt watchdog");
+        case ESP_RST_TASK_WDT:  return Lang::key("task watchdog");
+        case ESP_RST_WDT:       return Lang::key("other watchdog");
+        case ESP_RST_DEEPSLEEP: return Lang::key("deep sleep wake");
+        case ESP_RST_BROWNOUT:  return Lang::key("brownout");
         case ESP_RST_SDIO:      return "sdio";
-        default:                return "unknown";
+        default:                return Lang::key("unknown");
     }
 }
 

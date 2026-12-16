@@ -154,8 +154,20 @@ void MirabbleGame::updateLobby(AppContext& host, const TouchPoint& touch) {
         lobbyStale_ = true;
         markDirty();
     }
+    /* The level chip cycles Easy, Medium, Hard and is remembered at once. It
+     * also sets the level of a kept game against the computer. */
+    if (levelChipRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        level_ = static_cast<Mb::Level>((static_cast<uint8_t>(level_) + 1) % Mb::LEVELS);
+        const uint8_t stored = static_cast<uint8_t>(level_);
+        host.saveBlob(LEVEL_KEY, &stored, sizeof(stored));
+        host.playSound(Sound::Tap);
+        levelStale_ = true;
+        markDirty();
+        return;
+    }
     for (uint8_t row = 0; row < 2; ++row) {
-        if (!lobbyRowRect(row).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        const Rect r = row == 0 ? lobbyRowRect(0) : computerRect();
+        if (!r.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
         const Mode mode = row == 0 ? Mode::Local : Mode::Computer;
         host.playSound(Sound::Select);
         const bool carryOn = savedBehind_ == mode;

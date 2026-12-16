@@ -42,9 +42,16 @@ struct Glyph {
  * for the life of the program. */
 const Glyph* glyph(int capPx, int widthPermille, uint32_t code);
 
+/* One of the face's shapes by its number, `emPx` real pixels an em: what a
+ * shaped script is drawn from, since most of its shapes stand for no one
+ * character (HostLangGlyphs.h). Its advance is 0 -- the shaper's is the
+ * caller's. Cached like glyph(). */
+const Glyph* shape(int emPx, uint16_t index);
+
 /* The face's own metrics in font units, for working out a width: a glyph's
  * advance (-1 when the font has none) and the height of 'H'. */
 int advanceUnits(uint32_t code);
 int capHeightUnits();
+int emUnits();
 
 }   // namespace HostText

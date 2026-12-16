@@ -10,6 +10,7 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "ui/Lang.h"
 #include "ui/LetterRail.h"
 
 struct Rect;
@@ -37,10 +38,21 @@ public:
      * strip. Measured from what the header draws, so it moves with the name. */
     Rect noticeArea(GameHost& host);
     /* The notice came, went or changed: in portrait it is drawn in the pager
-     * row, so the grid is repainted; in landscape the runtime repaints the
-     * header. */
-    void noticeChanged() { markDirty(); }
+     * row, so that row's middle is repainted and nothing else -- not the
+     * tiles, not the rail. A page turn already pending still repaints the
+     * grid, and with it the same middle. In landscape the runtime repaints
+     * the header. */
+    void noticeChanged() {
+        if (!needsRender()) pagerOnly_ = true;
+        markDirty();
+    }
     static constexpr int16_t NOTICE_MIN_W = 120;
+
+    /* For the administrator's tour (engine/SetupTour.cpp), which shows the
+     * launcher and points at parts of it: the first page painted on the
+     * panel, and the box the A-Z rail is laid out in. */
+    void drawAsPicture(GameHost& host);
+    Rect railBox(GameHost& host) const;
 
 private:
     Rect measureNoticeArea(GameHost& host);
@@ -61,12 +73,13 @@ private:
      * AppRuntimeLauncherTiles.cpp. */
 public:
     /* A text size the launcher can draw: one of the firmware's fonts at a
-     * whole multiple. Heights are the fonts' own -- 8, 16 and 26 px. */
+     * whole multiple. Heights are the fonts' own -- 8, 16 and 26 px, and
+     * more where the language's letters stand taller. */
     struct TextStyle {
         uint8_t font = 2;
         uint8_t size = 1;
         int16_t height() const {
-            return static_cast<int16_t>((font == 1 ? 8 : font == 4 ? 26 : 16) * size);
+            return static_cast<int16_t>(Lang::lineHeight(font) * size);
         }
     };
 
@@ -114,7 +127,16 @@ private:
                              uint8_t font);
 
     /* A page turned: repaint the grid and the pager. */
-    void requestGridPaint() { markDirty(); }
+    void requestGridPaint() {
+        pagerOnly_ = false;
+        markDirty();
+    }
+    /* The next dynamic render is for the pager row's middle alone: a notice
+     * came or went there (noticeChanged()). */
+    bool pagerOnly_ = false;
+    /* The pager row's middle: the page number, or in portrait a notice in
+     * its place. AppRuntimeLauncher.cpp. */
+    void drawPagerMiddle(GameHost& host, uint8_t pages);
 
     /* Where drawHeader() last put the clock, so the minute can redraw the
      * time alone (renderClock()). */

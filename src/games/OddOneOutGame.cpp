@@ -13,7 +13,8 @@
 namespace {
 namespace OC = OddOneCourse;
 constexpr uint16_t YELLOW = 0xFEC0;
-constexpr uint32_t RIGHT_HOLD_MS = 700;
+/* Timed: a right answer holds for the chart (OddOneOutModes.cpp), a wrong
+ * one this long, with both rings up. Practice holds until Next. */
 constexpr uint32_t WRONG_HOLD_MS = 1600;
 /* A ring round a card sits 2 and 3 px outside it; the cards stand 20px
  * apart across and 10px down, so neither reaches the next card. */
@@ -37,21 +38,13 @@ constexpr AppMetadata ODD_ONE_OUT_METADATA = {
     "Odd One Out",
     "Find different.",
     "Odd One",
-    "Beat the others; 5 wrong in a row ends it.",
+    "Timed runs, or Practice with no clock.",
     &ODD_ONE_OUT_SCORE,
     LauncherIcon::OddOneOut,
     20,
     true,
 };
 
-const char* ordinal(uint8_t n) {
-    switch (n) {
-        case 1: return "st";
-        case 2: return "nd";
-        case 3: return "rd";
-        default: return "th";
-    }
-}
 }
 
 const AppMetadata& oddOneOutAppMetadata() {
@@ -64,9 +57,24 @@ const char* OddOneOutGame::title() const {
         : oddOneOutAppMetadata().title;
 }
 
-/* A new visit, Play again, or New game from the Carry on card: a new run.
- * The level does not start over. */
+/* A new visit, or New game from the Carry on card: the choice of mode,
+ * with the one this player chose last drawn first. The level does not
+ * start over. */
 void OddOneOutGame::begin(AppContext& host) {
+    save_ = OddOneTimes::Save{};
+    host.loadBlob(OddOneTimes::SAVE_KEY, &save_, sizeof(save_));
+    OddOneTimes::sanitise(save_);
+    mode_ = OddOneTimes::modeOf(save_);
+    phase_ = Phase::Choose;
+    over_ = false;
+    rounds_ = 0;
+    ladder_.start(OC::LEVEL_COUNT, host.courseLevel());
+    markFullDirty();
+}
+
+/* A run in the chosen mode; Play again starts one in the same mode. */
+void OddOneOutGame::startRun(AppContext& host) {
+    phase_ = Phase::Play;
     score_ = 0;
     rounds_ = 0;
     misses_ = 0;
@@ -74,22 +82,26 @@ void OddOneOutGame::begin(AppContext& host) {
     sumUs_ = 0;
     fastestUs_ = 0;
     loadRivals(host);
-    ladder_.start(OC::LEVEL_COUNT, host.courseLevel());
     recent_.reset();
     announce_ = false;
     newRound();
     markDirty();
 }
 
-/* A run under way is something to come back to; a finished one is not. */
+/* A run under way, timed or practice, is something to come back to; a
+ * finished one is not, and neither is the choice of mode. */
 Game::Keep OddOneOutGame::keepsGame() const {
+    if (phase_ == Phase::Choose) return Keep::No;
     return rounds_ > 0 && !over_ ? Keep::Ask : Keep::No;
 }
 
-/* The answer stays shown for the rest of its time. */
+/* Timed: the answer, and the chart after it, stay shown for the rest of
+ * their time. Practice has no clock; both stamps are 0 there. The reaction
+ * clock needs nothing: the full repaint that follows starts it again. */
 void OddOneOutGame::resume(AppContext& host, uint32_t awayMs) {
     (void)host;
     movedOn(feedbackUntil_, awayMs);
+    movedOn(chartAt_, awayMs);
 }
 
 /* Every other player's best run, and this player's own. Players who have
@@ -185,14 +197,6 @@ void OddOneOutGame::endRun(AppContext& host) {
     markFullDirty();
 }
 
-Rect OddOneOutGame::againRect() {
-    return Rect{24, 208, 132, 28};
-}
-
-Rect OddOneOutGame::homeRect() {
-    return Rect{164, 208, 132, 28};
-}
-
 Rect OddOneOutGame::itemRect(uint8_t index) const {
     const uint8_t col = index % 3;
     const uint8_t row = index / 3;
@@ -213,6 +217,9 @@ void OddOneOutGame::newRound() {
     selected_ = -1;
     answered_ = false;
     feedbackUntil_ = 0;
+    chartDue_ = false;
+    chartUp_ = false;
+    chartAt_ = 0;
 }
 
 int8_t OddOneOutGame::touchedItem(int16_t x, int16_t y) const {
@@ -259,17 +266,32 @@ void OddOneOutGame::drawItem(Ui::Renderer& tft, uint8_t index) const {
 }
 
 void OddOneOutGame::update(AppContext& host, const TouchPoint& touch) {
+    if (phase_ == Phase::Choose) {
+        updateChoose(host, touch);
+        return;
+    }
     if (over_) {
         if (!touch.justPressed) return;
         if (againRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             host.beepOk();
-            begin(host);
+            startRun(host);
         } else if (homeRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             host.goHome();
         }
         return;
     }
+    if (answered_ && practice()) {
+        /* No clock: the next grid when the player asks for it. */
+        if (touch.justPressed && nextRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            newRound();
+        }
+        return;
+    }
     if (answered_) {
+        if (chartDue_ && !chartUp_ && millis() >= chartAt_) {
+            chartUp_ = true;
+            markDirty();
+        }
         if (millis() >= feedbackUntil_) {
             if (misses_ >= MISSES_TO_END) {
                 endRun(host);
@@ -295,7 +317,10 @@ void OddOneOutGame::update(AppContext& host, const TouchPoint& touch) {
     answered_ = true;
     ++rounds_;
     const bool right = item == round_.odd;
-    if (right) {
+    if (practice()) {
+        /* Nothing timed and nothing that ends: a tally, and the level. */
+        if (right) ++score_;
+    } else if (right) {
         ++score_;
         misses_ = 0;
         sumUs_ += reactionUs_;
@@ -319,11 +344,21 @@ void OddOneOutGame::update(AppContext& host, const TouchPoint& touch) {
     } else {
         host.beepError();
     }
-    feedbackUntil_ = millis() + (right ? RIGHT_HOLD_MS : WRONG_HOLD_MS);
+    if (practice()) {
+        drawnTarget_ = false;          // the strip becomes Next
+    } else if (right) {
+        recordTime(host);              // sets the chart's time and the hold
+    } else {
+        feedbackUntil_ = millis() + WRONG_HOLD_MS;
+    }
     markDirty();
 }
 
 void OddOneOutGame::renderStatic(AppContext& host) {
+    if (phase_ == Phase::Choose) {
+        renderChoose(host);
+        return;
+    }
     if (over_) {
         renderOver(host);
         return;
@@ -351,9 +386,11 @@ void OddOneOutGame::renderStatic(AppContext& host) {
     }
 
     drawnRings_ = false;
+    drawnChart_ = false;
     drawnReaction_ = false;
     drawnTarget_ = false;
     drawnScore_ = 0xFFFF;
+    drawnRounds_ = 0xFFFF;
     drawnMisses_ = 0xFF;
     /* The clock starts once the cards are on the glass. Any full repaint
      * before the tap -- coming back to the game, a notice put away -- starts
@@ -399,12 +436,18 @@ void OddOneOutGame::renderTarget(Ui::Renderer& tft) const {
 }
 
 void OddOneOutGame::renderDynamic(AppContext& host) {
-    if (over_) {
+    if (phase_ == Phase::Choose || over_) {
         return;
     }
     Ui::Renderer& tft = host.display();
 
-    if (score_ != drawnScore_ || misses_ != drawnMisses_) {
+    if (practice()) {
+        if (score_ != drawnScore_ || rounds_ != drawnRounds_) {
+            renderPracticeHeader(tft);
+            drawnScore_ = score_;
+            drawnRounds_ = rounds_;
+        }
+    } else if (score_ != drawnScore_ || misses_ != drawnMisses_) {
         tft.fillRect(10, 33, 150, 18, Ui::bg());
         tft.fillRect(GAME_CANVAS_WIDTH - 8 - 140, 33, 140, 18, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
@@ -426,7 +469,11 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
     }
 
     if (!drawnTarget_) {
-        renderTarget(tft);
+        if (practice()) {
+            renderPracticeStrip(tft);
+        } else {
+            renderTarget(tft);
+        }
         drawnTarget_ = true;
     }
 
@@ -448,11 +495,17 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
     }
 
     /* Answered: the hint line becomes this round's reaction time, and the
-     * fastest right answer of the visit. */
+     * fastest right answer of the visit -- or, in Practice, whether it was
+     * right, with no time at all. */
     if (answered_ && !drawnReaction_) {
         tft.fillRect(8, 52, 304, 16, Ui::bg());
         char line[48];
-        if (fastestUs_ > 0) {
+        if (practice()) {
+            const bool right = selected_ == static_cast<int8_t>(round_.odd);
+            snprintf(line, sizeof(line), "%s",
+                     right ? "Right! Tap Next when you are ready" : "Not that one: see the ringed card");
+            tft.setTextColor(right ? Ui::success() : Ui::text(), Ui::bg());
+        } else if (fastestUs_ > 0) {
             snprintf(line, sizeof(line), "Reaction %lu us   Fastest %lu us",
                      static_cast<unsigned long>(reactionUs_),
                      static_cast<unsigned long>(fastestUs_));
@@ -460,65 +513,20 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
             snprintf(line, sizeof(line), "Reaction %lu us",
                      static_cast<unsigned long>(reactionUs_));
         }
-        tft.setTextColor(Ui::text(), Ui::bg());
+        if (!practice()) {
+            tft.setTextColor(Ui::text(), Ui::bg());
+        }
         tft.setTextDatum(MC_DATUM);
         tft.drawString(line, GAME_CANVAS_WIDTH / 2, 60, 1);
         tft.setTextDatum(TL_DATUM);
         drawnReaction_ = true;
     }
-}
 
-/* The run is over: how it went, where it places, and everyone's best. */
-void OddOneOutGame::renderOver(AppContext& host) {
-    Ui::Renderer& tft = host.display();
-    Ui::clear(tft);
-    host.drawTopBar(title());
-    const int16_t cx = GAME_CANVAS_WIDTH / 2;
-    char line[64];
-
-    tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(Ui::error(), Ui::bg());
-    tft.drawString("Five wrong in a row", cx, 44, 2);
-
-    tft.setTextColor(Ui::text(), Ui::bg());
-    snprintf(line, sizeof(line), "This run: %u right, avg %lu us",
-             static_cast<unsigned>(score_), static_cast<unsigned long>(averageUs()));
-    tft.drawString(line, cx, 62, 2);
-
-    tft.setTextColor(YELLOW, Ui::bg());
-    if (tableCount_ > 1) {
-        snprintf(line, sizeof(line), "You placed %u%s of %u", static_cast<unsigned>(place_),
-                 ordinal(place_), static_cast<unsigned>(tableCount_));
-    } else {
-        snprintf(line, sizeof(line), "%s", newBest_ ? "Your best run yet" : "Run over");
+    /* Timed, a right answer, once the ring has had its moment: this time
+     * against the fastest. Drawn over the middle of the grid, which the next
+     * round repaints whole anyway. */
+    if (chartUp_ && !drawnChart_) {
+        renderChart(tft);
+        drawnChart_ = true;
     }
-    tft.drawString(line, cx, 86, 4);
-    if (tableCount_ > 1 && newBest_) {
-        tft.setTextColor(Ui::success(), Ui::bg());
-        tft.drawString("Your best run yet", cx, 106, 1);
-    }
-
-    /* Everyone's best, with this run among them. */
-    for (uint8_t i = 0; i < tableCount_; ++i) {
-        const Standing& s = table_[i];
-        const int16_t y = static_cast<int16_t>(112 + i * 15);
-        tft.setTextColor(s.you ? YELLOW : Ui::text(), Ui::bg());
-        tft.setTextDatum(TL_DATUM);
-        snprintf(line, sizeof(line), "%u.", static_cast<unsigned>(i + 1));
-        tft.drawString(line, 24, y, 2);
-        tft.drawString(s.name, 48, y, 2);
-        tft.setTextDatum(TR_DATUM);
-        snprintf(line, sizeof(line), "%u right", static_cast<unsigned>(s.right));
-        tft.drawString(line, 196, y, 2);
-        if (s.avgUs > 0) {
-            snprintf(line, sizeof(line), "%lu us", static_cast<unsigned long>(s.avgUs));
-        } else {
-            snprintf(line, sizeof(line), "%s", "-");
-        }
-        tft.drawString(line, 296, y, 2);
-    }
-    tft.setTextDatum(TL_DATUM);
-
-    Ui::drawButton(tft, againRect(), "Play again", Ui::success(), Ui::outline(), TFT_BLACK);
-    Ui::drawButton(tft, homeRect(), "Home", Ui::panel(), Ui::outline(), Ui::text());
 }

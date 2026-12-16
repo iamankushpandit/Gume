@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include "engine/AppRegistry.h"
 #include "engine/CarryOnScreen.h"
+#include "engine/SetupScreen.h"
 #include "engine/SplashScreen.h"
 #include "engine/ContentLoader.h"
 #include "engine/Game.h"
@@ -19,6 +20,7 @@
 #include "engine/Savers.h"
 #include "games/GameInstances.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
 #include "ui/ScaledRenderer.h"
 #include "ui/FocusRecorder.h"
 #include "ui/TftRenderer.h"
@@ -82,10 +84,14 @@ private:
     void cmdGames(int argc, char** argv, Print& out);
     void cmdGame(int argc, char** argv, Print& out);
     void cmdLevel(int argc, char** argv, Print& out);
+    void cmdLook(int argc, char** argv, Print& out);
     void cmdNotice(int argc, char** argv, Print& out);
     void replyIdentify(Print& out);
     void repaintAfterConsoleChange();
     void refreshAfterProfileChange();
+    /* Puts the active player's theme on (theirs or the console's); true when
+     * it changed. See AppRuntimeContext.cpp. */
+    bool applyPlayerLook();
 
 public:
 
@@ -156,6 +162,7 @@ public:
     const char* headerNotice() override { return headerNotice_; }
     void openWifi() override;
     void openProfiles() override;
+    void openSetup(bool tourOnly) override;
     void applyOrientation() override;
 #if GUME_HAS_KEYBOARD
     char typedChar() override { return frameTyped_; }
@@ -229,6 +236,20 @@ private:
      * settleSplash() goes on into the game once it is done. */
     void showSplash(const AppDefinition& app);
     void settleSplash();
+    /* The first-time setup and the administrator's tour (AppRuntimeSetup.cpp).
+     * setupOpen_ from the first step to the last, the Wi-Fi screen it opens
+     * included: goHome() and openSettings() come back to it while it is set. */
+    void firstScreen(bool hadPlayers);
+    void startSetup(SetupFlow::Mode mode);
+    void showSetup();
+    void settleSetup();
+    bool setupPutAway();
+    void closeSetup();
+    void resumeSetupAfterIdle(bool sessionEnded);
+    bool setupTakesHome();
+    void offerTour();
+    bool setupOpen_ = false;
+    bool tourOffered_ = false;
     /* What launch() does once the screen that was up has been left: Carry
      * on?, straight back into a kept game, or begin(). */
     void proceedInto(const AppDefinition& app);
@@ -382,6 +403,10 @@ private:
     /* Mark the strip as needing to be looked at again: a notice has appeared,
      * changed its words or gone. */
     void requestBannerRepaint();
+    void composeUpdateNotice();
+    /* Looks for a language chosen since the last frame. AppRuntimeNotify.cpp. */
+    void tickLanguage();
+    Lang::Id languageDrawn_ = Lang::Id::English;
 
     /* Long enough to read at a glance, and repeated rarely enough that it
      * stays a warning rather than becoming furniture a player learns to ignore.
@@ -432,6 +457,7 @@ private:
     LauncherApp launcher_;
     CarryOnScreen carryOn_;
     SplashScreen splash_;
+    SetupScreen setup_;
     KeptGame kept_[PLAYABLE_APP_COUNT];
     /* A press has reached the game since it was begun. A game opened and
      * left untouched has nothing in it to keep. */
@@ -690,7 +716,7 @@ private:
     /* Composed rather than pointed at, because it carries a version number.
      * Fixed and on the instance: a String rebuilt here would be a long-lived
      * allocation in the one place CLAUDE.md says not to put one. */
-    char updateBanner_[48] = {0};
+    char updateBanner_[80] = {0};
     bool updateBannerActive_ = false;
     uint32_t updateBannerShownMs_ = 0;
     /* The words showBenchNotice() was given, and for how long. */
@@ -712,4 +738,8 @@ private:
      * without waiting for a screen switch. */
     int8_t lastBatteryPercent_ = -1;
     int8_t lastBatteryCharger_ = -1;
+    /* Whether the beacon was on the air when the header was last asked for:
+     * the launcher's rune and this console's tag beside it come and go with
+     * it, and the header's hairline moves with them. */
+    bool lastBeaconActive_ = false;
 };

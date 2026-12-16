@@ -165,6 +165,10 @@ void BrainoApp::resumeUnderlyingScreen() {
      * is where each screen clears whatever it was part way through. */
     const bool restart = adminEndedByIdle_;
     adminEndedByIdle_ = false;
+    if (setupOpen_) {
+        resumeSetupAfterIdle(restart);
+        return;
+    }
     /* An admin-only screen (Settings, Wi-Fi, System Info) left up when the
      * idle ended the admin session is not the player's to come back to:
      * idle has made them Guest, and Guest does not see these apps at all. */
@@ -224,7 +228,7 @@ void BrainoApp::renderScreenSaver() {
      * but Pong lives in engine/Savers.cpp; Pong, with or without its clock,
      * is the rest of this function. */
     if (!ssav_initialized_) {
-        saver_.style = Savers::fromStored(board_.saverStyle());
+        saver_.style = Savers::fromStored(board_.activeSaverStyle());
     }
     if (!Savers::isPong(saver_.style)) {
         if (!ssav_initialized_) {

@@ -25,7 +25,7 @@ for. It is not acceptable for `main`.
 
 ```
 RAM:   x.x% (used ..... bytes from 327680 bytes)
-Flash: xx.x% (used ....... bytes from 3145728 bytes)
+Flash: xx.x% (used ....... bytes from 3670016 bytes)
 ```
 
 # Docs in the same commit

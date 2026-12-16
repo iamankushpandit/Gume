@@ -31,7 +31,7 @@ read or pressed.
 | A panel at least 320×240 in landscape | The playable games are drawn on a fixed canvas and position controls by arithmetic on it. A smaller panel puts buttons off the edge, and a player cannot press what is not there | Not supportable |
 | A touch controller | It is the only input this firmware requires. Keys, a keyboard and the BOOT key are optional extras, and nothing may be reachable only through them | Not supportable |
 | The backlight on a GPIO | Brightness is a setting with a readability floor, and the idle path blanks the screen rather than only dimming it | Not supportable |
-| 4 MB of flash | The app partition is 3 MB (`huge_app.csv`) and the firmware is most of it. No partitioning makes a 2 MB part fit | Not supportable |
+| 4 MB of flash | The app partition is 3.5 MB (`partitions.csv`) and the firmware is most of it. No partitioning makes a 2 MB part fit | Not supportable |
 
 Everything else is optional, and a board without it gets a firmware that
 quietly does without — no code change, just `PIN_NONE`:

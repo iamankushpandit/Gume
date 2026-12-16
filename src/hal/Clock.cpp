@@ -10,6 +10,8 @@
 #include "Clock.h"
 #include <time.h>
 
+#include "ui/Lang.h"
+
 namespace {
 uint32_t baseSeconds_ = 0;
 uint32_t bootMillis_ = 0;
@@ -71,7 +73,7 @@ String timeText() {
 }
 
 String dateText() {
-    char buf[24];
+    char buf[DATE_MAX];
     dateText(buf, sizeof(buf));
     return String(buf);
 }
@@ -84,11 +86,31 @@ void dateText(char* out, size_t cap) {
         snprintf(out, cap, "--");
         return;
     }
-    static const char* const WD[7]  = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
-    static const char* const MO[12] = {"Jan","Feb","Mar","Apr","May","Jun",
-                                       "Jul","Aug","Sep","Oct","Nov","Dec"};
-    snprintf(out, cap, "%s %s %d %d",
-             WD[t.tm_wday % 7], MO[t.tm_mon % 12], t.tm_mday, t.tm_year + 1900);
+    char weekday[20];
+    char month[24];
+    Lang::nthWord(Lang::tr("Sun Mon Tue Wed Thu Fri Sat"), static_cast<uint8_t>(t.tm_wday % 7),
+               weekday, sizeof(weekday));
+    monthName(static_cast<uint8_t>(t.tm_mon % 12), month, sizeof(month));
+    /* Every language here but English says the day before the month. */
+    if (Lang::current() == Lang::Id::English) {
+        snprintf(out, cap, "%s %s %d %d", weekday, month, t.tm_mday, t.tm_year + 1900);
+    } else {
+        snprintf(out, cap, "%s %d %s %d", weekday, t.tm_mday, month, t.tm_year + 1900);
+    }
+}
+
+void monthName(uint8_t month, char* out, size_t cap) {
+    Lang::nthWord(Lang::tr("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"), month, out, cap);
+}
+
+void monthDay(uint8_t month, uint8_t day, char* out, size_t cap) {
+    char name[16];
+    monthName(month, name, sizeof(name));
+    if (Lang::current() == Lang::Id::English) {
+        snprintf(out, cap, "%s %u", name, static_cast<unsigned>(day));
+    } else {
+        snprintf(out, cap, "%u %s", static_cast<unsigned>(day), name);
+    }
 }
 
 void now(uint8_t& hour24, uint8_t& minute, uint8_t& second) {

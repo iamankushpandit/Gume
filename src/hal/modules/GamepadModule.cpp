@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Modules.h"
+#include "ui/Lang.h"
 
 /* A clip-on gamepad: Attaky's Control: Gamepad (Bottom), two TCA9555
  * expanders on the touch bus, one a half. GamepadProfile in
@@ -171,7 +172,7 @@ void heldControls(HeldControls& into) {
 }
 
 constexpr Modules::Driver DRIVER = {
-    /* name           */ "Gamepad",
+    /* name           */ Lang::key("Gamepad"),
     /* tag            */ "gamepad",
     /* order          */ 20,
     /* provides       */ static_cast<uint8_t>(ModuleCapability::NavKeys),

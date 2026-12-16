@@ -46,6 +46,12 @@ bool cameBackOn(uint32_t nowMs);
  * the home screen as a HOME intent (java/.../BrainoActivity.java). */
 bool takeHomePress();
 
+/* What the system keeps of each edge of the window -- on-screen navigation
+ * buttons, the accessibility button, a camera cutout -- in window pixels,
+ * {left, top, right, bottom} (BrainoScreen.insets()). False, with zeros,
+ * until the window has been laid out and Android can say. */
+bool systemInsets(int out[4]);
+
 /* The firmware's brightness, 0..1, as the window's screen brightness
  * (BrainoScreen.brightness()). Called only when it changes. */
 void setBrightness(float level);

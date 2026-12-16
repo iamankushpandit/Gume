@@ -10,9 +10,13 @@
 #include "Ui.h"
 #include "hal/Clock.h"
 #include "hal/Board.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 #include "ui/FocusRecorder.h"
 #include "ui/LogoMask.h"
+#include "AppVersion.h"
+#include <string.h>
 #include "ui/TftRenderer.h"
 #include <WiFi.h>
 #include "map_n_flag.h"
@@ -195,6 +199,36 @@ constexpr Palette PALETTES[static_cast<uint8_t>(Ui::Theme::Count)] = {
     {0x0021, 0x0000, 0x7FFF, 0x0863, 0x18E6, 0xF7BF, 0xADBB, 0x5291,
      DARK_SUCCESS, DARK_ERROR, DARK_WARNING, 0x06FE,
      {0xD956, 0x04B9, 0x79FB}, 4},
+    /* Colour-safe -- for players who see colour differently: red-green
+     * (deuteranopia, protanopia) or blue-yellow (tritanopia).
+     *
+     * Built from the Okabe-Ito set rather than chosen by eye, and every
+     * colour that carries a meaning differs in LIGHTNESS as well as hue,
+     * because lightness is what survives all three. A right answer is a
+     * bright bluish green and a wrong one a darker vermillion: the pair a
+     * player must never confuse, and tools/check_contrast.py holds them 1.5x
+     * apart in luminance in normal vision and through a simulation of each
+     * of the three (Machado et al. 2009). The warning is a pale yellow, the
+     * accent a cornflower blue, and the tiles a dark blue, a mid reddish
+     * purple and a light orange -- three steps of lightness, so the launcher
+     * reads as three kinds of tile in every view. A dark ground because the
+     * ladder runs upward from it: protanopia darkens the vermillion, and on a
+     * dark ground that only moves it further from the green.
+     *
+     * "Green is correct" in a quiz's own words stays true here -- the right
+     * answer is still a green, just one a red-green player can tell apart. */
+    {0x1083, 0x0041, 0xFFFF, 0x1905, 0x2988, 0xF79E, 0xB5B8, 0x634F,
+     0x2EB5, 0xE2C2, 0xFF4A, 0x7D5E,
+     {0x0396, 0xCBD4, 0xF5A5}, 6},
+    /* Coast -- dusk over a tropical coast: a violet sky going dark, a hot
+     * pink accent, warm white type, and launcher tiles in the three colours
+     * of a sunset over the sea -- orange, magenta, turquoise. Right answers
+     * are sea-glass turquoise and wrong ones coral, so neither is the pink
+     * the accent already uses. Its own palette, made for this console: no
+     * name, mark or picture of anything it calls to mind. */
+    {0x1866, 0x0823, 0xFF7B, 0x28AA, 0x410D, 0xFF9C, 0xF599, 0x7212,
+     0x4758, 0xFAEB, 0xFE2A, 0xFA12,
+     {0xEB05, 0xC8EF, 0x0CB4}, 6},
 };
 
 /* The live palette, copied out of PALETTES by setTheme(). The accessors below
@@ -244,6 +278,8 @@ static_assert(static_cast<uint8_t>(Ui::Theme::Mint) == static_cast<uint8_t>(Boar
 static_assert(static_cast<uint8_t>(Ui::Theme::Ember) == static_cast<uint8_t>(Board::ThemeMode::Ember), "theme enums disagree: Ember");
 static_assert(static_cast<uint8_t>(Ui::Theme::Sand) == static_cast<uint8_t>(Board::ThemeMode::Sand), "theme enums disagree: Sand");
 static_assert(static_cast<uint8_t>(Ui::Theme::Neon) == static_cast<uint8_t>(Board::ThemeMode::Neon), "theme enums disagree: Neon");
+static_assert(static_cast<uint8_t>(Ui::Theme::ColourSafe) == static_cast<uint8_t>(Board::ThemeMode::ColourSafe), "theme enums disagree: ColourSafe");
+static_assert(static_cast<uint8_t>(Ui::Theme::Coast) == static_cast<uint8_t>(Board::ThemeMode::Coast), "theme enums disagree: Coast");
 static_assert(static_cast<uint8_t>(Ui::Theme::Count) == static_cast<uint8_t>(Board::ThemeMode::Count), "theme enums disagree: Count");
 
 namespace Ui {
@@ -301,32 +337,34 @@ uint8_t cornerRadius() {
 
 const char* themeName(Theme t) {
     switch (t) {
-        case Theme::Dark:         return "Dark";
-        case Theme::Light:        return "Light";
-        case Theme::Midnight:     return "Midnight";
-        case Theme::Dusk:         return "Dusk";
-        case Theme::Paper:        return "Paper";
-        case Theme::HighContrast: return "Contrast";
-        case Theme::Classic:      return "Classic";
-        case Theme::Silver:       return "Silver";
-        case Theme::Pocket:       return "Pocket";
-        case Theme::Ocean:        return "Ocean";
-        case Theme::Forest:       return "Forest";
-        case Theme::Sunset:       return "Sunset";
-        case Theme::Candy:        return "Candy";
-        case Theme::Aurora:        return "Aurora";
-        case Theme::Mocha:         return "Mocha";
-        case Theme::Rose:          return "Rose";
-        case Theme::Slate:         return "Slate";
-        case Theme::Arctic:        return "Arctic";
-        case Theme::Plum:          return "Plum";
-        case Theme::Mint:          return "Mint";
-        case Theme::Ember:         return "Ember";
-        case Theme::Sand:          return "Sand";
-        case Theme::Neon:          return "Neon";
+        case Theme::Dark:         return Lang::key("Dark");
+        case Theme::Light:        return Lang::key("Light");
+        case Theme::Midnight:     return Lang::key("Midnight");
+        case Theme::Dusk:         return Lang::key("Dusk");
+        case Theme::Paper:        return Lang::key("Paper");
+        case Theme::HighContrast: return Lang::key("Contrast");
+        case Theme::Classic:      return Lang::key("Classic");
+        case Theme::Silver:       return Lang::key("Silver");
+        case Theme::Pocket:       return Lang::key("Pocket");
+        case Theme::Ocean:        return Lang::key("Ocean");
+        case Theme::Forest:       return Lang::key("Forest");
+        case Theme::Sunset:       return Lang::key("Sunset");
+        case Theme::Candy:        return Lang::key("Candy");
+        case Theme::Aurora:        return Lang::key("Aurora");
+        case Theme::Mocha:         return Lang::key("Mocha");
+        case Theme::Rose:          return Lang::key("Rose");
+        case Theme::Slate:         return Lang::key("Slate");
+        case Theme::Arctic:        return Lang::key("Arctic");
+        case Theme::Plum:          return Lang::key("Plum");
+        case Theme::Mint:          return Lang::key("Mint");
+        case Theme::Ember:         return Lang::key("Ember");
+        case Theme::Sand:          return Lang::key("Sand");
+        case Theme::Neon:          return Lang::key("Neon");
+        case Theme::ColourSafe:    return Lang::key("Colour-safe");
+        case Theme::Coast:         return Lang::key("Coast");
         case Theme::Count:        break;
     }
-    return "Dark";
+    return Lang::key("Dark");
 }
 
 /* "180" rather than "flipped" or "upside down": it is the same word for both
@@ -337,9 +375,9 @@ const char* themeName(Theme t) {
  * against that before changing one. */
 const char* orientationName(bool portrait, bool flipped) {
     if (flipped) {
-        return portrait ? "Portrait 180" : "Landscape 180";
+        return portrait ? Lang::key("Portrait 180") : Lang::key("Landscape 180");
     }
-    return portrait ? "Portrait" : "Landscape";
+    return portrait ? Lang::key("Portrait") : Lang::key("Landscape");
 }
 
 Theme currentTheme() {
@@ -635,7 +673,7 @@ void drawLogo(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t colour,
     const int16_t x0 = static_cast<int16_t>(cx - art.centre);
     const int16_t y0 = static_cast<int16_t>(cy - art.height / 2);
     /* A platform that can draw the mark better than its mask does (PanelArt). */
-    if (tft.drawLogoArt(static_cast<uint8_t>(which), x0, y0, art.bits, art.width,
+    if (tft.drawLogoArt(static_cast<uint8_t>(which), x0, y0, 1.0f, art.bits, art.width,
                         art.height, art.stride, colour)) {
         return;
     }
@@ -667,6 +705,34 @@ int16_t logoHeight(Logo which) {
 
 int16_t logoCentre(Logo which) {
     return logoArt(which).centre;
+}
+
+namespace {
+/* Seven rows, the height of font 1's capitals. tools/gen_screens.py draws
+ * the same bits (SPLASH_COPY). */
+constexpr int16_t COPY_W = 7, COPY_H = 7, COPY_GAP = 3;
+constexpr uint8_t COPY_BITS[COPY_H][1] = {
+    {0x38}, {0x44}, {0xBA}, {0xA2}, {0xBA}, {0x44}, {0x38},
+};
+
+const char* copyrightHolder() {
+    const char* line = BRAINO_COPYRIGHT_SHORT;
+    return strncmp(line, "(C) ", 4) == 0 ? line + 4 : line;
+}
+}   // namespace
+
+int16_t copyrightWidth(Ui::Renderer& tft) {
+    return static_cast<int16_t>(COPY_W + COPY_GAP + tft.textWidth(copyrightHolder(), 1));
+}
+
+void drawCopyright(Ui::Renderer& tft, int16_t x, int16_t y, uint16_t ink, uint16_t bg) {
+    if (!tft.drawLettersArt("\xC2\xA9", x, y, COPY_H, ink, true)) {
+        tft.drawMask(x, y, &COPY_BITS[0][0], COPY_W, COPY_H, 1, ink);
+    }
+    /* Leaves the datum top-left, as it draws. */
+    tft.setTextDatum(TL_DATUM);
+    tft.setTextColor(ink, bg);
+    tft.drawString(copyrightHolder(), static_cast<int16_t>(x + COPY_W + COPY_GAP), y, 1);
 }
 
 /* THE GEAR: a wheel, eight teeth and a bore, built from fills.
@@ -750,8 +816,12 @@ uint32_t s_topBarDraws = 0;
 Rect s_topBarNoticeRect{0, 0, 0, 0};
 }
 
-void drawTopBar(Board& board, const String& title) {
+void drawTopBar(Board& board, const String& english) {
     TftRenderer tft(board.display());
+    /* Looked up here, for every screen with a bar: a screen passes its title
+     * as its metadata has it, in English, or anything it made up itself --
+     * which is in no table and comes back as it is. */
+    const char* const title = Lang::tr(english.c_str());
     const int16_t w = static_cast<int16_t>(tft.width());
     tft.fillRect(0, 0, w, TOP_BAR_HEIGHT, COLOR_BAR);
     // Raised edge: highlight along the top, shadow along the bottom seam.
@@ -811,7 +881,6 @@ void drawTopBar(Board& board, const String& title) {
     }
     s_topBarNoticeRect = Rect{0, 0, 0, 0};
 
-    String fitted = title;
     const int16_t statusLeft =
         static_cast<int16_t>(clockRight - tft.textWidth(Clock::timeText(), 2));
     const int16_t titleLeft = LauncherLayout::topBarTitleLeft(w);
@@ -841,10 +910,9 @@ void drawTopBar(Board& board, const String& title) {
     const bool showClock = titleGap >= TOP_BAR_MIN_TITLE_W &&
                            (titleW <= titleGap || titleW > wideGap);
     const int16_t titleMax = showClock ? titleGap : wideGap;
-    if (titleW > titleMax) {
-        fitted = Ui::fitted(tft, title, titleMax, 2);
-    }
-    tft.drawString(fitted, titleLeft, TOP_BAR_HEIGHT / 2, 2);
+    char shown[96];
+    fitInto(tft, title, shown, sizeof(shown), titleMax, 2);
+    tft.drawString(shown, titleLeft, TOP_BAR_HEIGHT / 2, 2);
     tft.setTextDatum(MR_DATUM);
     /* Right side: clock and its sync badge kept together (the badge describes
      * the clock), then the wifi badge, then the gear. The sync badge goes with
@@ -886,7 +954,7 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
     tft.setTextColor(ink, fill);
     tft.setTextDatum(ML_DATUM);
     char first[64];
-    snprintf(first, sizeof(first), "%s", text);
+    LangText::copy(first, sizeof(first), text);
     const char* rest = nullptr;
     if (tft.textWidth(first, font) > tw) {
         /* Break at the last space that leaves the first line whole. */
@@ -901,13 +969,10 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
         }
     }
     if (rest == nullptr) {
-        char line[64];
-        snprintf(line, sizeof(line), "%s", fitted(tft, text, tw, font).c_str());
-        tft.drawString(line, tx, by, font);
+        tft.drawString(fitted(tft, text, tw, font), tx, by, font);
     } else {
-        char second[64];
-        snprintf(second, sizeof(second), "%s", fitted(tft, rest, tw, font).c_str());
-        if (strlen(second) < strlen(rest) && strlen(second) > 0) second[strlen(second) - 1] = '.';
+        char second[96];
+        fitInto(tft, rest, second, sizeof(second), tw, font);
         tft.drawString(first, tx, static_cast<int16_t>(by - half), font);
         tft.drawString(second, tx, static_cast<int16_t>(by + half + 1), font);
     }
@@ -1064,14 +1129,31 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg) {
     }
 }
 
+void shortenInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+                 uint8_t font) {
+    LangText::copy(out, size, text);
+    /* A character at a time, which in a translation may be several bytes --
+     * and, in Hindi, a letter with the vowel signs drawn on it. */
+    for (size_t n = strlen(out); n > 2 && tft.textWidth(out, font) > maxW;) {
+        n = LangText::safeLength(out, n - 1);
+        out[n] = '\0';
+    }
+}
+
+void fitInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
+             uint8_t font) {
+    shortenInto(tft, text, out, size, maxW, font);
+    const size_t n = strlen(out);
+    if (n >= strlen(text) || n < 2) return;
+    /* The mark takes the last character's place. */
+    const size_t at = LangText::safeLength(out, n - 1);
+    out[at] = '.';
+    out[at + 1] = '\0';
+}
+
 String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font) {
-    String out = text;
-    while (out.length() > 2 && tft.textWidth(out, font) > maxW) {
-        out.remove(out.length() - 1);
-    }
-    if (out.length() < text.length() && out.length() > 1) {
-        out.setCharAt(out.length() - 1, '.');
-    }
+    char out[192];
+    fitInto(tft, text.c_str(), out, sizeof(out), maxW, font);
     return out;
 }
 
@@ -1409,7 +1491,7 @@ void drawPagerButton(Ui::Renderer& tft, const Rect& r, const String& label, bool
                enabled ? COLOR_TEXT : COLOR_MUTED,
                false, 2);
     /* Where the page buttons (L1/R1) and walking off a row of tiles go. */
-    Focus::notePager(r, label == "Next", enabled);
+    Focus::notePager(r, label == Lang::tr("Next"), enabled);
 }
 
 namespace {
@@ -1481,6 +1563,17 @@ constexpr int16_t TAB_DROP = 3;      // how much lower an unselected tab stands
  * selected one. That is what the M key and the selector's tab stops read, so
  * both calls stay exactly this shape on every theme; a square theme squares
  * the two top corners afterwards instead of asking for a different fill. */
+namespace {
+/* The colour of words on a fill this function has just painted. With its
+ * ground, as ever; without one when the words stand taller than their line,
+ * as a Hindi vowel sign does, because the ground would then be painted over
+ * the outline the fill was given. */
+void inkOn(Ui::Renderer& tft, const char* words, uint16_t ink, uint16_t fill) {
+    if (LangText::plain(words)) tft.setTextColor(ink, fill);
+    else tft.setTextColor(ink);
+}
+}  // namespace
+
 void drawTab(Ui::Renderer& tft, const Rect& r, const String& label, bool active, uint16_t page) {
     const int16_t top = static_cast<int16_t>(active ? r.y : r.y + TAB_DROP);
     const int16_t h   = static_cast<int16_t>(active ? r.h : r.h - TAB_DROP);
@@ -1518,17 +1611,15 @@ void drawTab(Ui::Renderer& tft, const Rect& r, const String& label, bool active,
      * cut. Six tabs across a 320px panel are 53px each, and "Network" was
      * drawn "Networ" there -- TFT_eSPI drops what does not fit without a
      * mark. Only a label too long for font 1 as well is shortened. */
-    tft.setTextColor(active ? COLOR_TEXT : COLOR_MUTED, fill);
     tft.setTextDatum(MC_DATUM);
     const int16_t room = static_cast<int16_t>(w - 8);
     uint8_t font = 2;
     if (tft.textWidth(label, 2) > room) font = 1;
-    String fitted = label;
-    while (fitted.length() > 2 && tft.textWidth(fitted, font) > room) {
-        fitted.remove(fitted.length() - 1);
-    }
+    char shown[96];
+    shortenInto(tft, label.c_str(), shown, sizeof(shown), room, font);
+    inkOn(tft, shown, active ? COLOR_TEXT : COLOR_MUTED, fill);
     /* A pixel lower in the selected tab: its bar takes the top two rows. */
-    tft.drawString(fitted, static_cast<int16_t>(x + w / 2),
+    tft.drawString(shown, static_cast<int16_t>(x + w / 2),
                    static_cast<int16_t>(top + h / 2 + (active ? 1 : 0)), font);
     tft.setTextDatum(TL_DATUM);
     /* A tab is not drawn as a fill and an outline of one rectangle, so the
@@ -1576,17 +1667,17 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
     }
 
     tft.drawRoundRect(r.x, r.y + yOffset, r.w, r.h, COLOR_RADIUS, outline);
-    tft.setTextColor(text, fill);
     tft.setTextDatum(MC_DATUM);
 
-    String fitted = label;
-    while (fitted.length() > 2 && tft.textWidth(fitted, font) > r.w - 12) {
-        fitted.remove(fitted.length() - 1);
-    }
-    if (fitted.length() < label.length() && fitted.length() > 1) {
-        fitted.setCharAt(fitted.length() - 1, '.');
-    }
-    tft.drawString(fitted, r.x + r.w / 2, r.y + yOffset + r.h / 2, font);
+    /* A translation is often longer than the English the button was sized
+     * for, and small words whole are better than large ones cut short. English
+     * is left as it is: each screen chose its own font for it. */
+    const int16_t room = static_cast<int16_t>(r.w - 12);
+    if (font == 2 && Lang::current() != Lang::Id::English && tft.textWidth(label, 2) > room) font = 1;
+    char shown[96];
+    fitInto(tft, label.c_str(), shown, sizeof(shown), room, font);
+    inkOn(tft, shown, text, fill);
+    tft.drawString(shown, r.x + r.w / 2, r.y + yOffset + r.h / 2, font);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -1604,7 +1695,7 @@ void drawLabel(Ui::Renderer& tft, const Rect& r, const String& text, uint16_t co
 
 int16_t drawWrappedText(Ui::Renderer& tft, const String& text, const Rect& r, uint16_t color, uint8_t font, Align align) {
     tft.setTextColor(color, COLOR_BG);
-    const int16_t lineHeight = font == 4 ? 26 : 18;
+    const int16_t lineHeight = max<int16_t>(font == 4 ? 26 : 18, Lang::lineHeight(font));
     int16_t y = r.y;
     String line;
     String word;
@@ -1685,7 +1776,8 @@ uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t fon
         }
         size_t wordLen = static_cast<size_t>(p - word);
         if (wordLen > WRAP_LINE_MAX - 1) {
-            wordLen = WRAP_LINE_MAX - 1;   // cannot fit any line; keep the buffer safe
+            // cannot fit any line; keep the buffer safe
+            wordLen = LangText::safeLength(word, WRAP_LINE_MAX - 1);
         }
 
         const size_t joined = lineLen + (lineLen > 0 ? 1 : 0) + wordLen;
@@ -1712,6 +1804,39 @@ uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t fon
     }
     commit();
     return needed;
+}
+
+int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
+                  int16_t step, uint8_t font) {
+    const int16_t least = static_cast<int16_t>(Lang::lineHeight(font) + 1);
+    if (step < least) step = least;
+    tft.setTextDatum(TL_DATUM);
+    char line[128];
+    while (text != nullptr && *text != '\0') {
+        /* The longest run of whole words that fits, or one word whatever it
+         * measures. */
+        size_t take = 0;
+        for (size_t end = 0; text[end] != '\0' && text[end] != '\n';) {
+            while (text[end] == ' ') ++end;
+            while (text[end] != '\0' && text[end] != '\n' && text[end] != ' ') ++end;
+            if (end >= sizeof(line)) {
+                if (take == 0) take = LangText::safeLength(text, sizeof(line) - 1);
+                break;
+            }
+            memcpy(line, text, end);
+            line[end] = '\0';
+            if (take > 0 && tft.textWidth(line, font) > maxW) break;
+            take = end;
+        }
+        memcpy(line, text, take);
+        line[take] = '\0';
+        tft.drawString(line, x, y, font);
+        y = static_cast<int16_t>(y + step);
+        text += take;
+        while (*text == ' ') ++text;
+        if (*text == '\n') ++text;
+    }
+    return y;
 }
 
 void drawHopArc(Ui::Renderer& tft, int16_t x1, int16_t x2, int16_t baseY,
@@ -1771,12 +1896,19 @@ void drawStarShape(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, ui
     for (int i = 0; i < 10; ++i) {
         const float angle = -PI / 2.0f + i * PI / 5.0f;
         const int16_t rr = (i % 2 == 0) ? radius : inner;
-        px[i] = cx + static_cast<int16_t>(cosf(angle) * rr);
-        py[i] = cy + static_cast<int16_t>(sinf(angle) * rr);
+        /* Rounded, not truncated: truncation pulls every point towards the
+         * centre on the left and top only, so the arms came out uneven. */
+        px[i] = cx + static_cast<int16_t>(lroundf(cosf(angle) * rr));
+        py[i] = cy + static_cast<int16_t>(lroundf(sinf(angle) * rr));
     }
     if (filled) {
-        for (int i = 1; i < 9; ++i) {
-            tft.fillTriangle(px[0], py[0], px[i], py[i], px[i + 1], py[i + 1], color);
+        /* A star is not convex, so it is filled from its centre, one
+         * triangle per edge. It used to be a fan from the top point, whose
+         * triangles crossed the notches between the arms and filled them
+         * in: the "star" was a lumpy pentagon. */
+        for (int i = 0; i < 10; ++i) {
+            const int next = (i + 1) % 10;
+            tft.fillTriangle(cx, cy, px[i], py[i], px[next], py[next], color);
         }
     }
     for (int i = 0; i < 10; ++i) {

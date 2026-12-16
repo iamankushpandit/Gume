@@ -12,19 +12,29 @@
 // word table. Both are pure C++ with no Arduino in them; this file is what
 // proves it. Run by CI (tools/run_host_tests.py); build it by hand with:
 //
-//   g++ -std=c++17 -O2 -Wall -Wextra -I src/games test/host/mirabble_rules_test.cpp src/games/MirabbleRules.cpp src/games/MirabbleWordTable.cpp -o mb_test && ./mb_test
+//   g++ -std=c++17 -O2 -Wall -Wextra -I src/games test/host/mirabble_rules_test.cpp src/games/MirabbleRules.cpp src/games/MirabbleWordTable.cpp src/games/MirabbleEasyWordTable.cpp -o mb_test && ./mb_test
 //
-// What it checks: the board is symmetric and the bag full; the word list is
-// sorted and every word on it is found; the placement faults; the scoring of
-// a known play, a bonus square and a Mirabble; the wire encoding both ways,
-// and that neither of the service's reserved words decodes; then hundreds of
-// computer-against-computer games, checking after every turn that no tile
-// was made or lost, and replaying every turn through the wire encoding onto
-// a second copy, which must stay identical -- that is two consoles playing.
+// What it checks: the board is symmetric and the bag full; the packed word
+// list against its source, tools/third_party/wordlist/words-2-8.txt (run from
+// the repository root, as run_host_tests.py does) -- every word found and read
+// back in order, and a one-letter neighbour of every word judged the same way
+// the source judges it; the words once reported refused (CLUE, SUE, ...); the
+// placement faults; the scoring of hand-worked boards -- crossing words, a
+// bonus used once only, double and triple letters and words, a Mirabble; the
+// wire encoding both ways, and that neither of the service's reserved words
+// decodes; then forty computer-against-computer games, checking after every
+// turn that no tile was made or lost, and replaying every turn through the
+// wire encoding onto a second copy, which must stay identical -- that is two
+// consoles playing. It prints how long a search takes on the host.
 #include "MirabbleRules.h"
 
+#include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <set>
+#include <string>
+#include <vector>
 
 using namespace Mb;
 
@@ -93,26 +103,86 @@ static void boardAndBag() {
     CHECK(memcmp(&s, &t, sizeof(s)) == 0, "a deal is a function of its seed");
 }
 
+/* The words the table was packed from, as the generator read them. */
+static const char* const SOURCE = "tools/third_party/wordlist/words-2-8.txt";
+
+static bool inSet(const std::set<std::string>& set, const char* w, uint8_t len) {
+    return set.count(std::string(w, len)) != 0;
+}
+
 static void wordList() {
-    CHECK(isWord("CAT", 3), "CAT");
-    CHECK(isWord("ZEBRAS", 6), "ZEBRAS (a derived plural)");
-    CHECK(isWord("BUNNIES", 7), "BUNNIES (y to ies)");
-    CHECK(!isWord("ZQX", 3), "ZQX");
+    /* The words that were reported refused, and others like them. */
+    const char* const known[] = {"CLUE", "SUE",   "GLUE", "CUE",   "TRUE",  "CLUES", "SUES",
+                                 "SUED", "SUING", "CLUED", "GLUED", "CUES", "JARS",  "JUGS",
+                                 "RICE", "ICE",   "USE",  "BLUE",  "CAT",   "ZEBRAS", "BUNNIES",
+                                 "QUA",  "QAT",   "XU",   "XI",    "JINX",  "QUIZ",  "OX", "AA"};
+    for (const char* w : known) CHECK(isWord(w, static_cast<uint8_t>(strlen(w))), "%s is a word", w);
+    /* Not in ENABLE: typos, and a few that other lists have and this one does not. */
+    const char* const unknown[] = {"ZQX", "CLUEE", "SUEZ", "QQ",  "ABCDEFG", "XYZZY",
+                                   "TEH", "ADN",   "ZA",   "QI",  "ZZZ"};
+    for (const char* w : unknown) CHECK(!isWord(w, static_cast<uint8_t>(strlen(w))), "%s is not", w);
     CHECK(!isWord("A", 1), "one letter");
-    char prev[MAX_WORD_LEN + 1] = {0};
-    uint8_t prevLen = 0;
-    for (uint16_t i = 0; i < WORD_COUNT; ++i) {
-        char w[MAX_WORD_LEN + 1] = {0};
-        const uint8_t len = wordAt(i, w);
-        CHECK(len >= MIN_WORD_LEN && len <= MAX_WORD_LEN, "word %u has length %u", i, len);
-        CHECK(isWord(w, len), "word %u (%s) is found", i, w);
-        for (uint8_t k = 0; k < len; ++k) CHECK(w[k] >= 'A' && w[k] <= 'Z', "%s", w);
-        if (len == prevLen) CHECK(memcmp(prev, w, len) < 0, "%s before %s", prev, w);
-        memcpy(prev, w, sizeof(prev));
-        prevLen = len;
+    CHECK(!isWord("CLUELESSNESS", 12), "longer than the table");
+    CHECK(!isWord("clue", 4), "lower case is not a lookup");
+    CHECK(!isWord("CL3E", 4), "not a letter");
+
+    /* Every word of the source is found, in the cursor's order, and wordAt()
+     * agrees with the cursor; one letter changed, a word that is not on the
+     * source is not found either. */
+    std::FILE* f = std::fopen(SOURCE, "r");
+    CHECK(f != nullptr, "%s opens (run from the repository root)", SOURCE);
+    if (f == nullptr) return;
+    std::vector<std::string> source;
+    char line[64];
+    while (std::fgets(line, sizeof(line), f)) {
+        std::string w(line);
+        while (!w.empty() && (w.back() == '\n' || w.back() == '\r')) w.pop_back();
+        for (char& c : w) c = static_cast<char>(c - 'a' + 'A');
+        if (!w.empty()) source.push_back(w);
     }
+    std::fclose(f);
+    std::stable_sort(source.begin(), source.end(), [](const std::string& a, const std::string& b) {
+        return a.size() != b.size() ? a.size() < b.size() : a < b;
+    });
+    const std::set<std::string> set(source.begin(), source.end());
+    CHECK(source.size() == WORD_COUNT, "the table holds %u words, the source %u",
+          static_cast<unsigned>(WORD_COUNT), static_cast<unsigned>(source.size()));
+
+    WordCursor cur;
+    cur.begin();
+    uint32_t i = 0;
+    long missed = 0, mutants = 0, wrong = 0;
+    while (cur.next()) {
+        if (i >= source.size()) {
+            CHECK(false, "the cursor reads past the source");
+            break;
+        }
+        const std::string& want = source[i];
+        CHECK(cur.len == want.size() && memcmp(cur.word, want.data(), cur.len) == 0,
+              "word %u reads as %.*s, the source has %s", static_cast<unsigned>(i), cur.len, cur.word,
+              want.c_str());
+        if (!isWord(want.data(), static_cast<uint8_t>(want.size()))) ++missed;
+        if (i % 7 == 0) {
+            char at[MAX_WORD_LEN];
+            const uint8_t len = wordAt(i, at);
+            CHECK(len == want.size() && memcmp(at, want.data(), len) == 0, "wordAt(%u)", static_cast<unsigned>(i));
+        }
+        /* A neighbour of each word: one letter moved on by one. */
+        char m[MAX_WORD_LEN];
+        memcpy(m, want.data(), want.size());
+        const size_t k = i % want.size();
+        m[k] = m[k] == 'Z' ? 'A' : static_cast<char>(m[k] + 1);
+        const bool real = inSet(set, m, static_cast<uint8_t>(want.size()));
+        if (isWord(m, static_cast<uint8_t>(want.size())) != real) ++wrong;
+        ++mutants;
+        ++i;
+    }
+    CHECK(i == WORD_COUNT, "the cursor reads %u words", static_cast<unsigned>(i));
+    CHECK(missed == 0, "%ld words of the source not found", missed);
+    CHECK(wrong == 0, "%ld of %ld one-letter neighbours judged wrongly", wrong, mutants);
     char past[MAX_WORD_LEN];
     CHECK(wordAt(WORD_COUNT, past) == 0, "past the end");
+    checks += static_cast<long>(WORD_COUNT) * 2;   // every word and one neighbour each
 }
 
 static void placementAndScoring() {
@@ -187,6 +257,63 @@ static void placementAndScoring() {
     }
 }
 
+/* The words that were reported refused, played, and the scoring rules each
+ * pinned to a hand-worked board. Values: A1 B3 C3 D2 E1 L2 M3 N1 O1 S1 U2 X8;
+ * the star doubles the word, (4,4) and (4,6) double a letter, (5,0) triples
+ * the word and (5,1) triples a letter. */
+static void reportedWordsAndScoring() {
+    CHECK(letterValue(L('E')) == 1 && letterValue(L('Q')) == 9 && letterValue(L('Z')) == 9 &&
+              letterValue(L('X')) == 8 && letterValue(L('J')) == 8 && letterValue(L('K')) == 5,
+          "letter values");
+    CHECK(bonus(cellAt(4, 4)) == Bonus::Letter2 && bonus(cellAt(4, 6)) == Bonus::Letter2 &&
+              bonus(cellAt(5, 0)) == Bonus::Word3 && bonus(cellAt(5, 1)) == Bonus::Letter3 &&
+              bonus(cellAt(5, 8)) == Bonus::None,
+          "the squares these tests rely on");
+    {   // SUE on the first turn: (S1 U2 E1) x2 for the star
+        State s = withRack("SUEXXXX");
+        const Result r = evaluate(s, across(5, 5, "SUE"));
+        CHECK(r.ok() && r.unknown == MAX_WORDS && r.score == 8, "SUE: ok, known, scores %u", r.score);
+    }
+    State s = withRack("CLUESMO");
+    {   // CLUE across the star: (C3 L2 U2 E1) x2 = 16, and the list knows it
+        const Result r = evaluate(s, across(5, 4, "CLUE"));
+        CHECK(r.ok() && r.unknown == MAX_WORDS && r.score == 16, "CLUE: ok, known, scores %u", r.score);
+        CHECK(apply(s, across(5, 4, "CLUE")), "CLUE plays");
+        CHECK(s.score[0] == 16, "CLUE scored");
+    }
+    for (uint8_t i = 0; i < RACK; ++i) s.rack[1][i] = L("SMOXABE"[i]);
+    {   // CLUES: the star was used by CLUE and does not double again -- 3+2+2+1+1
+        const Result r = evaluate(s, across(5, 4, "....S"));
+        CHECK(r.ok() && r.unknown == MAX_WORDS && r.wordCount == 1 && r.score == 9,
+              "CLUES: a used bonus is not counted again, scores %u", r.score);
+    }
+    {   // MU down onto the U: M on a double letter, 3x2 + 2 = 8
+        const Result r = evaluate(s, down(4, 6, "M."));
+        CHECK(r.ok() && r.unknown == MAX_WORDS && r.wordCount == 1 && r.score == 8, "MU scores %u", r.score);
+    }
+    {   // OX under C and L: the line it is played along and both words crossing it.
+        // OX = O(1x2 on (6,4)) + X8 = 10; C+O = 3 + 2 = 5; L+X = 2 + 8 = 10; total 25.
+        const Result r = evaluate(s, across(6, 4, "OX"));
+        CHECK(r.ok() && r.wordCount == 3, "OX makes three words, made %u", r.wordCount);
+        CHECK(r.score == 25, "OX and its crossings score %u", r.score);
+        CHECK(r.unknown == 1, "the first word it does not know is CO, the first crossing (got %u)", r.unknown);
+        char text[SIZE + 1];
+        wordText(s, across(6, 4, "OX"), r.words[r.unknown], text);
+        CHECK(strcmp(text, "CO") == 0, "and it names it: %s", text);
+    }
+    {   // a play that touches nothing, and one laid across a gap, are refused with their reason
+        CHECK(evaluate(s, across(0, 0, "BE")).fault == Fault::Alone, "away from the board");
+        CHECK(evaluate(s, across(6, 3, "A.B")).fault == Fault::Gap, "across a gap");
+        CHECK(evaluate(s, across(4, 4, "XX")).fault == Fault::NotInRack, "two X from a rack of one");
+    }
+    {   // a triple word, a triple letter, the star and all seven tiles at once:
+        // A1 + B3x3 + D2 + O1 + M3 + E1 + N1 = 18, x3 x2 = 108, + 30 = 138
+        State t = withRack("ABDOMEN");
+        const Result r = evaluate(t, across(5, 0, "ABDOMEN"));
+        CHECK(r.ok() && r.unknown == MAX_WORDS && r.score == 138, "ABDOMEN scores %u", r.score);
+    }
+}
+
 static void wire() {
     for (uint8_t l = 1; l <= LETTERS; ++l) {
         for (uint8_t c = 0; c < CELLS; ++c) {
@@ -253,9 +380,10 @@ static bool replay(State& other, const uint16_t* plies, uint8_t count) {
 }
 
 static void selfPlay() {
-    long turns = 0, games = 0, words = 0, bingos = 0;
+    long turns = 0, games = 0, words = 0, bingos = 0, searches = 0;
+    double searchMs = 0, worstSearchMs = 0;
     uint32_t longest = 0;
-    for (uint32_t g = 0; g < 120; ++g) {
+    for (uint32_t g = 0; g < 40; ++g) {
         State s;
         deal(s, g * 7919U + 3);
         State twin = s;
@@ -263,7 +391,13 @@ static void selfPlay() {
         while (!s.over && guard++ < 200) {
             Search sr;
             beginSearch(sr, s, g * 31U + s.turn);
+            const auto t0 = std::chrono::steady_clock::now();
             stepSearch(sr, s, [] { return false; });
+            const double ms =
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            searchMs += ms;
+            if (ms > worstSearchMs) worstSearchMs = ms;
+            ++searches;
             uint16_t plies[RACK + 1];
             uint8_t n = 0;
             if (sr.found) {
@@ -299,15 +433,124 @@ static void selfPlay() {
     }
     std::printf("self-play: %ld games, %ld turns, %ld words, %ld Mirabbles, longest %u turns\n",
                 games, turns, words, bingos, static_cast<unsigned>(longest));
+    std::printf("search on this host: %.1f ms a turn on average, %.1f ms at worst\n",
+                searches ? searchMs / searches : 0.0, worstSearchMs);
     CHECK(words > games * 5, "the computer finds words");
+}
+
+/* The three levels, on the same positions: Easy plays short words and never
+ * a seven-tile bonus, and each level scores less on average than the next.
+ * Then Easy against Hard, whole games, to see the gap is one a player feels. */
+static void levels() {
+    /* Easy's list: sorted within each length, read back by index in order,
+     * and every word on the whole list, so the game accepts what it plays. */
+    uint16_t idx = 0;
+    for (uint8_t n = MIN_WORD_LEN; n <= EASY_MAX_WORD_LEN; ++n) {
+        for (uint16_t i = 0; i < EASY_COUNT_BY_LEN[n]; ++i, ++idx) {
+            const char* w = EASY_WORDS_BY_LEN[n] + i * n;
+            uint8_t len = 0;
+            CHECK(easyWordAt(idx, len) == w && len == n, "easyWordAt(%u)", idx);
+            CHECK(isEasyWord(w, n), "Easy's word %.*s is found", n, w);
+            CHECK(isWord(w, n), "Easy's word %.*s is on the whole list", n, w);
+            if (i) CHECK(std::memcmp(w - n, w, n) < 0, "Easy's words are sorted");
+        }
+    }
+    CHECK(idx == EASY_WORD_COUNT, "Easy's list holds %u words", idx);
+    CHECK(!isEasyWord("QI", 2) && !isEasyWord("ZA", 2) && !isEasyWord("XU", 2),
+          "QI, ZA and XU are not Easy's");
+
+    const Level LV[3] = {Level::Easy, Level::Medium, Level::Hard};
+    long total[3] = {0, 0, 0}, found[3] = {0, 0, 0};
+    long positions = 0;
+    for (uint32_t g = 0; g < 20; ++g) {
+        State s;
+        deal(s, g * 104729U + 11);
+        uint16_t guard = 0;
+        while (!s.over && guard++ < 200) {
+            Search sr[3];
+            for (uint8_t l = 0; l < 3; ++l) {
+                beginSearch(sr[l], s, g * 31U + s.turn, LV[l]);
+                stepSearch(sr[l], s, [] { return false; });
+                if (!sr[l].found) continue;
+                const Result r = evaluate(s, sr[l].best);
+                CHECK(r.ok() && r.unknown == MAX_WORDS, "level %u plays real words", l);
+                ++found[l];
+                total[l] += r.score;
+            }
+            if (sr[0].found) {
+                /* Its word is at most five letters, so at most five tiles. */
+                CHECK(sr[0].best.count <= 5, "Easy plays short words, never a Mirabble");
+                /* Every word it makes, cross-words too, is one of Easy's. */
+                const Result r = evaluate(s, sr[0].best);
+                char text[SIZE + 1];
+                for (uint8_t i = 0; i < r.wordCount; ++i) {
+                    wordText(s, sr[0].best, r.words[i], text);
+                    CHECK(isEasyWord(text, r.words[i].len), "Easy made %s, not one of its words", text);
+                    if (positions % 40 == 0 && i == 0) std::printf("  Easy plays %s for %u\n", text, r.score);
+                }
+            }
+            ++positions;
+            if (sr[2].found) {
+                CHECK(apply(s, sr[2].best), "Hard's play applies");
+            } else {
+                swap(s, nullptr, 0);
+            }
+        }
+    }
+    double avg[3];
+    for (uint8_t l = 0; l < 3; ++l) avg[l] = found[l] ? double(total[l]) / found[l] : 0.0;
+    std::printf("levels on %ld positions: Easy %.1f, Medium %.1f, Hard %.1f points a word\n",
+                positions, avg[0], avg[1], avg[2]);
+    std::printf("Easy found a play at %ld of %ld positions\n", found[0], positions);
+    CHECK(found[0] * 2 > positions, "Easy usually has a play");
+    CHECK(avg[0] < avg[1] && avg[1] < avg[2], "each level scores less than the next");
+
+    /* Easy against Hard, and Medium against Hard, whole games, seats alternating. */
+    for (uint8_t weak = 0; weak < 2; ++weak) {
+        int hardWins = 0;
+        long margin = 0;
+        const int GAMES = 16;
+        for (int g = 0; g < GAMES; ++g) {
+            State s;
+            deal(s, static_cast<uint32_t>(g) * 7919U + 101 + weak);
+            const uint8_t hardSeat = static_cast<uint8_t>(g & 1);
+            uint16_t guard = 0;
+            while (!s.over && guard++ < 200) {
+                Search sr;
+                beginSearch(sr, s, static_cast<uint32_t>(g) * 31U + s.turn,
+                            s.toMove == hardSeat ? Level::Hard : LV[weak]);
+                stepSearch(sr, s, [] { return false; });
+                if (sr.found) {
+                    CHECK(apply(s, sr.best), "a level's play applies");
+                } else {
+                    uint8_t give[RACK];
+                    uint8_t k = 0;
+                    if (s.bagCount >= RACK) {
+                        for (uint8_t i = 0; i < RACK; ++i) {
+                            if (s.rack[s.toMove][i]) give[k++] = s.rack[s.toMove][i];
+                        }
+                    }
+                    swap(s, give, k);
+                }
+            }
+            const int diff = int(s.score[hardSeat]) - int(s.score[1 - hardSeat]);
+            if (diff > 0) ++hardWins;
+            margin += diff;
+        }
+        std::printf("Hard against %s: Hard won %d of %d, by %.0f points on average\n",
+                    weak == 0 ? "Easy" : "Medium", hardWins, GAMES, double(margin) / GAMES);
+        CHECK(hardWins > GAMES / 2, "Hard beats %s more often than not", weak == 0 ? "Easy" : "Medium");
+    }
 }
 
 int main() {
     boardAndBag();
     wordList();
     placementAndScoring();
+    reportedWordsAndScoring();
     wire();
     selfPlay();
+    levels();
     std::printf("mirabble_rules_test: %ld checks, %d failures (%u words on the list)\n", checks,
                 failures, static_cast<unsigned>(WORD_COUNT));
     return failures == 0 ? 0 : 1;

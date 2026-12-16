@@ -60,6 +60,20 @@ int16_t syncCx(Board::LayoutMode mode, int16_t screenW);
 int16_t wifiCx(Board::LayoutMode mode, int16_t screenW);
 int16_t batteryLeft(Board::LayoutMode mode, int16_t screenW);
 int16_t bleCx(Board::LayoutMode mode, int16_t screenW);
+/* THIS CONSOLE'S TAG -- the four characters other consoles see it as
+ * (BleBeacon::configured().deviceId) -- written left of the rune while the
+ * beacon is on the air, so people in a room can tell each other their
+ * numbers. Plain text, not a control: nothing presses it and the d-pad's
+ * selector does not stop on it, because it is not drawn as a fill and an
+ * outline of one rectangle. It is shown only where it is measured to fit:
+ * the name beside the mark must still hold PROFILE_NAME_MAX characters of
+ * font 1 with the tag taking its room (on a 320px panel in landscape it does
+ * not, and the tag is left out there). beaconIdRight() is the right edge it
+ * is drawn MR_DATUM against; BEACON_ID_W its width, four font-1 glyphs of
+ * 6px. */
+constexpr int16_t BEACON_ID_W = 4 * 6;
+bool beaconIdShown(Board::LayoutMode mode, int16_t screenW);
+int16_t beaconIdRight(Board::LayoutMode mode, int16_t screenW);
 /* The hairline between the mark, name and copyright and the status group --
  * its x, and the rows it spans -- in both orientations. */
 int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW);
@@ -86,6 +100,10 @@ Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t scr
 int16_t railCellW(int16_t screenW, int16_t screenH);
 int16_t railWidth(Board::LayoutMode mode, int16_t screenW, int16_t screenH, uint8_t letters);
 Rect railArea(Board::LayoutMode mode, int16_t screenW, int16_t screenH, int16_t railW);
+/* The pager row under the grid: Prev at its left end, Next at its right, the
+ * page number between them. */
+Rect pagerPrevRect(int16_t screenW, int16_t screenH);
+Rect pagerNextRect(int16_t screenW, int16_t screenH);
 /* The space between tiles, and between the outer tiles and the panel edge.
  * Named because the key-focus ring is drawn in it and has to be proved to
  * fit there; see LauncherApp's focus ring. */
@@ -116,6 +134,10 @@ Rect speakerRect(Board::LayoutMode mode, int16_t screenW);
  * ProfileApp because the runtime and the handheld's d-pad read them too. */
 Rect pickerLockRect(int16_t screenW);
 Rect pickerSpeakerRect(int16_t screenW);
+
+/* The same pair in the strip across the top of the first-time setup. */
+Rect setupLockRect(int16_t screenW);
+Rect setupSpeakerRect(int16_t screenW);
 
 Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH);
 uint8_t pageSize(Board::LayoutMode mode, int16_t screenW, int16_t screenH);

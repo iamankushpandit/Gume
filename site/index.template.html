@@ -21,9 +21,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Braino! &mdash; a learning console for ESP32 boards and handhelds</title>
-<meta name="description" content="Braino! is an open-source learning console for ESP32 touchscreen boards, the Attaky Cyber Deck Plus and the Anbernic RG40XX V handheld: 40+ games that grow with each player, and more on the way, no accounts, nothing collected about the player.">
+<meta name="description" content="Braino! is an open-source learning console for ESP32 touchscreen boards, the Attaky Cyber Deck Plus and the Anbernic RG40XX V handheld: {{GAME_COUNT}} games that grow with each player, and more on the way, no accounts, nothing collected about the player.">
 <meta property="og:title" content="Braino! &mdash; a learning console for ESP32 boards and handhelds">
-<meta property="og:description" content="Open source. An ESP32 touchscreen board, an Attaky Cyber Deck Plus or a retro handheld becomes a learning console and nothing else. 40+ games and more on the way, no accounts, nothing collected.">
+<meta property="og:description" content="Open source. An ESP32 touchscreen board, an Attaky Cyber Deck Plus or a retro handheld becomes a learning console and nothing else. {{GAME_COUNT}} games and more on the way, no accounts, nothing collected.">
 <meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
 <meta name="theme-color" content="#0b0c10">
 <link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
@@ -381,6 +381,7 @@
      Privacy, the g in Get started) all but touched the second. */
   @media (min-width:761px){.chapter h2,.flash h2,.games h2,.videos h2,.poster h2,.privacy h2,.builders h2,.contact h2,.start h2{line-height:1.02}}
 </style>
+{{COUNTER_SCRIPT}}
 </head>
 <body>
 
@@ -392,6 +393,7 @@
     <li><a id="tab-install" href="#flash" aria-controls="panel-install">Install</a></li>
     <li><a id="tab-games" href="#games" aria-controls="panel-games">Games</a></li>
     <li><a id="tab-privacy" href="#privacy" aria-controls="panel-privacy">Privacy</a></li>
+    <li><a href="learning.html">Learning design</a></li>
     <li><a id="tab-community" href="#community" aria-controls="panel-community">Community</a></li>
     <li><a href="featured.html">Featured</a></li>
   </ul>
@@ -407,7 +409,7 @@
     <p class="sub">
       Braino! is a learning console that takes over a device entirely: an
       ESP32 touchscreen board, the Attaky Cyber Deck Plus, or the Anbernic
-      RG40XX V handheld. 40+ games &mdash; handwriting, maths, flags,
+      RG40XX V handheld. {{GAME_COUNT}} games &mdash; handwriting, maths, flags,
       the periodic table, chess across the room &mdash; with new ones on their way, and most of
       them grow with each player.
     </p>
@@ -556,7 +558,7 @@
 <section class="chapter flip" data-bg="#2f33b5">
   <div>
     <h2>They find<br>each other.</h2>
-    <p class="body">Chess, Go, Sea Battle, Backgammon, Mancala, Mosaic, Mirabble and MicroPoly for two, Ludo for up to four, across consoles in the same room over Bluetooth Low Energy. A lobby shows who is there, who is free and who is already playing, and an invitation stands until it is answered.</p>
+    <p class="body">Chess, Go, Sea Battle, Backgammon, Mancala, Mosaic, Mirabble and Vepoly for two, Ludo for up to four, across consoles in the same room over Bluetooth Low Energy. A lobby shows who is there, who is free and who is already playing, and an invitation stands until it is answered.</p>
     <p class="body">It is a beacon, not pairing: no phone in the middle, no internet. The beacon is off by default, and only an administrator turns it on.</p>
     <p class="body muted">Dice are never sent. Every console rolls for itself, and checks every move it hears against its own board.</p>
   </div>
@@ -640,7 +642,7 @@
     <details><summary>What does &ldquo;flash&rdquo; mean?</summary><p>It is the maker word for installing software onto a board like this one, and the Install tab does it for you. Installing an update later keeps the players, scores and touch calibration already on the console, unless you choose to erase it.</p></details>
     <details><summary>Do I need a 3D printer?</summary><p>No. Braino runs on the bare board exactly as it arrives; the case is optional.</p></details>
     <details><summary>Is it open source?</summary><p>Yes, under GPL-3.0: read it, change it, build your own from it. There is no account to make.</p></details>
-    <details><summary>Something went wrong.</summary><p>Ask on <a href="https://www.reddit.com/r/gume_braino/">r/gume_braino</a> or <a href="{{REPO}}/issues">open an issue</a>, and say which board you have and what the screen shows.</p></details>
+    <details><summary>Something went wrong.</summary><p>Ask on <a href="https://www.reddit.com/r/vibeesp32/">r/vibeesp32</a>, in <a href="{{REPO}}/discussions">Discussions</a> or <a href="{{REPO}}/issues">open an issue</a>, and say which board you have and what the screen shows.</p></details>
   </div>
 
   <h3 class="dev" id="start-attaky">Attaky Cyber Deck Plus.</h3>
@@ -752,7 +754,7 @@
 
       <div class="install">
         <esp-web-install-button id="installer">
-          <button slot="activate" type="button">Install Braino! on this board</button>
+          <button slot="activate" type="button" id="install-activate" data-goatcounter-click="install-firmware">Install Braino! on this board</button>
           <span slot="unsupported">This browser cannot reach a USB port. Open the page in desktop Chrome, Edge or Opera, or use the terminal route below.</span>
           <span slot="not-allowed">Web Serial needs HTTPS. Open the page at iamankushpandit.github.io/Gume.</span>
         </esp-web-install-button>
@@ -789,7 +791,7 @@ powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rg40xxv-
     <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv-update.zip
 unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO</code></pre>
     <p><b>The card.</b> For a new card: any microSD card of 1&nbsp;GB or more, in a card reader on a computer. Braino uses about 100&nbsp;MB of it, and writing replaces everything that was on the card, players included.</p>
-    <p><b>The download.</b> Braino {{VERSION}} for the RG40XX V is on GitHub, with nothing to sign in to: <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz">the card image</a> (17&nbsp;MB), <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.sha256">its checksums</a> and <a href="{{REPO}}/releases/download/{{CARD_TAG}}/write-card.ps1">write-card.ps1</a>, the script that writes it from Windows. <a href="{{REPO}}/releases/tag/{{CARD_TAG}}">The release</a> also carries the corresponding source of everything on the card.</p>
+    <p><b>The download.</b> Braino {{VERSION}} for the RG40XX V is on GitHub, with nothing to sign in to: <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz" data-goatcounter-click="download-card-rg40xxv-img" data-goatcounter-title="{{CARD_TAG}}">the card image</a> (17&nbsp;MB), <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.sha256" data-goatcounter-click="download-card-rg40xxv-sha256" data-goatcounter-title="{{CARD_TAG}}">its checksums</a> and <a href="{{REPO}}/releases/download/{{CARD_TAG}}/write-card.ps1" data-goatcounter-click="download-card-rg40xxv-writecard" data-goatcounter-title="{{CARD_TAG}}">write-card.ps1</a>, the script that writes it from Windows. <a href="{{REPO}}/releases/tag/{{CARD_TAG}}" data-goatcounter-click="download-card-rg40xxv-release" data-goatcounter-title="{{CARD_TAG}}">The release</a> also carries the corresponding source of everything on the card.</p>
     <p><b>Windows.</b> Use <code>write-card.ps1</code> rather than an ordinary image writer: with some card readers Windows writes over the start of a card the moment it mounts it, and the card then does not start. Put the card in the reader, open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>), and paste this. It downloads both files into your Downloads folder and lists the cards it can write to:</p>
     <pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
 Invoke-WebRequest {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz -OutFile braino-rg40xxv.img.gz
@@ -896,7 +898,9 @@ diskutil eject /dev/diskN</code></pre>
   player. Players and scores stay on the console. It only goes online if you give it
   Wi-Fi &mdash; to set its clock and to check for updates &mdash; and its Bluetooth is
   off until you switch it on. The same is true on every device.
-  Every exception is listed below, exactly.</p>
+  Every exception is listed below, exactly, and the whole of it is in the
+  <a href="privacy.html" style="color:inherit">privacy policy</a>, built from an
+  audit of the code.{{COUNTER_PRIVACY}}</p>
   <div class="cols">
     <div><picture class="anim"><source srcset="assets/privacy-wifi.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-wifi.gif" width="640" height="360" loading="lazy" alt="The console asks a clock server for the time, asks ip-api.com once for its time zone, and asks once a day whether a newer firmware exists, while players, scores and the Wi-Fi password stay on the console."></picture><h3>Wi-Fi</h3><p>Optional, and used for the clock: an NTP server, plus one lookup to ip-api.com to guess the time zone on first connect. A daily check asks whether a newer firmware exists, and that request says nothing whatsoever about this device. Skip Wi-Fi entirely and nothing else changes.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-ble.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-ble.gif" width="640" height="360" loading="lazy" alt="Bluetooth is off until switched on; then the console sends its name, Braino-A4F2, and shows the exact bytes it sends on its own screen."></picture><h3>Bluetooth Low Energy</h3><p>Off by default. Switched on, it advertises a device name and, on a board, two bytes of the factory Bluetooth MAC &mdash; and the device shows you a hex dump of the exact bytes on air, read back from the same buffer that was handed to the radio.</p></div>
@@ -905,7 +909,7 @@ diskutil eject /dev/diskN</code></pre>
     <div><picture class="anim"><source srcset="assets/privacy-poke.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-poke.gif" width="640" height="360" loading="lazy" alt="A poke to B7C1 is heard by every console in range; only B7C1 rings and the others ignore it."></picture><h3>Poke</h3><p>Rides the same beacon and adds no new kind of data: for a few seconds it carries the id being poked, which that console already broadcasts as its own name, and a counter. Every Braino in range hears it; only the one addressed reacts.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-names.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-names.gif" width="640" height="360" loading="lazy" alt="A label such as B7C1 = Blue case is saved on this console only; the beacon never reads it, so what goes on air is identical before and after."></picture><h3>Local names for peers</h3><p>Stay on the console that stored them. The administrator can label a tag they recognise so a poke says who rather than what; the beacon never reads that label, so what goes on air is identical whether every peer is named or none is.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-scores.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-scores.gif" width="640" height="360" loading="lazy" alt="Players' scores are saved in the console's own flash, with no connection to any account or cloud."></picture><h3>Scores and profiles</h3><p>Live on the console &mdash; in a board's own flash, or on the handheld's card &mdash; and never leave it. There is no account to make, nothing to sign in to, and no way for anybody here to see how a player plays.</p></div>
-    <div><picture class="anim"><source srcset="assets/privacy-page.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-page.gif" width="640" height="360" loading="lazy" alt="The page loads from GitHub Pages and the installer from unpkg; it talks to your board over Web Serial inside your browser, with no analytics, cookies or web fonts."></picture><h3>This page</h3><p>Talks to your board over Web Serial, inside your browser; nothing about your device is sent anywhere. The firmware comes from GitHub Pages, and the Install button's code (esp-web-tools) from the unpkg CDN. Those two are the only requests this page makes on load &mdash; no analytics, no cookies, no fonts from anybody else.</p></div>
+    <div><picture class="anim"><source srcset="assets/privacy-page.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-page.gif" width="640" height="360" loading="lazy" alt="The page loads from GitHub Pages and the installer from unpkg; it talks to your board over Web Serial inside your browser, with no ad trackers, cookies or web fonts."></picture><h3>This page</h3><p>Talks to your board over Web Serial, inside your browser; nothing about your device is sent anywhere. The firmware comes from GitHub Pages, and the Install button's code (esp-web-tools) from the unpkg CDN. {{PAGE_REQUESTS}}</p></div>
     <div><h3>The handheld</h3><p>The card holds Braino and the Linux under it and nothing else: no shell, no login, no service listening, and no IPv6. The network is joined only when Braino starts Wi-Fi, and the only requests that leave are Braino&rsquo;s own four. The Wi-Fi password and the administrator PIN are sealed on the card with a key the card does not hold, so a laptop that reads the card cannot read them.</p></div>
   </div>
 </section>
@@ -922,7 +926,7 @@ diskutil eject /dev/diskN</code></pre>
   </div>
   <div class="ai">
     <h2>Built with AI.<br>On purpose.</h2>
-    <p>Most of this firmware was drafted with AI coding tools, directed, reviewed and tested on the boards by one person, who is the author of record and answers for every line. That is stated in the repository&rsquo;s <a href="{{REPO}}/blob/main/NOTICE.md">NOTICE.md</a> rather than in commit trailers, because a trailer is a claim of authorship and copyright that a tool cannot hold. The privacy contract &mdash; no telemetry, no accounts, nothing collected about the player, and exactly four requests that may leave the device &mdash; is written into the repository, and CI checks every change against it, whoever or whatever wrote it. Bug reports and code critique are especially welcome: <a href="{{REPO}}/issues">open an issue</a>, and if you can, say how you would fix it.</p>
+    <p>Most of this firmware was drafted with AI coding tools, directed, reviewed and tested on the boards by one person, who is the author of record and answers for every line. That is stated in the repository&rsquo;s <a href="{{REPO}}/blob/main/NOTICE.md">NOTICE.md</a> rather than in commit trailers, because a trailer is a claim of authorship and copyright that a tool cannot hold. The privacy contract &mdash; no telemetry, no analytics, no accounts, nothing collected about the player, and exactly four requests that may leave the device &mdash; is written into the repository, and CI checks every change against it, whoever or whatever wrote it. Bug reports and code critique are especially welcome: <a href="{{REPO}}/issues">open an issue</a>, and if you can, say how you would fix it.</p>
   </div>
 </section>
 
@@ -946,8 +950,8 @@ diskutil eject /dev/diskN</code></pre>
       <b>Start a discussion</b>
       <span>For an idea rather than a defect &mdash; a game worth adding, a board worth porting, or thinking out loud about any of it.</span>
     </a>
-    <a href="https://www.reddit.com/r/gume_braino/">
-      <b>r/gume_braino</b>
+    <a href="https://www.reddit.com/r/vibeesp32/">
+      <b>r/vibeesp32</b>
       <span>The community on Reddit &mdash; questions, ideas and feedback, out in the open.</span>
     </a>
     <a href="mailto:esp32.gume@proton.me">
@@ -964,10 +968,12 @@ diskutil eject /dev/diskN</code></pre>
   <span>Braino! v{{VERSION}} &middot; page generated {{BUILT}}</span>
   <span>
     <a href="{{REPO}}">Source on GitHub</a> &middot;
+    <a href="learning.html">Learning design</a> &middot;
+    <a href="privacy.html">Privacy policy</a> &middot;
     <a href="{{REPO}}/blob/main/CHANGELOG.md">Changelog</a> &middot;
     <a href="{{REPO}}/issues">Open an issue</a> &middot;
     <a href="{{REPO}}/discussions">Discussions</a> &middot;
-    <a href="https://www.reddit.com/r/gume_braino/">r/gume_braino</a> &middot;
+    <a href="https://www.reddit.com/r/vibeesp32/">r/vibeesp32</a> &middot;
     <a href="https://github.com/iamankushpandit">iamankushpandit</a> &middot;
     <a href="mailto:esp32.gume@proton.me">esp32.gume@proton.me</a> &middot; GPL-3.0-or-later
   </span>
@@ -987,6 +993,7 @@ diskutil eject /dev/diskN</code></pre>
   var links     = document.getElementById('download-links');
   var cmd       = document.getElementById('esptool-cmd');
   var installer = document.getElementById('installer');
+  var activate  = document.getElementById('install-activate');
 
   /* The firmware list belongs to the board, and only ever offers builds that
    * exist for it.
@@ -1089,8 +1096,16 @@ diskutil eject /dev/diskN</code></pre>
     }
 
     installer.setAttribute('manifest', chosen.manifest);
+    /* What GoatCounter counts a click as, when the site has a counter: which
+     * board and firmware, with the version as the event's title. */
+    activate.setAttribute('data-goatcounter-click',
+                          'install-firmware-' + build.board + '-' + build.env);
+    activate.setAttribute('data-goatcounter-title', chosen.version);
     links.innerHTML = 'Files for this build: ' + build.parts.map(function (part) {
-      return '<a href="' + dir + '/' + part + '" download>' + part + '</a>';
+      return '<a href="' + dir + '/' + part + '" download'
+        + ' data-count="download-firmware-' + build.board + '-'
+        + build.env + '-' + part + '"'
+        + ' data-count-title="' + chosen.version + '">' + part + '</a>';
     }).join(' &middot; ');
 
     /* The terminal instructions are generated for the selected build too.
@@ -1119,6 +1134,19 @@ diskutil eject /dev/diskN</code></pre>
   boardSel.addEventListener('change', function () { populateVariants(); apply(); });
   variantSel.addEventListener('change', apply);
   releaseSel.addEventListener('change', apply);
+  /* The file links are rebuilt on every change, so GoatCounter's own binding,
+   * made once on load, would miss the later ones and catch the first set as
+   * well as this. They carry data-count instead and are counted from here. */
+  links.addEventListener('click', function (event) {
+    var link = event.target.closest('a[data-count]');
+    if (link && window.goatcounter && window.goatcounter.count) {
+      window.goatcounter.count({
+        path: link.getAttribute('data-count'),
+        title: link.getAttribute('data-count-title') || '',
+        event: true
+      });
+    }
+  });
   populateVariants();
   apply();
 </script>

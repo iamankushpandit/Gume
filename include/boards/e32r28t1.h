@@ -206,7 +206,7 @@ inline constexpr BoardProfile BOARD = {
         /* fuelGaugeAddress */ 0,
     },
 
-    /* 4 MB part, partitioned huge_app.csv: 3 MB for the app. */
+    /* 4 MB part, partitioned partitions.csv: 3.5 MB for the app. */
     MemoryProfile{
         /* flashBytes */ 4u * 1024u * 1024u,
     },

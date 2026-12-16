@@ -578,7 +578,7 @@ def scene_page(c, t):
             c.circle(lerp_pt((356, 266), (494, 266), pos), 6, fade(YELLOW, serial))
         c.text((425, 232), "Web Serial", 21, fade(YELLOW, serial), True)
 
-    for i, (x, y, s) in enumerate(((104, 224, "analytics"), (262, 224, "cookies"),
+    for i, (x, y, s) in enumerate(((104, 224, "ad trackers"), (266, 224, "cookies"),
                                    (182, 270, "web fonts"))):
         k = phase(t, 3.6 + i * .35, .5)
         if k > 0:

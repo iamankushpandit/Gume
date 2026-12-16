@@ -35,6 +35,18 @@ THE THRESHOLDS, AND WHY THEY ARE NOT ALL 4.5
 Run it after touching PALETTES in src/ui/Ui.cpp, and read the failures rather
 than tuning until the number passes: "muted is 3.9 on surface" usually means
 the theme wants a different muted, not a nudged one.
+
+THE COLOUR-SAFE THEME IS ALSO CHECKED THROUGH THREE KINDS OF COLOUR VISION
+
+A theme offered to players who see colour differently makes a promise the
+ratios above cannot test: that a right answer and a wrong one, and the three
+launcher tiles, can be told apart WITHOUT their hue. So each colour in it is
+put through a simulation of protanopia, deuteranopia and tritanopia (Machado,
+Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB) and the
+pairs are measured by luminance ratio in each view as well as in normal
+vision -- see CVD_SAFE_THEMES and cvd_pairs(). The simulation is a model and
+the panel is not a monitor, so this is a floor again, not a proof; the theme
+sheets, put through the same matrices, are what to look at.
 """
 
 import io
@@ -51,6 +63,34 @@ GRAPHIC = 3.0
 HAIRLINE = 1.6
 # Ui::onFillSoft()'s mix, restated. Change it in both or the check lies.
 SOFT_MIX = 88
+
+# Themes that promise to work for colour-blind players, by the name at the head
+# of their palette row. Only these are held to the floors below: the other
+# themes were never designed for it and say nothing about it.
+CVD_SAFE_THEMES = ("Colour-safe",)
+
+# Machado, Oliveira & Fernandes (2009), severity 1.0, on linear RGB.
+CVD = {
+    "protanopia": ((0.152286, 1.052583, -0.204868),
+                   (0.114503, 0.786281, 0.099216),
+                   (-0.003882, -0.048116, 1.051998)),
+    "deuteranopia": ((0.367322, 0.860646, -0.227968),
+                     (0.280085, 0.672501, 0.047413),
+                     (-0.011820, 0.042940, 0.968881)),
+    "tritanopia": ((1.255528, -0.076749, -0.178779),
+                   (-0.078411, 0.930809, 0.147602),
+                   (0.004733, 0.691367, 0.303900)),
+}
+# Right and wrong: the one pairing whose confusion costs a player something.
+CVD_MEANING = 1.5
+# The tiles: three kinds of tile on the first screen anyone sees.
+CVD_TILES = 1.3
+# The accent and the warning against right and wrong. Always a different
+# shape (a labelled button, an arrow) from a right or wrong mark, so a smaller
+# step is enough -- and on one ground there is not room in luminance for four
+# colours 1.5x apart in all four views at once, which was measured, not
+# assumed.
+CVD_OTHER = 1.2
 
 
 def rgb565_to_rgb(value):
@@ -73,6 +113,68 @@ def ratio(a, b):
     la, lb = luminance(a), luminance(b)
     hi, lo = max(la, lb), min(la, lb)
     return (hi + 0.05) / (lo + 0.05)
+
+
+def _linear(c):
+    c /= 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _encode(c):
+    c = min(1.0, max(0.0, c))
+    c = c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+    return int(round(c * 255))
+
+
+def simulate(rgb, kind):
+    """`rgb` as a player with `kind` of colour vision sees it, back in sRGB.
+    tools/gen_screens.py --themes uses this too, for the simulated sheets."""
+    lin = [_linear(c) for c in rgb]
+    m = CVD[kind]
+    return tuple(_encode(sum(m[i][j] * lin[j] for j in range(3))) for i in range(3))
+
+
+def cvd_pairs():
+    """(role, role, floor, why) for a colour-safe theme."""
+    return [
+        ("success", "error", CVD_MEANING, "right and wrong"),
+        ("tile0", "tile1", CVD_TILES, "launcher tiles 1 and 2"),
+        ("tile1", "tile2", CVD_TILES, "launcher tiles 2 and 3"),
+        ("tile0", "tile2", CVD_TILES, "launcher tiles 1 and 3"),
+        ("accent", "success", CVD_OTHER, "a primary action against right"),
+        ("accent", "error", CVD_OTHER, "a primary action against wrong"),
+        ("warning", "success", CVD_OTHER, "a warning against right"),
+        ("warning", "error", CVD_OTHER, "a warning against wrong"),
+    ]
+
+
+def check_cvd(p):
+    """Problems for one colour-safe theme, in every view including normal."""
+    out = []
+    colours = {r: rgb565_to_rgb(p[r]) for r in ("success", "error", "warning", "accent")}
+    for i, t in enumerate(p["tile"]):
+        colours["tile%d" % i] = rgb565_to_rgb(t)
+    views = [("normal vision", None)] + [(k, k) for k in CVD]
+    for a, b, floor, why in cvd_pairs():
+        for view, kind in views:
+            ca, cb = colours[a], colours[b]
+            if kind:
+                ca, cb = simulate(ca, kind), simulate(cb, kind)
+            r = ratio(ca, cb)
+            if r < floor:
+                out.append("%s: %s and %s differ by only %.2f:1 in %s, needs %.1f -- %s"
+                           % (p["name"], a, b, r, view, floor, why))
+    # Right and wrong still have to be SEEN, on the ground and on a card,
+    # through each simulation -- protanopia darkens a red towards the ground.
+    for role in ("success", "error"):
+        for kind in CVD:
+            for ground in ("bg", "surface"):
+                r = ratio(simulate(rgb565_to_rgb(p[role]), kind),
+                          simulate(rgb565_to_rgb(p[ground]), kind))
+                if r < GRAPHIC:
+                    out.append("%s: %s on %s is %.1f:1 in %s, needs %.1f"
+                               % (p["name"], role, ground, r, kind, GRAPHIC))
+    return out
 
 
 def on_fill(rgb):
@@ -151,7 +253,7 @@ def theme_names(src):
     """Theme names, from the comment at the head of each palette row."""
     block = re.search(r"constexpr Palette PALETTES\[[^\]]*\] = \{(.*?)\n\};", src, re.S)
     names = []
-    for m in re.finditer(r"(?://\s*|/\*\s*)([A-Z][A-Za-z ]*?)\s*--", block.group(1)):
+    for m in re.finditer(r"(?://\s*|/\*\s*)([A-Z][A-Za-z -]*?)\s*--", block.group(1)):
         names.append(m.group(1).strip())
     return names
 
@@ -255,9 +357,16 @@ def check(palettes):
                     problems.append("%s: the tile %s is %.1f:1 on tile %d, needs "
                                     "%.1f -- launcher tile %s"
                                     % (p["name"], what, r, i, TEXT, what))
+        if p["name"] in CVD_SAFE_THEMES:
+            for problem in check_cvd(p):
+                rows.append((None, None, None, None, problem))
+                problems.append(problem)
         status = "clean" if not rows else "%d problem(s)" % len(rows)
         print("%-13s %s" % (p["name"], status))
         for what, on, r, floor, why in rows:
+            if what is None:   # a colour-vision row says it all in `why`
+                print("%-13s   %s" % ("", why.split(": ", 1)[1]))
+                continue
             print("%-13s   %-24s %5.1f  (needs %.1f) %s" % ("", "%s on %s" % (what, on), r, floor, why))
     return problems
 
@@ -265,6 +374,11 @@ def check(palettes):
 def main():
     palettes = parse_palettes()
     print("Contrast check -- %d themes\n" % len(palettes))
+    missing = [n for n in CVD_SAFE_THEMES if n not in [p["name"] for p in palettes]]
+    if missing:
+        # A renamed row must not quietly drop out of the colour-vision check.
+        print("CVD_SAFE_THEMES names %s, which is not a palette row" % ", ".join(missing))
+        return 1
     problems = check(palettes)
     if problems:
         print("\n%d problem(s). Fix the palette in src/ui/Ui.cpp, or the "

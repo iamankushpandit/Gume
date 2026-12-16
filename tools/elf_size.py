@@ -40,7 +40,20 @@ FLASH_SECTIONS = (".flash.text", ".flash.rodata", ".iram0.vectors",
                   ".iram0.text", ".dram0.data")
 RAM_SECTIONS = (".dram0.data", ".dram0.bss")
 
-FLASH_CAPACITY = 3145728        # huge_app.csv, the 3 MB app partition
+def app_partition_bytes(root=None):
+    """The size of app0 in partitions.csv: the one statement of the flash
+    budget. Read from the table rather than typed in here, so the figure every
+    document is checked against cannot drift from the layout that is built."""
+    root = root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "partitions.csv"), encoding="utf-8") as handle:
+        for line in handle:
+            cells = [c.strip() for c in line.split("#", 1)[0].split(",")]
+            if cells[0] == "app0":
+                return int(cells[4], 0)
+    raise ValueError("partitions.csv has no app0")
+
+
+FLASH_CAPACITY = app_partition_bytes()
 RAM_CAPACITY = 327680
 
 
