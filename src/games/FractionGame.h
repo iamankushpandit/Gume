@@ -12,6 +12,7 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "engine/RecentQuestions.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "FractionsCourse.h"
@@ -51,6 +52,7 @@ private:
     void drawWritten(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     RecentQuestions recent_;
     FractionsCourse::Question q_;

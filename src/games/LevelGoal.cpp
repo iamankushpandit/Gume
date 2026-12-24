@@ -54,6 +54,9 @@ void LevelGoal::draw(Ui::Renderer& tft, const Course::Ladder& ladder, bool justU
             tft.drawString(top, room.x, cy, Ui::Type::Caption);
             tft.setTextDatum(TL_DATUM);
         }
+    } else if (room.w < ROW_W) {
+        /* Dots cut short would say a shorter way: none, then. */
+        if (room.w > 0) tft.fillRect(room.x, room.y, room.w, room.h, Ui::bg());
     } else if (drawn_ > DOTS) {
         tft.fillRect(room.x, room.y, room.w, room.h, Ui::bg());
         drawDots(tft, room.x, cy, now);
@@ -63,4 +66,84 @@ void LevelGoal::draw(Ui::Renderer& tft, const Course::Ladder& ladder, bool justU
         }
     }
     drawn_ = now;
+}
+
+void LevelGoal::between(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, int16_t from,
+                        int16_t to, int16_t rowY) {
+    draw(tft, ladder, justUp, Rect{from, static_cast<int16_t>(rowY + 3), static_cast<int16_t>(to - from), 10});
+}
+
+Rect LevelGoal::besideButton(const Rect& button, int16_t rightEdge) {
+    const int16_t x = static_cast<int16_t>(button.x + button.w + Ui::BUTTON_SHADOW_DX + 3);
+    return Rect{x, static_cast<int16_t>(button.y + 2), static_cast<int16_t>(rightEdge - x), 12};
+}
+
+void LevelGoal::beside(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, int16_t levelX,
+                       uint8_t level, int16_t rightEdge, const char* right, int16_t rowY) {
+    char buf[48];
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level));
+    const int16_t from = static_cast<int16_t>(levelX + tft.textWidth(buf, Ui::Type::Text) + 7);
+    const int16_t to = static_cast<int16_t>(rightEdge - tft.textWidth(right, Ui::Type::Text) - 4);
+    between(tft, ladder, justUp, from, to, rowY);
+}
+
+void LevelGoal::line(Ui::Renderer& tft, const Course::Ladder& ladder, const Rect& room, uint8_t font) {
+    char buf[96];
+    if (!words(ladder, buf, sizeof(buf))) return;
+    if (tft.textWidth(buf, font) > room.w) font = Ui::Type::Caption;
+    if (tft.textWidth(buf, font) > room.w) return;
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(Ui::muted(), Ui::bg());
+    tft.drawString(buf, static_cast<int16_t>(room.x + room.w / 2),
+                   static_cast<int16_t>(room.y + room.h / 2), font);
+    tft.setTextDatum(TL_DATUM);
+}
+
+void LevelGoal::column(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room) {
+    char buf[96];
+    if (justUp) {
+        snprintf(buf, sizeof(buf), "%s", tr("Level up!"));
+    } else if (!words(ladder, buf, sizeof(buf))) {
+        return;                   // the dots' place says "Top level"
+    }
+    constexpr uint8_t ROWS = 4;
+    char lines[ROWS][Ui::WRAP_LINE_MAX];
+    const uint8_t rows = min<uint8_t>(Ui::wrapLines(tft, buf, room.w, Ui::Type::Text, lines, ROWS), ROWS);
+    tft.setTextDatum(TL_DATUM);
+    tft.setTextColor(Ui::text(), Ui::bg());
+    for (uint8_t i = 0; i < rows; ++i) {
+        tft.drawString(lines[i], room.x, static_cast<int16_t>(room.y + i * 18), Ui::Type::Text);
+    }
+}
+
+void LevelGoal::row(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room) {
+    const bool top = ladder.atTop() && !justUp;
+    /* The words count past the dots after a miss, so they are what changed. */
+    const uint8_t now = top ? TOP : justUp ? 0 : toGo(ladder);
+    if (now == drawn_) return;
+    drawn_ = now;
+    tft.fillRect(room.x, room.y, room.w, room.h, Ui::bg());
+    char buf[96];
+    if (top || justUp) {
+        snprintf(buf, sizeof(buf), "%s", top ? tr("Top level") : tr("Level up!"));
+    } else {
+        words(ladder, buf, sizeof(buf));
+    }
+    const int16_t dots = top ? 0 : ROW_W;
+    const int16_t left = static_cast<int16_t>(room.w - (top ? 0 : ROW_W + 8));
+    uint8_t font = Ui::Type::Text;
+    if (tft.textWidth(buf, font) > left) font = Ui::Type::Caption;
+    int16_t wide = static_cast<int16_t>(tft.textWidth(buf, font));
+    if (wide > left) wide = 0;                                  // dots alone
+    const int16_t cy = static_cast<int16_t>(room.y + room.h / 2);
+    int16_t x = static_cast<int16_t>(room.x + (room.w - dots - wide - (dots > 0 && wide > 0 ? 8 : 0)) / 2);
+    if (!top) {
+        drawDots(tft, x, cy, full(ladder, justUp));
+        x = static_cast<int16_t>(x + ROW_W + 8);
+    }
+    if (wide == 0) return;
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(Ui::text(), Ui::bg());
+    tft.drawString(buf, x, cy, font);
+    tft.setTextDatum(TL_DATUM);
 }

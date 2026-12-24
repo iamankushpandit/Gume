@@ -14,6 +14,7 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "TimeCourse.h"
 #include "catalog/GameListings.h"
 
@@ -40,6 +41,7 @@ private:
     void drawPrompt(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     /* Levels 6 and 9 are too many to number, and draw at random. */
     RecentQuestions recent_;

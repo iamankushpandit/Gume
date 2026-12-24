@@ -63,8 +63,33 @@ public:
 
     void forget() { drawn_ = NOT_DRAWN; }
 
-    /** In `room`, from its left edge and in the middle of its height. */
+    /** In `room`, from its left edge and in the middle of its height: the
+     * dots that changed, or "Top level" where it fits whole. A room narrower
+     * than ROW_W gets nothing -- dots cut short would say a shorter way. */
     void draw(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room);
+
+    /** The same from x `from` to `to`, on the row of Ui::Type::Text at rowY. */
+    void between(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, int16_t from,
+                 int16_t to, int16_t rowY);
+
+    /** The same on a row with "Level n" at levelX and `right` ending at
+     * rightEdge, both in Ui::Type::Text: the dots stand between the two. */
+    void beside(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, int16_t levelX,
+                uint8_t level, int16_t rightEdge, const char* right, int16_t rowY);
+
+    /** The room for the dots right of a level that is a button. */
+    static Rect besideButton(const Rect& button, int16_t rightEdge);
+
+    /** The words centred in `room`, in `font` where they fit it whole, else
+     * in Caption, else not at all. The caller has cleared the room. */
+    static void line(Ui::Renderer& tft, const Course::Ladder& ladder, const Rect& room, uint8_t font);
+
+    /** The words wrapped down a column -- "Level up!" while the row is full. */
+    static void column(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room);
+
+    /** The dots and the words together, centred in `room`: for a screen with
+     * a line of its own to spare and no place beside the level. */
+    void row(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room);
 
 private:
     static constexpr uint8_t NOT_DRAWN = 0xFF;

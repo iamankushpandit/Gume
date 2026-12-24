@@ -306,7 +306,7 @@ void AnimalsGame::drawNote(Ui::Renderer& tft) {
         char prompt[AnC::LEVEL_LINE_ROOM + 1];
         if (announce_) {
             AnC::levelLine(level(), prompt, sizeof(prompt), Lang::tr);
-        } else {
+        } else if (!LevelGoal::words(ladder_, prompt, sizeof(prompt))) {
             snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
         }
         tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
@@ -365,6 +365,15 @@ void AnimalsGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* The dots move with every answer: a miss with no streak to lose changes
+     * nothing else up here. */
+    {
+        char streak[48];
+        snprintf(streak, sizeof(streak), tr("Streak %u"), static_cast<unsigned>(streak_));
+        goal_.beside(tft, ladder_, answered_ && announce_, 10, level(), static_cast<int16_t>(w - 10), streak, 35);
     }
 
     /* Only the buttons whose colour changed. Ui::drawButton fills its rect

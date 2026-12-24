@@ -238,12 +238,14 @@ void SpanishGame::drawNote(Ui::Renderer& tft) {
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
 
     if (!answered_) {
-        char prompt[Es::LEVEL_LINE_MAX + 1];
+        char prompt[96];
         if (announce_) {
             Es::levelLine(ladder_.level(), prompt, sizeof(prompt), Lang::tr);
             tft.setTextColor(Ui::readOn(Ui::success(), Ui::bg()), Ui::bg());
         } else {
-            snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
+            if (!LevelGoal::words(ladder_, prompt, sizeof(prompt))) {
+                snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
+            }
             tft.setTextColor(Ui::muted(), Ui::bg());
         }
         tft.setTextDatum(TC_DATUM);
@@ -299,6 +301,15 @@ void SpanishGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* The dots move with every answer: a miss with no streak to lose changes
+     * nothing else up here. */
+    {
+        char streak[48];
+        snprintf(streak, sizeof(streak), tr("Streak %u"), static_cast<unsigned>(streak_));
+        goal_.beside(tft, ladder_, answered_ && announce_, 10, ladder_.level(), GAME_CANVAS_WIDTH - 10, streak, 35);
     }
 
     /* Only the buttons whose colour changed. drawButton fills its rect

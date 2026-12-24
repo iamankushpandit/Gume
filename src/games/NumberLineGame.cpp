@@ -351,7 +351,11 @@ void NumberLineGame::renderDynamic(AppContext& host) {
         drawnRounds_ = rounds_;
         drawnLevel_ = questionLevel_;
         drawnHeader_ = true;
+        goal_.forget();
     }
+
+    snprintf(buf, sizeof(buf), "%u/%u", static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+    goal_.beside(tft, ladder_, announce_, 8, questionLevel_, static_cast<int16_t>(w - 8), buf, HEADER_Y);
 
     /* The question, and once answered the same line solved. */
     const bool solved = phase_ == Phase::Feedback;

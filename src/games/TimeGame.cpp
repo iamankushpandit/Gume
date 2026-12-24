@@ -49,6 +49,8 @@ struct Layout {
 
 constexpr int16_t HEADER_MARGIN = 10;
 constexpr int16_t HEADER_Y = 33;
+constexpr int16_t GOAL_Y = 71;            // landscape: the dots, under the score
+constexpr int16_t GOAL_H = 10;
 /* A few pixels of daylight rather than exact adjacency. The two are scaled
  * independently on a panel that is not the canvas size -- positions by the
  * axis scale, the dial's radius by the smaller of the two -- and each rounds
@@ -98,6 +100,8 @@ static_assert(LAND.headerW > 90 && PORT.headerW > 90,
               "shrink it -- do not let the header clear over it again.");
 static_assert(LAND.clockCx - LAND.clockOuter() >= HEADER_MARGIN + LAND.headerW + HEADER_GAP,
               "the landscape header clear would erase the dial's shoulders");
+static_assert(HEADER_Y + LAND.headerH <= GOAL_Y && GOAL_Y + GOAL_H <= LAND.prompt.y,
+              "the landscape dots touch the score or the question");
 static_assert(HEADER_Y + PORT.headerH + HEADER_GAP <= PORT.clockCy - PORT.clockOuter(),
               "the portrait header clear would erase the top of the dial");
 static_assert(LAND.clockCy + LAND.clockOuter() < LAND.prompt.y && PORT.clockCy + PORT.clockOuter() < PORT.prompt.y,
@@ -416,6 +420,17 @@ void TimeGame::renderDynamic(AppContext& host) {
         drawnStreak_ = streak_;
         drawnLevel_ = questionLevel_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* Upright the dots stand between Level and Streak; the other way up the
+     * dial is there, so they stand under the score, left of it. */
+    if (h > w) {
+        char streak[48];
+        snprintf(streak, sizeof(streak), tr("Streak %u"), static_cast<unsigned>(streak_));
+        goal_.beside(tft, ladder_, announce_, 10, questionLevel_, static_cast<int16_t>(w - 10), streak, 35);
+    } else {
+        goal_.draw(tft, ladder_, announce_, Rect{10, GOAL_Y, l.headerW, GOAL_H});
     }
 
     /* Times in words stay in font 2 everywhere: at font 4 "10 past 1" fills
@@ -457,6 +472,8 @@ void TimeGame::renderDynamic(AppContext& host) {
             TimeCourse::levelLine(questionLevel_, banner, sizeof(banner), Lang::tr);
             tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
             tft.drawString(banner, static_cast<int16_t>(w / 2), fy, 2);
+        } else {
+            LevelGoal::line(tft, ladder_, l.feedback, Ui::Type::Text);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

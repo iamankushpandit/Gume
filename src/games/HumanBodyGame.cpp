@@ -489,9 +489,9 @@ void HumanBodyGame::renderDynamic(AppContext& host) {
     {
         char buf[48];
         snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level()));
-        const int16_t left = static_cast<int16_t>(QUIZ_X + 2 + tft.textWidth(buf, 2) + 7);
+        const int16_t left = static_cast<int16_t>(QUIZ_X + 2 + tft.textWidth(buf, Ui::Type::Text) + 7);
         snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
-        const int16_t right = static_cast<int16_t>(QUIZ_X + QUIZ_W - 2 - tft.textWidth(buf, 2) - 4);
+        const int16_t right = static_cast<int16_t>(QUIZ_X + QUIZ_W - 2 - tft.textWidth(buf, Ui::Type::Text) - 4);
         goal_.draw(tft, ladder_, answered_ && announce_, Rect{left, 38, static_cast<int16_t>(right - left), 10});
     }
 

@@ -439,20 +439,7 @@ void FlagGame::renderDynamic(AppContext& host) {
     const Rect words = goalWordsFor(w, h);
     if (words.w > 0 && toGo != drawnToGo_) {
         tft.fillRect(words.x, words.y, words.w, words.h, Ui::bg());
-        char line[96];
-        if (justUp) {
-            snprintf(line, sizeof(line), "%s", tr("Level up!"));
-        } else if (!LevelGoal::words(ladder_, line, sizeof(line))) {
-            line[0] = '\0';           // the row above says "Top level"
-        }
-        constexpr uint8_t ROWS = 4;
-        char lines[ROWS][Ui::WRAP_LINE_MAX];
-        const uint8_t rows = min<uint8_t>(
-            line[0] == '\0' ? 0 : Ui::wrapLines(tft, line, words.w, Ui::Type::Text, lines, ROWS), ROWS);
-        tft.setTextColor(Ui::text(), Ui::bg());
-        for (uint8_t i = 0; i < rows; ++i) {
-            tft.drawString(lines[i], words.x, static_cast<int16_t>(words.y + i * 18), Ui::Type::Text);
-        }
+        LevelGoal::column(tft, ladder_, justUp, words);
         drawnToGo_ = toGo;
     }
 

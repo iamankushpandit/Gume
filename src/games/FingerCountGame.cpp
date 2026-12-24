@@ -453,6 +453,13 @@ void FingerCountGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
         drawnLevel_ = level();
+        goal_.forget();
+    }
+
+    if (!front_.practising()) {
+        char tally[16];
+        snprintf(tally, sizeof(tally), "%u/%u", static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+        goal_.beside(tft, ladder_, announce_, 8, level(), static_cast<int16_t>(w - 8), tally, HEADER_Y + 2);
     }
 
     /* A hand is repainted when any of its five fingers changed. */

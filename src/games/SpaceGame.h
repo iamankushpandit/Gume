@@ -11,6 +11,7 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "SpaceCourse.h"
 #include "ui/Ui.h"
 #include "catalog/GameListings.h"
@@ -56,6 +57,7 @@ private:
     void drawNote(Ui::Renderer& tft);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     SpaceCourse::Question q_ = {};   // options[0] is the answer
     uint16_t item_ = 0;

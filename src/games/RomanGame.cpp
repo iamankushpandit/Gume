@@ -412,7 +412,7 @@ void RomanGame::drawNote(Ui::Renderer& tft) {
         char line[RC::LEVEL_LINE_SIZE];
         if (banner_) {
             RC::levelLine(q_.level, line, sizeof(line), Lang::tr);
-        } else {
+        } else if (q_.level == 8 || !LevelGoal::words(ladder_, line, sizeof(line))) {
             snprintf(line, sizeof(line), "%s",
                      q_.level == 8 ? tr("Which is written right?") : tr("Tap the answer"));
         }
@@ -480,6 +480,14 @@ void RomanGame::renderDynamic(AppContext& host) {
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    {
+        char right[120];
+        snprintf(right, sizeof(right), best_ > 0 ? tr("Correct %u   Best %u") : tr("Correct %u"),
+                 static_cast<unsigned>(score_), static_cast<unsigned>(best_));
+        goal_.beside(tft, ladder_, announce_, 10, level(), static_cast<int16_t>(w - 10), right, 33);
     }
 
     for (uint8_t i = 0; i < 4; ++i) {
