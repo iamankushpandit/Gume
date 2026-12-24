@@ -471,9 +471,10 @@ void LauncherApp::drawName(GameHost& host) {
     char text[32];
     Ui::shortenInto(tft, name, text, sizeof(text), b.textW, b.font);
     const int16_t cy = static_cast<int16_t>(b.box.y + b.box.h / 2);
-    /* Hindi's signs stand over their cell: a row lower they keep off the
-     * outline. A name somebody typed is in Latin letters in every language. */
-    const int16_t lower = Lang::tall() && !LangText::plain(text) ? 1 : 0;
+    /* Hindi's signs stand over their cell: two rows lower there is a row of
+     * the button above them and one below the letters. A name somebody typed
+     * is in Latin letters in every language. */
+    const int16_t lower = Lang::tall() && !LangText::plain(text) ? 2 : 0;
     tft.setTextColor(ink);
     tft.setTextDatum(ML_DATUM);
     tft.drawString(text, b.textX, cy + lower, b.font);
