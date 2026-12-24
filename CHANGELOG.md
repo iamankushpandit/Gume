@@ -50,6 +50,24 @@ boards' and the PC build's, to the tiles of 320x240, 341x256, 426x240,
 left a strip of the old tiles' colour in the gaps between them; it no longer
 does.
 
+**Every quiz shows how far the next level is (issue 161).** Six dots stand
+beside the level: a right answer fills one, a miss empties two, and the
+sixth is the next level. Where a line is free the screen says it in words
+too, "3 more to Level 2", in all five languages; words that do not fit
+whole are left out rather than cut, and at the highest level the dots' place
+says "Top level", or keeps a full row where that does not fit. In games
+where a step is more than one answer -- a board cleared in Memory, a round
+in Sorting and Shapes, a row repeated in Cinnamon, a sum in Pencil Math, a
+puzzle in Crossword -- the dots stand alone. Trace and Cursive go up by
+letters finished and have none. Some screens gave something up for the room:
+the streak is gone from Counting upright, from Money upright and wherever
+its level's name is long, and from Percent on a narrow screen; Sorting
+upright no longer shows its best streak, and Shapes shows its best only
+where it fits. All of them are still kept, and Scores still lists the best.
+`src/games/LevelGoal.h` draws it for all 33 games that keep a level,
+`test/host/level_goal_test.cpp` tests what it says and draws, and
+`check_game_libs.py` fails on a game that forgets it.
+
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen
 cannot turn -- the Raspberry Pi, `display = hdmi` -- but a Pi that had

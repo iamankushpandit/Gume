@@ -412,7 +412,7 @@ void RomanGame::drawNote(Ui::Renderer& tft) {
         char line[RC::LEVEL_LINE_SIZE];
         if (banner_) {
             RC::levelLine(q_.level, line, sizeof(line), Lang::tr);
-        } else if (q_.level == 8 || !LevelGoal::words(ladder_, line, sizeof(line))) {
+        } else if (q_.level == 8 || !LevelGoal::words(tft, ladder_, r.w, line, sizeof(line))) {
             snprintf(line, sizeof(line), "%s",
                      q_.level == 8 ? tr("Which is written right?") : tr("Tap the answer"));
         }

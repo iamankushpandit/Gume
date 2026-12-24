@@ -55,8 +55,11 @@ public:
         return static_cast<uint8_t>(Course::Ladder::UP_AT - ladder.meter());
     }
 
-    /** "3 more to Level 2". False, and nothing written, at the highest level. */
-    static bool words(const Course::Ladder& ladder, char* out, size_t size);
+    /** "3 more to Level 2", where `width` holds the whole of it in Text. False
+     * where it does not, and at the highest level: the screen says its shorter
+     * line then, and never draws `out`. */
+    static bool words(Ui::Renderer& tft, const Course::Ladder& ladder, int16_t width, char* out,
+                      size_t size);
 
     /** The row itself, its first dot's left edge at x. */
     static void drawDots(Ui::Renderer& tft, int16_t x, int16_t cy, uint8_t fullDots);
@@ -64,8 +67,9 @@ public:
     void forget() { drawn_ = NOT_DRAWN; }
 
     /** In `room`, from its left edge and in the middle of its height: the
-     * dots that changed, or "Top level" where it fits whole. A room narrower
-     * than ROW_W gets nothing -- dots cut short would say a shorter way. */
+     * dots that changed, or at the highest level "Top level" where it fits
+     * whole and a full row where it does not. A room narrower than ROW_W gets
+     * no dots -- a row cut short would say a shorter way. */
     void draw(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room);
 
     /** The same from x `from` to `to`, on the row of Ui::Type::Text at rowY. */
@@ -84,14 +88,21 @@ public:
      * in Caption, else not at all. The caller has cleared the room. */
     static void line(Ui::Renderer& tft, const Course::Ladder& ladder, const Rect& room, uint8_t font);
 
-    /** The words wrapped down a column -- "Level up!" while the row is full. */
+    /** The words wrapped down a column, all of them or none -- "Level up!"
+     * while the row is full. */
     static void column(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room);
 
     /** The dots and the words together, centred in `room`: for a screen with
-     * a line of its own to spare and no place beside the level. */
-    void row(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room);
+     * a line of its own to spare and no place beside the level. `banner`
+     * stands in the words' place: a new level's name, over its first
+     * question. */
+    void row(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room,
+             const char* banner = nullptr);
 
 private:
+    /** The words, unmeasured: only for the calls here that measure them. */
+    static bool say(const Course::Ladder& ladder, char* out, size_t size);
+
     static constexpr uint8_t NOT_DRAWN = 0xFF;
     static constexpr uint8_t TOP = 0xFE;
     uint8_t drawn_ = NOT_DRAWN;

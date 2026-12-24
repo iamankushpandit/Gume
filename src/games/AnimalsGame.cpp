@@ -306,7 +306,7 @@ void AnimalsGame::drawNote(Ui::Renderer& tft) {
         char prompt[AnC::LEVEL_LINE_ROOM + 1];
         if (announce_) {
             AnC::levelLine(level(), prompt, sizeof(prompt), Lang::tr);
-        } else if (!LevelGoal::words(ladder_, prompt, sizeof(prompt))) {
+        } else if (!LevelGoal::words(tft, ladder_, r.w, prompt, sizeof(prompt))) {
             snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
         }
         tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());

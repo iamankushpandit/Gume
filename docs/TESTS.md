@@ -335,7 +335,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 173 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and none cut short | README | `level_goal_test.cpp` (how many are full and how many more it says), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
+| 173 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and neither the row nor its words cut short | README | `level_goal_test.cpp` (how many are full, how many more it says, and what is drawn in a room of every width), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
 
 ## Checks and tests that guard how it works
 

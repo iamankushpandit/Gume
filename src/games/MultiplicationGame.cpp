@@ -389,7 +389,7 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
             char line[96];
             if (question_.hidden != 2 && question_.op != MC::Op::Divide) {
                 snprintf(line, sizeof(line), "%s", tr(question_.prompt()));
-            } else if (!LevelGoal::words(ladder_, line, sizeof(line))) {
+            } else if (!LevelGoal::words(tft, ladder_, static_cast<int16_t>(w - 8), line, sizeof(line))) {
                 snprintf(line, sizeof(line), "%s", tr(question_.prompt()));
             }
             tft.drawString(line, static_cast<int16_t>(w / 2), cy, Ui::Type::Text);

@@ -226,8 +226,10 @@ What each line is guarding against:
   The words ("3 more to Level 2", `LevelGoal::words()` or `line()`) only
   where one answer is one step and the line has nothing better to say; a
   prompt that tells the player what to do stays. And fit is measured, in all
-  five languages: words that do not fit whole are not drawn, nor is a row of
-  dots cut short.
+  five languages: `words()` takes the width and answers false where they do
+  not fit whole, and the screen then says its own short line ("Tap the
+  answer"); a row of dots is not cut short either, and at the highest level
+  it is full where "Top level" does not fit.
 - **The wrong options are the course header's job, and its test's.** Each
   `<Game>Course.h` builds them from the level's own mistakes -- the carry
   forgotten, the smaller digit taken from the larger, the neighbouring fact --

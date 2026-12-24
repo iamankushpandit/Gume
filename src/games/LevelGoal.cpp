@@ -28,11 +28,16 @@ void drawDot(Ui::Renderer& tft, int16_t x, int16_t cy, uint8_t index, bool isFul
 
 }  // namespace
 
-bool LevelGoal::words(const Course::Ladder& ladder, char* out, size_t size) {
+bool LevelGoal::say(const Course::Ladder& ladder, char* out, size_t size) {
     if (ladder.atTop()) return false;
-    snprintf(out, size, tr("%u more to Level %u"), static_cast<unsigned>(toGo(ladder)),
-             static_cast<unsigned>(ladder.level() + 1));
-    return true;
+    const int n = snprintf(out, size, tr("%u more to Level %u"), static_cast<unsigned>(toGo(ladder)),
+                           static_cast<unsigned>(ladder.level() + 1));
+    return n > 0 && static_cast<size_t>(n) < size;
+}
+
+bool LevelGoal::words(Ui::Renderer& tft, const Course::Ladder& ladder, int16_t width, char* out,
+                      size_t size) {
+    return say(ladder, out, size) && tft.textWidth(out, Ui::Type::Text) <= width;
 }
 
 void LevelGoal::drawDots(Ui::Renderer& tft, int16_t x, int16_t cy, uint8_t fullDots) {
@@ -46,13 +51,15 @@ void LevelGoal::draw(Ui::Renderer& tft, const Course::Ladder& ladder, bool justU
 
     if (now == TOP) {
         tft.fillRect(room.x, room.y, room.w, room.h, Ui::bg());
-        /* Whole or not at all: the level beside it is already the highest. */
+        /* Whole, or the row full: there is nothing left to fill. */
         const char* top = tr("Top level");
         if (tft.textWidth(top, Ui::Type::Caption) <= room.w) {
             tft.setTextDatum(ML_DATUM);
             tft.setTextColor(Ui::text(), Ui::bg());
             tft.drawString(top, room.x, cy, Ui::Type::Caption);
             tft.setTextDatum(TL_DATUM);
+        } else if (room.w >= ROW_W) {
+            drawDots(tft, room.x, cy, DOTS);
         }
     } else if (room.w < ROW_W) {
         /* Dots cut short would say a shorter way: none, then. */
@@ -89,7 +96,7 @@ void LevelGoal::beside(Ui::Renderer& tft, const Course::Ladder& ladder, bool jus
 
 void LevelGoal::line(Ui::Renderer& tft, const Course::Ladder& ladder, const Rect& room, uint8_t font) {
     char buf[96];
-    if (!words(ladder, buf, sizeof(buf))) return;
+    if (!say(ladder, buf, sizeof(buf))) return;
     if (tft.textWidth(buf, font) > room.w) font = Ui::Type::Caption;
     if (tft.textWidth(buf, font) > room.w) return;
     tft.setTextDatum(MC_DATUM);
@@ -103,12 +110,16 @@ void LevelGoal::column(Ui::Renderer& tft, const Course::Ladder& ladder, bool jus
     char buf[96];
     if (justUp) {
         snprintf(buf, sizeof(buf), "%s", tr("Level up!"));
-    } else if (!words(ladder, buf, sizeof(buf))) {
+    } else if (!say(ladder, buf, sizeof(buf))) {
         return;                   // the dots' place says "Top level"
     }
     constexpr uint8_t ROWS = 4;
     char lines[ROWS][Ui::WRAP_LINE_MAX];
-    const uint8_t rows = min<uint8_t>(Ui::wrapLines(tft, buf, room.w, Ui::Type::Text, lines, ROWS), ROWS);
+    const uint8_t rows = Ui::wrapLines(tft, buf, room.w, Ui::Type::Text, lines, ROWS);
+    if (rows > ROWS || rows * 18 > room.h) return;              // all of it or none
+    for (uint8_t i = 0; i < rows; ++i) {
+        if (tft.textWidth(lines[i], Ui::Type::Text) > room.w) return;
+    }
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
     for (uint8_t i = 0; i < rows; ++i) {
@@ -116,7 +127,8 @@ void LevelGoal::column(Ui::Renderer& tft, const Course::Ladder& ladder, bool jus
     }
 }
 
-void LevelGoal::row(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room) {
+void LevelGoal::row(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp, const Rect& room,
+                    const char* banner) {
     const bool top = ladder.atTop() && !justUp;
     /* The words count past the dots after a miss, so they are what changed. */
     const uint8_t now = top ? TOP : justUp ? 0 : toGo(ladder);
@@ -124,10 +136,12 @@ void LevelGoal::row(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp
     drawn_ = now;
     tft.fillRect(room.x, room.y, room.w, room.h, Ui::bg());
     char buf[96];
-    if (top || justUp) {
+    if (banner != nullptr) {
+        snprintf(buf, sizeof(buf), "%s", banner);
+    } else if (top || justUp) {
         snprintf(buf, sizeof(buf), "%s", top ? tr("Top level") : tr("Level up!"));
-    } else {
-        words(ladder, buf, sizeof(buf));
+    } else if (!say(ladder, buf, sizeof(buf))) {
+        buf[0] = '\0';
     }
     const int16_t dots = top ? 0 : ROW_W;
     const int16_t left = static_cast<int16_t>(room.w - (top ? 0 : ROW_W + 8));
@@ -143,7 +157,7 @@ void LevelGoal::row(Ui::Renderer& tft, const Course::Ladder& ladder, bool justUp
     }
     if (wide == 0) return;
     tft.setTextDatum(ML_DATUM);
-    tft.setTextColor(Ui::text(), Ui::bg());
+    tft.setTextColor(banner != nullptr ? Ui::readOn(Ui::warning(), Ui::bg()) : Ui::text(), Ui::bg());
     tft.drawString(buf, x, cy, font);
     tft.setTextDatum(TL_DATUM);
 }

@@ -243,7 +243,7 @@ void SpanishGame::drawNote(Ui::Renderer& tft) {
             Es::levelLine(ladder_.level(), prompt, sizeof(prompt), Lang::tr);
             tft.setTextColor(Ui::readOn(Ui::success(), Ui::bg()), Ui::bg());
         } else {
-            if (!LevelGoal::words(ladder_, prompt, sizeof(prompt))) {
+            if (!LevelGoal::words(tft, ladder_, r.w, prompt, sizeof(prompt))) {
                 snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
             }
             tft.setTextColor(Ui::muted(), Ui::bg());

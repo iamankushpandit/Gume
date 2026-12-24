@@ -72,7 +72,7 @@ def main() -> int:
     levelled = 0
     games = ROOT / "src" / "games"
     for header in sorted(games.glob("*Game.h")):
-        if not re.search(r"^\s*Course::Ladder\s+\w+(\[[^\]]*\])?;", header.read_text(encoding="utf-8"), re.M):
+        if not re.search(r"^\s*Course::Ladder\s+\w+(\[[^\]]*\])?\s*=?\s*(\{[^}]*\})?;", header.read_text(encoding="utf-8"), re.M):
             continue
         levelled += 1
         cls = header.stem

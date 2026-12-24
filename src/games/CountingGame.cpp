@@ -632,7 +632,10 @@ void CountingGame::renderDynamic(AppContext& host) {
         tft.fillRect(l.lineX, l.stripY(), static_cast<int16_t>(w - 2 * l.lineX), STRIP_H, Ui::bg());
         if (strip != 0) {
             char goal[96] = "";
-            if (strip == 4) LevelGoal::words(ladder_, goal, sizeof(goal));
+            if (strip == 4 && !LevelGoal::words(tft, ladder_, static_cast<int16_t>(w - 2 * l.lineX),
+                                                goal, sizeof(goal))) {
+                goal[0] = '\0';         // the dots say it alone
+            }
             const char* text = strip == 1 ? tr(CountingCourse::askText(q_.ask))
                              : strip == 4 ? goal
                              : strip == 2 ? tr("Correct - tap for next")

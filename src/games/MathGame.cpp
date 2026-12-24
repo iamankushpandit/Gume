@@ -524,7 +524,7 @@ void MathGame::renderDynamic(AppContext& host) {
         } else {
             tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
             char line[96];
-            if (front_.practising() || !LevelGoal::words(ladder_, line, sizeof(line))) {
+            if (front_.practising() || !LevelGoal::words(tft, ladder_, static_cast<int16_t>(w - 8), line, sizeof(line))) {
                 snprintf(line, sizeof(line), "%s", tr("Tap the answer"));
             }
             tft.drawString(line, static_cast<int16_t>(w / 2), cy, Ui::Type::Text);
