@@ -202,7 +202,9 @@ interface is `src/hal/ScreenPin.h`: the ESP32 boards and the Linux consoles
 answer that there is nothing to pin, so neither the step nor the button
 appears there; the console's `kiosk` setting is refused the same way. The
 manifest gains a device-admin receiver and no permission. Written without
-a build and not yet tried on a tablet.
+a build and not yet tried on a tablet. On a tablet that has Braino already
+and whose home app is another, the first start after this update asks once
+to choose the home app, and never again.
 
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen

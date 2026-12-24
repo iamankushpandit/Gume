@@ -59,4 +59,20 @@ bool pinned();
  * tablet is Android's again with no reset. True if it was done. */
 bool giveBack();
 
+/* What the setup's step and Settings' button say, as a Lang::key() for the
+ * caller to translate. Only a platform that can pin says anything: the
+ * words are its own (host/src/HostKioskWords.h on Android), so a board
+ * carries none of them, and answers "". */
+enum class Words : uint8_t {
+    Heading,        // the setup step's title
+    Question,       // the step's headline
+    WhatYesDoes,    // the step's first sentence
+    WayOut,         // its second
+    KeptYes,        // Settings' button, answered yes
+    KeptNo,         // and no
+    GiveBack,       // Settings' button for the device owner
+    GiveBackAgain,  // the same, armed by a first press
+};
+const char* words(Words w);
+
 }   // namespace ScreenPin

@@ -47,9 +47,9 @@ import java.io.File;
  * per pin(true): a person who said no to Android's question is not asked
  * again until Braino asks again.
  *
- * Compiled for API 24 (build.ps1): every newer call is behind a version
- * check, and RoleManager is in a class of its own so that older Androids
- * never load it. */
+ * Compiled against android-36 with a minimum of API 24 (build.ps1): every
+ * newer call is behind a version check, and RoleManager is in a class of its
+ * own so that older Androids never load it. */
 public final class BrainoKiosk {
     private BrainoKiosk() {}
 
@@ -151,8 +151,13 @@ public final class BrainoKiosk {
     }
 
     /* Stop being the device owner, so the tablet is Android's again with no
-     * reset. The lock goes as soon as Braino's package is no longer allowed
-     * it, and stopLockTask() follows on the main thread in case. */
+     * reset. The caller has stored No already. The owner is cleared before
+     * anything touches the lock: on Android 7 to 9 taking Braino's package
+     * off the lock task list while the screen is locked may close Braino,
+     * and a Braino closed there would still be the owner. Clearing the owner
+     * takes its policies with it; the list is emptied after only in case one
+     * is left, which Android refuses once Braino is not the owner, and
+     * stopLockTask() follows on the main thread. */
     static boolean giveBack(final Activity a) {
         if (!owned(a)) return false;
         DevicePolicyManager dpm = policy(a);
@@ -160,11 +165,15 @@ public final class BrainoKiosk {
         wanted = false;
         try {
             dpm.clearPackagePersistentPreferredActivities(who, a.getPackageName());
-            dpm.setLockTaskPackages(who, new String[0]);
             dpm.clearDeviceOwnerApp(a.getPackageName());
         } catch (Throwable t) {
             Log.w(TAG, "[kiosk] android: could not give the tablet back: " + t);
             return false;
+        }
+        try {
+            dpm.setLockTaskPackages(who, new String[0]);
+        } catch (Throwable ignored) {
+            // Not the owner any more, as intended.
         }
         a.runOnUiThread(new Runnable() {
             @Override

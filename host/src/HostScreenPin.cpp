@@ -19,3 +19,4 @@ bool ScreenPin::owned() { return false; }
 void ScreenPin::pin(bool) {}
 bool ScreenPin::pinned() { return false; }
 bool ScreenPin::giveBack() { return false; }
+const char* ScreenPin::words(Words) { return ""; }

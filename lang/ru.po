@@ -1220,7 +1220,7 @@ msgstr "На этой консоли можно играть в «%s»."
 msgid "%s cannot be played on this console."
 msgstr "На этой консоли нельзя играть в «%s»."
 
-#: src/engine/CompatibilityScreen.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Yes"
 msgstr "Да"
@@ -1506,7 +1506,7 @@ msgstr "Игра рядом"
 msgid "Name consoles"
 msgstr "Имена консолей"
 
-#: src/engine/SetupDraw.cpp
+#: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"
 msgstr "Только Braino"
@@ -1791,17 +1791,17 @@ msgstr "Дай каждой консоли в комнате своё имя. И
 msgid "A console is heard once Nearby play is on there too. Wait for one, or skip. Home comes back here."
 msgstr "Консоль слышно, когда на ней тоже включена Игра рядом. Подожди её или пропусти. «Домой» вернёт сюда."
 
-#: src/engine/SetupSteps.cpp
+#: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep this tablet on Braino?"
 msgstr "Оставить планшет на Braino?"
 
-#: src/engine/SetupSteps.cpp
+#: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
 msgstr "«Да» закрепляет Braino на экране, чтобы другие приложения не открылись случайно. Android спросит сам, при каждом запуске."
 
-#: src/engine/SetupSteps.cpp
+#: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Android's own way out of a pinned screen still works. Settings can change this later."
 msgstr "Свой способ Android выйти из закрепления по-прежнему работает. Это можно изменить в Настройках."
@@ -32217,22 +32217,22 @@ msgstr "Пройти обзор"
 msgid "Recalibrate touch"
 msgstr "Настроить касания"
 
-#: src/games/SettingsPin.cpp
+#: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Tap again to give it back"
 msgstr "Нажми ещё раз, чтобы вернуть"
 
-#: src/games/SettingsPin.cpp
+#: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Give the tablet back to Android"
 msgstr "Вернуть планшет Android"
 
-#: src/games/SettingsPin.cpp
+#: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino: Yes"
 msgstr "Только Braino: Да"
 
-#: src/games/SettingsPin.cpp
+#: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino: No"
 msgstr "Только Braino: Нет"

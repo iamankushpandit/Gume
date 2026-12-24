@@ -26,6 +26,7 @@
 #include <Arduino.h>
 
 #include "HostAndroid.h"
+#include "HostKioskWords.h"
 
 #include <android_native_app_glue.h>
 #include <jni.h>
@@ -149,6 +150,8 @@ bool ScreenPin::pinned() {
     }
     return pinnedCached;
 }
+
+const char* ScreenPin::words(Words w) { return HostKioskWords::of(w); }
 
 bool ScreenPin::giveBack() {
     if (!owned()) return false;

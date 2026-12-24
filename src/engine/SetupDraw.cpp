@@ -10,6 +10,7 @@
 #include "SetupScreen.h"
 
 #include "SetupFooter.h"
+#include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 #include "ui/NoticePlace.h"
@@ -196,7 +197,7 @@ const char* SetupScreen::heading() const {
         case Step::Games:       return Lang::key("Games");
         case Step::Nearby:      return Lang::key("Nearby play");
         case Step::NearbyNames: return Lang::key("Name consoles");
-        case Step::Kiosk:       return Lang::key("Keep on Braino");
+        case Step::Kiosk:       return ScreenPin::words(ScreenPin::Words::Heading);
         case Step::Privacy:     return Lang::key("Privacy");
         case Step::Tour:        return Lang::key("Tour");
         case Step::Finish:      return Lang::key("Finished");

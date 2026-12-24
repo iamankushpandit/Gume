@@ -65,8 +65,11 @@ void SettingsApp::pressKiosk(GameHost& host) {
             confirmGiveBack_ = true;
         } else {
             confirmGiveBack_ = false;
+            /* No is stored first: Android may close Braino while it lets
+             * go, and the next start must not pin again. Should it fail,
+             * Braino is still the owner, which pins whatever is stored. */
+            board.setScreenPinChoice(ScreenPin::Choice::No);
             if (ScreenPin::giveBack()) {
-                board.setScreenPinChoice(ScreenPin::Choice::No);
                 board.beepOk();
             } else {
                 board.beepError();
@@ -371,10 +374,12 @@ void SettingsApp::renderAdminTab(GameHost& host) {
          * still leaves. */
         const char* label;
         if (ScreenPin::owned()) {
-            label = confirmGiveBack_ ? tr("Tap again to give it back") : tr("Give the tablet back to Android");
+            label = tr(ScreenPin::words(confirmGiveBack_ ? ScreenPin::Words::GiveBackAgain
+                                                         : ScreenPin::Words::GiveBack));
         } else {
-            label = board.screenPinChoice() == ScreenPin::Choice::Yes ? tr("Keep on Braino: Yes")
-                                                                      : tr("Keep on Braino: No");
+            label = tr(ScreenPin::words(board.screenPinChoice() == ScreenPin::Choice::Yes
+                                            ? ScreenPin::Words::KeptYes
+                                            : ScreenPin::Words::KeptNo));
         }
         Ui::drawButton(tft, recalibrateRect(), label,
                        admin ? Ui::panel() : Ui::surface(), Ui::outline(),

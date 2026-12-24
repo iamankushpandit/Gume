@@ -182,9 +182,10 @@ def wanted():
 # app's title, subtitle and blurb, is carried by every build.
 # The group games and the phones' join card are only ever on a television
 # (host/src/HostParty*, Party*, HostPhones*): no board draws them. Nor
-# does a board say what Android's sliders cannot reach (HostLevelNotes.h).
+# does a board say what Android's sliders cannot reach (HostLevelNotes.h),
+# or ask to keep a tablet on Braino (HostKioskWords.h).
 GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Scores|Settings|SystemInfo|Wifi))"
-                       r"|^host/src/(HostParty|Party|HostPhones|HostStage|HostLevelNotes)")
+                       r"|^host/src/(HostParty|Party|HostPhones|HostStage|HostLevelNotes|HostKioskWords)")
 
 
 def device_keys(keys):

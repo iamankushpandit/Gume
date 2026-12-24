@@ -79,6 +79,12 @@ screen, not Braino's administrator PIN.
 **To undo it:** answer No in Braino's Settings, or use Android's own way out,
 or `adb shell am task lock stop`.
 
+**If none of those can be used** -- the administrator PIN is forgotten, or
+the tablet has no way out of its own, as the Portal+ may not: turn the tablet
+off and on. A restart always ends screen pinning. At the next start Braino
+asks Android to pin it again, and Android asks its question: answer no, or
+press its *Cancel*, and the tablet is not pinned. Untried on both tablets.
+
 ## 3. Full kiosk: Braino as the device owner
 
 A device owner is the one app that manages a tablet, as a school or a shop
@@ -116,9 +122,18 @@ anything that is wanted first.
    accounts means one is still on the tablet: remove it in Android's Settings,
    or reset again.
 
-6. Start Braino. It locks the screen to itself at once and at every start.
-   The setup does not ask *Keep this tablet on Braino?* on such a tablet,
-   because the answer is already given.
+6. Close Braino and start it again. Braino asks Android whether it is the
+   device owner once, when it starts, so a Braino that was already running
+   does not know yet:
+
+   ```powershell
+   adb shell am force-stop io.github.iamankushpandit.braino
+   adb shell am start -n io.github.iamankushpandit.braino/.BrainoActivity
+   ```
+
+   It locks the screen to itself at once and at every start. The setup does
+   not ask *Keep this tablet on Braino?* on such a tablet, because the answer
+   is already given.
 
 The power button still turns the tablet off: Android's power menu is kept.
 
@@ -130,9 +145,47 @@ screen is no longer locked, and Braino is no longer kept as the home app.
 Nothing is erased. Braino stays installed and can then be removed like any
 app.
 
-Without Braino's Settings, only a factory reset ends it. `adb shell dpm
-remove-active-admin io.github.iamankushpandit.braino/.BrainoAdmin` refuses a
-device owner unless the app is marked as a test app, which Braino is not.
+### If Braino's Settings cannot be reached
+
+The administrator PIN may be forgotten, or Braino may stop at every start.
+These are the ways out that exist. **None of them has been tried on the
+Meta Portal+ or the Galaxy Tab A**: read them all before making a tablet's
+device owner, and keep the PC and cable that set it up.
+
+- **Over the cable: end the lock, then reset.** On the PC that set the tablet
+  up, with USB debugging still on:
+
+  ```powershell
+  adb shell am task lock stop
+  adb shell am start -a android.settings.SETTINGS
+  ```
+
+  The first ends the lock; the second opens Android's Settings over Braino.
+  From there, reset the tablet (step 1 above). Braino is still the device
+  owner until the reset, and still the home app: pressing Home, or Braino
+  starting again, locks the screen again. Untried.
+- **A Braino that stops at every start.** When Braino stops, its lock ends
+  with it, and Android starts it again as the home app, which locks again. A
+  fixed build installed over it from the same PC is the way out: an update
+  keeps it the device owner and needs no reset (see *Updates and removal*).
+  Between two starts the commands above may also get through. Untried.
+- **Safe mode.** Android started in safe mode runs no app but its own, so
+  Braino does not start and nothing is locked; Android's Settings can then
+  reset the tablet. How to start in safe mode depends on the tablet: on most,
+  hold *Power off* in the power menu; on a Samsung, hold Volume Down while it
+  starts. A tablet whose own home app was removed (as `host/android/CLAUDE.md`
+  does on the Portal+ and the Tab A) may show no home screen in safe mode.
+  Untried.
+- **The recovery menu.** Every Android tablet has a recovery menu with
+  *Wipe data / factory reset*, reached by holding buttons while it starts
+  (on the Galaxy Tab A 8.0, Power, Home and Volume Up). A reset there erases
+  everything, as any reset does, and ends the device owner. Because the
+  tablet was set up with no account, Android asks for none after it. Whether
+  the Portal+ offers this menu to its owner is not known. Untried.
+
+`adb shell dpm remove-active-admin io.github.iamankushpandit.braino/.BrainoAdmin`
+refuses a device owner unless the app is marked as a test app, which Braino
+is not.
 
 ### Updates and removal
 

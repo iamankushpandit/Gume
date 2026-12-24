@@ -635,9 +635,16 @@ answers yes; the owner's guide, with every step and how to undo it, is
   (`setLockTaskPackages`) and keeps it the home app
   (`addPersistentPreferredActivity`), so the lock takes no question and no
   gesture leaves; the default lock task features keep the power menu.
-  Settings' *Give the tablet back to Android*, pressed twice, undoes all of
-  it and ends the device owner (`clearDeviceOwnerApp`), and sets the answer
-  to No.
+  Settings' *Give the tablet back to Android*, pressed twice, stores No
+  first and then ends the device owner (`clearDeviceOwnerApp`) before
+  anything touches the lock: on Android 7 to 9 emptying the lock task list
+  while locked may close Braino, which would then still be the owner.
+
+**The words are Android's alone.** The setup's step and Settings' button
+read theirs from `ScreenPin::words()`, answered here from
+`host/src/HostKioskWords.h`, which `tools/lang_catalog.py` gives to the
+Linux and Android tables only; a board answers "" and carries none of their
+bytes, as `HostLevelNotes.h` keeps the brightness sentence off them.
 
 No permission is added. Not yet tried on either tablet: nothing here has
 been pinned, reset or made a device owner, and the resource step in

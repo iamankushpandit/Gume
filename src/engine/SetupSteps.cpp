@@ -154,9 +154,11 @@ void SetupScreen::stepWords(GameHost& host, Words& out) {
             out.text[1] = tr("A console is heard once Nearby play is on there too. Wait for one, or skip. Home comes back here.");
             break;
         case Step::Kiosk:
-            headline = tr("Keep this tablet on Braino?");
-            out.text[0] = tr("Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start.");
-            out.text[1] = tr("Android's own way out of a pinned screen still works. Settings can change this later.");
+            /* The words are the platform's (hal/ScreenPin.h): a board, which
+             * never asks this, carries none of them. */
+            headline = tr(ScreenPin::words(ScreenPin::Words::Question));
+            out.text[0] = tr(ScreenPin::words(ScreenPin::Words::WhatYesDoes));
+            out.text[1] = tr(ScreenPin::words(ScreenPin::Words::WayOut));
             break;
         case Step::Privacy:
             headline = tr("What stays here");
