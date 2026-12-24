@@ -101,6 +101,14 @@ so are the hollows' shade in Mancala and the box lines in Microku. At 320x240
 nothing moves. `test/host/filled_picture_test.cpp` holds it on every panel
 shape.
 
+**Counting's and Percent's headings are whole at 480x320 (issue 173).** With
+the text drawn at the size of a stretched canvas, "How many objects?" lost
+the tails of its y and j to the line under it, and Percent's circle covered
+the foot of its question. The line under Counting's heading starts three rows
+lower, and Percent's circle stands nine rows lower in landscape, clear of the
+whole line. A pie's wedges and spokes end on its rim there too, in Percent and
+in Fractions: they ran past it at the sides.
+
 **Every quiz shows how far the next level is (issue 161).** Six dots stand
 beside the level: a right answer fills one, a miss empties two, and the
 sixth is the next level. Where a line is free the screen says it in words

@@ -20,7 +20,9 @@
  *     drawn outside it;
  *   - on a canvas-sized panel it is what drawFastHLine() draws, pixel for
  *     pixel, and it is never a fill, which the d-pad's selector would take
- *     for part of a control.
+ *     for part of a control;
+ *   - a pie's wedges and spokes (Percent, Fractions) end on its circle's rim
+ *     (issue 173).
  *
  * Build and run from the repository root:
  *   g++ -std=c++17 -O2 -Wall -Wextra -I src -I include -I host -I host/shim -DGUME_BOARD_HEADER='"boards/host.h"' test/host/filled_picture_test.cpp -o /tmp/filled_picture_test && /tmp/filled_picture_test
@@ -69,7 +71,7 @@ public:
     void drawRoundRect(int32_t, int32_t, int32_t, int32_t, int32_t, uint16_t) override {}
     void drawLine(int32_t, int32_t, int32_t, int32_t, uint16_t) override {}
     void drawCircle(int32_t, int32_t, int32_t, uint16_t) override {}
-    void fillCircle(int32_t, int32_t, int32_t, uint16_t) override {}
+    void fillCircle(int32_t, int32_t, int32_t r, uint16_t) override { radius = r; }
     void drawTriangle(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, uint16_t) override {}
     void fillTriangle(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, uint16_t) override {}
     void setTextDatum(uint8_t) override {}
@@ -92,7 +94,7 @@ private:
 
 public:
     std::vector<uint16_t> px;
-    int fills = 0, outside = 0;
+    int fills = 0, outside = 0, radius = 0;
 };
 
 constexpr int BX = 7, BY = 34, BW = 24, BH = 61;    // canvas cells
@@ -139,6 +141,13 @@ void onPanel(int w, int h) {
     check(mask.px == want, w, h, "a mask is not one solid block");
     check(rows.fills + columns.fills + mask.fills == 0, w, h, "drawn as a fill");
     check(rows.outside + columns.outside + mask.outside == 0, w, h, "drawn off the panel");
+    /* A pie's points, worked out in canvas units, land on the circle its
+     * radius is drawn at: the same distance across and down on the panel. */
+    constexpr int R = 62;
+    const float across = r.rimX(R) * r.imageScaleX(), down = r.rimY(R) * r.imageScaleY();
+    r.fillCircle(0, 0, R, INK);
+    check(std::fabs(across - down) < 0.01f && std::fabs(across - rows.radius) <= 0.5f, w, h,
+          "a pie's wedges and spokes miss the rim");
     if (w == cw && h == ch) {
         Panel lines(w, h);
         for (int y = 0; y < BH; ++y) lines.drawFastHLine(BX, BY + y, BW, INK);

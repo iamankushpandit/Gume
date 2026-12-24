@@ -179,12 +179,11 @@ public:
     void drawCircle(int32_t x, int32_t y, int32_t radius, uint16_t color) override {
         inner_.drawCircle(sx(x), sy(y), sr(radius), color);
     }
-    /* Radii go through sr(), the averaged scale, so a circle stays a circle
-     * rather than becoming an ellipse. fillTriangle scales x and y
-     * independently, so the games' pie-slice fills -- which pass the same
-     * logical radius to both -- only line up with their enclosing circle
-     * because this uses sr() too. Changing one without the other detaches
-     * every wedge from its circle. */
+    /* Radii go through sr(), one scale for both axes, so a circle stays a
+     * circle rather than becoming an ellipse. fillTriangle and drawLine scale
+     * x and y independently, so the games' pie slices and spokes meet their
+     * circle through rimX() and rimY(), which read imageScale(): the same
+     * scale as sr(), and it has to stay so. */
     void fillCircle(int32_t x, int32_t y, int32_t radius, uint16_t color) override {
         inner_.fillCircle(sx(x), sy(y), sr(radius), color);
     }
@@ -340,7 +339,7 @@ public:
     void setSwapBytes(bool swap) override { inner_.setSwapBytes(swap); }
     void pushPixels(uint16_t* data, uint32_t len) override { inner_.pushPixels(data, len); }
 
-    float imageScale() const override { return (scaleX_ + scaleY_) * 0.5f; }
+    float imageScale() const override { return scaleX_ < scaleY_ ? scaleX_ : scaleY_; }
     float imageScaleX() const override { return scaleX_; }
     float imageScaleY() const override { return scaleY_; }
     float imageOriginX() const override { return static_cast<float>(offsetX_); }

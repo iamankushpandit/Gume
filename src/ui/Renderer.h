@@ -108,18 +108,22 @@ public:
     virtual void setSwapBytes(bool swap) = 0;
     virtual void pushPixels(uint16_t* data, uint32_t len) = 0;
 
-    /* Average scale factor relative to the fixed game canvas. Returns 1.0
-     * when the panel is exactly the canvas size, so nothing changes there.
-     * ScaledRenderer overrides this so image-blitting helpers can choose an
-     * appropriate integer scale rather than drawing at native size on a
-     * physically larger panel. */
+    /* What a radius is scaled by, relative to the fixed game canvas: 1.0
+     * when the panel is exactly the canvas size, and the smaller of the two
+     * axes' scales on a stretched one (ScaledRenderer::sr()). */
     virtual float imageScale() const { return 1.0f; }
 
-    /* Per-axis scale factors. Used by trig-based pie/wedge drawing to
-     * pre-correct radii so wedge points land on the same circle that
-     * fillCircle draws (which uses the averaged radius). */
+    /* Per-axis scale factors. */
     virtual float imageScaleX() const { return 1.0f; }
     virtual float imageScaleY() const { return 1.0f; }
+
+    /* How far across, and down, a point worked out with cos and sin has to be
+     * to land on the circle fillCircle() draws with this radius. Points are
+     * scaled by each axis and a radius by one number, so at 480x320 a pie's
+     * wedges and spokes worked out with the radius itself ended past the rim
+     * at the sides. On a canvas-sized panel both are the radius. */
+    float rimX(float radius) const { return radius * imageScale() / imageScaleX(); }
+    float rimY(float radius) const { return radius * imageScale() / imageScaleY(); }
 
     /* Draw the product mark itself, if this renderer's platform can do better
      * than the one-bit mask Ui::drawLogo() would paint (ui/PanelArt.h). False

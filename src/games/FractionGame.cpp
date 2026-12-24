@@ -244,24 +244,9 @@ void FractionGame::update(AppContext& host, const TouchPoint& touch) {
 }
 
 void FractionGame::fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const {
-    /* Pre-correct the radius per axis so the wedge lands on the circle that
-     * fillCircle actually drew.
-     *
-     * The renderer may scale x and y by different amounts -- on a 480x320
-     * panel the game canvas stretches 1.5 across and 1.333 down. fillCircle
-     * takes a single radius and uses the average of the two, so it stays a
-     * circle. These wedge points are computed here in canvas space and then
-     * scaled independently, so without this they land on an ellipse instead:
-     * the fill bulges past the rim at the sides and falls short at the top and
-     * bottom, which is what made the arcs look wrong rather than merely
-     * mis-sized. Dividing by each axis and multiplying by the average puts
-     * both back on the same circle. On a board where the scales are equal --
-     * every board today -- avg/sx and avg/sy are 1 and this is the old code. */
-    const float avg = tft.imageScale();
-    const float sxAxis = tft.imageScaleX();
-    const float syAxis = tft.imageScaleY();
-    const float rx = (sxAxis > 0.0f) ? radius * avg / sxAxis : static_cast<float>(radius);
-    const float ry = (syAxis > 0.0f) ? radius * avg / syAxis : static_cast<float>(radius);
+    /* On the circle fillCircle() drew, whatever the panel's shape. */
+    const float rx = tft.rimX(radius);
+    const float ry = tft.rimY(radius);
 
     const float step = PI / 24.0f;
     float angle = startAngle;
@@ -287,8 +272,8 @@ void FractionGame::drawPie(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t ra
     tft.drawCircle(cx, cy, radius, PIE_LINE);
     for (uint8_t i = 0; i < fraction.d; ++i) {
         const float angle = -PI / 2.0f + i * TWO_PI / fraction.d;
-        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * radius);
-        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * radius);
+        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * tft.rimX(radius));
+        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * tft.rimY(radius));
         tft.drawLine(cx, cy, x, y, PIE_LINE);
     }
 }

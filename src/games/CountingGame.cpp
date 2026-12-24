@@ -37,7 +37,7 @@ constexpr uint16_t DOT_COLORS[5] = {0xE8E4, 0x24BD, 0x05D1, 0xFEC0, 0xAA9F};
  * redraws the same question the other way up. */
 constexpr int16_t PROMPT_Y = 32;
 constexpr int16_t PROMPT_H = 26;            // font 4
-constexpr int16_t STATS_Y = 58;
+constexpr int16_t STATS_Y = 61;            // clear of the tails of the question's y and j
 constexpr int16_t STATS_H = 12;
 constexpr int16_t GOAL_X = 6;               // the dots, left on the stats line
 constexpr int16_t STATS_X = GOAL_X + LevelGoal::ROW_W + 8;
