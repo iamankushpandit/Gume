@@ -200,17 +200,12 @@ void WordSearchGame::drawGoal(Ui::Renderer& tft) const {
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     /* Just stepped up: the dots are all full, and the next puzzle starts a
      * new row of them. */
-    const int8_t inHand = announce_ ? static_cast<int8_t>(WS::GOAL_DOTS) : ladder_.meter();
     const bool wide = canvasW_ > canvasH_;
     const int16_t cy = static_cast<int16_t>(wide ? r.y + 5 : r.y + 6);
-    for (uint8_t i = 0; i < WS::GOAL_DOTS; ++i) {
-        const int16_t cx = static_cast<int16_t>(r.x + 2 + WS::DOT_R + i * WS::DOT_STEP);
-        tft.fillCircle(cx, cy, WS::DOT_R, i < inHand ? Ui::success() : Ui::muted());
-        if (i >= inHand) tft.fillCircle(cx, cy, WS::DOT_R - 1, Ui::bg());
-    }
+    LevelGoal::drawDots(tft, static_cast<int16_t>(r.x + 2), cy, LevelGoal::full(ladder_, announce_));
     if (announce_) return;
     char text[48], fitted[48];
-    snprintf(text, sizeof(text), tr("%u to go"), static_cast<unsigned>(WS::GOAL_DOTS - inHand));
+    snprintf(text, sizeof(text), tr("%u to go"), static_cast<unsigned>(LevelGoal::toGo(ladder_)));
     const int16_t x = static_cast<int16_t>(wide ? r.x + 2 : r.x + WS::GOAL_DOTS * WS::DOT_STEP + 4);
     Ui::fitInto(tft, text, fitted, sizeof(fitted), static_cast<int16_t>(r.x + r.w - x), Ui::Type::Caption);
     tft.setTextColor(Ui::text(), Ui::bg());

@@ -21162,7 +21162,7 @@ msgstr "बड़ी पहेली"
 msgid "Erase"
 msgstr "मिटाओ"
 
-#: src/games/CrosswordDraw.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/FlagGame.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "अगला स्तर!"
@@ -27605,6 +27605,16 @@ msgstr "फिर से"
 #, fuzzy
 msgid "Great job"
 msgstr "बहुत बढ़िया"
+
+#: src/games/LevelGoal.cpp
+#, fuzzy
+msgid "%u more to Level %u"
+msgstr "%u और, फिर स्तर %u"
+
+#: src/games/LevelGoal.cpp
+#, fuzzy
+msgid "Top level"
+msgstr "सबसे ऊँचा स्तर"
 
 #: src/games/LudoGame.cpp
 #, fuzzy

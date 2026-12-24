@@ -12,6 +12,7 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "engine/RecentQuestions.h"
+#include "LevelGoal.h"
 #include "MathCourse.h"
 #include "PracticeFront.h"
 #include "ui/Ui.h"
@@ -59,6 +60,7 @@ private:
      * small enough to number, so every one comes up before any comes back,
      * and RecentQuestions on the levels above, where there are too many. */
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     /* Play or Practice, on the way in (games/PracticeFront.h). */
     PracticeFront front_;
     /* When the question on screen was dealt: practice records how long each
@@ -68,7 +70,7 @@ private:
     RecentQuestions recent_;
     uint16_t item_ = 0;
     /* The level the prompt strip names for this question, after a step up;
-     * 0 for the plain "Tap the answer". Set for the question after the one
+     * 0 for how far the next level is. Set for the question after the one
      * that climbed, because that is the first question of the new level. */
     uint8_t announce_ = 0;
     uint8_t announceNext_ = 0;

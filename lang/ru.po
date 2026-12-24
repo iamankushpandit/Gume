@@ -21162,7 +21162,7 @@ msgstr "Большой кроссворд"
 msgid "Erase"
 msgstr "Стереть"
 
-#: src/games/CrosswordDraw.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/FlagGame.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "Новый уровень!"
@@ -27605,6 +27605,16 @@ msgstr "Ещё раз"
 #, fuzzy
 msgid "Great job"
 msgstr "Молодец!"
+
+#: src/games/LevelGoal.cpp
+#, fuzzy
+msgid "%u more to Level %u"
+msgstr "Ещё %u до уровня %u"
+
+#: src/games/LevelGoal.cpp
+#, fuzzy
+msgid "Top level"
+msgstr "Высший уровень"
 
 #: src/games/LudoGame.cpp
 #, fuzzy

@@ -75,11 +75,30 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  static_cast<int16_t>(80 - 2 - 8 - 2), 20};
 }
 
+/* The capitals' counter, at the right end of the row: as wide as "+99" at
+ * Text. The dots stand between it and the level button. */
+constexpr int16_t BONUS_W = 27;
+
 /* The level button sits centred in the counters row in both; the counters'
  * clear rects must stop short of it, because the button is repainted only
  * when the level changes and a score change would otherwise wipe its ends. */
 constexpr Rect tierRectFor(int16_t w) {
     return Rect{static_cast<int16_t>(w / 2 - 28), 31, 56, 16};
+}
+
+/* The dots: right of the level button, clear of its shadow. */
+constexpr Rect goalRectFor(int16_t w) {
+    const Rect t = tierRectFor(w);
+    const int16_t x = static_cast<int16_t>(t.x + t.w + Ui::BUTTON_SHADOW_DX + 3);
+    return Rect{x, static_cast<int16_t>(t.y + 2), static_cast<int16_t>(w - 8 - BONUS_W - x), 12};
+}
+
+/* And in words, in the empty column right of the flag's card. The portrait
+ * canvas has no such column, so there the dots say it alone. */
+constexpr Rect goalWordsFor(int16_t w, int16_t h) {
+    const Layout l = layoutFor(w, h);
+    const int16_t x = static_cast<int16_t>(l.flagX + FLAG_W + 2 + 5);
+    return h > w ? Rect{} : Rect{x, 56, static_cast<int16_t>(w - 4 - x), 72};
 }
 
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
@@ -102,6 +121,9 @@ static_assert(PORT.flagY - 2 > 31 + 16 && PORT.flagX >= 10,
 static_assert(8 + LAND.tallyW <= tierRectFor(GAME_CANVAS_WIDTH).x &&
                   8 + PORT.tallyW <= tierRectFor(GAME_CANVAS_HEIGHT).x,
               "a counter's clear rect would erase the level button");
+static_assert(goalRectFor(GAME_CANVAS_WIDTH).w >= LevelGoal::ROW_W &&
+                  goalRectFor(GAME_CANVAS_HEIGHT).w >= LevelGoal::ROW_W,
+              "the dots would run into the capitals' counter");
 /* A counter repaints its own box when the score changes, and the flag card
  * is not repainted with it: the box must stop short of the card, which sits
  * 2px outside the flag. Landscape's was 90 wide and took a 20x5 notch out of
@@ -368,6 +390,8 @@ void FlagGame::renderStatic(AppContext& host) {
     drawnCapBonus_ = 0xFFFF;
     drawnFlag_ = false;
     drawnLevel_ = 0xFF;
+    goal_.forget();
+    drawnToGo_ = 0xFF;
 }
 
 void FlagGame::renderDynamic(AppContext& host) {
@@ -377,7 +401,7 @@ void FlagGame::renderDynamic(AppContext& host) {
 
     if (score_ != drawnScore_ || rounds_ != drawnRounds_ || capBonus_ != drawnCapBonus_) {
         tft.fillRect(8, 31, l.tallyW, l.tallyH, Ui::bg());
-        tft.fillRect(static_cast<int16_t>(w - 8 - l.tallyW), 31, l.tallyW, l.tallyH, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 8 - BONUS_W), 31, BONUS_W, l.tallyH, Ui::bg());
         char buf[16];
         tft.setTextDatum(TL_DATUM);
         tft.setTextColor(Ui::text(), Ui::bg());
@@ -386,7 +410,8 @@ void FlagGame::renderDynamic(AppContext& host) {
         tft.setTextDatum(TR_DATUM);
         tft.setTextColor(Ui::readOn(Ui::rgb(255, 200, 0), Ui::bg()), Ui::bg());
         snprintf(buf, sizeof(buf), "+%u", capBonus_);
-        tft.drawString(buf, static_cast<int16_t>(w - 8), 33, 2);
+        const bool narrow = tft.textWidth(buf, Ui::Type::Text) > BONUS_W;   // from "+100"
+        tft.drawString(buf, static_cast<int16_t>(w - 8), narrow ? 37 : 33, narrow ? Ui::Type::Caption : Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
@@ -403,6 +428,32 @@ void FlagGame::renderDynamic(AppContext& host) {
         snprintf(lv, sizeof(lv), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
         Ui::drawButton(tft, tierRect(w), lv, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
         drawnLevel_ = ladder_.level();
+        drawnToGo_ = 0xFF;             // the words name the level after it
+    }
+
+    /* How far the next level is. A step up keeps the row full until the next
+     * flag, through the capital the right answer earned. */
+    const bool justUp = announce_ && phase_ != Phase::Country;
+    goal_.draw(tft, ladder_, justUp, goalRectFor(w));
+    const uint8_t toGo = justUp ? 0 : LevelGoal::toGo(ladder_);
+    const Rect words = goalWordsFor(w, h);
+    if (words.w > 0 && toGo != drawnToGo_) {
+        tft.fillRect(words.x, words.y, words.w, words.h, Ui::bg());
+        char line[96];
+        if (justUp) {
+            snprintf(line, sizeof(line), "%s", tr("Level up!"));
+        } else if (!LevelGoal::words(ladder_, line, sizeof(line))) {
+            line[0] = '\0';           // the row above says "Top level"
+        }
+        constexpr uint8_t ROWS = 4;
+        char lines[ROWS][Ui::WRAP_LINE_MAX];
+        const uint8_t rows = min<uint8_t>(
+            line[0] == '\0' ? 0 : Ui::wrapLines(tft, line, words.w, Ui::Type::Text, lines, ROWS), ROWS);
+        tft.setTextColor(Ui::text(), Ui::bg());
+        for (uint8_t i = 0; i < rows; ++i) {
+            tft.drawString(lines[i], words.x, static_cast<int16_t>(words.y + i * 18), Ui::Type::Text);
+        }
+        drawnToGo_ = toGo;
     }
 
     /* The flag card: drawCountryImageScaled at 2x paints 160x120 and is the

@@ -462,6 +462,20 @@ void MathGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* The dots stand between Level and Streak, and move with every answer: a
+     * miss with no streak to lose changes nothing else up here. Practice
+     * stands still, so it has none. */
+    if (!front_.practising()) {
+        char buf[48];
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level()));
+        const int16_t left = static_cast<int16_t>(10 + tft.textWidth(buf, Ui::Type::Text) + 7);
+        snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
+        const int16_t right = static_cast<int16_t>(w - 10 - tft.textWidth(buf, Ui::Type::Text) - 4);
+        goal_.draw(tft, ladder_, answered_ && announceNext_ != 0,
+                   Rect{left, 38, static_cast<int16_t>(right - left), 10});
     }
 
     /* Only the buttons whose colour changed. drawButton fills its rect
@@ -484,13 +498,13 @@ void MathGame::renderDynamic(AppContext& host) {
         drawnButton_[i] = state;
     }
 
-    /* "Tap the answer" and "Green is correct - tap next" are different lengths,
+    /* "3 more to Level 2" and "Green is correct - tap next" are different lengths,
      * so the line is cleared before either is written. The strip starts one row
      * below the panel and stops one row above the buttons -- both derived, so
      * neither edge can eat into its neighbour the way this one used to.
      *
      * The first question of a level just reached names the level here in
-     * place of "Tap the answer": the place a player is already looking, and
+     * place of how far the next one is: the place a player is already looking, and
      * gone with the next question. The longest name is measured against this
      * strip by the course's own test. */
     if (answered_ != drawnAnswered_) {
@@ -509,7 +523,11 @@ void MathGame::renderDynamic(AppContext& host) {
             tft.drawString(line, static_cast<int16_t>(w / 2), cy, 2);
         } else {
             tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
-            tft.drawString(tr("Tap the answer"), static_cast<int16_t>(w / 2), cy, 2);
+            char line[96];
+            if (front_.practising() || !LevelGoal::words(ladder_, line, sizeof(line))) {
+                snprintf(line, sizeof(line), "%s", tr("Tap the answer"));
+            }
+            tft.drawString(line, static_cast<int16_t>(w / 2), cy, Ui::Type::Text);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

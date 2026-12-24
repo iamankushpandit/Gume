@@ -21162,7 +21162,7 @@ msgstr "Grande grille"
 msgid "Erase"
 msgstr "Effacer"
 
-#: src/games/CrosswordDraw.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/FlagGame.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "Niveau suivant !"
@@ -27605,6 +27605,16 @@ msgstr "Encore"
 #, fuzzy
 msgid "Great job"
 msgstr "Bravo"
+
+#: src/games/LevelGoal.cpp
+#, fuzzy
+msgid "%u more to Level %u"
+msgstr "Encore %u avant le niveau %u"
+
+#: src/games/LevelGoal.cpp
+#, fuzzy
+msgid "Top level"
+msgstr "Niveau maximum"
 
 #: src/games/LudoGame.cpp
 #, fuzzy
