@@ -997,8 +997,8 @@ msgstr "À propos"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "Company info."
-msgstr "Qui est Braino!"
+msgid "What Braino! is."
+msgstr "Ce qu'est Braino!"
 
 #: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp
 #, fuzzy
@@ -36714,12 +36714,12 @@ msgstr "Choisis ton fuseau horaire"
 msgid "Scanning"
 msgstr "Recherche"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Looking for networks"
 msgstr "Recherche des réseaux"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Please wait..."
 msgstr "Un instant..."
@@ -37500,6 +37500,11 @@ msgstr "Jeux de groupe"
 msgid "Scan the code to join"
 msgstr "Scanne le code pour rejoindre"
 
+#: host/src/HostParty.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "No network for phones"
+msgstr "Pas de réseau pour les téléphones"
+
 #: host/src/HostParty.cpp
 #, fuzzy
 msgid "Final scores"
@@ -38189,11 +38194,6 @@ msgstr "Rejoins les jeux de groupe"
 #, fuzzy
 msgid "Use a phone as the controller"
 msgstr "Utilise un téléphone comme manette"
-
-#: host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "No network for phones"
-msgstr "Pas de réseau pour les téléphones"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy

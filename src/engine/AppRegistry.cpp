@@ -214,7 +214,7 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
               APP_CAP_PROFILES, true),
     systemApp("systeminfo", "System Info", "Device status.", LauncherIcon::SystemInfo, systemInfo,
               APP_CAP_DEVICE_STATUS | APP_CAP_DIAGNOSTICS | APP_CAP_ADMIN_ONLY, true),
-    systemApp("about", "About", "Company info.", LauncherIcon::About, about,
+    systemApp("about", "About", "What Braino! is.", LauncherIcon::About, about,
               APP_CAP_DEVICE_STATUS),
     systemApp("nearby", "Nearby", "Who else is here.", LauncherIcon::Nearby, nearby,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS, true),
