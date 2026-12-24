@@ -30,6 +30,14 @@ to 27, changing player from 7 to 5, and playing the same game again from 4
 to 2. `walk_consoles_test.py` holds the setup to its count, with five
 presses to spare.
 
+**Chess's status stays inside its box in Hindi (issue 169).** Held
+upright, the second line of the status beside End game ("... की चाल") ran
+off the bottom of the screen, and lying down it sat on the button. In a
+language whose letters carry marks above and below, the box is now as tall
+as its two lines; the rows of captured pieces give up the room and the
+board stays as it was. Every other language keeps the box it had.
+
+
 **Carry on? stands the way its game does (issue 168).** On a console held
 upright, the question asked on the way back into a game played upright --
 Flags, Math and the other games that turn with the console -- lay on its side,

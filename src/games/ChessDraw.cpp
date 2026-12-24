@@ -53,7 +53,23 @@ constexpr int16_t GAP = 3;
  * lines it holds. One height for both cut the second line of font 2 in half. */
 constexpr int16_t STATUS_WIDE = 150;
 constexpr uint8_t statusFont(int16_t w) { return w >= STATUS_WIDE ? 2 : 1; }
-constexpr int16_t statusH(int16_t w) { return w >= STATUS_WIDE ? 34 : 24; }
+/* Where the second line starts, below the first's top: the Latin pitch, or a
+ * whole line of the language where its lines are taller (Hindi's marks stand
+ * above and below the letters, Lang::above() / below()). */
+int16_t statusPitch(uint8_t font) {
+    return max<int16_t>(font == 2 ? 16 : 10, Lang::lineHeight(font));
+}
+/* The box is as tall as it always was (`least`), or, in a language whose
+ * lines are taller, as its two lines: two lines of Hindi need more, and the
+ * captured pieces' rows give it up, not the board (issue 169). Latin letters
+ * keep the box they had, to the pixel. */
+int16_t statusH(uint8_t font, int16_t least) {
+    if (Lang::above(font) == 0 && Lang::below(font) == 0) return least;
+    const int16_t lines = static_cast<int16_t>(Lang::above(font) + statusPitch(font) +
+                                               Lang::lineHeight(font) - Lang::above(font));
+    return max<int16_t>(least, lines);
+}
+int16_t statusH(int16_t w) { return statusH(statusFont(w), w >= STATUS_WIDE ? 34 : 24); }
 
 }   // namespace
 
@@ -120,7 +136,7 @@ Rect ChessGame::takenRect(AppContext& host, uint8_t side) const {
     const Rect p = panelRect(host);
     const int16_t controls = sidePanel(host)
         ? static_cast<int16_t>(statusH(p.w) + GAP + ACTION_H)
-        : ACTION_H;
+        : statusRect(host).h;
     const int16_t body = static_cast<int16_t>(p.h - controls - GAP);
     const int16_t each = static_cast<int16_t>((body - GAP) / 2);
     return Rect{p.x, static_cast<int16_t>(p.y + side * (each + GAP)), p.w, each};
@@ -134,10 +150,13 @@ Rect ChessGame::statusRect(AppContext& host) const {
                     p.w, statusH(p.w)};
     }
     /* Portrait: the button is pinned right and the status takes the rest, so
-     * the two are derived from one edge and cannot overlap. */
+     * the two are derived from one edge and cannot overlap. The status ends
+     * at the button's foot and is as tall as the button, or as its two
+     * lines where those are taller. */
     const Rect a = actionRect(host);
-    return Rect{p.x, static_cast<int16_t>(p.y + p.h - ACTION_H),
-                static_cast<int16_t>(a.x - GAP - p.x), ACTION_H};
+    const int16_t w = static_cast<int16_t>(a.x - GAP - p.x);
+    const int16_t h = statusH(statusFont(w), ACTION_H);
+    return Rect{p.x, static_cast<int16_t>(p.y + p.h - h), w, h};
 }
 
 Rect ChessGame::actionRect(AppContext& host) const {
@@ -453,16 +472,17 @@ void ChessGame::drawStatus(AppContext& host) const {
     }
 
     const uint8_t font = statusFont(r.w);
-    const int16_t lineH = font == 2 ? 16 : 10;
+    /* The first line's marks stand inside the box, and so do the second's. */
+    const int16_t y = static_cast<int16_t>(r.y + Lang::above(font));
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     /* A translation may be wider than the panel; cut it between letters. */
     char line[72];
     Ui::fitInto(tft, top, line, sizeof(line), r.w, font);
-    tft.drawString(line, r.x, r.y, font);
+    tft.drawString(line, r.x, y, font);
     tft.setTextColor(Ui::muted(), Ui::bg());
     Ui::fitInto(tft, bot, line, sizeof(line), r.w, font);
-    tft.drawString(line, r.x, static_cast<int16_t>(r.y + max<int16_t>(lineH, Lang::lineHeight(font))), font);
+    tft.drawString(line, r.x, static_cast<int16_t>(y + statusPitch(font)), font);
 }
 
 /* The pieces one colour has lost, oldest first.
