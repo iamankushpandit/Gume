@@ -24,7 +24,8 @@ import android.os.BatteryManager;
  * here as a new HOME intent, which NativeActivity drops. It goes to
  * libbraino.so instead, where host/android/src/HostPlatformAndroid.cpp presses
  * BOOT -- what Home is on a board: it goes Home, and wakes a sleeping Braino.
- * Everything else is NativeActivity's own. */
+ * It also tells BrainoKiosk when Braino is in front. Everything else is
+ * NativeActivity's own. */
 public class BrainoActivity extends NativeActivity {
     /* Registered by host/android/src/HostScreenPowerAndroid.cpp. */
     static native void homePressed();
@@ -67,6 +68,27 @@ public class BrainoActivity extends NativeActivity {
         } catch (UnsatisfiedLinkError notYet) {
             // Before the firmware has started: nothing to go home from.
         }
+    }
+
+    /* Keeping the tablet on Braino (BrainoKiosk.java): the home screen is
+     * offered once, at the first start; a pin waits until Braino is in
+     * front, which is the only time Android takes one. */
+    @Override
+    protected void onCreate(android.os.Bundle saved) {
+        super.onCreate(saved);
+        BrainoKiosk.offerHome(this);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        BrainoKiosk.onResume(this);
+    }
+
+    @Override
+    protected void onPause() {
+        BrainoKiosk.onPause();
+        super.onPause();
     }
 
     @Override

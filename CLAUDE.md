@@ -1054,7 +1054,8 @@ stay here:
   `src/` or `include/`; a difference between platforms is an interface in
   `src/` with one implementation per platform (`PanelSize`, `PowerProbe`,
   `SystemSuspend`, `SleepPower`, `PanelArt`, `TypeZoom`, `DevicePose`,
-  `ScreenTurns`, `PanelLamp`, `SecretStore`, `LevelReach`). `tools/check_platforms.py`
+  `ScreenTurns`, `PanelLamp`, `SecretStore`, `LevelReach`,
+  `ScreenPin`). `tools/check_platforms.py`
   checks both, and that `host/cmake/BrainoSources.cmake` (the source list
   every host build shares) leaves out exactly the ESP32
   implementations.
@@ -1554,7 +1555,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **Profile scoping is automatic and invisible to games.** `Board::scopedKey()` is **private**; it prefixes `p{N}_` and translates plain game keys into compact app-scoped leaves inside `getScore` / `setScore` / `saveBestScore` / `worstScore` / `loadBlob` / `saveBlob`. `BoardStorage.cpp` owns the schema-versioned migrator from the older key format; `BoardStorageMaintenance.cpp` owns NVS usage telemetry and profile deletion: removing a player clears that slot's `pN_` keys, shifts later slots down with their own persisted data, and clears the old last slot. Just call the storage API with a plain key and per-profile behaviour comes for free. Guest (`GUEST_INDEX == 5`) silently **drops all writes** — that is what makes it a guest rather than a sixth player. The one exception is the state of a game being played against another console, which is the console's and not a player's (`saveConsoleBlob()`, see below); the card games the administrator approved, with their files' hashes, are kept there too.
 - **Device settings are global, not per-profile**: theme, language, layout, screen flip, brightness,
   sound on/off, volume, Wi-Fi credentials, NTP, NTP resync interval, timezone,
-  deep sleep.
+  deep sleep, keeping a tablet on Braino.
   Sound belongs on that list for a reason worth stating: the speaker belongs to
   whoever is in the room, and a console that came back loud because a different
   player picked it up is a poor thing to hand a young player in a quiet house. Per-profile: scores, mastery blobs, game visibility, course levels.
@@ -2669,7 +2670,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           Settings' brightness reaches the whole device,
                           and the words where it does not),
                           SecretStore (how the Wi-Fi password is
-                          kept, for About), LauncherText (the launcher's writing sized
+                          kept, for About), ScreenPin (keeping the screen
+                          on Braino: Android's pinning and device owner;
+                          the answer is BoardKiosk), LauncherText (the launcher's writing sized
                           for one way up or both), PhoneLink (whether
                           phones are offered as controllers), SystemFacts
                           (what System Info says about the machine) -- each
@@ -2991,6 +2994,8 @@ site/                     index.template.html — the GitHub Pages landing page;
 docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
                           LANGUAGES.md (correcting a language, adding one,
                           converting a game, and what it costs in flash),
+                          ANDROID-KIOSK.md (keeping a tablet on Braino:
+                          the home app, pinning and the device owner),
                           lang-sheets/ (every system screen in each
                           language, from the PC build),
                           DATA-FLOWS.md (every flow off the device, with

@@ -1225,7 +1225,7 @@ msgstr "No se puede jugar a %s en esta consola."
 msgid "Yes"
 msgstr "Sí"
 
-#: src/engine/CompatibilityScreen.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "No"
 msgstr "No"
@@ -1506,6 +1506,11 @@ msgstr "Juego cercano"
 msgid "Name consoles"
 msgstr "Nombrar consolas"
 
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Keep on Braino"
+msgstr "Quedarse en Braino"
+
 #: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Privacy"
@@ -1785,6 +1790,21 @@ msgstr "Ponle a cada consola de la sala un nombre tuyo. Los nombres se quedan en
 #, fuzzy
 msgid "A console is heard once Nearby play is on there too. Wait for one, or skip. Home comes back here."
 msgstr "Una consola se oye cuando allí también está encendido el Juego cercano. Espera a una, o salta. Inicio vuelve aquí."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Keep this tablet on Braino?"
+msgstr "¿Dejar esta tableta en Braino?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
+msgstr "Sí fija Braino en la pantalla, para que no se abran otras apps sin querer. Android pregunta antes, en cada inicio."
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Android's own way out of a pinned screen still works. Settings can change this later."
+msgstr "La forma de Android de salir de una pantalla fijada sigue funcionando. Ajustes puede cambiarlo después."
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -32196,6 +32216,26 @@ msgstr "Ver el recorrido"
 #, fuzzy
 msgid "Recalibrate touch"
 msgstr "Calibrar pantalla"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Tap again to give it back"
+msgstr "Toca otra vez para devolverla"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Give the tablet back to Android"
+msgstr "Devolver la tableta a Android"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Keep on Braino: Yes"
+msgstr "Quedarse en Braino: Sí"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Keep on Braino: No"
+msgstr "Quedarse en Braino: No"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy

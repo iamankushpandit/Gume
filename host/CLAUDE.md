@@ -979,7 +979,8 @@ Wi-Fi -- on the Pi Zero W and Zero 2 W it is up for phones once the console
 is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
-`SystemFacts`, `ScreenTurns`, `PanelLamp`, `LevelReach` (the brightness slider reaches
+`SystemFacts`, `ScreenTurns`, `ScreenPin` (nothing to pin on Linux; Android
+pins, `android/CLAUDE.md`), `PanelLamp`, `LevelReach` (the brightness slider reaches
 the whole device here, so Settings' caption is as on a board), `TypeZoom` (every size of text grows with a
 stretched game canvas alike; `BRAINO_TYPE_ZOOM=tablet` shows the Android
 tablets' sizes, from `TypeZoomTablet.h`), `SecretStore` (sealed, or in memory only where

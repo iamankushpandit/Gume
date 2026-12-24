@@ -2631,7 +2631,7 @@ PIN: after `unlock <PIN>`,
 
 | What | Commands |
 |---|---|
-| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), light, beacon, nearby, ntp, ntp_hours, timezone |
+| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
@@ -2998,6 +2998,9 @@ src/
     StartLevels.h       the sound and brightness a new console starts with (pure)
     SecretStore.h       how the Wi-Fi password is kept, for About's page on it
     SecretStoreEsp32.cpp  a board's: readable, in plain flash
+    ScreenPin.h         keeping the screen on Braino, where a platform can pin it
+    ScreenPinEsp32.cpp  a board's: nothing to pin
+    BoardKiosk.cpp      the administrator's answer to keeping it on Braino
     ScreenOrientation.h which way up the screen is read and turned, from all of those (pure)
     DataFilesEsp32.cpp  a small file store on the spare flash partition
     SystemFactsEsp32.cpp  what System Info says about the machine: a board's answer
@@ -3130,6 +3133,7 @@ docs/
   PORTING.md            adding a board: the two files, and the bring-up order
   LANGUAGES.md          the languages: correcting one, adding one, and putting
                         a game's words through them
+  ANDROID-KIOSK.md      keeping an Android tablet on Braino: three levels, set up and undone
   SD_CONTENT_SPEC.md    optional SD content format
 cases/
   <BOARD_NAME>/         printable enclosure for that board -- STL, 3MF, print notes

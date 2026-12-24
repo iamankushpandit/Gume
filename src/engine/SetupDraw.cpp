@@ -196,6 +196,7 @@ const char* SetupScreen::heading() const {
         case Step::Games:       return Lang::key("Games");
         case Step::Nearby:      return Lang::key("Nearby play");
         case Step::NearbyNames: return Lang::key("Name consoles");
+        case Step::Kiosk:       return Lang::key("Keep on Braino");
         case Step::Privacy:     return Lang::key("Privacy");
         case Step::Tour:        return Lang::key("Tour");
         case Step::Finish:      return Lang::key("Finished");

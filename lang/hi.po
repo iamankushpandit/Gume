@@ -1225,7 +1225,7 @@ msgstr "%s इस कंसोल पर नहीं खेल सकते।"
 msgid "Yes"
 msgstr "हाँ"
 
-#: src/engine/CompatibilityScreen.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "No"
 msgstr "नहीं"
@@ -1506,6 +1506,11 @@ msgstr "पास का खेल"
 msgid "Name consoles"
 msgstr "कंसोल के नाम"
 
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Keep on Braino"
+msgstr "Braino पर रखें"
+
 #: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Privacy"
@@ -1785,6 +1790,21 @@ msgstr "कमरे के हर कंसोल को अपना एक �
 #, fuzzy
 msgid "A console is heard once Nearby play is on there too. Wait for one, or skip. Home comes back here."
 msgstr "किसी कंसोल पर भी पास का खेल चालू हो, तब वह सुनाई देता है। इंतज़ार करो, या छोड़ो। होम यहाँ वापस लाता है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Keep this tablet on Braino?"
+msgstr "यह टैबलेट Braino पर रखें?"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
+msgstr "हाँ से Braino स्क्रीन पर पिन हो जाता है, ताकि दूसरे ऐप गलती से न खुलें। Android हर बार शुरू होने पर पहले पूछता है।"
+
+#: src/engine/SetupSteps.cpp
+#, fuzzy
+msgid "Android's own way out of a pinned screen still works. Settings can change this later."
+msgstr "पिन की गई स्क्रीन से निकलने का Android का अपना तरीका काम करता रहता है। सेटिंग्स में इसे बाद में बदल सकते हैं।"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -32196,6 +32216,26 @@ msgstr "सैर करो"
 #, fuzzy
 msgid "Recalibrate touch"
 msgstr "छुअन फिर से ठीक करो"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Tap again to give it back"
+msgstr "लौटाने के लिए फिर से छुएँ"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Give the tablet back to Android"
+msgstr "टैबलेट Android को लौटाएँ"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Keep on Braino: Yes"
+msgstr "Braino पर रखें: हाँ"
+
+#: src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Keep on Braino: No"
+msgstr "Braino पर रखें: नहीं"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy

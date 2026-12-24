@@ -13,6 +13,7 @@
 #include "engine/NearbyPlay.h"
 #include "engine/Savers.h"
 #include "hal/DevicePose.h"
+#include "hal/ScreenPin.h"
 #include "hal/ScreenTurns.h"
 #include "hal/SystemSuspend.h"
 #include "ui/Lang.h"
@@ -258,6 +259,31 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              bool on = false;
              if (!parseOnOff(v, on)) return "range wakelock is on|off";
              a.board_.setWakeLockEnabled(on);
+             return nullptr;
+         }},
+        /* Keeping the tablet on Braino (hal/ScreenPin.h), as the Admin tab
+         * offers it: where the platform cannot pin it is refused, like
+         * deep_sleep; as the device owner it is refused too, because the
+         * owner is always kept and only Settings, behind the PIN, gives the
+         * tablet back. Reads "owner" there, else on, off or unasked. */
+        {"kiosk", "on|off", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             if (ScreenPin::available() && ScreenPin::owned()) {
+                 snprintf(o, n, "owner");
+                 return;
+             }
+             const ScreenPin::Choice c = a.board_.screenPinChoice();
+             snprintf(o, n, "%s", c == ScreenPin::Choice::Yes  ? "on"
+                                  : c == ScreenPin::Choice::No ? "off"
+                                                               : "unasked");
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             bool on = false;
+             if (!parseOnOff(v, on)) return "range kiosk is on|off";
+             if (!ScreenPin::available()) return "refused this device cannot be kept on Braino";
+             if (ScreenPin::owned()) return "refused braino is the device owner; give it back in Settings";
+             a.board_.setScreenPinChoice(on ? ScreenPin::Choice::Yes : ScreenPin::Choice::No);
+             ScreenPin::pin(on);
              return nullptr;
          }},
         /* The Settings row it mirrors is drawn only where

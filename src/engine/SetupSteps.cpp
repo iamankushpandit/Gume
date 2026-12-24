@@ -14,6 +14,7 @@
 #include "hal/BleBeacon.h"
 #include "hal/BleScanner.h"
 #include "hal/DevicePose.h"
+#include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -151,6 +152,11 @@ void SetupScreen::stepWords(GameHost& host, Words& out) {
             headline = tr("Name the consoles nearby?");
             out.text[0] = tr("Give each console in the room a name of your own. Names stay on this console and are never sent.");
             out.text[1] = tr("A console is heard once Nearby play is on there too. Wait for one, or skip. Home comes back here.");
+            break;
+        case Step::Kiosk:
+            headline = tr("Keep this tablet on Braino?");
+            out.text[0] = tr("Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start.");
+            out.text[1] = tr("Android's own way out of a pinned screen still works. Settings can change this later.");
             break;
         case Step::Privacy:
             headline = tr("What stays here");
@@ -306,6 +312,16 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
             say(out.text, sizeof(out.text), i == 0 ? tr("Off") : tr("On"));
             return true;
         }
+        case Step::Kiosk: {
+            if (i > 1) return false;
+            const ScreenPin::Choice c = board.screenPinChoice();
+            out.r = gridRect(w, h, 1, 0, 2, i);
+            /* No is lit until Yes is chosen, as Nearby's Off is on a new
+             * console: unanswered, the tablet is not pinned, so it is true. */
+            out.style = (i == 1) == (c == ScreenPin::Choice::Yes) ? Style::Chosen : Style::Plain;
+            say(out.text, sizeof(out.text), i == 0 ? tr("No") : tr("Yes"));
+            return true;
+        }
         case Step::NearbyNames:
             /* What is heard, and the way into Nearby's own naming, which
              * there is nothing to press for until a console is heard. */
@@ -426,6 +442,14 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
             return;
         case Step::NearbyNames:
             if (i == 1 && shownPeers_ > 0) want_ = Want::Nearby;
+            return;
+        case Step::Kiosk:
+            /* Stored as it is chosen, like every step, and acted on at once:
+             * Yes asks Android to pin, and Android asks its own question. */
+            board.setScreenPinChoice(i == 1 ? ScreenPin::Choice::Yes : ScreenPin::Choice::No);
+            ScreenPin::pin(i == 1);
+            board.beepOk();
+            markDirty();
             return;
         default:
             return;

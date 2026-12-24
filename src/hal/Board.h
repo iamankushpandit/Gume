@@ -19,6 +19,7 @@
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
 #include "hal/PlayerLook.h"
+#include "hal/ScreenPin.h"
 #include "hal/Sound.h"
 #include "hal/StartLevels.h"
 #include "hal/TouchTypes.h"
@@ -576,6 +577,14 @@ public:
     bool deepSleepEnabled();
     void setDeepSleepEnabled(bool enabled);
 
+    /* Whether the administrator wants the tablet kept on Braino
+     * (ScreenPin): not asked yet, yes or no. Global like every device
+     * setting, meaningful only where ScreenPin::available(), and cleared by
+     * a factory reset like the rest. RAM-mirrored because Settings' Admin
+     * tab reads it as it draws. In BoardKiosk.cpp. */
+    ScreenPin::Choice screenPinChoice();
+    void setScreenPinChoice(ScreenPin::Choice choice);
+
     /* Panel sleep. Backlight to zero and the controller to its low-power
      * state; the CPU stays up so touch still wakes it. This is NOT
      * esp_deep_sleep -- there is no wake source wired for that on this board.
@@ -1010,6 +1019,8 @@ private:
     bool cachedWakeLock_ = true;
     bool deepSleepCached_ = false;
     bool cachedDeepSleep_ = false;
+    bool screenPinCached_ = false;
+    ScreenPin::Choice cachedScreenPin_ = ScreenPin::Choice::Unasked;
     bool ntpEnabledCached_ = false;
     bool cachedNtpEnabled_ = true;
     bool ntpResyncCached_ = false;

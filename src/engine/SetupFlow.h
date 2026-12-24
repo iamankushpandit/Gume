@@ -54,14 +54,18 @@ enum class Step : uint8_t {
      * skip. It comes after Nearby in ORDER and takes the next number free,
      * because the numbers before it are stored on consoles part way through. */
     NearbyNames = 16,
+    /* Keep this tablet on Braino: Android's screen pinning (hal/ScreenPin.h).
+     * Asked only where the platform can pin, so on Android alone; it comes
+     * after the consoles nearby and takes the next number free. */
+    Kiosk = 17,
 };
 
 /* The order they are asked in, which is not a fact about their numbers. */
 constexpr Step ORDER[] = {
     Step::Language, Step::Welcome,  Step::Orientation, Step::AdminName,   Step::AdminPin,
     Step::Wifi,     Step::TimeZone, Step::Sound,       Step::Look,        Step::Players,
-    Step::Games,    Step::Nearby,   Step::NearbyNames, Step::Privacy,     Step::Tour,
-    Step::Finish,
+    Step::Games,    Step::Nearby,   Step::NearbyNames, Step::Kiosk,       Step::Privacy,
+    Step::Tour,     Step::Finish,
 };
 constexpr uint8_t STEP_COUNT = sizeof(ORDER) / sizeof(ORDER[0]);
 
@@ -95,6 +99,9 @@ struct Facts {
      * that answer, as the time zone does with the network, and a power cut
      * on it resumes there only while Nearby play is still on. */
     bool nearby = false;
+    /* The platform can keep the screen on Braino (ScreenPin::available()):
+     * Android, and nowhere else. The question is asked only there. */
+    bool pins = false;
 };
 
 /* Facts::cards from its two halves: the image carries card games at all
@@ -112,6 +119,7 @@ constexpr bool asked(Step step, const Facts& facts) {
            : step == Step::TimeZone    ? facts.network
            : step == Step::Sound       ? facts.sound
            : step == Step::NearbyNames ? facts.nearby
+           : step == Step::Kiosk       ? facts.pins
                                        : true;
 }
 
@@ -183,7 +191,7 @@ constexpr Answer answeredBy(Step step) {
          * step shows: the language, the layout, the administrator's name
          * ("Admin"), the zone (Automatic), the sound, the screen, the
          * players (the administrator and Guest), their games (each game's
-         * default) and Nearby play (off). */
+         * default), Nearby play (off) and the tablet kept on Braino (no). */
         case Step::Language:
         case Step::Orientation:
         case Step::AdminName:
@@ -193,6 +201,7 @@ constexpr Answer answeredBy(Step step) {
         case Step::Players:
         case Step::Games:
         case Step::Nearby:
+        case Step::Kiosk:
             return Answer::Shown;
         case Step::Wifi:
             return Answer::Network;

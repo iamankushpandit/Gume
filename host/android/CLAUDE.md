@@ -7,13 +7,15 @@ Android 9) and a **Samsung Galaxy Tab A 8.0** (SM-T350, 32-bit, Android 7.1).
 `src/` is compiled **unchanged**, exactly as `host/` compiles it for a
 desktop and for the RG40XX V, into `libbraino.so`. The system's own
 `android.app.NativeActivity` loads it, through a subclass that only passes on
-the Home key. An APK here is a manifest, one native library and **five small
-Java classes** -- `java/.../BrainoActivity.java`, that subclass;
+the Home key. An APK here is a manifest, one native library, one resource
+file and **seven small Java classes** -- `java/.../BrainoActivity.java`, that subclass;
 `java/.../BrainoBle.java`, the Bluetooth API's callbacks (see Radios below);
 `java/.../BrainoScreen.java`, which hands the screen to Android while
 Braino sleeps (see Sleep below); `java/.../BrainoHotspot.java`, a
 local-only hotspot for phones on a tablet with HDMI and no network (see Input below); and `java/.../BrainoCards.java`, the
-removable volumes a card's games are on (see Games from a card below).
+removable volumes a card's games are on (see Games from a card below);
+and `java/.../BrainoKiosk.java` with `BrainoAdmin.java`, keeping the tablet on
+Braino (see Keeping the tablet on Braino below).
 
 ```powershell
 powershell -File host/android/build.ps1            # build/android/braino.apk
@@ -83,6 +85,7 @@ these from `host/src/`:
 | `HostLevelReach.cpp` | `src/HostLevelReachAndroid.cpp` | The tablet has a brightness of its own; where Braino's slider does not reach it, Settings says so (`LevelReach`, issue 155) |
 | `HostDeviceIdentity.cpp` | `src/HostDeviceIdentityAndroid.cpp` | An app reads no processor serial; the identity comes from what Android gives it |
 | `HostEvdevKeys.cpp` | not built | An app reads no `/dev/input`; Android hands it the keys |
+| `HostScreenPin.cpp` (nothing to pin) | `src/HostScreenPinAndroid.cpp` | Android's screen pinning and device owner, through `BrainoKiosk` |
 
 Everything else in `host/src/` and `host/shim/` is the desktop's own file.
 
@@ -600,6 +603,45 @@ own), and what decides is the device:
 - **A game that holds a call past ten seconds ends the program**
   (`host/src/HostWasmStack.cpp`), as on a card image; Braino is the home
   activity, so Android starts it again.
+
+## Keeping the tablet on Braino
+
+`src/hal/ScreenPin.h` is the interface, and this build is the only one that
+answers yes; the owner's guide, with every step and how to undo it, is
+[docs/ANDROID-KIOSK.md](../../docs/ANDROID-KIOSK.md). Three levels:
+
+- **The home app.** The manifest already offers Braino as one.
+  `BrainoKiosk.offerHome()`, from `BrainoActivity.onCreate()`, asks Android
+  to show its own choice once in Braino's life on the tablet -- the role
+  question (`RoleManager.ROLE_HOME`, in a nested class so that Android 7 to 9
+  never load it) from Android 10, the page of home apps before -- unless
+  Braino is already the home app or the device owner. A file in the app's
+  own folder, `home-offered`, says it was asked.
+- **Screen pinning.** The administrator's answer is a device setting
+  (`Board::screenPinChoice()`, `src/hal/BoardKiosk.cpp`, NVS key `kiosk`):
+  asked by the setup's step 17 (`SetupFlow::Step::Kiosk`, only where
+  `ScreenPin::available()`), changed on Settings' Admin tab in the
+  calibration row's place (a tablet has nothing to calibrate), or by the
+  console's `set kiosk`. With Yes, `BrainoApp::begin()` asks to pin at every
+  start. `startLockTask()` is taken only while the activity is in front, so
+  `pin(true)` waits for `onResume()`, and is tried once per request: a
+  person who said no to Android's question is not asked again until Braino
+  asks again. Android's own gesture still leaves; never say otherwise.
+- **The device owner.** `BrainoAdmin` is a `DeviceAdminReceiver` with no
+  policies (`res/xml/device_admin.xml`, which `build.ps1` compiles with
+  `aapt2 compile`), so `adb shell dpm set-device-owner
+  io.github.iamankushpandit.braino/.BrainoAdmin` works on a tablet with no
+  accounts. As the owner, `pin(true)` first allows Braino's own package
+  (`setLockTaskPackages`) and keeps it the home app
+  (`addPersistentPreferredActivity`), so the lock takes no question and no
+  gesture leaves; the default lock task features keep the power menu.
+  Settings' *Give the tablet back to Android*, pressed twice, undoes all of
+  it and ends the device owner (`clearDeviceOwnerApp`), and sets the answer
+  to No.
+
+No permission is added. Not yet tried on either tablet: nothing here has
+been pinned, reset or made a device owner, and the resource step in
+`build.ps1` has not been run.
 
 ## Data
 

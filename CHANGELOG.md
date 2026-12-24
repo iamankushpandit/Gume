@@ -189,6 +189,21 @@ Raspberry Pis and the RG40XX V answer that the slider reaches the device, so
 their Settings are unchanged, and the sentence is in the Linux and Android
 translation tables alone. Not yet seen on a tablet.
 
+**An Android tablet can be kept on Braino (issue 156).** Three levels, each
+further than the one before, and each one undone from Braino or a cable:
+the home app, which Braino asks Android to offer once at its first start
+(the role question from Android 10, the page of home apps before it);
+screen pinning, asked of the administrator in the first-time setup after
+Nearby and in Settings' Admin tab, and then by Android itself at every
+start; and a full kiosk, with Braino made the device owner of a reset
+tablet over `adb`, which locks the screen with no question and is given
+back from Settings. `docs/ANDROID-KIOSK.md` is the guide. The platform
+interface is `src/hal/ScreenPin.h`: the ESP32 boards and the Linux consoles
+answer that there is nothing to pin, so neither the step nor the button
+appears there; the console's `kiosk` setting is refused the same way. The
+manifest gains a device-admin receiver and no permission. Written without
+a build and not yet tried on a tablet.
+
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen
 cannot turn -- the Raspberry Pi, `display = hdmi` -- but a Pi that had

@@ -103,6 +103,11 @@ private:
      * is present but wrong, which `hasTouchCalibration()` reports as fine and
      * so never re-runs on its own. */
     Rect recalibrateRect() const;
+    /* The tablet kept on Braino (hal/ScreenPin.h), in the calibration row's
+     * place: only where nothing needs calibrating and the platform can pin,
+     * so on Android alone. */
+    bool kioskShown() const;
+    void pressKiosk(GameHost& host);
     Rect pinCancelRect() const;
     Rect pinKeyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect pinDeleteRect(int16_t screenW, int16_t screenH) const;
@@ -172,6 +177,9 @@ private:
 
     Tab tab_ = Tab::Device;
     bool confirmReset_ = false;
+    /* Giving the tablet back to Android asks for a second press, like the
+     * reset: it ends the full kiosk, which only a cable and a reset made. */
+    bool confirmGiveBack_ = false;
     uint16_t enteredPin_ = 0;
     /* Tracked separately from the value: "0000" and an empty field are the
      * same number, so the value alone cannot say how many digits are in. */

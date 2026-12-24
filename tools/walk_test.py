@@ -148,7 +148,8 @@ SMALL_PANEL = (320, 240)
 # screen to it.
 SETUP_ASKS = {1: "the language", 3: "which way up", 4: "the administrator's name", 6: "Wi-Fi",
               7: "the time zone", 8: "the sound", 9: "light and colours", 10: "the players",
-              11: "their games", 12: "Nearby", 16: "the consoles nearby"}
+              11: "their games", 12: "Nearby", 16: "the consoles nearby",
+              17: "keeping the tablet on Braino"}
 SETUP_MUST = {5: "the administrator's PIN"}
 SETUP_TELLS = {2: "the welcome", 13: "privacy", 14: "the tour", 15: "the finish"}
 SETUP_WAITS = (6, 16)

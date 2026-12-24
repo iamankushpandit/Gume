@@ -20,6 +20,7 @@
 #include "hal/PowerMonitor.h"
 #include "hal/PanelSize.h"
 #include "hal/ScreenOrientation.h"
+#include "hal/ScreenPin.h"
 #include "hal/ScreenTurns.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
@@ -170,6 +171,14 @@ void BrainoApp::begin() {
      * that lands while it draws is (TouchSwallow.h). */
     touchSwallow_.read(board_.pollTouch().down, millis());
     firstScreen(hadPlayers);
+    /* Keep the tablet on Braino if the administrator said so, or always as
+     * its device owner (src/hal/ScreenPin.h). Android takes the pin once
+     * Braino is in front, and asks its own question unless Braino is the
+     * owner. Nothing on a board or a Linux console. */
+    if (ScreenPin::available() &&
+        (ScreenPin::owned() || board_.screenPinChoice() == ScreenPin::Choice::Yes)) {
+        ScreenPin::pin(true);
+    }
 
     /* The console introduces itself. Synthesised from a phoneme table in
      * BoardAudio.cpp rather than played from a clip -- there is no audio file

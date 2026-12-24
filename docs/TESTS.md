@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**179 promises: 141 proved by a test, 18 only by hand, 20 open.**
+**181 promises: 142 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -352,6 +352,13 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 179 | On Android, where the tablet keeps its own brightness beside Braino's, Settings says so in words where the slider's caption is, and what would make the slider the tablet's | `host/android/CLAUDE.md` | By hand: on a tablet without Modify system settings, open Settings' Device tab and read the brightness caption; give the permission and read it again | Android | — | hand |
+
+## Keeping a tablet on Braino
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 180 | Keeping the tablet on Braino is asked only where the platform can pin the screen, after Nearby, and can be skipped | docs/ANDROID-KIOSK.md | `setup_flow_test.cpp` (testKiosk: asked only with the platform's yes, in its place, resumed while it still applies) | source | host | test |
+| 181 | On an Android tablet a Yes pins Braino at every start with Android's own question, Settings turns it off, and as the device owner Braino locks the screen with no question and gives the tablet back from Settings | docs/ANDROID-KIOSK.md | By hand: a tablet pinned from the setup, restarted, unpinned from Settings; a reset tablet made device owner over `adb`, then given back | Android | — | hand |
 
 ## Checks and tests that guard how it works
 

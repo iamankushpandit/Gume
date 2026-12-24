@@ -10,6 +10,7 @@
 #include "SetupScreen.h"
 
 #include "hal/BleBeacon.h"
+#include "hal/ScreenPin.h"
 #include "hal/ScreenTurns.h"
 #include "ui/Keypad.h"
 #include "ui/Lang.h"
@@ -44,6 +45,9 @@ SetupFlow::Facts SetupScreen::facts(Board& board) const {
      * naming finds the same answer it was asked under. */
     f.nearby = BleBeacon::enabled() && board.nearbyEnabled();
     f.cards = takesCards();
+    /* Not asked of a tablet whose device owner Braino is: that one is kept
+     * on Braino whatever is answered, and only Settings gives it back. */
+    f.pins = ScreenPin::available() && !ScreenPin::owned();
     return f;
 }
 

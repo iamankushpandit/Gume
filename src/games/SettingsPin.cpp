@@ -10,6 +10,7 @@
 #include "SettingsApp.h"
 
 #include "hal/Board.h"
+#include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -47,6 +48,39 @@ Rect SettingsApp::changePinRect() const { return Rect{8, 58, 304, 30}; }
 Rect SettingsApp::setupAgainRect() const { return Rect{8, 140, 148, 30}; }
 Rect SettingsApp::tourRect() const { return Rect{164, 140, 148, 30}; }
 Rect SettingsApp::recalibrateRect() const { return Rect{8, 176, 304, 30}; }
+
+bool SettingsApp::kioskShown() const {
+    return !BOARD.touch.needsCalibration() && ScreenPin::available();
+}
+
+/* Yes and No ask Android to pin and to stop, as the setup's step does, and
+ * store the answer for every start after. As the device owner the first
+ * press arms and the second gives the tablet back: Braino stops being its
+ * owner, no reset needed, and the answer becomes No so that nothing pins
+ * again at the next start. */
+void SettingsApp::pressKiosk(GameHost& host) {
+    Board& board = host.board();
+    if (ScreenPin::owned()) {
+        if (!confirmGiveBack_) {
+            confirmGiveBack_ = true;
+        } else {
+            confirmGiveBack_ = false;
+            if (ScreenPin::giveBack()) {
+                board.setScreenPinChoice(ScreenPin::Choice::No);
+                board.beepOk();
+            } else {
+                board.beepError();
+            }
+        }
+        markControl(recalibrateRect());
+        return;
+    }
+    const bool on = board.screenPinChoice() != ScreenPin::Choice::Yes;
+    board.setScreenPinChoice(on ? ScreenPin::Choice::Yes : ScreenPin::Choice::No);
+    ScreenPin::pin(on);
+    board.beepOk();
+    markControl(recalibrateRect());
+}
 
 /* Abandons a half-finished PIN change. Without it a mis-tap on Change PIN
  * traps the admin on the pad with no way back. */
@@ -327,6 +361,22 @@ void SettingsApp::renderAdminTab(GameHost& host) {
      * why rather than leaving a gap. */
     if (BOARD.touch.needsCalibration()) {
         Ui::drawButton(tft, recalibrateRect(), tr("Recalibrate touch"),
+                       admin ? Ui::panel() : Ui::surface(), Ui::outline(),
+                       admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
+    } else if (kioskShown()) {
+        /* A tablet: nothing to calibrate, and the row keeps it on Braino.
+         * As its device owner Braino is kept whatever is chosen, so the row
+         * is the way to give the tablet back, armed by a first press. The
+         * words say only what Android does: pinned, Android's own way out
+         * still leaves. */
+        const char* label;
+        if (ScreenPin::owned()) {
+            label = confirmGiveBack_ ? tr("Tap again to give it back") : tr("Give the tablet back to Android");
+        } else {
+            label = board.screenPinChoice() == ScreenPin::Choice::Yes ? tr("Keep on Braino: Yes")
+                                                                      : tr("Keep on Braino: No");
+        }
+        Ui::drawButton(tft, recalibrateRect(), label,
                        admin ? Ui::panel() : Ui::surface(), Ui::outline(),
                        admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     } else {

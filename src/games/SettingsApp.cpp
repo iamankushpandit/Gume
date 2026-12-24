@@ -12,6 +12,7 @@
 #include "engine/NearbyPlay.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
+#include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -130,6 +131,7 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
              * lives on: coming back to a Device tab already saying "Tap to
              * ERASE" is one stray press from wiping the console. */
             confirmReset_ = false;
+            confirmGiveBack_ = false;
             markFullDirty();
         }
         return;
@@ -180,6 +182,12 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             recalibrateRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             board.runTouchCalibration();
             markFullDirty();
+        }
+        if (kioskShown() && recalibrateRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            pressKiosk(host);
+        } else if (confirmGiveBack_) {
+            confirmGiveBack_ = false;      // a press anywhere else disarms it
+            markControl(recalibrateRect());
         }
         return;
     }
