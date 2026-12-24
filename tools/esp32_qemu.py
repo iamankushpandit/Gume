@@ -806,7 +806,7 @@ TILE_CENTRES = ((73, 77), (212, 77), (73, 127), (212, 127), (73, 177), (212, 177
 PAGER_PREV = (45, 224)          # pagerPrevRect(): 8, screenH - 28, 74x24
 PAGER_NEXT = (275, 224)         # pagerNextRect(): screenW - 82, screenH - 28, 74x24
 TOP_BAR_HOME = (16, 15)         # topBarHomeRect(): 0, 0, 32 x TOP_BAR_HEIGHT
-LAUNCHER_NAME = (145, 35)       # nameButton(): from x 127, on the lower row (pressCy()) at this width
+LAUNCHER_NAME = (145, 35)       # nameButton(): from x 123, on the lower row (pressCy()) at this width
 # The rest were read off screendumps of env:qemu at 320x240, and each press
 # must change the picture or the walk fails there and says which.
 SETUP_LEAVE = (124, 221)        # the first-time setup's Leave setup, second of its four

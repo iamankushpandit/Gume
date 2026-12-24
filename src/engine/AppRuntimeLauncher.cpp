@@ -28,72 +28,73 @@
 #endif
 
 namespace {
-/* This console's tag, read from the beacon and never retyped. Nothing at all
- * while the beacon is off; its place is kept (LauncherLayout::tagLeft()). It
- * ends where its place does, next to the signs it belongs with. */
-void drawConsoleTag(Ui::Renderer& tft, Board::LayoutMode mode, int16_t lW) {
-    if (!BleBeacon::active()) return;
-    const char* tag = BleBeacon::configured().deviceId;
-    Ui::drawConsoleTag(tft,
-                       static_cast<int16_t>(LauncherLayout::tagLeft(mode, lW) + LauncherLayout::TAG_W -
-                                            Ui::consoleTagWidth(tft, tag)),
-                       LauncherLayout::tellCy(mode), tag);
-}
-
-/* What the console says and does, in both orientations, from LauncherLayout's
- * one packing of it: the row that tells and, under it, the row that is
- * pressed. Only what is there is drawn, and LauncherLayout has already closed
- * up the space of what is not. The clock's place is kept for renderClock()'s
+/* What the console says and does, from LauncherLayout's one layout of it
+ * (HeaderLayout::layout()): every sign in its column, the time over the
+ * battery, the console's ID by the name, and the line between the two parts.
+ * Only what is there is drawn. The clock's place is kept for renderClock()'s
  * minute repaint. */
 void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, int16_t lW,
                      int16_t& clockX, int16_t& clockY, int16_t& clockW) {
-    const int16_t topCy = LauncherLayout::tellCy(mode);
+    using namespace HeaderLayout;
+    const Layout& L = LauncherLayout::header(mode, lW);
+    const uint16_t ground = Ui::surface();
+    const uint16_t ink = Ui::inkFor(ground);
+    auto rect = [](const Box& b) { return Rect{b.x, b.y, b.w, b.h}; };
 
-    Ui::drawSyncBadge(tft, LauncherLayout::syncCx(mode, lW), topCy, Clock::synced(), Ui::surface());
-    tft.setTextColor(Ui::text(), Ui::surface());
-    tft.setTextDatum(MR_DATUM);
-    clockX = LauncherLayout::clockRight(mode, lW);
-    clockY = topCy;
-    clockW = tft.textWidth(Clock::timeText(), Ui::Type::Text);
-    tft.drawString(Clock::timeText(), clockX, topCy, Ui::Type::Text);
-    if (Ui::settingsShown()) {
-        Ui::drawGearIcon(tft, Ui::signBox(LauncherLayout::gearRect(mode, lW)), Ui::inkFor(Ui::surface()),
-                         Ui::surface());
+    tft.drawFastVLine(L.lineX, L.lineY0, static_cast<int16_t>(L.lineY1 - L.lineY0), Ui::outline());
+
+    if (!L.sign[Check].empty()) {
+        Ui::drawSyncBadge(tft, L.sign[Check].cx(), L.sign[Check].cy(), Clock::synced(), ground);
     }
-
+    clockW = tft.textWidth(Clock::timeText(), Ui::Type::Text);
+    clockX = L.time.right();
+    clockY = static_cast<int16_t>(L.time.cy() + 1);
+    if (!L.time.empty()) {
+        tft.setTextColor(Ui::text(), ground);
+        tft.setTextDatum(MR_DATUM);
+        tft.drawString(Clock::timeText(), clockX, clockY, Ui::Type::Text);
+        tft.setTextDatum(TL_DATUM);
+    }
+    if (!L.sign[Gear].empty()) Ui::drawGearIcon(tft, rect(L.sign[Gear]), ink, ground);
+    if (!L.sign[Search].empty()) Ui::drawSearchSign(tft, rect(L.sign[Search]), ground);
 #if GUME_CARD_GAMES
-    /* Is a card in the slot -- as the console last found it. A console that
-     * takes no cards draws no mark for one. */
-    if (WasmFiles::takesCards()) {
-        const bool card = WasmFiles::cardState() > 0;
-        Ui::drawSdSign(tft, LauncherLayout::sdLeft(mode, lW),
-                       static_cast<int16_t>(LauncherLayout::sdCy(mode, lW) - Ui::SIGN_H / 2), card,
-                       Ui::surface());
+    /* Is a card in the slot -- as the console last found it. */
+    if (!L.sign[Card].empty()) {
+        Ui::drawSdSign(tft, static_cast<int16_t>(L.sign[Card].cx() - Ui::SD_W / 2), L.sign[Card].y,
+                       WasmFiles::cardState() > 0, ground);
     }
 #endif
-    /* Padlock and speaker: drawn here, but their taps are taken by the runtime
-     * before update() ever sees them. The speaker is absent on a board with
-     * none, where it would be a control for nothing. */
-    Ui::drawLockIcon(tft, Ui::signBox(LauncherLayout::lockRect(mode, lW)), Ui::inkFor(Ui::surface()),
-                     Ui::surface());
-    if (Board::hasSound()) {
-        Ui::drawSpeakerIcon(tft, LauncherLayout::speakerRect(mode, lW), !board.soundEnabled(),
-                            Ui::surface());
+    /* The padlock and the speaker, the phone and the rotation lock: drawn
+     * here, their presses taken by the runtime before update() sees them. */
+    if (!L.sign[Lock].empty()) Ui::drawLockIcon(tft, rect(L.sign[Lock]), ink, ground);
+    if (!L.sign[Speaker].empty()) {
+        Ui::drawSpeakerIcon(tft, rect(slot(L.sign[Speaker])), !board.soundEnabled(), ground);
     }
-    Ui::drawPhoneIcon(tft, LauncherLayout::phoneRect(mode, lW), Ui::surface());
-    Ui::drawRotateIcon(tft, LauncherLayout::rotateRect(mode, lW), !board.autoRotate(), Ui::surface());
-    Ui::drawWifiBadge(tft, LauncherLayout::wifiCx(mode, lW), topCy, Ui::surface());
-    /* Width 0 -- no battery sense, or no usable reading -- draws nothing. */
-    const int8_t battPct = board.getBatteryPercent();
-    const int16_t battW = Ui::batteryBadgeWidth(tft, battPct);
-    if (battW > 0) {
-        Ui::drawBatteryBadge(tft, static_cast<int16_t>(LauncherLayout::batteryLeft(mode, lW) +
-                                                       LauncherLayout::BATTERY_SLOT / 2),
-                             topCy, battPct, Ui::surface(), board.batteryCharger() == 1);
+    if (!L.sign[Phone].empty()) Ui::drawPhoneIcon(tft, rect(slot(L.sign[Phone])), ground);
+    if (!L.sign[Rotate].empty()) {
+        Ui::drawRotateIcon(tft, rect(slot(L.sign[Rotate])), !board.autoRotate(), ground);
     }
-    drawConsoleTag(tft, mode, lW);
+    if (!L.sign[Wifi].empty()) Ui::drawWifiBadge(tft, L.sign[Wifi].cx(), L.sign[Wifi].cy(), ground);
+    if (!L.sign[Bluetooth].empty()) Ui::drawBleBadge(tft, L.sign[Bluetooth].cx(), L.sign[Bluetooth].cy(), ground);
+    if (!L.battery.empty()) {
+        Ui::drawBatteryBadge(tft, L.battery.cx(), L.battery.cy(), board.getBatteryPercent(), ground,
+                             board.batteryCharger() == 1);
+    }
+    /* This console's ID while the beacon is on the air: an outline and four
+     * small letters, to be read out. Outline only, so the d-pad's selector
+     * does not take it for a control. */
+    if (!L.id.empty() && BleBeacon::active()) {
+        const int16_t r = LauncherLayout::nameRadius();
+        tft.drawRoundRect(L.id.x, L.id.y, L.id.w, L.id.h, r, LauncherLayout::nameOutline());
+        tft.setTextColor(ink, ground);
+        tft.setTextDatum(MC_DATUM);
+        tft.drawString(BleBeacon::configured().deviceId, L.id.cx(), static_cast<int16_t>(L.id.cy() + 1),
+                       Ui::Type::Caption);
+        tft.setTextDatum(TL_DATUM);
+    }
 }
 }
+
 
 uint8_t BrainoApp::launcherEntryCount() {
     return appVisibleCount(board_);
@@ -296,6 +297,10 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
         host.openSettings();
         return;
     }
+    if (on == LauncherLayout::Press::Search) {
+        host.openSearch();
+        return;
+    }
 
     const uint8_t pageSize = host.launcherPageSize();
     buildLetters(host);
@@ -407,6 +412,23 @@ void LauncherApp::drawHeader(GameHost& host) {
                      static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
                      16, Ui::text(), Ui::Logo::Word);
         Ui::drawCopyright(tft, 10, 38, Ui::muted(), Ui::surface());
+    }
+    /* What the layout is told before anything of it is drawn: how wide the
+     * time, the battery, the name and the ID are now. A change of any of them
+     * is a repaint of the header, which is this. */
+    {
+        LauncherLayout::HeaderMeasures m;
+        const char* name = board.shownProfileName(board.activeProfile());
+        m.timeW = tft.textWidth(Clock::timeText(), Ui::Type::Text);
+        m.batteryW = Ui::batteryBadgeWidth(tft, board.getBatteryPercent());
+        m.nameTextW = tft.textWidth(name, Ui::Type::Text);
+        m.nameCaptionW = tft.textWidth(name, Ui::Type::Caption);
+        m.idW = BleBeacon::active()
+                    ? static_cast<int16_t>(tft.textWidth(BleBeacon::configured().deviceId, Ui::Type::Caption) + 8)
+                    : 0;
+        m.copyrightEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
+        m.search = false;   // the letters-off setting turns this on
+        LauncherLayout::setHeaderMeasures(m);
     }
     drawName(host);
     const bool wasInPager = notice_.on == NoticePlace::On::Pager;

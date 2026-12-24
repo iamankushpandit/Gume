@@ -17,8 +17,8 @@
 
 namespace Ui {
 
-constexpr int16_t WIFI_W = 17;   // the fan's own shape: wider than the box, by its arcs
-constexpr int16_t SD_W = 11;     // a card is taller than it is wide
+constexpr int16_t WIFI_W = 15;   // the fan, as wide as the box (issue 207)
+constexpr int16_t SD_W = 13;     // a card is taller than it is wide
 
 /* `lit` 1 is the dot, and each one more an arc, to 4. Down is every part
  * unlit and the slash. Centred on (cx, cy). */

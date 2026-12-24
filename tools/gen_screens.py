@@ -2722,116 +2722,190 @@ def on_fill_soft(fill):
     return soft if (hi + 0.05) / (lo + 0.05) >= 4.5 else ink
 
 
-def name_button(d, name, room):
+def name_button(d, name, box, caption=False, pad=5):
     """The player's name in the launcher's header, as the button that opens the
-    player picker: LauncherLayout::nameButton() for the box and
-    LauncherApp::drawName() for the drawing. `room` is
-    LauncherLayout::profileRect(). It hugs the name; where there is little
-    room it loses its air, then Text. Returns its box."""
-    air, tight = 5, 2
-    x, y, most, h = room
-    wide, small = (int(d.textlength(name, font=f)) for f in (F2, F1))
-    text = wide + tight + 1 <= most
-    name_w = wide if text else small
-    pad = air if name_w + 2 * air <= most else tight
-    w = min(most, name_w + 2 * pad)
+    player picker: the box HeaderLayout::layout() gives it and
+    LauncherApp::drawName()'s drawing. Returns its box."""
+    x, y, w, h = box
     r = min(RADIUS, CONTROL_H // 3)
     d.rounded_rectangle([x, y, x + w - 1, y + h - 1], r, fill=MUTED)
     d.rounded_rectangle([x + 1, y + 1, x + w - 2, y + h - 2], max(0, r - 1), fill=PANEL)
     ink, cy = ink_for(PANEL), y + h // 2
-    d.text((x + pad, cy - (8 if text else 4)), name, font=F2 if text else F1, fill=ink)
-    return (x, y, w, h)
+    d.text((x + pad, cy - (4 if caption else 8)), name, font=F1 if caption else F2, fill=ink)
+    return box
 
 
-def console_tag(d, right, cy, tag, bg=None):
-    """Ui::drawConsoleTag(): the Bluetooth sign, and the four characters in
-    small letters beside it, ending at `right`."""
-    bg = SURFACE if bg is None else bg
-    x = right - 13 - int(d.textlength(tag, font=F1))
-    ble_badge(d, x + 5, cy, bg)
-    d.text((x + 13, cy - 3), tag, font=F1, fill=ink_for(bg))
+# src/ui/HeaderLayout.h, line for line: the narrow signs in rank order, then
+# the check, which ends the upper row.
+HEADER_SIGNS = ["bluetooth", "card", "wifi", "gear", "search", "phone", "rotation", "padlock", "speaker"]
 
 
-def header_places(w, tall, admin=False, battery=True, card=False, phone=False, rotate=False):
-    """Where LauncherLayout puts what is in the launcher's header, as a dict:
-    the two rows' centre lines, the rects of the controls, the signs' left
-    edges, the room for the name and the group's left edge."""
-    edge, clock_w, batt_w, wifi_w, sd_w, tag_w = 8, 50, 32, 16, 11, 41
-    air, alone_air, name_room = CONTROL_H // 2, 14, 80
-    brand = 10 + _logo_mask("WORD")[0]
-    tell_cy, press_cy = (42, 63) if tall else (13, 35)
-    clock_right = w - edge - SIGN_H - 5
+def header_layout(w, tall, signs, time_w, batt_w, name_text_w, name_caption_w, id_w, left_end, name_x,
+                  check=True, name_most_w=99):
+    """HeaderLayout::layout(): every box in the launcher's header from what is
+    there and how wide the time, the battery, the name and the ID are."""
+    CELL, EDGE, GAP, LEAST = 15, 8, 9, 6
+    top, bottom, up_cy, low_cy = (31, 78, 42, 63) if tall else (0, 48, 13, 35)
+    lst = [n for n in HEADER_SIGNS if n in signs]
+    allc = len(lst) + (1 if check else 0)
+    # No battery: HeaderLayout's detail::spread() -- the time and the check end
+    # the upper row, the split is where the rows are nearest in width (a tie
+    # gives the lower row the extra sign), the wider row packed, the narrower
+    # spread to the same ends unless it has fewer than three things.
+    spread_rows = time_w > 0 and batt_w <= 0
+    up = (allc + 1) // 2
+    cols = up
+    wide_w = max(time_w, batt_w)
 
-    def tells(gap, sd):
-        at = {"battery": clock_right - clock_w - gap - batt_w}
-        at["wifi"] = (at["battery"] if battery else clock_right - clock_w) - gap - wifi_w
-        at["sd"] = at["wifi"] - gap - sd_w
-        at["tag"] = (at["sd"] if sd else at["wifi"]) - gap - tag_w
-        return at
+    def row_w(ws, gap):
+        return sum(ws) + gap * (len(ws) - 1) if ws else 0
 
-    name_x = edge if tall else brand + 14
-    alone = tells(8, card)["tag"] - alone_air - name_x >= name_room
-    tell_gap = 8 if alone else 6
-    below = card and not tall and tells(tell_gap, True)["tag"] < brand + air
-    at = tells(tell_gap, card and not below)
-    names = ["padlock", "speaker"] + ["phone"] * phone + ["rotation"] * rotate + ["gear"] * admin
+    def place_row(ws, gap, span):
+        right = w - EDGE
+        if len(ws) >= 3 and span > row_w(ws, gap):
+            free = span - sum(ws)
+            base, extra = divmod(free, len(ws) - 1)
+            xs, x = [], right - span
+            for i, wd in enumerate(ws):
+                xs.append(x); x += wd + base + (1 if i < extra else 0)
+            return xs
+        xs, x = [], right - row_w(ws, gap)
+        for wd in ws:
+            xs.append(x); x += wd + gap
+        return xs
 
-    def press_left(gap):
-        lock = w - edge - len(names) * CONTROL_H - (len(names) - 1) * gap
-        return lock - gap - sd_w if below else lock
+    def spread(gap):
+        n = len(lst)
+        def rows(k):
+            return [CELL] * k + [time_w] + ([CELL] if check else []), [CELL] * (n - k)
+        k = min(range(n + 1), key=lambda k: (abs(row_w(rows(k)[0], gap) - row_w(rows(k)[1], gap)), k))
+        u, d = rows(k)
+        span = max(row_w(u, gap), row_w(d, gap))
+        return k, place_row(u, gap, span), place_row(d, gap, span), w - EDGE - span
 
-    gap = 14 if alone else next((g for g in (14, 10) if press_left(g) - air - name_x >= name_room), 6)
-    controls = {n: (w - edge - CONTROL_H - i * (CONTROL_H + gap), press_cy - CONTROL_H // 2, CONTROL_H, CONTROL_H)
-                for i, n in enumerate(reversed(names))}
-    if below:
-        at["sd"] = press_left(gap)
-    left = min(at["tag"], press_left(gap))
-    cy = (tell_cy + press_cy) // 2 if alone else press_cy
-    right = left - alone_air if alone else press_left(gap) - air
-    return dict(at, tell_cy=tell_cy, press_cy=press_cy, clock_right=clock_right, controls=controls, left=left,
-                sd_cy=press_cy if below else tell_cy, tag_right=at["tag"] + tag_w,
-                battery_cx=at["battery"] + batt_w // 2, room=(name_x, cy - CONTROL_H // 2, right - name_x, CONTROL_H))
+    def columns(narrow, wide, gap):
+        xs, wide_x, cur = [], None, w - EDGE
+        for j in range(narrow):
+            if j == 1 and wide > 0:
+                wide_x = cur - wide; cur = wide_x - gap
+            xs.append(cur - CELL); cur = xs[-1] - gap
+        if narrow <= 1 and wide > 0:
+            wide_x = cur - wide; cur = wide_x - gap
+        return xs, wide_x, cur + gap
+
+    def left_part(name_w, beside):
+        end = name_x + name_w + ((5 + id_w) if id_w and beside else 0)
+        upper = left_end
+        if id_w and not beside:
+            upper = max(upper, name_x + id_w)
+        return max(end, upper)
+
+    room = lambda le, left: left >= le + 7
+    beside = bool(id_w) and w >= 480 and room(left_part(name_most_w + 10, True), columns(5, 39, LEAST)[2])
+    found = None
+    for caption, pad in ((False, 5), (True, 5), (True, 2)):
+        name_w = (name_caption_w if caption else name_text_w) + 2 * pad
+        for g in range(GAP, LEAST - 1, -1):
+            xs, wide_x, left = columns(cols, wide_w, g)
+            if spread_rows:
+                left = spread(g)[3]
+            if room(left_part(name_w, beside), left):
+                found = (g, caption, pad, name_w, xs, wide_x, left)
+                break
+        if found:
+            break
+    if not found:
+        xs, wide_x, left = columns(cols, wide_w, LEAST)
+        if spread_rows:
+            left = spread(LEAST)[3]
+        found = (LEAST, True, 2, max(6, left - 7 - name_x), xs, wide_x, left)
+    gap, caption, pad, name_w, xs, wide_x, left = found
+    from_list = up - 1 if check else up
+    up_row = lst[:from_list] + (["check"] if check else [])
+    down_row = lst[from_list:]
+    at = {}
+    for i, n in enumerate(up_row):
+        at[n] = (xs[len(up_row) - 1 - i], up_cy - CELL // 2, CELL, CELL)
+    for i, n in enumerate(down_row):
+        at[n] = (xs[len(down_row) - 1 - i], low_cy - CELL // 2, CELL, CELL)
+    mid = (up_cy + low_cy) // 2
+    time = (wide_x + (wide_w - time_w) // 2, up_cy - 8, time_w, 16) if time_w else None
+    if spread_rows:
+        k, ux, dx, left = spread(gap)
+        at = {n: (ux[i], up_cy - CELL // 2, CELL, CELL) for i, n in enumerate(lst[:k])}
+        time = (ux[k], up_cy - 8, time_w, 16)
+        if check:
+            at["check"] = (ux[k + 1], up_cy - CELL // 2, CELL, CELL)
+        for i, n in enumerate(lst[k:]):
+            at[n] = (dx[i], low_cy - CELL // 2, CELL, CELL)
+    batt = (wide_x + (wide_w - batt_w) // 2, (low_cy if time_w else mid) - CELL // 2, batt_w, CELL) if batt_w else None
+    name = (name_x, low_cy - CONTROL_H // 2, name_w, CONTROL_H)
+    ident = None
+    if id_w:
+        ident = (name_x + name_w + 5, low_cy - 7, id_w, 15) if beside else (name_x, up_cy - 7, id_w, 15)
+    le = left_part(name_w, beside)
+    x = (le + left - 1) // 2
+    x = max(x, left - 12, le + 3)
+    x = min(x, left - 4)
+    return dict(signs=at, time=time, battery=batt, name=name, caption=caption, pad=pad, id=ident,
+                line=(x, top + 5, bottom - 5), up_cy=up_cy, low_cy=low_cy, gap=gap, left=left)
 
 
 def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=True, tag="0BE1",
-                    card=None, phone=False, rotate=False):
-    """The launcher's header, from LauncherLayout's own numbers.
+                    card=None, phone=False, rotate=False, search=False, time="12:41A"):
+    """The launcher's header, from HeaderLayout's own rule (issue 207): the
+    brand and the name's button at the left, then a thin line, then straight
+    columns of signs from the right edge, the time over the battery second
+    from the right. Ava is a player, so by default there is no gear. `card` is
+    for a console that takes game cards: True with one in, False with none.
 
-    The mark and the copyright are fixed: on one row in portrait, with a rule
-    under it, and stacked in landscape. What the console says and does is two
-    rows ending at one right edge: this console's tag, the card, Wi-Fi, the
-    battery and the clock with its check over the controls. The button with
-    the player's name stands half way between them, or first in the lower row
-    on a narrow panel.
-
-    Ava is a player, so by default there is no gear. The tag is drawn while
-    the beacon is on; its place is kept either way. `card` is for a console
-    that takes game cards: True with one in, False with none.
-
-    Returns header_places(), with the name's button as "name".
-    """
-    p = header_places(w, tall, admin, battery, card is not None, phone, rotate)
+    Returns the layout, with the signs' slots as "controls" and the name's
+    button as "name"."""
+    signs = {"wifi", "padlock", "speaker"} | ({"bluetooth"} if beacon else set()) | \
+        ({"card"} if card is not None else set()) | ({"gear"} if admin else set()) | \
+        ({"search"} if search else set()) | ({"phone"} if phone else set()) | ({"rotation"} if rotate else set())
+    brand = 10 + _logo_mask("WORD")[0]
+    copy_end = 10 + copyright_w(d)
+    id_w = int(d.textlength(tag, font=F1)) + 8 if beacon else 0
+    L = header_layout(w, tall, signs, int(d.textlength(time, font=F2)), 28 if battery else 0,
+                      int(d.textlength(name, font=F2)), int(d.textlength(name, font=F1)), id_w,
+                      0 if tall else brand, 8 if tall else max(brand, copy_end) + 5)
     _draw_logo(d, 10 + _logo_mask("WORD")[3], 16, TEXT, "WORD")
     if tall:
         copyright(d, w - 8 - copyright_w(d), 13, MUTED)
         d.line([(8, 30), (w - 8, 30)], fill=shade(SURFACE, 150))
     else:
         copyright(d, 10, 34, MUTED)
-    p["name"] = name_button(d, name, p["room"])
-
-    t = "12:41A"
-    sync_badge(d, w - 8 - 1 - SIGN_H // 2, p["tell_cy"])
-    d.text((p["clock_right"] - d.textlength(t, font=F2), p["tell_cy"] - 8), t, font=F2, fill=TEXT)
-    if battery:
-        battery_badge(d, p["battery_cx"], p["tell_cy"])
-    wifi_badge(d, p["wifi"] + 8, p["tell_cy"])
-    if card is not None:
-        sign(d, "card in" if card else "no card", p["sd"] + 5, p["sd_cy"], SURFACE)
-    if beacon:
-        console_tag(d, p["tag_right"], p["tell_cy"], tag)
-    for what, r in p["controls"].items():
-        slot_sign(d, what, r, SURFACE)
-    return p
+    L["name"] = name_button(d, name, L["name"], L["caption"], L["pad"])
+    lx, y0, y1 = L["line"]
+    d.line([(lx, y0), (lx, y1 - 1)], fill=OUTLINE)
+    at = L["signs"]
+    cx = lambda r: r[0] + r[2] // 2
+    cy = lambda r: r[1] + r[3] // 2
+    if "check" in at:
+        sync_badge(d, cx(at["check"]), cy(at["check"]))
+    if L["time"]:
+        t = L["time"]
+        d.text((t[0] + t[2] - d.textlength(time, font=F2), cy(t) - 8), time, font=F2, fill=TEXT)
+    if L["battery"]:
+        battery_badge(d, cx(L["battery"]), cy(L["battery"]))
+    wifi_badge(d, cx(at["wifi"]), cy(at["wifi"]))
+    if "card" in at:
+        sign(d, "card in" if card else "no card", cx(at["card"]), cy(at["card"]), SURFACE)
+    if "bluetooth" in at:
+        ble_badge(d, cx(at["bluetooth"]), cy(at["bluetooth"]), SURFACE)
+    if L["id"]:
+        x, y, iw, ih = L["id"]
+        d.rounded_rectangle([x, y, x + iw - 1, y + ih - 1], min(RADIUS, CONTROL_H // 3), outline=MUTED)
+        d.text((x + (iw - d.textlength(tag, font=F1)) / 2, y + 4), tag, font=F1, fill=ink_for(SURFACE))
+    controls = {}
+    for what in ("padlock", "speaker", "gear", "phone", "rotation"):
+        if what in at:
+            r = at[what]
+            controls[what] = (r[0] - 1, r[1] - 1, CONTROL_H, CONTROL_H)
+            slot_sign(d, what, controls[what], SURFACE)
+    L["controls"] = controls
+    return L
 
 
 def launcher_wide():

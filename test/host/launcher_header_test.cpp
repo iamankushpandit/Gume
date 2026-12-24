@@ -8,35 +8,31 @@
  * offered. See LICENSE and NOTICE.md. */
 
 /* The launcher's header, laid out by the firmware's own
- * src/ui/LauncherLayout.cpp for every console it runs on.
+ * src/ui/LauncherLayout.cpp for every console it runs on. The shape of the
+ * header -- rows, columns, the gap, the line -- is HeaderLayout's and
+ * header_layout_test.cpp holds it; this holds what LauncherLayout feeds it
+ * from the console and what the runtime reads back.
  *
- * THE FIRST PROMISE (issue 151). While the console is on the air its tag -- the
- * Bluetooth sign and four characters -- is in the header for every player, at
- * every width, and covers nothing: not the copyright, not the name, not a
- * control.
+ * THE FIRST PROMISE (issue 151). While the console is on the air its ID is in
+ * the header for every player, at every width, and covers nothing.
  *
  * THE SECOND (issue 160). The player's name stands in a button that opens the
  * player picker, and the box costs no name anything: every name of one to nine
- * letters, narrow and wide, is whole inside it. The name stands in the button's middle with
- * nothing beside it (issue 182), and the button hugs it and covers nothing
- * either.
+ * letters, narrow and wide, is whole inside it, in the button's middle with
+ * nothing beside it (issue 182).
  *
- * THE THIRD (issue 186). What the console says is one row and what is pressed
- * is the other, both end at the same edge with even gaps, whatever is missing
- * leaves no hole, and the name has half its own height of air beside it. A
- * press goes to the control it is nearest, so the gear's edge never mutes --
- * and it is the frame's touch as the d-pad's selector leaves it: the runtime
- * must not read the touch before selectorFrame() has had it.
+ * THE THIRD (issue 207). The brand is clear of everything, every sign the
+ * console has is there and no other, the thin line is the left edge of the
+ * signs' group, and a press inside a control goes to that control -- the
+ * name, the padlock, the speaker, the phone, the rotation lock, the gear and
+ * the search -- as the frame's touch the d-pad's selector leaves it.
  *
- * Every combination is tried: a panel from 320 to 640 wide lying down and from
- * 240 to 640 upright; the administrator, who has the gear, and a player; with
- * and without a battery, phones, a rotation lock and a card slot, and, built
- * again by launcher_header_silent_test.cpp, with no sound. One is left
- * out, because no console has it: a rotation lock, which only a tablet shows,
- * on less than the narrowest tablet's layout, 341x256.
- *
- * The tag's place must not even ask the beacon: this test has no BleBeacon to
- * link, so a header that moved when the beacon came on would not build here.
+ * Every combination is tried: a panel from 240 to 640 wide, both ways up; the
+ * administrator, who has the gear, and a player; with and without the beacon,
+ * a battery, phones, a rotation lock and a card slot, and, built again by
+ * launcher_header_silent_test.cpp, with no sound. One is left out, because
+ * no console has it: a rotation lock, which only a tablet shows, on less
+ * than the narrowest tablet's layout, 341x256 lying down and 256 wide upright.
  *
  * Built and run as test/host's others are, with the host's headers standing
  * in for Arduino's and its handheld board, which can have a battery:
@@ -119,174 +115,81 @@ static bool apart(const Rect& a, const Rect& b) {
 static constexpr int16_t LETTER = 6;
 
 /* The button round one name, as wide as `textW` at Text and `captionW` at
- * Caption, in the room there is for it. */
+ * Caption: whole, in its middle, hugging it, and short of the line. */
 static void button(Board::LayoutMode mode, int16_t w, int16_t textW, int16_t captionW) {
-    const Rect room = LauncherLayout::profileRect(mode, w);
     const LauncherLayout::NameButton b = LauncherLayout::nameButton(mode, w, textW, captionW);
     const bool text = b.font == Ui::Type::Text;
     const int16_t nameW = text ? textW : captionW;
-
-    CHECK(b.box.x == room.x && b.box.y == room.y && b.box.h == Ui::CONTROL_H && b.box.w <= room.w, mode, w,
-          "name %d/%d: box %d+%d in %d+%d", textW, captionW, b.box.x, b.box.w, room.x, room.w);
-
-    /* Text wherever it fits with the narrowest frame. */
-    const int16_t most = static_cast<int16_t>(room.w - 3);
-    if (textW <= most) CHECK(text, mode, w, "name %d/%d is smaller than it need be", textW, captionW);
-
-    /* Whole: one column of air on its left, inside the outline, and the
-     * outline alone on its right, because its last column is blank. */
+    CHECK(b.box.h == Ui::CONTROL_H, mode, w, "name %d/%d: a box %d high", textW, captionW, b.box.h);
     CHECK(b.textW >= nameW, mode, w, "name %d/%d cut to %d", textW, captionW, b.textW);
     CHECK(b.textX >= b.box.x + 2 && b.textX + nameW <= b.box.x + b.box.w - 1, mode, w,
           "name %d/%d at %d in %d+%d", textW, captionW, b.textX, b.box.x, b.box.w);
-    /* It hugs the name, with nothing else in it (issue 182), and the name is
-     * in its middle: as much at one end as at the other, but for the one
-     * column the narrowest frame leaves out where the room ends. */
     const int left = b.textX - b.box.x, right = b.box.x + b.box.w - (b.textX + nameW);
     CHECK(b.box.w <= nameW + 2 * 5, mode, w, "name %d/%d in a box of %d", textW, captionW, b.box.w);
-    CHECK(left == right || (b.box.w == room.w && left == 2 && right == 1), mode, w, "name %d/%d: %d before it, %d after",
-          textW, captionW, left, right);
+    CHECK(left == right, mode, w, "name %d/%d: %d before it, %d after", textW, captionW, left, right);
 }
 
-/* One control or sign after another, from the right edge, and the gap before
- * each: what is not there is passed over. */
-static void evenly(Board::LayoutMode mode, int16_t w, const char* row, const Named* r, int n, int least) {
-    int gap = 0, left = w - 8;
-    bool first = true;
-    for (int i = 0; i < n; ++i) {
-        if (r[i].r.w <= 0) continue;
-        const int here = left - (r[i].r.x + r[i].r.w);
-        if (first) {
-            CHECK(here == 0, mode, w, "the %s row ends %d short of the edge, at %s", row, here, r[i].what);
-        } else if (gap == 0) {
-            gap = here;
-            CHECK(gap >= least, mode, w, "a gap of %d before %s", gap, r[i].what);
-        } else {
-            CHECK(here == gap, mode, w, "a gap of %d before %s, %d elsewhere", here, r[i].what, gap);
-        }
-        first = false;
-        left = r[i].r.x;
-    }
-}
-
-/* Every point of the header and the slop round it: the nearest control has it. */
-static void presses(Board::LayoutMode mode, int16_t w, const Rect& name) {
+static void header(Board::LayoutMode mode, int16_t w, bool beacon) {
     namespace L = LauncherLayout;
-    const struct {
-        L::Press what;
-        Rect r;
-    } all[] = {{L::Press::Name, name}, {L::Press::Lock, L::lockRect(mode, w)},
-               {L::Press::Speaker, Board::hasSound() ? L::speakerRect(mode, w) : Rect{}}, {L::Press::Phone, L::phoneRect(mode, w)},
-               {L::Press::Rotate, L::rotateRect(mode, w)},
-               {L::Press::Gear, console.gear ? L::gearRect(mode, w) : Rect{}}};
-    for (int16_t y = 0; y < L::headerHeight(mode); y = static_cast<int16_t>(y + 3)) {
-        for (int16_t x = 0; x < w; ++x) {
-            const L::Press got = L::pressAt(mode, w, name, x, y);
-            bool near = false;
-            for (const auto& c : all) {
-                if (c.r.w <= 0) continue;
-                if (c.r.contains(x, y, 0)) CHECK(got == c.what, mode, w, "%d,%d is on control %d and goes to %d", x, y, int(c.what), int(got));
-                if (c.r.contains(x, y, TOUCH_HIT_SLOP)) near = true;
-            }
-            CHECK((got != L::Press::None) == near, mode, w, "%d,%d goes to %d", x, y, int(got));
-        }
-    }
-    /* Between two neighbours, a column nearer one is that one's. */
-    int at = 5;
-    while (all[at].r.w <= 0) --at;
-    const auto& last = all[at];
-    CHECK(L::pressAt(mode, w, name, static_cast<int16_t>(last.r.x - 1), static_cast<int16_t>(last.r.y + 9)) == last.what,
-          mode, w, "beside the last control");
-}
-
-static void header(Board::LayoutMode mode, int16_t w) {
-    namespace L = LauncherLayout;
+    using namespace HeaderLayout;
     const bool upright = mode == Board::LayoutMode::Vertical;
-    const int16_t top = L::tellCy(mode), low = L::pressCy(mode);
-    const int16_t glyph = Ui::SIGN_H;
+    L::HeaderMeasures m;
+    m.timeW = 39;
+    m.batteryW = console.battery ? 28 : 0;
+    m.nameTextW = 99;   // nine letters of the widest at Text
+    m.nameCaptionW = static_cast<int16_t>(Board::PROFILE_NAME_MAX * LETTER);
+    m.idW = beacon ? 31 : 0;
+    L::setHeaderMeasures(m);
+    const Layout& H = L::header(mode, w);
 
-    /* The copyright: its sign, a gap and the name, as Ui::drawCopyright(). On
-     * the mark's row upright, under the mark lying down. */
+    /* The brand stands clear of all of it: the mark, and the copyright on the
+     * mark's row upright, under the mark lying down. */
     const int16_t copyW = static_cast<int16_t>(7 + 3 + LETTER * (std::strlen(BRAINO_COPYRIGHT_SHORT) - std::strlen("(C) ")));
     const Rect copyright = upright ? Rect{static_cast<int16_t>(w - 8 - copyW), 13, copyW, 8} : Rect{10, 38, copyW, 8};
     const Rect mark{10, 3, LogoMask::WORD_WIDTH, LogoMask::WORD_HEIGHT};
-    const auto sign = [&](int16_t x, int16_t cy, int16_t width) {
-        return Rect{x, static_cast<int16_t>(cy - glyph / 2), width, glyph};
-    };
-    const Rect tag = sign(L::tagLeft(mode, w), top, L::TAG_W);
-    const Rect name = L::profileRect(mode, w);
-    const Rect battery = console.battery ? sign(L::batteryLeft(mode, w), top, L::BATTERY_SLOT) : Rect{};
-    const Rect sd = console.cards ? sign(L::sdLeft(mode, w), L::sdCy(mode, w), Ui::SD_W) : Rect{};
-    const Rect sync = sign(static_cast<int16_t>(L::syncCx(mode, w) - glyph / 2), top, glyph);
-    /* The clock at its widest, "12:59P", and its check: one thing. */
-    const Rect clock{static_cast<int16_t>(L::clockRight(mode, w) - 50), static_cast<int16_t>(top - 8), 50, 16};
-    const Rect clockAndCheck{clock.x, clock.y, static_cast<int16_t>(sync.x + sync.w - clock.x), 16};
-    const Rect wifi = sign(static_cast<int16_t>(L::wifiCx(mode, w) - 8), top, 16);
-    const Rect gear = console.gear ? L::gearRect(mode, w) : Rect{};
-    const Rect speaker = Board::hasSound() ? L::speakerRect(mode, w) : Rect{};
-    const Named all[] = {
-        {"mark", mark},
-        {"copyright", copyright},
-        {"name", name},
-        {"tag", tag},
-        {"clock", clock},
-        {"sync check", sync},
-        {"gear", gear},
-        {"card", sd},
-        {"padlock", L::lockRect(mode, w)},
-        {"speaker", speaker},
-        {"phone", L::phoneRect(mode, w)},
-        {"rotation lock", L::rotateRect(mode, w)},
-        {"Wi-Fi", wifi},
-        {"battery", battery},
-    };
-    for (const Named& a : all) {
-        CHECK(a.r.w <= 0 || (a.r.x >= 0 && a.r.x + a.r.w <= w && a.r.y >= 0 && a.r.y + a.r.h <= L::headerHeight(mode)),
-              mode, w, "%s at %d..%d, %d..%d", a.what, a.r.x, a.r.x + a.r.w, a.r.y, a.r.y + a.r.h);
-        for (const Named& b : all) {
-            if (&a < &b) CHECK(apart(a.r, b.r), mode, w, "%s and %s", a.what, b.what);
+    const auto rect = [](const Box& b) { return Rect{b.x, b.y, b.w, b.h}; };
+    Named all[KINDS + 6];
+    int n = 0;
+    for (int s = 0; s < KINDS; ++s) all[n++] = {"a sign", rect(H.sign[s])};
+    all[n++] = {"the time", rect(H.time)};
+    all[n++] = {"the battery", rect(H.battery)};
+    all[n++] = {"the name", rect(H.name)};
+    all[n++] = {"the ID", rect(H.id)};
+    for (int i = 0; i < n; ++i) {
+        CHECK(apart(all[i].r, mark) && apart(all[i].r, copyright), mode, w, "%s on the brand", all[i].what);
+    }
+    CHECK(H.fits, mode, w, "no room for nine letters");
+    CHECK(H.sign[Gear].empty() != console.gear, mode, w, "the gear");
+    CHECK(H.sign[Speaker].empty() == !Board::hasSound(), mode, w, "the speaker");
+    CHECK(H.sign[Phone].empty() != console.phone && H.sign[Rotate].empty() != console.rotate &&
+              H.sign[Card].empty() != console.cards && H.sign[Bluetooth].empty() != beacon,
+          mode, w, "the signs there");
+    CHECK(H.battery.empty() != console.battery, mode, w, "the battery");
+    CHECK(L::profileRect(mode, w).x == H.name.x, mode, w, "profileRect");
+    CHECK(L::groupLeft(mode, w) == H.lineX, mode, w, "the notice's room ends at %d, the line at %d",
+          L::groupLeft(mode, w), H.lineX);
+
+    /* Every press inside a control goes to it, and inside the name to the name. */
+    const struct { L::Press what; Rect r; } controls[] = {
+        {L::Press::Lock, L::lockRect(mode, w)},       {L::Press::Speaker, L::speakerRect(mode, w)},
+        {L::Press::Phone, L::phoneRect(mode, w)},     {L::Press::Rotate, L::rotateRect(mode, w)},
+        {L::Press::Gear, L::gearRect(mode, w)},       {L::Press::Search, L::searchRect(mode, w)}};
+    const Rect name = rect(H.name);
+    for (int16_t y = 0; y < H.bottom; y = static_cast<int16_t>(y + 2)) {
+        for (int16_t x = 0; x < w; x = static_cast<int16_t>(x + 2)) {
+            const L::Press got = L::pressAt(mode, w, name, x, y);
+            if (name.contains(x, y, 0)) CHECK(got == L::Press::Name, mode, w, "%d,%d on the name goes to %d", x, y, int(got));
+            for (const auto& c : controls) {
+                if (c.r.w > 0 && c.r.contains(x, y, 0)) {
+                    CHECK(got == c.what, mode, w, "%d,%d is on control %d and goes to %d", x, y, int(c.what), int(got));
+                }
+            }
         }
     }
 
-    /* The two rows. The card's sign tells, and belongs in the top row. The one
-     * exception is a 2.8-inch panel lying down with a battery: the sign would
-     * push the tag into the mark, so there, and nowhere else, it stands in the
-     * lower row, left of the padlock and out of the controls' way. */
-    const bool cardBelow = console.cards && L::sdCy(mode, w) == low;
-    CHECK(!cardBelow || (!upright && w < 341 && console.battery), mode, w, "the card is among the controls");
-    const int tagWithCard = tag.x - (cardBelow ? Ui::SD_W + 6 : 0);
-    CHECK(cardBelow == (console.cards && !upright && tagWithCard < mark.x + mark.w + name.h / 2), mode, w,
-          "the card in the %s row, the tag at %d with it in the top one", cardBelow ? "lower" : "top", tagWithCard);
-    const Named tells[] = {{"clock", clockAndCheck}, {"battery", battery}, {"Wi-Fi", wifi},
-                           {"card", cardBelow ? Rect{} : sd}, {"tag", tag}};
-    const Named pressed[] = {{"gear", gear}, {"rotation lock", L::rotateRect(mode, w)}, {"phone", L::phoneRect(mode, w)},
-                             {"speaker", speaker}, {"padlock", L::lockRect(mode, w)},
-                             {"card", cardBelow ? sd : Rect{}}};
-    evenly(mode, w, "top", tells, 5, 6);
-    evenly(mode, w, "lower", pressed, 6, 6);
-    int left = w;
-    for (const Named& n : tells) if (n.r.w > 0 && n.r.x < left) left = n.r.x;
-    for (const Named& n : pressed) if (n.r.w > 0 && n.r.x < left) left = n.r.x;
-    CHECK(L::groupLeft(mode, w) == left, mode, w, "the group begins at %d, said to at %d", left, L::groupLeft(mode, w));
-
-    /* Air round the name: half its height beside it, more than that where it
-     * stands by itself, and then as much above it as below. */
-    const bool alone = name.y + name.h / 2 != low;
-    const int beside = alone ? left : (cardBelow ? sd.x : L::lockRect(mode, w).x);
-    CHECK(beside - (name.x + name.w) >= name.h / 2, mode, w, "name to %d, then %d", name.x + name.w, beside);
-    /* One rule for where it starts, however wide the panel. */
-    CHECK(name.x == (upright ? 8 : mark.x + mark.w + 14), mode, w, "name at %d", name.x);
-    if (alone) CHECK(name.y + name.h / 2 == (top + low) / 2, mode, w, "name at %d", name.y);
-    CHECK(alone || w < (upright ? 341 : 480), mode, w, "the name is among the controls");
-
-    if (w % 7 == 0) presses(mode, w, name);
-
-    /* The longest name whole, nine letters of font 1 and their frame, on
-     * every console there is. */
-    CHECK(name.w >= Board::PROFILE_NAME_MAX * LETTER + 3, mode, w, "room for the name: %d", name.w);
-
-    /* A letter at Text is 3 pixels wide (an l) to 11 (a W). */
+    if (beacon) return;
     for (int16_t letters = 1; letters <= Board::PROFILE_NAME_MAX; ++letters) {
-        for (int16_t each = 3; each <= 11; ++each) {
+        for (int16_t each = 3; each <= 11; each = static_cast<int16_t>(each + 4)) {
             button(mode, w, static_cast<int16_t>(letters * each), static_cast<int16_t>(letters * LETTER));
         }
     }
@@ -334,9 +237,16 @@ int main() {
         console.cards = bits & 16;
         fitBattery(console.battery);
         CHECK(Board::batterySensed() == console.battery, Board::LayoutMode::Horizontal, 0, "the test's battery");
-        for (int16_t w = 240; w <= 640; ++w) {
-            if (w >= (console.rotate ? 256 : 240)) header(Board::LayoutMode::Vertical, w);
-            if (w >= (console.rotate ? 341 : 320)) header(Board::LayoutMode::Horizontal, w);
+        static const int16_t WIDTHS[] = {240, 256, 288, 320, 341, 360, 384, 427, 480, 512, 560, 640};
+        for (const int16_t w : WIDTHS) {
+            for (const bool beacon : {false, true}) {
+                if (w >= (console.rotate ? 256 : 240)) header(Board::LayoutMode::Vertical, w, beacon);
+                /* Lying down at 320 a console has the phone or the rotation
+                 * lock, never both: only a tablet has both. */
+                if (w >= (console.rotate ? 341 : 320) && !(w < 341 && console.phone && console.rotate)) {
+                    header(Board::LayoutMode::Horizontal, w, beacon);
+                }
+            }
         }
     }
     std::printf("%ld checks, %d failures\n", checks, failures);

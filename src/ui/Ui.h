@@ -224,6 +224,10 @@ int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent);
  * Its upright stands on (cx, cy), SIGN_H tall and ten columns wide. */
 void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
 
+/* The magnifier: a ring and its handle down to the right, in the sign box
+ * `r` (SIGN_H square). The launcher shows it while the letters are off. */
+void drawSearchSign(Ui::Renderer& tft, const Rect& r, uint16_t bg);
+
 /* THIS CONSOLE'S TAG: the Bluetooth sign and, beside it in small letters, the
  * four characters other consoles see this one as. From `x`, centred on `cy`,
  * on the launcher header's ground, which is the one place it stands. It is

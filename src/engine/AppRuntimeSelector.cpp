@@ -174,6 +174,7 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
         add(LauncherLayout::phoneRect(mode, w));
         add(LauncherLayout::rotateRect(mode, w));
         if (Ui::settingsShown()) add(LauncherLayout::gearRect(mode, w));   // the admin's only
+        add(LauncherLayout::searchRect(mode, w));                         // while the letters are off
         return n;
     }
     Rect lock{}, speaker{};

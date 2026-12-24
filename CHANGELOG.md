@@ -30,6 +30,26 @@ food move", Russian "Many small bones"). `test/host/answers_whole_test.cpp`
 lays every answer each quiz can deal, and its translations, into that
 game's own button with the boards' glyph widths.
 
+**The home screen's header is straight columns (issue 207).** The signs stand in
+columns from the right edge, one gap between every two, in two rows that
+differ by one sign at most: every sign is exactly over or under another, and
+whatever a console lacks leaves no hole. Which sign goes where is one list in
+order of rank -- Bluetooth, the card, Wi-Fi, the gear, the search, the phone,
+the rotation lock, the padlock, the speaker -- with the time over the battery
+second from the right. With no battery the time and the check end the upper
+row and the signs split where the two rows come out the same width, the
+narrower spread to the same two ends. A thin
+line stands between the signs and the name again. The console's ID is four
+small letters in an outline, beside the name on a screen 480 wide or more and
+above it on a smaller one, and Bluetooth is a sign of its own. Where the name
+needs room the gap gives way for every column alike, from 9 down to 6, and a
+press goes to the sign whose half of the space it is in. Wi-Fi is drawn as
+wide as the other signs, the card a little wider, and the search has a
+magnifier, for when the letters down the side are off. It is one rule,
+`src/ui/HeaderLayout.h`, read by the drawing, the presses, the d-pad's
+stops, the tour and the notice; `test/host/header_layout_test.cpp` holds it
+over every set of signs, both ways up, from 240 to 640 wide.
+
 **On Choose your profile, Braino! comes first and the players after it (issue 187).**
 On a tablet the bubbles were 96 pixels across beside a mark 26 tall, so the
 eye met the players before the name of the console. The picker now stands on

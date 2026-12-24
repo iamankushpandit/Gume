@@ -10,6 +10,7 @@
 #pragma once
 
 #include "hal/Board.h"
+#include "ui/HeaderLayout.h"
 #include "ui/Ui.h"
 
 namespace LauncherLayout {
@@ -44,55 +45,51 @@ Rect topBarLockRect(int16_t screenW);
 /** Where the top bar's title may start: clear of Home and the padlock. */
 int16_t topBarTitleLeft(int16_t screenW);
 
-/* THE LAUNCHER'S HEADER IS THREE GROUPS WITH AIR BETWEEN THEM, the same in
- * both orientations: the brand (the mark and the copyright), who is playing
- * (the button with their name), and what the console says and does.
- *
- * That last is two rows ending at one right edge. THE TOP ROW TELLS: this
- * console's tag, the card, Wi-Fi, the battery, and the clock with its sync
- * check. THE LOWER ROW IS PRESSED: the padlock, the speaker, the phone, the
- * rotation lock and the gear. Both are packed from the right edge out of only
- * what is there -- no gear for a player who is not the administrator
- * (Ui::settingsShown()), no battery on a board that senses none, no card on a
- * console that takes none -- so a missing thing leaves no hole. Nothing that
- * changes by itself, the time or the battery's reading or the beacon, moves
- * any of it; the controls move only when the gear comes or goes, which is a
- * change of player and repaints the header.
- *
- * The name stands by itself, half way between the two rows, where the panel
- * has the room for it. On a narrow one it is the first thing in the row that
- * is pressed. Lying down it starts one fixed gap after the mark on every
- * panel. Drawing, every press and the d-pad's selector read these same
- * functions. */
+/* THE LAUNCHER'S HEADER IS ONE RULE, HeaderLayout::layout() (issue 207): the
+ * brand and who is playing at the left, then a thin line, then straight
+ * columns of signs from the right edge, one gap between them. Which signs
+ * there are is asked of the console here; how wide the time, the battery, the
+ * name and the console's ID are is what the launcher last measured
+ * (setHeaderMeasures(), before it draws). Drawing, every press, the d-pad's
+ * selector, the host's icons, the tour and the notice read the one answer. */
+struct HeaderMeasures {
+    int16_t timeW = HeaderLayout::TIME_MOST;
+    int16_t batteryW = 0;
+    int16_t nameTextW = 0;
+    int16_t nameCaptionW = 0;
+    int16_t idW = 0;         // 0 while the beacon is off: no ID and no Bluetooth sign
+    bool search = false;     // the magnifier, while the letters down the side are off
+    int16_t copyrightEnd = 118;   // lying down, the copyright's right edge, under the mark
+};
+void setHeaderMeasures(const HeaderMeasures& m);
+HeaderLayout::Facts headerFacts(Board::LayoutMode mode, int16_t screenW);
+const HeaderLayout::Layout& header(Board::LayoutMode mode, int16_t screenW);
+/* A sign's own box, and the slot a ring goes round. Empty when not there. */
+Rect signRect(Board::LayoutMode mode, int16_t screenW, HeaderLayout::Sign s);
+Rect signSlot(Board::LayoutMode mode, int16_t screenW, HeaderLayout::Sign s);
+
 Rect lockRect(Board::LayoutMode mode, int16_t screenW);
 int16_t headerHeight(Board::LayoutMode mode);
 Rect gearRect(Board::LayoutMode mode, int16_t screenW);
+Rect searchRect(Board::LayoutMode mode, int16_t screenW);
 
-/* WHICH CONTROL A PRESS IN THE HEADER IS ON. Each takes a press a little
- * outside itself (TOUCH_HIT_SLOP), and those margins meet between neighbours:
- * the nearest one has it, so a press on the gear's edge never mutes and one on
- * the speaker's never opens Settings. `name` is the button as it was drawn. */
-enum class Press : uint8_t { None, Name, Lock, Speaker, Phone, Rotate, Gear };
+/* WHICH CONTROL A PRESS IN THE HEADER IS ON: the one whose area it is in. The
+ * areas meet half way between neighbours and rows and reach the panel's edge
+ * and the header's foot, so no press falls between two. `name` is the button
+ * as it was drawn. */
+enum class Press : uint8_t { None, Name, Lock, Speaker, Phone, Rotate, Gear, Search };
 Press pressAt(Board::LayoutMode mode, int16_t screenW, const Rect& name, int16_t x, int16_t y);
 
-/* THE PLAYER'S NAME IS A BUTTON, because pressing it opens the player picker:
- * a small box as tall as the header's controls, with an outline round it and
- * the name, alone, in its middle.
- *
- * profileRect() is the most room it may take: from the brand in landscape and
- * the panel's edge in portrait, to a gap before the console's group. nameButton() is the
- * button for one name, from that name's width at Text and at Caption. It hugs
- * the name, so that is the box a press, the selector's ring and the tour's go
- * by (LauncherApp::nameButton() keeps the one last drawn).
- *
- * THE NAME IS NEVER CUT FOR ITS BOX. What there is no room for goes in this
- * order: the air inside the box, and only then Text for Caption, nine letters
- * of which fit with the narrowest frame on every console. */
+/* THE PLAYER'S NAME IS A BUTTON, because pressing it opens the player picker.
+ * profileRect() is the button as the layout last placed it; nameButton() is
+ * the button for one name, from its width at Text and at Caption. The name is
+ * never cut where there is any room: the gap between the columns gives way
+ * first, then the air in the box, then Text for Caption. */
 struct NameButton {
     Rect box;        // its outline included
     uint8_t font;    // Ui::Type::Text or Caption
     int16_t textX;   // where the name starts; its middle is the box's
-    int16_t textW;   // the most it may take, so all of it but on a panel too narrow for any
+    int16_t textW;   // the most it may take
 };
 Rect profileRect(Board::LayoutMode mode, int16_t screenW);
 NameButton nameButton(Board::LayoutMode mode, int16_t screenW, int16_t textW, int16_t captionW);
@@ -107,39 +104,10 @@ inline int16_t nameRadius() {
     return Ui::cornerRadius() < MOST ? Ui::cornerRadius() : MOST;
 }
 inline uint16_t nameOutline() { return Ui::muted(); }
-/* The two rows' centre lines: what tells, and what is pressed. */
+/* The two rows' centre lines. */
 int16_t tellCy(Board::LayoutMode mode);
 int16_t pressCy(Board::LayoutMode mode);
-/* The clock's right edge (it is drawn MR_DATUM, so a longer time grows
- * leftwards, away from its check) and the sync check's centre beside it. */
-int16_t clockRight(Board::LayoutMode mode, int16_t screenW);
-int16_t syncCx(Board::LayoutMode mode, int16_t screenW);
-/* Wi-Fi's centre, and the left edge of the battery's slot, BATTERY_SLOT wide.
- * The badge is one width at every reading and stands in the slot's middle. */
-constexpr int16_t BATTERY_SLOT = 32;
-int16_t wifiCx(Board::LayoutMode mode, int16_t screenW);
-int16_t batteryLeft(Board::LayoutMode mode, int16_t screenW);
-#if GUME_CARD_GAMES
-/* The SD card's sign: its left edge and its centre line. It tells, so it is on
- * the top row, left of Wi-Fi -- but for a small panel lying down, where that
- * row has no room for it beside the mark and the tag: there it stands left of
- * the padlock. */
-int16_t sdLeft(Board::LayoutMode mode, int16_t screenW);
-int16_t sdCy(Board::LayoutMode mode, int16_t screenW);
-#endif
-/* THIS CONSOLE'S TAG -- the Bluetooth sign and the four characters other
- * consoles see it as (BleBeacon::configured().deviceId) -- while the beacon is
- * on the air, so people in a room can tell each other their numbers. It tells
- * and is not pressed, so it is the first thing in the top row, in small letters
- * beside its sign, and nothing for the d-pad's selector to stop on.
- *
- * Its place is kept whether or not the beacon is on, so the beacon moves
- * nothing, and every player on every panel has it. TAG_W is the most it takes:
- * the sign's ten columns, a gap of three and four of the widest small letters.
- * It is drawn up to the place's right edge. */
-constexpr int16_t TAG_W = 10 + 3 + 4 * 7;
-int16_t tagLeft(Board::LayoutMode mode, int16_t screenW);
-/* The left edge of the console's group, whichever row reaches further. */
+/* Where a notice in the header may reach: the line. */
 int16_t groupLeft(Board::LayoutMode mode, int16_t screenW);
 /* The launcher's tile grid, measured against the live panel.
  *

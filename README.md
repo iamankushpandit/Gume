@@ -3057,6 +3057,7 @@ src/
     TypeZoom.h          how much each size of text grows on a stretched game canvas
     TypeZoomEsp32.cpp   a board's: every size alike, as the canvas
     LauncherLayout.cpp  launcher header, profile and tile geometry
+    HeaderLayout.h      the home screen's header as one rule (pure, host-tested)
     GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
     ButtonText.h        the size and lines a button's label takes so it is whole
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
