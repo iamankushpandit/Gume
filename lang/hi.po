@@ -9259,7 +9259,7 @@ msgstr "प्रशासक बीकन और पास में चाल�
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "Tap Roll to start"
-msgstr "शुरू करने के लिए फेंको छुओ"
+msgstr "शुरू: फेंको छुओ"
 
 #: src/games/BackgammonGame.cpp
 #, fuzzy
@@ -9314,7 +9314,7 @@ msgstr "%s की गैमन जीत"
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "%s wins a backgammon"
-msgstr "%s की बैकगैमन जीत"
+msgstr "बैकगैमन जीत: %s"
 
 #: src/games/BackgammonGame.cpp
 #, fuzzy
@@ -9329,7 +9329,7 @@ msgstr "तुम्हारी गैमन जीत"
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "You win a backgammon"
-msgstr "तुम्हारी बैकगैमन जीत"
+msgstr "बैकगैमन जीत: तुम"
 
 #: src/games/BackgammonGame.cpp src/games/GoGame.cpp src/games/LudoTable.cpp src/games/MancalaDraw.cpp src/games/MancalaGame.cpp src/games/MicroPolyGame.cpp src/games/MirabbleGame.cpp src/games/MosaicGame.cpp src/games/NearbyApp.cpp src/games/OddOneOutModes.cpp
 #, fuzzy
@@ -9389,7 +9389,7 @@ msgstr "पास में बंद हो गया"
 #: src/games/BackgammonNet.cpp src/games/MirabbleNet.cpp
 #, fuzzy
 msgid "Again to leave"
-msgstr "छोड़ने के लिए फिर छुओ"
+msgstr "छोड़ने को फिर छुओ"
 
 #: src/games/BackgammonNet.cpp src/games/GoNet.cpp src/games/MirabbleNet.cpp
 #, fuzzy
