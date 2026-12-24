@@ -1143,11 +1143,28 @@ void drawLevel(Ui::Renderer& tft, const Rect& row, uint8_t pct, uint8_t minPct,
                uint8_t maxPct, bool live) {
     const uint16_t fill = live ? COLOR_PANEL : COLOR_SURFACE;
     const uint16_t ink = live ? COLOR_TEXT : COLOR_MUTED;
-    drawButton(tft, levelLess(row), "-", fill, COLOR_OUTLINE, ink, false, Ui::Type::Text);
-    drawButton(tft, levelMore(row), "+", fill, COLOR_OUTLINE, ink, false, Ui::Type::Text);
+    drawLevelButton(tft, levelLess(row), false, fill, ink);
+    drawLevelButton(tft, levelMore(row), true, fill, ink);
     const Rect bar = levelBar(row);
     tft.fillRect(bar.x, bar.y, bar.w, bar.h, COLOR_BG);
     drawSlider(tft, bar, pct, minPct, maxPct);
+}
+
+void drawLevelButton(Ui::Renderer& tft, const Rect& r, bool more, uint16_t fill, uint16_t ink) {
+    /* The name, in the fill: drawn and not seen (see Ui.h). */
+    drawButton(tft, r, more ? "+" : "-", fill, COLOR_OUTLINE, fill, false, Ui::Type::Text);
+    int16_t len = LEVEL_SIGN_LEN;
+    const int16_t room = static_cast<int16_t>((r.w < r.h ? r.w : r.h) - 8);
+    if (len > room) len = static_cast<int16_t>(room | 1);   // odd still
+    if (len < LEVEL_SIGN_LINE) return;
+    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
+    const int16_t half = static_cast<int16_t>(len / 2);
+    const int16_t thin = static_cast<int16_t>(LEVEL_SIGN_LINE / 2);
+    tft.fillRect(static_cast<int16_t>(cx - half), static_cast<int16_t>(cy - thin), len, LEVEL_SIGN_LINE, ink);
+    if (more) {
+        tft.fillRect(static_cast<int16_t>(cx - thin), static_cast<int16_t>(cy - half), LEVEL_SIGN_LINE, len, ink);
+    }
 }
 
 void drawChip(Ui::Renderer& tft, const Rect& r, const char* label, const char* value) {

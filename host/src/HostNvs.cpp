@@ -35,8 +35,10 @@
 #include <nvs.h>
 
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -93,7 +95,27 @@ std::string filePath() { return HostPlatform::dataDir() + "/nvs.txt"; }
 /* The new copy until it is whole, and then the old one until it is erased. */
 std::string otherPath() { return filePath() + ".tmp"; }
 
+/* A save slower than this says so, on its own line: how long it took and
+ * how big the file is, and nothing else -- no key, no value, no name. Every
+ * change of a setting, a score, a level or a saved game is one of these, on
+ * the loop's thread, so this is what a tablet's hitch after a move or a
+ * press can be read off (issue 185). */
+constexpr long SLOW_SAVE_MS = 50;
+
+void saveWhole();
+
 void save() {
+    const auto began = std::chrono::steady_clock::now();
+    saveWhole();
+    const long ms = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                          std::chrono::steady_clock::now() - began).count());
+    if (ms <= SLOW_SAVE_MS) return;
+    struct stat st;
+    const long bytes = ::stat(filePath().c_str(), &st) == 0 ? static_cast<long>(st.st_size) : -1L;
+    std::printf("[nvs] slow save: %ld ms, %ld bytes\n", ms, bytes);
+}
+
+void saveWhole() {
     const std::string tmp = otherPath();
     HostErase::remove(tmp);   // one the card could not take the last time
     /* The owner's file and nobody else's. It holds players' names and

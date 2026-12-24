@@ -297,6 +297,17 @@ Rect levelBar(const Rect& row);
  * as a control that does nothing now (muted, or not the administrator's). */
 void drawLevel(Ui::Renderer& tft, const Rect& row, uint8_t pct, uint8_t minPct,
                uint8_t maxPct, bool live);
+/* One of them, `more` the plus: a button whose sign is two strokes, not a
+ * letter -- a "-" of the Text size in a 40 by 30 box read as a speck on the
+ * 2.8-inch panel. LEVEL_SIGN_LEN long and LEVEL_SIGN_LINE thick, centred,
+ * in the UI's own pixels like the header's signs (SIGN_H), so a platform
+ * that scales the UI scales them with it. The button still says "-" or "+",
+ * in its own fill, where the d-pad's selector, the walk and the phones read
+ * a control's name; that leaves no pixel. Settings and the setup both draw
+ * it here. */
+constexpr int16_t LEVEL_SIGN_LEN = 13;    // odd, so the plus has a middle
+constexpr int16_t LEVEL_SIGN_LINE = 3;
+void drawLevelButton(Ui::Renderer& tft, const Rect& r, bool more, uint16_t fill, uint16_t ink);
 
 /* Browser-style tab. The selected one is filled with `page` -- the colour of
  * whatever lies under the strip, the ground unless the caller says otherwise

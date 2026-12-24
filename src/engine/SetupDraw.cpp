@@ -9,6 +9,8 @@
 
 #include "SetupScreen.h"
 
+#include <cstring>
+
 #include "SetupFooter.h"
 #include "hal/ScreenPin.h"
 #include "ui/Lang.h"
@@ -495,6 +497,12 @@ void SetupScreen::drawCell(Ui::Renderer& tft, const Cell& c) {
                                  : c.style == Style::Stop ? Ui::inkFor(fill)
                                  : c.style == Style::Off  ? Ui::muted()
                                                           : Ui::text();
+            /* A level's minus and plus are Ui's, drawn as in Settings. */
+            const bool less = std::strcmp(c.text, "-") == 0;
+            if (less || std::strcmp(c.text, "+") == 0) {
+                Ui::drawLevelButton(tft, r, !less, fill, ink);
+                break;
+            }
             Ui::drawButton(tft, r, c.text, fill, Ui::outline(), ink, false,
                            fontFor(tft, c.text, static_cast<int16_t>(r.w - 12)));
             break;

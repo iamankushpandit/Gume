@@ -2958,14 +2958,28 @@ def settings_device(position="Landscape"):
     return im
 
 
+def level_button(d, r, more, fill=None, ink=None):
+    """Ui::drawLevelButton(): a button whose sign is two strokes, 13 long
+    and 3 thick (Ui::LEVEL_SIGN_LEN, LEVEL_SIGN_LINE), centred."""
+    fill = PANEL if fill is None else fill
+    ink = TEXT if ink is None else ink
+    button(d, r, "", fill)
+    x, y, w, h = r
+    n = min(13, (min(w, h) - 8) | 1)
+    cx, cy, half = x + w // 2, y + h // 2, n // 2
+    d.rectangle([cx - half, cy - 1, cx - half + n - 1, cy + 1], fill=ink)
+    if more:
+        d.rectangle([cx - 1, cy - half, cx + 1, cy - half + n - 1], fill=ink)
+
+
 def settings_level(d, r, frac):
     """Ui::drawLevel(): a minus at the left end, a plus at the right
     (Ui::LEVEL_BUTTON_W 40, 8 between), and Ui::drawSlider()'s bar between
     them -- track, filled portion, handle. The bar takes no touch (issue
     185)."""
     x, y, w, h = r
-    button(d, (x, y, 40, h), "-")
-    button(d, (x + w - 40, y, 40, h), "+")
+    level_button(d, (x, y, 40, h), False)
+    level_button(d, (x + w - 40, y, 40, h), True)
     bar = (x + 48, y, w - 96, h)
     cy = bar[1] + bar[3] // 2
     pad, span = 11, bar[2] - 22
@@ -8955,6 +8969,9 @@ def _setup_words(d, w, bottom, headline, paragraphs=(), mark=False, literal=Fals
 def _setup_button(d, r, label, style="plain"):
     fill, ink = {"plain": (PANEL, TEXT), "chosen": (ACCENT, on_fill(ACCENT)),
                  "stop": ((150, 60, 60), WHITE), "off": (SURFACE, MUTED)}[style]
+    if label in ("-", "+"):          # a level's, drawn as Settings' are
+        level_button(d, r, label == "+", fill, ink)
+        return
     button(d, r, "", fill)
     _centred(d, label, r[0] + r[2] // 2, r[1] + r[3] // 2, _fit_font(d, label, r[2] - 12), ink)
 

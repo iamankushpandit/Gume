@@ -364,7 +364,10 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
 - **A level's bar is no stop; its minus and plus are** (`Ui::drawLevel()`,
   issue 185). Left and Right go between them as between any two controls,
   and OK on one is a step. The bar was a stop once, whose Left and Right
-  pressed its track a tenth lower or higher.
+  pressed its track a tenth lower or higher. Their signs are strokes, so
+  their names, "-" and "+", are drawn in each button's own fill
+  (`Ui::drawLevelButton()`): that is where `noteFocusLabel()` reads them,
+  and the walk finds them by those names.
 - **An icon is recognised by what it is drawn from, so redrawing one in `Ui`
   can lose it here.** The gear went from lines to triangles and no remote
   could open Settings until `iconDrawn()` followed. `tools/walk_test.py`
@@ -1171,7 +1174,7 @@ Everything else reads that one answer:
 | `src/HostText.cpp` | The text itself: GNU FreeSans (`fonts/`, GPL-3.0-or-later with the font exception), rasterised by stb_truetype (`third_party/`, public domain or MIT) and cached per size. |
 | `src/HostWire.cpp` | An emulated FT6336U answering BoardTouch's one transaction with the pointer, in the panel's native portrait frame. |
 | `src/HostPanelSize.cpp` | `PanelSize`: the panel `HostPlatform` found, for `src/`. |
-| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). |
+| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). A save over 50 ms logs `[nvs] slow save: N ms, M bytes`, and nothing else of it: what a tablet's hitch after a move or a press costs (issue 185). |
 | `src/HostAudio.cpp`, `HostI2s.cpp` | The codec backend: an SDL queue kept about as deep as the codec board's DMA, so the audio task is paced the way it is on hardware. The volume goes to `HostI2s::setVolume(percent, ceiling)`, which here scales the samples; a platform with a system volume of its own takes it there instead and reports a level set outside Braino through `takeOutsideVolume()`, which `Board::volume()` adopts (Android: `android/CLAUDE.md`, "Volume"). |
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
 | `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |

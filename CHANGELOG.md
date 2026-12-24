@@ -353,8 +353,10 @@ that is the whole settings file written again and synced, on the loop's
 thread. Now, in Settings and in the first-time setup alike, each level is a
 minus at the left end of its bar and a plus at the right: one press is one
 step of 10, ending exactly at the lowest and the highest level, and a button
-held down goes on a step at a time at a calm pace. The bar between them
-shows the level and takes no touch. Each step is seen or heard at once, and
+held down goes on a step at a time at a calm pace. The minus and the plus
+are drawn as strokes the size of the header's signs, not as letters, which
+read as a speck on the 2.8-inch panel. The bar between them shows the level
+and takes no touch. Each step is seen or heard at once, and
 the level is stored once: a second after the presses stop, when a finger
 that held a button lifts, and if the screen is left, the console goes idle
 or locks, or the program ends. With a remote, OK on a button is a step, and
@@ -362,7 +364,9 @@ Left and Right move the selector between the buttons as anywhere else
 instead of sliding the bar. The keys and the serial console store at once
 as before, and Reset device stores nothing a press still owed.
 `test/host/level_slide_test.cpp` counts the stores. Not yet seen on a
-tablet.
+tablet. On Linux and Android a save of the settings that takes longer than
+50 ms now says so in the log, `[nvs] slow save: N ms, M bytes`, with nothing
+of what was saved, so what the other saves cost can be read off a tablet.
 
 **Time's hour hand is one solid hand on a tablet.** It was two lines a
 pixel apart, which on a 320x240 canvas are one hand two pixels wide; on a
