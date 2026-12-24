@@ -1708,27 +1708,26 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     that screen makes the naming a step nobody is asked, so coming back from
     it goes on (`watchPeers()`) rather than waiting for a console.
   - **A step that has to be answered shows no Skip, and a step that can be
-    passed by shows one.** The owner's rule, of 23 December 2026.
-    `SetupFlow::answeredBy()` says per step what its question waits for, with
-    the reason beside each, and `offersSkip()` is all that follows from it;
+    passed by shows one, beside its Next.** The owner's rules, of 23 and 24
+    December 2026. `SetupFlow::answeredBy()` says per step where its answer
+    comes from, with the reason beside each, and `offersSkip()` and
+    `nextWaits()` are all that follows from it;
     `test/host/setup_flow_test.cpp` holds every step to its decision, so a
     new step does not compile into a decision nobody made. One step has to be
     answered, the administrator's PIN: it is answered by choosing one or by
     saying that 0000 is meant (Next with 0000 asks "Keep 0000?"), never by
-    one press that reads like the other steps' Skip. Where a step can be
-    passed by, the footer's Next reads Skip until `SetupScreen::answered()`
-    -- a choice made on that visit, a network set up, or a console named --
-    and it is the same button, so nothing is stored for a question skipped.
-    A choice counts wherever it was made: the header's speaker answers the
-    sound step and its rotation lock the one about which way up
-    (`watchHeader()`). `reach()` is the one place that forgets it, however
-    the step was come to, so *Set up again* opens with nothing answered. The
+    one press that reads like the other steps'. **Next keeps what the step
+    shows; Skip passes the step by and stores nothing; Leave setup ends the
+    whole setup**: with Back they are four buttons, and none of them changes
+    its word or its place to stand in for another. Where a step shows nothing
+    to keep until another screen has given it -- a network set up, a console
+    named -- Next is dimmed until `SetupScreen::answered()`: no stop for the
+    selector, nothing for the page key, and a press on it does nothing. The
     pages that only say something (Welcome, Privacy, Finish) ask nothing and
-    have none either, and the tour has End tour. **Skip passes one step;
-    Leave setup ends the whole setup**: two words, the right end of the
-    footer and its middle, and the selector reaches both as it reaches any
-    button. The page key presses the first of them, whatever it reads
-    (`Ui::setPageOn()`), and never Finish.
+    have no Skip, and the tour has End tour. The four share one row out by
+    their words in the language that is up (`engine/SetupFooter.h`, pure,
+    `test/host/setup_footer_test.cpp`), on a panel 240 wide too. The page key
+    presses Next (`Ui::setPageOn()`), and never Finish.
 - **Boot must not leave the admin profile active.** `BrainoApp::begin()`
   drops to Guest if it finds admin selected. The picker's Done button goes home
   with whatever is already active, so a remembered admin selection is a PIN
@@ -2447,6 +2446,8 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           SetupPlayers and SetupTour (one screen: steps and
                           presses, the frame, the one-choice steps, names and
                           PINs, players and their games, the tour) +
+                          SetupFooter (the four buttons under a step in one
+                          row; pure, host-tested) +
                           TourCard (where a page's card goes and how many
                           lines it holds; pure, host-tested) +
                           GameSubjects (the subject each game is in) +

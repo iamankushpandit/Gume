@@ -276,7 +276,6 @@ void SetupScreen::commitName(GameHost& host) {
     } else {
         board.setProfileName(nameFor_, draft_);
     }
-    chose();            // the administrator's name, or a player
     board.beepOk();
     show(step_ == Step::Players && nameFor_ != NO_PLAYER ? Pane::Player : Pane::Step);
 }

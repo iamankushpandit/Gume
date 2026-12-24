@@ -809,7 +809,7 @@ TOP_BAR_HOME = (16, 15)         # topBarHomeRect(): 0, 0, 32 x TOP_BAR_HEIGHT
 LAUNCHER_NAME = (140, 14)       # profileRect(): the player's name, beside the mark
 # The rest were read off screendumps of env:qemu at 320x240, and each press
 # must change the picture or the walk fails there and says which.
-SETUP_LEAVE = (161, 220)        # the first-time setup's Leave setup
+SETUP_LEAVE = (124, 221)        # the first-time setup's Leave setup, second of its four
 SETUP_LEAVE_SURE = (80, 185)    # "Leave setup?" -> Leave setup, to the player picker
 PICKER_DONE = (245, 222)        # the picker's Done, with Guest chosen
 PICKER_ADMIN = (125, 72)        # the picker's first row, the administrator

@@ -233,11 +233,10 @@ named("touch calibration", 2, 312, "Tap and hold the top-left target",
 named("a Carry on? button", 1, 124, "Carry on", "New game", "Join", "Not now")
 named("the Carry on? screen", 2, 300, "Carry on?")
 named("the lock screen's button", 2, 190, "Hold to unlock")
-# The footer every step of the first-time setup has: SetupDraw.cpp's footerW()
-# and middleRect() on a panel 240 wide.
-named("the setup's Back or Next held upright", 1, 50, "Back", "Next", "Skip", "Start", "Finish")
-named("the middle of the setup's footer held upright", 1, 80, "Leave setup", "End tour",
-      ("button", "Close"))
+# The first-time setup's first page and its last, where Next reads Start or
+# Finish and has Skip's empty place to grow over (SetupFooter.h's grown()). The
+# four buttons under every other step are in STRIPS.
+named("the setup's Start or Finish held upright", 1, 70, "Start", "Finish")
 # The narrowest card of the tour, beside the letters: SetupTour.cpp's
 # tourButton().
 named("the tour's Back or Next", 1, 37, "Back", "Next")
@@ -261,10 +260,17 @@ COMPOSED = [
     ("a Settings button", 1, WIDE, "Find alert: %s", ("Ring", "Quiet")),
 ]
 
-# Tabs that share a strip out by what each needs: (where, font, room, what a
-# tab keeps for its edges, the labels). System Info's short set is the one a
-# panel held upright falls back on.
+# Tabs, or buttons, that share a row out by what each needs: (where, font,
+# room, what one keeps for its edges, the labels -- a string, or (context,
+# string) as in named()). System Info's short set is the one a panel held
+# upright falls back on. The setup's four are SetupFooter.h's, whose GAP is
+# between them and whose AIR is in them, inside SetupDraw.cpp's MARGIN; Close
+# has Leave setup's place when an administrator sets the console up again.
+SETUP_ROW = UPRIGHT - 2 * 8 - 3 * 6
 STRIPS = [
+    ("the setup's buttons held upright", 1, SETUP_ROW, 12, ("Back", "Leave setup", "Skip", "Next")),
+    ("the buttons of Set up again held upright", 1, SETUP_ROW, 12,
+     ("Back", ("button", "Close"), "Skip", "Next")),
     ("System Info's tabs held upright", 1, UPRIGHT, 10,
      ("Board", "Mem", "Net", "BLE", "Batt", "App", "Traffic")),
     ("the Scores tabs held upright", 2, UPRIGHT - 8, 20, ("Mine", "Device", "Practice")),
@@ -355,7 +361,7 @@ def overruns(tables, code):
     found = []
 
     def said(text):
-        return tables.text(code, ("", text))
+        return tables.text(code, text if isinstance(text, tuple) else ("", text))
 
     for where, font, room, form, values in COMPOSED:
         for value in values:
@@ -369,7 +375,7 @@ def overruns(tables, code):
     for where, font, room, edge, labels in STRIPS:
         wide = sum(tables.width(said(t), font) + edge for t in labels)
         if wide > room:
-            found.append((where, wide, room, ", ".join(labels)))
+            found.append((where, wide, room, ", ".join(t[1] if isinstance(t, tuple) else t for t in labels)))
     return found
 
 

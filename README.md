@@ -1265,7 +1265,8 @@ One screen per game, in launcher order.
 </p>
 
 A new console asks how it is to be set up, one question a screen, with
-**Back**, **Next** and a bar that shows how far along it is:
+**Back**, **Leave setup**, **Skip** and **Next** under it and a bar that shows
+how far along it is:
 
 1. the language, when the firmware carries more than one;
 2. which way up the screen goes, where it can be turned -- not under a
@@ -1287,8 +1288,7 @@ A new console asks how it is to be set up, one question a screen, with
 8. nearby play, which uses Bluetooth and stays off unless it is switched on.
    Switched on, the next question offers to name the consoles in the room
    there and then, on Nearby's own screen, with **Home** to come back. Until
-   a console is heard it says so, and the step can be waited on or skipped
-   until one of them has a name;
+   a console is heard it says so, and the step can be waited on or skipped;
 9. what stays on the console and what leaves it;
 10. a tour: the games, and what a dimmed tile means where this console does
     not play one of them; then the player's name, the padlock, the speaker,
@@ -1297,14 +1297,15 @@ A new console asks how it is to be set up, one question a screen, with
     those unticked, where Expansions is, and that their tiles have a card in
     the corner.
 
-Each choice is in force as it is made. Every question but the PIN can be
-skipped on its own: until it has been answered, **Next** reads **Skip**,
-which goes on to the next question and stores nothing for this one. The PIN
-is the one that has to be answered, so it has no Skip: going on with 0000 is
-asked in words ("Keep 0000?"). The pages that only say something have nothing
-to skip. **Leave setup**, in the middle of the footer, is the other control:
-it asks once, then ends the whole setup. What is not answered stays as a new
-console has it, and the last screen opens the player picker with Guest in use.
+Each choice is in force as it is made. **Next** goes on and keeps what the
+screen shows. Where there is nothing to keep yet -- no network set up, no
+console in the room named -- it is dimmed until there is. **Skip** goes on to
+the next question and stores nothing for this one. The PIN is the one question
+that has to be answered, so it has no Skip: going on with 0000 is asked in
+words ("Keep 0000?"). The pages that only say something have nothing to skip.
+**Leave setup** asks once, then ends the whole setup. What is not answered
+stays as a new console has it, and the last screen opens the player picker with
+Guest in use.
 
 It runs once. The step it has reached is kept, so a console switched off half
 way carries on there, and asks for the PIN first if one has been chosen. A
@@ -2818,6 +2819,8 @@ src/
     SetupFlow.h         the first-time setup's order, resume and who is asked
     SetupScreen.cpp     the setup and the tour as one screen: steps and presses
     SetupDraw.cpp       its frame, progress bar and controls
+    SetupFooter.h       the row of four buttons under a step, shared out by
+                        the words of each language; pure, host-tested
     SetupSteps.cpp      its one-choice steps: screen, Wi-Fi, sound, nearby
     SetupEntry.cpp      its typed steps: a name, and the administrator's PIN
     SetupPlayers.cpp    its players, and the games each of them sees

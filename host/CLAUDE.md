@@ -47,10 +47,11 @@ Next buttons, so they turn the launcher's pages and every other pager drawn with
 `Ui::drawPagerButton()`; the panel shim learns where those are from the labels
 it draws, and on a screen without one the keys do nothing rather than press
 whatever sits in that corner. The first-time setup has no pager and one button
-that goes on, which reads Skip, Next or Start: the screen says where it is
-(`Ui::setPageOn()`, read by `TFT_eSPI::pageOnTarget()`), and R1 presses it
-whatever it reads. The selector walked off the end of a row turns the
-page too, but only where there is a Prev as well as a Next: the first-time
+that goes on, Next, which reads Start on its first page: the screen says where
+it is (`Ui::setPageOn()`, read by `TFT_eSPI::pageOnTarget()`), and R1 presses it
+whatever it reads. Dimmed, it takes no press, R1's included. The selector
+walked off the end of a row turns the page too, but only where there is a Prev
+as well as a Next: the first-time
 setup's footer has a Next, and a held d-pad would run through its questions.
 Pushing the cursor against the left or right side of the screen does the same after a 250 ms dwell, and again every 700 ms while
 it is held there; the dwell is so that a cursor swept across to a tile by the
@@ -103,9 +104,8 @@ touch path: `src/HostSwipe.h`, pure and shared by the SDL build
 - **A screen without both Prev and Next is given the finger as before**, with
   nothing held back: Settings' sliders, the tracing games and every other
   game see no change. The first-time setup's footer has a
-  button to go on (Skip or Next) and no Prev, and is not a pager for this
-  either. The pager is read when the
-  finger lands (`TFT_eSPI::pagerTarget()`), and a sleeping panel has none.
+  Next and no Prev, and is not a pager for this either. The pager is read when
+  the finger lands (`TFT_eSPI::pagerTarget()`), and a sleeping panel has none.
 - **Across is the line from Prev to Next, not the frame's x.** A screen laid
   out in portrait is drawn turned on the frame, and so is one turned over by
   the screen flip; the pager's two buttons are always at the player's left
@@ -1548,15 +1548,16 @@ has, that handler is where the same five-second guard belongs.
 It starts this program at 1280x720, joins its remote page as a phone does and
 presses real keys through the first-time setup, every game, every system
 screen, the PIN pads, the lock screen and the group games, as Guest, as a
-player and as the administrator. In the first-time setup each step's button
-is read as well: a step that can be passed by shows Skip until it is
-answered, by its own control or by the header's, and Next after, and the PIN
-shows no Skip (`SETUP_ASKS`, `SETUP_MUST` and `SETUP_TELLS`, by the numbers
-in `SetupFlow.h`: a new step goes in one of them or the walk fails). A second
-`braino` runs beside it for that, on a 320x240 panel held upright. Its own
-setup is left by Leave setup, pressed just inside each of its edges, and then
-the first one's setup hears it, over a `BRAINO_BLE_LOOPBACK` folder of the
-run's own, names it on Nearby's screen and comes back with Home. Set up again
+player and as the administrator. In the first-time setup each step's buttons
+are read as well: a step that can be passed by shows Skip beside its Next, the
+PIN shows no Skip (`SETUP_ASKS`, `SETUP_MUST` and `SETUP_TELLS`, by the numbers
+in `SetupFlow.h`: a new step goes in one of them or the walk fails), and Next
+cannot be pressed on Wi-Fi with no network, nor on the naming with no console
+named (`SETUP_WAITS`). A second `braino` runs beside it for that, on a 320x240
+panel held upright. Its own setup's four buttons are each pressed just inside
+their edges, a dimmed Next too, and it is left by Leave setup. Then the first
+one's setup hears it, over a `BRAINO_BLE_LOOPBACK` folder of the run's own,
+names it on Nearby's screen and comes back with Home. Set up again
 is walked too, and gives a player *Scores and other apps*, which must bring
 no game from the card. On each screen every control must be
 reachable from every other with the arrows, the header must offer what that

@@ -35,10 +35,11 @@ data, the console is Guest's, not the administrator's. Left alone, the
 screen saver ends an administrator's session; and Reset device, pressed
 twice, erases every player, file and setting and starts the console as new.
 Every step of the
-first-time setup that can be passed by offers Skip until it is answered, and
-Next once it is; the administrator's PIN has to be answered and offers none;
-and the setup's one button for a whole set of games and apps gives nobody a
-game from a card.
+first-time setup that can be passed by offers Skip, and Next beside it, which
+keeps what the step shows; the two steps that show nothing yet, Wi-Fi and the
+consoles nearby, offer no Next until there is something to keep; the
+administrator's PIN has to be answered and offers no Skip; and the setup's one
+button for a whole set of games and apps gives nobody a game from a card.
 
 Last, on the smallest panel, the arrows go from the launcher's tiles to the
 letters beside them, over every one and back, and a letter and the search are
@@ -137,15 +138,17 @@ CONTENT = Path(__file__).resolve().parent.parent / "host" / "src" / "PartyConten
 SMALL_PANEL = (320, 240)
 # The first-time setup's steps, by the number each is stored under, which it
 # keeps for ever (src/engine/SetupFlow.h): the ones that ask something and can
-# be passed by, whose footer reads Skip until they are answered; the one that
-# has to be answered, which shows no Skip; and the ones that ask nothing.
-# test/host/setup_flow_test.cpp holds the rule, and the walk holds the screen
-# to it.
+# be passed by, which have a Skip beside their Next; the one that has to be
+# answered, which has none; and the ones that ask nothing. On two of them Next
+# is dimmed, and no stop for the selector, until there is something to go on
+# with. test/host/setup_flow_test.cpp holds the rule, and the walk holds the
+# screen to it.
 SETUP_ASKS = {1: "the language", 3: "which way up", 4: "the administrator's name", 6: "Wi-Fi",
               7: "the time zone", 8: "the sound", 9: "light and colours", 10: "the players",
               11: "their games", 12: "Nearby", 16: "the consoles nearby"}
 SETUP_MUST = {5: "the administrator's PIN"}
 SETUP_TELLS = {2: "the welcome", 13: "privacy", 14: "the tour", 15: "the finish"}
+SETUP_WAITS = (6, 16)
 
 # Each game's and app's own play, beyond opening it. Every app the launcher
 # offers is opened by `Walk.app()`, its controls reached by the arrows and OK
@@ -831,7 +834,8 @@ class Walk:
         self.new_console_defaults()
         self.where = "First-time setup"
         self.check("Setup, first question")
-        answer = {1: self.setup_language, 5: self.setup_pin, 8: self.setup_sound, 12: self.setup_nearby}
+        answer = {1: self.setup_language, 5: self.setup_pin, 6: self.setup_wifi, 8: self.setup_sound,
+                  12: self.setup_nearby}
         if self.pose:
             answer[3] = self.setup_turning
         met: set[int] = set()
@@ -839,7 +843,7 @@ class Walk:
             step = self.step()
             if step not in met:
                 met.add(step)
-                self.asking(step, answered=False)
+                self.asking(step, answered=step not in SETUP_WAITS)
                 if step in answer:
                     answer[step]()
                     continue             # which may have gone on from it
@@ -853,8 +857,8 @@ class Walk:
         self.where = "First-time setup"
         if self.s["screen"] == "Setup":
             self.fail(f"the setup does not end (controls {self.names()})")
-        # The time zone waits for a network, and setup_nearby() is what meets
-        # the step that names the consoles.
+        # The time zone is asked only with a network, so setup_wifi() is what
+        # meets it, and setup_nearby() the step that names the consoles.
         for step, what in sorted((SETUP_ASKS | SETUP_MUST | SETUP_TELLS).items()):
             if step not in met and step not in (7, 16):
                 self.fail(f"never came to {what} (step {step})")
@@ -865,16 +869,17 @@ class Walk:
         m = re.search(r'value="step-(\d+)"', self.c.ask("get setup"))
         return int(m.group(1)) if m else 0
 
-    def asking(self, step: int, answered: bool):
-        """The button that goes on from a step reads Skip while the step asks
-        something nobody has answered, and Next once it is answered. A step
-        that has to be answered shows no Skip, nor does one that asks
-        nothing."""
+    def asking(self, step: int, answered: bool = True):
+        """The buttons a step goes on by. One that asks something and can be
+        passed by has both, Skip and Next; one that has to be answered, and one
+        that asks nothing, has no Skip. Next is there from the start, for the
+        step shows what it keeps -- but on the steps in SETUP_WAITS, where it
+        cannot be pressed until there is something to keep."""
         self.where = f"First-time setup, {(SETUP_ASKS | SETUP_MUST | SETUP_TELLS).get(step, step)}"
         shown = [n for n in ("Skip", "Next") if self.find(n) >= 0]
         if step in SETUP_ASKS:
-            if shown != (["Next"] if answered else ["Skip"]):
-                self.fail(f"{'answered' if answered else 'not answered'}, and its button to go on reads "
+            if shown != (["Skip", "Next"] if answered else ["Skip"]):
+                self.fail(f"{'with something' if answered else 'with nothing yet'} to go on with, it offers "
                           f"{' and '.join(shown) or 'neither Skip nor Next'}")
         elif step not in SETUP_MUST and step not in SETUP_TELLS:
             self.fail("a step the walk does not know: say in SETUP_ASKS, SETUP_MUST or SETUP_TELLS which it is")
@@ -883,23 +888,30 @@ class Walk:
                       else "it asks nothing, and shows Skip")
 
     def setup_language(self):
-        """The page key goes on from a step that reads Skip, as the button
-        does. Back on it, the question is open again until it is answered."""
-        self.c.press("next")
-        if self.step() == 1:
-            self.fail("the page key does not go on from a step that reads Skip")
-        else:
-            self.choose("Back")
-        self.asking(1, answered=False)
+        """Next, Skip and the page key each go on from a step nobody has
+        touched, and leave what it shows as it was."""
+        for way in ("Next", "Skip", "the page key"):
+            if way == "the page key":
+                self.c.press("next")
+            else:
+                self.choose(way)
+            if self.step() == 1:
+                self.fail(f"{way} does not go on from a step that shows its answer")
+            else:
+                self.choose("Back")
+            if 'value="english"' not in self.c.ask("get language").lower():
+                self.fail(f"{way} changed the language: {self.c.reply!r}")
         self.choose("English")
-        self.asking(1, answered=True)
+        self.asking(1)
 
     def setup_turning(self):
         """Where the screen turns with the device, the header's rotation lock
-        answers this step as its own cells do."""
-        for _ in range(2):               # and leaves it as it was
+        chooses for this step as its own cells do."""
+        for want in ("off", "on"):       # and leaves it as it was
             self.choose("rotate", True)
-            self.asking(3, answered=True)
+            if f'value="{want}"' not in self.c.ask("get auto_rotate"):
+                self.fail(f"the header's rotation lock did not turn Auto {want}: {self.c.reply!r}")
+            self.asking(3)
 
     def setup_pin(self):
         """The step that has to be answered: going on with 0000 is not going
@@ -908,20 +920,50 @@ class Walk:
         if self.step() != 5 or self.find("Keep 0000") < 0:
             self.fail(f"Next goes on with 0000 and does not ask (on step {self.step()}, with {self.names(False)})")
 
+    def setup_wifi(self):
+        """With no network there is nothing for Next to go on with, and the page
+        key does nothing either. Once one is set up -- over the cable here, and
+        nothing answers to its name -- Next goes on, to the time zone, which is
+        asked only now. It is forgotten again, so that the rest of the walk has
+        a console with no network, and only Skip goes on from here."""
+        before = self.names()
+        self.c.press("next")
+        if self.step() != 6 or self.names() != before:
+            self.fail(f"with no network, the page key goes on (to step {self.step()}, with {self.names(False)})")
+            return
+        for line in ("unlock 0000", 'wifi "Example" "not a password"', "lock"):
+            if not self.c.ask(line).startswith("ok"):
+                self.fail(f"the console refused {line.split()[0]}: {self.c.reply!r}")
+        self.wait(lambda: self.find("Next") >= 0)
+        self.asking(6)
+        self.check("Setup, a network set up")
+        self.choose("Next")
+        if self.step() != 7:
+            self.fail(f"with a network, Next does not lead to the time zone (on step {self.step()})")
+        else:
+            self.asking(7)
+            self.check("Setup, the time zone")
+            self.choose("Back")
+        for line in ("unlock 0000", "wifi clear", "lock"):
+            if not self.c.ask(line).startswith("ok"):
+                self.fail(f"the console refused {line!r}: {self.c.reply!r}")
+        self.wait(lambda: self.find("Next") < 0)
+        self.asking(6, answered=False)
+
     def setup_sound(self):
-        """The header's speaker answers this step as its own two cells do."""
+        """The header's speaker chooses for this step as its own two cells do."""
         for want in ("off", "on"):
             self.choose("speaker", True)
             if f'value="{want}"' not in self.c.ask("get sound"):
                 self.fail(f"the header's speaker did not turn the sound {want}")
-            self.asking(8, answered=True)
+            self.asking(8)
 
     def setup_nearby(self):
         """Nearby switched on brings the step that names the consoles in the
         room. It is switched off again before the setup goes on, so that the
         rest of the walk has a new console's radios."""
         self.choose("On")
-        self.asking(12, answered=True)
+        self.asking(12)
         self.choose("Next")
         if self.step() != 16:
             self.fail("with Nearby on, the setup does not come to the consoles nearby")
@@ -934,9 +976,8 @@ class Walk:
         if self.step() != 12:
             self.fail(f"Back does not lead to the step about Nearby (on step {self.step()})")
             return
-        self.asking(12, answered=False)
         self.choose("Off")
-        self.asking(12, answered=True)
+        self.asking(12)
         for key in ("beacon", "nearby"):
             if 'value="off"' not in self.c.ask("get " + key):
                 self.fail(f"Off leaves {key} on: {self.c.reply!r}")
@@ -977,7 +1018,7 @@ class Walk:
         if self.step() != 16:
             self.fail(f"Home from Nearby does not lead back to the step that opened it (on step {self.step()})")
             return
-        self.asking(16, answered=True)
+        self.asking(16)
         if not self.name_them():
             return
         self.choose("Sharing: On")
@@ -1055,32 +1096,67 @@ class Walk:
         return self.wait_screen("Nearby")
 
     def setup_upright(self):
-        """A small console held upright, where the footer's three buttons are
+        """A small console held upright, where the footer's four buttons are
         closer to each other than the room round a button that still counts as
-        a press on it: just inside its edge, on any side, Leave setup is what
-        is pressed. Then it is used, which asks first, and the setup is over."""
-        self.at("Leave setup, on a small console held upright")
+        a press on it: just inside its edge, each is what is pressed. A Next
+        that is dimmed is nobody's, and the gap beside it is Skip's. Then
+        Leave setup is used, which asks first, and the setup is over."""
+        self.at("The setup's buttons, on a small console held upright")
         if not self.wait_screen("Setup", limit=START_WAIT):
             return
         for line in ("unlock 0000", "set layout vertical", "lock"):
             if not self.c.ask(line).startswith("ok"):
                 self.fail(f"the console refused {line!r}: {self.c.reply!r}")
         self.c.settle(0.4)
-        self.choose("Skip")              # to a step with a Back, so with all three buttons
+        for go_on in ("Next", "Start"):  # to a step that has all four
+            self.choose(go_on)
         self.check("Setup, held upright")
-        step, at = self.step(), self.find("Leave setup")
-        if at < 0 or self.find("Back") < 0:
-            self.fail(f"no Back or no Leave setup in the footer ({self.names()})")
+        at = {n: self.find(n) for n in ("Back", "Leave setup", "Skip", "Next")}
+        if self.step() != 3 or min(at.values()) < 0:
+            self.fail(f"not four buttons under the step ({self.names(False)})")
             return
-        x0, y0, x1, y1 = self.boxes[at]["b"]
-        middle = ((x0 + x1) // 2, (y0 + y1) // 2)
-        for x, y in ((x0 + 1, middle[1]), (x1 - 1, middle[1]), (middle[0], y0 + 1), (middle[0], y1 - 1)):
-            self.c.tap(x, y)
-            if self.find("Carry on") < 0 or self.step() != step:
-                self.fail(f"a press at {x},{y}, inside Leave setup ({x0},{y0} to {x1},{y1}), pressed something else "
+        box = {n: self.boxes[i]["b"] for n, i in at.items()}
+
+        def inside(name, way, far):
+            """The point just inside one edge: `way` 0 is across the frame, 1
+            down it, and `far` the edge away from its corner."""
+            b = box[name]
+            p = [(b[0] + b[2]) // 2, (b[1] + b[3]) // 2]
+            p[way] = b[way + 2] - 1 if far else b[way] + 1
+            return tuple(p)
+
+        # Where each leads from here, and what comes back from there.
+        leads = {"Back": (2, "Start"), "Leave setup": (3, "Carry on"), "Skip": (4, "Back"), "Next": (4, "Back")}
+        for name, (to, home) in leads.items():
+            for way, far in ((0, False), (0, True), (1, False), (1, True)):
+                point = inside(name, way, far)
+                self.c.tap(*point)
+                if self.step() != to or self.find(home) < 0:
+                    self.fail(f"a press at {point}, inside {name} {tuple(box[name])}, pressed something else "
+                              f"(on step {self.step()}, with {self.names(False)})")
+                    return
+                self.choose(home)
+        for go_on in ("Next", "Next", "Next", "Keep 0000"):
+            self.choose(go_on)
+        self.check("Setup, Wi-Fi, held upright")
+        self.asking(6, answered=False)
+        # The frame lies on its side under a screen held upright, so the row
+        # runs down it, and from which end is the way the screen was turned.
+        row = 1 if box["Skip"][0] == box["Next"][0] else 0
+        after = box["Skip"][row] > box["Next"][row]
+        before, (x0, y0, x1, y1) = self.names(), box["Next"]
+        beside = inside("Next", row, after)
+        for point in (beside, ((x0 + x1) // 2, (y0 + y1) // 2)):
+            self.c.tap(*point)
+            if self.step() != 6 or self.names() != before:
+                self.fail(f"a press at {point}, on a Next that is dimmed, does something "
                           f"(on step {self.step()}, with {self.names(False)})")
-                break
-            self.choose("Carry on")
+                return
+        gap = list(beside)
+        gap[row] = (beside[row] + inside("Skip", row, not after)[row]) // 2
+        self.c.tap(*gap)
+        if self.step() != 8:
+            self.fail(f"a press between Skip and a dimmed Next is not Skip's (on step {self.step()})")
         self.choose("Leave setup")
         self.check("Setup, leaving it")
         self.choose("Leave setup")
@@ -1088,26 +1164,14 @@ class Walk:
             self.fail(f"it was left, and is not over: {self.c.reply!r}")
 
     def set_up_again(self, titles: dict[str, str]):
-        """Settings, the Admin tab, Set up again. It opens with nothing
-        answered, whatever was answered the last time; and Scores and other
-        apps, one press, gives Ann those and no game from the card, whose
-        tick would be the administrator's approval of a file nothing on the
-        screen has named. Each is in the list where games go one by one."""
+        """Settings, the Admin tab, Set up again. Scores and other apps, one
+        press, gives Ann those and no game from the card, whose tick would be
+        the administrator's approval of a file nothing on the screen has
+        named. Each is in the list where games go one by one."""
         self.at("Set up again")
         if not self.again():
             return
-        self.asking(1, answered=False)
-        self.choose("English")
-        self.asking(1, answered=True)
-        self.choose("Close")
-        if not self.wait_screen("Profiles"):
-            return
-        self.admin = False               # every way out of the setup is Guest's
-        self.be("Admin", admin=True)
-        self.at("Set up again, a second time")
-        if not self.again():
-            return
-        self.asking(1, answered=False)
+        self.asking(1)
         self.where = "Set up again, a player's games"
         players: list = []
         for _ in range(20):              # the step whose rows say how many games each player has
@@ -1145,7 +1209,7 @@ class Walk:
         self.choose("Back")
         self.choose("Close")
         if self.wait_screen("Profiles"):
-            self.admin = False
+            self.admin = False           # every way out of the setup is Guest's
             self.be("Admin", admin=True)
 
     def again(self) -> bool:

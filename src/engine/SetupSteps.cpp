@@ -342,7 +342,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
             if (!languageAt(i, id)) return;
             board.setLanguage(static_cast<uint8_t>(id));
             Lang::setCurrent(id);
-            chose();
             board.beepOk();
             markFullDirty();        // every word on the screen
             return;
@@ -374,7 +373,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
             } else {
                 board.setTzZoneIndex(static_cast<uint8_t>(item - 1));
             }
-            chose();
             board.beepOk();
             markDirty();
             return;
@@ -384,7 +382,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
                 board.setSoundEnabled(i == SOUND_ON);
                 if (i == SOUND_ON) board.playSound(Sound::Select);
                 shownSetting_ = headerSetting(board);
-                chose();
                 headerChanged_ = true;      // the speaker up there says it too
                 markDirty();
             } else if (i == SOUND_TEST) {
@@ -408,7 +405,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
                 const uint8_t now = static_cast<uint8_t>(Savers::fromStored(board.saverStyle()));
                 board.setSaverStyle(static_cast<uint8_t>(
                     (now + (i == LOOK_SAVER_BACK ? COUNT - 1 : 1)) % COUNT));
-                chose();
                 host.playSound(Sound::Tap);
                 markDirty();            // the name's cell, nothing else moves
             } else {
@@ -420,7 +416,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
              * one question here, so both go on and both go off. */
             board.setBleBeaconEnabled(i == 1);
             NearbyPlay::setEnabled(board, i == 1);
-            chose();
             board.beepOk();
             progressChanged_ = true;    // naming the consoles comes or goes
             markDirty();
@@ -451,7 +446,6 @@ void SetupScreen::chooseOrientation(GameHost& host, uint8_t position) {
         board.setScreenFlipped((position & 2) != 0);
     }
     shownSetting_ = headerSetting(board);
-    chose();
     board.beepOk();
     markDirty();
     host.applyOrientation();        // asks for the whole screen if it turns
@@ -464,7 +458,6 @@ void SetupScreen::chooseTheme(GameHost& host, bool on) {
     const uint8_t next = static_cast<uint8_t>((now + (on ? 1 : COUNT - 1)) % COUNT);
     board.setThemeMode(static_cast<Board::ThemeMode>(next));
     Ui::setTheme(static_cast<Ui::Theme>(next));
-    chose();
     host.playSound(Sound::Tap);
     markFullDirty();
 }
@@ -503,7 +496,6 @@ void SetupScreen::setSlider(GameHost& host, uint8_t value) {
         if (value == board.brightness()) return;
         board.setBrightness(value);
     }
-    chose();
     markDirty();
 }
 
@@ -523,8 +515,8 @@ void SetupScreen::drawSlider(GameHost& host) {
 /* ---- Wi-Fi -------------------------------------------------------------- */
 
 /* Consoles come into range on their own, so the step about naming them
- * looks twice a second, and repaints its two cells -- and Next, if a console
- * with a name has turned it from Skip -- only when the counts move.
+ * looks twice a second, and repaints its two cells -- and Next, once a
+ * console with a name has been heard -- only when the counts move.
  *
  * Nearby play can go off while the step is up, on the screen it opens or over
  * the cable. Then no console will ever be heard and the question is one this
@@ -560,7 +552,7 @@ void SetupScreen::watchWifi(GameHost& host) {
     wifiLookMs_ = now;
     const uint8_t state = wifiState(host.board());
     if (state == shownWifi_) return;
-    if ((state == 0) != (shownWifi_ == 0)) footerChanged_ = true;   // Skip, or Next
+    if ((state == 0) != (shownWifi_ == 0)) footerChanged_ = true;   // Next dims, or can be pressed
     shownWifi_ = state;
     markDirty();
 }

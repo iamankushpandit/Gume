@@ -228,10 +228,9 @@ public:
      * the label without it being drawn again. */
     bool pagerTarget(bool next, int16_t& fx, int16_t& fy) const;
     /* The button the page-on key presses on a screen with no pager, where the
-     * screen says it is (Ui::setPageOn()): the first-time setup's, whatever
-     * it reads. Never by the word on it, which another screen may use for
-     * something else -- French has one word for the setup's Skip and for
-     * passing a turn at Go. */
+     * screen says it is (Ui::setPageOn()): the first-time setup's Next, which
+     * reads Start on its first page. Not by that word, which another screen
+     * may use for something else. */
     bool pageOnTarget(int16_t& fx, int16_t& fy) const;
     /* The screen's own way back -- the button that says Back, Cancel, Not now
      * or No deal -- found and forgotten as the pager's are. */

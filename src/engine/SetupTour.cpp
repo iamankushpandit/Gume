@@ -227,7 +227,7 @@ void SetupScreen::updateTour(GameHost& host, const TouchPoint& touch) {
         if (which == 0) {
             goBack(host);
         } else if (which == 1) {
-            pressMiddle(host);
+            pressLeave(host);
         } else {
             goNext(host);
         }

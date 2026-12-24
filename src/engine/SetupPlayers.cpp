@@ -220,7 +220,6 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
                 PlayerLook::Look look = board.playerLook(player_);
                 look.theme = PlayerLook::step(look.theme, THEME_COUNT, false);
                 board.setPlayerLook(player_, look);
-                chose();
                 markDirty();
             } else {
                 show(Pane::Remove);
@@ -231,7 +230,6 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
                 show(Pane::Player);
             } else {
                 board.removePlayer(player_);
-                chose();
                 show(Pane::Step);
             }
             return;
@@ -241,7 +239,6 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
                 return;
             }
             giveSet(board, player_, i, tally(board, player_, i).state() != 2);
-            chose();
             markDirty();
             return;
         case Pane::GameList: {
@@ -259,7 +256,6 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
             board.setGameVisibleFor(
                 app.visibilityKey(), player_,
                 !board.gameVisibleFor(app.visibilityKey(), player_, app.defaultVisible()));
-            chose();
             markDirty();
             return;
         }

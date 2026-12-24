@@ -131,30 +131,39 @@ private:
     bool onStep(Step step) const { return pane_ == Pane::Step && step_ == step; }
     bool onPlayers() const;        // the players and games steps, and what they open
     bool onPad() const;            // a pane with the number pad
-    /* The step's question has had an answer: Next reads Skip until it has,
-     * on a step that offers Skip (SetupFlow::answeredBy()). */
+    /* The step's question has its answer (SetupFlow::answeredBy()): what a
+     * step shows is one from the start, and a network, a name for a console
+     * and a PIN are not. */
     bool answered(Board& board) const;
-    /* A choice was made on this step: Skip turns to Next, and only the
-     * footer is drawn again for it. */
-    void chose();
+    /* Next can be pressed: it is dimmed while it waits for something. */
+    bool nextGoesOn(Board& board) const {
+        return !SetupFlow::nextWaits(step_) || answered(board);
+    }
+    /* Skip: on to the next step, storing nothing. */
+    void skip(GameHost& host);
     /* What the header has a control for as well: the speaker on the sound
      * step, the rotation lock on the one about which way up. The runtime
-     * takes those presses, so an answer given there is seen here. */
+     * takes those presses, so a change made there is seen here. */
     void watchHeader(GameHost& host);
     void words(GameHost& host, Words& out);
     bool cell(GameHost& host, uint8_t i, Cell& out);
     void press(GameHost& host, uint8_t i);
     bool pressCell(GameHost& host, int16_t x, int16_t y, int16_t slop);
     bool pressFooter(GameHost& host, int16_t x, int16_t y, int16_t slop);
-    void pressMiddle(GameHost& host);
+    void pressLeave(GameHost& host);
     void turnPage(GameHost& host, bool on, uint8_t count, uint8_t perPage);
 
     /* ---- SetupDraw.cpp ----
      * Where things go, against the panel as it is now. Cells are counted up
      * from the footer, so whatever is left over is the words'. */
-    Rect backRect(int16_t w, int16_t h) const;
-    static Rect middleRect(int16_t w, int16_t h);
-    static Rect nextRect(int16_t w, int16_t h);
+    /* The footer's four places, the same on every step and on whatever a step
+     * opened (SetupFooter.h), and the size all four are written at. A button
+     * that is not there leaves its place empty. */
+    struct Footer {
+        Rect back, leave, skip, next;
+        uint8_t font = 2;
+    };
+    Footer footer(GameHost& host) const;
     static Rect gridRect(int16_t w, int16_t h, uint8_t rows, uint8_t row, uint8_t cols,
                          uint8_t col);
     static uint8_t listCols(int16_t w);
@@ -164,8 +173,12 @@ private:
     /* The bottom of a paged list: 0 back a page, 1 which page, 2 on a page. */
     bool pagerCell(int16_t w, int16_t h, uint8_t which, uint8_t count, uint8_t perPage, Cell& out);
     bool hasBack(Board& board) const;
-    /* Leave setup, Close or End tour, translated; nullptr where there is none. */
-    const char* middleLabel() const;
+    bool hasLeave() const;
+    /* What two of them say, translated: Leave setup, or Close where this is
+     * not a first run; and Next, or Start and Finish on the first page and
+     * the last. */
+    const char* leaveWords() const;
+    const char* nextWords() const;
     const char* heading() const;          // the header strip's words
     void drawHeader(GameHost& host);
     void drawProgress(GameHost& host);
@@ -239,13 +252,9 @@ private:
     uint8_t shownNamed_ = 0;
     bool namedSeen_ = false;
     uint32_t peerLookMs_ = 0;
-    /* A choice made on the step up, since it was reached: the answer of
-     * every step whose Skip waits for one (SetupFlow::Answer::Choice).
-     * Nothing of it is stored; the choice itself was, as it was made. */
-    bool chose_ = false;
     uint8_t shownSetting_ = 0;      // headerSetting(), as the step's cells show it
     bool progressChanged_ = false;  // a step came or went: the bar's pieces
-    bool footerChanged_ = false;    // Next became Skip, or Skip Next
+    bool footerChanged_ = false;    // Next dimmed, or can be pressed now
 
     char draft_[Board::PROFILE_NAME_MAX + 1] = {};
     bool lower_ = false;

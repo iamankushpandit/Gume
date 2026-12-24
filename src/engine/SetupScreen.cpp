@@ -94,16 +94,17 @@ void SetupScreen::show(Pane pane) {
     dragging_ = false;
     note_ = nullptr;
     Ui::clearOverlayStops();
-    Ui::setPageOn(Rect{});      // the footer says it again where there is one
+    /* What the footer says of its Next, which it says again as it is drawn. */
+    Ui::clearBoardStops();
+    Ui::setPageOn(Rect{});
     markFullDirty();
 }
 
 /* However a step is reached: by going on or back, or because the setup was
- * opened at it. This screen outlives every visit, so what was answered on the
+ * opened at it. This screen outlives every visit, so what was seen on the
  * last one is forgotten here and nowhere else. */
 void SetupScreen::reach(Board& board, Step step) {
     step_ = step;
-    chose_ = false;
     namedSeen_ = false;
     peerLookMs_ = 0;
     shownSetting_ = headerSetting(board);
@@ -132,6 +133,7 @@ void SetupScreen::goNext(GameHost& host) {
         show(Pane::KeepPin);
         return;
     }
+    if (!nextGoesOn(board)) return;     // dimmed: there is nothing yet to go on with
     if (step_ == Step::Tour && SetupFlow::tourNext(tourPage_, facts(board)) != tourPage_) {
         tourPage_ = SetupFlow::tourNext(tourPage_, facts(board));
         markFullDirty();
@@ -142,6 +144,12 @@ void SetupScreen::goNext(GameHost& host) {
         return;
     }
     go(host, SetupFlow::next(step_, facts(board)));
+}
+
+/* It takes nothing back either: a choice made on the step before Skip was
+ * pressed was stored as it was made, and is in force. */
+void SetupScreen::skip(GameHost& host) {
+    go(host, SetupFlow::next(step_, facts(host.board())));
 }
 
 void SetupScreen::goBack(GameHost& host) {
@@ -180,9 +188,9 @@ void SetupScreen::goBack(GameHost& host) {
     if (before != step_) go(host, before);
 }
 
-/* The way out, in the middle of the footer. Only a first run is asked whether
- * it means it: there is nothing else to lose by leaving. */
-void SetupScreen::pressMiddle(GameHost& host) {
+/* The way out of the whole setup. Only a first run is asked whether it means
+ * it: there is nothing else to lose by leaving. */
+void SetupScreen::pressLeave(GameHost& host) {
     if (onStep(Step::Tour) && mode_ != SetupFlow::Mode::Tour) {
         go(host, Step::Finish);
     } else if (pane_ == Pane::Step && mode_ == SetupFlow::Mode::First) {
@@ -203,24 +211,16 @@ bool SetupScreen::onPad() const {
     return pane_ == Pane::Pin || pane_ == Pane::PinAgain || pane_ == Pane::Gate;
 }
 
-/* What each step's Skip waits for is SetupFlow::answeredBy(); this reads it. */
+/* What counts as each step's answer is SetupFlow::answeredBy(); this reads it. */
 bool SetupScreen::answered(Board& board) const {
     switch (SetupFlow::answeredBy(step_)) {
-        case SetupFlow::Answer::Choice:   return chose_;
         case SetupFlow::Answer::Network:  return board.hasWifiCredentials();
         case SetupFlow::Answer::Named:    return namedSeen_;
         case SetupFlow::Answer::Required: return board.adminPin() != 0;   // the PIN, the one such step
+        case SetupFlow::Answer::Shown:
         case SetupFlow::Answer::Nothing:  break;
     }
     return true;
-}
-
-/* On a pane opened from the step -- a name, a player, a list of games -- the
- * footer has no Next to turn, and going back to the step draws it whole. */
-void SetupScreen::chose() {
-    if (chose_) return;
-    chose_ = true;
-    if (pane_ == Pane::Step) footerChanged_ = true;
 }
 
 void SetupScreen::watchHeader(GameHost& host) {
@@ -228,7 +228,6 @@ void SetupScreen::watchHeader(GameHost& host) {
     const uint8_t now = headerSetting(host.board());
     if (now == shownSetting_) return;
     shownSetting_ = now;
-    chose();
     markDirty();
 }
 
@@ -299,22 +298,33 @@ bool SetupScreen::pressCell(GameHost& host, int16_t x, int16_t y, int16_t slop) 
     return false;
 }
 
+/* The way out last: of two buttons a press is as near to, it is the one that
+ * ends more. */
 bool SetupScreen::pressFooter(GameHost& host, int16_t x, int16_t y, int16_t slop) {
-    const int16_t w = static_cast<int16_t>(host.display().width());
-    const int16_t h = static_cast<int16_t>(host.display().height());
-    if (hasBack(host.board()) && backRect(w, h).contains(x, y, slop)) {
+    const Footer f = footer(host);
+    if (hasBack(host.board()) && f.back.contains(x, y, slop)) {
         host.playSound(Sound::Tap);
         goBack(host);
         return true;
     }
-    if (pane_ == Pane::Step && nextRect(w, h).contains(x, y, slop)) {
+    if (pane_ == Pane::Step && f.next.contains(x, y, slop)) {
+        if (nextGoesOn(host.board())) {
+            host.playSound(Sound::Tap);
+            goNext(host);
+            return true;
+        }
+        /* Dimmed: a press on it does nothing, and is not Skip's for being
+         * near it. One in the gap between them is. */
+        if (slop == 0) return true;
+    }
+    if (pane_ == Pane::Step && SetupFlow::offersSkip(step_) && f.skip.contains(x, y, slop)) {
         host.playSound(Sound::Tap);
-        goNext(host);
+        skip(host);
         return true;
     }
-    if (middleLabel() != nullptr && middleRect(w, h).contains(x, y, slop)) {
+    if (hasLeave() && f.leave.contains(x, y, slop)) {
         host.playSound(Sound::Tap);
-        pressMiddle(host);
+        pressLeave(host);
         return true;
     }
     return false;
@@ -354,7 +364,7 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
     if (pane_ == Pane::Name) {
         const int16_t w = static_cast<int16_t>(host.display().width());
         const int16_t h = static_cast<int16_t>(host.display().height());
-        if (backRect(w, h).contains(touch.x, touch.y, 0)) {
+        if (footer(host).back.contains(touch.x, touch.y, 0)) {
             goBack(host);
             return;
         }

@@ -52,8 +52,8 @@ void clearOverlayStops();
 void setLockStops(const Rect& button);
 
 /* The one button that goes on, for the key that turns a page forward -- the
- * setup's, which reads Start, Skip or Next as its step stands, so the key can
- * go by where the button is and never by its word. It is not a pager: a
+ * setup's Next, which reads Start on its first page, so the key goes by where
+ * the button is and not by its word. It is not a pager: a
  * d-pad run past the end of a row, or a swipe, turns a page between a Prev and
  * a Next, and must not go through a screen's questions. An empty rectangle is
  * none; the runtime clears it on every screen change. */

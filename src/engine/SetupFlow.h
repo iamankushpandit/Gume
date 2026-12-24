@@ -115,34 +115,41 @@ constexpr bool asked(Step step, const Facts& facts) {
                                        : true;
 }
 
-/* SKIP, ON A STEP, AND LEAVING THE WHOLE SETUP.
+/* THE FOUR BUTTONS UNDER A STEP.
  *
- * Two controls, never one word: Skip, in Next's place at the right of the
- * footer, passes this one step and goes on to the next; Leave setup, in the
- * middle, ends the whole setup once it has been asked whether that is meant.
- * Where a step offers Skip, the footer's Next reads Skip until the step's
- * question has been answered: the same button, doing the same thing, saying
- * that going on leaves the question as it is. Every choice is stored as it
- * is made, so a question skipped has stored nothing.
+ * Back, Leave setup, Skip and Next. Each is always the same word in the same
+ * place and does one thing, by the owner's decision of 24 December 2026:
  *
- * THE RULE IS THE OWNER'S, of 23 December 2026: a step that has to be
- * answered shows no Skip, and a step that can be passed by shows one. So a
- * step says here only what its question waits for, and offersSkip() is what
- * follows from it; no screen decides it for itself.
+ *   Back         the step before
+ *   Leave setup  ends the whole setup, once it has been asked whether that
+ *                is meant
+ *   Skip         passes this step and stores nothing for it
+ *   Next         goes on with what the step shows
+ *
+ * Skip and Next were one button until then, which read Skip while the step
+ * had no answer, and somebody who had looked at a step and wanted the way on
+ * found only a way to pass it by. Every choice is stored as it is made, so
+ * neither has anything to store, and Skip takes nothing back.
+ *
+ * A step says here only what counts as its answer. Which buttons it has, and
+ * whether Next can be pressed, follow from that, and no screen decides either
+ * for itself: a step that has to be answered shows no Skip and a step that
+ * can be passed by shows one (the owner's rule of 23 December 2026), and Next
+ * is dimmed where a step shows nothing yet to go on with.
  *
  *   Nothing   the step asks nothing, so there is nothing to skip
- *   Required  the step has to be answered: no Skip, and going on without
- *             an answer asks instead of going on
- *   Choice    a choice made on the step, this time it was reached: a
- *             language, a position, a name, a zone, a level, a theme, a
- *             player, a game, Off or On. A Back to it, or a power cut on
- *             it, finds it unanswered again; what was chosen is still in
- *             force, and Skip keeps it.
+ *   Required  the step has to be answered: no Skip, and Next without an
+ *             answer asks instead of going on
+ *   Shown     what the step shows is an answer from the start, in force
+ *             already: a language, a position, a name, a zone, a level, a
+ *             theme, the players, their games, Off or On. Next keeps it.
  *   Network   a Wi-Fi network is set up. It is chosen on Wi-Fi's own
- *             screen, so the answer is what was stored there.
+ *             screen, so the answer is what was stored there. Next waits
+ *             for it.
  *   Named     a console heard here has a name given here, on Nearby's own
- *             screen. Walking out of range does not take it back. */
-enum class Answer : uint8_t { Nothing, Required, Choice, Network, Named };
+ *             screen. Walking out of range does not take it back. Next
+ *             waits for it. */
+enum class Answer : uint8_t { Nothing, Required, Shown, Network, Named };
 
 constexpr Answer answeredBy(Step step) {
     switch (step) {
@@ -166,9 +173,9 @@ constexpr Answer answeredBy(Step step) {
          * and goes on. */
         case Step::AdminPin:
             return Answer::Required;
-        /* Every question that leaves the console working as it is when it
-         * is not answered: the language, the layout, the administrator's
-         * name ("Admin"), the zone (Automatic), the sound, the screen, the
+        /* Every question a new console has an answer to already, which the
+         * step shows: the language, the layout, the administrator's name
+         * ("Admin"), the zone (Automatic), the sound, the screen, the
          * players (the administrator and Guest), their games (each game's
          * default) and Nearby play (off). */
         case Step::Language:
@@ -180,7 +187,7 @@ constexpr Answer answeredBy(Step step) {
         case Step::Players:
         case Step::Games:
         case Step::Nearby:
-            return Answer::Choice;
+            return Answer::Shown;
         case Step::Wifi:
             return Answer::Network;
         case Step::NearbyNames:
@@ -193,7 +200,11 @@ constexpr bool mustAnswer(Step step) { return answeredBy(step) == Answer::Requir
 constexpr bool offersSkip(Step step) {
     return answeredBy(step) != Answer::Nothing && !mustAnswer(step);
 }
-constexpr bool showsSkip(Step step, bool answered) { return offersSkip(step) && !answered; }
+/* A step with nothing to go on with until its answer is there: Next is dimmed
+ * and does nothing, and Skip is the way past it. */
+constexpr bool nextWaits(Step step) {
+    return answeredBy(step) == Answer::Network || answeredBy(step) == Answer::Named;
+}
 
 constexpr uint8_t indexOf(Step step) {
     for (uint8_t i = 0; i < STEP_COUNT; ++i) {

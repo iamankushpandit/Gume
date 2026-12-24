@@ -60,6 +60,7 @@ from pathlib import Path
 import PIL
 from PIL import Image, ImageDraw
 
+from lang_fit import panel_width
 from screen_art import find_map_n_flag, save_png, system_font
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -8589,8 +8590,25 @@ def _centred(d, text, cx, cy, f, fill):
     d.text((cx - d.textlength(text, font=f) / 2, cy - f.size / 2 - 1), text, font=f, fill=fill)
 
 
-def _setup_footer_w(w):
-    return 62 if w < 280 else 74
+def _setup_footer(w):
+    """SetupScreen::footer(): (x, width) of each of the four, which share the
+    row out as SetupFooter.h has them, by the width of the panel's letters."""
+    room = w - 2 * SETUP_MARGIN - 3 * 6
+    need = [sum(panel_width(ord(c), 2) for c in t) + 12 for t in ("Back", "Leave setup", "Skip", "Next")]
+    even = room // 4
+    while True:
+        long = [n for n in need if n > even]
+        rest = (room - sum(long)) // (4 - len(long))
+        if rest >= even:
+            break
+        even = rest
+    wide = [max(n, even) for n in need]
+    wide[1] += room - sum(wide)
+    out, x = {}, SETUP_MARGIN
+    for name, n in zip(("back", "leave", "skip", "next"), wide):
+        out[name] = (x, n)
+        x += n + 6
+    return out
 
 
 def _setup_grid(w, h, rows, row, cols=1, col=0):
@@ -8618,10 +8636,11 @@ def _setup_strip(d, w, title):
     speaker_icon(d, (w - 8 - CONTROL_H, 6, CONTROL_H, CONTROL_H), False, TEXT)
 
 
-def _setup_frame(w, h, title, at, middle="Leave setup", back=True, forward="Next",
+def _setup_frame(w, h, title, at, leave=True, back=True, forward="Next", skip=False, waits=False,
                  steps=SETUP_STEPS):
-    """The strip, the progress bar and the footer, round an empty body.
-    `steps` is one more with Nearby play on: the consoles are named."""
+    """The strip, the progress bar and the footer, round an empty body. With
+    `waits` there is nothing yet for Next to keep, and it is dimmed. `steps`
+    is one more with Nearby play on: the consoles are named."""
     im, d = blank(w, h)
     _setup_strip(d, w, _say(title))
     if at:
@@ -8629,14 +8648,23 @@ def _setup_frame(w, h, title, at, middle="Leave setup", back=True, forward="Next
         for i in range(steps):
             x0, x1 = 8 + span * i // steps, 8 + span * (i + 1) // steps - 3
             d.rectangle([x0, 34, x1 - 1, 37], fill=ACCENT if i < at else OUTLINE)
-    fw, y = _setup_footer_w(w), h - SETUP_FOOTER_UP
+    at, y = _setup_footer(w), h - SETUP_FOOTER_UP
+
+    def put(place, words, fill, ink):
+        x, n = place
+        button(d, (x, y, n, 26), "", fill)
+        _centred(d, _say(words), x + n // 2, y + 13, F2, ink)
     if back:
-        button(d, (8, y, fw, 26), _say("Back"))
-    if middle:
-        mw = min(110, w - 2 * (12 + fw))   # SetupScreen::middleRect(): half a margin either side
-        button(d, ((w - mw) // 2, y, mw, 26), _say(middle), f=_fit_font(d, middle, mw - 12))
+        put(at["back"], "Back", PANEL, TEXT)
+    if leave:
+        put(at["leave"], "Leave setup", PANEL, TEXT)
+    if skip:
+        put(at["skip"], "Skip", PANEL, TEXT)
     if forward:
-        button(d, (w - 8 - fw, y, fw, 26), _say(forward), ACCENT, on_fill(ACCENT))
+        # grown(): Start and Finish may need some of Skip's place, empty there.
+        x, n = at["next"]
+        more = max(0, sum(panel_width(ord(c), 2) for c in forward) + 12 - n)
+        put((x - more, n + more), forward, SURFACE if waits else ACCENT, MUTED if waits else on_fill(ACCENT))
     return im, d
 
 
@@ -8729,7 +8757,7 @@ def setup_welcome(w=W, h=H):
 
 
 def setup_orientation(w=W, h=H):
-    im, d = _setup_frame(w, h, "Which way up", 2, forward="Skip")
+    im, d = _setup_frame(w, h, "Which way up", 2, skip=True)
     _setup_words(d, w, _setup_grid(w, h, 2, 0)[1], "Which way up?",
                  ["Hold the console the way it will be used, and press the one that puts these "
                   "words the right way up."])
@@ -8740,8 +8768,8 @@ def setup_orientation(w=W, h=H):
 
 
 def setup_name(w=W, h=H):
-    """The name has been changed to Sam, so the step is answered: Next, not Skip."""
-    im, d = _setup_frame(w, h, "Administrator", 3)
+    """The name has been changed to Sam."""
+    im, d = _setup_frame(w, h, "Administrator", 3, skip=True)
     field = _setup_grid(w, h, 2, 0)
     _setup_words(d, w, field[1], "Who looks after it?",
                  ["The administrator sets up players and games and changes the settings. This is "
@@ -8753,14 +8781,15 @@ def setup_name(w=W, h=H):
 
 def setup_keys(w=W, h=H):
     """A name being typed: the field over the keyboard, and no progress bar."""
-    im, d = _setup_frame(w, h, "Name", 0, middle=None, back=False, forward=None)
+    im, d = _setup_frame(w, h, "Name", 0, leave=False, back=False, forward=None)
     top = _keypad(d, w, h, lower=True)
     room = top - 33 - 4
     fh, fw = min(30, room), w - 16 if w < 256 else 240
     fx, fy = (w - fw) // 2, 33 + (room - fh) // 2
     d.rounded_rectangle([fx, fy, fx + fw - 1, fy + fh - 1], 4, fill=SURFACE, outline=ACCENT)
     _centred(d, "Sam_", w // 2, fy + fh // 2, F2, TEXT)
-    button(d, (8, h - 28, _setup_footer_w(w), 22), "Back")
+    x, n = _setup_footer(w)["back"]
+    button(d, (x, h - 28, n, 22), "Back")
     return im
 
 
@@ -8774,9 +8803,10 @@ def setup_pin(w=W, h=H):
     return im
 
 
-def setup_pad(w=W, h=H, title="New PIN", headline="Choose four digits", typed=2, middle=None):
-    """padArea() and dotsArea() in SetupEntry.cpp."""
-    im, d = _setup_frame(w, h, title, 4, middle=middle, back=middle is None, forward=None)
+def setup_pad(w=W, h=H, title="New PIN", headline="Choose four digits", typed=2, gate=False):
+    """padArea() and dotsArea() in SetupEntry.cpp. Back leads out of it, but
+    from the gate, where there is nothing behind it: only Leave setup does."""
+    im, d = _setup_frame(w, h, title, 4, leave=gate, back=not gate, forward=None)
     bx, by, bw, bh = 8, SETUP_BODY_TOP, w - 16, h - 40 - SETUP_BODY_TOP
     if bw > bh:
         px, py, pw, ph = bx + bw - bw // 2, by, bw // 2, bh
@@ -8802,13 +8832,12 @@ def setup_pin_again(w=W, h=H):
 
 def setup_gate(w=W, h=H):
     """A first run that was interrupted, once a PIN has been chosen."""
-    return setup_pad(w, h, "Carry on setting up", "The administrator's PIN", 0, "Leave setup")
+    return setup_pad(w, h, "Carry on setting up", "The administrator's PIN", 0, gate=True)
 
 
 def setup_leave(w=W, h=H):
-    """Leave setup, in the middle of the footer, asks first. It ends the whole
-    setup; Skip, at the right, passes one step."""
-    im, d = _setup_frame(w, h, "Leave setup", 4, middle=None, forward=None)
+    """Leave setup asks first. It ends the whole setup; Skip passes one step."""
+    im, d = _setup_frame(w, h, "Leave setup", 4, leave=False, forward=None)
     row = _setup_grid(w, h, 1, 0, 2, 0)
     _setup_words(d, w, row[1], "Leave setup?",
                  ["The console works as it is. The administrator's PIN stays 0000, the same as "
@@ -8819,7 +8848,7 @@ def setup_leave(w=W, h=H):
 
 
 def setup_keep_pin(w=W, h=H):
-    im, d = _setup_frame(w, h, "Administrator", 4, middle=None, forward=None)
+    im, d = _setup_frame(w, h, "Administrator", 4, leave=False, forward=None)
     row = _setup_grid(w, h, 1, 0, 2, 0)
     _setup_words(d, w, row[1], "Keep 0000?",
                  ["Every new console starts with 0000, so anyone can open the settings and the "
@@ -8830,8 +8859,8 @@ def setup_keep_pin(w=W, h=H):
 
 
 def setup_wifi(w=W, h=H):
-    """No network yet: Next reads Skip until one is set up."""
-    im, d = _setup_frame(w, h, "Wi-Fi", 5, forward="Skip")
+    """No network yet: Next is dimmed until one is set up."""
+    im, d = _setup_frame(w, h, "Wi-Fi", 5, skip=True, waits=True)
     field = _setup_grid(w, h, 2, 0)
     _setup_words(d, w, field[1], "Join Wi-Fi?",
                  ["It is optional, and every game works without it. It sets the clock, and shows "
@@ -8842,7 +8871,7 @@ def setup_wifi(w=W, h=H):
 
 
 def setup_timezone(w=W, h=H):
-    im, d = _setup_frame(w, h, "Time zone", 6, forward="Skip")
+    im, d = _setup_frame(w, h, "Time zone", 6, skip=True)
     d.text((8, SETUP_BODY_TOP), _say("Which time zone is it in?"), font=F2, fill=TEXT)
     source = (ROOT / "src" / "hal" / "BoardNetwork.cpp").read_text(encoding="utf-8")
     names = ["Automatic"] + re.findall(r'^\s*\{(?:Lang::key\()?"([^"]+)"\)?,\s*"', source, re.M)
@@ -8855,7 +8884,7 @@ def setup_timezone(w=W, h=H):
 
 
 def setup_sound(w=W, h=H):
-    im, d = _setup_frame(w, h, "Sound", 7, forward="Skip")
+    im, d = _setup_frame(w, h, "Sound", 7, skip=True)
     _setup_words(d, w, _setup_grid(w, h, 2, 0)[1], "How loud?")
     for i, label in enumerate(("On", "Mute", "Test")):
         _setup_button(d, _setup_grid(w, h, 2, 0, 3, i), _say(label), "chosen" if i == 0 else "plain")
@@ -8864,7 +8893,7 @@ def setup_sound(w=W, h=H):
 
 
 def setup_look(w=W, h=H):
-    im, d = _setup_frame(w, h, "Screen", 8, forward="Skip")
+    im, d = _setup_frame(w, h, "Screen", 8, skip=True)
     _setup_words(d, w, _setup_grid(w, h, 3, 0)[1], "Light and colours")
     _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 3, 0), "-", "+"), 1.0)
     r = _setup_ends(d, _setup_grid(w, h, 3, 1), "<", ">")
@@ -8875,8 +8904,8 @@ def setup_look(w=W, h=H):
 
 
 def setup_players(w=W, h=H):
-    """Ada and Leo have been added: Next, not Skip."""
-    im, d = _setup_frame(w, h, "Players", 9)
+    """Ada and Leo have been added."""
+    im, d = _setup_frame(w, h, "Players", 9, skip=True)
     d.text((8, SETUP_BODY_TOP), _say("Who will play?"), font=F2, fill=TEXT)
     for i, (name, side) in enumerate((("Sam", _say("Administrator")), ("Ada", ""), ("Leo", ""))):
         _setup_row(d, _setup_list(w, i, 1), name, side)
@@ -8885,7 +8914,7 @@ def setup_players(w=W, h=H):
 
 
 def setup_player(w=W, h=H):
-    im, d = _setup_frame(w, h, "Players", 9, middle=None, forward=None)
+    im, d = _setup_frame(w, h, "Players", 9, leave=False, forward=None)
     _setup_words(d, w, _setup_grid(w, h, 1, 0)[1], "Ada", literal=True)
     _setup_row(d, _setup_grid(w, h, 2, 0), _say("Theme: the console's"), "Dark")
     _setup_button(d, _setup_grid(w, h, 2, 1, 2, 0), _say("Rename"))
@@ -8894,8 +8923,8 @@ def setup_player(w=W, h=H):
 
 
 def setup_games_for(w=W, h=H):
-    """Ada's games have been chosen: Next, not Skip."""
-    im, d = _setup_frame(w, h, "Games", 10)
+    """Ada's games have been chosen."""
+    im, d = _setup_frame(w, h, "Games", 10, skip=True)
     d.text((8, SETUP_BODY_TOP), _say("Choose games for a player"), font=F2, fill=TEXT)
     total = len(launcher_order()[0])
     for i, (name, shown) in enumerate((("Sam", total), ("Ada", sum(_setup_shown())), ("Leo", total))):
@@ -8922,7 +8951,7 @@ def _setup_shown():
 
 def setup_games(w=W, h=H):
     """One player's games, a set at a time: all of them shown, some or none."""
-    im, d = _setup_frame(w, h, "Games", 10, middle=None, forward=None)
+    im, d = _setup_frame(w, h, "Games", 10, leave=False, forward=None)
     d.text((8, SETUP_BODY_TOP), "Games for Ada", font=F2, fill=TEXT)
     subjects = _setup_subjects()
     shown = _setup_shown()
@@ -8942,7 +8971,7 @@ def setup_games(w=W, h=H):
 
 
 def setup_game_list(w=W, h=H):
-    im, d = _setup_frame(w, h, "Games", 10, middle=None, forward=None)
+    im, d = _setup_frame(w, h, "Games", 10, leave=False, forward=None)
     d.text((8, SETUP_BODY_TOP), "Games for Ada: tick to show", font=F2, fill=TEXT)
     games, systems = launcher_order()
     cols = 1 if w < 280 else 2
@@ -8954,7 +8983,7 @@ def setup_game_list(w=W, h=H):
 
 
 def setup_nearby(w=W, h=H):
-    im, d = _setup_frame(w, h, "Nearby play", 11, forward="Skip")
+    im, d = _setup_frame(w, h, "Nearby play", 11, skip=True)
     row = _setup_grid(w, h, 1, 0, 2, 0)
     _setup_words(d, w, row[1], "Play with others?",
                  ["This uses Bluetooth, and stays off unless you switch it on. Consoles in the "
@@ -8968,8 +8997,8 @@ def setup_nearby(w=W, h=H):
 
 def setup_name_nearby(w=W, h=H, heard=2):
     """Nearby play was switched on: name the consoles in the room through
-    Nearby's own screen, or skip. Next reads Skip until one has a name."""
-    im, d = _setup_frame(w, h, "Name consoles", 12, forward="Skip", steps=SETUP_STEPS + 1)
+    Nearby's own screen, or skip. Next is dimmed until one has a name."""
+    im, d = _setup_frame(w, h, "Name consoles", 12, skip=True, waits=True, steps=SETUP_STEPS + 1)
     field = _setup_grid(w, h, 2, 0)
     _setup_words(d, w, field[1], "Name the consoles nearby?",
                  ["Give each console in the room a name of your own. Names stay on this "
@@ -8998,7 +9027,7 @@ def setup_privacy(w=W, h=H):
 
 
 def setup_finish(w=W, h=H):
-    im, d = _setup_frame(w, h, "Finished", 14, middle=None, forward="Finish")
+    im, d = _setup_frame(w, h, "Finished", 14, leave=False, forward="Finish")
     _setup_words(d, w, h - 40, "All set",
                  ["Next, the console asks who is playing. Set up again and the tour are in "
                   "Settings, on the Admin tab."], mark=True)
