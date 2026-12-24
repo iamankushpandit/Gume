@@ -58,7 +58,8 @@ int main() {
     /* And still does with nobody else in the room. */
     CHECK(dimmed(CONTROLS | PANEL).empty());
 
-    /* A Raspberry Pi with a phone: host/consoles/raspberrypi-*.conf. */
+    /* A Raspberry Pi connected to a TV, driven by a phone:
+     * host/consoles/raspberrypi-*.conf. */
     CHECK(dimmed(DRAWING | TYPING | PANEL | EXTRAS) == (Set{"maze", "whack"}));
 
     /* An Anbernic RG40XX V: host/consoles/anbernic-rg40xx-v.conf. */

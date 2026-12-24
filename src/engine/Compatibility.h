@@ -55,7 +55,7 @@ struct Platform {
  * fails if a row here has drifted from them. */
 constexpr Platform PLATFORMS[] = {
     {Lang::key("A touchscreen console"), PlayAbilities::ALL},
-    {Lang::key("A Raspberry Pi with a phone"),
+    {Lang::key("A Raspberry Pi connected to a TV, driven by a phone"),
      PlayAbilities::DRAWING | PlayAbilities::TYPING | PlayAbilities::PANEL | PlayAbilities::EXTRAS},
     {Lang::key("An Anbernic RG40XX V"), PlayAbilities::PANEL | PlayAbilities::EXTRAS},
 };

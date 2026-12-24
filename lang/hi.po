@@ -1197,8 +1197,8 @@ msgstr "टचस्क्रीन वाला कंसोल"
 
 #: src/engine/Compatibility.h
 #, fuzzy
-msgid "A Raspberry Pi with a phone"
-msgstr "फ़ोन के साथ Raspberry Pi"
+msgid "A Raspberry Pi connected to a TV, driven by a phone"
+msgstr "टीवी से जुड़ा Raspberry Pi, फ़ोन से चलता है"
 
 #: src/engine/Compatibility.h
 #, fuzzy
@@ -1230,6 +1230,11 @@ msgstr "%s इस कंसोल पर नहीं खेल सकते।"
 msgid "It is now available on:"
 msgstr "अब यह इन पर मिलता है:"
 
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "Every kind of console"
+msgstr "हर तरह का कंसोल"
+
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Yes"
@@ -1254,11 +1259,6 @@ msgstr "इस कंसोल में है"
 #, fuzzy
 msgid "You can play it on:"
 msgstr "इसे इन पर खेल सकते हो:"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "Every kind of console"
-msgstr "हर तरह का कंसोल"
 
 #: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy

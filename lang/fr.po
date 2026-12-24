@@ -1197,8 +1197,8 @@ msgstr "Une console à écran tactile"
 
 #: src/engine/Compatibility.h
 #, fuzzy
-msgid "A Raspberry Pi with a phone"
-msgstr "Un Raspberry Pi avec un téléphone"
+msgid "A Raspberry Pi connected to a TV, driven by a phone"
+msgstr "Un Raspberry Pi relié à une télé, piloté par un téléphone"
 
 #: src/engine/Compatibility.h
 #, fuzzy
@@ -1230,6 +1230,11 @@ msgstr "On ne peut pas jouer à %s sur cette console."
 msgid "It is now available on:"
 msgstr "Il est maintenant disponible sur :"
 
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "Every kind of console"
+msgstr "Tous les types de console"
+
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Yes"
@@ -1254,11 +1259,6 @@ msgstr "La console l'a ?"
 #, fuzzy
 msgid "You can play it on:"
 msgstr "Tu peux y jouer sur :"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "Every kind of console"
-msgstr "Tous les types de console"
 
 #: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy

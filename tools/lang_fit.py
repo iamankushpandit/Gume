@@ -251,7 +251,10 @@ named("a need on the Compatibility screen", 2, 226, "Drawing with a finger",
       "A colour screen", "A fast screen", "Other consoles nearby")
 named("the Compatibility screen", 2, WIDE, "It was removed to optimize this console.",
       "It is now available on:", "You can play it on:", "Every kind of console",
-      "A touchscreen console", "A Raspberry Pi with a phone", "An Anbernic RG40XX V")
+      "A touchscreen console", "An Anbernic RG40XX V")
+# This one may take a second line there.
+named("the Compatibility screen", 2, WIDE,
+      "A Raspberry Pi connected to a TV, driven by a phone", lines=2)
 # The narrowest card of the tour, beside the letters: SetupTour.cpp's
 # tourButton().
 named("the tour's Back or Next", 1, 37, "Back", "Next")

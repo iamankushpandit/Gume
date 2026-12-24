@@ -1018,7 +1018,7 @@ msgstr "Игры с карты."
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "It was removed to optimize this console."
-msgstr "Её убрали, чтобы оптимизировать консоль."
+msgstr "Её убрали ради оптимизации консоли."
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
@@ -1197,8 +1197,8 @@ msgstr "Консоль с сенсорным экраном"
 
 #: src/engine/Compatibility.h
 #, fuzzy
-msgid "A Raspberry Pi with a phone"
-msgstr "Raspberry Pi с телефоном"
+msgid "A Raspberry Pi connected to a TV, driven by a phone"
+msgstr "Raspberry Pi с телевизором, управление с телефона"
 
 #: src/engine/Compatibility.h
 #, fuzzy
@@ -1230,6 +1230,11 @@ msgstr "На этой консоли нельзя играть в «%s»."
 msgid "It is now available on:"
 msgstr "Теперь она есть здесь:"
 
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "Every kind of console"
+msgstr "Любая консоль"
+
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Yes"
@@ -1254,11 +1259,6 @@ msgstr "Есть на консоли"
 #, fuzzy
 msgid "You can play it on:"
 msgstr "В неё можно играть здесь:"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "Every kind of console"
-msgstr "Любая консоль"
 
 #: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy

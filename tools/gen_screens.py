@@ -4205,7 +4205,8 @@ def carry_on(title="Math"):
 
 
 def compatibility(title="Trace", needs=(("Drawing with a finger", False), ("A fast screen", True)),
-                  plays=("A touchscreen console", "A Raspberry Pi with a phone")):
+                  plays=("A touchscreen console", "A Raspberry Pi connected to a TV,",
+                         "driven by a phone")):
     """What a dimmed tile opens, as the RG40XX V shows it: that the game is
     not played here, a table of what it needs with a heading over each column
     and this console's answer to each, and where the game does play
@@ -4214,7 +4215,7 @@ def compatibility(title="Trace", needs=(("Drawing with a finger", False), ("A fa
     The geometry is that file's on the 320x240 game canvas: 4 under the top
     bar, then half a gap, the sentence, half a gap, the headings and a row for
     each need 20 high with their lines, a gap and the consoles a 16-row line
-    each; the gap is Compatibility::layout()'s, and OK is 120 by 36 centred
+    each, or two for a long name, parted at its comma (`plays` is the lines); the gap is Compatibility::layout()'s, and OK is 120 by 36 centred
     above the bottom."""
     im, d = blank(); topbar(d, title)
     by, step, row = H - 8 - 3 - 36, 16, 20

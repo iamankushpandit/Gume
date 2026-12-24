@@ -9,6 +9,8 @@
 
 #include "CompatibilityScreen.h"
 
+#include <string.h>
+
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
 #include "engine/Compatibility.h"
@@ -30,6 +32,7 @@ constexpr int16_t MARGIN = 14;
 constexpr int16_t TOP = TOP_BAR_HEIGHT + 4;
 constexpr uint8_t MAX_HEADLINE = 2;     // a long title takes a second line
 constexpr uint8_t MAX_PLATFORMS = 2;
+constexpr uint8_t PLATFORM_LINES = 2;   // a long name takes a second line, never cut
 constexpr int16_t MARK_W = 9;           // the tick or the cross
 constexpr int16_t MARK_GAP = 5;
 constexpr int16_t COLUMN_GAP = 8;
@@ -59,6 +62,37 @@ void drawMark(Ui::Renderer& tft, int16_t x, int16_t midY, bool given, uint16_t c
         stroke(tft, r, t, l, b, colour);
     }
 }
+
+/* A kind of console, on one line where it fits and on two where it does not,
+ * parted at its comma if each half then fits. */
+struct PlaceName {
+    const char* whole = "";
+    char line[PLATFORM_LINES][Ui::WRAP_LINE_MAX] = {};
+    uint8_t lines = 1;
+
+    void set(Ui::Renderer& tft, const char* name, int16_t width) {
+        whole = name;
+        lines = 1;
+        if (tft.textWidth(name, Ui::Type::Text) <= width) return;
+        const char* const comma = strchr(name, ',');
+        if (comma != nullptr && comma[1] == ' ') {
+            const size_t first = static_cast<size_t>(comma - name) + 1;
+            if (first < sizeof(line[0]) && strlen(comma + 2) < sizeof(line[1])) {
+                memcpy(line[0], name, first);
+                line[0][first] = '\0';
+                strcpy(line[1], comma + 2);
+                if (tft.textWidth(line[0], Ui::Type::Text) <= width &&
+                    tft.textWidth(line[1], Ui::Type::Text) <= width) {
+                    lines = 2;
+                    return;
+                }
+            }
+        }
+        lines = Ui::wrapLines(tft, name, width, Ui::Type::Text, line, PLATFORM_LINES);
+        if (lines > PLATFORM_LINES) lines = PLATFORM_LINES;
+    }
+    const char* at(uint8_t i) const { return lines == 1 ? whole : line[i]; }
+};
 
 Rect buttonRect(int16_t w, int16_t h) {
     return Rect{static_cast<int16_t>((w - BUTTON_W) / 2),
@@ -130,10 +164,34 @@ void CompatibilityScreen::renderStatic(GameHost& host) {
     /* Where it does play: every kind of console that gives all of it, a line
      * each. A game every kind plays has no list worth reading. */
     const uint8_t needs = app_->needs();
+    const uint8_t gives = PlayAbilities::provided();
+    const bool everywhere = Compatibility::platformAt(needs, Compatibility::PLATFORM_COUNT - 1) != nullptr;
+    uint8_t platforms = 0;
+    while (platforms < MAX_PLATFORMS && Compatibility::platformAt(needs, platforms) != nullptr) ++platforms;
+    if (everywhere) platforms = 1;
+    PlaceName places[MAX_PLATFORMS];
+    uint8_t placeLines = 0;
+    auto name = [&](uint8_t i, const char* text) {
+        places[i].set(tft, text, textW);
+        placeLines = static_cast<uint8_t>(placeLines + places[i].lines);
+    };
+    /* The names from y down, a line each or two. */
+    auto drawPlaces = [&](uint8_t n, int16_t at) {
+        for (uint8_t i = 0; i < n; ++i) {
+            for (uint8_t l = 0; l < places[i].lines; ++l) {
+                centred(places[i].at(l), at, Ui::text());
+                at = static_cast<int16_t>(at + lineH);
+            }
+        }
+    };
+
     if (leftOut) {
         uint8_t others = 0;
-        while (others < MAX_PLATFORMS && Compatibility::elsewhereAt(needs, others) != nullptr) ++others;
-        const int16_t lines = static_cast<int16_t>(headlines + 1 + (others > 0 ? 1 + others : 0));
+        while (others < MAX_PLATFORMS && Compatibility::elsewhereAt(needs, others) != nullptr) {
+            name(others, tr(Compatibility::elsewhereAt(needs, others)->name));
+            ++others;
+        }
+        const int16_t lines = static_cast<int16_t>(headlines + 1 + (others > 0 ? 1 + placeLines : 0));
         const int16_t spare = static_cast<int16_t>(button.y - 4 - TOP - lines * lineH);
         int16_t gap = static_cast<int16_t>(spare / 4);
         if (gap > LEFT_OUT_GAP) gap = LEFT_OUT_GAP;
@@ -148,22 +206,17 @@ void CompatibilityScreen::renderStatic(GameHost& host) {
         if (others == 0) return;
         at = static_cast<int16_t>(at + lineH + gap);
         centred(tr("It is now available on:"), at, Ui::muted());
-        for (uint8_t i = 0; i < others; ++i) {
-            at = static_cast<int16_t>(at + lineH);
-            centred(tr(Compatibility::elsewhereAt(needs, i)->name), at, Ui::text());
-        }
+        drawPlaces(others, static_cast<int16_t>(at + lineH));
         return;
     }
-    const uint8_t gives = PlayAbilities::provided();
-    const bool everywhere = Compatibility::platformAt(needs, Compatibility::PLATFORM_COUNT - 1) != nullptr;
-    uint8_t platforms = 0;
-    while (platforms < MAX_PLATFORMS && Compatibility::platformAt(needs, platforms) != nullptr) ++platforms;
-    if (everywhere) platforms = 1;
+    for (uint8_t i = 0; i < platforms; ++i) {
+        name(i, everywhere ? tr("Every kind of console") : tr(Compatibility::platformAt(needs, i)->name));
+    }
 
     const uint8_t count = Compatibility::needCount(needs);
     const int16_t room = static_cast<int16_t>(button.y - 4 - TOP);
     const Compatibility::Layout lay =
-        Compatibility::layout(room, static_cast<uint8_t>(headlines + 1 + platforms), count, lineH);
+        Compatibility::layout(room, static_cast<uint8_t>(headlines + 1 + placeLines), count, lineH);
 
     int16_t y = static_cast<int16_t>(TOP + lay.gap / 2);
     for (uint8_t i = 0; i < headlines; ++i) {
@@ -218,9 +271,5 @@ void CompatibilityScreen::renderStatic(GameHost& host) {
 
     y = static_cast<int16_t>(y + lay.gap);
     centred(tr("You can play it on:"), y, Ui::muted());
-    for (uint8_t i = 0; i < platforms; ++i) {
-        y = static_cast<int16_t>(y + lineH);
-        centred(everywhere ? tr("Every kind of console") : tr(Compatibility::platformAt(needs, i)->name), y,
-                Ui::text());
-    }
+    drawPlaces(platforms, static_cast<int16_t>(y + lineH));
 }

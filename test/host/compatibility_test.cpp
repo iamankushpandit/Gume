@@ -108,17 +108,17 @@ int main() {
 
     /* The page never runs past the room there is, in a font 16 high or in
      * Hindi's 19 and 20, with a title of one line or two and up to two kinds
-     * of console: 151 is the 320x240 canvas between the bar and OK. Every
+     * of console, one of which may take two lines: 151 is the 320x240 canvas between the bar and OK. Every
      * need two games at once could have today gets its row. */
     for (int16_t lineH : {16, 19, 20}) {
-        for (uint8_t lines = 3; lines <= 5; ++lines) {
+        for (uint8_t lines = 3; lines <= 6; ++lines) {
             for (uint8_t needs = 0; needs <= NEED_COUNT; ++needs) {
                 const Layout l = layout(155, lines, needs, lineH);
                 CHECK(lines * lineH + (l.rows + 1) * l.rowH + 2 * l.gap <= 155 || l.rows <= 1);
                 CHECK(l.rowH > lineH && l.rowH <= (lineH < ROW_MOST ? ROW_MOST : lineH + 1));
                 CHECK(l.rows <= needs && (needs == 0 || l.rows >= 1));
                 if (needs <= 2 && lines <= 4) CHECK(l.rows == needs);
-                if (needs <= 3 && lineH == 16) CHECK(l.rows == needs);
+                if (needs <= (lines <= 5 ? 3 : 2) && lineH == 16) CHECK(l.rows == needs);
             }
         }
     }
@@ -163,7 +163,7 @@ int main() {
     CHECK(elsewhereAt(PlayAbilities::DRAGGING, 0) == nullptr);
 
     /* The table says what the consoles' own profiles say. */
-    const Platform* pi = named("A Raspberry Pi with a phone");
+    const Platform* pi = named("A Raspberry Pi connected to a TV, driven by a phone");
     const Platform* rg = named("An Anbernic RG40XX V");
     CHECK(pi != nullptr && rg != nullptr);
     const int piZeroW = profilePlays("host/consoles/raspberrypi-zero-w.conf");
