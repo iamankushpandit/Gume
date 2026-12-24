@@ -74,9 +74,12 @@ on the Galaxy Tab A -- and since 21 December its text grew with it, all
 three sizes alike. That put them 1 : 2 : 3.25 apart: small help lines, a
 middling question and very large answers on one screen. Now the platform
 says how much of that growth each size takes (`src/ui/TypeZoom.h`, one
-answer per platform): on Android Caption takes 1.1 of it, Text 0.9 and
-Display 0.7, so the help, the question and the answers are 28, 46 and 58 of
-the Tab A's pixels high instead of 26, 51 and 83. Text is never drawn under
+answer per platform): on Android Caption takes all of it, Text 0.9 and
+Display 0.7, so the help, the question and the answers are 26, 46 and 58 of
+the Tab A's pixels high instead of 26, 51 and 83. No size grows more than the
+canvas: a game fits its words in the canvas's units, and Caption at 1.1 of
+the growth, as first chosen, drew a fitted line a tenth wider than its room
+-- Chess's lobby in French by about 11 canvas pixels at each edge. Text is never drawn under
 its whole size, and no box moved. Grown words are also placed as the cell
 they are drawn in, and a middle datum by the middle of their capitals, so
 they are centred in their buttons: Botany's and Space's words sat 10 of the

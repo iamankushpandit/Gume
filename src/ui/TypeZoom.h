@@ -22,7 +22,11 @@
  * to be one family of sizes (card 131).
  *
  * So the platform says, for each type role, how much of that growth the role
- * takes, in thousandths: 1000 is all of it, as before. The answer is used
+ * takes, in thousandths: 1000 is all of it, as before, and no answer may be
+ * more. A game measures its words in canvas units, and
+ * ScaledRenderer::textWidth() gives them by dividing out the role's zoom,
+ * which is the canvas's stretch only up to 1000: above it a line fitted to
+ * its room is drawn wider than its room. The answer is used
  * only where the canvas is stretched by a fraction and the text is drawn from
  * a typeface; at a whole scale, and on a board, nothing reads it. It is
  * constant for the run. Text never comes out smaller than its whole size.

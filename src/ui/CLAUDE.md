@@ -219,9 +219,13 @@ everywhere but Android, so the PC build, the Raspberry Pi on a television and
 the RG40XX V grow every size alike, as before. On an Android tablet the same
 growth put a quiz's three sizes 1 : 2 : 3.25 apart -- small help, a middling
 question, very large answers -- and the owner chose, from a sheet of five
-quizzes on the Tab A, Caption at 1.1, Text at 0.9 and Display at 0.7 of it
-(card 131; `host/src/TypeZoomTablet.h`, the one table). Text is never drawn
-under its whole size. `BRAINO_TYPE_ZOOM=tablet` shows it on the PC build.
+quizzes on the Tab A, Text at 0.9 and Display at 0.7 of it, and Caption
+all of it (card 131; `host/src/TypeZoomTablet.h`, the one table). Text is
+never drawn under its whole size, and **no size takes more than all of it**:
+a game fits its words in canvas units, and `ScaledRenderer::textWidth()`
+answers in canvas units by dividing out the size's own zoom, which is the
+canvas's stretch only up to all of it. Caption at 1.1 was drawn a tenth
+wider than it was measured, and fitted lines ran out of their room. `BRAINO_TYPE_ZOOM=tablet` shows it on the PC build.
 `test/host/type_zoom_test.cpp`.
 
 **Grown text is placed as the cell it is drawn in, on Android**

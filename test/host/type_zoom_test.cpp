@@ -124,7 +124,7 @@ void allOfItIsAsBefore() {
     CHECK(panel.drawnAt == 1000);
 }
 
-/* The tablets' shares on the Tab A: 1.84, 1.44 and 1.12 of the 1x size. */
+/* The tablets' shares on the Tab A: 1.6, 1.44 and 1.12 of the 1x size. */
 void tabletShares() {
     Typeface panel;
     panel.caption = TypeZoomTablet::share(Ui::Type::Caption);
@@ -132,23 +132,39 @@ void tabletShares() {
     panel.display = TypeZoomTablet::share(Ui::Type::Display);
     Ui::ScaledRenderer canvas{panel};
     canvas.configure(512, 384);
-    CHECK(drawnZoom(canvas, panel, Ui::Type::Caption) == 1760);
+    CHECK(drawnZoom(canvas, panel, Ui::Type::Caption) == 1600);
     CHECK(drawnZoom(canvas, panel, Ui::Type::Text) == 1440);
     CHECK(drawnZoom(canvas, panel, Ui::Type::Display) == 1120);
-    /* In the tablet's own pixels (1 canvas pixel = 3.2): 28, 46 and 58, the
-     * heights the owner chose from (8, 16 and 26 at 1x, times 2 for the UI
-     * scale of 2, times the zoom). */
-    CHECK(8 * 2 * 1760 / 1000 == 28);
+    /* In the tablet's own pixels (1 canvas pixel = 3.2): 25.6, 46 and 58 --
+     * 8, 16 and 26 at 1x, times 2 for the UI scale of 2, times the zoom. */
+    CHECK(8 * 2 * 1600 / 1000 == 25);
     CHECK(16 * 2 * 1440 / 1000 == 46);
     CHECK(26 * 2 * 1120 / 1000 == 58);
-    /* A width is in canvas units still: 11 letters, 6 each, at 1x (a
-     * pixel lost to rounding on the way there and back at most). */
+    /* A width is in canvas units: 11 letters, 6 each, at 1x (a pixel lost to
+     * rounding on the way there and back at most). */
     CHECK(canvas.textWidth("Which part?", Ui::Type::Display) >= 65 &&
           canvas.textWidth("Which part?", Ui::Type::Display) <= 66);
-    CHECK(canvas.textWidth("Which part?", Ui::Type::Caption) >= 65 &&
-          canvas.textWidth("Which part?", Ui::Type::Caption) <= 66);
     /* A role the scale does not know takes all of it. */
     CHECK(drawnZoom(canvas, panel, 7) == 1600);
+}
+
+/* No share is above 1000. textWidth() is the canvas width only up to the
+ * canvas's own stretch: a role grown more is drawn wider than a game measured
+ * it, and a line fitted to its room runs out of it. Caption at 1100 did, by a
+ * tenth. Every role, and a role the scale does not know. */
+void noShareAboveAll() {
+    for (uint8_t role : {Ui::Type::Caption, Ui::Type::Text, Ui::Type::Display, uint8_t(6),
+                         uint8_t(7)}) {
+        CHECK(TypeZoomTablet::share(role) <= 1000);
+    }
+    /* And what a share of 1000 means on the Tab A: drawn at the canvas's
+     * own 1.6, so a line measured to fit its room is drawn the room's width
+     * in the tablet's pixels. */
+    Typeface panel;
+    panel.caption = TypeZoomTablet::share(Ui::Type::Caption);
+    Ui::ScaledRenderer canvas{panel};
+    canvas.configure(512, 384);
+    CHECK(drawnZoom(canvas, panel, Ui::Type::Caption) == 1600);
 }
 
 /* Never smaller than the whole size: a fill only a little over 1x, where
@@ -190,6 +206,7 @@ void hostAnswersAllOfIt() {
 int main() {
     allOfItIsAsBefore();
     tabletShares();
+    noShareAboveAll();
     neverUnderWhole();
     bitmapsAreNotAsked();
     hostAnswersAllOfIt();

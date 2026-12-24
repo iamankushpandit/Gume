@@ -100,9 +100,10 @@ tablet, the owner asked for the earlier size back on both devices (card
 its text grows with it (`src/ui/CLAUDE.md`, "Type"), so a game is drawn the
 same size at both -- the larger sizes by less than the canvas
 (`HostTypeZoomAndroid.cpp`): on the Tab A a quiz's help, question and
-answers are 28, 46 and 58 of its pixels high, where growing all three alike
+answers are 26, 46 and 58 of its pixels high, where growing all three alike
 made 26, 51 and 83 (card 131, chosen by the owner from a sheet of five
-quizzes).
+quizzes). None grows more than the canvas: a game measures its words in
+canvas units, and a size grown more is drawn wider than it was measured.
 
 **The panel stays clear of what Android keeps.** A phone draws its three
 navigation buttons, its accessibility button and its camera cutout over a

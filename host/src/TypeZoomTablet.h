@@ -18,18 +18,24 @@
  * cannot come to differ.
  *
  * On the Galaxy Tab A (512x384, the game canvas stretched 1.6 times) these
- * make line heights of 28, 46 and 58 of the tablet's pixels for Caption,
+ * make line heights of 26, 46 and 58 of the tablet's pixels for Caption,
  * Text and Display, where all of the growth made 26, 51 and 83: a step of
- * 1 : 1.6 : 2 from the help to the answers instead of 1 : 2 : 3.25. The
- * owner chose it from a sheet of the five quizzes (card 131, 24 December
- * 2026). Caption grows a little more than the canvas, so a help line under
- * a question is read rather than peered at; Display a good deal less, so a
- * big answer is big and not shouting. Caption was 1.15 on that sheet; it
- * came down to 1.1 when the owner found Roman's help line close against
- * the question's box under it. */
+ * 1 : 1.8 : 2.2 from the help to the answers instead of 1 : 2 : 3.25. The
+ * owner chose Text and Display from a sheet of the five quizzes (card 131,
+ * 24 December 2026): Display a good deal less than the canvas, so a big
+ * answer is big and not shouting.
+ *
+ * Caption takes all of it, and NO SHARE MAY BE ABOVE 1000. A game fits its
+ * words in canvas units, and ScaledRenderer::textWidth() answers in canvas
+ * units by dividing out the role's own zoom -- which is the canvas's
+ * stretch only while the share is at most all of it. Caption was 1.1 of the
+ * growth at first, and then a line fitted to its room was drawn a tenth
+ * wider than it: Chess's lobby in French lost about 11 canvas pixels at
+ * each edge, as did Roman's help and Vepoly's panel. Under 1000 a word is
+ * drawn narrower than it was measured, which only leaves room. */
 namespace TypeZoomTablet {
 
-constexpr uint16_t CAPTION = 1100;
+constexpr uint16_t CAPTION = 1000;
 constexpr uint16_t TEXT = 900;
 constexpr uint16_t DISPLAY = 700;
 
@@ -44,5 +50,8 @@ constexpr uint16_t share(uint8_t role) {
          : role == Ui::Type::Display ? DISPLAY
                                      : 1000;
 }
+
+static_assert(CAPTION <= 1000 && TEXT <= 1000 && DISPLAY <= 1000,
+              "a share above 1000 draws a line wider than the game measured it");
 
 }  // namespace TypeZoomTablet
