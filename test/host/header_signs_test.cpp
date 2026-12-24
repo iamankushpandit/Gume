@@ -234,6 +234,8 @@ int main(int argc, char** argv) {
     // The administrator's, which is not a header's but is drawn as tall as one
     // on a small panel (PlayerBubbles.h).
     const Sign admin{"administrator", EvenSides, [](R& t) { Ui::drawAdminSign(t, Ui::signBox(SLOT), INK, GROUND); }};
+    // Beside each player on that screen, and as bare.
+    const Sign edit{"edit", 0, [](R& t) { Ui::drawEditSign(t, Ui::signBox(SLOT), INK, GROUND); }};
     const Sign gear{"gear", EvenSides | EvenEnds, [](R& t) { Ui::drawGearIcon(t, Ui::signBox(SLOT), INK, GROUND); }};
     const Sign phone{"phone", EvenSides, [](R& t) { Ui::drawPhoneIcon(t, SLOT, GROUND); }};
     const Sign sound{"speaker", EvenEnds, [](R& t) { Ui::drawSpeakerIcon(t, SLOT, false, GROUND); }};
@@ -251,11 +253,13 @@ int main(int argc, char** argv) {
     // In the ink, as on a bar where no red tells: the shape has to say it.
     const Sign low{"battery, low", OwnWidth | ThinLine, [](R& t) { Ui::drawBatterySign(t, CX, CY, 12, true, false, INK, GROUND); }};
 
-    for (const Sign* s : {&home, &lock, &admin, &gear, &phone, &sound, &mute, &turns, &held, &synced, &unset, &card,
+    for (const Sign* s : {&home, &lock, &admin, &edit, &gear, &phone, &sound, &mute, &turns, &held, &synced, &unset, &card,
                           &empty, &rune, &down, &battery, &charging, &low}) {
         check(*s, show);
     }
     pair(lock, admin);
+    pair(admin, edit);
+    pair(gear, edit);
     pair(sound, mute);
     pair(turns, held);
     pair(synced, unset);
@@ -292,6 +296,29 @@ int main(int argc, char** argv) {
         g_pictures += "administrator, 25 " + std::to_string(s.x0 - CX) + '\n' + picture(p, s) + '\n';
         if (show) std::printf("%s", picture(p, s).c_str());
 
+        PanelPixels pencil(60, 40, GROUND);
+        Ui::drawEditSign(pencil, Rect{CX - 12, CY - 12, 25, 25}, INK, GROUND);
+        const Shape e = shapeOf(pencil);
+        if (e.h() != 25 || e.w() != 25 || e.x0 != CX - 12) fail("edit, 25", "is not 25 by 25");
+        g_pictures += "edit, 25 " + std::to_string(e.x0 - CX) + '\n' + picture(pencil, e) + '\n';
+        if (show) std::printf("%s", picture(pencil, e).c_str());
+
+        /* A pencil is a point, a body and a rubber: the ground shows inside
+         * the point, and again between the body and the rubber. */
+        for (const int16_t half : {int16_t{7}, int16_t{8}, int16_t{9}, int16_t{10}, int16_t{11}, int16_t{12}}) {
+            PanelPixels q(60, 40, GROUND);
+            Ui::drawEditSign(q, Rect{static_cast<int16_t>(CX - half), static_cast<int16_t>(CY - half),
+                                     static_cast<int16_t>(2 * half + 1), static_cast<int16_t>(2 * half + 1)}, INK, GROUND);
+            int parts = 0;
+            bool on = false;
+            for (int k = half; k >= -half; --k) {   // from the point to the far corner
+                const bool lit = q.at(CX - k, CY + k) != GROUND;
+                parts += lit && !on;
+                on = lit;
+            }
+            if (parts != 3) fail("edit", "has not a point, a body and a rubber");
+        }
+
         std::ifstream in("src/games/ProfileDraw.cpp", std::ios::binary);
         const std::string code((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         const auto calls = [&](const char* what) {
@@ -299,6 +326,7 @@ int main(int argc, char** argv) {
             for (size_t at = code.find(what); at != std::string::npos; at = code.find(what, at + 1)) ++n;
             return n;
         };
+        if (calls("Ui::drawEditSign(") != 1) fail("ProfileDraw.cpp", "does not draw the pencil once");
         if (calls("Ui::drawAdminSign(") != 1 || calls("Ui::drawLockIcon(") != 1) {
             fail("ProfileDraw.cpp", "does not draw the administrator's sign once and the padlock once");
         }

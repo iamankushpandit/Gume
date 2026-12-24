@@ -89,6 +89,9 @@ void drawLockIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg)
 /* The sign of the administrator, in the middle of `r`: a shield with a star
  * taken out in `bg`. Never the padlock, which turns the screen off. */
 void drawAdminSign(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
+/* Change this player: a pencil, in the middle of `r`, its cut point taken out
+ * in `bg`. */
+void drawEditSign(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
 /* The gear: a wheel, eight teeth and a bore. `bg` is what is behind it, which
  * the bore is punched back out in. Sized by the rect -- signBox() in a
  * header, larger on the Settings tile. */

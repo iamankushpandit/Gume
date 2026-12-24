@@ -7166,13 +7166,14 @@ def _bubble_place(i, w, h, in_use=False):
     """PlayerBubbles::place(), as (cx, cy, r, px, py, pr, lx, ly, lr, name_y)."""
     cols = 2 if h > w else 3
     cw, ch = (w - 12) // cols, (h - 34 - 57) // (6 // cols)
-    base = min((ch - 6 - 7 - 16 - 3) // 2, cw * 10 // 36, 52)
+    base = min((ch - 6 - 7 - 16 - 3) // 2, cw // 4, 52)
     cx, cy = 6 + cw * (i % cols) + cw // 2, 57 + ch * (i // cols) + 6 + base
     r = base + 1 + base // 30 if in_use else base
-    pr, lr = max(11, min(15, base * 2 // 5)), max(7, min(12, base // 3))
+    lr = max(7, min(12, base // 3))
+    pr = lr + 4
     clear = r + (5 if in_use else 0) + 2
     pd, ld = clear + pr, clear + lr
-    return (cx, cy, r, cx + pd * 92 // 100, cy + pd * 39 // 100, pr,
+    return (cx, cy, r, cx + pd, cy + pd * 39 // 100, pr,
             cx - ld * 90 // 100, cy - ld * 43 // 100, lr, cy + base + 7)
 
 
@@ -7203,12 +7204,8 @@ def _picker(w, h, names, active):
             d.text((cx + along - d.textlength(who, font=F2) / 2, name_y), who, font=F2, fill=TEXT)
         if who == "Guest":
             continue
-        disc(px, py, pr, PANEL, MUTED)
-        s = pr // 2
-        t = (s + 1) // 2
-        left, low = px - s + t, py + s - t
-        d.polygon([(px + s - t, py - s), (px + s, py - s + t), (left + t, low), (px - s, py + s),
-                   (left, low - t)], fill=TEXT)
+        # Ui::drawEditSign(), bare on the ground: 15 rows, or 25 on a larger panel.
+        sign(d, {7: "edit", 12: "edit, 25"}[lr], px, py, BG, TEXT)
         if i == 0:
             # Ui::drawAdminSign(), 15 rows on a small panel and 25 on a larger.
             sign(d, {7: "administrator", 12: "administrator, 25"}[lr], lx, ly, BG, TEXT)

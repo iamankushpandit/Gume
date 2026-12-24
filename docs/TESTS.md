@@ -345,7 +345,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 178 | Choose your profile shows each player as a bubble with their first letter and their name below, told apart by the letter and the name as well as by colour, and seen in every theme | README | `player_bubbles_test.cpp`: on every panel, both ways up, no bubble, name, pencil or administrator's sign touches another; in every theme a bubble is 3:1 on the ground and its letter 4.5:1 on it. `header_signs_test.cpp`: the administrator's sign is not the padlock that turns the screen off | source | host | test |
+| 178 | Choose your profile shows each player as a bubble with their first letter and their name below, told apart by the letter and the name as well as by colour, and seen in every theme | README | `player_bubbles_test.cpp`: on every panel, both ways up, no bubble, name, pencil or administrator's sign touches another; in every theme a bubble is 3:1 on the ground and its letter 4.5:1 on it. `header_signs_test.cpp`: the administrator's sign is not the padlock that turns the screen off, and the pencil shows a point, a body and a rubber at every size | source | host | test |
 | 179 | The first time Guest is chosen after a start, the console says that Guest's scores are not saved, and only then | README | `walk_test.py`: the note is up the first time Guest is chosen, and never after another player or a second time | PC | walk, walk-cards | test |
 
 ## Settings' sliders on a tablet

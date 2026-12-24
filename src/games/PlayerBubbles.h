@@ -43,7 +43,9 @@ constexpr int16_t NAME_GAP = 7;     // and under it
 constexpr int16_t RING = 3;         // from the edge of the bubble in use to its ring
 constexpr int16_t RING_W = 2;
 constexpr int16_t MOST_R = 52;
-constexpr int16_t FINGER = 24;      // how far round its middle a pencil is pressed from
+constexpr int16_t FINGER = 28;      // how far round its middle a pencil is pressed from
+constexpr int16_t STOP_AIR = 4;     // from a pencil to the edge of its stop: the ring's rows and one
+constexpr int16_t STOP_CORNER = 6;
 
 struct Box {
     int16_t x, y, w, h;
@@ -51,8 +53,8 @@ struct Box {
 
 struct Place {
     int16_t cx, cy, r;      // the bubble
-    int16_t px, py, pr;     // its pencil
-    int16_t lx, ly, lr;     // the administrator's sign
+    int16_t px, py, pr;     // its pencil, and how far the d-pad's stop reaches round it
+    int16_t lx, ly, lr;     // the administrator's sign; both signs reach lr from their middle
     int16_t nameY;          // the top of the name
     Box cell;               // the bubble and its name: what a press may land on
 };
@@ -67,7 +69,7 @@ inline Place place(uint8_t i, int16_t w, int16_t h, bool inUse = false) {
     const int cellW = (w - 2 * SIDE) / cols;
     const int cellH = (h - FOOT_H - GRID_TOP) / rows;
     int r = (cellH - ABOVE - NAME_GAP - NAME_H - 3) / 2;
-    const int byWidth = cellW * 10 / 36;    // a bubble and its pencil, in a narrow column
+    const int byWidth = cellW / 4;    // a bubble and its pencil, in a narrow column
     if (r > byWidth) r = byWidth;
     if (r > MOST_R) r = MOST_R;
     Place p;
@@ -77,12 +79,12 @@ inline Place place(uint8_t i, int16_t w, int16_t h, bool inUse = false) {
     p.cell = Box{i16(p.cx - cellW / 2 + 1), i16(p.cy - r - ABOVE + 1), i16(cellW - 2),
                  i16(ABOVE + 2 * r + NAME_GAP + NAME_H)};
     p.r = i16(inUse ? r + 1 + r / 30 : r);
-    p.pr = i16(r * 2 / 5 < 11 ? 11 : r * 2 / 5 > 15 ? 15 : r * 2 / 5);
-    const int clear = p.r + (inUse ? RING + RING_W : 0) + 2;
-    const int pd = clear + p.pr;
-    p.px = i16(p.cx + pd * 92 / 100);
-    p.py = i16(p.cy + pd * 39 / 100);
     p.lr = i16(r / 3 < 7 ? 7 : r / 3 > 12 ? 12 : r / 3);
+    p.pr = i16(p.lr + STOP_AIR);
+    const int clear = p.r + (inUse ? RING + RING_W : 0) + 2;
+    /* The stop is square, so all of it stands beside the bubble. */
+    p.px = i16(p.cx + clear + p.pr);
+    p.py = i16(p.cy + (clear + p.pr) * 39 / 100);
     const int ld = clear + p.lr;
     p.lx = i16(p.cx - ld * 90 / 100);
     p.ly = i16(p.cy - ld * 43 / 100);

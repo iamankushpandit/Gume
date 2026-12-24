@@ -105,6 +105,13 @@ as heavy as its neighbours, locked or not. What a finger presses has not
 moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
 sign in every state, and the mock-ups are drawn from those pixels.
 
+**The pencil beside a player looks like a pencil (issue 184).** It was a
+slanted wedge in a round badge, which read as a blade. It has a point, a body
+and a rubber now, and stands bare beside the player, as tall as the
+administrator's shield. More of the screen round it takes a press than
+before, and a remote's selector stops on it as it did. In a narrow column a
+player's bubble is a little smaller, to keep the two apart.
+
 **The player's name on the home screen is a button (issue 160).** Pressing
 the name beside the Braino! mark opened the list of players before, and
 nothing showed it: the name was plain text. It stands in a button now, in the

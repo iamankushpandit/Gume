@@ -25,18 +25,10 @@
 using Lang::tr;
 
 namespace {
-/* The pencil that says Edit, inside a round of radius `r`: a barrel at half a
- * right angle and its point, clear of the three rows of the round's edge that
- * the d-pad's selector paints. */
-void drawPencil(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t r, uint16_t ink, uint16_t ground) {
-    const int16_t s = static_cast<int16_t>(r / 2);
-    const int16_t t = static_cast<int16_t>((s + 1) / 2);
-    const int16_t left = static_cast<int16_t>(cx - s + t), low = static_cast<int16_t>(cy + s - t);
-    const int16_t far = static_cast<int16_t>(left + t), high = static_cast<int16_t>(low - t);
-    tft.fillTriangle(cx + s - t, cy - s, cx + s, cy - s + t, left, high, ink);
-    tft.fillTriangle(cx + s, cy - s + t, left, high, far, low, ink);
-    tft.fillTriangle(left, high, far, low, cx - s, cy + s, ink);
-    if (r >= 14) tft.drawLine(left, high, far, low, ground);
+/* The box of a sign reaching `half` each way from its middle. */
+Rect signRect(int16_t cx, int16_t cy, int16_t half) {
+    return Rect{static_cast<int16_t>(cx - half), static_cast<int16_t>(cy - half),
+                static_cast<int16_t>(2 * half + 1), static_cast<int16_t>(2 * half + 1)};
 }
 
 /* Nobody's name may run under the next bubble. In twice where it is the
@@ -284,14 +276,17 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
     drawLetter(tft, p.cx, p.cy, p.r, name, tones.ink);
     drawUnder(tft, p, name, Ui::text(), inUse);
     if (profile == Board::GUEST_INDEX) return;
-    drawRound(tft, p.px, p.py, p.pr, Ui::panel(), Ui::seenOn(Ui::muted(), Ui::bg()));
-    drawPencil(tft, p.px, p.py, p.pr, Ui::text(), Ui::panel());
+    /* The pencil stands bare on the ground, as the shield does. What the d-pad
+     * stops on is round it, a fill and an outline in the ground's own colour:
+     * nothing to see until the ring is on it, and the same nothing after. */
+    const Rect stop = signRect(p.px, p.py, p.pr);
+    tft.fillRoundRect(stop.x, stop.y, stop.w, stop.h, PlayerBubbles::STOP_CORNER, Ui::bg());
+    tft.drawRoundRect(stop.x, stop.y, stop.w, stop.h, PlayerBubbles::STOP_CORNER, Ui::bg());
+    Ui::drawEditSign(tft, signRect(p.px, p.py, p.lr), Ui::text(), Ui::bg());
     /* The only sign that this one will ask for a PIN, so it has to be seen
      * before the tap and not after. */
     if (board.isAdminProfile(profile)) {
-        Ui::drawAdminSign(tft, Rect{static_cast<int16_t>(p.lx - p.lr), static_cast<int16_t>(p.ly - p.lr),
-                                    static_cast<int16_t>(2 * p.lr + 1), static_cast<int16_t>(2 * p.lr + 1)},
-                          Ui::text(), Ui::bg());
+        Ui::drawAdminSign(tft, signRect(p.lx, p.ly, p.lr), Ui::text(), Ui::bg());
     }
 }
 

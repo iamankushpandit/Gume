@@ -86,8 +86,9 @@ void layout(const Panel& s, int inUse) {
         CHECK(p.nameY > p.cy + b, "%dx%d: a name under a ring", s.w, s.h);
         /* What the selector needs: see PlayerBubbles.h. */
         CHECK(p.px > p.cx + p.r || p.py > p.cy + p.r, "%dx%d: the pencil's middle is in the bubble", s.w, s.h);
-        CHECK(gap2(p.px, p.py, p.cx, p.cy) > int64_t(b + p.pr) * (b + p.pr),
-              "%dx%d: a pencil over the edge or the ring of bubble %u", s.w, s.h, i);
+        CHECK(p.px - p.pr > p.cx + b, "%dx%d: a pencil's stop over the edge or the ring of bubble %u", s.w, s.h, i);
+        /* The three rows the selector paints inside the stop miss the pencil. */
+        CHECK(p.pr >= 11 && p.pr - p.lr > 3, "%dx%d: a stop of %d round a pencil of %d", s.w, s.h, p.pr, p.lr);
         CHECK(gap2(p.lx, p.ly, p.cx, p.cy) > int64_t(b + p.lr) * (b + p.lr),
               "%dx%d: an administrator's sign over the edge or the ring of bubble %u", s.w, s.h, i);
         CHECK(p.py + p.pr <= p.nameY || p.px - p.pr >= p.cx + WIDEST_NAME / 2,

@@ -301,6 +301,40 @@ void drawAdminSign(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg
     }
 }
 
+/* EDIT: a pencil. Its point is cut back to the wood, and there is a gap before
+ * its rubber: without the two it was a slanted wedge, which reads as a blade
+ * (issue 184). Like the shield it stands bare on the ground, as tall as a
+ * header's signs on a small panel.
+ *
+ * In sevenths of half its height. `up` is a corner of its upper long side and
+ * `down` of its lower one, `a` along from where the point ends; the point
+ * itself is the corner at the bottom left. The point is laid down again a
+ * step into the body, over the seam a platform that smooths leaves there. */
+void drawEditSign(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg) {
+    const int16_t cx = middleX(r), cy = middleY(r);
+    const float unit = static_cast<float>(min<int16_t>(r.w, r.h) / 2) / 7.0f;
+    constexpr float WIDE = 5, BODY = 5, GAP = 2, WHOLE = 14 - WIDE;
+    struct Spot { int16_t x, y; };
+    const auto at = [&](float x, float y) {
+        return Spot{static_cast<int16_t>(cx + lroundf(x * unit)), static_cast<int16_t>(cy + lroundf(y * unit))};
+    };
+    const auto up = [&](float a) { return at(-7 + a, 7 - WIDE - a); };
+    const auto down = [&](float a) { return at(-7 + WIDE + a, 7 - a); };
+    const auto tri = [&](Spot a, Spot b, Spot c, uint16_t ink) {
+        tft.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y, ink);
+    };
+    const auto piece = [&](float from, float to) {
+        tri(up(from), up(to), down(to), color);
+        tri(up(from), down(to), down(from), color);
+    };
+    const Spot point = at(-7, 7);
+    piece(0, BODY);
+    tri(point, up(0), down(0), color);
+    tri(point, up(1), down(1), color);
+    piece(BODY + GAP, WHOLE);
+    tri(at(-5, 3.2f), at(-3.2f, 5), at(-5, 5), bg);
+}
+
 /* THE GEAR: a wheel, eight teeth and a bore, built from fills.
  *
  * It was eight outlined quadrilaterals round three concentric outlines, placed
