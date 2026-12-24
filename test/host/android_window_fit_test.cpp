@@ -73,54 +73,99 @@ bool clearOf(const Fit& f, const Panel& p, int winW, int winH, Insets in) {
            b <= winH - in.bottom + 1.0;
 }
 
-void tabATurned() {
-    /* The SM-T350 as it is meant to start: 1024x768, no on-screen buttons. */
-    const Panel p = choosePanel(1024, 768, Insets(), CW, CH);
-    check(p.scale == 3 && p.frameW == 341 && p.frameH == 256, "Tab A: scale 3, laid out on 341x256");
-    check(p.physW == 1023 && p.physH == 768, "Tab A: the panel is 1023x768 real pixels");
-    const Fit f = fit(1024, 768, Insets(), p.physW, p.physH);
-    check(f.bufW == 1024 && f.bufH == 768 && !f.shrunk, "Tab A turned: the buffer is the window");
-    check(f.offX == 0 && f.offY == 0, "Tab A turned: the panel at 0,0, the spare column to its right");
+/* The layout's rule, and what it gives on the two devices: as the app is laid
+ * out now (SHORT_SIDE_MIN, card 129), and with no step down -- the largest
+ * whole scale, as it was from 21 December 2026 until the owner asked for the
+ * earlier size back. The window's arithmetic has to be right for both. */
+struct Rule {
+    const char* name;
+    int shortSideMin;
+    int tabScale, tabFrameW, tabFrameH, tabPhysW, tabPhysH;
+    int tabUpBufW, tabUpBufH, tabUpOffY;
+    int portalScale, portalFrameW, portalFrameH;
+};
+
+const Rule RULES[] = {
+    {"as now", SHORT_SIDE_MIN, 2, 512, 384, 1024, 768, 1024, 1366, 299, 3, 640, 360},
+    {"no step down", 0, 3, 341, 256, 1023, 768, 1023, 1364, 298, 4, 480, 270},
+};
+
+void say(bool ok, const Rule& r, const char* what) {
+    char line[200];
+    std::snprintf(line, sizeof line, "%s (%s)", what, r.name);
+    check(ok, line);
 }
 
-void tabAStartedUpright() {
+void tabATurned(const Rule& r) {
+    /* The SM-T350 as it is meant to start: 1024x768, no on-screen buttons. */
+    const Panel p = choosePanel(1024, 768, Insets(), CW, CH, r.shortSideMin);
+    say(p.scale == r.tabScale && p.frameW == r.tabFrameW && p.frameH == r.tabFrameH, r,
+        "Tab A: the scale and the layout");
+    say(p.physW == r.tabPhysW && p.physH == r.tabPhysH, r, "Tab A: the panel's real pixels");
+    const Fit f = fit(1024, 768, Insets(), p.physW, p.physH);
+    say(f.bufW == 1024 && f.bufH == 768 && !f.shrunk, r, "Tab A turned: the buffer is the window");
+    say(f.offX == 0 && f.offY == 0, r, "Tab A turned: the panel at 0,0");
+}
+
+void tabAStartedUpright(const Rule& r) {
     /* Issue 128: the window handed over before it had turned. The panel is
      * still laid out landscape, as it must be for the canvas. */
-    const Panel p = choosePanel(768, 1024, Insets(), CW, CH);
-    check(p.physW == 1023 && p.physH == 768, "Tab A upright: the panel is still 1023x768");
-    check(!p.insetsKept, "Tab A upright: laid out on the whole window");
-    /* What the old code did: a left edge of (768 - 1023) / 2. */
-    check((768 - p.physW) / 2 < 0, "Tab A upright: the old offset was negative, which wrapped every row");
+    const Panel p = choosePanel(768, 1024, Insets(), CW, CH, r.shortSideMin);
+    say(p.physW == r.tabPhysW && p.physH == r.tabPhysH, r, "Tab A upright: the panel is still landscape");
+    say(!p.insetsKept, r, "Tab A upright: laid out on the whole window");
+    /* What the old code did: a left edge of (768 - panel) / 2. */
+    say((768 - p.physW) / 2 < 0, r, "Tab A upright: the old offset was negative, which wrapped every row");
 
     const Fit f = fit(768, 1024, Insets(), p.physW, p.physH);
-    check(f.shrunk, "Tab A upright: the buffer is shrunk by the compositor");
-    check(inside(f, p), "Tab A upright: the panel is inside the buffer");
-    check(sameShape(f, 768, 1024), "Tab A upright: the buffer has the window's shape, so nothing stretches");
-    check(f.bufW == 1023 && f.bufH == 1364, "Tab A upright: a 1023x1364 buffer");
-    check(f.offX == 0 && f.offY == 298, "Tab A upright: the panel centred top to bottom");
+    say(f.shrunk, r, "Tab A upright: the buffer is shrunk by the compositor");
+    say(inside(f, p), r, "Tab A upright: the panel is inside the buffer");
+    say(sameShape(f, 768, 1024), r, "Tab A upright: the buffer has the window's shape, so nothing stretches");
+    say(f.bufW == r.tabUpBufW && f.bufH == r.tabUpBufH, r, "Tab A upright: the buffer's size");
+    say(f.offX == 0 && f.offY == r.tabUpOffY, r, "Tab A upright: the panel centred top to bottom");
 
     /* Measured again once it has turned: the panel keeps its size, the
      * buffer is the window again. */
     const Fit g = fit(1024, 768, Insets(), p.physW, p.physH);
-    check(g.bufW == 1024 && g.bufH == 768 && !g.shrunk && g.offX == 0 && g.offY == 0,
-          "Tab A, turned after an upright start: the buffer is the window again");
+    say(g.bufW == 1024 && g.bufH == 768 && !g.shrunk && g.offX == 0 && g.offY == 0, r,
+        "Tab A, turned after an upright start: the buffer is the window again");
 }
 
-void portalPlus() {
-    const Panel p = choosePanel(1920, 1080, Insets(), CW, CH);
-    check(p.scale == 4 && p.frameW == 480 && p.frameH == 270, "Portal+: scale 4, laid out on 480x270");
+void portalPlus(const Rule& r) {
+    const Panel p = choosePanel(1920, 1080, Insets(), CW, CH, r.shortSideMin);
+    say(p.scale == r.portalScale && p.frameW == r.portalFrameW && p.frameH == r.portalFrameH, r,
+        "Portal+: the scale and the layout");
     const Fit f = fit(1920, 1080, Insets(), p.physW, p.physH);
-    check(f.bufW == 1920 && f.bufH == 1080 && f.offX == 0 && f.offY == 0 && !f.shrunk,
-          "Portal+: the panel fills the window exactly");
+    say(f.bufW == 1920 && f.bufH == 1080 && f.offX == 0 && f.offY == 0 && !f.shrunk, r,
+        "Portal+: the panel fills the window exactly");
+    /* Started upright too, as a Portal+ on its stand can be. */
+    const Fit u = fit(1080, 1920, Insets(), p.physW, p.physH);
+    say(u.shrunk && inside(u, p) && sameShape(u, 1080, 1920), r, "Portal+ upright: shrunk, whole, not stretched");
 }
 
+/* The step down itself: only while the short side is under the floor and a
+ * smaller scale is left, and never below 1. */
+void stepDown() {
+    check(SHORT_SIDE_MIN == 320, "the floor is 320, what three columns of portrait tiles need");
+    const Panel tv = choosePanel(3840, 2160, Insets(), CW, CH);
+    check(tv.scale == 6 && tv.frameH == 360, "a 4K window: from scale 9 down to 6, a short side of 360");
+    const Panel hd = choosePanel(1280, 720, Insets(), CW, CH);
+    check(hd.scale == 2 && hd.frameW == 640 && hd.frameH == 360, "a 1280x720 window: scale 2, 640x360");
+    const Panel small = choosePanel(800, 480, Insets(), CW, CH);
+    check(small.scale == 1 && small.frameW == 800 && small.frameH == 480, "an 800x480 window: scale 1");
+    const Panel tiny = choosePanel(480, 300, Insets(), CW, CH);
+    check(tiny.scale == 1 && tiny.frameH == 300,
+          "a window shorter than the floor at any scale keeps scale 1 and its own size");
+}
 void phones() {
     /* Buttons on the right of a phone held sideways. */
     {
         const Insets in = insets(0, 0, 144, 0);
         const Panel p = choosePanel(3120, 1440, in, CW, CH);
-        check(p.insetsKept && p.scale == 6 && p.frameW == 496 && p.frameH == 240,
-              "phone, buttons on the right: scale 6, laid out on 496x240");
+        check(p.insetsKept && p.scale == 4 && p.frameW == 744 && p.frameH == 360,
+              "phone, buttons on the right: scale 4, laid out on 744x360");
+        const Panel q = choosePanel(3120, 1440, in, CW, CH, 0);
+        check(q.insetsKept && q.scale == 6 && q.frameW == 496 && q.frameH == 240,
+              "phone, buttons on the right, no step down: scale 6, laid out on 496x240");
         const Fit f = fit(3120, 1440, in, p.physW, p.physH);
         check(f.bufW == 3120 && f.bufH == 1440 && !f.shrunk, "phone, buttons on the right: the buffer is the window");
         check(inside(f, p) && clearOf(f, p, 3120, 1440, in), "phone, buttons on the right: the panel is clear of them");
@@ -209,26 +254,32 @@ void oddWindows() {
     check(bad == 0, "every window size: the panel inside, never stretched, clear of the insets it kept");
 }
 
-void touches() {
+void touches(const Rule& r) {
     int16_t x = 0, y = 0;
     /* Turned: the window's middle is the panel's. */
     {
-        const Panel p = choosePanel(1024, 768, Insets(), CW, CH);
+        const Panel p = choosePanel(1024, 768, Insets(), CW, CH, r.shortSideMin);
         const Fit f = fit(1024, 768, Insets(), p.physW, p.physH);
         toPanel(512.0f, 384.0f, 1024, 768, f, p, x, y);
-        check(x == 170 && y == 128, "Tab A turned: the middle of the glass is the middle of the panel");
+        say(x == r.tabFrameW / 2 && y == r.tabFrameH / 2, r,
+            "Tab A turned: the middle of the glass is the middle of the panel");
     }
     /* Upright and shrunk: the same point of the panel under the finger. */
     {
-        const Panel p = choosePanel(768, 1024, Insets(), CW, CH);
+        const Panel p = choosePanel(768, 1024, Insets(), CW, CH, r.shortSideMin);
         const Fit f = fit(768, 1024, Insets(), p.physW, p.physH);
         toPanel(384.0f, 512.0f, 768, 1024, f, p, x, y);
-        check(x == 170 && y == 128, "Tab A upright: the middle of the glass is still the middle of the panel");
+        say(x == r.tabFrameW / 2 && y == r.tabFrameH / 2, r,
+            "Tab A upright: the middle of the glass is still the middle of the panel");
         toPanel(384.0f, 0.0f, 768, 1024, f, p, x, y);
-        check(y == 0, "Tab A upright: a touch on the black above lands on the panel's top edge");
+        say(y == 0, r, "Tab A upright: a touch on the black above lands on the panel's top edge");
         toPanel(767.0f, 1023.0f, 768, 1024, f, p, x, y);
-        check(x == p.frameW - 1 && y == p.frameH - 1, "Tab A upright: the far corner is the panel's far corner");
+        say(x == p.frameW - 1 && y == p.frameH - 1, r, "Tab A upright: the far corner is the panel's far corner");
     }
+}
+
+void cutoutTouches() {
+    int16_t x = 0, y = 0;
     /* With a cutout on the left, a touch on it lands on the panel's left edge. */
     {
         const Insets in = insets(100, 0, 132, 0);
@@ -244,12 +295,16 @@ void touches() {
 }   // namespace
 
 int main() {
-    tabATurned();
-    tabAStartedUpright();
-    portalPlus();
+    for (const Rule& r : RULES) {
+        tabATurned(r);
+        tabAStartedUpright(r);
+        portalPlus(r);
+        touches(r);
+    }
+    stepDown();
     phones();
     oddWindows();
-    touches();
+    cutoutTouches();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

@@ -14,7 +14,9 @@
  *
  *   choosePanel()  the panel the firmware lays out on, once, at start: the
  *                  largest whole UI scale that leaves the 320x240 canvas
- *                  (host/src/HostPlatform.cpp's findPanel()), laid out in
+ *                  (host/src/HostPlatform.cpp's findPanel()), then a step
+ *                  down while the short side is under SHORT_SIDE_MIN and
+ *                  there is a smaller scale (card 129, below), laid out in
  *                  what the system leaves of the window, or in the whole
  *                  window when that is too small. Always landscape, since
  *                  the activity is.
@@ -44,6 +46,17 @@
 #include <cstdint>
 
 namespace AndroidWindowFit {
+
+/* The short side an Android layout comes down to: the panel's UI scale is
+ * stepped down while the layout's short side is under this and a smaller
+ * scale is left. 320 is what a portrait launcher needs for three columns of
+ * tiles beside the A-Z rail (LauncherLayout::grid() decides that by itself),
+ * and it is how the app was laid out until 21 December 2026: 640x360 on the
+ * Portal+ and 512x384 on the Galaxy Tab A, rather than 480x270 and 341x256.
+ * The owner had chosen the larger writing then, and on seeing it on the
+ * tablet asked for the earlier size back, on both devices (card 129). A
+ * game's canvas fills the panel's height at either scale. */
+constexpr int SHORT_SIDE_MIN = 320;
 
 /* What the system keeps of each edge, in window pixels. */
 struct Insets {
@@ -85,13 +98,15 @@ inline Insets clean(Insets in) {
 }
 
 /* findPanel(): turned to landscape, raised to the canvas, the largest whole
- * scale. */
-inline Panel layOut(int w, int h, int canvasW, int canvasH) {
+ * scale; then down a step at a time while the short side is under
+ * shortSideMin and there is a smaller scale to come down to. */
+inline Panel layOut(int w, int h, int canvasW, int canvasH, int shortSideMin) {
     if (h > w) std::swap(w, h);
     w = std::max(w, canvasW);
     h = std::max(h, canvasH);
     Panel p;
     p.scale = std::max(1, std::min(w / canvasW, h / canvasH));
+    while (p.scale > 1 && h / p.scale < shortSideMin) --p.scale;
     p.frameW = w / p.scale;
     p.frameH = h / p.scale;
     p.physW = p.frameW * p.scale;
@@ -103,17 +118,18 @@ inline int ceilDiv(int64_t a, int64_t b) { return static_cast<int>((a + b - 1) /
 
 }   // namespace detail
 
-inline Panel choosePanel(int winW, int winH, Insets in, int canvasW, int canvasH) {
+inline Panel choosePanel(int winW, int winH, Insets in, int canvasW, int canvasH,
+                         int shortSideMin = SHORT_SIDE_MIN) {
     winW = std::max(1, winW);
     winH = std::max(1, winH);
     in = detail::clean(in);
     const int cw = std::max(1, winW - in.left - in.right);
     const int ch = std::max(1, winH - in.top - in.bottom);
-    Panel p = detail::layOut(cw, ch, canvasW, canvasH);
+    Panel p = detail::layOut(cw, ch, canvasW, canvasH, shortSideMin);
     if (p.physW > cw || p.physH > ch) {
         /* The canvas floor is larger than what is left: lay out on the whole
          * window rather than draw off its edge. */
-        p = detail::layOut(winW, winH, canvasW, canvasH);
+        p = detail::layOut(winW, winH, canvasW, canvasH, shortSideMin);
         p.insetsKept = false;
     }
     return p;

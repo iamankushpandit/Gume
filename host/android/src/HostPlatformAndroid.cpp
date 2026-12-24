@@ -20,13 +20,14 @@
  * measured again whenever Android says it changed, and where the panel goes
  * in it is AndroidWindowFit.h's arithmetic (issue 128).
  *
- * The layout is host/src/HostPlatform.cpp's findPanel(): the largest whole
- * UI scale that still leaves the firmware the 320x240 game canvas. On the
- * Portal+ (1920x1080) that is 4, a 480x270 layout; on the Galaxy Tab A
- * (1024x768) 3, 341x256. It used to come down a step for a 3x3 portrait
- * launcher, and the owner chose the larger writing instead: the portrait
- * launcher is 2x2 here, and a game's text grows with its canvas
- * (Ui::ScaledRenderer). */
+ * The layout starts from host/src/HostPlatform.cpp's findPanel() -- the
+ * largest whole UI scale that still leaves the firmware the 320x240 game
+ * canvas -- and steps the scale down while the short side is under
+ * AndroidWindowFit::SHORT_SIDE_MIN (320): on the Portal+ (1920x1080) 3, a
+ * 640x360 layout; on the Galaxy Tab A (1024x768) 2, 512x384. That is the
+ * app as it looked until 21 December 2026, which the owner asked for back
+ * (card 129); the portrait launcher is 3x3 there by LauncherLayout's own
+ * measure. A game's canvas is fitted to the panel's height either way. */
 
 #include "AndroidWindowFit.h"
 #include "HostAndroid.h"
@@ -157,7 +158,8 @@ uint32_t nowMs() {
 
 /* The panel the firmware lays out on, once, in what the system leaves of
  * the window (host/src/HostPlatform.cpp's findPanel(), minus BRAINO_PANEL:
- * on a device the panel is the window and nothing overrides it). */
+ * on a device the panel is the window and nothing overrides it; then the
+ * step down to SHORT_SIDE_MIN). */
 void findPanel(int winW, int winH, const AndroidWindowFit::Insets& in) {
     thePanel = AndroidWindowFit::choosePanel(winW, winH, in, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
     density = thePanel.scale;

@@ -86,14 +86,18 @@ Everything else in `host/src/` and `host/shim/` is the desktop's own file.
 
 ## The panel
 
-`HostPlatformAndroid.cpp` uses `HostPlatform.cpp`'s `findPanel()`: the
-largest whole UI scale that still leaves the 320x240 game canvas. On the
-Portal+ that is **4**, a **480x270** layout; on the Galaxy Tab A **3**,
-**341x256**. For a while the scale came down a step so that portrait had
-the 3x3 launcher the 4-inch board has (640x360 and 512x384); the owner chose
-the larger writing over the denser grid in 2026-12, so portrait is 2x2 here.
-A game's canvas is fitted to the panel's height at any scale, and its text
-grows with it (`src/ui/CLAUDE.md`, "Type").
+`HostPlatformAndroid.cpp` starts from `HostPlatform.cpp`'s `findPanel()`
+-- the largest whole UI scale that still leaves the 320x240 game canvas --
+and steps the scale down while the layout's short side is under
+`AndroidWindowFit::SHORT_SIDE_MIN`, 320, and a smaller scale is left. On the
+Portal+ that is **3**, a **640x360** layout; on the Galaxy Tab A **2**,
+**512x384**, and the portrait launcher is 3x3 there by `LauncherLayout`'s own
+measure. From 21 December 2026 the step was left out, for larger writing
+(480x270 and 341x256, a 2x2 portrait launcher); having seen that on the
+tablet, the owner asked for the earlier size back on both devices (card
+129). A game's canvas is fitted to the panel's height at either scale, and
+its text grows with it (`src/ui/CLAUDE.md`, "Type"), so a game is drawn the
+same size at both.
 
 **The panel stays clear of what Android keeps.** A phone draws its three
 navigation buttons, its accessibility button and its camera cutout over a

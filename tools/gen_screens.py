@@ -2787,8 +2787,8 @@ def launcher_wide():
 def launcher_tall_dense():
     """The 3x3 portrait grid: LauncherLayout::grid() gives three portrait
     columns where each is at least MIN_DENSE_TILE_W wide beside the rail --
-    the 4-inch board, whose 320x480 is drawn here -- and 2x2 on a 240px panel
-    and on the tablets, whose frames are laid out for the larger writing."""
+    the 4-inch board, whose 320x480 is drawn here, and the Android tablets'
+    360- and 384-wide frames -- and 2x2 on a 240px panel."""
     w, h = 320, 480
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
     d.rectangle([0, 0, w - 1, 77], fill=SURFACE)
@@ -4002,7 +4002,7 @@ def notice_box(d, r, text):
 
 def launcher_nearby():
     """The launcher on a 480x320 panel in landscape (the 4-inch board; the
-    Portal+ lays out at 480x270), as the administrator sees it with the beacon on and three
+    Portal+ lays out at 640x360), as the administrator sees it with the beacon on and three
     consoles just come into range: this console's tag beside the rune, and
     ONE notice for all of them in the header's empty space
     (LauncherApp::measureNoticeArea(): from 12 past the name or the

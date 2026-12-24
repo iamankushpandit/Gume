@@ -442,8 +442,9 @@ constexpr Grid GRID_WIDE{2, 3};
 
 /* Landscape is 2x3 on every panel. Portrait is square: 3x3 where three
  * columns still carry a title of the launcher's smallest size whole
- * (MIN_DENSE_TILE_W) -- the 4-inch board and the Android frames, on the
- * Portal+ and the Galaxy Tab A -- and 2x2 on a 240px panel. */
+ * (MIN_DENSE_TILE_W) -- the 4-inch board, and the Portal+ and the Galaxy
+ * Tab A, which the Android build lays out 360 and 384 wide for it
+ * (host/android/src/AndroidWindowFit.h) -- and 2x2 on a 240px panel. */
 Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH) {
     (void)screenH;
     if (mode != Board::LayoutMode::Vertical) {
