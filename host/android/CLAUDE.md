@@ -82,7 +82,7 @@ these from `host/src/`:
 | `HostCardFolders.cpp` (`$BRAINO_APPS`) | `src/HostCardFoldersAndroid.cpp` | Android mounts the cards; its removable volumes are where a card's games are |
 | `HostLauncherText.cpp` | `src/HostLauncherTextAndroid.cpp` | The launcher's titles are sized for the way up the tablet is now (`LauncherText::perOrientation()`) |
 | `HostTypeZoom.cpp` | `src/HostTypeZoomAndroid.cpp` | On a stretched game canvas the larger sizes of text grow less, so a quiz's help, question and answers are one family (`TypeZoom::onStretch()`), and grown text is centred on what is drawn (`placesGrownCell()`; card 131) |
-| `HostLevelReach.cpp` | `src/HostLevelReachAndroid.cpp` | The tablet has a brightness of its own; where Braino's slider does not reach it, Settings says so (`LevelReach`, issue 155) |
+| `HostLevelReach.cpp` | `src/HostLevelReachAndroid.cpp` | The tablet has a brightness and a volume of its own; where Braino's slider does not reach them, Settings says so (`LevelReach`, issue 155) |
 | `HostDeviceIdentity.cpp` | `src/HostDeviceIdentityAndroid.cpp` | An app reads no processor serial; the identity comes from what Android gives it |
 | `HostEvdevKeys.cpp` | not built | An app reads no `/dev/input`; Android hands it the keys |
 | `HostScreenPin.cpp` (nothing to pin) | `src/HostScreenPinAndroid.cpp` | Android's screen pinning and device owner, through `BrainoKiosk` |
@@ -200,7 +200,7 @@ it in Android's Settings -- and goes back to "Brightness" once it is given.
 give it while Braino runs. The sentence is in `host/src/HostLevelNotes.h`,
 which `tools/lang_catalog.py` gives to the Linux and Android tables alone, so
 no board carries it; `src/hal/LevelReach.h` is the interface, and every
-other platform answers that the slider reaches the device.
+other platform answers that both sliders reach the device.
 
 The activity is locked to landscape: every game is authored
 against the landscape canvas.
@@ -233,8 +233,15 @@ scale. No permission is needed. Three things hold it:
   used to throw it away. `AndroidVolumeLevel` (`src/AndroidVolumeLevel.h`,
   pure, `test/host/android_volume_test.cpp`) decides which level counts.
 - **Where Android will not let an app set it** -- `isVolumeFixed()`, or no
-  `AudioManager` -- the samples are scaled by the slider as before, and the
-  log says so (`[audio] host: ...`).
+  `AudioManager` -- the samples are scaled by the slider as before, the log
+  says so (`[audio] host: ...`), and the Sound tab's caption reads "Volume:
+  Braino's sound only. This device's volume is fixed" in place of "Volume"
+  (`LevelReach::volumeNote()`, from `HostAndroidVolume::control()`).
+- **The slider and the stream's steps are one mapping, both ways**
+  (`host/src/SystemLevels.h`, pure, tested by
+  `test/host/system_levels_test.cpp`): every step of the stream is reached
+  from the slider, a level read from the tablet comes back as the slider
+  shows it, and the ends are the ends.
 
 All of the JNI runs on that thread; `set()` only stores a number, so the
 slider never waits on a binder call.

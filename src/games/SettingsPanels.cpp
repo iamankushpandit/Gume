@@ -565,7 +565,9 @@ void SettingsApp::renderSoundTab(GameHost& host) {
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString(tr("Volume"), 8, static_cast<int16_t>(volumeRect().y - SOUND_CAPTION_H), Ui::Type::Caption);
+    const char* reach = present ? LevelReach::volumeNote() : nullptr;
+    tft.drawString(reach ? tr(reach) : tr("Volume"), 8,
+                   static_cast<int16_t>(volumeRect().y - SOUND_CAPTION_H), Ui::Type::Caption);
     tft.setTextDatum(TR_DATUM);
     if (!present) {
         snprintf(label, sizeof(label), "--");

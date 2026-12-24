@@ -37545,6 +37545,11 @@ msgstr "У игры здесь уже такое имя"
 msgid "Brightness: Braino's screen only. Allow Modify system settings"
 msgstr "Яркость: только экран Braino. Разрешите «Изменение системных настроек»"
 
+#: host/src/HostLevelNotes.h
+#, fuzzy
+msgid "Volume: Braino's sound only. This device's volume is fixed"
+msgstr "Громкость: только звук Braino. Громкость устройства фиксирована"
+
 #: host/src/HostParty.cpp
 #, fuzzy
 msgid "The words in this game are in English."

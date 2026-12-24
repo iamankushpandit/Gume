@@ -35,6 +35,7 @@
  * a number, so the Settings slider never waits on a binder call. */
 
 #include "HostAndroid.h"
+#include "SystemLevels.h"
 
 #include "AndroidVolumeLevel.h"
 
@@ -64,15 +65,14 @@ bool cleared(JNIEnv* e) {
     return true;
 }
 
+/* The slider's travel and the stream's range, both ways: SystemLevels.h,
+ * host-tested. */
 int toIndex(int percent, int top, int maxIndex) {
-    if (top <= 0) return 0;
-    int i = (percent * maxIndex + top / 2) / top;
-    return i < 0 ? 0 : (i > maxIndex ? maxIndex : i);
+    return SystemLevels::volumeIndex(percent, top, maxIndex);
 }
 
 int toPercent(int index, int top, int maxIndex) {
-    if (maxIndex <= 0) return top;
-    return (index * top + maxIndex / 2) / maxIndex;
+    return SystemLevels::volumePercent(index, top, maxIndex);
 }
 
 void tabletAt(int index, int maxIndex) {

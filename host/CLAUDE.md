@@ -980,8 +980,8 @@ is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
 `SystemFacts`, `ScreenTurns`, `ScreenPin` (nothing to pin on Linux; Android
-pins, `android/CLAUDE.md`), `PanelLamp`, `LevelReach` (the brightness slider reaches
-the whole device here, so Settings' caption is as on a board), `TypeZoom` (every size of text grows with a
+pins, `android/CLAUDE.md`), `PanelLamp`, `LevelReach` (both sliders reach the
+whole device here, so Settings' captions are as on a board), `TypeZoom` (every size of text grows with a
 stretched game canvas alike; `BRAINO_TYPE_ZOOM=tablet` shows the Android
 tablets' sizes, from `TypeZoomTablet.h`), `SecretStore` (sealed, or in memory only where
 `HostSecret` has no key), `WasmFiles` and `WasmStack`. Their host versions are in `src/Host*.cpp`, and

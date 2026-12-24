@@ -2667,8 +2667,8 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           ScreenTurns (whether the screen can be turned at
                           all), PanelLamp (whether the light behind the
                           screen is ours to set), LevelReach (whether
-                          Settings' brightness reaches the whole device,
-                          and the words where it does not),
+                          Settings' brightness and volume reach the whole
+                          device, and the words where they do not),
                           SecretStore (how the Wi-Fi password is
                           kept, for About), ScreenPin (keeping the screen
                           on Braino: Android's pinning and device owner;

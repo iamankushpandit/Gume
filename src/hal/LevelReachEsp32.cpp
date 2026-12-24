@@ -7,8 +7,9 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* The ESP32 boards' answer to LevelReach: the slider is the device's. */
+/* The ESP32 boards' answer to LevelReach: both sliders are the device's. */
 
 #include "hal/LevelReach.h"
 
 const char* LevelReach::brightnessNote() { return nullptr; }
+const char* LevelReach::volumeNote() { return nullptr; }

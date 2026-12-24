@@ -37545,6 +37545,11 @@ msgstr "Un jeu d'ici porte déjà son nom"
 msgid "Brightness: Braino's screen only. Allow Modify system settings"
 msgstr "Luminosité : écran de Braino seul. Autorisez Modifier paramètres système"
 
+#: host/src/HostLevelNotes.h
+#, fuzzy
+msgid "Volume: Braino's sound only. This device's volume is fixed"
+msgstr "Volume : son de Braino seul. Le volume de l'appareil est fixe"
+
 #: host/src/HostParty.cpp
 #, fuzzy
 msgid "The words in this game are in English."

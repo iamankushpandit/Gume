@@ -188,17 +188,21 @@ hour hand as on a board. At 1:1 nothing takes them and the lines are drawn
 as before: on the PC build at 320x240, sixteen deals of the clock are the
 same pixel for pixel. Not yet seen on a tablet.
 
-**On Android, Settings says when its brightness is Braino's alone (issue
-155).** Braino's brightness slider is the tablet's brightness only where
-Android lets it write system settings. Without that the slider still dims
-Braino's own window, and looked as if it half worked. Now the caption above
-it says so in words, and what would change it: "Brightness: Braino's screen
-only. Allow Modify system settings". Once the permission is given the
+**On Android, Settings says when its brightness or volume is Braino's alone
+(issue 155).** Braino's brightness slider is the tablet's brightness only
+where Android lets it write system settings, and its volume the tablet's
+media volume only where that is not fixed. Without those the slider still
+dims Braino's own window, or scales its own sound, and looked as if it half
+worked. Now the caption above it says so in words, and what would change it:
+"Brightness: Braino's screen only. Allow Modify system settings", or
+"Volume: Braino's sound only. This device's volume is fixed". Once the permission is given the
 caption is "Brightness" again, within two seconds. A new per-platform
 interface, `src/hal/LevelReach.h`, answers; the boards, the PC build, the
-Raspberry Pis and the RG40XX V answer that the slider reaches the device, so
-their Settings are unchanged, and the sentence is in the Linux and Android
-translation tables alone. Not yet seen on a tablet.
+Raspberry Pis and the RG40XX V answer that both sliders reach the device, so
+their Settings are unchanged, and the sentences are in the Linux and Android
+translation tables alone. The mapping between the slider and the tablet's
+volume steps is now `host/src/SystemLevels.h`, tested both ways by
+`test/host/system_levels_test.cpp`. Not yet seen on a tablet.
 
 **An Android tablet can be kept on Braino (issue 156).** Three levels, each
 further than the one before, and each one undone from Braino or a cable:

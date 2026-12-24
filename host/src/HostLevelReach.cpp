@@ -8,9 +8,10 @@
 // offered. See LICENSE and NOTICE.md.
 
 /* The Linux builds' answer to LevelReach: a PC, the RG40XX V and the
- * Raspberry Pis have no brightness of their own beside Braino's
- * that Settings ought to speak of, so the caption stays as it is. */
+ * Raspberry Pis have no brightness or volume of their own beside Braino's
+ * that Settings ought to speak of, so both captions stay as they are. */
 
 #include "hal/LevelReach.h"
 
 const char* LevelReach::brightnessNote() { return nullptr; }
+const char* LevelReach::volumeNote() { return nullptr; }
