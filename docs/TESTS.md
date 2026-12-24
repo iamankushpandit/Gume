@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**180 promises: 142 proved by a test, 18 only by hand, 20 open.**
+**179 promises: 141 proved by a test, 18 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -332,27 +332,26 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 175 | The signs in a header are one height, one line and the theme's own ink, and each says its state by its shape; the one colour is a low battery's red | README | `header_signs_test.cpp`: the drawn pixels of every sign in every state; `check_contrast.py`: the ink, what is not lit and the low battery on every ground a header has, in every theme | source | host, plan | test |
-| 176 | The signs in a header are one height, one line and the theme's own ink, and each says its state by its shape; the one colour is a low battery's red, and a low battery has a shape of its own as well | README | `header_signs_test.cpp`: the drawn pixels of every sign in every state; `check_contrast.py`: the ink, what is not lit and the low battery on every ground a header has, in every theme | source | host, plan | test |
+| 175 | The signs in a header are one height, one line and the theme's own ink, and each says its state by its shape; the one colour is a low battery's red, and a low battery has a shape of its own as well | README | `header_signs_test.cpp`: the drawn pixels of every sign in every state; `check_contrast.py`: the ink, what is not lit and the low battery on every ground a header has, in every theme | source | host, plan | test |
 
 ## The way to the next level
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 177 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and neither the row nor its words cut short | README | `level_goal_test.cpp` (how many are full, how many more it says, and what is drawn in a room of every width), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
+| 176 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and neither the row nor its words cut short | README | `level_goal_test.cpp` (how many are full, how many more it says, and what is drawn in a room of every width), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
 
 ## Choose your profile
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 178 | Choose your profile shows each player as a bubble with their first letter and their name below, told apart by the letter and the name as well as by colour, and seen in every theme | README | `player_bubbles_test.cpp`: on every panel, both ways up, no bubble, name, pencil or padlock touches another; in every theme a bubble is 3:1 on the ground and its letter 4.5:1 on it | source | host | test |
-| 179 | The first time Guest is chosen after a start, the console says that Guest's scores are not saved, and only then | README | `walk_test.py`: the note is up the first time Guest is chosen, and never after another player or a second time | PC | walk, walk-cards | test |
+| 177 | Choose your profile shows each player as a bubble with their first letter and their name below, told apart by the letter and the name as well as by colour, and seen in every theme | README | `player_bubbles_test.cpp`: on every panel, both ways up, no bubble, name, pencil or padlock touches another; in every theme a bubble is 3:1 on the ground and its letter 4.5:1 on it | source | host | test |
+| 178 | The first time Guest is chosen after a start, the console says that Guest's scores are not saved, and only then | README | `walk_test.py`: the note is up the first time Guest is chosen, and never after another player or a second time | PC | walk, walk-cards | test |
 
 ## Settings' sliders on a tablet
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 180 | On Android, where the tablet keeps its own brightness beside Braino's, Settings says so in words where the slider's caption is, and what would make the slider the tablet's | `host/android/CLAUDE.md` | By hand: on a tablet without Modify system settings, open Settings' Device tab and read the brightness caption; give the permission and read it again | Android | — | hand |
+| 179 | On Android, where the tablet keeps its own brightness beside Braino's, Settings says so in words where the slider's caption is, and what would make the slider the tablet's | `host/android/CLAUDE.md` | By hand: on a tablet without Modify system settings, open Settings' Device tab and read the brightness caption; give the permission and read it again | Android | — | hand |
 
 ## Checks and tests that guard how it works
 
