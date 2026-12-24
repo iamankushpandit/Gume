@@ -1253,9 +1253,15 @@ class Walk:
         return self.c.remote.look.get("bg", "")
 
     def shows(self, ground: str, where: str):
-        got = self.ground()
-        if got != ground:
-            self.fail(f"{where}: in the wrong theme, on {got} and not {ground}")
+        if not until(lambda: self.ground() == ground):
+            self.fail(f"{where}: in the wrong theme, on {self.ground()} and not {ground}")
+
+    def another(self, ground: str, limit: float = SCREEN_WAIT) -> str:
+        """The ground once it is no longer `ground`. The cable answers before
+        the screen has been drawn again, and on a slow machine that is long
+        enough to look twice at the old one."""
+        until(lambda: self.ground() != ground, limit)
+        return self.ground()
 
     def picker(self) -> bool:
         return self.choose("name", True) and self.wait_screen("Profiles")
@@ -1736,7 +1742,7 @@ class Walk:
         cable("unlock 0000", f"look {slot} theme console")
         consoles = self.ground()
         cable(f"look {slot} theme {one}")
-        if self.ground() == consoles:
+        if self.another(consoles) == consoles:
             self.fail(f"{player}'s launcher is not in the theme {player} was given")
         asked = "Choose your profile"
         self.picker()
@@ -1752,7 +1758,7 @@ class Walk:
         # The cable changes both while it is up: the console's is on it at
         # once, the player's not before they are chosen.
         cable("unlock 0000", f"set theme {two}")
-        new = self.ground()
+        new = self.another(consoles)
         if new == consoles:
             self.fail(f"{asked}: a theme set over the cable is not on it")
         cable(f"look {slot} theme {was}")
@@ -1781,7 +1787,7 @@ class Walk:
         self.choose("Theme and saver")
         for _ in range(3):              # the first may be the console's own
             self.choose(">")
-            if self.ground() != consoles:
+            if self.another(consoles, 5.0) != consoles:
                 break
         own = self.ground()
         if own == consoles:
