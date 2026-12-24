@@ -37,6 +37,14 @@ struct AppMetadata {
     LauncherIcon icon;
     uint8_t launcherIndex;
     bool defaultVisible;
+    /* The game's own version, a whole number from 1 (issue 191). It goes up
+     * when the way the game is played or looks changes so that a player
+     * notices, never for a mended fault; docs/GAME-VERSIONS.md says what
+     * each one changed, and check_catalog.py holds the two together. Shown
+     * on the game's opening card and in About's list, and nowhere else: it
+     * is not the product's version, and nothing sends it. 0 is a game from
+     * a card that states none. */
+    uint8_t version;
 };
 
 struct AppDefinition {
@@ -58,6 +66,8 @@ struct AppDefinition {
     const AppScoreInfo* score() const;
     LauncherIcon icon() const;
     uint8_t launcherIndex() const;
+    /** The game's own version (AppMetadata::version); 0 for none. */
+    uint8_t version() const;
     /** What the game's visibility is stored under: its id, never its index. */
     GameVisibility::Key visibilityKey() const { return GameVisibility::keyFor(id()); }
     bool defaultVisible() const;

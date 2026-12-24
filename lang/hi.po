@@ -2016,15 +2016,15 @@ msgstr "खेलों के बाद:"
 msgid "Tap to start"
 msgstr "छूकर शुरू करो"
 
+#: src/engine/SplashScreen.cpp src/games/AboutApp.cpp
+#, fuzzy
+msgid "Version %s"
+msgstr "संस्करण %s"
+
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Educational games for %s."
 msgstr "%s के लिए सीखने के खेल।"
-
-#: src/games/AboutApp.cpp
-#, fuzzy
-msgid "Version %s"
-msgstr "संस्करण %s"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -2055,6 +2055,11 @@ msgstr "दो कंसोल का खेल: अभी परख रहे �
 #, fuzzy
 msgid "Up to 5 players, plus a Guest."
 msgstr "5 खिलाड़ी तक, और एक मेहमान।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "v%u"
+msgstr "v%u"
 
 #: src/games/AboutApp.cpp
 #, fuzzy

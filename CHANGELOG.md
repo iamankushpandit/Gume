@@ -48,6 +48,16 @@ The lines are all alike, so they say nothing about the words. A real word
 nobody hid still counts, and fills no line: it is a "+1" beside the count,
 and is named below where there is room.
 
+**Every game has a version of its own (issue 191).** Its opening card says
+it beside the hint -- "Version 2 · Tap to start" -- and About's list of
+games after its name. It goes up when the game is played or looks so that
+a player would call it another version, never for a fix, and
+`docs/GAME-VERSIONS.md` says what each version changed. Word Search is 2,
+for playing with no list and for two and its pictures scratched free; Chess
+is 3, for two consoles and the computer; Trace, Fingers and Odd One Out are
+2; every other game is 1. A game from a card may say `version = 2` in its
+`game.txt`. It is not Braino's version, and nothing sends it.
+
 
 **Word Search scratches a picture free in each box of a found word (issue 183).**
 LEG is three legs, one where each letter was: the word turns green, then box

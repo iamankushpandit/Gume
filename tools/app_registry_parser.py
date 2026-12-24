@@ -42,6 +42,7 @@ class AppInfo:
     metadata_function: str
     source_file: str
     score: ScoreInfo | None
+    version: int = 0    # the game's own version (AppMetadata::version, issue 191)
 
 
 @dataclass(frozen=True)
@@ -175,8 +176,9 @@ def parse_metadata_file(path: str) -> tuple[dict[str, dict], dict[str, str]]:
     for match in re.finditer(r"constexpr\s+AppMetadata\s+(\w+)\s*=\s*\{(.*?)\};", text, re.S):
         name = match.group(1)
         fields = split_fields(match.group(2))
-        if len(fields) != 10:
-            raise ValueError("%s: AppMetadata %s has %d fields" % (path, name, len(fields)))
+        if len(fields) != 11:
+            raise ValueError("%s: AppMetadata %s has %d fields, not 11: a listing states its "
+                             "version last (issue 191)" % (path, name, len(fields)))
         score = None
         score_ref = fields[6].strip()
         if score_ref != "nullptr":
@@ -195,6 +197,7 @@ def parse_metadata_file(path: str) -> tuple[dict[str, dict], dict[str, str]]:
             "icon": parse_icon(fields[7]),
             "index": parse_int(fields[8]),
             "default_visible": parse_bool(fields[9]),
+            "version": parse_int(fields[10]),
             "source_file": game_source(text, match.start(), path),
         }
 
@@ -275,6 +278,7 @@ def playable_apps_in_registry_order() -> list[AppInfo]:
                 metadata_function=func,
                 source_file=data["source_file"],
                 score=data["score"],
+                version=data["version"],
             )
         )
     return apps

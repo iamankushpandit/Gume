@@ -2016,15 +2016,15 @@ msgstr "После игр в меню:"
 msgid "Tap to start"
 msgstr "Нажми, чтобы начать"
 
+#: src/engine/SplashScreen.cpp src/games/AboutApp.cpp
+#, fuzzy
+msgid "Version %s"
+msgstr "Версия %s"
+
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Educational games for %s."
 msgstr "Учебные игры для %s."
-
-#: src/games/AboutApp.cpp
-#, fuzzy
-msgid "Version %s"
-msgstr "Версия %s"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -2055,6 +2055,11 @@ msgstr "Игра на двух консолях: пробуем."
 #, fuzzy
 msgid "Up to 5 players, plus a Guest."
 msgstr "До 5 игроков и Гость."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "v%u"
+msgstr "v%u"
 
 #: src/games/AboutApp.cpp
 #, fuzzy

@@ -4226,8 +4226,15 @@ def game_splash(app=None, progress=0.4):
     d.rounded_rectangle([bx, y, bx + bw - 1, y + 5], 3, fill=SURFACE, outline=OUTLINE)
     d.rounded_rectangle([bx, y, bx + max(6, int(bw * progress)) - 1, y + 5], 3, fill=ACCENT)
     y += 6 + gap
-    hint = "Tap to start"
-    d.text((cx - d.textlength(hint, font=F1) / 2, y), hint, font=F1, fill=MUTED)
+    # drawHintRow(): the game's own version, a dot, then the hint, centred
+    # as one row (issue 191).
+    hint, said = "Tap to start", "Version %d" % app.version
+    vw, hw = int(d.textlength(said, font=F1)), int(d.textlength(hint, font=F1))
+    x0 = int(cx - (vw + 12 + hw) // 2)
+    d.text((x0, y), said, font=F1, fill=MUTED)
+    dot_x, dot_y = x0 + vw + 6, y + 8 // 2 - 1
+    d.ellipse([dot_x - 1, dot_y - 1, dot_x + 1, dot_y + 1], fill=MUTED)
+    d.text((x0 + vw + 12, y), hint, font=F1, fill=MUTED)
     y += 8 + gap
     # drawFooter(): the small wordmark, a drawn five-row TM level with its
     # top, a drawn copyright sign and the holder, as one centred muted row.

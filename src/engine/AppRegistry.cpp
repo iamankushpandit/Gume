@@ -267,6 +267,10 @@ uint8_t AppDefinition::launcherIndex() const {
     return metadata != nullptr ? metadata->launcherIndex : 0xFF;
 }
 
+uint8_t AppDefinition::version() const {
+    return metadata != nullptr ? metadata->version : 0;
+}
+
 /* A system app is off by default: a player sees About, Nearby, Profiles or
  * Scores only once the admin has ticked it for them. See visible(). */
 bool AppDefinition::defaultVisible() const {

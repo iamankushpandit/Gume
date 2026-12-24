@@ -349,9 +349,24 @@ void AboutApp::renderGames(Ui::Renderer& tft, int16_t w) {
         const int16_t y = static_cast<int16_t>(48 + i * 21);
         const AppDefinition& app = playableHereAt(idx);
 
+        /* The game's own version straight after its name, small and muted,
+         * from its listing (issue 191): "Odd One v2". The name is fitted to
+         * the column less the version, so the two never reach the blurb. */
+        char version[12] = "";
+        if (app.version() != 0) {
+            snprintf(version, sizeof(version), tr("v%u"), static_cast<unsigned>(app.version()));
+        }
+        const int16_t vw = static_cast<int16_t>(tft.textWidth(version, Ui::Type::Caption));
+        const int16_t nameW = static_cast<int16_t>(blurbX - 20 - (vw > 0 ? vw + 4 : 0));
+        char name[48];
+        Ui::fitInto(tft, tr(app.title()), name, sizeof(name), nameW, Ui::Type::Text);
         tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString(Ui::fitted(tft, tr(app.title()),
-                                  static_cast<int16_t>(blurbX - 20), Ui::Type::Text), 14, y, Ui::Type::Text);
+        tft.drawString(name, 14, y, Ui::Type::Text);
+        if (vw > 0) {
+            tft.setTextColor(Ui::muted(), Ui::surface());
+            tft.drawString(version, static_cast<int16_t>(14 + tft.textWidth(name, Ui::Type::Text) + 4),
+                           static_cast<int16_t>(y + 4), Ui::Type::Caption);
+        }
         tft.setTextColor(Ui::muted(), Ui::surface());
         tft.drawString(Ui::fitted(tft, tr(app.blurb()), blurbMaxW, Ui::Type::Caption),
                        blurbX, static_cast<int16_t>(y + 4), Ui::Type::Caption);

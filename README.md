@@ -3151,7 +3151,8 @@ cases/
 ```
 
 `AppRegistry` matters more than it looks: each playable game declares its own
-metadata once, including launcher icon, order and default visibility, and the
+metadata once, including launcher icon, order, default visibility and the game's
+own version (`docs/GAME-VERSIONS.md` says what each version changed), and the
 registry binds that metadata to its concrete game instance alongside the
 launchable system apps. That replaced the old split between `CATALOG_KINDS[]`,
 `launchKind()` and the icon switch in `main.cpp`, which could drift silently.

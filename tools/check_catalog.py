@@ -292,6 +292,58 @@ def check(problems):
         if game_id not in known:
             problems.append("GameNeeds.cpp: '%s' is not a playable game" % game_id)
 
+    # 10. Every game states its own version, and docs/GAME-VERSIONS.md says
+    # what each one changed (issue 191).
+    check_versions(apps, problems)
+
+
+VERSIONS_DOC = ("docs", "GAME-VERSIONS.md")
+# | <id> | <game> | <version> | <release> | <what changed> |
+VERSION_ROW = re.compile(r"^\|\s*`?([a-z0-9]+)`?\s*\|[^|]*\|\s*(\d+)\s*\|[^|]*\|\s*([^|]*?)\s*\|\s*$")
+
+
+def check_versions(apps, problems):
+    """A game's version is a whole number from 1 in its listing, and the
+    table in docs/GAME-VERSIONS.md has one row for each of its versions, 1 up
+    to that number, saying what changed -- and none for a game that is not
+    in the catalogue or a version it has not reached. The listing is what
+    the opening card and About show; the table is the only place the
+    reasons are written, so the two cannot be allowed to drift."""
+    for app in apps:
+        if not 1 <= app.version <= 255:
+            problems.append("%s: version %d -- a game's version is a whole number from 1 to 255"
+                            % (app.id, app.version))
+    path = os.path.join(ROOT, *VERSIONS_DOC)
+    if not os.path.exists(path):
+        problems.append("%s is missing: it says what each game's version changed"
+                        % "/".join(VERSIONS_DOC))
+        return
+    rows = {}
+    with open(path, encoding="utf-8") as fh:
+        for n, line in enumerate(fh, 1):
+            m = VERSION_ROW.match(line.rstrip("\n"))
+            if not m:
+                continue
+            game_id, version, words = m.group(1), int(m.group(2)), m.group(3)
+            if not words:
+                problems.append("%s:%d: %s version %d says nothing about what changed"
+                                % ("/".join(VERSIONS_DOC), n, game_id, version))
+            if version in rows.setdefault(game_id, []):
+                problems.append("%s:%d: %s version %d is in the table twice"
+                                % ("/".join(VERSIONS_DOC), n, game_id, version))
+            rows[game_id].append(version)
+    known = {app.id: app.version for app in apps}
+    for game_id in sorted(rows):
+        if game_id not in known:
+            problems.append("%s: '%s' is not a playable game" % ("/".join(VERSIONS_DOC), game_id))
+    for game_id, version in sorted(known.items()):
+        have = sorted(rows.get(game_id, []))
+        if have != list(range(1, version + 1)):
+            problems.append("%s: %s is version %d in its listing, and the table has %s for it "
+                            "(one row for each version from 1)"
+                            % ("/".join(VERSIONS_DOC), game_id, version,
+                               ", ".join(map(str, have)) or "no row"))
+
 
 def main():
     problems = []
