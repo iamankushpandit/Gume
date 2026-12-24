@@ -1878,6 +1878,9 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
   rather than typed in: the playable app list comes from `AppRegistry`, the
   version from the firmware constant, Wi-Fi state from `Board`, and beacon
   state and the advertised name from `BleBeacon`. It cannot drift out of date.
+  Its first page says how many of the games play on this console, and, where
+  some do not, that they are dimmed on the home screen and say why when
+  pressed.
   On a console where phones can join (an HDMI socket: a Raspberry Pi, the
   RG40XX V), the Wi-Fi line names the phones beside the clock and the daily
   update check,

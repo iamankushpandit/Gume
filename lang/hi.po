@@ -2018,6 +2018,16 @@ msgstr "संस्करण %s"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
+msgid "%u of %u games play on this console."
+msgstr "इस कंसोल पर %u खेल चलते हैं, कुल %u में से।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Dimmed on the home screen: press one to see why."
+msgstr "होम स्क्रीन पर धुंधले: क्यों, यह देखने के लिए छुओ।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
 msgid "%u games built in"
 msgstr "%u खेल अंदर"
 

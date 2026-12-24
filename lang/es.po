@@ -2018,6 +2018,16 @@ msgstr "Versión %s"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
+msgid "%u of %u games play on this console."
+msgstr "%u de %u juegos se juegan en esta consola."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Dimmed on the home screen: press one to see why."
+msgstr "Atenuados en inicio: pulsa uno y verás por qué."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
 msgid "%u games built in"
 msgstr "%u juegos incluidos"
 

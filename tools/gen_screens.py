@@ -6538,7 +6538,8 @@ def about_intro():
     AboutGame::renderIntro(), so the collision would have been visible here.
     """
     import re as _re
-    from app_registry_parser import playable_apps
+    import console_games
+    esp32 = console_games.by_key()["esp32"]
     version = _firmware_version()
     board = _re.search(r'BOARD_NAME=\\"([^"\\]+)',
                        (ROOT / "platformio.ini").read_text(encoding="utf-8")).group(1)
@@ -6550,13 +6551,15 @@ def about_intro():
             (70, "%s, 2026" % COPYRIGHT_SHORT, F1, MUTED),
             (84, "Educational games for %s." % board, F1, MUTED),
             # AboutApp drops "Version " rather than cut the version short.
-            (98, ("Version %s" % version
+            (102, ("Version %s" % version
                    if d.textlength("Version %s" % version, font=F2) <= W - 28
                    else version), F2, TEXT),
-            (122, "%d games built in" % len(playable_apps()), F2, TEXT),
-            (142, "195 flags and 50 US states, stored.", F1, MUTED),
-            (156, "Two-console play: experimental.", F1, MUTED),
-            (170, "Up to 5 players, plus a Guest.", F1, MUTED)):
+            (126, "%d of %d games play on this console." % (esp32["played"], esp32["total"]),
+             F2, TEXT),
+            (142, "Dimmed on the home screen: press one to see why.", F1, MUTED),
+            (156, "195 flags and 50 US states, stored.", F1, MUTED),
+            (170, "Two-console play: experimental.", F1, MUTED),
+            (184, "Up to 5 players, plus a Guest.", F1, MUTED)):
         d.text((14, y), text, font=font, fill=colour)
     button(d, (12, 206, 92, 28), "Prev")
     button(d, (216, 206, 92, 28), "Next")
@@ -8056,36 +8059,44 @@ def _firmware_version():
 
 def about_tall():
     """About (intro page) in portrait -- AboutApp::panelRect, which is
-    PANEL_TOP=38 down to FOOTER_H=44 off the bottom, with every line fitted to
-    width - 28. The page's line baselines are fixed (48..190), so on a 320px-
-    tall panel the text keeps its landscape spacing and the panel simply has
-    more empty room beneath it."""
+    PANEL_TOP=38 down to FOOTER_H=44 off the bottom. The blocks are stacked as
+    AboutApp::Flow stacks them: a gap under the one before, words wrapped to
+    width - 28 with Captions stepping 14 and Text 20."""
+    import console_games
+    esp32 = console_games.by_key()["esp32"]
     im, d = blank_tall()
     topbar(d, "About", w=PW)
     panel = (10, 38, PW - 20, PH - 38 - 44)
     d.rounded_rectangle([panel[0], panel[1], panel[0] + panel[2], panel[1] + panel[3]],
                         6, fill=SURFACE, outline=OUTLINE)
+    d.text((14, 48), PRODUCT, font=F2, fill=TEXT)
+    foot = 64
 
-    def line(y, text, f=F2, fill=TEXT):
-        s = text
-        while s and d.textlength(s, font=f) > PW - 28:
-            s = s[:-1]
-        if s != text and len(s) > 1:
-            s = s[:-1] + "."
-        d.text((14, y), s, font=f, fill=fill)
+    def para(text, gap, f=F1, fill=MUTED):
+        nonlocal foot
+        lines, step, cell = [""], (20 if f is F2 else 14), (16 if f is F2 else 8)
+        for word in text.split():
+            longer = (lines[-1] + " " + word).strip()
+            if lines[-1] and d.textlength(longer, font=f) > PW - 28:
+                lines.append(word)
+            else:
+                lines[-1] = longer
+        y = foot + gap
+        for n, one in enumerate(lines):
+            d.text((14, y + n * step), one, font=f, fill=fill)
+        foot = y + (len(lines) - 1) * step + cell
 
-    line(48, PRODUCT)
-    line(70, "%s, 2026" % COPYRIGHT_SHORT, F1, MUTED)
-    line(84, "Educational games for E32R28T-1.", F1, MUTED)
+    para("%s, 2026" % COPYRIGHT_SHORT, 6)
+    para("Educational games for E32R28T-1.", 6)
     version = "Version " + _firmware_version()
     # AboutApp drops "Version " rather than cut the version short.
-    line(98, version if d.textlength(version, font=F2) <= PW - 28
-         else _firmware_version())
-    from app_registry_parser import playable_apps
-    line(122, "%d games built in" % len(playable_apps()))
-    line(142, "195 flags and 50 US states, stored.", F1, MUTED)
-    line(156, "Two-console play: experimental.", F1, MUTED)
-    line(170, "Up to 5 players, plus a Guest.", F1, MUTED)
+    para(version if d.textlength(version, font=F2) <= PW - 28 else _firmware_version(),
+         10, F2, TEXT)
+    para("%d of %d games play on this console." % (esp32["played"], esp32["total"]), 8, F2, TEXT)
+    para("Dimmed on the home screen: press one to see why.", 0)
+    para("195 flags and 50 US states, stored.", 6)
+    para("Two-console play: experimental.", 6)
+    para("Up to 5 players, plus a Guest.", 6)
     button(d, (12, PH - 34, 92, 28), "Prev", SURFACE, MUTED)
     button(d, (PW - 104, PH - 34, 92, 28), "Next")
     d.text((PW / 2 - d.textlength("1/9", font=F2) / 2, PH - 28), "1/9", font=F2, fill=MUTED)
