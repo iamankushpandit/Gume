@@ -68,21 +68,28 @@ constexpr int16_t P_COLUMN_GAP = 10;
 constexpr int16_t P_BUTTON_H = 28;
 constexpr int16_t P_BUTTON_GAP = 6;
 
-constexpr Layout landscapeLayout(int16_t w, int16_t h) {
+/* `statusH` is STATUS_H unless the language's lines are taller (issue 175,
+ * see statusHeight()): then the status is as tall as its two lines, and our
+ * own small sea gives up the rows so that Ready stays where it is. The sea
+ * being fired on does not move. */
+constexpr Layout landscapeLayout(int16_t w, int16_t h, int16_t statusH = STATUS_H) {
     const int16_t top = TOP_BAR_H + MARGIN;
     const int16_t side = static_cast<int16_t>(((h - top - MARGIN) / GRID) * GRID);
     const Rect board{MARGIN, top, side, side};
     const int16_t px = static_cast<int16_t>(board.x + board.w + GAP);
     const Rect panel{px, board.y, static_cast<int16_t>(w - px - MARGIN), board.h};
-    /* Square and centred: a grid that is not square reads as a different
-     * game rather than as the same one seen from further away. */
-    const int16_t s = static_cast<int16_t>((panel.w / GRID) * GRID);
-    const Rect mini{static_cast<int16_t>(panel.x + (panel.w - s) / 2),
-                    static_cast<int16_t>(panel.y + LABEL_H), s, s};
-    const Rect status{panel.x, static_cast<int16_t>(mini.y + mini.h + GAP + 2), panel.w, STATUS_H};
-    const Rect tally{status.x, static_cast<int16_t>(status.y + status.h), status.w, TALLY_H};
     const Rect action{panel.x, static_cast<int16_t>(panel.y + panel.h - ACTION_H), panel.w, ACTION_H};
     const Rect ready{action.x, static_cast<int16_t>(action.y - ACTION_H - GAP), action.w, ACTION_H};
+    /* Square and centred: a grid that is not square reads as a different
+     * game rather than as the same one seen from further away. As wide as
+     * the panel, and no taller than leaves the status above Ready. */
+    const int16_t wide = static_cast<int16_t>(panel.w / GRID);
+    const int16_t room = static_cast<int16_t>((ready.y - statusH - GAP - 2 - (panel.y + LABEL_H)) / GRID);
+    const int16_t s = static_cast<int16_t>((wide < room ? wide : room) * GRID);
+    const Rect mini{static_cast<int16_t>(panel.x + (panel.w - s) / 2),
+                    static_cast<int16_t>(panel.y + LABEL_H), s, s};
+    const Rect status{panel.x, static_cast<int16_t>(mini.y + mini.h + GAP + 2), panel.w, statusH};
+    const Rect tally{status.x, static_cast<int16_t>(status.y + status.h), status.w, TALLY_H};
     return Layout{board, mini, status, tally, action, action, ready};
 }
 
@@ -106,9 +113,30 @@ constexpr Layout portraitLayout(int16_t w, int16_t h) {
     return Layout{board, mini, status, tally, action, actionPlacing, ready};
 }
 
-constexpr Layout layoutFor(int16_t w, int16_t h) {
-    return h > w ? portraitLayout(w, h) : landscapeLayout(w, h);
+constexpr Layout layoutFor(int16_t w, int16_t h, int16_t statusH = STATUS_H) {
+    return h > w ? portraitLayout(w, h) : landscapeLayout(w, h, statusH);
 }
+
+/* The status is a Text line and a Caption line under it. Their letters
+ * fit 24 rows when the language's have nothing above or below them; when
+ * they do (Hindi, issue 175), the second line was drawn 14 rows under the
+ * first, over its lower marks, and both need their own room. Lying down the
+ * status then takes the rows it needs (landscapeLayout()); held upright the
+ * tally and the buttons are right under it, so the box keeps its height. */
+bool tallLines() {
+    return Lang::above(Ui::Type::Text) + Lang::below(Ui::Type::Text) +
+           Lang::above(Ui::Type::Caption) + Lang::below(Ui::Type::Caption) > 0;
+}
+int16_t statusPitch() {
+    return static_cast<int16_t>(16 + Lang::below(Ui::Type::Text) + Lang::above(Ui::Type::Caption));
+}
+int16_t statusHeight(int16_t w, int16_t h) {
+    if (h > w || !tallLines()) return STATUS_H;
+    const int16_t lines = static_cast<int16_t>(Lang::above(Ui::Type::Text) + statusPitch() + 8 +
+                                               Lang::below(Ui::Type::Caption));
+    return lines > STATUS_H ? lines : STATUS_H;
+}
+Layout liveLayout(int16_t w, int16_t h) { return layoutFor(w, h, statusHeight(w, h)); }
 
 constexpr bool inside(const Rect& r, int16_t w, int16_t h) {
     return r.x >= 0 && r.y >= TOP_BAR_H && r.x + r.w <= w &&
@@ -147,7 +175,7 @@ static_assert(PORT.ready.w >= 60, "Ready and Shuffle would not fit side by side"
 
 // --------------------------------------------------------------- layout
 
-Rect SeaBattleGame::boardRect(int16_t w, int16_t h) { return layoutFor(w, h).board; }
+Rect SeaBattleGame::boardRect(int16_t w, int16_t h) { return liveLayout(w, h).board; }
 
 Rect SeaBattleGame::cellRect(uint8_t cell, int16_t w, int16_t h) {
     const Rect b = boardRect(w, h);
@@ -156,7 +184,7 @@ Rect SeaBattleGame::cellRect(uint8_t cell, int16_t w, int16_t h) {
                 static_cast<int16_t>(b.y + rowOf(cell) * s), s, s};
 }
 
-Rect SeaBattleGame::miniRect(int16_t w, int16_t h) { return layoutFor(w, h).mini; }
+Rect SeaBattleGame::miniRect(int16_t w, int16_t h) { return liveLayout(w, h).mini; }
 
 Rect SeaBattleGame::miniCellRect(uint8_t cell, int16_t w, int16_t h) {
     const Rect m = miniRect(w, h);
@@ -165,16 +193,16 @@ Rect SeaBattleGame::miniCellRect(uint8_t cell, int16_t w, int16_t h) {
                 static_cast<int16_t>(m.y + rowOf(cell) * s), s, s};
 }
 
-Rect SeaBattleGame::statusRect(int16_t w, int16_t h) { return layoutFor(w, h).status; }
+Rect SeaBattleGame::statusRect(int16_t w, int16_t h) { return liveLayout(w, h).status; }
 
-Rect SeaBattleGame::tallyRect(int16_t w, int16_t h) { return layoutFor(w, h).tally; }
+Rect SeaBattleGame::tallyRect(int16_t w, int16_t h) { return liveLayout(w, h).tally; }
 
 Rect SeaBattleGame::actionRect(int16_t w, int16_t h) const {
-    const Layout l = layoutFor(w, h);
+    const Layout l = liveLayout(w, h);
     return readyShown() ? l.actionPlacing : l.action;
 }
 
-Rect SeaBattleGame::readyRect(int16_t w, int16_t h) { return layoutFor(w, h).ready; }
+Rect SeaBattleGame::readyRect(int16_t w, int16_t h) { return liveLayout(w, h).ready; }
 
 uint8_t SeaBattleGame::cellAt(int16_t x, int16_t y, int16_t w, int16_t h) {
     const Rect b = boardRect(w, h);
@@ -370,10 +398,14 @@ void SeaBattleGame::drawStatus(AppContext& host) const {
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     Ui::fitInto(tft, top, fit, sizeof(fit), r.w, Ui::Type::Text);
-    tft.drawString(fit, r.x, r.y, Ui::Type::Text);
+    /* Where the box is as tall as its lines, each line has its own room
+     * above and below, inside the box that is filled; otherwise as it was. */
+    const bool own = r.h > STATUS_H;
+    const int16_t y = static_cast<int16_t>(r.y + (own ? Lang::above(Ui::Type::Text) : 0));
+    tft.drawString(fit, r.x, y, Ui::Type::Text);
     tft.setTextColor(Ui::muted(), Ui::bg());
     Ui::fitInto(tft, bot, fit, sizeof(fit), r.w, Ui::Type::Caption);
-    tft.drawString(fit, r.x, static_cast<int16_t>(r.y + 14), Ui::Type::Caption);
+    tft.drawString(fit, r.x, static_cast<int16_t>(y + (own ? statusPitch() : 14)), Ui::Type::Caption);
 }
 
 void SeaBattleGame::drawTally(AppContext& host) const {

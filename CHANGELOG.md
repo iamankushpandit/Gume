@@ -21,6 +21,20 @@ being traced, which the ring follows. `walk_test.py` opens each by keys
 and checks where the ring is once each is up, and that an OK too
 many in the quizzes leaves the level as it was.
 
+**Four board games keep their Hindi lines apart (issue 175).** Hindi's
+letters carry marks above and below, so its lines are taller than the
+boxes these games had made for two lines of Latin letters. Sea Battle,
+lying down: the status's second line sat on the first; the status is now
+as tall as its two lines, and the small sea of your own fleet is a cell
+smaller to make the room. Backgammon: the message under the pips kept only
+its first line; it has room for two now, both ways up. Mosaic: the
+status's second line sat on the foot of its box; a sentence that needs two
+lines of Text there is set in two of Caption, as a long one already was,
+and beside End game it has one line. Vepoly: a player's name and "in
+Jail" ran into each other; in Hindi they share one line. A language whose
+letters have no marks above or below draws exactly as before.
+
+
 **A search that finds one game opens it by the remote's keys (issue 174).**
 The search's matches are cards, and the selectors on the PC build, the
 Raspberry Pi, the RG40XX V, Android and the Attaky Core take one to three
