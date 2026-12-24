@@ -1323,7 +1323,7 @@ slider. Under a television only the sound does: the light there is the
 television's own.
 
 Each choice is in force as it is made. **Next** goes on and keeps what the
-screen shows. Where there is nothing to keep yet -- no network set up, no
+screen shows. Where there is nothing to keep yet -- no Wi-Fi network, no
 console in the room named -- it is dimmed until there is. **Skip** goes on to
 the next question and changes nothing: a choice already made on the screen
 stays, because each is stored as it is made. The PIN is the one question that

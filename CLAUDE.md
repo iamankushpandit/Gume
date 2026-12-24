@@ -1770,7 +1770,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     shows; Skip passes the step by and stores nothing; Leave setup ends the
     whole setup**: with Back they are four buttons, and none of them changes
     its word or its place to stand in for another. Where a step shows nothing
-    to keep until another screen has given it -- a network set up, a console
+    to keep yet -- no network set up, nor one joined by the system, no console
     named -- Next is dimmed until `SetupScreen::answered()`: no stop for the
     selector, nothing for the page key, and a press on it does nothing. The
     pages that only say something (Welcome, Privacy, Finish) ask nothing and

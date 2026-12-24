@@ -1672,9 +1672,13 @@ say, and fails on an orientation or a card's games where there are none --
 and, on a start with no profile, on not finding them where there are. A
 console that lacks something new is checked there. So is one in use that has
 just been given this program: asked nothing, and as loud and as bright as it
-was, where every other start begins at medium. It also holds the walk's
-own start to its word with a stand-in program: one that dies is reported at
-once, and a port that was taken is changed.
+was, where every other start begins at medium. And so is a computer that is
+on Wi-Fi through its own system with no network chosen in Braino, over the
+radio `phone_guard_test.py` pretends: the setup's Wi-Fi step says Connected
+and Next goes on. The walk itself has no radio (`BRAINO_WIFI_IFACE=no-radio`),
+so the Wi-Fi of the computer it runs on is nothing to it. It also holds the
+walk's own start to its word with a stand-in program: one that dies is
+reported at once, and a port that was taken is changed.
 
 ```bash
 python3 tools/walk_consoles_test.py build/walk/braino

@@ -384,6 +384,9 @@ class Console:
         env.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", BRAINO_DATA_DIR=str(data),
                    BRAINO_PANEL=panel, BRAINO_PHONES="listen", BRAINO_PHONE_CODE=PAIRING_CODE,
                    BRAINO_WALK_LOG="1", BRAINO_SEED="7",
+                   # No interface has this name. A computer that is on Wi-Fi
+                   # through its own system would have the setup say so.
+                   BRAINO_WIFI_IFACE="no-radio",
                    ASAN_OPTIONS="detect_leaks=0:abort_on_error=0:handle_abort=1", UBSAN_OPTIONS="print_stacktrace=1")
         if pose:
             env["BRAINO_POSE"] = pose   # a motion sensor: Settings offers Auto, the header a rotation lock
@@ -930,7 +933,8 @@ class Walk:
 
     def setup_wifi(self):
         """With no network there is nothing for Next to go on with, and the page
-        key does nothing either. Once one is set up -- over the cable here, and
+        key does nothing either (walk_consoles_test.py has a console that is on
+        one already, with none set up here). Once one is set up -- over the cable here, and
         nothing answers to its name -- Next goes on, to the time zone, which is
         asked only now. It is forgotten again, so that the rest of the walk has
         a console with no network, and only Skip goes on from here."""

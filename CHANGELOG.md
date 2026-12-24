@@ -546,14 +546,14 @@ setup, and on 2026-12-24 for it to be a button beside Next rather than
 another word on it. A step that asks something now has four buttons under
 it: **Back**, **Leave setup**, **Skip** and **Next**. Next goes on and keeps
 what the step shows. Where there is nothing to keep yet it is dimmed: on
-Wi-Fi until a network is set up, and on naming the consoles nearby until one
-has a name. Skip goes on and changes nothing: a choice already made on the
-step stays, because each is stored as it is made. The administrator's PIN is
-the one question with no Skip: going on with 0000 is still asked in words
-("Keep 0000?"). Welcome, Privacy and Finish only say something, and the tour
-has End tour, so they have none either. Leave setup is what ends the whole
-setup, the name it already had behind the PIN, and it still asks before it
-ends anything.
+Wi-Fi until a network is set up or the device is on one already, as a tablet
+can be, and on naming the consoles nearby until one has a name. Skip goes on
+and changes nothing: a choice already made on the step stays, because each is
+stored as it is made. The administrator's PIN is the one question with no
+Skip: going on with 0000 is still asked in words ("Keep 0000?"). Welcome,
+Privacy and Finish only say something, and the tour has End tour, so they
+have none either. Leave setup is what ends the whole setup, the name it
+already had behind the PIN, and it still asks before it ends anything.
 
 **A console on a television with no Wi-Fi makes one for the phones.** The
 owner's decision of 2026-12-22, which replaces "no console makes a network

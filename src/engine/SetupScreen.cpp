@@ -215,7 +215,7 @@ bool SetupScreen::onPad() const {
 /* What counts as each step's answer is SetupFlow::answeredBy(); this reads it. */
 bool SetupScreen::answered(Board& board) const {
     switch (SetupFlow::answeredBy(step_)) {
-        case SetupFlow::Answer::Network:  return board.wifiChosen();
+        case SetupFlow::Answer::Network:  return board.wifiChosen() || Ui::wifiUp();
         case SetupFlow::Answer::Named:    return namedSeen_;
         case SetupFlow::Answer::Required: return board.adminPin() != 0;   // the PIN, the one such step
         case SetupFlow::Answer::Shown:
