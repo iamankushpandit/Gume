@@ -150,6 +150,7 @@ SETUP_ASKS = {1: "the language", 3: "which way up", 4: "the administrator's name
               7: "the time zone", 8: "the sound", 9: "light and colours", 10: "the players",
               11: "their games", 12: "Nearby", 16: "the consoles nearby",
               17: "keeping the tablet on Braino"}
+KIOSK_STEP = 17                      # asked on an Android tablet alone (ScreenPin::available())
 SETUP_MUST = {5: "the administrator's PIN"}
 SETUP_TELLS = {2: "the welcome", 13: "privacy", 14: "the tour", 15: "the finish"}
 SETUP_WAITS = (6, 16)
@@ -869,10 +870,13 @@ class Walk:
         if self.s["screen"] == "Setup":
             self.fail(f"the setup does not end (controls {self.names()})")
         # The time zone is asked only with a network, so setup_wifi() is what
-        # meets it, and setup_nearby() the step that names the consoles.
+        # meets it, and setup_nearby() the step that names the consoles. A PC
+        # has no screen to pin, so there the question of a tablet is a fault.
         for step, what in sorted((SETUP_ASKS | SETUP_MUST | SETUP_TELLS).items()):
-            if step not in met and step not in (7, 16):
+            if step not in met and step not in (7, 16, KIOSK_STEP):
                 self.fail(f"never came to {what} (step {step})")
+        if KIOSK_STEP in met:
+            self.fail("asks about keeping a tablet on Braino, on a console that is not one")
         self.levels("after Next on both questions")
 
     def step(self) -> int:
