@@ -2320,10 +2320,13 @@ class WordSearchPlay:
             if held:
                 self.press(held)
 
-            def letters() -> bool:
+            # 6 seconds, and on a slow machine as many looks at the glass as that is.
+            end, looks, back = time.monotonic() + 6.0, 0, False
+            while not back and (looks < 25 or time.monotonic() < end):
                 out[:] = self.photograph(boxes)
-                return not any(box == out[0][0] for box in out[0][1:])
-            if not walk.wait(letters, 6.0):
+                looks, back = looks + 1, not any(box == out[0][0] for box in out[0][1:])
+            walk.c.settle()
+            if not back:
                 walk.fail(f"the pictures of {word} do not go away")
                 return False
             colours = {self.ground(box) for box in out[0]}
