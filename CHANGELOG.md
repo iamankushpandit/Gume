@@ -182,6 +182,14 @@ as heavy as its neighbours, locked or not. What a finger presses has not
 moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
 sign in every state, and the mock-ups are drawn from those pixels.
 
+**A game's name always stands a step above its subtitle (issue 193).** The
+launcher chose the two sizes apart, so where there was room for larger
+subtitles but not larger names both came out one size: on the Galaxy Tab A
+lying down, and upright on the Tab A and the Portal+ in four languages. They
+are chosen as a pair now, a 26px name over a 16px subtitle or a 16px name
+over an 8px one, the largest pair that fits, whichever way up and in every
+language. `test/host/tile_text_test.cpp` holds every panel to it.
+
 **The home screen's header is balanced (issue 186).** Six signs shared one
 row with only the clock and the gear on the other, and this console's tag was
 squeezed under the player's name. Now the top row tells -- the tag, the card,

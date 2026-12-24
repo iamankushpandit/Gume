@@ -11,6 +11,8 @@
 
 #include <stdint.h>
 
+#include "ui/Type.h"
+
 /* Where a launcher tile's title and subtitle stand, from the top of the tile:
  * the arithmetic of LauncherApp::drawTileContents() and the question
  * LauncherApp::chooseStyles() asks of it, apart from any panel so that
@@ -27,6 +29,30 @@
  * Every language whose letters are their cells is laid out exactly as it was
  * before this header: the numbers below give the same rows for it. */
 namespace TileText {
+
+/* The sizes a tile is written in, chosen as a PAIR: the subtitle one step of
+ * the type scale under the title (src/ui/Type.h) -- Display over Text, or
+ * Text over Caption -- and never the two alike. They used to be chosen apart,
+ * each the largest that fitted, so a panel with room for Text subtitles but
+ * not Display titles set both in Text: on the Tab A lying down a game's name
+ * and its subtitle were one size, and upright they were two to one
+ * (issue 193). One pair on every panel, both ways up, in every language. */
+struct Sizes {
+    uint8_t title;
+    uint8_t sub;
+};
+constexpr Sizes PAIRS[] = {{Ui::Type::Display, Ui::Type::Text}, {Ui::Type::Text, Ui::Type::Caption}};
+constexpr uint8_t PAIR_COUNT = sizeof(PAIRS) / sizeof(PAIRS[0]);
+
+/* The largest pair of which both the title and the subtitle fit, as fits()
+ * answers; the smallest is taken whether it fits or not, as it always was. */
+template <typename Fits>
+uint8_t choosePair(Fits&& fits) {
+    for (uint8_t i = 0; i + 1 < PAIR_COUNT; ++i) {
+        if (fits(PAIRS[i])) return i;
+    }
+    return static_cast<uint8_t>(PAIR_COUNT - 1);
+}
 
 struct Line {
     int16_t cell = 0;    // the font's own height, times its size

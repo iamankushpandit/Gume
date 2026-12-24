@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**187 promises: 148 proved by a test, 19 only by hand, 20 open.**
+**188 promises: 149 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -370,6 +370,11 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 186 | An answer is never cut short in its button, in any language: too long for a line, it goes onto two, and only then into the smaller letters | README | `answers_whole_test.cpp`: every answer each quiz's course can deal, and its translations, laid into that game's own button with the boards' glyph widths by the one rule `Ui::drawButton()` follows (`src/ui/ButtonText.h`) | source | host | test |
 | 187 | Only the administrator changes a player: for a player or Guest the picker has no pencil and no Add Player, and nothing opens where they stand; the administrator's PIN is good for one visit, and every rename, new player, game's tick, removal and theme asks for it again | README | `picker_edit_test.cpp` (the rule, and that each of those doors asks it), `walk_test.py` (no pencil or Add Player for Ann or Guest, by keys and by touch; the PIN once a visit), `phone_guard_test.py` (editing: a paired phone's keys and touch reach the PIN pad or nothing) | source, PC | host, walk | test |
+
+## The launcher's writing
+
+| 188 | A game's name on the launcher is always a step of the type scale above its subtitle -- 26px over 16px or 16px over 8px, never one size -- on every panel, both ways up, in every language | CHANGELOG (issue 193), `CLAUDE.md` | `tile_text_test.cpp` (every pair a step apart; `choosePair()` gives the largest that fits for every pattern of fits, and on every panel, way up and language never two alike) | source | host | test |
+
 
 ## Checks and tests that guard how it works
 
