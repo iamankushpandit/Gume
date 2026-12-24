@@ -223,9 +223,7 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
     Ui::drawButton(tft, pinCancelRect(W, H), tr("Back"), Ui::panel(), Ui::outline(),
                    Ui::text(), false, Ui::Type::Caption);
 
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.setTextDatum(TC_DATUM);
-    tft.drawString(tr("Enter Admin PIN"), W / 2, 6, Ui::Type::Text);
+    drawTitle(host);
 
     if (keypad_.hidden()) {
         /* The keypad's twelve keys are the keyboard's now. The dots move to

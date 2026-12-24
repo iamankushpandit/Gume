@@ -169,7 +169,7 @@ ending), `partner` (the other console saying moves in that session, or who it
 asked) and `withUs`. All of it is read from what peers already broadcast;
 nothing is transmitted to make a lobby.
 
-Policy half of Nearby play: resolves a peer's game index against `AppRegistry`, compares its score against this profile's record, and raises the notices (`AppRuntimeNotify.cpp` decides which of the console's own notice, battery, update and Nearby is up, and where it goes: the top bar, the launcher's header or pager row, or a strip along the bottom). `hal/BleScanner` listens and `hal/BleBeacon` transmits; neither knows what a game is.
+Policy half of Nearby play: resolves a peer's game index against `AppRegistry`, compares its score against this profile's record, and raises the notices (`AppRuntimeNotify.cpp` decides which of the console's own notice, battery, update and Nearby is up, and where it goes: the top bar, or the place a screen without one gives it, `Game::noticeRect()`). `hal/BleScanner` listens and `hal/BleBeacon` transmits; neither knows what a game is.
 
 - **Off by default, and gated on the beacon.** `tick()` re-derives `board.nearbyEnabled() && BleBeacon::enabled()` every frame rather than relying on an ordering contract with Settings, so the feature follows the radio in both directions. Both reads are from RAM.
 - **NVS reads are change-driven.** A peer's record is looked up only when its game or score actually changed. A beacon repeats every second; looking a record up at that rate would put a flash lookup inside the frame budget for no new information.

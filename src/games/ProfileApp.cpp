@@ -146,7 +146,9 @@ void ProfileApp::drawAsPicture(GameHost& host, bool gamesList, uint8_t player) {
     menuFor_ = player;
     gameScroll_ = 0;
     requestRender();
+    picture_ = true;
     render(host);
+    picture_ = false;
     clearDirty();
     phase_ = Phase::Pick;
 }

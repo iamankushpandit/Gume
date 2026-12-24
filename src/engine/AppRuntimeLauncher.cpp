@@ -246,7 +246,9 @@ void LauncherApp::drawAsPicture(GameHost& host, uint8_t page) {
     railDown_ = false;
     clampPage(host);
     requestRender();
+    picture_ = true;
     render(host);
+    picture_ = false;
     clearDirty();
     page_ = was;
 }
@@ -415,11 +417,7 @@ void LauncherApp::drawHeader(GameHost& host) {
          * At 240 that leaves about 7px of air before the copyright, which is
          * right-aligned and about 108px wide. That is the whole budget for
          * this row: re-measure it before putting anything else on it. */
-        Ui::drawLogo(tft,
-                     static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
-                     16, Ui::text(), Ui::Logo::Word);
-        Ui::drawCopyright(tft, static_cast<int16_t>(lW - 8 - Ui::copyrightWidth(tft)), 13, Ui::muted(),
-                          Ui::surface());
+        drawMarkRow(tft, 0);
         tft.setTextDatum(MR_DATUM);
         tft.setTextColor(Ui::text(), Ui::surface());
         drawProfileName(tft, board.shownProfileName(board.activeProfile()), profileBtn);
@@ -440,14 +438,14 @@ void LauncherApp::drawHeader(GameHost& host) {
         drawProfileName(tft, board.shownProfileName(board.activeProfile()), profileBtn);
 
     }
-    const Rect area = measureNoticeArea(host);
-    noticeX_ = area.x;
-    noticeY_ = area.y;
-    noticeW_ = area.w;
-    noticeH_ = area.h;
-    if (const char* notice = host.headerNotice()) {
-        if (area.w > 0 && !tall) Ui::drawNoticeBox(tft, area, notice);
-    }
+    const bool wasInPager = notice_.on == NoticePlace::On::Pager;
+    placeNotice(host);
+    const bool inPager = notice_.on == NoticePlace::On::Pager;
+    if (!inPager && noticeWords(host) != nullptr) drawNotice(host);
+    /* The header's gap closed or opened (the tag beside the rune, a longer
+     * name) and took the notice to the pager row or back. A repaint of the
+     * whole screen draws that row anyway. */
+    if (inPager != wasInPager && !needsFullRender()) drawPagerMiddle(host);
     drawStatusGroup(tft, board, mode, lW, clockX_, clockY_, clockW_);
     clockScreenW_ = lW;
     clockDatum_ = MR_DATUM;
@@ -455,25 +453,15 @@ void LauncherApp::drawHeader(GameHost& host) {
 
 /* Kept from the last header paint: the runtime asks every frame, and
  * measuring the name needs it as a String. */
-Rect LauncherApp::noticeArea(GameHost& host) {
+bool LauncherApp::noticeRect(GameHost& host, Rect& place) {
     (void)host;
-    return Rect{noticeX_, noticeY_, noticeW_, noticeH_};
+    place = notice_.r;
+    return place.w > 0;
 }
 
-Rect LauncherApp::measureNoticeArea(GameHost& host) {
+void LauncherApp::placeNotice(GameHost& host) {
     Board& board = host.board();
     Ui::Renderer& tft = host.display();
-    if (board.layoutMode() == Board::LayoutMode::Vertical) {
-        /* Portrait has no gap in the header, and the strip along the bottom
-         * would lie over Prev and Next. The pager row's middle, where only
-         * the page number sits, takes it instead. */
-        const int16_t pW = static_cast<int16_t>(tft.width());
-        const int16_t pH = static_cast<int16_t>(tft.height());
-        const int16_t x0 = 8 + 74 + 6;
-        const int16_t x1 = static_cast<int16_t>(pW - 82 - 6);
-        if (x1 - x0 < NOTICE_MIN_W) return Rect{0, 0, 0, 0};
-        return Rect{x0, static_cast<int16_t>(pH - 30), static_cast<int16_t>(x1 - x0), 28};
-    }
     const int16_t lW = static_cast<int16_t>(tft.width());
     const Board::LayoutMode mode = board.layoutMode();
     const Rect name = LauncherLayout::profileRect(mode, lW);
@@ -482,14 +470,41 @@ Rect LauncherApp::measureNoticeArea(GameHost& host) {
      * name's temporary is alive. */
     const int16_t wide = tft.textWidth(board.shownProfileName(board.activeProfile()), Ui::Type::Text);
     const int16_t narrow = tft.textWidth(board.shownProfileName(board.activeProfile()), Ui::Type::Caption);
-    const int16_t nameW = wide <= name.w ? wide : narrow;
-    const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
+    const int16_t nameEnd = static_cast<int16_t>(name.x + (wide <= name.w ? wide : narrow));
     const int16_t copyEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
-    const int16_t x0 = static_cast<int16_t>((nameEnd > copyEnd ? nameEnd : copyEnd) + 12);
-    const int16_t x1 = static_cast<int16_t>(LauncherLayout::headerDividerX(mode, lW) - 8);
-    if (x1 - x0 < NOTICE_MIN_W) return Rect{0, 0, 0, 0};
-    const int16_t headerH = LauncherLayout::headerHeight(mode);
-    return Rect{x0, 4, static_cast<int16_t>(x1 - x0), static_cast<int16_t>(headerH - 8)};
+    notice_ = NoticePlace::launcher(mode == Board::LayoutMode::Vertical, lW,
+                                    static_cast<int16_t>(tft.height()),
+                                    nameEnd > copyEnd ? nameEnd : copyEnd,
+                                    static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word)),
+                                    LauncherLayout::headerDividerX(mode, lW),
+                                    LauncherLayout::headerHeight(mode));
+}
+
+/* The notice's place alone: the notice, or what is there without one. */
+void LauncherApp::drawNotice(GameHost& host) {
+    if (notice_.on == NoticePlace::On::Pager) {
+        drawPagerMiddle(host);
+        return;
+    }
+    Ui::Renderer& tft = host.display();
+    const Rect& r = notice_.r;
+    tft.fillRect(r.x, r.y, r.w, r.h, Ui::surface());
+    if (const char* words = noticeWords(host)) {
+        Ui::drawNoticeBox(tft, r, words);
+    } else if (notice_.on == NoticePlace::On::MarkRow) {
+        drawMarkRow(tft, r.x);
+    }
+}
+
+/* Upright, the row with the mark at its left and the copyright at its right;
+ * only the copyright where `from` is past the mark. */
+void LauncherApp::drawMarkRow(Ui::Renderer& tft, int16_t from) {
+    if (from <= 10) {
+        Ui::drawLogo(tft, static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)), 16,
+                     Ui::text(), Ui::Logo::Word);
+    }
+    Ui::drawCopyright(tft, static_cast<int16_t>(tft.width() - 8 - Ui::copyrightWidth(tft)), 13,
+                      Ui::muted(), Ui::surface());
 }
 
 bool LauncherApp::renderChrome(GameHost& host) {
@@ -530,8 +545,6 @@ void LauncherApp::renderDynamic(GameHost& host) {
      * this distinguishes "the whole screen was just wiped" from "only the
      * content changed". */
     const bool fullPaint = needsFullRender();
-    const bool pagerOnly = pagerOnly_ && !fullPaint;
-    pagerOnly_ = false;
 
     const uint8_t pageSize = host.launcherPageSize();
     const uint8_t start = page_ * pageSize;
@@ -543,13 +556,6 @@ void LauncherApp::renderDynamic(GameHost& host) {
      * both orientations. Landscape had one line, and on a 320x240 board that
      * cut every subtitle to about thirteen letters with no full stop. */
     const bool wrapSubtitles = true;
-    if (pagerOnly) {
-        /* A notice came or went in the pager row: that row's middle is all
-         * that changed. */
-        drawPagerMiddle(host, max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize));
-        tft.setTextDatum(TL_DATUM);
-        return;
-    }
     const Styles styles = chooseStyles(host, total);
 
     for (uint8_t slot = 0; slot < pageSize; ++slot) {
@@ -644,41 +650,38 @@ void LauncherApp::renderDynamic(GameHost& host) {
         Ui::drawPagerButton(tft, LauncherLayout::pagerNextRect(lW, lH), Lang::tr("Next"),
                             page_ + 1 < pages);
     }
-    drawPagerMiddle(host, pages);
+    drawPagerMiddle(host);
     drawRail(host, railW, pageSize, slotCount(total, pageSize));
     tft.setTextDatum(TL_DATUM);
 }
 
-/* Between Prev and Next: the page number, or -- in portrait, while a notice
- * is up -- the notice in its place. ONE OR THE OTHER, NEVER BOTH. The number
- * used to be cleared with an 80x24 box of its own, narrower and lower than
- * the notice's, so when a notice went the number came back in the middle of
- * what was left of it ("1/9" over the notice's words); and with a single page
- * the notice was not drawn at all. So the slot is the notice's box whenever
- * portrait has one (noticeArea(), measured by drawHeader()), and it is cleared
- * whole before the number goes back. It lies 6px clear of Prev and Next and
+/* Between Prev and Next: the page number, or -- while a notice is up and its
+ * place is here (NoticePlace::launcher()) -- the notice. ONE OR THE OTHER,
+ * NEVER BOTH. The number used to be cleared with an 80x24 box of its own,
+ * narrower and lower than the notice's, so when a notice went the number came
+ * back in the middle of what was left of it ("1/9" over the notice's words);
+ * and with a single page the notice was not drawn at all. So the slot is
+ * cleared whole, whichever it holds. It lies 6px clear of Prev and Next and
  * below the grid, so nothing else is touched. */
-void LauncherApp::drawPagerMiddle(GameHost& host, uint8_t pages) {
+void LauncherApp::drawPagerMiddle(GameHost& host) {
     Ui::Renderer& tft = host.display();
-    const int16_t lW = static_cast<int16_t>(tft.width());
-    const int16_t pY = LauncherLayout::pagerPrevRect(lW, static_cast<int16_t>(tft.height())).y;
-    const bool tall = host.board().layoutMode() == Board::LayoutMode::Vertical;
-    const bool noticeSlot = tall && noticeW_ > 0;
-    const char* notice = host.headerNotice();
-    if (noticeSlot && notice != nullptr) {
-        Ui::drawNoticeBox(tft, noticeArea(host), notice);
+    const Rect slot = NoticePlace::pagerMiddle(static_cast<int16_t>(tft.width()),
+                                               static_cast<int16_t>(tft.height()));
+    /* First, because what goes there can be narrower than what was there. */
+    tft.fillRect(slot.x, slot.y, slot.w, slot.h, Ui::bg());
+    const char* words = noticeWords(host);
+    if (notice_.on == NoticePlace::On::Pager && words != nullptr) {
+        Ui::drawNoticeBox(tft, slot, words);
         return;
     }
-    /* Cleared first, because the string can get NARROWER: drawString with
-     * an opaque background only paints behind the glyphs it draws, so
-     * "10/12" -> "9/12" would leave the last character of the old one. */
-    const Rect slot = noticeSlot ? noticeArea(host)
-                                 : Rect{static_cast<int16_t>(lW / 2 - 40), pY, 80, 24};
-    tft.fillRect(slot.x, slot.y, slot.w, slot.h, Ui::bg());
+    const uint8_t pageSize = host.launcherPageSize();
+    const uint8_t pages = static_cast<uint8_t>(
+        (slotCount(host.launcherEntryCount(), pageSize) + pageSize - 1) / pageSize);
     if (pages <= 1) return;
     char pageText[8];
     snprintf(pageText, sizeof(pageText), "%u/%u", page_ + 1, pages);
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(pageText, lW / 2, static_cast<int16_t>(pY + 12), Ui::Type::Text);
+    tft.drawString(pageText, tft.width() / 2, static_cast<int16_t>(slot.y + 14), Ui::Type::Text);
+    tft.setTextDatum(TL_DATUM);
 }

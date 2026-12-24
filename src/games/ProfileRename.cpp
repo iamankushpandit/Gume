@@ -106,7 +106,7 @@ void ProfileApp::renderRename(GameHost& host) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
 
-    tft.drawString(editing_ == 0xFF ? tr("New player") : tr("Name"), W / 2, 8, Ui::Type::Text);
+    drawTitle(host);
     const int16_t fieldW = static_cast<int16_t>(min<int16_t>(240, W - 40));
     /* With the keypad off the field takes its space: wider, taller, and in
      * the middle of the panel with the hint under it. */

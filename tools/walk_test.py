@@ -2158,6 +2158,140 @@ def check_letters(walk: "Walk"):
     walk.wait_screen("Search")
 
 
+def picture(path: Path) -> tuple[int, int, list[bytes]]:
+    """A photograph of the program's frame: its size, and its rows from the
+    top, three bytes a pixel."""
+    raw = path.read_bytes()
+    start, = struct.unpack_from("<I", raw, 10)
+    w, h, _, bits = struct.unpack_from("<iiHH", raw, 18)
+    step = bits // 8
+    pitch = (w * step + 3) & ~3
+    rows = []
+    for y in range(abs(h)):
+        row = raw[start + y * pitch:start + y * pitch + w * step]
+        if step == 4:
+            row = b"".join(row[i:i + 3] for i in range(0, len(row), 4))
+        rows.append(row)
+    return w, abs(h), rows if h < 0 else rows[::-1]
+
+
+def differ(a, b) -> tuple[int, int, int, int] | None:
+    """The box round every pixel two photographs do not share, the right and
+    bottom edges past its last."""
+    ys = [y for y, (one, two) in enumerate(zip(a[2], b[2])) if one != two]
+    if not ys:
+        return None
+    xs = [x for y in ys for x in range(a[0]) if a[2][y][3 * x:3 * x + 3] != b[2][y][3 * x:3 * x + 3]]
+    return min(xs), ys[0], max(xs) + 1, ys[-1] + 1
+
+
+NOTICE = "ANNA wants to play Chess"      # as long as they usually are
+
+
+def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | None = None,
+                upright: bool = False) -> bool:
+    """A notice comes and goes over the screen that is up. It meets nothing
+    that can be pressed, and once it has gone every pixel is as it was -- in
+    the top `rows` of the screen where something below them moves by itself.
+    Held upright, the top of the screen is the left of the panel's picture."""
+    def shot(name: str):
+        walk.c.settle(0.3)
+        walk.c.shot(name, folder)
+        w, h, lines = picture(folder / f"{name}.bmp")
+        scale = min(w // walk.c.size[0], h // walk.c.size[1])
+        if rows and upright:
+            lines = [line[:len(line) // w * rows * scale] for line in lines]
+        elif rows:
+            lines = lines[:rows * scale]
+        return w, h, lines
+
+    for _ in range(2):               # it is up for six seconds, which a busy machine can miss
+        stops = [tuple(b["b"]) for b in walk.boxes]
+        before = shot("before")
+        if not walk.c.ask(f'notice "{words}"').startswith("ok"):
+            walk.fail(f"the console raised no notice: {walk.c.reply!r}")
+            return False
+        during = shot("during")
+        walk.c.ask('notice ""')
+        after = shot("after")
+        box = differ(before, during)
+        if box is not None:
+            break
+    else:
+        walk.fail("a notice is not shown")
+        return False
+    walk.checked += 1
+    scale = min(before[0] // walk.c.size[0], before[1] // walk.c.size[1])
+    left, top = ((before[i] - walk.c.size[i] * scale) // 2 for i in (0, 1))
+    met = [s for s in stops if s[0] * scale + left < box[2] and s[2] * scale + left > box[0]
+           and s[1] * scale + top < box[3] and s[3] * scale + top > box[1]]
+    if met:
+        walk.fail(f"a notice, at {box}, is over what can be pressed: {met}")
+    marks = differ(before, after)
+    if marks:
+        walk.fail(f"a notice that went left {marks} other than it was")
+    return not met and not marks
+
+
+def notice_both_ways(walk: "Walk", folder: Path, where: str, rows: int | None = None):
+    """notice_here(), with the console upright and then on its side."""
+    for layout in ("vertical", "horizontal"):
+        walk.at(f"A notice on {where}, {layout}")
+        if not (walk.c.ask("unlock 0000").startswith("ok")
+                and walk.c.ask(f"set layout {layout}").startswith("ok")):
+            walk.fail(f"the console refused the layout: {walk.c.reply!r}")
+            return
+        walk.c.settle(0.4)
+        notice_here(walk, folder, rows=rows, upright=layout == "vertical")
+
+
+def check_notices(walk: "Walk"):
+    """A notice on every screen with no top bar -- the first-time setup and
+    its tour, the launcher, each page of Profiles -- on a new console with the
+    smallest panel, where there is the least room for one."""
+    walk.at("Notices on the screens with no top bar")
+    if not walk.wait_screen("Setup", limit=START_WAIT):
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        for screen in range(60):
+            step = walk.step()
+            if screen == 1 or step == 14:        # a step with all its buttons; the tour's pages
+                notice_both_ways(walk, folder, f"the setup's screen {screen + 1}")
+            go_on = next((n for n in ("Start", "Next", "Keep 0000", "Yes", "Finish", "Done", "Skip")
+                          if walk.find(n) >= 0), None)
+            if not go_on or not walk.choose(go_on) or walk.s["screen"] != "Setup":
+                break
+        if not walk.wait_screen("Profiles"):
+            return
+        walk.be("Admin", admin=True)
+        notice_both_ways(walk, folder, "the launcher")
+        walk.c.ask("unlock 0000")
+        if not walk.c.ask("profile-add Ann").startswith("ok"):
+            walk.fail(f"the console added no player: {walk.c.reply!r}")
+        walk.picker()
+        notice_both_ways(walk, folder, "the player picker")
+        edits = sorted((b["b"] for b in walk.boxes if b["n"] == "Edit"), key=lambda b: (b[1], b[0]))
+        if len(edits) != 2:
+            walk.fail(f"not two players to edit ({walk.names()})")
+            return
+        walk.choose(edits[0])
+        notice_both_ways(walk, folder, "the PIN pad")
+        walk.c.press("back")
+        walk.choose(edits[1])
+        notice_both_ways(walk, folder, "a player's menu")
+        for page, out, rows in (("Rename", "Cancel", None), ("Games", "Back", None),
+                                ("Theme and saver", "Back", 38)):
+            walk.choose(page)
+            notice_both_ways(walk, folder, f"a player's {page}", rows)
+            walk.choose(out)
+            if walk.find("Remove") < 0:          # that page led back to the player list
+                walk.choose(edits[1])
+        walk.home()
+        walk.c.ask("lock")
+        walk.be("Guest")
+
+
 def check_apps_given(walk: "Walk"):
     """What Set up again's one button did give Ann: the apps it names."""
     walk.where = "Set up again, a player's games"
@@ -2270,6 +2404,7 @@ def main() -> int:
                 small.mkdir()
                 console = Console(args.binary, small, "%dx%d" % SMALL_PANEL, extra=extra)
                 walk.c, walk.admin, walk.pose = console, False, False
+                check_notices(walk)
                 check_letters(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))

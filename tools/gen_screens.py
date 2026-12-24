@@ -3977,9 +3977,8 @@ def math_words(question="Nia has 21 shells and gives 8 away. How many are left?"
 
 
 def notice_box(d, r, text):
-    """Ui::drawNoticeBox: a notice in the title's place in the top bar, in the
-    launcher's own header (landscape, where the gap is at least NOTICE_MIN_W)
-    or in its pager row (portrait). The warning fill, the bell, and the words
+    """Ui::drawNoticeBox: a notice in the title's place in the top bar, or
+    where a screen without one puts it (src/ui/NoticePlace.h). The warning fill, the bell, and the words
     on one line or broken at a space onto two -- font 2 in the header's two
     rows, font 1 in the bar and the pager row."""
     x, y, w, h = r
@@ -4016,7 +4015,7 @@ def launcher_nearby():
     Portal+ lays out at 640x360), as the administrator sees it with the beacon on and three
     consoles just come into range: this console's tag beside the rune, and
     ONE notice for all of them in the header's empty space
-    (LauncherApp::measureNoticeArea(): from 12 past the name or the
+    (NoticePlace::launcher(): from 12 past the name or the
     copyright, whichever ends later, to 8 short of the hairline)."""
     w, h = 480, 320
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)

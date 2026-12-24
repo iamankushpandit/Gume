@@ -963,8 +963,26 @@ void drawTopBar(Board& board, const String& english) {
     tft.setTextDatum(TL_DATUM);
 }
 
-/* A notice drawn into a box of its own -- the launcher header's empty space,
- * the pager row, or the top bar's title slot: the strip's amber and its bell, the
+namespace {
+/* A notice's first line into `first`, cut at the last space that leaves it
+ * whole, and where the second begins; nullptr if one line holds the words, or
+ * no space does. */
+const char* breakNotice(Ui::Renderer& tft, const char* text, char* first, size_t cap, int16_t tw,
+                        uint8_t font) {
+    LangText::copy(first, cap, text);
+    if (tft.textWidth(first, font) <= tw) return nullptr;
+    for (size_t i = strlen(first); i-- > 1;) {
+        if (first[i] != ' ') continue;
+        first[i] = '\0';
+        if (tft.textWidth(first, font) <= tw) return text + i + 1;
+        first[i] = ' ';
+    }
+    return nullptr;
+}
+}   // namespace
+
+/* A notice drawn into a box of its own -- a screen's place for one
+ * (ui/NoticePlace.h) or the top bar's title slot: the strip's amber and its bell, the
  * words on up to two lines, the second cut with a dot if even two cannot
  * hold them. It paints its whole box, so it needs no erase. */
 void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
@@ -975,12 +993,8 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, fill);
     const int16_t bx = static_cast<int16_t>(r.x + 12);
     const int16_t by = static_cast<int16_t>(r.y + r.h / 2);
-    tft.fillCircle(bx, static_cast<int16_t>(by - 1), 5, ink);
-    tft.fillRect(static_cast<int16_t>(bx - 6), static_cast<int16_t>(by + 2), 13, 2, ink);
-    tft.fillRect(static_cast<int16_t>(bx - 1), static_cast<int16_t>(by + 5), 3, 2, ink);
-
-    const int16_t tx = static_cast<int16_t>(r.x + 24);
-    const int16_t tw = static_cast<int16_t>(r.w - 30);
+    int16_t tx = static_cast<int16_t>(r.x + 24);
+    int16_t tw = static_cast<int16_t>(r.w - 30);
     /* Font 2 in the header's two rows; font 1 in the pager row, which is one
      * button high and holds two lines of it. */
     const uint8_t font = r.h >= 34 ? 2 : 1;
@@ -988,19 +1002,17 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
     tft.setTextColor(ink, fill);
     tft.setTextDatum(ML_DATUM);
     char first[64];
-    LangText::copy(first, sizeof(first), text);
-    const char* rest = nullptr;
-    if (tft.textWidth(first, font) > tw) {
-        /* Break at the last space that leaves the first line whole. */
-        for (size_t i = strlen(first); i-- > 1;) {
-            if (first[i] != ' ') continue;
-            first[i] = '\0';
-            if (tft.textWidth(first, font) <= tw) {
-                rest = text + i + 1;
-                break;
-            }
-            first[i] = ' ';
-        }
+    const char* rest = breakNotice(tft, text, first, sizeof(first), tw, font);
+    if (tft.textWidth(rest != nullptr ? rest : first, font) > tw) {
+        /* The words before the bell: two lines beside it cannot hold them, so
+         * it is left out and they have its room. */
+        tx = static_cast<int16_t>(r.x + 5);
+        tw = static_cast<int16_t>(r.w - 9);
+        rest = breakNotice(tft, text, first, sizeof(first), tw, font);
+    } else {
+        tft.fillCircle(bx, static_cast<int16_t>(by - 1), 5, ink);
+        tft.fillRect(static_cast<int16_t>(bx - 6), static_cast<int16_t>(by + 2), 13, 2, ink);
+        tft.fillRect(static_cast<int16_t>(bx - 1), static_cast<int16_t>(by + 5), 3, 2, ink);
     }
     if (rest == nullptr) {
         tft.drawString(fitted(tft, text, tw, font), tx, by, font);

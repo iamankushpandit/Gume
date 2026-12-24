@@ -235,6 +235,29 @@ void SetupScreen::updateTour(GameHost& host, const TouchPoint& touch) {
     }
 }
 
+/* The card's words, or a notice in their place, down to its buttons. */
+void SetupScreen::drawTourWords(GameHost& host) {
+    Ui::Renderer& tft = host.display();
+    const Rect c = tourCard(host);
+    tft.fillRect(static_cast<int16_t>(c.x + PAD), static_cast<int16_t>(c.y + 3),
+                 static_cast<int16_t>(c.w - 2 * PAD),
+                 static_cast<int16_t>(c.h - 3 - PAD - BUTTON_H - 1), Ui::surface());
+    if (const char* words = host.headerNotice()) {
+        Ui::drawNoticeBox(tft, tourNotice_, words);
+        return;
+    }
+    char lines[MAX_LINES][Ui::WRAP_LINE_MAX];
+    const uint8_t n = TourCard::linesShown(
+        Ui::wrapLines(tft, tr(pageWords(tourPage_)), static_cast<int16_t>(c.w - 2 * PAD),
+                      Ui::Type::Text, lines, MAX_LINES));
+    tft.setTextColor(Ui::text(), Ui::surface());
+    tft.setTextDatum(TL_DATUM);
+    for (uint8_t i = 0; i < n; ++i) {
+        tft.drawString(lines[i], static_cast<int16_t>(c.x + PAD),
+                       static_cast<int16_t>(c.y + PAD + i * lineH()), Ui::Type::Text);
+    }
+}
+
 void SetupScreen::drawTour(GameHost& host) {
     Ui::Renderer& tft = host.display();
     Board& board = host.board();
@@ -296,16 +319,14 @@ void SetupScreen::drawTour(GameHost& host) {
                      Ui::bg());
         tft.fillRoundRect(c.x, c.y, c.w, c.h, 6, Ui::surface());
         tft.drawRoundRect(c.x, c.y, c.w, c.h, 6, Ui::accent());
-        char lines[MAX_LINES][Ui::WRAP_LINE_MAX];
-        const uint8_t n = TourCard::linesShown(
-            Ui::wrapLines(tft, tr(pageWords(tourPage_)), static_cast<int16_t>(c.w - 2 * PAD),
-                          Ui::Type::Text, lines, MAX_LINES));
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.setTextDatum(TL_DATUM);
-        for (uint8_t i = 0; i < n; ++i) {
-            tft.drawString(lines[i], static_cast<int16_t>(c.x + PAD),
-                           static_cast<int16_t>(c.y + PAD + i * lineH()), Ui::Type::Text);
-        }
+        /* The rows of the card's words; a notice is no taller than two lines
+         * need, in the middle of them. */
+        const int16_t wordsH = static_cast<int16_t>(c.h - 2 * PAD - 4 - BUTTON_H);
+        const int16_t noticeH = min<int16_t>(40, static_cast<int16_t>(wordsH + 4));
+        tourNotice_ = Rect{static_cast<int16_t>(c.x + PAD),
+                           static_cast<int16_t>(c.y + PAD + (wordsH - noticeH) / 2),
+                           static_cast<int16_t>(c.w - 2 * PAD), noticeH};
+        drawTourWords(host);
     }
 
     for (uint8_t which = 0; which < 3; ++which) {

@@ -290,10 +290,9 @@ public:
      *  game that does play here is shown too: what it needs, and Yes to
      *  each. */
     virtual void showCompatibilityFrom(const AppDefinition& app) = 0;
-    /* The notice the launcher is to draw in its header's empty space, or
-     * nullptr. Set by the runtime only while the launcher is up and has room
-     * for one (LauncherApp::noticeArea()); otherwise the notice is the
-     * bottom strip and this is nullptr. */
+    /* The notice a screen with a place of its own for one is to draw there
+     * (Game::noticeRect()), or nullptr. On any other screen the runtime puts
+     * it in the top bar, and this is nullptr. */
     virtual const char* headerNotice() = 0;
     virtual void openWifi() = 0;
     virtual void openProfiles() = 0;
@@ -546,6 +545,21 @@ public:
         (void)screenW;
         (void)rotate;
     }
+
+    /* WHERE A NOTICE GOES on a screen that draws no top bar: somewhere with
+     * nothing to press (ui/NoticePlace.h). False, the default, for a screen
+     * with a top bar, whose title gives its place to it. A new screen with no
+     * top bar answers this, or its notice is a strip along the bottom of the
+     * panel, over whatever is there. */
+    virtual bool noticeRect(GameHost& host, Rect& place) {
+        (void)host;
+        (void)place;
+        return false;
+    }
+    /* Paint that place and nothing else: GameHost::headerNotice(), or what is
+     * there without one. The runtime calls it as a notice comes, changes or
+     * goes; a repaint of the screen or its chrome draws the same. */
+    virtual void drawNotice(GameHost& host) { (void)host; }
 
 protected:
     /* Two levels of invalidation.

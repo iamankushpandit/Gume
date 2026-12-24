@@ -78,6 +78,8 @@ public:
     void headerRotate(int16_t screenW, Rect& rotate) const override;
     bool headerControls(int16_t screenW, int16_t screenH, Rect& lock,
                         Rect& speaker) const override;
+    bool noticeRect(GameHost& host, Rect& place) override;
+    void drawNotice(GameHost& host) override;
 
 private:
     using Step = SetupFlow::Step;
@@ -170,6 +172,9 @@ private:
     static uint8_t listRows(int16_t h, bool pager);
     static Rect listRect(int16_t w, uint8_t i, uint8_t cols);
     static Rect bodyRect(int16_t w, int16_t h);
+    void drawTitle(GameHost& host);
+    void drawTourWords(GameHost& host);
+    Rect tourNotice_{};   // a notice's place on the page of the tour that is up
     /* The bottom of a paged list: 0 back a page, 1 which page, 2 on a page. */
     bool pagerCell(int16_t w, int16_t h, uint8_t which, uint8_t count, uint8_t perPage, Cell& out);
     bool hasBack(Board& board) const;

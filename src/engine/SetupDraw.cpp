@@ -12,6 +12,7 @@
 #include "SetupFooter.h"
 #include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
+#include "ui/NoticePlace.h"
 #include "ui/Stops.h"
 
 using Lang::tr;
@@ -228,6 +229,51 @@ void SetupScreen::headerRotate(int16_t screenW, Rect& rotate) const {
     rotate = LauncherLayout::setupRotateRect(screenW);
 }
 
+/* The strip's words, or a notice in their place: left of the padlock, and
+ * nothing else of the strip is touched. */
+void SetupScreen::drawTitle(GameHost& host) {
+    Ui::Renderer& tft = host.display();
+    Rect lock, speaker;
+    headerControls(static_cast<int16_t>(tft.width()), static_cast<int16_t>(tft.height()), lock,
+                   speaker);
+    const int16_t w = static_cast<int16_t>(lock.x - 4);
+    tft.setViewport(0, 0, w, HEADER_H - 1, false);
+    tft.fillRect(0, 0, w, HEADER_H - 1, Ui::surface());
+    if (const char* words = host.headerNotice()) {
+        Ui::drawNoticeBox(tft, NoticePlace::setupTitle(lock.x), words);
+    } else {
+        const char* title = tr(heading());
+        tft.setTextColor(Ui::text(), Ui::surface());
+        tft.setTextDatum(ML_DATUM);
+        tft.drawString(title, MARGIN, HEADER_H / 2,
+                       fontFor(tft, title, static_cast<int16_t>(lock.x - 2 * MARGIN)));
+        tft.setTextDatum(TL_DATUM);
+    }
+    tft.resetViewport();
+}
+
+/* On a picture of the tour the notice takes the place of the card's words:
+ * the rest is a picture of a screen, with the ring round what it is about. */
+bool SetupScreen::noticeRect(GameHost& host, Rect& place) {
+    if (onStep(Step::Tour) && onPicture()) {
+        place = tourNotice_;
+        return place.w > 0;
+    }
+    Rect lock, speaker;
+    headerControls(static_cast<int16_t>(host.display().width()),
+                   static_cast<int16_t>(host.display().height()), lock, speaker);
+    place = NoticePlace::setupTitle(lock.x);
+    return true;
+}
+
+void SetupScreen::drawNotice(GameHost& host) {
+    if (onStep(Step::Tour) && onPicture()) {
+        drawTourWords(host);
+    } else {
+        drawTitle(host);
+    }
+}
+
 void SetupScreen::drawHeader(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = static_cast<int16_t>(tft.width());
@@ -237,12 +283,7 @@ void SetupScreen::drawHeader(GameHost& host) {
      * a screen's own header to be drawn in those two. */
     tft.fillRect(0, 0, w, HEADER_H, Ui::surface());
     tft.drawFastHLine(0, HEADER_H - 1, w, Ui::outline());
-    const char* title = tr(heading());
-    tft.setTextColor(Ui::text(), Ui::surface());
-    tft.setTextDatum(ML_DATUM);
-    tft.drawString(title, MARGIN, HEADER_H / 2,
-                   fontFor(tft, title, static_cast<int16_t>(lock.x - 2 * MARGIN)));
-    tft.setTextDatum(TL_DATUM);
+    drawTitle(host);
     Ui::drawLockIcon(tft, lock, Ui::text(), Ui::surface());
     Rect phone{};
     headerPhone(w, phone);

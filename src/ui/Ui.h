@@ -213,10 +213,9 @@ void drawPhoneIcon(Ui::Renderer& tft, const Rect& r, uint16_t colour, uint16_t b
 void drawRotateIcon(Ui::Renderer& tft, const Rect& r, bool locked, uint16_t colour, uint16_t bg);
 
 /* A notice as a transient strip, along the bottom edge of the panel, for a
- * screen with no top bar and no room of its own for one: the player picker,
- * the first-time setup, a small panel's launcher. On any other screen the
- * notice is a box (drawNoticeBox()) in the top bar, where the title was, or in
- * the launcher's header or pager row. Either way it is up for a few seconds
+ * screen with no top bar that names no place of its own. There is none today:
+ * the notice is a box (drawNoticeBox()) in the top bar, where the title was,
+ * or where Game::noticeRect() says. Either way it is up for a few seconds
  * and then taken away, so it is genuinely removed rather than accumulating
  * into a list nobody clears.
  *

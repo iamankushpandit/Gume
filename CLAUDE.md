@@ -414,7 +414,7 @@ launcher has its own, and the player picker, with no clock, says done. It
 answers false when the time changed width -- that moves the title's budget
 or the sync check beside it -- and only that minute takes the strip. The
 picker's `renderChrome()` repaints
-its battery badge, its speaker or its header strip, whichever changed --
+its battery badge, its speaker or its rotation lock, whichever changed --
 it used to return false, which is a full repaint for every badge tick.
 
 **A notice never covers a control.** On every screen with a top bar -- every
@@ -425,26 +425,44 @@ the clock gives way as it does to a long title, and nothing of the screen
 below is covered -- a game's options, answers or board. Coming or going is a
 repaint of the bar alone, and a press on it is taken above the screen
 (`Ui::topBarNoticeRect()`). The runtime knows a screen has a top bar because
-it drew one (`Ui::topBarDraws()`); the bottom strip is left for one that has
-none -- the player picker, the first-time setup -- and for a launcher with no
-room for a notice of its own. In portrait the launcher draws the notice in
-its pager row, between Prev and Next, **in the page number's place, never
-over it**: the two share one slot (`LauncherApp::drawPagerMiddle()`), the
-slot is the notice's box, and it is cleared whole before the number goes
-back. The number used to keep an 80x24 clear box of its own, so when a
-notice left, "1/9" came back in the middle of what remained of it. Coming or
-going repaints that slot alone (`noticeChanged()` sets `pagerOnly_`), not
-the tiles and not the rail.
+it drew one (`Ui::topBarDraws()`).
 
-**On the launcher a notice sits in the header's empty space.** In landscape the launcher's header has room
-between the player's name (or the copyright under it) and the status icons'
-hairline; where that is at least `LauncherApp::NOTICE_MIN_W` (120px) wide --
-the Portal+, a tablet -- the notice is drawn there by `drawHeader()` itself,
-on two lines, and coming or going is a repaint of the header alone
-(`settleNotice()` asks for the chrome). It covers nothing, so it needs no
-paint clip; a press on it is taken above the launcher like a press on the
-strip. In portrait it is the pager row, above, by the same measure; a panel
-with less room than that keeps the strip, below.
+**A screen with no top bar says where a notice goes**
+(`Game::noticeRect()`) **and paints that place alone** (`drawNotice()`): the
+notice, or what stands there without one. There are three: the launcher,
+Profiles and the first-time setup. The places are in `src/ui/NoticePlace.h`,
+arithmetic over the rects `LauncherLayout` lays the controls out in, and none
+of them holds a control on any panel, either way up
+(`test/host/notice_place_test.cpp`; `check_notices()` in `tools/walk_test.py`
+raises one on every such screen of a 320x240 console and compares the picture
+after it with the one before, pixel by pixel). They used to have the strip
+along the bottom, which lay over Prev and Next, Add Player and Done, and the
+setup's Back and Next.
+
+- **The launcher: the header's empty space** between the player's name (or the
+  copyright under it) and the status icons' hairline, where that is at least
+  `NoticePlace::MIN_W` (120px) wide -- the 4-inch board, a tablet, a
+  television. **Otherwise the middle of the pager row, between Prev and Next,
+  in the page number's place, never over it**: the two share one slot
+  (`LauncherApp::drawPagerMiddle()`), cleared whole whichever it holds. The
+  number used to keep an 80x24 clear box of its own, so when a notice left,
+  "1/9" came back in the middle of what remained of it. Held upright at 240
+  wide there are 64px between those buttons, and the notice takes the row with
+  the mark in it. `placeNotice()` decides as the header is drawn, and everyone
+  reads that one answer.
+- **Profiles: the title's place** in every phase, and on the picker the
+  copyright's, or the mark's row at 240 wide. **The setup: its title's
+  place**, left of the header's controls; on a picture of the tour, the
+  card's words, because the rest is the picture.
+- **Coming, changing and going repaint that place and no more**, through
+  `settleNotice()`. What is put back is drawn by the function that drew it the
+  first time, through a viewport of that place, so not a pixel differs.
+- **Two lines hold every notice there is but the longest names**:
+  `Ui::drawNoticeBox()` leaves its bell out before it cuts a word.
+- A press on it is taken above the screen, which never sees it.
+
+A new screen with no top bar answers `noticeRect()`, or it gets the strip
+below, over whatever is there.
 
 **Consoles arriving together are one notice.** `NearbyPlay` gathers every
 console heard within `NearbyArrivals::GATHER_MS` (5s) of the first and then
@@ -468,9 +486,9 @@ the top of its `update()` as a press on its own Accept -- see
 **A notice is the third thing on its own schedule, and it is never painted
 over the header.** It was once, over the top bar, where it hid Home, the
 padlock, the clock and the battery for as long as it was up, and the d-pad's
-selector was painted over *it*. Where a screen has neither a top bar nor room
-of its own for one, it is a strip along the bottom of the panel
-(`Ui::notificationRect()`), and because there is no framebuffer two things
+selector was painted over *it*. A screen that has neither a top bar nor a
+place of its own for one -- there is none today -- gets a strip along the
+bottom of the panel (`Ui::notificationRect()`), and because there is no framebuffer two things
 about that strip are load-bearing:
 
 - **While it is up, its strip is its own.** `BrainoApp::settleNotice()` gives
@@ -1382,11 +1400,9 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   the frame would drop a simultaneous touch), the lock screen ignores it
   entirely (a key pressed through the side of a bag is the accident that
   screen exists to catch), and `View::Asleep` and the saver treat it exactly
-  as a touch. While a notice is a strip along the bottom it puts the notice
-  away instead of going Home, on the launcher too: a console with no touch
-  panel has nothing else to press it with, and it covers part of the screen.
-  With a notice in the bar or the launcher's header, which cover nothing, it
-  is Home. It counts as activity, or the saver would arrive a moment after
+  as a touch. With a notice up it is Home as ever, because a notice covers
+  nothing; only over the strip along the bottom, which no screen has today,
+  does it put the notice away instead. It counts as activity, or the saver would arrive a moment after
   you pressed Home. **Nothing may become reachable only through it** --
   `BOARD.hasBootButton()` can be false and the console has to remain complete.
   It fires on the press edge, which is what a hold gesture would have to
@@ -1703,7 +1719,8 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     rewritten: such a console is always drawn landscape and unflipped
     (see "Which way up the screen sits" above).
   - **Only what cannot wait is a notice while it is up** (`noticeText()`):
-    the battery, and words from the serial console.
+    the battery, and words from the serial console. It takes the title's
+    place in the header, or the card's words on a picture of the tour.
   - **A step that needs another screen opens that screen, and Home comes
     back.** The Wi-Fi step opens Wi-Fi; naming the consoles nearby
     (`Step::NearbyNames`, 16, asked only once Nearby play is on --

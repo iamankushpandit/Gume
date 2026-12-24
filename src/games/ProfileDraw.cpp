@@ -16,6 +16,7 @@
 #include "engine/AppRegistry.h"
 #include "hal/Board.h"
 #include "ui/LauncherLayout.h"
+#include "ui/NoticePlace.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -39,18 +40,16 @@ void drawLockBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t colour) {
 
 bool ProfileApp::renderChrome(GameHost& host) {
     if (phase_ != Phase::Pick) {
-        return false;   // no badge, no speaker: the old full repaint
+        return true;   // nothing of it is on these pages
     }
     Board& board = host.board();
     Ui::Renderer& tft = host.display();
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
-    bool painted = false;
     const int8_t pct = board.getBatteryPercent();
     const int8_t charger = board.batteryCharger();
     if (pct != shownPct_ || charger != shownCharger_) {
         drawBatterySlot(tft, W, H, pct, charger);
-        painted = true;
     }
     const bool muted = !board.soundEnabled();
     if (Board::hasSound() && muted != shownMuted_) {
@@ -58,7 +57,6 @@ bool ProfileApp::renderChrome(GameHost& host) {
         tft.fillRect(s.x, s.y, s.w, s.h, Ui::bg());
         Ui::drawSpeakerIcon(tft, s, muted, Ui::text());
         shownMuted_ = muted;
-        painted = true;
     }
     const Rect rotate = LauncherLayout::pickerRotateRect(W);
     const bool locked = !board.autoRotate();
@@ -66,24 +64,130 @@ bool ProfileApp::renderChrome(GameHost& host) {
         tft.fillRect(rotate.x, rotate.y, rotate.w, rotate.h, Ui::bg());
         Ui::drawRotateIcon(tft, rotate, locked, Ui::text(), Ui::bg());
         shownLocked_ = locked;
-        painted = true;
-    }
-    /* Neither changed, so it was a notification coming or going over the
-     * header strip: put the strip back. */
-    if (!painted) {
-        drawHeaderStrip(tft, W, H);
     }
     return true;
+}
+
+Rect ProfileApp::noticePlace(int16_t W, int16_t H) const {
+    switch (phase_) {
+        case Phase::Pick:     // 27: the strip is 30 rows
+            return NoticePlace::markRow(
+                W, static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word)), 27);
+        case Phase::Menu:
+            return Rect{8, 22, static_cast<int16_t>(W - 16), 34};
+        case Phase::Games:
+        case Phase::Look:
+            return Rect{8, 2, static_cast<int16_t>(gamesBackRect(W).x - 16), 26};
+        case Phase::PinEntry: {
+            const Rect back = pinCancelRect(W, H);
+            const int16_t x = static_cast<int16_t>(back.x + back.w + 8);
+            return Rect{x, 2, static_cast<int16_t>(W - 8 - x), 25};
+        }
+        default:
+            return Rect{8, 1, static_cast<int16_t>(W - 16), 25};
+    }
+}
+
+bool ProfileApp::noticeRect(GameHost& host, Rect& place) {
+    place = noticePlace(static_cast<int16_t>(host.display().width()),
+                        static_cast<int16_t>(host.display().height()));
+    return true;
+}
+
+/* Every phase's title but the picker's, whose is the mark. */
+void ProfileApp::drawTitleWords(GameHost& host) {
+    Board& board = host.board();
+    Ui::Renderer& tft = host.display();
+    const int16_t mid = static_cast<int16_t>(tft.width() / 2);
+    tft.setTextColor(Ui::text(), Ui::bg());
+    tft.setTextDatum(TC_DATUM);
+    if (phase_ == Phase::Menu) {
+        char who[96];
+        snprintf(who, sizeof(who), board.isAdminProfile(menuFor_) ? tr("%s (Admin)") : "%s",
+                 board.shownProfileName(menuFor_));
+        tft.drawString(who, mid, tft.height() > tft.width() ? 28 : 24, Ui::Type::Display);
+    } else if (phase_ == Phase::Games) {
+        tft.drawString(board.shownProfileName(menuFor_), mid, 8, Ui::Type::Display);
+    } else if (phase_ == Phase::Look) {
+        tft.drawString(board.profileName(menuFor_), mid, 8, Ui::Type::Display);
+    } else if (phase_ == Phase::PinEntry) {
+        tft.drawString(tr("Enter Admin PIN"), mid, 6, Ui::Type::Text);
+    } else {
+        tft.drawString(editing_ == 0xFF ? tr("New player") : tr("Name"), mid, 8, Ui::Type::Text);
+    }
+}
+
+void ProfileApp::drawTitle(GameHost& host) {
+    Ui::Renderer& tft = host.display();
+    const int16_t W = static_cast<int16_t>(tft.width());
+    const int16_t H = static_cast<int16_t>(tft.height());
+    const Rect place = noticePlace(W, H);
+    const char* words = picture_ ? nullptr : host.headerNotice();
+    if (phase_ == Phase::Pick) {
+        tft.fillRect(place.x, place.y, place.w, place.h, Ui::surface());
+        if (words != nullptr) {
+            Ui::drawNoticeBox(tft, place, words);
+        } else {
+            drawMarkRow(tft, W, place.x);
+        }
+        return;
+    }
+    /* All a title can reach but the Back button beside it with its shadow,
+     * which is left alone: one box, or two round that button. */
+    Rect box[2];
+    if (phase_ == Phase::Menu) {
+        box[0] = Rect{0, 20, W, 40};
+    } else if (phase_ == Phase::PinEntry) {
+        const Rect back = pinCancelRect(W, H);
+        const int16_t x = static_cast<int16_t>(back.x + back.w + Ui::BUTTON_SHADOW_DX);
+        box[0] = Rect{x, 0, static_cast<int16_t>(W - x), 28};
+    } else if (phase_ == Phase::Rename) {
+        box[0] = Rect{0, 0, W, 27};
+    } else {
+        const Rect back = gamesBackRect(W);
+        const int16_t under = static_cast<int16_t>(back.y + back.h + Ui::BUTTON_SHADOW_DY);
+        const int16_t foot = phase_ == Phase::Games ? 46 : 36;   // with the line under it
+        box[0] = Rect{0, 0, static_cast<int16_t>(back.x - 1), foot};
+        box[1] = Rect{box[0].w, under, static_cast<int16_t>(W - box[0].w),
+                      static_cast<int16_t>(foot - under)};
+    }
+    for (const Rect& r : box) {
+        if (r.w <= 0) continue;
+        tft.setViewport(r.x, r.y, r.w, r.h, false);
+        tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
+        if (words == nullptr) {
+            drawTitleWords(host);
+        } else if (&r == &box[0]) {
+            Ui::drawNoticeBox(tft, place, words);
+        }
+        if (phase_ == Phase::Games) {
+            tft.setTextColor(Ui::muted(), Ui::bg());
+            tft.setTextDatum(TC_DATUM);
+            tft.drawString(host.board().isAdminProfile(host.board().activeProfile())
+                               ? tr("Tap to show or hide from launcher")
+                               : tr("Only the admin can change these"),
+                           W / 2, 30, Ui::Type::Caption);
+        }
+    }
+    tft.setTextDatum(TL_DATUM);
+    tft.resetViewport();
 }
 
 void ProfileApp::drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H) {
     const Rect header = headerRect(W, H);
     tft.fillRect(header.x, header.y, header.w, header.h, Ui::surface());
+    drawMarkRow(tft, W, 0);
+}
+
+/* Only the copyright where `from` is past the mark. */
+void ProfileApp::drawMarkRow(Ui::Renderer& tft, int16_t W, int16_t from) {
     /* The mark rather than the name in font 4 -- the wordmark variant is
      * cut to that height, so the header's geometry does not move. */
-    Ui::drawLogo(tft,
-                 static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
-                 15, Ui::text(), Ui::Logo::Word);
+    if (from <= 10) {
+        Ui::drawLogo(tft,
+                     static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
+                     15, Ui::text(), Ui::Logo::Word);
+    }
     // The mark is the brand's, the copyright is the author's -- two
     // different facts, and AppVersion.h is where both are spelled.
     Ui::drawCopyright(tft, static_cast<int16_t>(W - 8 - Ui::copyrightWidth(tft)), 11, Ui::muted(),
@@ -160,7 +264,6 @@ void ProfileApp::renderDynamic(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
-    const bool tall = H > W;
 
     if (phase_ == Phase::PinEntry) {
         renderPinDots(host);
@@ -176,6 +279,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
 
     if (phase_ == Phase::Pick) {
         drawHeaderStrip(tft, W, H);
+        if (!picture_ && host.headerNotice() != nullptr) drawTitle(host);
 
         /* Both lines below sit on the background between the header and the
          * first row. They used to overlap each other by a pixel, and in
@@ -253,10 +357,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
         const bool actorIsAdmin  = board.isAdminProfile(board.activeProfile());
         const bool canRemove     = actorIsAdmin && !targetIsAdmin;
 
-        char who[96];
-        snprintf(who, sizeof(who), targetIsAdmin ? tr("%s (Admin)") : "%s",
-                 board.shownProfileName(menuFor_));
-        tft.drawString(who, W / 2, tall ? 28 : 24, Ui::Type::Display);
+        drawTitle(host);
         Ui::drawButton(tft, menuActionRect(0, W, H), tr("Rename"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
         Ui::drawButton(tft, menuActionRect(1, W, H), tr("Games"), Ui::accent(),
                        Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
@@ -285,13 +386,8 @@ void ProfileApp::renderDynamic(GameHost& host) {
          * worse than one that admits it is locked. */
         const bool canEdit = board.isAdminProfile(board.activeProfile());
 
-        tft.drawString(board.shownProfileName(menuFor_), W / 2, 8, Ui::Type::Display);
+        drawTitle(host);
         Ui::drawButton(tft, gamesBackRect(W), tr("Back"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
-        tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.setTextDatum(TC_DATUM);
-        tft.drawString(canEdit ? tr("Tap to show or hide from launcher")
-                               : tr("Only the admin can change these"),
-                       W / 2, 30, Ui::Type::Caption);
 
         const uint8_t visible = visibleGameRows(H);
         for (uint8_t row = 0; row < visible; ++row) {

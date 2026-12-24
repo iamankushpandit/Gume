@@ -441,14 +441,14 @@ void BrainoApp::loop() {
         const bool powerLock = keys.power() || (selectorJobs & SELECTOR_LOCK) != 0;
         const bool homeKey = !powerLock &&
                              (boot.justPressed || (selectorJobs & SELECTOR_HOME) != 0);
-        /* With a notice up, Home's key puts the notice away and does not go
-         * Home. A console with no touch panel has nothing to press the
-         * notice with, and what it covers -- the bottom row of answers, the
-         * launcher's Prev and Next -- is out of reach until it goes. The key
-         * that means "back" is the one a hand goes to, and one more press is
-         * Home as ever. On the launcher too, where the key otherwise does
-         * nothing at all. */
+        /* While a notice is the strip along the bottom, Home's key puts it
+         * away and does not go Home: a console with no touch panel has
+         * nothing to press the strip with, and what it covers is out of reach
+         * until it goes. A notice in the top bar or in a screen's own place
+         * for one -- every notice today -- covers nothing, and there the key
+         * is Home. */
         const bool noticeAway = homeKey && noticeOnPanel_;
+        Rect noticeAt{};
         const bool bootHome = homeKey && !noticeAway && activeGame_ != &launcher_;
         const bool keyMute = !powerLock && !homeKey && (selectorJobs & SELECTOR_MUTE) != 0;
         offerKeys(keys, bootHome || powerLock || keyMute || noticeAway);
@@ -467,10 +467,11 @@ void BrainoApp::loop() {
             pressNotice(nowMs);
             touchSwallow_.change();
             selectorLetGo();
-        } else if (touch.justPressed && headerNotice_ != nullptr && activeGame_ == &launcher_ &&
-                   launcher_.noticeArea(*this).contains(touch.x, touch.y)) {
-            /* The notice in the launcher's header: a press on it is the same
-             * as a press on the strip, and the launcher never sees it. */
+        } else if (touch.justPressed && headerNotice_ != nullptr && activeGame_ != nullptr &&
+                   activeGame_->noticeRect(*this, noticeAt) &&
+                   noticeAt.contains(touch.x, touch.y)) {
+            /* The notice in the screen's own place for one: the screen never
+             * sees the press. */
             pressNotice(nowMs);
             touchSwallow_.change();
             selectorLetGo();
@@ -597,10 +598,10 @@ void BrainoApp::loop() {
             }
         }
         /* After the screen, never before: the notice is painted over what the
-         * screen has just drawn, and from then on the screen cannot draw
-         * there. Neither branch above has to tell it anything -- a repaint of
-         * the screen or of its chrome no longer lands on the notice. It says
-         * when the strip changed hands, which the selector has to hear: the
+         * screen has just drawn. Neither branch above has to tell it anything
+         * -- a repaint of the screen or of its chrome draws the notice too, or
+         * cannot land on its strip. It says when its place was painted or
+         * changed hands, which the selector has to hear: the
          * control it was on may be under a notice now, or have come back. */
         if (settleNotice()) {
             repainted = true;

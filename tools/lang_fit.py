@@ -255,6 +255,11 @@ named("the middle of the tour's card", 1, 48, "End tour")
 # parser leaves out, and its title is ExpansionsApp.h's.
 named("a launcher tile", 2, 78, "Expansions")
 named("a launcher tile held upright", 1, 85, "Games from a card.", lines=2)
+# Its narrowest place, the launcher's page number's on a panel 320 wide, less
+# the bell (NoticePlace.h, Ui::drawNoticeBox()).
+named("a notice", 1, 114, "Battery empty - plug in the charger", "Battery low - time to charge",
+      "Press here for a tour.", "The game stopped answering.", "The card was taken out.",
+      "Reading the card...", "1 game from the card.", lines=2)
 
 # A label made of two strings: (where, font, room, the format, what goes in).
 COMPOSED = [

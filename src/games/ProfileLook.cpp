@@ -142,9 +142,7 @@ void ProfileApp::renderLook(GameHost& host) {
     }
 
     if (needsFullRender()) {
-        tft.setTextColor(Ui::text(), Ui::bg());
-        tft.setTextDatum(TC_DATUM);
-        tft.drawString(board.profileName(menuFor_), W / 2, 8, Ui::Type::Display);
+        drawTitle(host);
         Ui::drawButton(tft, gamesBackRect(W), Lang::tr("Back"), Ui::panel(), Ui::outline(),
                        Ui::text(), false, Ui::Type::Text);
     }

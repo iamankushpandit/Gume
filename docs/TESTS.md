@@ -212,7 +212,7 @@ the board images.
 | 123 | On a console with keys, or a phone's remote, every control on every screen can be reached and pressed | README | `walk_test.py`, `focus_math_test.cpp`, `stops_test.cpp` (a board's squares follow their game's own rule at every panel width), `letter_rail_test.cpp` (every letter beside the launcher's tiles, for any number of them on any panel), `host_controls_test.cpp`, `host_frame_taps_test.cpp` and `host_input_keys_test.cpp` (in a slow frame, no arrow steps twice, and OK, Home and a page key are each one press in the order they were made, OK among the arrows too), `phone_press_test.cpp` (nor is a letter, a tap or an answer from a phone lost or joined to the next), `phone_guard_test.py` (a PIN, a name, quick taps and answers sent to a slow console all at once) | PC, source | walk, host | test |
 | 124 | Swiping turns the launcher's pages on a touch screen | README | `host_swipe_test.cpp` | source | host | test |
 | 125 | A game a console does not play well keeps a dimmed tile that says why | README, site | `game_needs_test.cpp`, `compatibility_test.cpp`, `check_game_libs.py`; `walk_consoles_test.py` (Maze on the Raspberry Pi: the table, its two headings and the answers) | source | host, plan, walk, walk-cards | test |
-| 126 | A notice covers nothing of a screen with a top bar: it takes the title's place there. Where it is a strip along the bottom, only the strip is redrawn when it goes | README | `paint_clip_test.cpp` for the strip; by hand, `notice "<words>"` over the cable in a game, on the home screen and on the player picker | source | host | test |
+| 126 | A notice covers no button on any screen, and leaves the screen as it was when it goes | README | `notice_place_test.cpp`: the home screen, the player picker and the setup, on every panel size, both ways up. `walk_test.py` raises one on each screen with no top bar at 320x240 and compares the pictures before and after. By hand, `notice "<words>"` over the cable in a game | source, PC | host, walk, walk-cards | test |
 | 127 | Nothing becomes reachable only through the BOOT key | README, About | By hand: every screen on a board, by touch alone | ESP32 | — | hand |
 | 128 | Asleep, the processor slows to 80 MHz and Wi-Fi rests after five minutes, and Bluetooth stays as it was | README | By hand: the E32R40T's current overnight, with the Power tab's ledger | ESP32 | — | hand |
 | 129 | The watchdog restarts a console whose loop stalls past twelve seconds, and the breadcrumb says where it was | README, SECURITY | By hand: `pio run -e app` with a stall forced on the bench | ESP32 | — | hand |
@@ -316,6 +316,8 @@ wrong underneath. Named here so this page lists every one.
 - `launcher_icons_test.cpp`, `letter_rail_test.cpp`: the launcher's tiles, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to
   one tile.
+- `paint_clip_test.cpp`: what a clip and a screen's own viewport come to
+  together, for a notice shown as a strip.
 - `qr_test.cpp`: the phones' join codes read on a phone.
 - `test_switches_test.py`: the variables a test sets -- one makes the program
   log the words on the screen, players' names among them -- do nothing in a

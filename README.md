@@ -1801,10 +1801,7 @@ It is a shortcut and never the only way to do anything. Everything it reaches
 is reachable by touch, so a board that does not wire the key behaves as it
 always did. Two places ignore it on purpose: the **Hold to unlock** screen,
 because a key pressed through the side of a bag is the accident that screen
-exists to catch, and the launcher, where you are already home. Where a
-[notice](#notices) is a strip along the bottom of the screen, the first press
-puts the notice away instead, on the launcher too; the next one is Home as
-usual.
+exists to catch, and the launcher, where you are already home.
 
 Holding it while the console starts is unchanged and has nothing to do with
 this — that is a message to the chip's own ROM, which reads the pin at reset,
@@ -1846,18 +1843,18 @@ title's place in the bar**. Home, the padlock, the speaker, the gear, Wi-Fi
 and the battery stay where they are and still work, and nothing of the screen
 below is covered. The title and the clock come back when it goes.
 
-On the home screen it is in the header, beside the player's name, or with the
-console upright between Prev and Next, where the page number was. Only where
-there is no room for that is it a strip along the bottom of the screen: on
-the home screen of a small panel, on the player picker and in the first-time
-setup. A button the strip hides completely cannot be picked with a d-pad until
-the notice has gone.
+On the home screen it is in the header, beside the player's name, where there
+is room. On a small panel, or with the console upright, it is between Prev and
+Next, where the page number was; and upright on the smallest panel it takes the
+row with the Braino! mark, at the top. On the player picker, in a player's
+pages in Profiles and in the first-time setup it takes the title's place, or
+the copyright's; while the tour shows a picture of a screen, it is on the
+tour's card. So a notice covers no button anywhere.
 
 **A press on a notice puts it away**, and nothing under it is pressed. Three
 do one thing more: an invitation asks whether to join that game, the arrival
 of other consoles opens Nearby, and the offer of a tour starts it. Left
-alone, every notice goes by itself. Where it is a strip, the **BOOT** key (B
-on a gamepad) puts it away too; anywhere else that key is Home, as usual.
+alone, every notice goes by itself.
 
 As it comes and goes a notice redraws its own place and no more, so the rest
 of the screen does not blink.

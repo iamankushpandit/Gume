@@ -27,13 +27,11 @@ public:
     void renderDynamic(GameHost& host) override;
 
     /* This screen draws no top bar -- it carries its own wordmark header --
-     * but the picker shows the battery, between Add Player and Done, and the
-     * speaker, so three chrome events reach it: the percentage changing, mute
-     * being toggled, and a notification coming or going over the header. Each
-     * repaints exactly its own piece -- the badge, the speaker, or the 30px
-     * header strip -- and never the screen: a full repaint for a battery tick
-     * is the flash the invalidation rule exists to stop. The other phases
-     * show none of those and return false, as the picker used to. */
+     * but the picker shows the battery, between Add Player and Done, the
+     * speaker and the rotation lock, and each is repainted alone when it
+     * changes: a full repaint for a battery tick is the flash the
+     * invalidation rule exists to stop. The other phases show none of them,
+     * so nothing there changes. */
     bool renderChrome(GameHost& host) override;
     /* No clock on this screen, so the minute has nothing to change. Without
      * this the default would draw a top bar's clock it does not have. */
@@ -48,6 +46,10 @@ public:
      * takes nothing on them. */
     bool headerControls(int16_t screenW, int16_t screenH, Rect& lock,
                         Rect& speaker) const override;
+    /* A notice takes the title's place in every phase -- on the picker the
+     * copyright's, or the mark's row -- and none of those holds a control. */
+    bool noticeRect(GameHost& host, Rect& place) override;
+    void drawNotice(GameHost& host) override { drawTitle(host); }
     void headerPhone(int16_t screenW, Rect& phone) const override;
     void headerRotate(int16_t screenW, Rect& rotate) const override;
 
@@ -132,6 +134,15 @@ private:
     Rect lookArrowRect(uint8_t row, bool next, int16_t screenW, int16_t screenH) const;
     Rect lookNameRect(uint8_t row, int16_t screenW, int16_t screenH) const;
     Rect lookPreviewRect(int16_t screenW, int16_t screenH) const;
+
+    /* What stands at the top of each phase: its title, or a notice in its
+     * place. Paints that and nothing else (ProfileDraw.cpp). */
+    void drawTitle(GameHost& host);
+    void drawTitleWords(GameHost& host);
+    Rect noticePlace(int16_t screenW, int16_t screenH) const;
+    static void drawMarkRow(Ui::Renderer& tft, int16_t W, int16_t from);
+    /* In the tour's picture there is no notice: it is on the tour's card. */
+    bool picture_ = false;
 
     Phase phase_ = Phase::Pick;
     /* What the picker last drew in its chrome, so renderChrome() repaints

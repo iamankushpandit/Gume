@@ -12,6 +12,7 @@
 #include "engine/Game.h"
 #include "ui/Lang.h"
 #include "ui/LetterRail.h"
+#include "ui/NoticePlace.h"
 
 struct Rect;
 
@@ -31,23 +32,13 @@ public:
     bool renderChrome(GameHost& host) override;
     bool renderClock(GameHost& host) override;
 
-    /* Where a notice goes on the launcher. In landscape, the header's empty
-     * space between the player's name (or the copyright under it) and the
-     * status icons' hairline, measured from what the header draws, so it moves
-     * with the name; in portrait, the pager row between Prev and Next. Either
-     * has to be NOTICE_MIN_W wide. Empty otherwise -- a narrow panel -- and
-     * the notice is then the bottom strip. */
-    Rect noticeArea(GameHost& host);
-    /* The notice came, went or changed: in portrait it is drawn in the pager
-     * row, so that row's middle is repainted and nothing else -- not the
-     * tiles, not the rail. A page turn already pending still repaints the
-     * grid, and with it the same middle. In landscape the runtime repaints
-     * the header. */
-    void noticeChanged() {
-        if (!needsRender()) pagerOnly_ = true;
-        markDirty();
-    }
-    static constexpr int16_t NOTICE_MIN_W = 120;
+    /* Where a notice goes on the launcher, which NoticePlace::launcher()
+     * decides: the header's empty space, the middle of the pager row, or the
+     * mark's row. Measured from what the header draws, so it moves with the
+     * player's name, and one answer for whoever asks: the header, the page
+     * number, the runtime and the press. */
+    bool noticeRect(GameHost& host, Rect& place) override;
+    void drawNotice(GameHost& host) override;
 
     /* For the administrator's tour (engine/SetupTour.cpp), which shows the
      * launcher and points at parts of it: a page painted on the panel (the
@@ -58,9 +49,15 @@ public:
     int slotOf(GameHost& host, const char* id);
 
 private:
-    Rect measureNoticeArea(GameHost& host);
-    /* noticeArea(), as the header last measured it. */
-    int16_t noticeX_ = 0, noticeY_ = 0, noticeW_ = 0, noticeH_ = 0;
+    void placeNotice(GameHost& host);
+    static void drawMarkRow(Ui::Renderer& tft, int16_t from);
+    /* As the header last measured it. */
+    NoticePlace::Launcher notice_{NoticePlace::On::Header, Rect{}};
+    /* In the tour's picture there is no notice: it is on the tour's card. */
+    bool picture_ = false;
+    const char* noticeWords(GameHost& host) const {
+        return picture_ ? nullptr : host.headerNotice();
+    }
 
 public:
 
@@ -132,15 +129,11 @@ private:
 
     /* A page turned: repaint the grid and the pager. */
     void requestGridPaint() {
-        pagerOnly_ = false;
         markDirty();
     }
-    /* The next dynamic render is for the pager row's middle alone: a notice
-     * came or went there (noticeChanged()). */
-    bool pagerOnly_ = false;
-    /* The pager row's middle: the page number, or in portrait a notice in
-     * its place. AppRuntimeLauncher.cpp. */
-    void drawPagerMiddle(GameHost& host, uint8_t pages);
+    /* The pager row's middle: the page number, or a notice in its place.
+     * AppRuntimeLauncher.cpp. */
+    void drawPagerMiddle(GameHost& host);
 
     /* Where drawHeader() last put the clock, so the minute can redraw the
      * time alone (renderClock()). */
