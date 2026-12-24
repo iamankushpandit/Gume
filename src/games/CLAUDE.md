@@ -908,8 +908,14 @@ those free in the word's own boxes, from bytes in `WordPictures.h`'s format.
     `MISSED_ALLOWED` is right -- and is track 1 (`NO_LIST_TRACK`), so
     `level wordsearch:1` on the serial console. Done with nothing found is
     not an answer.
-  - How many are hidden is not said until the end; then the missed ones
-    light, and stay lit until Next.
+  - **How many are hidden is said from the start** (issue 189): "1 of 3", and
+    a line for each. They are all alike and fill in the order the words are
+    found (`wordOnLine()`), so an empty one tells nothing about its word. A
+    word nobody hid fills none: it is a "+1" beside the count, and is
+    written under the lines where a row is left. At the end the missed ones
+    are written on theirs and light in the grid, and stay until Next. The
+    level's block and the words' have a rule between them, or "6 to go" is
+    read as words: lying down it is the dots alone (`layoutForNoList()`).
   - It moves no best score.
 - **How far the next level is, is on the screen** (`drawGoal()`): a dot for
   each right puzzle a level takes, full for each in hand, and the number to

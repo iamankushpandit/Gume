@@ -1656,7 +1656,7 @@ msgstr "सारे खेल"
 msgid "Scores and other apps"
 msgstr "स्कोर और दूसरे ऐप"
 
-#: src/engine/SetupPlayers.cpp
+#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u / %u"
@@ -36871,8 +36871,8 @@ msgstr "%u बाकी"
 
 #: src/games/WordSearchNoList.cpp
 #, fuzzy
-msgid "Found: %u"
-msgstr "मिले: %u"
+msgid "words"
+msgstr "शब्द"
 
 #: src/games/WordSearchNoList.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy

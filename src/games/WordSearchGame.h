@@ -86,6 +86,7 @@ private:
     void finishNoList(AppContext& host);
     void updateNoListDone(AppContext& host, const TouchPoint& touch);
     Look lookOfNoList(uint8_t row, uint8_t col) const;
+    void drawFindCount(Ui::Renderer& tft) const;
     void drawFindRow(Ui::Renderer& tft, uint8_t row) const;
     void renderPanelNoList(Ui::Renderer& tft);
     void updateResult(AppContext& host, const TouchPoint& touch);

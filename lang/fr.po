@@ -1656,7 +1656,7 @@ msgstr "Tous les jeux"
 msgid "Scores and other apps"
 msgstr "Scores et autres applis"
 
-#: src/engine/SetupPlayers.cpp
+#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u sur %u"
@@ -36871,8 +36871,8 @@ msgstr "Encore %u"
 
 #: src/games/WordSearchNoList.cpp
 #, fuzzy
-msgid "Found: %u"
-msgstr "Trouvés : %u"
+msgid "words"
+msgstr "mots"
 
 #: src/games/WordSearchNoList.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy

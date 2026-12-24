@@ -124,6 +124,43 @@ inline Look1 lookAt(const Puzzle& p, uint8_t found, const Finds& finds, const Fi
     return out;
 }
 
+/* The hidden word a find is, or -1 for a word nobody hid. */
+inline int8_t hiddenAt(const Puzzle& p, const Find& f) {
+    for (uint8_t i = 0; i < p.count; ++i) {
+        const Placed& w = p.words[i];
+        if (f.from == w.row * MAX_COLS + w.col && f.to == w.endRow() * MAX_COLS + w.endCol()) return static_cast<int8_t>(i);
+    }
+    return -1;
+}
+inline uint8_t bitsIn(uint8_t bits) {
+    uint8_t n = 0;
+    for (; bits != 0; bits = static_cast<uint8_t>(bits & (bits - 1))) ++n;
+    return n;
+}
+/* The panel has a line for each hidden word, and they fill in the order the
+ * words are found, so that an empty one says nothing about its word. Which
+ * hidden word is on `line`: the found ones first and then, for the end, the
+ * missed ones. `count` lines in all, and -1 past them. */
+inline int8_t wordOnLine(const Puzzle& p, const Finds& finds, uint8_t found, uint8_t line) {
+    for (uint8_t i = 0; i < finds.count; ++i) {
+        const int8_t word = hiddenAt(p, finds.list[i]);
+        if (word >= 0 && line-- == 0) return word;
+    }
+    for (uint8_t i = 0; i < p.count; ++i) {
+        if ((found & (1u << i)) == 0 && line-- == 0) return static_cast<int8_t>(i);
+    }
+    return -1;
+}
+/* The words nobody hid, newest first; false past the last of them. */
+inline bool extraAt(const Puzzle& p, const Finds& finds, uint8_t which, Find& out) {
+    for (uint8_t i = finds.count; i-- > 0;) {
+        if (hiddenAt(p, finds.list[i]) >= 0 || which-- != 0) continue;
+        out = finds.list[i];
+        return true;
+    }
+    return false;
+}
+
 /* Is what was found a right answer to the course? */
 inline bool rightWithNoList(uint8_t found, uint8_t count) {
     uint8_t missed = 0;

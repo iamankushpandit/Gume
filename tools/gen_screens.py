@@ -5684,9 +5684,10 @@ def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall
     found word's picture rubbed free that far, None for all of it. `to_go` is how many right
     puzzles the next level is off (drawGoal()): in landscape under the level's
     name, with the list 21px lower; upright beside it. `finds` is Word Search
-    with no list: the words found, newest first, in place of the list, and
-    Check and Done in place of Hint (WordSearchNoList.cpp); with `done`, the
-    hidden words instead, the missed ones lit in the grid.
+    with no list: the words found, newest first. In place of the list, how many
+    of the hidden words are found and a line for each, filled in the order they
+    are found; Check and Done in place of Hint (WordSearchNoList.cpp). With
+    `done`, the missed words on their lines too, and lit in the grid.
     """
     w, h = (PW, PH) if tall else (W, H)
     im, d = blank(w, h); topbar(d, "Word Search", w=w)
@@ -5720,39 +5721,61 @@ def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall
     if scratch is not None:
         _ws_scratch(im, [(gx + c * s + 1, gy + r * s + 1, s - 2, s - 2) for r, c in _ws_cells(scratch[0])], *scratch)
     d.text((level[0] + 2, level[1]), "Level 5", font=F2, fill=TEXT)
-    d.text((name[0] + 2, name[1] + 2), "You found %d" % len(finds) if missed else "All found!" if done
-           else "Both slants", font=F1, fill=TEXT if missed else SUCCESS if done else MUTED)
-    gx0, gy0 = (134, 221) if tall else (244, 66)
+    d.text((name[0] + 2, name[1] + 2), "All found!" if done and finds is None
+           else "Both slants", font=F1, fill=SUCCESS if done and finds is None else MUTED)
+    gx0, gy0 = (134, 221) if tall else (244, 66 if finds is None else 64)
     for i in range(6):
         cx, cy = gx0 + 5 + i * 9, gy0 + (6 if tall else 5)
         d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=SUCCESS if i < 6 - to_go else MUTED)
         if i >= 6 - to_go:
             d.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=BG)
-    d.text((gx0 + 58, gy0 + 3) if tall else (gx0 + 2, gy0 + 11), "%d to go" % to_go, font=F1, fill=TEXT)
-    if finds is not None and not done:
-        check_r = (166, 242, 68, 28) if tall else (244, 172, w - 250, 28)
-        for i, wd in enumerate((["Found: %d" % len(finds)] + list(finds))[:8 if tall else 5]):
-            d.text((words_x + (i // per_col) * word_w + 2, words_y + (i % per_col) * 17 + 8), wd, font=F2,
-                   fill=MUTED if i else TEXT, anchor="lm")
-        button(d, check_r, "Check", fill=ACCENT if check else SURFACE, tc=on_fill(ACCENT) if check else MUTED)
-        button(d, hint, "Done")
+    if tall or finds is None:
+        d.text((gx0 + 58, gy0 + 3) if tall else (gx0 + 2, gy0 + 11), "%d to go" % to_go, font=F1, fill=TEXT)
+    if finds is not None:
+        # WordSearchLayout.h's layoutForNoList() and linesFor().
+        check_r = (166, 242, 68, 28) if tall else (244, 185, w - 250, 23)
+        hint = hint if tall else (244, 212, w - 250, 23)
+        hidden = [wd for wd in reversed(finds) if wd in found]
+        extra = [wd for wd in finds if wd not in found]
+        top = 241 if tall else 80
+        d.line([words_x + 2, top - 3, words_x + (157 if tall else 67), top - 3], fill=OUTLINE)
+        pitch = 16 if tall else min(17, (check_r[1] - top - 14) // len(_WS_WORDS))
+        rows = 8 if tall else (check_r[1] - top - 14) // pitch
+        count = "%d of %d" % (len(hidden), len(_WS_WORDS))
+        d.text((words_x + 2, top + 7), count, font=F2, fill=TEXT, anchor="lm")
+        d.text((words_x + 6 + d.textlength(count, font=F2), top + 7), "+%d" % len(extra) if extra else "words",
+               font=F2 if extra else F1, fill=MUTED, anchor="lm")
+        for i in range(rows):
+            x = words_x + (i // per_col) * word_w
+            y = top + 14 + (i % per_col) * pitch
+            wd = (hidden + missed)[i] if i < len(hidden + missed) else None
+            if wd is not None:
+                if wd in missed:
+                    d.rectangle([x, y, x + d.textlength(wd, font=F2) + 3, y + pitch - 2], fill=WARN)
+                d.text((x + 2, y + pitch // 2 + 1), wd, font=F2, fill=on_fill(WARN) if wd in missed else TEXT, anchor="lm")
+            elif i < len(_WS_WORDS):
+                d.line([x + 2, y + pitch - 4, x + 51, y + pitch - 4], fill=MUTED)
+            elif i - len(_WS_WORDS) < len(extra):
+                d.text((x + 2, y + pitch // 2 + 1), "+" + extra[i - len(_WS_WORDS)], font=F2, fill=MUTED, anchor="lm")
+        if done:
+            d.text((check_r[0] + 2, check_r[1] + 8), "You found %d" % len(finds), font=F1, fill=TEXT)
+        else:
+            button(d, check_r, "Check", fill=ACCENT if check else SURFACE, tc=on_fill(ACCENT) if check else MUTED)
+        button(d, hint, "Next" if done else "Done")
         return im
     for i, (wd, _, _) in enumerate(_WS_WORDS):
         x = words_x + (i // per_col) * word_w
         y = words_y + (i % per_col) * 17
         got = wd in found
-        if wd in missed:
-            d.rectangle([x, y, x + d.textlength(wd, font=F2) + 3, y + 15], fill=WARN)
-        d.text((x + 2, y + 8), wd, font=F2, fill=MUTED if got else on_fill(WARN) if wd in missed else TEXT,
-               anchor="lm")
+        d.text((x + 2, y + 8), wd, font=F2, fill=MUTED if got else TEXT, anchor="lm")
         if got:
             d.rectangle([x + 1, y + 8, x + 1 + d.textlength(wd, font=F2) + 1, y + 9], fill=SUCCESS)
-    button(d, hint, "Next" if missed else "Hint")
+    button(d, hint, "Hint")
     return im
 
 
 def wordsearch_no_list(tall=False):
-    """No list: three words found, one of them (PLAN) one nobody hid."""
+    """No list: two of six found, and PLAN, which nobody hid."""
     return wordsearch(found=("CLOUD", "PLANT"), line=None, finds=("PLAN", "PLANT", "CLOUD"), to_go=2, tall=tall)
 
 
@@ -9628,7 +9651,7 @@ EXTRA_SCREENS = [
     ("wordsearch", wordsearch, "Word Search: two words found, one line being dragged"),
     ("wordsearch-picture", wordsearch_picture, "Word Search: ROBIN is found, and there is a robin in each of its boxes"),
     ("wordsearch-choose", wordsearch_choose, "Word Search: with the list, without it, or two players"),
-    ("wordsearch-no-list", wordsearch_no_list, "Word Search with no list: three words found so far"),
+    ("wordsearch-no-list", wordsearch_no_list, "Word Search with no list: two of six words found, and one nobody hid"),
     ("wordsearch-no-list-over", wordsearch_no_list_over, "Word Search with no list: the missed words are lit"),
     ("wordsearch-two", wordsearch_two, "Word Search, two players: player 2 is marking BEAR"),
     ("wordsearch-two-miss", wordsearch_two_miss, "Word Search, two players: a letter too many"),

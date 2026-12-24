@@ -33,6 +33,14 @@ console goes idle. Every change checks it again by itself, whether it came
 from a finger, the keys, a keyboard or a phone. A player or Guest sees the
 bubbles and nothing to edit.
 
+**Word Search with no list says how many words are hidden (issue 189).** It
+showed only how many had been found, so a player had to guess how many there
+were to find. From the start the panel now has an empty line for each hidden
+word and "0 of 3 words" over them, and a word found is written on the next line.
+The lines are all alike, so they say nothing about the words. A real word
+nobody hid still counts, and fills no line: it is a "+1" beside the count,
+and is named below where there is room.
+
 
 **Word Search scratches a picture free in each box of a found word (issue 183).**
 LEG is three legs, one where each letter was: the word turns green, then box
