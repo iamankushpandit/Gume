@@ -6,6 +6,18 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Android 7 shows a translated line's words, and Roman's hint clears its box
+(issue 158).** On a Galaxy Tab A in Hindi, Flags' "Level 1" was an empty
+pill and Math's header said "Best --" and nothing else. A translated format
+holds the screens' own bytes, which are not UTF-8, and Android 7's C library
+gives up on such a format and writes nothing. The Android build now reads a
+format that is not ASCII a byte at a time (`host/android/src/HostFormatAndroid.cpp`)
+and leaves every number to the library as before; the Linux consoles and
+the boards never lost the words. `test/host/byte_format_test.cpp` holds it to
+glibc over every translated format in every language. Roman Numerals'
+hint, in landscape, stood half under the question's box in Hindi; it now
+ends above it, and English is where it was.
+
 **Hindi stays inside the launcher's tiles on a 240px screen (issue 158).**
 On the 2.8-inch board, switched to Hindi, the launcher's writing ran out of
 its tiles. The launcher takes its smallest writing whether it fits or not,

@@ -297,6 +297,27 @@ reads.
 `adb logcat -b crash` names the call -- "seccomp prevented call to
 disallowed arm64 system call N" -- and the fix goes beside these two.
 
+## Android 7 cannot read a translated format
+
+A translated format holds the screens' private bytes (`src/ui/LangText.h`),
+which are not UTF-8 on purpose. Android 7's C library reads a printf format
+with `mbrtowc()`, so at the first such byte `snprintf()` returns -1 and
+writes an empty string. On the Galaxy Tab A every "Level %u" in Hindi was
+blank, and Math's header showed "Best --" alone: that one goes in through
+`%s`, and an argument is copied byte for byte (issue 158). glibc, newlib and
+today's bionic read a format a byte at a time, so only older Android lost
+the words.
+
+`src/HostFormatAndroid.cpp` answers `snprintf`, `vsnprintf` and FORTIFY's
+`__snprintf_chk` and `__vsnprintf_chk` through `-Wl,--wrap=`, like the
+sandbox's two. An ASCII format goes straight to the library. Any other format is
+read by `ByteFormat::format()` (`src/ByteFormat.h`, pure), which hands each
+conversion to the library on its own, so numbers come out exactly as
+before. `test/host/byte_format_test.cpp` holds it to glibc's `snprintf()`
+over every translated format in every language, whole and cut short. Do not
+mend this under `src/`: passing a translated format is correct, and the
+host adapts to `src/`.
+
 ## Input
 
 The first finger down is the FT6336U's one contact, followed until it lifts.

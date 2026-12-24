@@ -135,6 +135,11 @@ target_link_options(braino PRIVATE "-u" "ANativeActivity_onCreate")
 # restart into the same call forever; src/HostSandboxAndroid.cpp answers them
 # as a desktop does instead (-1, EPERM). See that file.
 target_link_options(braino PRIVATE "-Wl,--wrap=settimeofday" "-Wl,--wrap=mount")
+# Android 7's C library gives up on a format that is not UTF-8, which every
+# translated format with a Hindi or Russian letter is, and the line came out
+# empty; src/HostFormatAndroid.cpp reads such a format a byte at a time.
+target_link_options(braino PRIVATE "-Wl,--wrap=snprintf" "-Wl,--wrap=vsnprintf"
+  "-Wl,--wrap=__snprintf_chk" "-Wl,--wrap=__vsnprintf_chk")
 
 # Games from a card, on every Android device: the same runtime as the card
 # images (braino_card_games(), cmake/BrainoSources.cmake). Where they come
