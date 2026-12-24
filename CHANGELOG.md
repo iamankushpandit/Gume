@@ -76,6 +76,18 @@ as heavy as its neighbours, locked or not. What a finger presses has not
 moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
 sign in every state, and the mock-ups are drawn from those pixels.
 
+**The player's name on the home screen is a button (issue 160).** Pressing
+the name beside the Braino! mark opened the list of players before, and
+nothing showed it: the name was plain text. It stands in a button now, in the
+theme's own colours, with an arrow down after it where there is room. The
+name is never cut: the longest one, nine letters, is whole on every screen,
+for the administrator too, whose header also has the gear. Where room is
+short the arrow goes first, then the space either side of the name, then the
+larger writing. The four characters of this console's Bluetooth tag, under
+the name, are in a solid badge: they are there to be read, and pressing them
+does nothing. `test/host/launcher_header_test.cpp` lays the header out at
+every width from 240 to 640, both ways up, for names of one to nine letters.
+
 **Android 7 shows a translated line's words, and Roman's hint clears its box
 (issue 158).** On a Galaxy Tab A in Hindi, Flags' "Level 1" was an empty
 pill and Math's header said "Best --" and nothing else. A translated format
