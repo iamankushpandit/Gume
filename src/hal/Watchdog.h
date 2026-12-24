@@ -99,6 +99,11 @@ struct Pause {
     Pause& operator=(const Pause&) = delete;
 };
 
+/** Runs `erase`, which takes everything the console has stored, and puts the
+ *  crash record back behind it: Reset device keeps that and nothing else,
+ *  because a console somebody resets for crashing is the one it is for. */
+void keepRecordThrough(void (*erase)());
+
 /* Heap accounting for a screen that has just been left.
  *
  * `heapAtEntry` is free heap captured immediately before that screen's

@@ -81,7 +81,7 @@ enum class Mode : uint8_t { First, Again, Tour };
 /* What decides whether a step is asked, or a page of the tour shown, at all. */
 struct Facts {
     bool languages = false;   // more than one language in this image
-    bool network = false;     // a Wi-Fi network is set up: the clock has a zone to be in
+    bool network = false;     // a Wi-Fi network is set up, or being joined: the clock has a zone to be in
     bool sound = false;       // there is something to make a sound with
     /* The screen can be turned (hal/ScreenTurns.h). A television cannot, so
      * the console under one is not asked which way up it is, and nothing is
@@ -144,8 +144,9 @@ constexpr bool asked(Step step, const Facts& facts) {
  *             already: a language, a position, a name, a zone, a level, a
  *             theme, the players, their games, Off or On. Next keeps it.
  *   Network   a Wi-Fi network is set up. It is chosen on Wi-Fi's own
- *             screen, so the answer is what was stored there. Next waits
- *             for it.
+ *             screen, so the answer is what was stored there, or is about to
+ *             be: one still being joined counts until it is given up on. Next
+ *             waits for it.
  *   Named     a console heard here has a name given here, on Nearby's own
  *             screen. Walking out of range does not take it back. Next
  *             waits for it. */

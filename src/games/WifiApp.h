@@ -68,6 +68,7 @@ private:
     uint8_t zonePage_ = 0;
     bool lastUpShown_ = false;
     bool lastSyncShown_ = false;
+    bool lastSavedShown_ = false;
     int16_t lastScanCode_ = 0;    // raw scan result, shown on screen
     static constexpr uint8_t MAX_NETS = 20;
     int8_t netIdx_[MAX_NETS] = {}; // indices into the scan result, deduped

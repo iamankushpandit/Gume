@@ -223,11 +223,17 @@ password or any location. Braino does not read a location on any device.
 
 ## Erasing all data
 
+*Reset device* also takes the console off its Wi-Fi network, as *Forget* on
+the Wi-Fi screen does. A PC and an Android tablet stay on theirs, because
+that network is the system's.
+
 - **ESP32 consoles and the Attaky Core:** as administrator, Settings, Device,
   *Reset device*, then *Tap to ERASE*. Every player, score, setting and the
-  Wi-Fi password are erased and the console restarts. For a complete wipe,
-  reinstall from the website with *Erase device* ticked. An ordinary update
-  keeps everything.
+  Wi-Fi password are erased and the console restarts. *Forget* on its own
+  leaves the password readable in the console's flash, to somebody with a
+  cable and the right tools, until something else is stored there. For a
+  complete wipe, reinstall from the website with *Erase device* ticked. An
+  ordinary update keeps everything.
 - **PC build:** *Reset device*, or delete the data folder
   (`~/.local/share/braino` by default). Remove any saved network from the
   computer's network settings too.

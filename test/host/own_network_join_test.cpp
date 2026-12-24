@@ -7,12 +7,16 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* Joining a Wi-Fi network while the radio is the console's own: the two files
- * that share the one radio, host/src/HostWifiOs.cpp and HostHotspot.cpp, run
- * as they are, over programs that only pretend (issue 73). On a Raspberry Pi
- * with no network saved this is how the console is put on Wi-Fi at all, and
- * every join failed there without a word once the station had been put to
- * rest first.
+/* Joining a Wi-Fi network while the radio is the console's own, and leaving
+ * one for good: the two files that share the one radio, host/src/HostWifiOs.cpp
+ * and HostHotspot.cpp, run as they are, over programs that only pretend.
+ *
+ * On a Raspberry Pi with no network saved, a join under the console's own is
+ * how it is put on Wi-Fi at all, and every one failed there without a word
+ * once the station had been put to rest first (issue 73). And Forget and Reset
+ * device cleared Braino's own storage and no more: wpa_supplicant, which
+ * outlives the program, kept the network and its password, and the setup said
+ * "No network yet" on a console that was on it (issue 136).
  *
  * wpa_cli, ip, iw and the image's braino-hotspot are small scripts here, and
  * what each would do to the radio is a file in the case's own folder: `link`
@@ -28,7 +32,7 @@
  *
  * What it cannot show: a real radio's handshake, and how long a real Pi takes.
  *
- *   g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -DGUME_HOST_TEST_HOOKS=1 '-DBRAINO_RUN_DIR="run"' -Ihost/src -Ihost/shim test/host/own_network_join_test.cpp host/src/HostWifiOs.cpp host/src/HostHotspot.cpp -o own_network_join_test && ./own_network_join_test
+ *   g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -DGUME_HOST_TEST_HOOKS=1 '-DBRAINO_RUN_DIR="run"' '-DBRAINO_RESOLV_CONF="resolv"' -Ihost/src -Ihost/shim test/host/own_network_join_test.cpp host/src/HostWifiOs.cpp host/src/HostHotspot.cpp -o own_network_join_test && ./own_network_join_test
  */
 
 #include <signal.h>
@@ -83,10 +87,13 @@ extern "C" int clock_gettime(clockid_t id, timespec* t) noexcept {
 namespace {
 std::atomic<bool> networkSaved{false};
 HostConsole::Profile profile;
+/* A card image's console, unless a case says it is a computer. */
+std::atomic<HostConsole::Source> profileFrom{HostConsole::Source::Matched};
 }
 
 namespace HostConsole {
 const Profile& detect() { return profile; }
+Source source() { return profileFrom; }
 }
 
 bool Preferences::begin(const char*, bool, const char*) { return true; }
@@ -98,14 +105,25 @@ namespace {
 
 /* ------------------------------------------------ the programs that pretend */
 
+/* wpa_supplicant's one network is `wanted`, and `on` says it is to be on it:
+ * it then is as soon as it can be, asked again or not, the way the real one
+ * goes on trying. `far` puts the network out of reach. */
 constexpr const char* WPA_CLI = R"sh(#!/bin/sh
 PATH=/usr/bin:/bin
 cd "@" || exit 1
 shift 2
-echo "wpa_cli $1" >>calls
+echo "wpa_cli $*" >>calls
 [ -e wpa ] || { echo "Failed to connect"; exit 255; }
+try() { [ -e on ] && [ -e link ] && [ -e wanted ] && [ ! -e far ] && cp wanted joined; }
 case "$1" in
-ping) echo PONG ;;
+ping)
+    n=0
+    while [ -e starting ] && [ $n -lt 100 ]; do
+        sleep 0.1
+        n=$((n + 1))
+    done
+    echo PONG
+    ;;
 scan_results)
     echo "bssid / frequency / signal level / flags / ssid"
     [ -e link ] || exit 0
@@ -116,10 +134,17 @@ add_network)
     [ -e refuse ] && { echo FAIL; exit 1; }
     echo 0
     ;;
+list_networks)
+    printf 'network id / ssid / bssid / flags\n'
+    [ -e wanted ] && printf '0\thome\tany\t[CURRENT]\n'
+    exit 0
+    ;;
+remove_network) rm -f wanted joined; echo OK ;;
 set_network) [ "$3" = ssid ] && echo "$4" >wanted; echo OK ;;
-select_network | reconnect) [ -e link ] && [ -e wanted ] && cp wanted joined; echo OK ;;
-disconnect) sleep 0.3; rm -f joined; echo OK ;;
+select_network | reconnect) : >on; try; echo OK ;;
+disconnect) sleep 0.3; rm -f on joined; echo OK ;;
 status)
+    try
     [ -e link ] && [ -e joined ] || { echo wpa_state=DISCONNECTED; exit 0; }
     echo wpa_state=COMPLETED
     case "$(cat joined)" in 686f6d65 | 686F6D65) echo ssid=home ;; esac
@@ -158,7 +183,7 @@ start)
     echo starting >>script
     held
     : >run/hotspot
-    rm -f wpa joined wanted
+    rm -f wpa joined wanted on
     sleep 0.5
     : >link
     : >ap
@@ -288,6 +313,30 @@ bool joined() {
 void expectJoined(int line) {
     expect(until(joined), line, "the network is joined");
     expect(!there("run/sleep-wifi-off"), line, "no mark says the station is asleep");
+}
+
+/* What Forget and Reset device do: the name and the password go from the
+ * settings, and the radio is told. */
+void forget() {
+    networkSaved = false;
+    HostWifiOs::forget();
+}
+
+/* The console is on no network, and nothing it was told of the last one is
+ * left that could put it back on one: not now, and not two seconds on. (The
+ * loopback's own address stays, whatever is asked of the pretend `ip`.) */
+void expectForgotten(int line) {
+    HostWifiOs::waitForgotten();
+    expect(until([] { return HostWifiOs::link().radio; }), line, "the radio is there");
+    for (int i = 0; i < 2; ++i) {
+        expect(!HostWifiOs::link().associated, line, "the console is on no network");
+        expect(!there("wanted") && !there("joined"), line, "and nothing holds the last one");
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+    }
+    expect(HostWifiOs::joinTarget().empty() && HostWifiOs::joinState() == HostWifiOs::JoinState::Idle, line,
+           "and none is being joined");
+    expect(count("resolv", "# lo") == 0, line, "the name servers it gave are gone");
+    expect(count("resolv", "# eth0") == 1, line, "and another interface's are not");
 }
 
 /* ------------------------------------------------------------- the cases */
@@ -545,10 +594,149 @@ void neverWithoutHdmi() {
     EXPECT(!s.got.own && !there("script"), "and none was made for them");
 }
 
+/* The console on a network, and told to forget it. What it says follows at
+ * once, the radio a moment later, and phones then get a network of its own. */
+void forgottenWhileJoined() {
+    networkSaved = true;
+    join(__LINE__);
+    expectJoined(__LINE__);
+    forget();
+    EXPECT(!HostWifiOs::link().associated, "the console says at once that it is on none");
+    EXPECT(HostWifiOs::stationBusy(), "and no network of its own is made in the middle of it");
+    expectForgotten(__LINE__);
+    EXPECT(count("calls", "ip addr flush dev lo") > 0, "the address it was given is gone too");
+    EXPECT(!HostWifiOs::stationBusy(), "phones need not wait");
+    ownNetwork(__LINE__);
+}
+
+/* A network the console is still trying to join, out of reach just now: what
+ * is left of a join the Wi-Fi screen has given up on. It comes into reach a
+ * moment later, and nothing takes the console there. */
+void forgottenWhileJoining() {
+    touch("far");
+    join(__LINE__);
+    EXPECT(until([] { return count("log", "join network 0 queued") == 1; }), "the join is under way");
+    EXPECT(HostWifiOs::joinState() == HostWifiOs::JoinState::Joining, "and goes on");
+    forget();
+    EXPECT(HostWifiOs::joinState() == HostWifiOs::JoinState::Idle, "until it is given up on");
+    HostWifiOs::waitForgotten();
+    drop("far");
+    expectForgotten(__LINE__);
+}
+
+/* Forgotten over the cable while the station sleeps: waking joins nothing. */
+void forgottenAsleep() {
+    networkSaved = true;
+    join(__LINE__);
+    expectJoined(__LINE__);
+    rest();
+    forget();
+    HostWifiOs::waitForgotten();
+    wake();
+    EXPECT(until([] { return there("link"); }), "a wake brings the interface up");
+    expectForgotten(__LINE__);
+}
+
+/* A network saved and out of reach, so the console has made its own and phones
+ * are on it. Forgetting the saved one leaves them that, address and all; and a
+ * join afterwards works as ever. */
+void forgottenUnderOwnNetwork() {
+    networkSaved = true;
+    ownNetwork(__LINE__);
+    HostHotspot::notePhones(2);
+    forget();
+    HostWifiOs::waitForgotten();
+    EXPECT(HostHotspot::up() && there("ap") && count("script", "stopping") == 0, "phones keep the console's own");
+    EXPECT(count("calls", "flush") == 0, "and the console keeps its address on it");
+    HostHotspot::notePhones(0);
+    wake();
+    join(__LINE__);
+    expectJoined(__LINE__);
+}
+
+/* The same while the script is still making it, too early for its mark. */
+void forgottenWhileMade() {
+    touch("hold");
+    {
+        Starter s;
+        EXPECT(scriptStarts(), "the script starts");
+        EXPECT(!HostWifiOs::hotspotUp(), "and has not said so yet");
+        forget();
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        drop("hold");
+        EXPECT(until([&] { return s.done.load(); }) && s.got.own, "the console's own network comes up");
+    }
+    HostWifiOs::waitForgotten();
+    EXPECT(count("calls", "flush") == 0, "and has its address");
+}
+
+/* Forgotten, and a network chosen again right behind it: the forgetting does
+ * not take the new one with it, however late it comes. */
+void joinedRightAfter() {
+    networkSaved = true;
+    join(__LINE__);
+    expectJoined(__LINE__);
+    forget();
+    join(__LINE__);
+    expectJoined(__LINE__);
+    std::this_thread::sleep_for(std::chrono::seconds(3));
+    EXPECT(joined() && there("joined"), "and stays joined");
+}
+
+/* A join asked for before the radio is found is kept until it is; not when the
+ * network has been forgotten meanwhile. */
+void forgottenBeforeTheRadioIsFound() {
+    HostWifiOs::join("home", "correct horse");
+    forget();
+    EXPECT(!HostWifiOs::radioReady(), "the radio is still being looked for");
+    drop("starting");
+    EXPECT(until([] { return HostWifiOs::radioReady(); }), "it is found");
+    expectForgotten(__LINE__);
+    EXPECT(count("calls", "add_network") == 0, "and no network was given to it");
+}
+
+/* A run of Braino that starts with nothing saved, and wpa_supplicant still on
+ * the network an earlier one had joined: after a reset that ended first, or a
+ * crash behind a join nobody had saved yet. */
+void leftJoinedByAnEarlierRun() {
+    EXPECT(count("log", "a network is left from an earlier run, and none is saved") == 1, "the log says so");
+    expectForgotten(__LINE__);
+    ownNetwork(__LINE__);
+}
+
+/* With that network saved it is the console's, as after any restart. */
+void joinedByAnEarlierRunAndSaved() {
+    EXPECT(until([] { return HostWifiOs::link().associated; }), "the console is on it from the start");
+    EXPECT(count("calls", "remove_network") == 0 && count("calls", "flush") == 0, "and nothing was taken from it");
+}
+
+/* A computer's Wi-Fi is the system's: Braino gives up a join of its own there,
+ * and leaves the network and everything else about it alone. */
+void computerLeftAlone() {
+    EXPECT(until([] { return HostWifiOs::link().associated; }), "the computer is on a network");
+    forget();
+    HostWifiOs::waitForgotten();
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+    EXPECT(HostWifiOs::link().associated && there("joined"), "and still is");
+    EXPECT(count("calls", "remove_network") == 0 && count("calls", "wpa_cli disconnect") == 0 &&
+               count("calls", "flush") == 0 && count("resolv", "# lo") == 2,
+           "nothing of it was touched");
+}
+
+/* What a case finds when it begins. */
+enum class Begins : uint8_t {
+    Fresh,
+    OwnNetworkUp,      // an earlier run's own network still up
+    Joined,            // wpa_supplicant on a network an earlier run joined, and none saved
+    JoinedAndSaved,
+    JoinedComputer,    // the same on a computer
+    LookingForRadio,   // the radio not found yet
+};
+
 struct Case {
     const char* name;
     void (*run)();
-    bool leftUp = false;   // begins with an earlier run's own network still up
+    Begins begins = Begins::Fresh;
 };
 
 const Case CASES[] = {
@@ -566,9 +754,19 @@ const Case CASES[] = {
     {"a scan while the own network is made, with a phone on the page", scanWhileMadeWithPhones},
     {"the radio is known to be held while the own network is made", radioHeldWhileMade},
     {"rests and wakes one after another, join", lastAskWins},
-    {"own network left up by an earlier run, join", leftUpByAnEarlierRun, true},
+    {"own network left up by an earlier run, join", leftUpByAnEarlierRun, Begins::OwnNetworkUp},
     {"phones served again later", servedAgainLater},
     {"no HDMI", neverWithoutHdmi},
+    {"forgotten while joined", forgottenWhileJoined},
+    {"forgotten while joining", forgottenWhileJoining},
+    {"forgotten asleep, then woken", forgottenAsleep},
+    {"forgotten under the console's own network", forgottenUnderOwnNetwork},
+    {"forgotten while the own network is made", forgottenWhileMade},
+    {"forgotten, and joined right after", joinedRightAfter},
+    {"forgotten before the radio is found", forgottenBeforeTheRadioIsFound, Begins::LookingForRadio},
+    {"on a network an earlier run joined, none saved", leftJoinedByAnEarlierRun, Begins::Joined},
+    {"on a network an earlier run joined, saved", joinedByAnEarlierRunAndSaved, Begins::JoinedAndSaved},
+    {"a computer's own network", computerLeftAlone, Begins::JoinedComputer},
 };
 
 /* One case, in a process and a folder of its own. */
@@ -584,9 +782,18 @@ int runCase(const Case& c, const std::string& dir) {
     put("bin/iw", "#!/bin/sh\nexit 0\n", dir);
     put("hotspot", HOTSPOT, dir);
     for (const char* state : {"wpa", "link", "calls"}) touch(state);
-    if (c.leftUp) {
+    /* As BusyBox's DHCP script writes it, a line marked with its interface. */
+    std::ofstream("resolv") << "search lan # lo\nnameserver 127.0.0.2 # lo\nnameserver 127.0.0.3 # eth0\n";
+    if (c.begins == Begins::OwnNetworkUp) {
         for (const char* state : {"run/hotspot", "ap"}) touch(state);
     }
+    if (c.begins == Begins::Joined || c.begins == Begins::JoinedAndSaved || c.begins == Begins::JoinedComputer) {
+        for (const char* state : {"wanted", "joined"}) std::ofstream(state) << "686f6d65\n";
+        touch("on");
+    }
+    if (c.begins == Begins::LookingForRadio) touch("starting");
+    networkSaved = c.begins == Begins::JoinedAndSaved;
+    if (c.begins == Begins::JoinedComputer) profileFrom = HostConsole::Source::Computer;
     ::setenv("PATH", (dir + "/bin").c_str(), 1);
     ::setenv("BRAINO_WIFI_IFACE", "lo", 1);
     ::setenv("BRAINO_HOTSPOT_SCRIPT", (dir + "/hotspot").c_str(), 1);
@@ -600,7 +807,9 @@ int runCase(const Case& c, const std::string& dir) {
     profile.wifi = HostConsole::Wifi::OnDemand;
     profile.display = HostConsole::Display::Hdmi;
     HostHotspot::offer(true);
-    EXPECT(until([] { return HostWifiOs::radioReady(); }), "the radio is found");
+    if (c.begins != Begins::LookingForRadio) {
+        EXPECT(until([] { return HostWifiOs::radioReady(); }), "the radio is found");
+    }
     c.run();
     std::fflush(stdout);
     return failures ? 1 : 0;

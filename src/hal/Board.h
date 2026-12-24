@@ -616,6 +616,19 @@ public:
     }
     void clearWifiCredentials();
     bool hasWifiCredentials();
+    /* Off the network the console is on, or is still joining, with nothing
+     * left that could bring it back there. For a network that is not to be
+     * come back to: Forget, Reset device, and a join that was given up on. */
+    void leaveWifi();
+    /* A join the Wi-Fi screen was left in the middle of. It goes on, and the
+     * network is saved once the console is on it, as the screen would have;
+     * refused, or not made by `untilMs`, it is given up on and the console
+     * goes back to the network that is saved. */
+    void finishJoin(const char* ssid, const char* password, uint32_t untilMs);
+    bool joiningWifi() const { return pendingSsid_[0] != '\0'; }
+    /* A network is set up, as the first-time setup asks it: one is saved, or
+     * one has just been chosen and is being joined. */
+    bool wifiChosen() { return joiningWifi() || hasWifiCredentials(); }
     bool ntpEnabled();
     void setNtpEnabled(bool enabled);
     static constexpr uint8_t NTP_RESYNC_MIN_HOURS = 1;
@@ -822,6 +835,8 @@ private:
      * station named first. Shared by beginTimeSync() and the wake from a
      * station rest. */
     void joinSavedNetwork(uint32_t now);
+    void tickPendingJoin(uint32_t now);
+    void dropPendingJoin();
 
     struct RawTouch {
         bool down = false;
@@ -867,6 +882,11 @@ private:
     uint32_t lastWifiBeginMs_ = 0;   // throttles our own WiFi.begin()
     bool wifiResting_ = false;       // station stopped while the panel sleeps
     bool tzAutoDetected_ = false;
+    /* finishJoin()'s network, in memory alone until it is joined: the longest
+     * name and password there are. */
+    char pendingSsid_[33] = {};
+    char pendingPass_[65] = {};
+    uint32_t pendingUntilMs_ = 0;
 
     /* Credentials are cached in RAM. hasWifiCredentials() is polled every
      * loop by the time-sync state machine; hitting NVS at ~27Hz wasted

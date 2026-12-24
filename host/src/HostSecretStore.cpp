@@ -28,3 +28,10 @@ SecretStore::Keeping SecretStore::wifiPassword() {
     if (HostAnswerAs::keyless()) return Keeping::MemoryOnly;
     return HostSecret::available() ? Keeping::Sealed : Keeping::MemoryOnly;
 }
+
+/* wpa_supplicant is given a network in memory alone, and HostWifiOs::forget()
+ * takes it back. A copy the system keeps is the system's. */
+void SecretStore::forgetWifi() {}
+
+/* The settings are one file, and clearing them has written it anew. */
+void SecretStore::eraseAll() {}

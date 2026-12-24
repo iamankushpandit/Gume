@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**167 promises: 129 proved by a test, 17 only by hand, 21 open.**
+**169 promises: 131 proved by a test, 17 only by hand, 21 open.**
 
 ## Where the checks run
 
@@ -49,7 +49,7 @@ the board images.
 | 5 | The time request asks pool.ntp.org, then time.google.com and time.cloudflare.com, and nothing else | PRIVACY, DATA-FLOWS | `check_privacy.py` (NTP servers) | source | plan | test |
 | 6 | The time-zone lookup asks for the offset only, so no address or place comes back | README, PRIVACY, DATA-FLOWS | `check_privacy.py` (`check_timezone_lookup_asks_the_offset_only`) | source | plan | test |
 | 7 | Picking a time zone, or turning the time off, stops the time-zone lookup | PRIVACY, DATA-FLOWS | `internet_requests_test.cpp`: the firmware's own network code over a network that is always up and counts what is asked: no lookup once a zone is picked, and with the time off, or turned off while running, no request of any kind | source | host | test |
-| 8 | With no Wi-Fi set up the console makes no internet request at all | PRIVACY, site | `internet_requests_test.cpp`: the same counting network, two days of the main loop and every press and command that asks for the time or the zone, and nothing is asked; the same once a saved network is forgotten | source | host | test |
+| 8 | With no Wi-Fi set up the console makes no internet request at all | PRIVACY, site | `internet_requests_test.cpp`: the same counting network, two days of the main loop and every press and command that asks for the time or the zone, and nothing is asked; the same once a saved network is forgotten, which nothing then takes the console back to | source | host | test |
 | 9 | The update request says nothing about the console: no version, board, player or query string, the same bytes from every Braino | README, site, About, PRIVACY, DATA-FLOWS | `check_privacy.py` (update channel is anonymous) | source | plan | test |
 | 10 | The address an owner is shown for an update is built in, never read from the answer; a false answer can only show a wrong version | README, SECURITY | `check_privacy.py` (update channel is anonymous) | source | plan | test |
 | 11 | The update check runs at most once a day, only with a set clock and a network, never beside a game from a card | README, PRIVACY, DATA-FLOWS | `update_gate_test.cpp`; `check_privacy.py` (`check_every_image_asks_for_updates`): every image makes the check, one with card games included | source | host, plan | test |
@@ -236,7 +236,7 @@ the board images.
 | 142 | On Android, Home and Back lead to Braino and sleep is the tablet's | site | By hand: on the Tab A and the Portal+ | Android | android | hand |
 | 143 | Android compiles for both processors, from the same `src/` | README, site | `android.yml` | Android | android | test |
 | 144 | Installing over a board keeps its players unless Erase device is ticked | README, site | By hand: install over a board with players, with and without Erase | ESP32 | — | hand |
-| 145 | Reset device erases every player, score and setting and restarts | README, PRIVACY, DATA-FLOWS | `walk_test.py`: Reset device pressed twice; the program starts again at the first-time setup, with no player, no player's file or setting, and the settings changed before it back as new | PC | walk, walk-cards | test |
+| 145 | Reset device erases every player, score and setting and restarts | README, PRIVACY, DATA-FLOWS | `walk_test.py`: Reset device pressed twice; the program starts again at the first-time setup, with no player, no player's file or setting, and the settings changed before it back as new. `internet_requests_test.cpp`: on a board the flash they were in is erased, all but the crash record | PC, source | walk, walk-cards, host | test |
 | 146 | About's version, game count, board and radio state come from the firmware, and the README's counts and figures are the build's | README, CLAUDE.md | `check_docs.py`, `check_catalog.py`, `check_about.py` | source | plan | test |
 | 147 | The credits name every library the images carry, and what the ESP32's platform brings into each image; the licence files that go with them hold every text kept for it in full | README, NOTICE.md | `check_credits.py`, and `check_credits.py --map` on each image | source, ESP32 | plan, build | test |
 | 148 | A new game or app is not released without its automated tests: a host test that names it and a play of it by keys and by touch; the ones from before the rule are a list that may only shrink | CLAUDE.md, AGENTS.md | `check_game_tests.py`, `check_release_gate.py` (the release's checks run it) | source | plan | test |
@@ -310,6 +310,13 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 167 | While the beacon is on, every player sees this console's own tag in the home screen's header, on every panel, and it covers nothing there | README | `launcher_header_test.cpp`: the header laid out at every width from 240 to 640, both ways up, for the administrator and a player, with and without a battery, phones, a rotation lock and a card slot | source | host | test |
+
+## Leaving and joining Wi-Fi
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 168 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone | README, PRIVACY, DATA-FLOWS | `own_network_join_test.cpp` (the card images), `internet_requests_test.cpp` (a board, with the copy an old release left in the chip's own storage), `phone_guard_test.py` | source, PC | host, walk | test |
+| 169 | The setup's Wi-Fi step says whether the console is connected, and a network chosen there is joined and saved though its screen is left first | README | `internet_requests_test.cpp`, `phone_guard_test.py` | source, PC | host, walk | test |
 
 ## Checks and tests that guard how it works
 

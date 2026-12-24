@@ -78,7 +78,7 @@ Deleting a player is a storage operation, not a name-list edit. `removePlayer()`
 
 `storageTelemetry()` reports default-partition NVS entries plus the application and watchdog namespace entry counts. System Info -> Memory shows that data with 80% warning and 92% critical soft quota thresholds. Do not call it from per-frame render paths; it enumerates flash-backed metadata.
 
-`factoryReset()` wipes everything in the application namespace and reboots. The watchdog crash namespace is deliberately separate.
+`factoryReset()` leaves the Wi-Fi network, removes the practice files, clears the application namespace, has the platform erase what it keeps besides (`SecretStore::eraseAll()`: on a board the whole NVS partition, because a cleared key's bytes stay readable in the flash until something is written over them) and reboots. The watchdog's crash record is put back round that (`Watchdog::keepRecordThrough()`).
 
 ### Touch
 
@@ -775,7 +775,7 @@ returns early as it always did. `esp_wifi_start()` raises STA_START, where
 the core re-applies its stored modem-sleep choice -- which is why
 `WifiApp::end()` must put that choice back to on.
 
-## SecretStore: how the Wi-Fi password is kept
+## SecretStore: how the Wi-Fi password is kept, and forgotten
 
 `SecretStore::wifiPassword()` answers `Readable`, `Sealed` or `MemoryOnly`,
 one `.cpp` per platform: a board says Readable (plain flash, no encryption
@@ -784,6 +784,22 @@ password has words for each and shows this platform's; it told every Linux
 and Android console that the password was plain text readable over USB until
 issue 86. **Change how a platform keeps the password and this answer changes
 in the same commit.**
+
+`forgetWifi()` and `eraseAll()` clear what the platform keeps of a network, or
+of anything, outside Braino's own settings. On a board the first is the Wi-Fi
+driver's own NVS namespace, where releases up to 5.10.0 let it store the name
+and the password in the clear, and the second is the whole partition; the host
+keeps nothing of the kind. **A network that is forgotten is also left**
+(`Board::leaveWifi()`): forgetting used to clear the settings alone, and the
+station stayed joined until a restart -- on the Linux consoles until they were
+switched off (issue 136).
+
+**A join outlives the Wi-Fi screen.** Only that screen saved a network once it
+had connected, so Home pressed straight after JOIN left the console on a
+network it did not know it had. `WifiApp::end()` hands a join still under way
+to `Board::finishJoin()`, which saves it if it connects in time and leaves it
+if not. `Board::wifiChosen()` is true from the choice on, and is what the
+first-time setup goes by.
 
 ## No charge detection
 
@@ -993,7 +1009,7 @@ Use `setContext()` to label the current screen so a post-crash report says where
 
 `pause()`/`resume()` are reference counted and `Watchdog::Pause` is the RAII form — prefer it, because several of these call sites have early returns. It is used wherever the loop blocks on purpose -- for example `runTouchCalibration()` (waits for a finger), `ntpUdpProbe()` (DNS plus a 4s reply wait), `detectTimezone()` (DNS plus a 5s HTTP round trip), the update-manifest fetch, the BLE beacon and scanner start-up and the screen saver's entry. On Linux the watchdog is `host/src/HostWatchdog.cpp`, which `host/CMakeLists.txt` puts in place of `Watchdog.cpp`. Add the guard to anything new that blocks the loop task for seconds.
 
-The crash record uses its **own** NVS namespace, separate from the application data, and `factoryReset()` deliberately leaves it alone — an administrator resetting a device that keeps crashing is exactly when that history matters. It is written only after an unclean reset, so flash wear is a non-issue; the per-second breadcrumb goes to RTC memory, which costs nothing.
+The crash record uses its **own** NVS namespace, separate from the application data, and `factoryReset()` deliberately keeps it, read before the flash is erased and written back after (`keepRecordThrough()`) — an administrator resetting a device that keeps crashing is exactly when that history matters. It is written only after an unclean reset, so flash wear is a non-issue; the per-second breadcrumb goes to RTC memory, which costs nothing.
 
 `begin()` is called from `BrainoApp::begin()` right after `Board::begin()` (so the crash report is the first thing in the log) and `feed()` is the first statement in `BrainoApp::loop()`. The bringup env is wired the same way.
 

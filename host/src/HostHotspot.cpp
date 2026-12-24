@@ -368,6 +368,13 @@ Yield yieldRadio(const char* why, bool evenWithPhones) {
     return Yield::Down;
 }
 
+bool whileNotUp(const std::function<void()>& work) {
+    std::lock_guard<std::mutex> g(scriptLock);
+    if (anyUp()) return false;
+    work();
+    return true;
+}
+
 bool up() { return isUp; }
 
 /* `making` first: it ends only once isUp has the answer. */

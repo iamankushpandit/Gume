@@ -108,10 +108,10 @@ const char* backendName();
  * wpa_supplicant only: NetworkManager is a desktop's, and left alone. */
 void sleepRadio(bool asleep);
 
-/* The firmware is using the station: a join in progress, or a scan or join
- * asked for within STATION_BUSY_MS. The console's hotspot waits while it is
- * (HostHotspot::start()), so it does not take the radio from the Wi-Fi
- * screen while the owner types a password. */
+/* The firmware is using the station: a join or a forget() in progress, or a
+ * scan or join asked for within STATION_BUSY_MS. The console's hotspot waits
+ * while it is (HostHotspot::start()), so it does not take the radio from the
+ * Wi-Fi screen while the owner types a password. */
 constexpr int64_t STATION_BUSY_MS = 120000;
 bool stationBusy();
 
@@ -119,5 +119,24 @@ bool stationBusy();
  * console over the network it is on, or the console's own network is just
  * being made (HostHotspot::start()). */
 void keepStationUp(bool on);
+
+/* The console leaves the network it is on, or is joining, and nothing of it
+ * stays: what Wi-Fi's Forget, Settings' Reset device and a join the Wi-Fi
+ * screen gave up on ask of the radio (WiFi.disconnect(false, true)).
+ * wpa_supplicant outlives this program -- a reset starts the program again,
+ * not the computer -- so it kept the network and its password, and the console
+ * was back on it with nothing saved (issue 136). Its networks go, and the
+ * address and the name servers the last one gave. link() says so at once; the
+ * rest is a thread's, and a join, a scan or the console's own network asked
+ * for behind it waits for that. While the radio is the console's own network
+ * there is nothing to leave, and phones keep it.
+ *
+ * Only where the radio is Braino's alone, on a card image. A computer's Wi-Fi,
+ * and a tablet's, is the system's: there a join under way is given up on, and
+ * the network the system is on stays, one Braino had it join included. */
+void forget();
+/* Waits until that is done, five seconds at the most: for the restart behind
+ * Reset device, and never on the frame loop but there. */
+void waitForgotten();
 
 }   // namespace HostWifiOs

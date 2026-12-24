@@ -46,6 +46,7 @@
 #include "HostPlatform.h"
 #include "HostScreenPower.h"
 #include "HostTestEnv.h"
+#include "HostWifiOs.h"
 #include "BoardConfig.h"
 
 #include <SDL.h>
@@ -1090,6 +1091,9 @@ void radioId(uint8_t out[6]) {
 }
 
 void restart() {
+    /* Behind Reset device: the network it leaves is held by a program that
+     * goes on running, and is to be gone before the setup looks for one. */
+    HostWifiOs::waitForgotten();
     std::fflush(stdout);
     shutdown();
     ::execv("/proc/self/exe", savedArgv);

@@ -37,6 +37,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <string>
 
 namespace HostHotspot {
@@ -110,6 +111,12 @@ Yield yieldRadio(const char* why, bool evenWithPhones);
  * by a run of Braino that ended. A join asked for now has that to stop first,
  * and up() alone does not say so. */
 bool holdsRadio();
+
+/* Runs `work` if the radio is not the console's own network, with none being
+ * made until it is done; false, and nothing run, if it is. For what is done to
+ * the station's interface and would undo that network (HostWifiOs::forget()).
+ * Waits for the script like yieldRadio(), so never on the frame loop. */
+bool whileNotUp(const std::function<void()>& work);
 
 /* The console's IPv4 address on the network it is on, or empty. */
 std::string lanAddress();

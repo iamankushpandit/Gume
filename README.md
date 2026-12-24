@@ -1276,9 +1276,10 @@ how far along it is:
    television, which stands one way up, so the Raspberry Pi is not asked;
 3. the administrator's name, and a PIN typed twice. Keeping 0000 is possible,
    and takes a second press;
-4. Wi-Fi, which is optional, and the time zone once there is a network. If
-   nobody picks a zone, here or later, the console looks it up when it
-   connects;
+4. Wi-Fi, which is optional, and the time zone once there is a network. The
+   step says whether the console is connected, and changes by itself while it
+   is still joining. If nobody picks a zone, here or later, the console looks
+   it up when it connects;
 5. sound, brightness, the theme and the screen saver;
 6. the players: add, rename or remove them, up to five with the
    administrator;
@@ -2120,9 +2121,14 @@ anything that joins it.
 ### Where the Wi-Fi password is kept, and what that is worth
 
 In the ESP32's own flash, **in plain text**. It is stored once -- the Wi-Fi
-stack's habit of keeping a second copy of its own is switched off, so `Forget`
-removes the only one there is -- and nothing ever sends it anywhere: not over
-the radio, not over the cable, not to the screen.
+stack's habit of keeping a second copy of its own is switched off, and `Forget`
+removes the one that releases up to 5.10.0 let it keep -- and nothing ever
+sends it anywhere: not over the radio, not over the cable, not to the screen.
+
+`Forget` and *Reset device* also take the console off the network there and
+then. What `Forget` removes can still be read out of the flash, over a cable
+and with the right tools, until something else is stored in its place; *Reset
+device* erases all of that flash. So reset a console before you give it away.
 
 It is not encrypted, and saying it plainly is better than implying otherwise.
 Encrypting it would need a key, and a key stored in the same flash protects
@@ -2183,7 +2189,9 @@ bytes. What this does not stop is someone with the whole console who knows
 where to look: the code is open, so they can derive the same key -- about the
 same effort as reading a board's flash. If the processor serial cannot be
 read, the console does not fall back to writing the password readably; it
-asks for it again after a restart.
+asks for it again after a restart. The part of Linux that holds the network
+has the password in memory only, and `Forget` and *Reset device* clear it
+there too, so the console leaves the network at once.
 
 ### The update check
 

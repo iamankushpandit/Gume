@@ -36,7 +36,7 @@ SetupFlow::Facts SetupScreen::facts(Board& board) const {
         if (Lang::available(static_cast<Lang::Id>(i))) ++languages;
     }
     f.languages = languages > 1;
-    f.network = board.hasWifiCredentials();
+    f.network = board.wifiChosen();
     f.sound = Board::hasSound();
     f.turns = ScreenTurns::possible();
     /* Both switches, as the Nearby step sets them, and as watchPeers() reads
@@ -214,7 +214,7 @@ bool SetupScreen::onPad() const {
 /* What counts as each step's answer is SetupFlow::answeredBy(); this reads it. */
 bool SetupScreen::answered(Board& board) const {
     switch (SetupFlow::answeredBy(step_)) {
-        case SetupFlow::Answer::Network:  return board.hasWifiCredentials();
+        case SetupFlow::Answer::Network:  return board.wifiChosen();
         case SetupFlow::Answer::Named:    return namedSeen_;
         case SetupFlow::Answer::Required: return board.adminPin() != 0;   // the PIN, the one such step
         case SetupFlow::Answer::Shown:

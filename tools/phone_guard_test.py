@@ -9,8 +9,8 @@
 # offered. See LICENSE and NOTICE.md.
 
 """What a phone may do to the console, and how one gets there, tried on the
-PC build (issues 72, 82, 83 and 85), and that a player whose phone comes
-back has the place it left.
+PC build (issues 72, 82, 83 and 85), that a player whose phone comes back has
+the place it left, and that a network forgotten is a network left (issue 136).
 
     python3 tools/phone_guard_test.py <braino>
     python3 tools/phone_guard_test.py <braino> --only batch
@@ -33,6 +33,11 @@ joins by is on the television for as long as somebody needs it, comes back
 when the network it was for has gone, and is worked with whatever the
 console has to press. And what a phone may do arrives whole, on a console
 too slow to have looked while it was sent: every letter, tap and answer.
+
+The last is about the network itself, and is here because the stand-ins for
+a television's radio are. Wi-Fi's Forget and Settings' Reset device leave it,
+with nothing of it kept by the program that joins it; and the setup says of
+its Wi-Fi what is so.
 
 It starts the program as tools/walk_test.py does -- a test build
 (-DBRAINO_TEST_HOOKS=ON), which takes the pairing code it is given -- and
@@ -960,11 +965,11 @@ esac
 }
 
 
-def pretend_radio(folder: Path) -> dict:
+def pretend_radio(folder: Path, **instead: str) -> dict:
     """The stand-ins in `folder`, the station on a network, and what the
     program is told so that it uses them."""
     folder.mkdir()
-    for name, text in PRETEND.items():
+    for name, text in {**PRETEND, **instead}.items():
         (folder / name).write_text(text, encoding="utf-8")
         (folder / name).chmod(0o755)
     (folder / "joined").touch()
@@ -1007,6 +1012,165 @@ def moved(binary: str, tmp: Path) -> list[str]:
         console.settle()
         if walk.s["screen"] != "Launcher":
             walk.fail(f"the OK that put the card away opened what was under it ({walk.s['screen']!r})")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
+    return walk.failures
+
+
+# wpa_supplicant as it is: what it was told of a network (`known`) stays with
+# it when the program that told it starts again, and it is on that network
+# (`joined`) from then on, unless the network is `far`. It finds four: beside
+# buttons the selector takes three rows or fewer for something to look at.
+KEEPS = """#!/bin/sh
+cd "${0%/*}" || exit 1
+case "$3" in
+ping) echo PONG ;;
+status) if [ -e joined ]; then echo wpa_state=COMPLETED; echo ssid=attic; else echo wpa_state=SCANNING; fi ;;
+list_networks) echo "network id / ssid / bssid / flags"; [ ! -e known ] || printf '0\\tattic\\tany\\t[CURRENT]\\n' ;;
+scan_results)
+    echo "bssid / frequency / signal level / flags / ssid"
+    for name in attic shop cafe hall; do printf 'any\\t2412\\t-40\\t[ESS]\\t%s\\n' "$name"; done ;;
+add_network) echo 0 ;;
+select_network) : > known; [ -e far ] || : > joined; echo OK ;;
+remove_network) /bin/rm -f known joined; echo OK ;;
+disconnect) /bin/rm -f joined; echo OK ;;
+*) echo OK ;;
+esac
+"""
+
+
+def in_settings(walk: wt.Walk, name: str) -> bool:
+    """Settings, as the administrator, on the tab that has the control `name`."""
+    walk.home()
+    walk.choose("gear", True)
+    if not walk.wait_screen("Settings"):
+        return False
+    for _ in range(sum(n == "tab" for n in walk.names())):
+        if walk.find(name) >= 0:
+            return True
+        walk.c.press("tab")
+    walk.fail(f"no tab of Settings has {name!r}")
+    return False
+
+
+def join_attic(walk: wt.Walk) -> bool:
+    """From Wi-Fi's first page: the scan, the network `attic`, which asks for
+    no password, and JOIN."""
+    walk.choose("Scan Wi-Fi")
+    if not walk.wait(lambda: walk.find("attic") >= 0, 30):
+        walk.fail(f"the scan does not list the network ({walk.names()})")
+        return False
+    return walk.choose("attic") and walk.choose("JOIN")
+
+
+def forgotten(binary: str, tmp: Path) -> list[str]:
+    """Forget, then Reset device, each on a television that is on a Wi-Fi
+    network. What joined it for Braino goes on running and has to be off it,
+    with nothing of it kept; the setup says there is none, and the console
+    makes its own for phones. A network chosen in the setup and left before it
+    is joined is set up and not connected, and then, by itself, connected and
+    saved."""
+    radio, data = tmp / "radio-kept", tmp / "forgotten"
+    extra = {**pretend_radio(radio, wpa_cli=KEEPS), "BRAINO_WORDS_LOG": "1"}
+    joined, known, far = (radio / name for name in ("joined", "known", "far"))
+    joined.unlink()
+    console, walk, _ = start(binary, data, extra=extra)
+
+    def saved() -> bool:
+        return "\twifiSsid\t" in (data / "nvs.txt").read_text(encoding="utf-8")
+
+    def on_it() -> bool:
+        return walk.wait(lambda: joined.exists() and saved(), 30)
+
+    def off_it() -> bool:
+        return wt.until(lambda: not joined.exists() and not known.exists(), 15)
+
+    def says(words: str, limit: float) -> bool:
+        return walk.wait(lambda: words in console.words, limit)
+
+    try:
+        walk.be("Admin", admin=True)
+        walk.at("Forget")
+        if not (in_settings(walk, "Network") and walk.choose("Network") and join_attic(walk) and on_it()):
+            walk.fail("the network was not joined and saved, so this proves nothing")
+            return walk.failures
+        if not (in_settings(walk, "Network") and walk.choose("Network") and walk.choose("Forget")):
+            return walk.failures
+        left = off_it()
+        if not left:
+            walk.fail("the console is still on the network")
+        if saved():
+            walk.fail("the network is still saved")
+
+        walk.at("Reset device")
+        if left and not (join_attic(walk) and on_it()):
+            walk.fail("the network was not joined and saved again, so this proves nothing")
+            return walk.failures
+        if not in_settings(walk, "Reset device"):
+            return walk.failures
+        # By way of the control above it: an arrow sideways on the slider slides it.
+        if not (walk.go("< English >") and walk.choose("Reset device") and walk.go("Tap to ERASE")):
+            return walk.failures
+        console.lines.clear()
+        console.restarts(lambda: console.press("ok", 0.12))
+        walk.admin = False
+        if not off_it():
+            walk.fail("the console is still on the network it was reset on")
+        if not walk.wait(lambda: said(console, "[hotspot] up"), 30):
+            walk.fail("a new console makes no network of its own for phones")
+        if not walk.wait_screen("Setup", limit=wt.START_WAIT):
+            return walk.failures
+
+        walk.at("The setup's Wi-Fi step")
+        for _ in range(12):
+            if walk.step() == 6:
+                break
+            console.words.clear()
+            go_on = next((n for n in ("Start", "Next", "Keep 0000", "Skip") if walk.find(n) >= 0), None)
+            if not go_on or not walk.choose(go_on):
+                break
+        if not says("No network yet", 5):
+            walk.fail(f"with no network it says {console.words[-12:]}")
+        far.touch()
+        walk.choose("Choose a network")
+        if not walk.wait_screen("Wi-Fi") or not join_attic(walk):
+            return walk.failures
+        console.words.clear()
+        console.press("home")
+        if not walk.wait_screen("Setup"):
+            return walk.failures
+        if not says("Set up, not connected", 5):
+            walk.fail(f"with the network being joined it says {console.words[-12:]}")
+        walk.asking(6, answered=True)
+        console.words.clear()
+        far.unlink()
+        joined.touch()
+        if not says("Connected", 15):
+            walk.fail(f"with the network joined it says {console.words[-12:]}")
+        if not wt.until(saved, 5):
+            walk.fail("the network it is on was not saved")
+        # The card with the code for phones on that network comes up over it.
+        if walk.wait(lambda: console.state["stage"] == 1, 15):
+            own_key(console, "a", 120)
+        walk.asking(6, answered=True)
+
+        # Forgotten from the cable while the step is up. Then on a network that
+        # Braino did not join, as a computer is: connected, and none set up.
+        console.words.clear()
+        for line in ("unlock 0000", "wifi clear", "lock"):
+            console.ask(line)
+        if not (off_it() and says("No network yet", 5)):
+            walk.fail(f"with the network forgotten from the cable it says {console.words[-12:]}")
+        console.words.clear()
+        joined.touch()
+        if not says("Connected", 15):
+            walk.fail(f"on a network that is not Braino's it says {console.words[-12:]}")
+        if walk.wait(lambda: console.state["stage"] == 1, 3):
+            own_key(console, "a", 120)
+        walk.asking(6, answered=False)
     except Exception as error:
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()
@@ -1243,7 +1407,7 @@ def dark(binary: str, tmp: Path) -> list[str]:
 
 SCENARIOS = {"unpaired": unpaired, "three": three, "batch": batch, "early": early, "gate": gate, "queued": queued,
              "late": late, "slow": slow, "codes": codes, "seat": seat, "card": card, "moved": moved,
-             "session": session, "dark": dark}
+             "forgotten": forgotten, "session": session, "dark": dark}
 
 
 def prepare(binary: str, folder: Path) -> list[str]:

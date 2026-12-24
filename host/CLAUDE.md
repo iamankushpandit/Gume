@@ -1216,6 +1216,21 @@ it does not: no `save_config`, and `scrubSavedNetworks()` zeroes and strips
 any `network={}` block an older build left in `/etc/wpa_supplicant.conf`.
 Braino joins from its own settings on every start instead.
 
+**Forgotten means left.** `WiFi.disconnect(false, true)` is what
+`Board::leaveWifi()` says for Forget, for Reset device and for a join the
+Wi-Fi screen gave up on, and here it is `HostWifiOs::forget()`.
+wpa_supplicant outlives this program and held the network and its password
+until the console was switched off, so an erased console came back on the old
+network without a word (issue 136). Where the radio is Braino's own
+(`ownsRadio()`: a card image, with wpa_supplicant) every network it holds is
+removed, and the link, its address and its name servers go, on a thread of
+their own and never beside a join. The program's restart waits for that
+(`waitForgotten()`, five seconds at the most), and a start that finds a
+network held and none saved does the same. On a computer, under muOS and on
+Android the network is the system's: Braino gives up its own join and no
+more. So a card has the password nowhere but sealed in `nvs.txt`: `/etc` is
+read-only or in memory on both images, and no log carries it. Keep it so.
+
 **The Wi-Fi name and password and the admin PIN are sealed in `nvs.txt`**
 (`HostSecret.h`, called from `HostNvs.cpp`'s `save()` and `load()`, so the
 firmware reads and writes them exactly as on a board). On a handheld that file

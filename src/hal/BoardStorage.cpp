@@ -9,6 +9,7 @@
 
 #include "Board.h"
 #include "DataFiles.h"
+#include "SecretStore.h"
 #include "Watchdog.h"
 
 #include <string.h>
@@ -351,9 +352,11 @@ bool Board::isAdminProfile(uint8_t profileIndex) {
 void Board::factoryReset() {
     Watchdog::pause();
     Serial.println("[reset] erasing all stored data");
+    clearWifiCredentials();   // and off the network, which can outlive this program
     DataFiles::removeAll();   // practice history: the data partition's files
     prefs_.clear();
     prefs_.end();
+    Watchdog::keepRecordThrough(SecretStore::eraseAll);
     ESP.restart();
 }
 

@@ -55,9 +55,13 @@ uint8_t languageCount() {
     return n;
 }
 
-/* 0 none set up, 1 set up and not connected, 2 connected. */
+/* Whether a network is set up -- one just chosen counts, unless it is given up
+ * on -- and whether the console is on one. A computer or a tablet can be on
+ * the system's own with none set up here. */
+constexpr uint8_t WIFI_CHOSEN = 1;
+constexpr uint8_t WIFI_UP = 2;
 uint8_t wifiState(Board& board) {
-    return !board.hasWifiCredentials() ? 0 : Ui::wifiUp() ? 2 : 1;
+    return static_cast<uint8_t>((board.wifiChosen() ? WIFI_CHOSEN : 0) | (Ui::wifiUp() ? WIFI_UP : 0));
 }
 
 constexpr uint32_t WIFI_LOOK_MS = 500;
@@ -153,7 +157,7 @@ void SetupScreen::stepWords(GameHost& host, Words& out) {
             out.text[0] = board.bleBeaconEnabled() && NearbyPlay::enabled()
                 ? tr("Names and levels stay on this console. No accounts, no ads, no tracking.")
                 : tr("Names, scores and levels stay on this console. No accounts, no ads, no tracking.");
-            out.text[1] = board.hasWifiCredentials()
+            out.text[1] = board.wifiChosen()
                 ? tr("Wi-Fi gets the time, the time zone and the newest version number. It never sends a name.")
                 : tr("With no Wi-Fi set up, it never goes online.");
             out.text[2] = !board.bleBeaconEnabled() ? tr("Bluetooth is off.")
@@ -222,9 +226,9 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
             if (i == 0) {
                 const uint8_t state = wifiState(board);
                 out.style = Style::Field;
-                say(out.text, sizeof(out.text), state == 0   ? tr("No network yet")
-                                                : state == 1 ? tr("Set up, not connected")
-                                                             : tr("Connected"));
+                say(out.text, sizeof(out.text), (state & WIFI_UP)       ? tr("Connected")
+                                                : (state & WIFI_CHOSEN) ? tr("Set up, not connected")
+                                                                        : tr("No network yet"));
             } else {
                 say(out.text, sizeof(out.text), tr("Choose a network"));
             }
@@ -552,7 +556,7 @@ void SetupScreen::watchWifi(GameHost& host) {
     wifiLookMs_ = now;
     const uint8_t state = wifiState(host.board());
     if (state == shownWifi_) return;
-    if ((state == 0) != (shownWifi_ == 0)) footerChanged_ = true;   // Next dims, or can be pressed
+    if ((state ^ shownWifi_) & WIFI_CHOSEN) footerChanged_ = true;   // Next dims, or can be pressed
     shownWifi_ = state;
     markDirty();
 }
