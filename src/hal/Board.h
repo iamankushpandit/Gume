@@ -20,6 +20,7 @@
 #include "hal/HeldControls.h"
 #include "hal/PlayerLook.h"
 #include "hal/Sound.h"
+#include "hal/StartLevels.h"
 #include "hal/TouchTypes.h"
 #include "hal/TrafficLog.h"
 
@@ -270,9 +271,12 @@ public:
      *
      * AUDIO_VOLUME_DEFAULT sits at the ceiling, because the console's whole
      * problem in testing was being too quiet to hear across a room, and the
-     * ceiling is the level someone judged comfortable. */
+     * ceiling is the level someone judged comfortable. It is the level of a
+     * console with none stored; a new console has one stored as it starts,
+     * AUDIO_VOLUME_MEDIUM (hal/StartLevels.h). */
     static constexpr uint8_t AUDIO_VOLUME_MAX = BOARD.audio.maxVolume;
     static constexpr uint8_t AUDIO_VOLUME_DEFAULT = BOARD.audio.maxVolume;
+    static constexpr uint8_t AUDIO_VOLUME_MEDIUM = StartLevels::middle(0, AUDIO_VOLUME_MAX);
 
     /* The mute switch and the output level. Both are GLOBAL device settings,
      * like theme and brightness and unlike anything profile-scoped: the
@@ -424,8 +428,11 @@ public:
     /* Backlight brightness as a percentage. The floor is deliberately well
      * above zero: at very low duty the panel is unreadable, and a player who
      * dragged it to the bottom would have no way to see the control to undo
-     * it. The slider's full travel maps to BRIGHTNESS_MIN..100. */
+     * it. The slider's full travel maps to BRIGHTNESS_MIN..100, and 100 is
+     * the level of a console with none stored. BRIGHTNESS_MEDIUM is stored in
+     * a new one as it starts (hal/StartLevels.h). */
     static constexpr uint8_t BRIGHTNESS_MIN = 25;
+    static constexpr uint8_t BRIGHTNESS_MEDIUM = StartLevels::middle(BRIGHTNESS_MIN, 100);
     uint8_t brightness();
     void setBrightness(uint8_t percent);
     void applyBrightness();

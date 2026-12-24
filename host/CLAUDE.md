@@ -417,7 +417,7 @@ default that is the RG40XX V's, so a handheld's profile says none of them:
 
 | Key | Values | What follows |
 |---|---|---|
-| `display` | `panel` (default), `hdmi` | `hdmi`: there is no panel. `HostDrm` waits for a television and lays Braino out on its mode, at a UI scale chosen as for any panel. A television stands one way up, so `ScreenTurns::possible()` is false (`src/HostScreenTurns.cpp`) the first-time setup does not ask which way up the screen is, Settings draws no orientation control, the console refuses `set layout` and `set flip`, and a layout or flip stored before (a data file from an older build) is ignored rather than rewritten: the television is drawn landscape and unflipped (`src/hal/ScreenOrientation.h`) |
+| `display` | `panel` (default), `hdmi` | `hdmi`: there is no panel. `HostDrm` waits for a television and lays Braino out on its mode, at a UI scale chosen as for any panel. A television stands one way up, so `ScreenTurns::possible()` is false (`src/HostScreenTurns.cpp`) the first-time setup does not ask which way up the screen is, Settings draws no orientation control, the console refuses `set layout` and `set flip`, and a layout or flip stored before (a data file from an older build) is ignored rather than rewritten: the television is drawn landscape and unflipped (`src/hal/ScreenOrientation.h`). Its light is its own, so a new console starts at the whole brightness there rather than at medium (`src/HostPanelLamp.cpp`) |
 | `display_max` | `WxH`, default `1920x1080` | The largest television mode picked (`HostTvMode::pick()`). A device that can drive 4K says `3840x2160` and gets native 4K at scale 9 |
 | `controls` | the list, or `attached` | `attached`: nothing on the case; whatever is plugged in is the controls, every job assumed |
 | `wifi` | `always` (default), `on-demand` | `on-demand`: the station runs only while there is a job for it (`RadioDuty`, below) |
@@ -968,7 +968,7 @@ Wi-Fi -- on the Pi Zero W and Zero 2 W it is up for phones once the console
 is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
-`SystemFacts`, `ScreenTurns`, `SecretStore` (sealed, or in memory only where
+`SystemFacts`, `ScreenTurns`, `PanelLamp`, `SecretStore` (sealed, or in memory only where
 `HostSecret` has no key), `WasmFiles` and `WasmStack`. Their host versions are in `src/Host*.cpp`, and
 each says why. `tools/check_platforms.py` fails if an ESP32 implementation
 of an interface has no host version, or if the filters leave out anything
@@ -1637,7 +1637,9 @@ already in its `nvs.txt`, and, with `--apps`, the Meta Portal+'s. It reads
 what the setup, the tour, Settings, the launcher, a player's list and About
 say, and fails on an orientation or a card's games where there are none --
 and, on a start with no profile, on not finding them where there are. A
-console that lacks something new is checked there. It also holds the walk's
+console that lacks something new is checked there. So is one in use that has
+just been given this program: asked nothing, and as loud and as bright as it
+was, where every other start begins at medium. It also holds the walk's
 own start to its word with a stand-in program: one that dies is reported at
 once, and a port that was taken is changed.
 

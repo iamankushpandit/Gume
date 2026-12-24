@@ -28,7 +28,8 @@ class ProfileApp;
  * pressed in another. Each choice goes through the same Board call the
  * Settings, Wi-Fi and Profiles screens use and is in force at once, which is
  * why a step passed by has stored nothing and why setting up again has nothing
- * to undo.
+ * to undo. The sound and the brightness a new console shows were stored as it
+ * started, before the first question (hal/StartLevels.h).
  *
  * Six files: SetupScreen.cpp (moving between steps, input), SetupDraw.cpp
  * (the frame and the drawing), SetupSteps.cpp (the steps that are a choice or

@@ -105,8 +105,8 @@ uint8_t Board::volume() {
     }
     /* A volume set outside Braino -- Android's volume keys -- becomes the
      * setting, so Settings shows the level the speaker is at. Not handed
-     * back to the platform: it came from there. One atomic read when
-     * nothing changed. */
+     * back to the platform: it came from there. Asked on every call: it
+     * never waits on the platform. */
     uint8_t outside = 0;
     if (HostI2s::takeOutsideVolume(outside)) {
         if (outside > AUDIO_VOLUME_MAX) outside = AUDIO_VOLUME_MAX;

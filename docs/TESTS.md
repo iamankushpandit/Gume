@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**170 promises: 132 proved by a test, 17 only by hand, 21 open.**
+**171 promises: 133 proved by a test, 17 only by hand, 21 open.**
 
 ## Where the checks run
 
@@ -22,7 +22,7 @@ words, and the count below is the count of the rows.
 |---|---|---|
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
-| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then a short start as a Raspberry Pi with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
+| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi and as a console in use with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
 | walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py` |
@@ -129,7 +129,7 @@ the board images.
 | 65 | The language is asked only when the firmware carries more than one; a television is not asked which way up it is, and is drawn landscape and unflipped whatever was stored | README, site | `setup_flow_test.cpp`, `screen_orientation_test.cpp`; `walk_consoles_test.py`, started as a Raspberry Pi with Portrait and a half turn stored: no such step, no control in Settings, the cable refuses both, the launcher is landscape and what was stored is still there | source, PC | host, walk | test |
 | 66 | The setup resumes where it was after a power-off | README | `setup_flow_test.cpp` (resumeAt) | source | host | test |
 | 67 | Naming the consoles in the room is offered only with Nearby on, and can be skipped | README | `setup_flow_test.cpp`, `walk_test.py` (Nearby switched on, a second console named from the setup, and Home back to it) | source, PC | host, walk | test |
-| 68 | A console updated with players already on it is not asked anything | README | none yet: a walk started on a data folder that has players and no setup step | — | — | open |
+| 68 | A console updated with players already on it is not asked anything | README | `setup_flow_test.cpp` (atBoot), `walk_consoles_test.py` (started on the storage of a console with two players and no setup step: the player picker comes up, and its administrator is offered the tour) | source, PC | host, walk, walk-cards | test |
 | 69 | Setting up again removes no player or score | README | none yet: the same, with Settings' Set up again | — | — | open |
 
 ## Games from a card
@@ -318,6 +318,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 169 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone | README, PRIVACY, DATA-FLOWS | `own_network_join_test.cpp` (the card images), `internet_requests_test.cpp` (a board, with the copy an old release left in the chip's own storage), `phone_guard_test.py` | source, PC | host, walk | test |
 | 170 | The setup's Wi-Fi step says whether the console is connected, and a network chosen there is joined and saved though its screen is left first | README | `internet_requests_test.cpp`, `phone_guard_test.py` | source, PC | host, walk | test |
+
+## A new console's sound and brightness
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 171 | A new console starts at medium sound and medium brightness, and stays there when the two questions are passed by or the setup is left; one that is in use and updated, or set up again, keeps the levels it has; under a television the brightness is whole | README | `start_levels_test.cpp` (which console is new, and the middle of every board's slider), `android_volume_test.cpp` (the medium reaches the tablet's own volume), `walk_test.py` (as it starts, after Next, after Skip and Leave setup, in Set up again and after Reset device), `walk_consoles_test.py` (a Raspberry Pi, and a console in use) | source, PC | host, walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 

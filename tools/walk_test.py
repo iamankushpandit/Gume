@@ -34,6 +34,8 @@ Guest leaves no setting and no file behind; and started again on the same
 data, the console is Guest's, not the administrator's. Left alone, the
 screen saver ends an administrator's session; and Reset device, pressed
 twice, erases every player, file and setting and starts the console as new.
+A new one's sound and brightness are medium, and stay so when those questions
+are passed by or the setup is left; Set up again shows what the console has.
 Every step of the
 first-time setup that can be passed by offers Skip, and Next beside it, which
 keeps what the step shows; the two steps that show nothing yet, Wi-Fi and the
@@ -865,6 +867,7 @@ class Walk:
         for step, what in sorted((SETUP_ASKS | SETUP_MUST | SETUP_TELLS).items()):
             if step not in met and step not in (7, 16):
                 self.fail(f"never came to {what} (step {step})")
+        self.levels("after Next on both questions")
 
     def step(self) -> int:
         """The first-time setup's step: it is stored as it is reached, so the
@@ -1166,18 +1169,26 @@ class Walk:
         self.c.tap(*gap)
         if self.step() != 8:
             self.fail(f"a press between Skip and a dimmed Next is not Skip's (on step {self.step()})")
+        for passed in (8, 9):            # the sound; the brightness, with the theme and the saver
+            if self.step() == passed:
+                self.choose("Skip")
         self.choose("Leave setup")
         self.check("Setup, leaving it")
         self.choose("Leave setup")
         if self.wait_screen("Profiles") and self.step() != 0:
             self.fail(f"it was left, and is not over: {self.c.reply!r}")
+        self.levels("with both questions passed by and the setup left")
 
     def set_up_again(self, titles: dict[str, str]):
         """Settings, the Admin tab, Set up again. Scores and other apps, one
         press, gives Ann those and no game from the card, whose tick would be
         the administrator's approval of a file nothing on the screen has
-        named. Each is in the list where games go one by one."""
+        named. Each is in the list where games go one by one. And it shows the
+        sound and the brightness the console has by then, not a new one's."""
         self.at("Set up again")
+        for line in ("unlock 0000", "set volume 30", "set brightness 80", "lock"):
+            if not self.c.ask(line).startswith("ok"):
+                self.fail(f"the console refused {line!r}: {self.c.reply!r}")
         if not self.again():
             return
         self.asking(1)
@@ -1189,6 +1200,7 @@ class Walk:
             go_on = next((n for n in ("Start", "Next", "Keep 0000", "Skip") if self.find(n) >= 0), None)
             if players or not go_on or not self.choose(go_on):
                 break
+        self.levels("set before it, and gone by in it", volume="30", brightness="80")
         if len(players) != 2:
             self.fail(f"not two players to choose games for ({self.names()})")
             return
@@ -1638,13 +1650,22 @@ class Walk:
 
     def new_console_defaults(self):
         """PRIVACY.md: Bluetooth is off until the administrator switches it
-        on, and Nearby is a second switch on top of it. Asked before the
-        setup answers anything, so it is what every new console has."""
-        self.at("A new console's radios")
+        on, and Nearby is a second switch on top of it. README: sound and
+        brightness start in the middle. Asked before the setup answers
+        anything, so it is what every new console has."""
+        self.at("A new console's radios, sound and brightness")
         for key in ("beacon", "nearby"):
             reply = self.c.ask("get " + key)
             if 'value="off"' not in reply:
                 self.fail(f"a new console has {key} {reply!r}, not off")
+        self.levels("on a new console")
+
+    def levels(self, when: str, volume: str = "42", brightness: str = "62"):
+        """The sound and the brightness the console has. Not told otherwise,
+        those of a new one: the middles of 0 to 85 and of 25 to 100."""
+        for key, value in (("volume", volume), ("brightness", brightness)):
+            if f'value="{value}"' not in self.c.ask("get " + key):
+                self.fail(f"{when}, the {key} is not {value}: {self.c.reply!r}")
 
     def pin_every_time(self):
         """README: the PIN is asked every time, even straight after it was
@@ -1790,7 +1811,7 @@ class Walk:
             return ({line.split("\t")[1] for line in lines if line.count("\t") >= 2},
                     sorted(p.name for p in files.iterdir()) if files.is_dir() else [])
 
-        for line in ("unlock 0000", "set sound off", "set volume 30"):
+        for line in ("unlock 0000", "set sound off", "set volume 30", "set brightness 80"):
             if not self.c.ask(line).startswith("ok"):
                 self.fail(f"the console refused {line!r}: {self.c.reply!r}")
         if not re.search(r"\bann\b", self.c.ask("profiles"), re.I):
@@ -1832,10 +1853,9 @@ class Walk:
             self.fail(f"files are left: {left}")
         if theirs & now:
             self.fail(f"a player's settings are left: {sorted(theirs & now)}")
-        for key, new in (("sound", "on"), ("volume", None)):
-            reply = self.c.ask("get " + key)
-            if (f'value="{new}"' not in reply) if new else ('value="30"' in reply):
-                self.fail(f"the setting made before it is still there: {key} {reply!r}")
+        if 'value="on"' not in self.c.ask("get sound"):
+            self.fail(f"the sound is still off: {self.c.reply!r}")
+        self.levels("a new console again")
         self.c.ask("unlock 0000")
         if not self.c.ask("profiles").startswith("ok") or re.search(r"\bann\b", self.c.reply, re.I):
             self.fail(f"the player is still there, or the PIN is not a new console's: {self.c.reply!r}")

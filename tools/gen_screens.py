@@ -8939,19 +8939,24 @@ def setup_timezone(w=W, h=H):
     return im
 
 
+# Where both sliders stand on a new console: 37 of the sound's 75 and, over the
+# 25 it never goes below, 37 of the brightness's 75 (src/hal/StartLevels.h).
+SETUP_MEDIUM = 37 / 75
+
+
 def setup_sound(w=W, h=H):
     im, d = _setup_frame(w, h, "Sound", 7, skip=True)
     _setup_words(d, w, _setup_grid(w, h, 2, 0)[1], "How loud?")
     for i, label in enumerate(("On", "Mute", "Test")):
         _setup_button(d, _setup_grid(w, h, 2, 0, 3, i), _say(label), "chosen" if i == 0 else "plain")
-    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 2, 1), "-", "+"), 0.7)
+    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 2, 1), "-", "+"), SETUP_MEDIUM)
     return im
 
 
 def setup_look(w=W, h=H):
     im, d = _setup_frame(w, h, "Screen", 8, skip=True)
     _setup_words(d, w, _setup_grid(w, h, 3, 0)[1], "Light and colours")
-    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 3, 0), "-", "+"), 1.0)
+    _setup_slider(d, _setup_ends(d, _setup_grid(w, h, 3, 0), "-", "+"), SETUP_MEDIUM)
     r = _setup_ends(d, _setup_grid(w, h, 3, 1), "<", ">")
     _centred(d, "Dark", r[0] + r[2] // 2, r[1] + 15, F2, TEXT)
     r = _setup_ends(d, _setup_grid(w, h, 3, 2), "<", ">")

@@ -1306,6 +1306,10 @@ how far along it is:
     those unticked, where Expansions is, and that their tiles have a card in
     the corner.
 
+A new console starts at medium sound and medium brightness, the middle of each
+slider. Under a television only the sound does: the light there is the
+television's own.
+
 Each choice is in force as it is made. **Next** goes on and keeps what the
 screen shows. Where there is nothing to keep yet -- no network set up, no
 console in the room named -- it is dimmed until there is. **Skip** goes on to
@@ -1314,16 +1318,18 @@ stays, because each is stored as it is made. The PIN is the one question that
 has to be answered, so it has no Skip: going on with 0000 is asked in words
 ("Keep 0000?"). The pages that only say something have nothing to skip.
 **Leave setup** asks once, then ends the whole setup. What is not answered
-stays as a new console has it, and the last screen opens the player picker with
-Guest in use.
+stays as a new console has it, the sound and the brightness at medium, and the
+last screen opens the player picker with Guest in use.
 
 It runs once. The step it has reached is kept, so a console switched off half
 way carries on there, and asks for the PIN first if one has been chosen. A
-console that already had players when it was updated is not asked anything;
-its administrator is offered the tour, once, by a notice on the home screen.
+console that already had players when it was updated is not asked anything,
+and is as loud and as bright as it was; its administrator is offered the tour,
+once, by a notice on the home screen.
 *Settings → Admin* has **Set up again** and **Take the tour**. Setting up
-again removes no players and no scores. A factory reset brings the first-time
-questions back.
+again removes no players and no scores, and shows the sound and the brightness
+the console has. A factory reset brings the first-time questions back, and
+medium with them.
 
 ### Settings
 
@@ -2237,7 +2243,8 @@ never reads a location.
 Two settings are the device's own rather than copies of them, and nothing
 about either leaves the device: Braino's volume slider sets Android's media
 volume (and follows the volume keys), and its brightness slider sets Android's
-screen brightness when the install has let it change system settings. The
+screen brightness when the install has let it change system settings. A new
+install starts both at medium, like any new console. The
 Wi-Fi screen reads the network Android is on from the device's own list of
 saved networks, so it can name it with location switched off.
 
@@ -2954,6 +2961,9 @@ src/
     DevicePoseEsp32.cpp a board's: no sensor, so no Auto
     ScreenTurns.h       whether the screen can be turned at all (a television cannot)
     ScreenTurnsEsp32.cpp  a board's: yes
+    PanelLamp.h         whether the light behind the screen is ours to set (a television's is not)
+    PanelLampEsp32.cpp  a board's: yes, with a backlight pin in its profile
+    StartLevels.h       the sound and brightness a new console starts with (pure)
     SecretStore.h       how the Wi-Fi password is kept, for About's page on it
     SecretStoreEsp32.cpp  a board's: readable, in plain flash
     ScreenOrientation.h which way up the screen is read and turned, from all of those (pure)

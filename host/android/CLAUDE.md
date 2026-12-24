@@ -200,12 +200,16 @@ scale. No permission is needed. Three things hold it:
   them, and a change made outside Braino is read back -- the stream is polled
   every 300 ms on the file's own thread -- and becomes Braino's setting
   through `HostI2s::takeOutsideVolume()`, which `Board::volume()` in
-  `host/src/HostAudio.cpp` asks on every call (an atomic read). So the two
+  `host/src/HostAudio.cpp` asks on every call (never waiting on Android). So the two
   agree in both directions. Settings shows the new level the next time it is
   drawn.
 - **At start the device's level stands.** Android keeps it across restarts;
   Braino adopts it rather than setting its own, so nothing jumps when the app
-  opens.
+  opens. **A level set after that goes to the device, however soon it comes.**
+  A new console's medium (`src/hal/StartLevels.h`) is set a moment after the
+  start, mostly before the device's own level has been read, and that reading
+  used to throw it away. `AndroidVolumeLevel` (`src/AndroidVolumeLevel.h`,
+  pure, `test/host/android_volume_test.cpp`) decides which level counts.
 - **Where Android will not let an app set it** -- `isVolumeFixed()`, or no
   `AudioManager` -- the samples are scaled by the slider as before, and the
   log says so (`[audio] host: ...`).

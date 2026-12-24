@@ -172,6 +172,7 @@ rule; the last group is the part only reading catches.
 | Every host test states its build line, builds and passes | `run_host_tests.py` |
 | `docs/TESTS.md` names every checker and host test, every check it names exists, and its count of promises is the count of its rows | `check_docs.py` |
 | A new console's Bluetooth and Nearby are off; the PIN is asked every time; the cable's console names nobody unasked, refuses every change and every read of a player without the PIN, refuses what the screens refuse and locks out after three wrong PINs; Guest leaves no setting or file; started again, the console is Guest's; the screen saver ends an administrator's session; Reset device erases everything and starts as new | `walk_test.py` (the `walk` and `walk-cards` jobs) |
+| A new console starts at medium sound and brightness and stays there when those questions are passed by, the setup is left or Reset device is used; one in use that is updated, or set up again, keeps what it has; under a television the brightness is whole | `start_levels_test.cpp`, `android_volume_test.cpp`, `walk_test.py` and `walk_consoles_test.py` (the `walk` and `walk-cards` jobs) |
 | A console under a television is never asked or shown which way up it is, whatever is stored; one that takes no cards shows Expansions, a card's games and About's page about them nowhere; About and Expansions tell a player what they have been given; a program that dies as a walk starts it is said at once | `walk_consoles_test.py` (the `walk` and `walk-cards` jobs) |
 | A card game's score and slot stay in its own folder's `saves/` and add no key to the console's storage; it draws only in its own area; a bare `.wasm` is neither listed nor run; every card command but the bare list needs the PIN; a refused `wasm <name>` changes nothing; one open as the administrator is not Guest's after the lock; a tick left with no approval, a refused game or a folder sharing a given game's key gets no file approved or read for a player; `tools/wasm_bench.py` always leaves the console locked | `wasm/sandbox/check.py` (the `walk-cards` job) |
 | No Wi-Fi set up, or the time off: no request of any kind; a zone picked: no lookup; what the radio is handed is what System Info shows, with no game or score in it while Nearby is off | `internet_requests_test.cpp`, `beacon_payload_test.cpp` (`run_host_tests.py`) |
@@ -1051,7 +1052,7 @@ stay here:
   `src/` or `include/`; a difference between platforms is an interface in
   `src/` with one implementation per platform (`PanelSize`, `PowerProbe`,
   `SystemSuspend`, `SleepPower`, `PanelArt`, `DevicePose`, `ScreenTurns`,
-  `SecretStore`). `tools/check_platforms.py`
+  `PanelLamp`, `SecretStore`). `tools/check_platforms.py`
   checks both, and that `host/cmake/BrainoSources.cmake` (the source list
   every host build shares) leaves out exactly the ESP32
   implementations.
@@ -1662,6 +1663,18 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     nothing**, so a console that skipped the time zone, or the whole setup,
     looks it up as any console without a picked zone does: on its first
     connection after each start, and on Sync.
+  - **A new console starts at medium sound and medium brightness, and only a
+    new one** (the owner's decision of 24 December 2026). `Board::begin()`
+    stores the middle of each slider before the first question is drawn
+    (`src/hal/StartLevels.h`), so what is heard and seen there is what the
+    sliders show, and Skip, Leave setup and a power cut leave the console at
+    what it has been showing. `StartLevels::newConsole()` is where
+    `SetupFlow::atBoot()` begins the setup at its first question, held to it
+    by `test/host/start_levels_test.cpp`. A console in use with neither level
+    stored keeps the loudest and the brightest, so the two defaults
+    (`AUDIO_VOLUME_DEFAULT` and 100) are never to be lowered instead. Under a
+    television the brightness stays whole: that light is not ours
+    (`src/hal/PanelLamp.h`, one answer per platform).
   - **It is an administrator's session, and there is one way out**
     (`BrainoApp::closeSetup()`): Guest, at the player picker, whether it was
     finished, skipped, closed or put away over serial. Idle ends it as it
@@ -2602,7 +2615,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           firmware available -- a notice, never an OTA),
                           PlayerLook (a
                           player's own theme and saver, or the console's;
-                          pure and host-tested), TrafficLog (every
+                          pure and host-tested), StartLevels (a new
+                          console's sound and brightness; pure,
+                          host-tested), TrafficLog (every
                           request to the internet, kept 31 days; pure and
                           host-tested) + BoardTraffic (its NVS key and
                           lwIP's SNTP answers), PowerProbe (what each
@@ -2616,7 +2631,8 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           firmware's own network work), DevicePose (which
                           way up a device with a motion sensor is held),
                           ScreenTurns (whether the screen can be turned at
-                          all), SecretStore (how the Wi-Fi password is
+                          all), PanelLamp (whether the light behind the
+                          screen is ours to set), SecretStore (how the Wi-Fi password is
                           kept, for About), LauncherText (the launcher's writing sized
                           for one way up or both), PhoneLink (whether
                           phones are offered as controllers), SystemFacts

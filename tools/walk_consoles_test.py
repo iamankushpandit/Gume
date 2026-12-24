@@ -27,7 +27,13 @@ that turns and takes cards. This makes short starts of the others:
     colour in it, which opens the table of what the game needs;
   * the Meta Portal+, with --apps: it takes no cards. No page of the tour
     speaks of them, Expansions is on no launcher and in no player's list, the
-    card's game is nowhere and About has no page about them.
+    card's game is nowhere and About has no page about them;
+  * a console in use that has just been given this program, with players and
+    nothing stored of a setup, a volume or a brightness. It is asked nothing,
+    its administrator is offered the tour, and it is as loud and as bright as
+    it was. Every start above is a new console's and begins at medium sound
+    and medium brightness -- but under a television at the whole brightness,
+    because the light of that screen is the television's own.
 
 With --apps the setups of the consoles that take a card give a player its
 games, one by one, before any launcher has been up, and that player has them
@@ -68,6 +74,9 @@ PORTAL = ROOT / "host" / "android" / "consoles" / "meta-portal-plus.conf"
 WAYS_UP = ("Landscape", "Portrait", "Landscape 180", "Portrait 180")
 ORIENTATION, GAMES, TOUR = 3, 11, 14      # SetupFlow.h's steps, by the numbers they are stored under
 STORED_KEYS = ("layoutMode", "screenFlip")
+# What a console in use has not stored when it is given this program: the
+# setup's step, which came later, and the two levels nobody ever changed.
+NEVER_STORED = ("setupStage", "sndVol", "bright")
 # What each place says of games from a card, and says nowhere else.
 TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unticked.")
 ABOUT_CARDS = "Games from a card"
@@ -139,6 +148,8 @@ class Start(Walk):
         self.at("the setup")
         if not self.wait_screen("Setup", limit=walk_test.START_WAIT):
             return
+        # The screen that cannot be turned is a television, lit by itself.
+        self.levels("on a new console", brightness="62" if self.turns else "100")
         self.cable("profile-add Ann")
         met: set[int] = set()
         tour = ""
@@ -165,6 +176,22 @@ class Start(Walk):
             self.expect(words in tour, self.cards, f"{words!r} in the tour")
         if not self.cards:
             self.expect("Expansions" in tour, False, "Expansions in the tour")
+
+    def in_use(self):
+        """Players, and none of NEVER_STORED: no question is asked, and
+        neither the sound nor the light has changed under anybody."""
+        self.at("its first start with this program")
+        if not self.wait_screen("Profiles", limit=walk_test.START_WAIT):
+            return
+        if self.step() != 0:
+            self.fail(f"it is to be set up like a new one: {self.c.reply!r}")
+        self.levels("with neither ever set", volume="85", brightness="100")
+        self.listen()
+        self.choose("Admin")
+        self.pin("0000")
+        self.wait_screen("Launcher")
+        self.expect(self.wait(lambda: "Press here for a tour." in self.said()), True,
+                    "the administrator's offer of the tour")
 
     def anns_games(self):
         """The list Ann's games are given from, one by one. About is ticked,
@@ -431,6 +458,34 @@ def stored(data: Path) -> dict[str, str]:
     return found
 
 
+def used(binary: str, tmp: Path, shots: Path | None) -> list[str]:
+    """The start of a console in use: the storage of the first console started
+    here, which has been set up and has two players, without NEVER_STORED and
+    the right way up again."""
+    was, data = tmp / "no-profile" / "nvs.txt", tmp / "in-use"
+    data.mkdir()
+    lines = was.read_text(encoding="utf-8").splitlines(keepends=True) if was.is_file() else []
+    keys = [line.split("\t")[1] for line in lines]
+    if not set(NEVER_STORED) <= set(keys):
+        return [f"in use: the first console did not store all of {', '.join(NEVER_STORED)}, to leave out here"]
+    kept = [line for line, key in zip(lines, keys) if key not in NEVER_STORED + STORED_KEYS]
+    (data / "nvs.txt").write_text("".join(kept), encoding="utf-8")
+    try:
+        console = Console(binary, data, PANEL, extra={"BRAINO_WORDS_LOG": "1"})
+    except (RuntimeError, OSError) as e:
+        return [f"in use: {e}"]
+    walk = Start(console, shots, "in use", True, False, {})
+    try:
+        walk.in_use()
+    except (RuntimeError, OSError) as e:
+        walk.fail(str(e))
+    tail = stop(console, walk)
+    if walk.failures:
+        print("the program's last lines:")
+        print("\n".join("    " + t[:200] for t in tail))
+    return walk.failures
+
+
 # A stand-in for braino: it notes each start, says what it is told to serve,
 # and stays or ends. It never says the pairing code is fixed, so a Console
 # that is content with its port stops there, saying so.
@@ -559,7 +614,8 @@ def main() -> int:
             if walk.failures:
                 print("the program's last lines:")
                 print("\n".join("    " + t[:200] for t in tail))
-    print(f"\n{len(starts)} consoles started, {checked} screens checked, {len(failures)} failures")
+        failures += used(args.binary, Path(tmp), args.shots)
+    print(f"\n{len(starts) + 1} consoles started, {checked} screens checked, {len(failures)} failures")
     for f in failures:
         print("  FAIL", f)
     return 1 if failures else 0

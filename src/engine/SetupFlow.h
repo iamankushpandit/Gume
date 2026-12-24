@@ -129,7 +129,9 @@ constexpr bool asked(Step step, const Facts& facts) {
  * Skip and Next were one button until then, which read Skip while the step
  * had no answer, and somebody who had looked at a step and wanted the way on
  * found only a way to pass it by. Every choice is stored as it is made, so
- * neither has anything to store, and Skip takes nothing back.
+ * neither has anything to store, and Skip takes nothing back. Nor does it
+ * change the sound or the brightness: a new console has been at the medium
+ * both sliders show since it started (hal/StartLevels.h).
  *
  * A step says here only what counts as its answer. Which buttons it has, and
  * whether Next can be pressed, follow from that, and no screen decides either
