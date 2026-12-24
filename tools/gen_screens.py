@@ -2769,7 +2769,7 @@ def header_places(w, tall, admin=False, battery=True, card=False, phone=False, r
         at["tag"] = (at["sd"] if sd else at["wifi"]) - gap - tag_w
         return at
 
-    name_x = edge if tall else brand + 20
+    name_x = edge if tall else brand + 14
     alone = tells(8, card)["tag"] - alone_air - name_x >= name_room
     tell_gap = 8 if alone else 6
     below = card and not tall and tells(tell_gap, True)["tag"] < brand + air
@@ -2780,8 +2780,6 @@ def header_places(w, tall, admin=False, battery=True, card=False, phone=False, r
         lock = w - edge - len(names) * CONTROL_H - (len(names) - 1) * gap
         return lock - gap - sd_w if below else lock
 
-    if not alone:
-        name_x = edge if tall else brand + air
     gap = 14 if alone else next((g for g in (14, 10) if press_left(g) - air - name_x >= name_room), 6)
     controls = {n: (w - edge - CONTROL_H - i * (CONTROL_H + gap), press_cy - CONTROL_H // 2, CONTROL_H, CONTROL_H)
                 for i, n in enumerate(reversed(names))}

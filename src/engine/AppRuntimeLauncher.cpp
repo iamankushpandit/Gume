@@ -347,8 +347,9 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
  * It paints its own background and takes nothing from the caller, so it is
  * correct over a live screen as well as over a freshly cleared one. */
 /* The launcher's clock alone, at the minute -- see Game::renderClock(). Only
- * at the same width: in portrait the sync check sits after the time, and a
- * wider or narrower time would have to move it, which is the header's job. */
+ * at the same width: the time ends at its sync check and grows to the left, so
+ * a narrower one would leave the end of the last one standing. That minute is
+ * the header's to repaint. */
 bool LauncherApp::renderClock(GameHost& host) {
     Ui::Renderer& tft = host.display();
     if (static_cast<int16_t>(tft.width()) != clockScreenW_ ||

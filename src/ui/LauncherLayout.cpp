@@ -130,10 +130,11 @@ constexpr int16_t NAME_ROOM = 80;
 bool tallMode(Board::LayoutMode mode) { return mode == Board::LayoutMode::Vertical; }
 
 int16_t brandRight() { return static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word)); }
-/* Where the name may start, by itself or in the lower row. */
-int16_t nameLeft(Board::LayoutMode mode, bool alone) {
-    if (tallMode(mode)) return EDGE;
-    return static_cast<int16_t>(brandRight() + (alone ? 20 : NAME_AIR));
+/* Where the name starts, on every panel: at the edge held upright, and lying
+ * down one fixed gap after the mark, however much room there is beyond it. */
+constexpr int16_t NAME_AFTER_MARK = 14;
+int16_t nameLeft(Board::LayoutMode mode) {
+    return tallMode(mode) ? EDGE : static_cast<int16_t>(brandRight() + NAME_AFTER_MARK);
 }
 
 /* ---- the row that tells ---- */
@@ -174,7 +175,7 @@ constexpr int16_t TELL_GAP_WIDE = 8;
  * further left than the controls do at their widest, and which is the same for
  * every player: the name does not change place with the player. */
 bool nameAlone(Board::LayoutMode mode, int16_t screenW) {
-    return tellLeft(screenW, TELL_GAP_WIDE, cardShown()) - NAME_AIR_ALONE - nameLeft(mode, true) >= NAME_ROOM;
+    return tellLeft(screenW, TELL_GAP_WIDE, cardShown()) - NAME_AIR_ALONE - nameLeft(mode) >= NAME_ROOM;
 }
 int16_t tellGap(Board::LayoutMode mode, int16_t screenW) {
     return nameAlone(mode, screenW) ? TELL_GAP_WIDE : TELL_GAP;
@@ -200,7 +201,7 @@ int16_t pressLeft(Board::LayoutMode mode, int16_t screenW, int16_t gap) {
 int16_t pressGap(Board::LayoutMode mode, int16_t screenW) {
     constexpr int16_t WIDE = 14, LEAST = 6;
     if (nameAlone(mode, screenW)) return WIDE;
-    const int16_t from = nameLeft(mode, false);
+    const int16_t from = nameLeft(mode);
     for (int16_t gap = WIDE; gap > LEAST; gap = static_cast<int16_t>(gap - 4)) {
         if (pressLeft(mode, screenW, gap) - NAME_AIR - from >= NAME_ROOM) return gap;
     }
@@ -372,7 +373,7 @@ int16_t headerHeight(Board::LayoutMode mode) {
  * row, up to its first control. */
 Rect profileRect(Board::LayoutMode mode, int16_t screenW) {
     const bool alone = nameAlone(mode, screenW);
-    const int16_t x = nameLeft(mode, alone);
+    const int16_t x = nameLeft(mode);
     const int16_t right = alone
         ? static_cast<int16_t>(groupLeft(mode, screenW) - NAME_AIR_ALONE)
         : static_cast<int16_t>(pressLeft(mode, screenW, pressGap(mode, screenW)) - NAME_AIR);

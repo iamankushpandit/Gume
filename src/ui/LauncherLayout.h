@@ -61,7 +61,8 @@ int16_t topBarTitleLeft(int16_t screenW);
  *
  * The name stands by itself, half way between the two rows, where the panel
  * has the room for it. On a narrow one it is the first thing in the row that
- * is pressed. Drawing, every press and the d-pad's selector read these same
+ * is pressed. Lying down it starts one fixed gap after the mark on every
+ * panel. Drawing, every press and the d-pad's selector read these same
  * functions. */
 Rect lockRect(Board::LayoutMode mode, int16_t screenW);
 int16_t headerHeight(Board::LayoutMode mode);

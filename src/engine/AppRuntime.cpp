@@ -417,17 +417,6 @@ void BrainoApp::loop() {
         const Rect speakerButton = activeSpeakerRect();
         const Rect phoneButton = activePhoneRect();
         const Rect rotateButton = activeRotateRect();
-        /* On the launcher's header the controls stand close together, and a
-         * press is the nearest one's (LauncherLayout::pressAt()). */
-        const bool onLauncher = activeGame_ == &launcher_;
-        const LauncherLayout::Press headerPress =
-            onLauncher && touch.justPressed
-                ? LauncherLayout::pressAt(board_.layoutMode(), static_cast<int16_t>(renderer_.width()),
-                                          launcher_.nameButton(), touch.x, touch.y)
-                : LauncherLayout::Press::None;
-        const auto pressed = [&](LauncherLayout::Press what, const Rect& r, int16_t slop) {
-            return onLauncher ? headerPress == what : r.w > 0 && r.contains(touch.x, touch.y, slop);
-        };
         /* BOOT is Home. It is consumed here, above the active screen's
          * update(), for the same reason the Home glyph is: a screen that also
          * saw the press would act on it, and the player would find it done on
@@ -458,6 +447,21 @@ void BrainoApp::loop() {
 #else
         const uint8_t selectorJobs = 0;
 #endif
+        /* Which control a press is on, asked after the selector has put its
+         * own touch in the frame's place and never before: worked out above
+         * it, the d-pad's press on the padlock and the speaker was lost
+         * (launcher_header_test.cpp holds the order). On the launcher's header
+         * the controls stand close together, and a press is the nearest one's
+         * (LauncherLayout::pressAt()). */
+        const bool onLauncher = activeGame_ == &launcher_;
+        const LauncherLayout::Press headerPress =
+            onLauncher && touch.justPressed
+                ? LauncherLayout::pressAt(board_.layoutMode(), static_cast<int16_t>(renderer_.width()),
+                                          launcher_.nameButton(), touch.x, touch.y)
+                : LauncherLayout::Press::None;
+        const auto pressed = [&](LauncherLayout::Press what, const Rect& r, int16_t slop) {
+            return onLauncher ? headerPress == what : r.w > 0 && r.contains(touch.x, touch.y, slop);
+        };
         const bool powerLock = keys.power() || (selectorJobs & SELECTOR_LOCK) != 0;
         const bool homeKey = !powerLock &&
                              (boot.justPressed || (selectorJobs & SELECTOR_HOME) != 0);

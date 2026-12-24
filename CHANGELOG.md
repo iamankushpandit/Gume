@@ -146,8 +146,8 @@ Wi-Fi, the battery and the clock with its check -- and the row under it is
 pressed: the padlock, the speaker, the phone, the rotation lock and the gear.
 Both end at the same edge with even gaps, whichever of them a console has, and
 the same way whichever way up it is held. The player's name stands by itself
-with room round it; on the smallest screens it is the first thing in the row
-that is pressed. The tag is small letters beside its sign instead of a badge.
+with room round it, lying down always the same step after the Braino! mark;
+on the smallest screens it is the first thing in the row that is pressed. The tag is small letters beside its sign instead of a badge.
 On a small screen lying down the card's sign stands beside the padlock, where
 there is room for it. A press between two controls goes to the nearer one, so
 the edge of the gear no longer mutes. `launcher_header_test.cpp` holds the

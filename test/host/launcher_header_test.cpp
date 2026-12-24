@@ -24,11 +24,14 @@
  * THE THIRD (issue 186). What the console says is one row and what is pressed
  * is the other, both end at the same edge with even gaps, whatever is missing
  * leaves no hole, and the name has half its own height of air beside it. A
- * press goes to the control it is nearest, so the gear's edge never mutes.
+ * press goes to the control it is nearest, so the gear's edge never mutes --
+ * and it is the frame's touch as the d-pad's selector leaves it: the runtime
+ * must not read the touch before selectorFrame() has had it.
  *
  * Every combination is tried: a panel from 320 to 640 wide lying down and from
  * 240 to 640 upright; the administrator, who has the gear, and a player; with
- * and without a battery, phones, a rotation lock and a card slot. One is left
+ * and without a battery, phones, a rotation lock and a card slot, and, built
+ * again by launcher_header_silent_test.cpp, with no sound. One is left
  * out, because no console has it: a rotation lock, which only a tablet shows,
  * on less than the narrowest tablet's layout, 341x256.
  *
@@ -43,6 +46,9 @@
 
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
 
 #include "AppVersion.h"
 #include "hal/Board.h"
@@ -169,7 +175,7 @@ static void presses(Board::LayoutMode mode, int16_t w, const Rect& name) {
         L::Press what;
         Rect r;
     } all[] = {{L::Press::Name, name}, {L::Press::Lock, L::lockRect(mode, w)},
-               {L::Press::Speaker, L::speakerRect(mode, w)}, {L::Press::Phone, L::phoneRect(mode, w)},
+               {L::Press::Speaker, Board::hasSound() ? L::speakerRect(mode, w) : Rect{}}, {L::Press::Phone, L::phoneRect(mode, w)},
                {L::Press::Rotate, L::rotateRect(mode, w)},
                {L::Press::Gear, console.gear ? L::gearRect(mode, w) : Rect{}}};
     for (int16_t y = 0; y < L::headerHeight(mode); y = static_cast<int16_t>(y + 3)) {
@@ -185,7 +191,9 @@ static void presses(Board::LayoutMode mode, int16_t w, const Rect& name) {
         }
     }
     /* Between two neighbours, a column nearer one is that one's. */
-    const auto& last = all[5].r.w > 0 ? all[5] : all[4].r.w > 0 ? all[4] : all[3].r.w > 0 ? all[3] : all[2];
+    int at = 5;
+    while (all[at].r.w <= 0) --at;
+    const auto& last = all[at];
     CHECK(L::pressAt(mode, w, name, static_cast<int16_t>(last.r.x - 1), static_cast<int16_t>(last.r.y + 9)) == last.what,
           mode, w, "beside the last control");
 }
@@ -214,6 +222,7 @@ static void header(Board::LayoutMode mode, int16_t w) {
     const Rect clockAndCheck{clock.x, clock.y, static_cast<int16_t>(sync.x + sync.w - clock.x), 16};
     const Rect wifi = sign(static_cast<int16_t>(L::wifiCx(mode, w) - 8), top, 16);
     const Rect gear = console.gear ? L::gearRect(mode, w) : Rect{};
+    const Rect speaker = Board::hasSound() ? L::speakerRect(mode, w) : Rect{};
     const Named all[] = {
         {"mark", mark},
         {"copyright", copyright},
@@ -224,7 +233,7 @@ static void header(Board::LayoutMode mode, int16_t w) {
         {"gear", gear},
         {"card", sd},
         {"padlock", L::lockRect(mode, w)},
-        {"speaker", L::speakerRect(mode, w)},
+        {"speaker", speaker},
         {"phone", L::phoneRect(mode, w)},
         {"rotation lock", L::rotateRect(mode, w)},
         {"Wi-Fi", wifi},
@@ -238,14 +247,19 @@ static void header(Board::LayoutMode mode, int16_t w) {
         }
     }
 
-    /* The two rows. The card's sign tells, and is in the other row only where
-     * its own has no room for it, lying down on a small panel. */
+    /* The two rows. The card's sign tells, and belongs in the top row. The one
+     * exception is a 2.8-inch panel lying down with a battery: the sign would
+     * push the tag into the mark, so there, and nowhere else, it stands in the
+     * lower row, left of the padlock and out of the controls' way. */
     const bool cardBelow = console.cards && L::sdCy(mode, w) == low;
-    CHECK(!cardBelow || (!upright && w < 341), mode, w, "the card is among the controls");
+    CHECK(!cardBelow || (!upright && w < 341 && console.battery), mode, w, "the card is among the controls");
+    const int tagWithCard = tag.x - (cardBelow ? Ui::SD_W + 6 : 0);
+    CHECK(cardBelow == (console.cards && !upright && tagWithCard < mark.x + mark.w + name.h / 2), mode, w,
+          "the card in the %s row, the tag at %d with it in the top one", cardBelow ? "lower" : "top", tagWithCard);
     const Named tells[] = {{"clock", clockAndCheck}, {"battery", battery}, {"Wi-Fi", wifi},
                            {"card", cardBelow ? Rect{} : sd}, {"tag", tag}};
     const Named pressed[] = {{"gear", gear}, {"rotation lock", L::rotateRect(mode, w)}, {"phone", L::phoneRect(mode, w)},
-                             {"speaker", L::speakerRect(mode, w)}, {"padlock", L::lockRect(mode, w)},
+                             {"speaker", speaker}, {"padlock", L::lockRect(mode, w)},
                              {"card", cardBelow ? sd : Rect{}}};
     evenly(mode, w, "top", tells, 5, 6);
     evenly(mode, w, "lower", pressed, 6, 6);
@@ -259,7 +273,8 @@ static void header(Board::LayoutMode mode, int16_t w) {
     const bool alone = name.y + name.h / 2 != low;
     const int beside = alone ? left : (cardBelow ? sd.x : L::lockRect(mode, w).x);
     CHECK(beside - (name.x + name.w) >= name.h / 2, mode, w, "name to %d, then %d", name.x + name.w, beside);
-    if (!upright) CHECK(name.x - (mark.x + mark.w) >= name.h / 2, mode, w, "name at %d", name.x);
+    /* One rule for where it starts, however wide the panel. */
+    CHECK(name.x == (upright ? 8 : mark.x + mark.w + 14), mode, w, "name at %d", name.x);
     if (alone) CHECK(name.y + name.h / 2 == (top + low) / 2, mode, w, "name at %d", name.y);
     CHECK(alone || w < (upright ? 341 : 480), mode, w, "the name is among the controls");
 
@@ -277,7 +292,34 @@ static void header(Board::LayoutMode mode, int16_t w) {
     }
 }
 
+/* A console with keys presses by putting a touch of its own in the frame's
+ * place (AppRuntimeSelector.cpp). A question asked of the touch before that is
+ * asked of a finger that is not there, which is how the Attaky Core's selector
+ * once could not press the padlock or the speaker. No build here has those keys, so
+ * the order is read from the source. */
+static void afterTheSelector() {
+    std::ifstream file("src/engine/AppRuntime.cpp");
+    std::stringstream all;
+    all << file.rdbuf();
+    std::string code = all.str();
+    for (size_t at; (at = code.find("/*")) != std::string::npos;) {
+        const size_t end = code.find("*/", at + 2);
+        code.erase(at, end == std::string::npos ? std::string::npos : end + 2 - at);
+    }
+    const auto none = Board::LayoutMode::Horizontal;
+    const size_t selector = code.find("selectorFrame(touch");
+    const size_t screen = code.rfind("else if (activeGame_ != nullptr) {", selector);
+    CHECK(selector != std::string::npos && screen != std::string::npos, none, 0, "the routing was not found");
+    if (selector == std::string::npos || screen == std::string::npos) return;
+    const size_t early = code.find("touch.", screen);
+    CHECK(early != std::string::npos && early > selector, none, 0, "the touch is read before the selector: %.60s",
+          code.substr(early, 60).c_str());
+    const size_t asked = code.find("pressAt(");
+    CHECK(asked != std::string::npos && asked > selector, none, 0, "the header's press is worked out too early");
+}
+
 int main() {
+    afterTheSelector();
     /* The button's corners are the theme's, and never make it a pill. */
     for (const uint8_t radius : {0, 4, 6, 8, 10}) {
         themeRadius = radius;
