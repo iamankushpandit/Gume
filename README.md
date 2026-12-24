@@ -518,8 +518,9 @@ about the rest.** Every game can be reached with a d-pad, but tracing a
 letter with a stick, or catching a mole by remote, is a game a player gives
 up on. So a game says what it needs, a console says what it gives, and a
 game a console does not play keeps its tile, dimmed. Pressing it opens the
-**Compatibility** screen: what the game needs, whether this console gives
-each of those, and the kinds of console that do play it.
+**Compatibility** screen: a table with what the game needs in one column and
+whether this console has it in the other, a tick or a cross beside each Yes or
+No, and under it the kinds of console that do play it.
 
 | Game | Needs | Not played on |
 |---|---|---|
@@ -714,7 +715,7 @@ their own End game.
 
 <p>
   <img src="docs/screens/carry-on.png" width="280" alt="The Carry on? question: two buttons, Carry on and New game, under the game's own title">
-  <img src="docs/screens/compatibility.png" width="280" alt="The Compatibility screen: what a game needs, this console's Yes or No to each, and the kinds of console that play it">
+  <img src="docs/screens/compatibility.png" width="280" alt="The Compatibility screen: a table of what a game needs and whether this console has it, and the kinds of console that play it">
   <img src="docs/screens/search.png" width="280" alt="Search: CH typed in the field, Chess and Word Search found under it, the keypad below">
 </p>
 

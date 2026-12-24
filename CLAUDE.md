@@ -1782,8 +1782,10 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   screen instead -- but it is shown (the owner's decision, 2026-12-21, which
   replaced leaving it out): its launcher tile is drawn on `Ui::panel()`,
   it keeps its tick in a player's games list and its id in the serial
-  console, and `CompatibilityScreen` says what it needs, this console's Yes
-  or No to each, and the kinds of console that play it
+  console, and `CompatibilityScreen` shows a table of what it needs and
+  whether this console has it, **a heading over each column** (the owner's
+  decision, 2026-12-24: a Yes or No by itself does not say what it answers),
+  what is missing first, and the kinds of console that play it
   (`src/engine/Compatibility.h`, pure, `test/host/compatibility_test.cpp`,
   which holds its table of consoles to `host/consoles/`). The game is never
   built for that screen, so the games' arena and a kept game are untouched.

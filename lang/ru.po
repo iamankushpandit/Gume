@@ -1205,20 +1205,20 @@ msgstr "Raspberry Pi с телефоном"
 msgid "An Anbernic RG40XX V"
 msgstr "Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "This console plays this game"
-msgstr "Эта консоль запускает эту игру"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "This console cannot play this game"
-msgstr "Эта консоль не запускает эту игру"
-
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "OK"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play %s on this console."
+msgstr "На этой консоли можно играть в «%s»."
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "%s cannot be played on this console."
+msgstr "На этой консоли нельзя играть в «%s»."
 
 #: src/engine/CompatibilityScreen.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -1232,8 +1232,18 @@ msgstr "Нет"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
-msgid "It plays on:"
-msgstr "В неё играют на:"
+msgid "This game needs"
+msgstr "Игре нужно"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "This console has it"
+msgstr "Есть на консоли"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play it on:"
+msgstr "В неё можно играть здесь:"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
@@ -1385,14 +1395,19 @@ msgstr "Введи имя"
 msgid "No game by that name"
 msgstr "Нет игры с таким названием"
 
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
+#, fuzzy
+msgid "Back"
+msgstr "Назад"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Skip"
+msgstr "Пропуск"
+
 #: src/engine/SetupDraw.cpp src/engine/SetupScreen.cpp
 #, fuzzy
 msgid "Leave setup"
-msgstr "Выйти"
-
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
-#, fuzzy
-msgid "End tour"
 msgstr "Выйти"
 
 #: src/engine/SetupDraw.cpp host/src/HostPhonesOverlay.cpp
@@ -1400,6 +1415,16 @@ msgstr "Выйти"
 msgctxt "button"
 msgid "Close"
 msgstr "Закрыть"
+
+#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
+#, fuzzy
+msgid "Start"
+msgstr "Начать"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finish"
+msgstr "Готово"
 
 #: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
 #, fuzzy
@@ -1495,26 +1520,6 @@ msgstr "Обзор"
 #, fuzzy
 msgid "Finished"
 msgstr "Готово"
-
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
-#, fuzzy
-msgid "Back"
-msgstr "Назад"
-
-#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
-#, fuzzy
-msgid "Start"
-msgstr "Начать"
-
-#: src/engine/SetupDraw.cpp
-#, fuzzy
-msgid "Finish"
-msgstr "Готово"
-
-#: src/engine/SetupDraw.cpp
-#, fuzzy
-msgid "Skip"
-msgstr "Пропуск"
 
 #: src/engine/SetupEntry.cpp
 #, fuzzy
@@ -1995,6 +2000,11 @@ msgstr "Игрок видит игры, отмеченные здесь. Мен�
 #, fuzzy
 msgid "Expansions lists what a card brought. Its games have a card on their tile."
 msgstr "«Расширения» — что принесла карта. На плитках её игр — карта."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "End tour"
+msgstr "Выйти"
 
 #: src/engine/SetupTour.cpp
 #, fuzzy

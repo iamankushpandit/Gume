@@ -73,12 +73,17 @@ constexpr uint8_t needCount(uint8_t needs) {
     return n;
 }
 
-/** The nth need of a game, in NEEDS' order; nullptr past the last. */
-constexpr const Need* needAt(uint8_t needs, uint8_t n) {
-    for (size_t i = 0; i < NEED_COUNT; ++i) {
-        if (!(needs & NEEDS[i].bit)) continue;
-        if (n == 0) return &NEEDS[i];
-        --n;
+/** The nth need of a game on a console giving `gives`: what is missing
+ *  first, because that is why the page is up, then what is there, each in
+ *  NEEDS' order; nullptr past the last. */
+constexpr const Need* needAt(uint8_t needs, uint8_t gives, uint8_t n) {
+    for (uint8_t given = 0; given < 2; ++given) {
+        const uint8_t part = static_cast<uint8_t>(given ? needs & gives : needs & ~gives);
+        for (size_t i = 0; i < NEED_COUNT; ++i) {
+            if (!(part & NEEDS[i].bit)) continue;
+            if (n == 0) return &NEEDS[i];
+            --n;
+        }
     }
     return nullptr;
 }
@@ -92,6 +97,35 @@ constexpr const Platform* platformAt(uint8_t needs, uint8_t n) {
         --n;
     }
     return nullptr;
+}
+
+/* How the page's height is shared out: the sentence with the game's name,
+ * the table -- its headings and a row for each need -- and the lines that say
+ * where the game does play. */
+constexpr int16_t ROW_MOST = 20;    // a row of the table where there is room
+constexpr int16_t GAP_MOST = 10;    // between the three parts
+
+struct Layout {
+    uint8_t rows;       // the needs that have a row; the headings are one more
+    int16_t rowH;       // of the headings and of each row
+    int16_t gap;        // between the parts
+};
+
+/** Rows and gaps for `room` pixels, with `lines` lines of text of `lineH`
+ *  each above and below the table. The rows close up before a need is left
+ *  out, and what is left out is the last, which this console has. */
+constexpr Layout layout(int16_t room, uint8_t lines, uint8_t needs, int16_t lineH) {
+    const int16_t forTable = static_cast<int16_t>(room - lines * lineH);
+    const int16_t least = static_cast<int16_t>(lineH + 1);      // and the line under it
+    uint8_t rows = needs;
+    while (rows > 1 && (rows + 1) * least > forTable) --rows;
+    int16_t rowH = static_cast<int16_t>((forTable - 2 * 2) / (rows + 1));
+    if (rowH > ROW_MOST) rowH = ROW_MOST;
+    if (rowH < least) rowH = least;
+    int16_t gap = static_cast<int16_t>((forTable - (rows + 1) * rowH) / 2);
+    if (gap > GAP_MOST) gap = GAP_MOST;
+    if (gap < 0) gap = 0;
+    return Layout{rows, rowH, gap};
 }
 
 }   // namespace Compatibility

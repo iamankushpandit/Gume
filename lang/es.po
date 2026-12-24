@@ -1205,20 +1205,20 @@ msgstr "Una Raspberry Pi con un teléfono"
 msgid "An Anbernic RG40XX V"
 msgstr "Una Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "This console plays this game"
-msgstr "Esta consola sí juega este juego"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "This console cannot play this game"
-msgstr "Esta consola no puede con este juego"
-
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "OK"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play %s on this console."
+msgstr "Puedes jugar a %s en esta consola."
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "%s cannot be played on this console."
+msgstr "No se puede jugar a %s en esta consola."
 
 #: src/engine/CompatibilityScreen.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -1232,8 +1232,18 @@ msgstr "No"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
-msgid "It plays on:"
-msgstr "Se juega en:"
+msgid "This game needs"
+msgstr "Este juego necesita"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "This console has it"
+msgstr "¿Lo tiene la consola?"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play it on:"
+msgstr "Puedes jugar en:"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
@@ -1385,14 +1395,19 @@ msgstr "Escribe un nombre"
 msgid "No game by that name"
 msgstr "Ningún juego con ese nombre"
 
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
+#, fuzzy
+msgid "Back"
+msgstr "Atrás"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Skip"
+msgstr "Saltar"
+
 #: src/engine/SetupDraw.cpp src/engine/SetupScreen.cpp
 #, fuzzy
 msgid "Leave setup"
-msgstr "Salir"
-
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
-#, fuzzy
-msgid "End tour"
 msgstr "Salir"
 
 #: src/engine/SetupDraw.cpp host/src/HostPhonesOverlay.cpp
@@ -1400,6 +1415,16 @@ msgstr "Salir"
 msgctxt "button"
 msgid "Close"
 msgstr "Cerrar"
+
+#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
+#, fuzzy
+msgid "Start"
+msgstr "Empezar"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finish"
+msgstr "Acabar"
 
 #: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
 #, fuzzy
@@ -1495,26 +1520,6 @@ msgstr "Recorrido"
 #, fuzzy
 msgid "Finished"
 msgstr "Terminado"
-
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
-#, fuzzy
-msgid "Back"
-msgstr "Atrás"
-
-#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
-#, fuzzy
-msgid "Start"
-msgstr "Empezar"
-
-#: src/engine/SetupDraw.cpp
-#, fuzzy
-msgid "Finish"
-msgstr "Acabar"
-
-#: src/engine/SetupDraw.cpp
-#, fuzzy
-msgid "Skip"
-msgstr "Saltar"
 
 #: src/engine/SetupEntry.cpp
 #, fuzzy
@@ -1995,6 +2000,11 @@ msgstr "Cada jugador ve los juegos marcados aquí. Solo Admin puede cambiar las 
 #, fuzzy
 msgid "Expansions lists what a card brought. Its games have a card on their tile."
 msgstr "Expansiones muestra lo que trajo una tarjeta. Sus juegos llevan una tarjeta en su botón."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "End tour"
+msgstr "Salir"
 
 #: src/engine/SetupTour.cpp
 #, fuzzy

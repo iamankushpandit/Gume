@@ -4067,32 +4067,46 @@ def carry_on(title="Math"):
     return im
 
 
-def compatibility(title="Maze", needs=(("Dragging with a finger", False), ("A fast screen", True)),
-                  plays=("A touchscreen console",)):
-    """What a dimmed tile opens: the game's needs, this console's answer to
-    each, and where the game does play (CompatibilityScreen.cpp).
+def compatibility(title="Trace", needs=(("Drawing with a finger", False), ("A fast screen", True)),
+                  plays=("A touchscreen console", "A Raspberry Pi with a phone")):
+    """What a dimmed tile opens, as the RG40XX V shows it: that the game is
+    not played here, a table of what it needs with a heading over each column
+    and this console's answer to each, and where the game does play
+    (CompatibilityScreen.cpp).
 
-    The geometry is that file's constants on the 320x240 game canvas: the
-    headline 6 under the top bar and 20 high, a 20-row line for each need from
-    6 under that, the answer right-aligned 14 from the edge, and OK 120 by 36
-    centred above the bottom, with the consoles a 16-row line each under their
-    heading, ending 4 above it."""
+    The geometry is that file's on the 320x240 game canvas: 4 under the top
+    bar, then half a gap, the sentence, half a gap, the headings and a row for
+    each need 20 high with their lines, a gap and the consoles a 16-row line
+    each; the gap is Compatibility::layout()'s, and OK is 120 by 36 centred
+    above the bottom."""
     im, d = blank(); topbar(d, title)
-    head = "This console cannot play this game"
-    d.text((W / 2 - d.textlength(head, font=F2) / 2, 36 + 2), head, font=F2, fill=TEXT)
-    y = 36 + 20 + 6
+    by, step, row = H - 8 - 3 - 36, 16, 20
+    lines, rows = 2 + len(plays), 1 + len(needs)
+    gap = min(10, max(0, (by - 4 - 34 - lines * step - rows * row) // 2))
+    centre = lambda text, y, ink: d.text((W / 2 - d.textlength(text, font=F2) / 2, y), text, font=F2, fill=ink)
+    y = 34 + gap // 2
+    centre("%s cannot be played on this console." % title, y, TEXT)
+    y += step + gap // 2
+    d.text((14, y + 2), "This game needs", font=F2, fill=MUTED)
+    head = "This console has it"
+    d.text((W - 14 - d.textlength(head, font=F2), y + 2), head, font=F2, fill=MUTED)
+    y += row
+    d.rectangle((14, y - 2, W - 15, y - 1), fill=OUTLINE)
+    word_x = W - 14 - max(d.textlength(word, font=F2) for word in ("Yes", "No"))
     for label, given in needs:
+        ink = SUCCESS if given else ERROR
+        x, mid = word_x - 14, y + row // 2
         d.text((14, y + 2), label, font=F2, fill=TEXT)
-        word = "Yes" if given else "No"
-        d.text((W - 14 - d.textlength(word, font=F2), y + 2), word, font=F2,
-               fill=SUCCESS if given else ERROR)
-        d.line((14, y + 19, W - 15, y + 19), fill=OUTLINE)
-        y += 20
-    by = H - 8 - 3 - 36
-    y = by - 4 - (1 + len(plays)) * 16
-    for line, colour in [("It plays on:", MUTED)] + [(p, TEXT) for p in plays]:
-        d.text((W / 2 - d.textlength(line, font=F2) / 2, y), line, font=F2, fill=colour)
-        y += 16
+        d.text((word_x, y + 2), "Yes" if given else "No", font=F2, fill=ink)
+        for a, b in ((((x + 1, mid), (x + 3, mid + 3)), ((x + 3, mid + 3), (x + 7, mid - 4))) if given else
+                     (((x + 1, mid - 4), (x + 7, mid + 4)), ((x + 7, mid - 4), (x + 1, mid + 4)))):
+            d.line((a, b), fill=ink, width=3)
+        y += row
+        d.line((14, y - 1, W - 15, y - 1), fill=OUTLINE)
+    y += gap
+    for line, colour in [("You can play it on:", MUTED)] + [(p, TEXT) for p in plays]:
+        centre(line, y, colour)
+        y += step
     button(d, ((W - 120) // 2, by, 120, 36), "OK", fill=ACCENT, tc=on_fill(ACCENT))
     return im
 

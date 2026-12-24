@@ -322,6 +322,37 @@ class Start(Walk):
         if f"Now: {len(titles)} from a card, {len(titles)} waiting" not in words:
             self.fail(f"About does not tell the administrator how many wait ({self.about_line(words)!r})")
 
+    def dimmed(self):
+        """A game this console does not play: its name, then a table of what
+        it needs with a heading over each column, what is missing first, then
+        where it does play (issue 147)."""
+        self.home()
+        self.at("a dimmed game's page")
+        for _, tiles in self.pages():
+            box = next((b for n, b in tiles if n == "Maze"), None)
+            if box:
+                break
+        else:
+            self.fail("Maze has no tile")
+            return
+        self.listen()
+        self.choose(box)
+        if not self.wait(lambda: self.s["screen"] != "Launcher" and self.find("OK") >= 0):
+            self.fail("Maze's tile does not open the page")
+        self.c.settle(0.3)
+        words, at = self.said(), 0
+        for want in ("Maze cannot be played on this console.", "This game needs", "This console has it",
+                     "Dragging with a finger No", "A fast screen Yes",
+                     "You can play it on: A touchscreen console"):
+            found = words.find(want, at)
+            self.expect(found >= 0, True, f"{want!r} in its place")
+            at = max(at, found)
+        self.expect("Raspberry Pi" in words, False, "a console that does not play it")
+        self.c.shot(f"{self.name}, Maze", self.shots)
+        self.choose("OK")
+        if not self.wait_screen("Launcher"):
+            self.fail("OK does not go home")
+
     def given(self):
         """The card's games given in the setup are on that player's launcher."""
         self.be("Ann")
@@ -448,6 +479,8 @@ def main() -> int:
                     walk.fail(f"it did not start from {profile.name}")
                 walk.setup()
                 walk.screens()
+                if profile == PI:
+                    walk.dimmed()
                 if cards and name != "no profile":
                     walk.given()
                 if name == "no profile":

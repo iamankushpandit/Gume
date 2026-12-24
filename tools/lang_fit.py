@@ -237,6 +237,16 @@ named("the lock screen's button", 2, 190, "Hold to unlock")
 # Finish and has Skip's empty place to grow over (SetupFooter.h's grown()). The
 # four buttons under every other step are in STRIPS.
 named("the setup's Start or Finish held upright", 1, 70, "Start", "Finish")
+# CompatibilityScreen.cpp, 14 in from each side: the two headings share a line
+# with 8 between, a need stops 8 short of the mark beside the longest answer,
+# and the consoles have a line each.
+named("the Compatibility screen's first heading", 2, 134, "This game needs")
+named("the Compatibility screen's second heading", 2, 150, "This console has it")
+named("a need on the Compatibility screen", 2, 226, "Drawing with a finger",
+      "Dragging with a finger", "Quick taps on the screen", "A keyboard to type on",
+      "A colour screen", "A fast screen", "Other consoles nearby")
+named("the Compatibility screen", 2, WIDE, "You can play it on:", "Every kind of console",
+      "A touchscreen console", "A Raspberry Pi with a phone", "An Anbernic RG40XX V")
 # The narrowest card of the tour, beside the letters: SetupTour.cpp's
 # tourButton().
 named("the tour's Back or Next", 1, 37, "Back", "Next")
