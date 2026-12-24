@@ -6,6 +6,24 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Hindi stays inside the launcher's tiles on a 240px screen (issue 158).**
+On the 2.8-inch board, switched to Hindi, the launcher's writing ran out of
+its tiles. The launcher takes its smallest writing whether it fits or not,
+and nothing asked the height: Hindi's lines are taller than any other
+language's, and its title and two lines of subtitle need 55 rows of a
+landscape tile 42 high. Now, where the three lines are taller than the
+tile, every tile takes one line of subtitle, cut with its mark when it is
+too long, and the title alone where even that would not fit; the space
+between the title and the subtitle counts the room Hindi's lines already
+carry under and over their letters. Upright, the title no longer runs one
+row into the subtitle, and the icon stays off the frame. English, Spanish,
+French and Russian are laid out exactly as they were.
+`test/host/tile_text_test.cpp` holds every language's line heights, the
+boards' and the PC build's, to the tiles of 320x240, 341x256, 426x240,
+480x320, 512x384 and 640x360, landscape and upright. A page turned in Hindi
+left a strip of the old tiles' colour in the gaps between them; it no longer
+does.
+
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen
 cannot turn -- the Raspberry Pi, `display = hdmi` -- but a Pi that had

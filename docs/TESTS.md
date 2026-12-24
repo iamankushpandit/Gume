@@ -193,7 +193,7 @@ the board images.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 112 | Every system screen in English, Spanish, French, Hindi and Russian, every string translated | README, site | `check_lang.py` (each string there and within its width, and each page of the tour within its card), `tour_card_test.cpp` (a card that long is clear of what it points at), `lang_text_test.cpp` | source | plan, host | test |
+| 112 | Every system screen in English, Spanish, French, Hindi and Russian, every string translated | README, site | `check_lang.py` (each string there and within its width, and each page of the tour within its card), `tour_card_test.cpp` (a card that long is clear of what it points at), `tile_text_test.cpp` (a launcher tile's title and subtitle inside its frame, in each language's line heights, on every panel, landscape and upright), `lang_text_test.cpp` | source | plan, host | test |
 | 113 | About keeps every line inside its panel and off its buttons, in all five languages, on the small panel and the large | README | `about_fit_test.py`: every About screen at 320x240 and 480x320 in each language, to the last one, as a Linux console, an ESP32 board and a tablet that takes no cards, on the PC build with the boards' fonts, fails on a line on a control, under the outline or over other words. The Attaky Core's page about its modules is in no PC build and is not turned | PC | walk-cards | test |
 | 114 | The games are translated on the Linux consoles and Android, and stay English on the ESP32 boards except names and opening cards | README, site | `check_lang.py`, `party_lang_test.cpp` | source | plan, host | test |
 | 115 | The launcher sorts by name in the console's language, and its rail and search follow | README, site | `letter_rail_test.cpp`, `game_search_test.cpp` | source | host | test |
@@ -319,7 +319,8 @@ wrong underneath. Named here so this page lists every one.
 - `check_docs.py` keeps the documents, this page included, true to the tree.
 - `dirty_rows_test.cpp` and `screen_arena_test.cpp`: what the PC panel
   redraws, and the system screens' memory.
-- `launcher_icons_test.cpp`, `letter_rail_test.cpp`: the launcher's tiles, and
+- `launcher_icons_test.cpp`, `letter_rail_test.cpp`, `tile_text_test.cpp`: the
+  launcher's tiles, that their words stand inside them in every language, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to
   one tile.
 - `paint_clip_test.cpp`: what a clip and a screen's own viewport come to

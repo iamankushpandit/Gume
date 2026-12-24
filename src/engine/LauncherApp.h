@@ -13,6 +13,7 @@
 #include "ui/Lang.h"
 #include "ui/LetterRail.h"
 #include "ui/NoticePlace.h"
+#include "ui/TileText.h"
 
 struct Rect;
 
@@ -81,12 +82,22 @@ public:
         int16_t height() const {
             return static_cast<int16_t>(Lang::lineHeight(font) * size);
         }
+        /* The same height as TileText reckons it: the cell and the room the
+         * language's letters take above and below it. */
+        TileText::Line line() const {
+            const int16_t above = Lang::above(font);
+            const int16_t below = Lang::below(font);
+            return TileText::Line{static_cast<int16_t>((Lang::lineHeight(font) - above - below) * size),
+                                  static_cast<int16_t>(above * size),
+                                  static_cast<int16_t>(below * size)};
+        }
     };
 
 private:
     void drawTileContents(Ui::Renderer& tft, const AppDefinition& entry,
                           const Rect& r, uint16_t fill, bool tall,
-                          TextStyle title, TextStyle sub, bool wrapSubtitles);
+                          TextStyle title, TextStyle sub, bool wrapSubtitles,
+                          uint8_t wideLines);
 
     /* The titles' size and the subtitles', for the whole launcher and for
      * BOTH orientations of this panel: the largest of each that every label
@@ -96,6 +107,9 @@ private:
     struct Styles {
         TextStyle title;
         TextStyle sub;
+        /* Lines of subtitle in a landscape tile: two, or for a tall language
+         * on a short tile one, or none (TileText::wideLines()). */
+        uint8_t wideLines = 2;
     };
     Styles chooseStyles(GameHost& host, uint8_t total);
 

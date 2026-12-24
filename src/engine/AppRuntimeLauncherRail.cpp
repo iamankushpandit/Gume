@@ -338,6 +338,14 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
     }
     out.sub = SUBS[si < SUB_COUNT ? si : SUB_COUNT - 1];
     tft.setTextSize(1);
+    /* The smallest sizes are taken whether they fit or not, and a tall
+     * language's three lines can be taller than a landscape tile on a 240px
+     * panel: then every tile takes one line of subtitle, or none. */
+    for (uint8_t k = 0; k < roomCount; ++k) {
+        if (!rooms[k].tall) {
+            out.wideLines = TileText::wideLines(out.title.line(), out.sub.line(), out.sub.size, rooms[k].tileH);
+        }
+    }
 
     stylesKey_ = key;
     styles_ = out;
@@ -345,12 +353,13 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
                             (static_cast<uint32_t>(Lang::current()) << 12);
     if (logKey != loggedScaleKey_) {
         loggedScaleKey_ = logKey;
-        Serial.printf("[launcher] %dx%d%s: titles font %u x%u%s%s, subtitles font %u x%u%s%s\n",
+        Serial.printf("[launcher] %dx%d%s: titles font %u x%u%s%s, subtitles font %u x%u%s%s%s\n",
                       static_cast<int>(w), static_cast<int>(h), own ? " (this way up only)" : "",
                       static_cast<unsigned>(out.title.font), static_cast<unsigned>(out.title.size),
                       titleHeldBy ? ", held by " : "", titleHeldBy ? titleHeldBy : "",
                       static_cast<unsigned>(out.sub.font), static_cast<unsigned>(out.sub.size),
-                      subHeldBy ? ", held by " : "", subHeldBy ? subHeldBy : "");
+                      subHeldBy ? ", held by " : "", subHeldBy ? subHeldBy : "",
+                      out.wideLines == 2 ? "" : out.wideLines == 1 ? ", one line in landscape" : ", none in landscape");
     }
     return out;
 }

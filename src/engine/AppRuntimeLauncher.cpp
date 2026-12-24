@@ -650,7 +650,8 @@ void LauncherApp::renderDynamic(GameHost& host) {
                               inner, fill);
         }
 
-        drawTileContents(tft, entry, r, fill, tall, styles.title, styles.sub, wrapSubtitles);
+        drawTileContents(tft, entry, r, fill, tall, styles.title, styles.sub, wrapSubtitles,
+                         styles.wideLines);
     }
 
     const uint8_t pages = max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize);
