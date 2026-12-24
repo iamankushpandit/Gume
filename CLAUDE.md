@@ -2744,9 +2744,9 @@ src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           call may land, how much a game may make the
                           console write, what a bench console does
                           differently, who starts a board's Wi-Fi again;
-                          pure, host-tested), SdMark (the SD card drawn in the
-                          header and on a card game's tile), ExpansionsApp,
-                          CardScores
+                          pure, host-tested), SdMark (the SD card drawn on a
+                          card game's tile; the header's is a sign,
+                          src/ui/HeaderSigns), ExpansionsApp, CardScores
 wasm/                     braino.h, the API a card game is written against,
                           and example card games
 lang/                     the translations, one .po a language; every entry
