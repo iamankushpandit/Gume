@@ -160,6 +160,23 @@ bool PanelArt::drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, 
     return true;
 }
 
+int16_t PanelArt::finePixels(TFT_eSPI& panel) {
+    return static_cast<int16_t>(std::max<int>(panel.frameScale(), 1));
+}
+
+bool PanelArt::drawFineRow(TFT_eSPI& panel, int32_t x, int32_t y, const uint16_t* colours,
+                           uint16_t count) {
+    if (panel.frameScale() < 2) return false;   // at 1:1 a blit is the same
+    static const std::vector<uint8_t> solid(256, 255);
+    for (int32_t i = 0; i < count;) {
+        int32_t n = 1;
+        while (i + n < count && n < 256 && colours[i + n] == colours[i]) ++n;
+        panel.blendArt(0, 0, x + i, y, solid.data(), n, 1, colours[i]);
+        i += n;
+    }
+    return true;
+}
+
 /* A logical position that may be fractional, as a whole logical pixel and a
  * remainder in real ones: blendArt() takes both. */
 static void split(float v, int scale, int32_t& whole, int32_t& real) {

@@ -840,8 +840,8 @@ Find every word hidden in a grid. `WordSearchCourse.h` holds the eight
 levels, the word list and the generator, and is pure: a puzzle is a function
 of (level, seed), and `test/host/word_search_course_test.cpp` builds 24,000
 of them. `WordSearchGame.cpp` is the flow and the input, `WordSearchDraw.cpp`
-every pixel but the found words' pictures: `WordSearchCard.cpp` builds those on
-a card over the grid, from bytes in `WordPictures.h`'s format.
+every pixel but the found words' pictures: `WordSearchPictures.cpp` scratches
+those free in the word's own boxes, from bytes in `WordPictures.h`'s format.
 
 - **A word is marked by its two ends, and either way of marking them works.**
   A drag from one end to the other, or taps. The second is not a
@@ -914,32 +914,41 @@ a card over the grid, from bytes in `WordPictures.h`'s format.
   puzzle is live. `repaintUnderRing()` puts the letter back.
 - **Only a new puzzle clears the grid.** A found word, a line being dragged,
   a red line or a hint repaints the cells whose look changed (`drawnLook_`).
-- **A found word ends on a picture of itself, built in front of the player.**
-  A crab's body, its legs, its claws, its eyes; EAR is an ear. Every word has
-  its own drawing and no two share one: `word_search_pictures_test.cpp` fails
-  on a word with none, so a word added to `WORDS` is drawn in the same
-  commit. Five things are load-bearing:
+- **A found word is scratched free to show what it names, a picture to a
+  box** (issue 183): LEG is three legs. The word turns green, then box after
+  box in the order it is read the letter is rubbed away in five slanting
+  strokes; all out, the pictures stay for `ENJOY_MS` and the green letters
+  come back, because another word may cross them. When each stroke is due and
+  which pixels it takes is `WordSearchScratch.h`, pure. Every word has its
+  own drawing: `word_search_pictures_test.cpp` fails on a word with none, so a
+  word added to `WORDS` is drawn in the same commit. Six things are
+  load-bearing:
+  - **Only the word's own boxes are painted, and each pixel of one goes from
+    letter to picture once.** At most one box is worked on in a frame. The
+    letters come back as any cell does, by its look (`Stale`), so a box two
+    words share has the colour it has by then. Only a grid painted afresh
+    puts every picture back at once.
   - **A picture is bytes, not code and not an image** (`WordPictures.h`): a
-    few shapes in a 100 x 100 box, `NEXT` between the parts, about 95 to 150
-    bytes each. The drawings are in `WordPicturesAnimals.h`, `...Food.h`,
-    `...Things.h` and `...Sky.h`, and `WordPictureTable.h` says which word
-    each is. All of them, and the code that draws them, are about 24 KB on a
-    board. `python tools/word_pictures.py` draws a sheet: **look at a new
-    one at a board's size, on a dark and a light theme.**
+    few shapes in a 100 x 100 box, about 112 bytes. The drawings are in
+    `WordPicturesAnimals.h`, `...Food.h`, `...Things.h` and `...Sky.h`, and
+    `WordPictureTable.h` says which word each is.
+  - **A box is 18 pixels at its smallest, so a picture is worked out, never
+    drawn small**: `WordPictures::row()` gives each pixel its share of every
+    shape that covers part of it, a row at a time with nothing kept between.
+    Hard-edged circles and triangles at that size are not a crab. It goes to
+    the panel's own pixels through `Renderer::drawFineRow()`, so the canvas
+    stretching it does not blur it and a television gets a smooth one.
+  - **`MORE` is where a small box stops**: the sparkle over GOLD, the snow
+    round the snowman. A word with none of it is drawn whole at every size.
+    `python tools/word_pictures.py` draws the sheets: **look at a new one at
+    the smallest box, on a dark and a light theme.**
   - **The thing keeps its own colours in every theme, and every shape has
     the theme's ink round it**, which is what keeps a white swan on a white
     theme and a black bat on a black one.
-  - **Nothing on the card is ever erased.** A part is painted over the last,
-    and a blink is taken off by painting the last part again, so it has to
-    lie inside what that part covers. When the card goes, its own box and
-    the cells it was over are painted, and nothing else.
-  - **One press finishes the picture, the next closes it**, and it closes by
-    itself after `ENJOY_MS`. Neither press reaches the grid. A finished puzzle, and a turn for two,
-    wait for it.
-  - **While it is up the card is the only stop**: a fill and an outline of
-    one box, with `Ui::setOverlayStops()` round it, so OK finishes or closes
-    the picture whatever square the selector was on. It has to stay under a
-    quarter of the canvas, or the selector takes it for a panel.
+  - **One press brings every picture out, the next brings the letters back**;
+    neither reaches the grid. The cells stay stops the while, or the
+    selector would go to the nearest control left and an OK too many would
+    be Hint. A finished puzzle, and a turn for two, wait for the pictures.
 
 ## Mancala
 

@@ -10,23 +10,23 @@
 
 """Word Search's pictures, drawn from src/games/WordPictures*.h themselves.
 
-The table's bytes are read, not restated, and drawn as WordPictures.h draws
-them, so a sheet shows the drawing the firmware has. gen_screens.py uses it
-for the mock-ups.
+The table's bytes and the scratching's numbers are read, not restated, and a
+picture is worked out a pixel at a time as WordPictures.h does it, so a sheet
+shows what a board's panel shows. gen_screens.py and gen_gameplay.py use it.
 
-    python tools/word_pictures.py <folder>            every picture, on a dark
-                                                      and a light ground
-    python tools/word_pictures.py <folder> CRAB EAR   those, part by part
+    python tools/word_pictures.py <folder>            every picture, in the
+        smallest box a grid has and on a television, on a dark and a light
+        ground
+    python tools/word_pictures.py <folder> CRAB EAR   those, stroke by stroke
 """
 import math
 import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 GAMES = Path(__file__).resolve().parent.parent / "src" / "games"
-INK_W = 1.8
 
 
 def _read(name):
@@ -64,98 +64,150 @@ def pictures():
     return out
 
 
-def parts(data):
-    """The shapes of each part, and those of the blink (or None)."""
-    out, blink, i = [[]], None, 0
-    into = out[0]
+_scratch = _read("WordSearchScratch.h")
+
+
+def _number(text, name):
+    return float(re.search(r"%s = ([\d.]+)" % name, text).group(1))
+
+
+INK_W, INK_LEAST, BIG = (_number(_fmt, n) for n in ("INK_W", "INK_LEAST", "BIG"))
+AFTER_MS, STROKE_MS, STROKES, ENJOY_MS = (int(_number(_scratch, n)) for n in (
+    "SCRATCH_AFTER_MS", "STROKE_MS", "STROKES", "ENJOY_MS"))
+RAGGED = [int(n) for n in re.search(r"RAGGED\[8\] = \{(.*?)\}", _scratch).group(1).split(",")]
+
+
+def shapes(data, big):
+    """(op, flags, operands) of each shape there is room for."""
+    out, i = [], 0
     while OPS[data[i]] != "END":
-        op = OPS[data[i]]
-        if op == "NEXT":
-            into = []
-            out.append(into)
+        if OPS[data[i]] == "MORE":
+            if not big:
+                break
             i += 1
-        elif op == "BLINK":
-            into = blink = []
-            i += 1
-        else:
-            n = OPERANDS[data[i]]
-            into.append((op, data[i + 1], data[i + 2:i + 2 + n]))
-            i += 2 + n
-    return out, blink
+            continue
+        n = OPERANDS[data[i]]
+        out.append((OPS[data[i]], data[i + 1], data[i + 2:i + 2 + n]))
+        i += 2 + n
+    return out
 
 
-def draw(d, box, shapes, ink, ground, scale=1):
-    """One part's shapes into (x, y, size) on an ImageDraw, `scale` the
-    drawing's pixels to one of the canvas's."""
-    x0, y0, size = (v * scale for v in box)
-    k = size / 100.0
+def _turned(a):
+    return math.cos(math.radians(2 * a)), math.sin(math.radians(2 * a))
 
-    def circle(x, y, r, c):
-        d.ellipse([x - r, y - r, x + r, y + r], fill=c)
 
-    def stroke(xa, ya, xb, yb, r, c):
-        circle(xa, ya, r, c)
-        circle(xb, yb, r, c)
-        n = math.hypot(xb - xa, yb - ya)
-        if n > 0:
-            nx, ny = -(yb - ya) / n * r, (xb - xa) / n * r
-            d.polygon([(xa + nx, ya + ny), (xa - nx, ya - ny), (xb - nx, yb - ny), (xb + nx, yb + ny)], fill=c)
+def _box(op, a):
+    """What a shape lies in: left, top, right, bottom."""
+    x, y = a[0], a[1]
+    if op == "ELL":
+        c, s = _turned(a[4])
+        w, h = math.hypot(a[2] * c, a[3] * s), math.hypot(a[2] * s, a[3] * c)
+        return x - w, y - h, x + w, y + h
+    if op == "ARC":
+        ends = [_turned(a[3]), _turned(a[4])]
+        ends += [_turned(q) for q in (0, 45, 90, 135) if (q - a[3]) % 180 <= (a[4] - a[3]) % 180]
+        xs, ys = [x + a[2] * e[0] for e in ends], [y + a[2] * e[1] for e in ends]
+        return min(xs) - a[5], min(ys) - a[5], max(xs) + a[5], max(ys) + a[5]
+    if op == "BOX":
+        return x, y, x + a[2], y + a[3]
+    w, pts = (a[4], a[:4]) if op == "CAP" else (0, a)
+    return min(pts[::2]) - w, min(pts[1::2]) - w, max(pts[::2]) + w, max(pts[1::2]) + w
 
-    def fill(op, a, flip, grow, c):
-        def px(x):
-            return x0 + (100 - x if flip else x) * k
 
-        def py(y):
-            return y0 + y * k
-        if op == "ELL":
-            rx, ry = a[2] * k + grow, a[3] * k + grow
-            t = math.radians(2 * a[4]) * (-1 if flip else 1)
-            pts = [(math.cos(i * math.pi / 24) * rx, math.sin(i * math.pi / 24) * ry) for i in range(48)]
-            d.polygon([(px(a[0]) + u * math.cos(t) - v * math.sin(t), py(a[1]) + u * math.sin(t) + v * math.cos(t))
-                       for u, v in pts], fill=c)
-        elif op == "CAP":
-            stroke(px(a[0]), py(a[1]), px(a[2]), py(a[3]), a[4] * k + grow, c)
-        elif op in ("TRI", "QUAD"):
-            pts = [(px(a[i]), py(a[i + 1])) for i in range(0, len(a), 2)]
-            if grow:
-                for p, q in zip(pts, pts[1:] + pts[:1]):
-                    stroke(*p, *q, grow, c)
-            else:
-                d.polygon(pts, fill=c)
-        elif op == "BOX":
-            left = px(a[0] + a[2]) if flip else px(a[0])
-            d.rounded_rectangle([left - grow, py(a[1]) - grow, left + a[2] * k + grow - 1, py(a[1] + a[3]) + grow - 1],
-                                a[4] * k + (grow if a[4] else 0), fill=c)
-        elif op == "ARC":
-            r, a0, a1 = a[2] * k, math.radians(2 * a[3]), math.radians(2 * a[4])
-            if a1 < a0:
-                a1 += 2 * math.pi
-            steps = 1 + int((a1 - a0) / 0.1)
-            pts = [(px(a[0]) + math.cos(a0 + (a1 - a0) * i / steps) * r * (-1 if flip else 1),
-                    py(a[1]) + math.sin(a0 + (a1 - a0) * i / steps) * r) for i in range(steps + 1)]
-            for p, q in zip(pts, pts[1:]):
-                stroke(*p, *q, a[5] * k + grow, c)
+def _from(op, a, x, y):
+    """How far a point is from a shape's edge, below nothing inside it."""
+    dx, dy = x - a[0], y - a[1]
+    if op == "ELL":
+        if a[2] == a[3]:
+            return math.hypot(dx, dy) - a[2]
+        c, s = _turned(a[4])
+        u, v = (dx * c + dy * s) / a[2], (dy * c - dx * s) / a[3]
+        k, g = math.hypot(u, v), math.hypot(u / a[2], v / a[3])
+        return -min(a[2], a[3]) if g < 0.0001 else k * (k - 1) / g
+    if op == "ARC":
+        if (math.degrees(math.atan2(dy, dx)) / 2 - a[3]) % 180 <= (a[4] - a[3]) % 180:
+            return abs(math.hypot(dx, dy) - a[2]) - a[5]
+        return min(math.hypot(dx - c * a[2], dy - s * a[2]) for c, s in (_turned(a[3]), _turned(a[4]))) - a[5]
+    if op == "BOX":
+        qx, qy = abs(dx - a[2] / 2) - a[2] / 2 + a[4], abs(dy - a[3] / 2) - a[3] / 2 + a[4]
+        return math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - a[4]
+    pts = [(a[i], a[i + 1]) for i in range(0, 4 if op == "CAP" else len(a), 2)]
+    d, sides = 1e9, []
+    for (px, py), (qx, qy) in zip(pts, pts[1:] + pts[:1]):
+        ex, ey, ux, uy = qx - px, qy - py, x - px, y - py
+        n = ex * ex + ey * ey
+        t = min(max((ux * ex + uy * ey) / n, 0), 1) if n else 0
+        d = min(d, math.hypot(ux - t * ex, uy - t * ey))
+        sides.append(ex * uy - ey * ux)
+    if op == "CAP":
+        return d - a[4]
+    return -d if min(sides) >= 0 or max(sides) <= 0 else d
 
-    for op, flags, a in shapes:
-        name = COLOURS[flags & 0x3F]
-        c = ink if name == "INK" else ground if name == "GROUND" else RGB[flags & 0x3F]
+
+def picture(data, w, h, ink, ground):
+    """A picture in a box of `w` by `h` pixels, as WordPictures.h's placeIn()
+    and row() draw it."""
+    all_ = shapes(data, w >= BIG and h >= BIG)
+    boxes = []
+    for op, flags, a in all_:
+        l, t, r, b = _box(op, a)
+        grow = 0 if flags & 0x40 else INK_W
+        if flags & 0x80:
+            l, r = min(l, 100 - r), max(r, 100 - l)
+        boxes.append((l - grow, t - grow, r + grow, b + grow))
+    l, t, r, b = min(x[0] for x in boxes), min(x[1] for x in boxes), max(x[2] for x in boxes), max(x[3] for x in boxes)
+    step = max((r - l) / w, (b - t) / h)
+    x0, y0 = (l + r) / 2 - (w - 1) * step / 2, (t + b) / 2 - (h - 1) * step / 2
+    line = max(INK_W, INK_LEAST * step)
+    dots = [[ground] * w for _ in range(h)]
+
+    def mix(a, b, part):
+        part = min(max(part, 0), 1)
+        return tuple(round(p + (q - p) * part) for p, q in zip(a, b))
+    for op, flags, a in all_:
+        name, inked = COLOURS[flags & 0x3F], not flags & 0x40
+        colour = ink if name == "INK" else ground if name == "GROUND" else RGB[flags & 0x3F]
+        edge = (line if inked else 0) + step
+        l, t, r, b = _box(op, a)
         for flip in ((False, True) if flags & 0x80 else (False,)):
-            if not flags & 0x40:
-                fill(op, a, flip, INK_W * k, ink)
-            fill(op, a, flip, 0, c)
+            for j in range(h):
+                y = y0 + j * step
+                if not t - edge <= y <= b + edge:
+                    continue
+                for i in range(w):
+                    x = x0 + i * step
+                    x = 100 - x if flip else x
+                    if l - edge <= x <= r + edge:
+                        d = _from(op, a, x, y) / step
+                        if inked:
+                            dots[j][i] = mix(dots[j][i], ink, 0.5 + line / step - d)
+                        dots[j][i] = mix(dots[j][i], colour, 0.5 - d)
+    im = Image.new("RGB", (w, h))
+    im.putdata([dot for row in dots for dot in row])
+    return im
 
 
-def picture(data, size, ink, ground, upto=None, scale=1, smooth=1):
-    """A picture on its ground, `size` canvas pixels square; the first `upto`
-    parts of it. `smooth` 1 is the hard edge of a board's panel."""
-    s = scale * smooth
-    im = Image.new("RGB", (size * s, size * s), ground)
-    for part in parts(data)[0][:upto]:
-        draw(ImageDraw.Draw(im), (4, 4, size - 8), part, ink, ground, s)
-    return im if smooth == 1 else im.resize((size * scale, size * scale), Image.LANCZOS)
+def scratched_to(strokes, y, w, h):
+    """scratchedTo(): how much of a box's row is rubbed clean."""
+    if strokes <= 0:
+        return 0
+    if strokes >= STROKES:
+        return w
+    lean = w // 2
+    at = (strokes * (w + lean) // STROKES - y * lean // h
+          + math.trunc(RAGGED[(y * 10 // h + strokes * 3) & 7] * w / 20))
+    return min(max(at, 0), w)
 
 
-GROUNDS = {"dark": ((16, 18, 24), (30, 34, 46), (236, 238, 244)),
+def scratch(im, at, pic, strokes=STROKES):
+    """`pic` over the box at `at` as far as so many strokes have cleared."""
+    for y in range(pic.height):
+        to = scratched_to(strokes, y, pic.width, pic.height)
+        if to:
+            im.paste(pic.crop((0, y, to, y + 1)), (at[0], at[1] + y))
+
+
+GROUNDS = {"dark": ((8, 8, 24), (24, 28, 64), (255, 255, 255)),
            "light": ((216, 220, 228), (250, 250, 250), (24, 26, 34))}
 
 
@@ -175,14 +227,17 @@ def main():
           % (len(sizes), sum(sizes), sum(sizes) // len(sizes), max(sizes)))
     for name, (bg, ground, ink) in GROUNDS.items():
         if chosen:
-            most = max(len(parts(table[c])[0]) for c in chosen)
-            cells = [picture(table[c], 112, ink, ground, n + 1, 2, 3) for c in chosen for n in range(most)]
-            grid(cells, most, bg).save(out / ("parts-%s.png" % name))
+            cells = []
+            for word in chosen:
+                for k in range(1, STROKES + 1):
+                    box = Image.new("RGB", (18, 18), bg)
+                    scratch(box, (0, 0), picture(table[word], 18, 18, ink, ground), k)
+                    cells.append(box.resize((144, 144), 0))
+            grid(cells, STROKES, bg).save(out / ("strokes-%s.png" % name))
             continue
-        grid([picture(v, 112, ink, ground).resize((224, 224), 0) for v in table.values()], 4, bg).save(
-            out / ("console-%s.png" % name))
-        grid([picture(v, 112, ink, ground, None, 3, 3) for v in table.values()], 4, bg).save(
-            out / ("television-%s.png" % name))
+        for label, size, zoom in (("smallest", 18, 5), ("television", 84, 1)):
+            grid([picture(v, size, size, ink, ground).resize((size * zoom, size * zoom), 0)
+                  for v in table.values()], 16, bg).save(out / ("%s-%s.png" % (label, name)))
 
 
 if __name__ == "__main__":

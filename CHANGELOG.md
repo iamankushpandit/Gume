@@ -6,6 +6,17 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Word Search scratches a picture free in each box of a found word (issue 183).**
+LEG is three legs, one where each letter was: the word turns green, then box
+after box along it the letter is rubbed away in a few strokes, as on a
+scratch card, and its picture comes out. They stay a moment and the letters
+come back, for the words that cross them. It is the same with a list, with
+no list and for two, and it replaces the card that covered the grid. The
+boxes are as small as 18 pixels, so a picture is worked out pixel by pixel
+rather than drawn small, and 22 of the 159 leave out what only crowds them
+there -- GOLD its sparkle, KITE its bows -- and keep it on a television. A
+press brings every picture out at once, and the next one the letters.
+
 **With a remote, a game comes up on what plays it, not on its level (issue 176).**
 In Flags, State Flags, State Maps and US States the first control was the
 Level button, so the ring came up on it, and an OK too many -- the one that

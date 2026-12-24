@@ -233,39 +233,24 @@ void WordSearchGame::renderDynamic(AppContext& host) {
     canvasH_ = static_cast<int16_t>(tft.height());
     if (phase_ == Phase::Choose || phase_ == Phase::Result) return;   // drawn whole, above
 
-    if (!drawnGrid_) {
+    const bool all = !drawnGrid_;
+    if (all) {
         const Rect a = layout().area;
         tft.fillRect(a.x, a.y, a.w, a.h, Ui::bg());
         memset(drawnLook_, Stale, sizeof(drawnLook_));
         drawnGrid_ = true;
-        drawnCard_ = false;
-        drawnParts_ = 0;
-        drawnBlink_ = false;
-    } else if (drawnCard_ && !cardUp()) {
-        /* The card has gone: its own box, and the cells it was over. */
-        const Rect r = cardRect();
-        tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
-        for (uint8_t row = 0; row < puzzle_.rows; ++row) {
-            for (uint8_t col = 0; col < puzzle_.cols; ++col) {
-                if (underCard(row, col)) drawnLook_[row][col] = Stale;
-            }
-        }
-        drawnCard_ = false;
+        drawnStrokes_ = 0;
     }
-    /* A cell repaints when its look changed; one under the card waits until
-     * the card has gone. */
+    /* A cell repaints when its look changed. */
     for (uint8_t r = 0; r < puzzle_.rows; ++r) {
         for (uint8_t c = 0; c < puzzle_.cols; ++c) {
             const Look look = lookOf(r, c);
-            if (look == drawnLook_[r][c] || (drawnCard_ && underCard(r, c))) continue;
+            if (look == drawnLook_[r][c]) continue;
             drawCell(tft, r, c, look);
             drawnLook_[r][c] = look;
         }
     }
-    if (cardUp()) {
-        drawCard(tft);
-        drawnCard_ = true;
-    }
+    if (picturesUp()) drawPictures(tft, all);
 
     if (two_) {
         renderPanelTwo(tft);

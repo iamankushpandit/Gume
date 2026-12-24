@@ -16,6 +16,7 @@
 #include "WordSearchCourse.h"
 #include "WordSearchNoList.h"
 #include "WordSearchTurns.h"
+#include "WordSearchScratch.h"
 #include "catalog/GameListings.h"
 
 /* Find every word hidden in a grid of letters. A word is marked by its two
@@ -95,14 +96,14 @@ private:
     void pick(AppContext& host, uint8_t from, uint8_t to);
     void puzzleDone(AppContext& host);
     void hint(AppContext& host);
-    /* The found word's picture, on a card over the grid (WordSearchCard.cpp). */
-    bool cardUp() const { return cardPicture_ != nullptr; }
-    void openCard(uint16_t word);
-    bool tickCard(const TouchPoint& touch, uint32_t now);
-    void closeCard(uint32_t now);
-    Rect cardRect() const;
-    bool underCard(uint8_t row, uint8_t col) const;
-    void drawCard(Ui::Renderer& tft);
+    /* The found word's picture, scratched free in each of its boxes
+     * (WordSearchPictures.cpp). */
+    bool picturesUp() const { return picture_ != nullptr; }
+    void openPictures(uint16_t word, uint8_t from, uint8_t to);
+    bool tickPictures(const TouchPoint& touch, uint32_t now);
+    void closePictures(uint32_t now);
+    void drawPictures(Ui::Renderer& tft, bool all);
+    void scratch(Ui::Renderer& tft, uint8_t cell, uint8_t first, uint8_t last) const;
 
     /* Geometry, from the puzzle's shape; every rectangle derives from these. */
     WordSearch::Layout layout() const;
@@ -166,16 +167,13 @@ private:
     uint32_t hintUntil_ = 0;
     uint32_t until_ = 0;           // when a finished puzzle gives way
 
-    /* The card: the word on it, its picture's bytes (nullptr while there is
-     * no card), when it opened, and how much of it there should be and is. */
-    uint16_t cardWord_ = 0;
-    const uint8_t* cardPicture_ = nullptr;
-    uint32_t cardStart_ = 0;
-    uint8_t cardParts_ = 0;
-    bool cardBlink_ = false;
-    uint8_t drawnParts_ = 0;
-    bool drawnBlink_ = false;
-    bool drawnCard_ = false;
+    /* The word being scratched: its picture's bytes (nullptr while there is
+     * none), its cells, when it was found, and how many strokes there should be and are. */
+    const uint8_t* picture_ = nullptr;
+    WordSearch::Run pictureRun_ = {0, 1, 0};
+    uint32_t pictureStart_ = 0;
+    uint8_t strokesDue_ = 0;
+    uint8_t drawnStrokes_ = 0;
 
     /* Two players. given_ is the words the line now shown red gave away,
      * liftedAt_ when a drag's finger came up: its line is judged

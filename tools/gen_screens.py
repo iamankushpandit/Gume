@@ -5654,17 +5654,13 @@ _WS_WORDS = (("BEAR", (4, 3), (-1, 1)), ("CLOUD", (0, 0), (1, 0)),
              ("PLANT", (6, 1), (0, 1)), ("ROBIN", (0, 2), (1, 1)))
 
 
-def _ws_card(im, area, word, upto=None):
-    """The card a found word's picture is built on (WordSearchCard.cpp), over
-    the middle of the grid; the first `upto` parts of the picture."""
-    import word_pictures
-    d = ImageDraw.Draw(im)
-    w, h, size = 124, 150, 116
-    x, y = area[0] + (area[2] - w) // 2, area[1] + (area[3] - h) // 2
-    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 8, fill=SURFACE, outline=TEXT)
-    d.text((x + w / 2, y + 5 + size + 14), word, font=F4, fill=TEXT, anchor="mm")
-    for part in word_pictures.parts(word_pictures.pictures()[word])[0][:upto]:
-        word_pictures.draw(d, (x + 4, y + 5, size), part, TEXT, SURFACE)
+def _ws_scratch(im, boxes, word, strokes):
+    """A found word's picture, rubbed free in each of its own boxes in turn
+    (WordSearchPictures.cpp); so many strokes in all, None for every one."""
+    import word_pictures as wp
+    pic = wp.picture(wp.pictures()[word], boxes[0][2], boxes[0][3], TEXT, SURFACE)
+    for i, (x, y, _, _) in enumerate(boxes):
+        wp.scratch(im, (x, y), pic, wp.STROKES if strokes is None else strokes - i * wp.STROKES)
 
 
 def _ws_cells(word):
@@ -5673,7 +5669,7 @@ def _ws_cells(word):
 
 
 def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall=False,
-               card=None, to_go=4, finds=None, check=False):
+               scratch=None, to_go=4, finds=None, check=False):
     """Word Search, level 5: CLOUD and PLANT found, ROBIN being dragged.
 
     Geometry from WordSearchDraw.cpp's layoutFor(). Landscape: the grid's area
@@ -5684,8 +5680,8 @@ def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall
     Hint at (166, 276, 68, 28). A cell is min(28, area.h/rows, area.w/cols),
     the grid centred in its area, each cell a box a pixel in from its
     neighbours. `line` is the two ends held (None for none), which is how
-    tools/gen_gameplay.py plays it; `card` is (word, parts), a found word's
-    picture built that far, None for all of it. `to_go` is how many right
+    tools/gen_gameplay.py plays it; `scratch` is (word, strokes), a
+    found word's picture rubbed free that far, None for all of it. `to_go` is how many right
     puzzles the next level is off (drawGoal()): in landscape under the level's
     name, with the list 21px lower; upright beside it. `finds` is Word Search
     with no list: the words found, newest first, in place of the list, and
@@ -5721,8 +5717,8 @@ def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall
             d.rectangle([x, y, x + s - 3, y + s - 3], fill=fill,
                         outline=OUTLINE if fill == SURFACE else fill)
             d.text((x + (s - 2) / 2, y + (s - 2) / 2 + 1), _WS_GRID[r][c], font=F2, fill=ink, anchor="mm")
-    if card is not None:
-        _ws_card(im, area, *card)
+    if scratch is not None:
+        _ws_scratch(im, [(gx + c * s + 1, gy + r * s + 1, s - 2, s - 2) for r, c in _ws_cells(scratch[0])], *scratch)
     d.text((level[0] + 2, level[1]), "Level 5", font=F2, fill=TEXT)
     d.text((name[0] + 2, name[1] + 2), "You found %d" % len(finds) if missed else "All found!" if done
            else "Both slants", font=F1, fill=TEXT if missed else SUCCESS if done else MUTED)
@@ -5897,8 +5893,8 @@ def wordsearch_two_miss(tall=False):
 
 
 def wordsearch_picture():
-    """ROBIN has just been found, and its picture is finished."""
-    return wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=None, card=("ROBIN", None))
+    """ROBIN has just been found, and there is a robin in each of its boxes."""
+    return wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=None, scratch=("ROBIN", None))
 
 
 def wordsearch_choose(tall=False):
@@ -9620,7 +9616,7 @@ EXTRA_SCREENS = [
     ("signs-result", signs_result, "Sign ABC: a lesson passed, the next one open"),
     ("circuits", circuits, "Circuits: two bulbs, a path each, powered"),
     ("wordsearch", wordsearch, "Word Search: two words found, one line being dragged"),
-    ("wordsearch-picture", wordsearch_picture, "Word Search: ROBIN is found, and its picture drawn"),
+    ("wordsearch-picture", wordsearch_picture, "Word Search: ROBIN is found, and there is a robin in each of its boxes"),
     ("wordsearch-choose", wordsearch_choose, "Word Search: with the list, without it, or two players"),
     ("wordsearch-no-list", wordsearch_no_list, "Word Search with no list: three words found so far"),
     ("wordsearch-no-list-over", wordsearch_no_list_over, "Word Search with no list: the missed words are lit"),

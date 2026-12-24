@@ -187,6 +187,11 @@ public:
     bool drawCapsulesArt(const float* pieces, uint16_t count, uint16_t c) override {
         return inner_.drawCapsulesArt(pieces, count, grey(c));
     }
+    int16_t finePixels() override { return inner_.finePixels(); }
+    void drawFineRow(int32_t x, int32_t y, uint16_t* colours, uint16_t count) override {
+        for (uint16_t i = 0; i < count; ++i) colours[i] = grey(colours[i]);
+        inner_.drawFineRow(x, y, colours, count);
+    }
     bool drawPictureArt(uint8_t picture, float x, float y, float w, float h, float grow,
                         uint16_t c) override {
         return inner_.drawPictureArt(picture, x, y, w, h, grow, grey(c));

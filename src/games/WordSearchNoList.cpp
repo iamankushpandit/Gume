@@ -67,13 +67,13 @@ void WordSearchGame::judgeNoList(AppContext& host) {
     finds_.add(seen.find);
     if (seen.what == WS::Seen::Hidden) {
         found_ = static_cast<uint8_t>(found_ | (1u << seen.word));
-        openCard(puzzle_.words[seen.word].word);
+        openPictures(puzzle_.words[seen.word].word, seen.find.from, seen.find.to);
     } else {
         /* A word nobody hid has a picture too, if it is one of the words. */
         char text[WS::MAX_COLS + 1];
         WS::readLine(puzzle_, seen.find, text);
         for (uint16_t i = 0; i < WS::WORD_COUNT; ++i) {
-            if (strcmp(WS::WORDS[i], text) == 0) openCard(i);
+            if (strcmp(WS::WORDS[i], text) == 0) openPictures(i, seen.find.from, seen.find.to);
         }
     }
     if (found_ == (1u << puzzle_.count) - 1) {

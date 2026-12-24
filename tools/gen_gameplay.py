@@ -465,19 +465,21 @@ def circuits():
 
 
 def wordsearch():
-    """Drag ROBIN down its slant and watch a robin drawn, then mark BEAR by
-    tapping its two ends and watch a bear drawn."""
-    import word_pictures
+    """Drag ROBIN down its slant and see a robin scratched free in each of its
+    boxes, then mark BEAR by tapping its two ends, for four bears."""
+    import word_pictures as wp
+
     def at(r, c):
         return (10 + c * 28 + 14, 37 + r * 28 + 14)
 
     def played(found, word, lift=None):
-        """The found word's picture, built a part at a time, then looked at."""
-        n = len(word_pictures.parts(word_pictures.pictures()[word])[0])
-        out = []
+        """The word turns green, its pictures come out a stroke at a time,
+        and stay to be looked at."""
+        n = len(word) * wp.STROKES
+        out = [(finger(gs.wordsearch(found=found, line=None), lift, "lift"), wp.AFTER_MS)]
         for k in range(1, n + 1):
-            im = gs.wordsearch(found=found, line=None, card=(word, k))
-            out.append((finger(im, lift, "lift") if k == 1 else im, 300 if k < n else 1800))
+            im = gs.wordsearch(found=found, line=None, scratch=(word, k))
+            out.append((im, 50 if k < n else 1800))
         return out
 
     base = gs.wordsearch(line=None)

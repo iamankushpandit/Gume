@@ -2029,8 +2029,8 @@ WORD_SEARCH = Path(__file__).resolve().parent.parent / "src" / "games" / "WordSe
 class WordSearchPlay:
     """Word Search played off its own screen: every cell is a control named by
     its letter, so the grid is read back and the game's words looked for in
-    it. A word found is known by its picture: until it is closed the cells
-    under it are not stops."""
+    it. A word found is known by its pictures: one in each of its own boxes,
+    all of them the same, and nothing else of the grid touched."""
 
     def __init__(self, walk: "Walk", way: str):
         self.walk, self.way = walk, way
@@ -2051,21 +2051,21 @@ class WordSearchPlay:
         return next((b["b"] for b in self.walk.boxes if not b["h"] and b["n"] == name), None)
 
     def cells(self) -> dict:
-        """{(row, column): (letter, box)}, some or all gone while a picture is up."""
+        """{(row, column): (letter, box)}"""
         found = [b for b in self.walk.boxes if not b["h"] and re.fullmatch("[A-Z]", b["n"])]
         ys = sorted({b["b"][1] for b in found})
         xs = sorted({b["b"][0] for b in found})
         return {(ys.index(b["b"][1]), xs.index(b["b"][0])): (b["n"], b["b"]) for b in found}
 
     def ends(self, cells: dict):
-        """Every word of the game's in the grid: (word, box, box), longest first."""
+        """Every word of the game's in the grid: (word, its boxes), longest first."""
         for word in self.words:
             for (r, c) in cells:
                 for dr in (-1, 0, 1):
                     for dc in (-1, 0, 1):
                         line = [(r + dr * k, c + dc * k) for k in range(len(word))]
                         if (dr or dc) and all(at in cells and cells[at][0] == ch for at, ch in zip(line, word)):
-                            yield word, cells[line[0]][1], cells[line[-1]][1]
+                            yield word, [cells[at][1] for at in line]
 
     def open(self, how: str) -> bool:
         """The question the game opens on, answered with `how`."""
@@ -2092,29 +2092,77 @@ class WordSearchPlay:
         walk.fail(f"never asked how to play (on {walk.s['screen']!r}: {walk.names()})")
         return False
 
+    def photograph(self, boxes: list) -> tuple[list, list]:
+        """The grid as it is on the glass: the insides of `boxes`, each as its
+        rows of pixels, and the whole picture. The outer edge of a box is the
+        selector's, so it is left out."""
+        walk = self.walk
+        with tempfile.TemporaryDirectory() as tmp:
+            walk.c.shot("grid", Path(tmp))
+            shot = picture(Path(tmp) / "grid.bmp")
+        return [self.inside(shot, box) for box in boxes], shot
+
+    def inside(self, shot, box: list) -> list[bytes]:
+        w, h, rows = shot
+        scale = min(w // self.walk.c.size[0], h // self.walk.c.size[1])
+        left, top = ((at - size * scale) // 2 for at, size in zip((w, h), self.walk.c.size))
+        edge = max(4, (box[2] - box[0]) // 7)
+        x, y = (left + (box[0] + edge) * scale), (top + (box[1] + edge) * scale)
+        wide, high = ((box[2] - box[0] - 2 * edge) * scale), ((box[3] - box[1] - 2 * edge) * scale)
+        return [rows[y + k][3 * x:3 * (x + wide)] for k in range(high)]
+
+    @staticmethod
+    def ground(inside: list[bytes]) -> bytes:
+        """The colour most of a box is."""
+        dots = [row[i:i + 3] for row in inside for i in range(0, len(row), 3)]
+        return max(set(dots), key=dots.count)
+
     def find(self, check: bool) -> bool:
         """Mark one word by its two ends, and Check where there is one; true
-        when its picture came up and went again."""
+        when its picture came out in each of its own boxes, over nothing else
+        of the grid, and the letters came back."""
         walk = self.walk
         cells = self.cells()
-        whole = len(cells)
-        for word, first, last in self.ends(cells):
-            self.press(first)
-            self.press(last)
+        others = [box for _, box in cells.values()]
+        for word, boxes in self.ends(cells):
+            if len(set(word)) < 2:
+                continue
+            plain, _ = self.photograph(boxes)
+            self.press(boxes[0])
+            self.press(boxes[-1])
             if check:
+                if not self.control("Check"):
+                    break                    # the puzzle ended under a line of ours
                 self.press(self.control("Check"))
-            if not walk.wait(lambda: len(self.cells()) < whole, 2.0):
+            out: list = []
+
+            def scratched() -> bool:
+                """Letters differ; the same picture in every box does not."""
+                out[:] = self.photograph(boxes)
+                return all(box == out[0][0] for box in out[0])
+            if not walk.wait(scratched, 4.0):
                 continue                     # found before, or not one of this grid's
-            for _ in range(2):               # the rest of the picture, then away
-                if len(self.cells()) >= whole:
-                    break
-                if self.way == "keys":
-                    walk.c.press("ok")
-                else:
-                    walk.c.touch(0.4, 0.5)
-            if not walk.wait(lambda: len(self.cells()) >= whole or self.control("Next") or self.control("Play again"), 6.0):
-                walk.fail(f"the picture of {word} does not go away")
+            pictures = out[1]
+            if check:                        # a press ends it; else it ends by itself
+                self.press(boxes[1])
+
+            def letters() -> bool:
+                out[:] = self.photograph(boxes)
+                return not any(box == out[0][0] for box in out[0][1:])
+            if not walk.wait(letters, 6.0):
+                walk.fail(f"the pictures of {word} do not go away")
                 return False
+            colours = {self.ground(box) for box in out[0]}
+            if len(colours) != 1 or colours == {self.ground(plain[0])}:
+                walk.fail(f"{word}'s boxes do not come back as letters of a found word: {colours}")
+            if self.control("Next") or self.control("Play again"):
+                return True                  # that was the last of them
+            for box in others:
+                same = self.inside(pictures, box) == self.inside(out[1], box)
+                if same == (box in boxes):
+                    walk.fail(f"{word}: the box at {box} " + ("shows no picture" if same else "is not the word's, and is painted over"))
+                    return False
+            walk.checked += 1
             return True
         walk.fail("no word in the grid could be marked: " +
                   " ".join(cells[at][0] for at in sorted(cells)))

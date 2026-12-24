@@ -307,7 +307,7 @@ SCREEN_CAPTIONS = {
     "circuits": "Circuits: two bulbs, a path each, powered",
     "wordsearch": "Word Search: two words found, one line being dragged",
     "wordsearch-tall": "Word Search, Tall layout",
-    "wordsearch-picture": "Word Search: ROBIN is found, and its picture drawn",
+    "wordsearch-picture": "Word Search: ROBIN is found, and there is a robin in each of its boxes",
     "wordsearch-choose": "Word Search: with the list, without it, or two players",
     "wordsearch-no-list": "Word Search with no list: three words found so far",
     "wordsearch-no-list-over": "Word Search with no list: the missed words are lit",

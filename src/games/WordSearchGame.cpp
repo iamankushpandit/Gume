@@ -74,7 +74,7 @@ void WordSearchGame::resume(AppContext& host, uint32_t awayMs) {
     movedOn(until_, awayMs);
     movedOn(wrongUntil_, awayMs);
     movedOn(hintUntil_, awayMs);
-    movedOn(cardStart_, awayMs);
+    movedOn(pictureStart_, awayMs);
     /* A line still under a finger when the game was left is let go, not
      * judged -- a turn is not lost to the screen going dark. */
     if ((two_ || noList_) && phase_ == Phase::Play && dragging_) letGo(Say::Turn);
@@ -97,7 +97,7 @@ void WordSearchGame::newPuzzle() {
     say_ = Say::Turn;
     wrongFrom_ = wrongTo_ = NONE;
     hintCell_ = NONE;
-    cardPicture_ = nullptr;
+    picture_ = nullptr;
     drawnGrid_ = false;
     drawnPanel_ = false;
 }
@@ -128,9 +128,10 @@ void WordSearchGame::pick(AppContext& host, uint8_t from, uint8_t to) {
         return;
     }
     found_ = static_cast<uint8_t>(found_ | (1u << word));
-    openCard(puzzle_.words[word].word);
+    const WS::Placed& w = puzzle_.words[word];
+    openPictures(w.word, static_cast<uint8_t>(w.row * WS::MAX_COLS + w.col),
+                 static_cast<uint8_t>(w.endRow() * WS::MAX_COLS + w.endCol()));
     if (hintCell_ != NONE) {
-        const WS::Placed& w = puzzle_.words[word];
         if (hintCell_ == w.row * WS::MAX_COLS + w.col) hintCell_ = NONE;
     }
     if (found_ == (1u << puzzle_.count) - 1) {
@@ -190,13 +191,13 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
         phase_ == Phase::Choose ? updateChoose(host, touch) : updateResult(host, touch);
         return;
     }
-    Ui::setBoardStops(gridRect(), phase_ == Phase::Play);
-    if (cardUp()) {
-        Ui::setOverlayStops(cardRect());      // the card, and nothing beside it
-        /* Nothing under the card is played until it goes; the press that
-         * closes it does nothing else. */
-        if (tickCard(touch, now)) return;
-        Ui::clearOverlayStops();
+    /* The selector stays where it marked the word while its pictures are up:
+     * moved to the next control, it would leave an OK too many on Hint. */
+    Ui::setBoardStops(gridRect(), phase_ == Phase::Play || picturesUp());
+    if (picturesUp()) {
+        /* Nothing is played until the letters are back; the press that brings
+         * them does nothing else. */
+        if (tickPictures(touch, now)) return;
         if (phase_ == Phase::Beat) until_ = now;
         if (phase_ == Phase::Done) until_ = now + DONE_MS;
         return;
@@ -301,10 +302,10 @@ bool WordSearchGame::repaintUnderRing(AppContext& host, const Rect& box) {
     if (cell == NONE) return false;
     const uint8_t r = cell / WS::MAX_COLS, c = cell % WS::MAX_COLS;
     drawCell(host.display(), r, c, lookOf(r, c));
-    if (drawnCard_ && cardPicture_ != nullptr && underCard(r, c)) {
-        drawnParts_ = 0;                      // the card goes back over it, whole and at once
-        drawnBlink_ = false;
-        drawCard(host.display());
+    for (uint8_t i = 0; picturesUp() && i * WS::STROKES < drawnStrokes_; ++i) {
+        if (cell != pictureRun_.cell(i)) continue;
+        const uint8_t strokes = static_cast<uint8_t>(drawnStrokes_ - i * WS::STROKES);
+        scratch(host.display(), cell, 0, strokes < WS::STROKES ? strokes : WS::STROKES);
     }
     return true;
 }

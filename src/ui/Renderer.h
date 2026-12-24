@@ -225,6 +225,21 @@ public:
         }
     }
 
+    /* Rows of a picture that is worked out pixel by pixel (Word Search's), on
+     * the PHYSICAL renderer and in the finest pixels its panel has:
+     * finePixels() of them to one of its own each way, and x and y counted in
+     * them. One to one on a board. The colours may be changed on the way. */
+    virtual int16_t finePixels() { return 1; }
+    virtual void drawFineRow(int32_t x, int32_t y, uint16_t* colours, uint16_t count) {
+        const bool swap = getSwapBytes();
+        setSwapBytes(true);
+        startWrite();
+        setAddrWindow(x, y, count, 1);
+        pushPixels(colours, count);
+        endWrite();
+        setSwapBytes(swap);
+    }
+
     /* Where the canvas's origin sits on the physical panel: non-zero only
      * when ScaledRenderer has centred the canvas on a panel bigger than a
      * whole multiple of it. Image helpers add it to the origin they compute. */
