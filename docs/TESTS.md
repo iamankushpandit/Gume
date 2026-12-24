@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**191 promises: 152 proved by a test, 19 only by hand, 20 open.**
+**192 promises: 153 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -383,7 +383,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 191 | On Elements' Explore a line goes round each family's area, every gas has a folded corner and every liquid waves along its foot, told apart by shape and not by colour, seen in every theme, lit and dimmed | README | `element_atom_test.cpp` (the line on every side where another family or nobody is, on no other, and closed at every corner; eleven gases and two liquids; both marks on every size of square, clear of the symbol), `check_contrast.py` (the line beside every family dimmed, the marks on each family's tint, lit and dimmed), `walk_test.py` (a square picked and left is as it was, its mark and its family's line with it) | source, PC | host, plan, walk, walk-cards | test |
-
+| 192 | Settings' Set up again asks the administrator's PIN as it opens, 0000 as well, and its Close goes back to Settings; Change admin PIN asks the present PIN before the new one; Reset device's Tap to ERASE asks it before anything is erased | README, PRIVACY | `setup_flow_test.cpp` (Set up again always asks), `walk_test.py` (admin_doors: the pad as it opens, a wrong PIN refused, Close back to Settings, and two wrong present PINs change nothing, by keys and by touch; reset_device: a wrong PIN after Tap to ERASE erases nothing), `phone_guard_test.py` (editing: neither opens past its PIN from a phone) | source, PC | host, walk | test |
 
 ## Checks and tests that guard how it works
 

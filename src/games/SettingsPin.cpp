@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "SettingsApp.h"
+#include "hal/PhoneLink.h"
 
 #include "hal/Board.h"
 #include "hal/ScreenPin.h"
@@ -150,6 +151,32 @@ void SettingsApp::confirmPin(GameHost& host) {
     switch (pinTask_) {
         case PinTask::None:
             break;      // pad is not in use
+        case PinTask::Current: {
+            const bool ok = value == board.adminPin();
+            PhoneLink::pinJudged(ok);   // counted when a phone typed it
+            if (!ok) {
+                host.beepError();
+                markDirty();            // the dots go back to empty; the pad stays
+                return;
+            }
+            pinTask_ = PinTask::SetNew;
+            host.beepOk();
+            break;
+        }
+        case PinTask::Erase: {
+            const bool ok = value == board.adminPin();
+            PhoneLink::pinJudged(ok);   // counted when a phone typed it
+            if (!ok) {
+                host.beepError();
+                markDirty();            // the dots go back to empty; the pad stays
+                return;
+            }
+            pinTask_ = PinTask::None;
+            if (host.requireCapability(APP_CAP_FACTORY_RESET, "factory reset")) {
+                board.factoryReset();   // starts the console again
+            }
+            break;
+        }
         case PinTask::SetNew:
             pendingPin_ = value;
             pinTask_ = PinTask::ConfirmNew;

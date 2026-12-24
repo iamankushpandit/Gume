@@ -34,6 +34,10 @@ class SettingsApp : public Game {
 public:
     const char* title() const override;
     void begin(GameHost& host) override;
+    /* The next visit opens on the Admin tab, once: the way back from Set up
+     * again closed at its PIN. Static, because this screen is built afresh
+     * in the arena on every visit. */
+    static void openOnAdminTab();
     void update(GameHost& host, const TouchPoint& touch) override;
     /* While a new PIN is typed the pad has the whole panel, its Back where
      * Home would be: no header, and nothing for the runtime to take there. */
@@ -63,7 +67,9 @@ private:
      * is asked on the way into the admin profile, so there is no lock screen
      * here -- the PIN pad exists purely to set a new PIN, which is entered
      * twice. */
-    enum class PinTask : uint8_t { None, SetNew, ConfirmNew };
+    /* Current: the PIN there is now, before a new one; Erase: the PIN before
+     * Tap to ERASE erases (issue 188's other doors). */
+    enum class PinTask : uint8_t { None, Current, SetNew, ConfirmNew, Erase };
 
     /* One accessor, four tabs: the strip is an even division of the width, so
      * stating it once is what keeps them the same size. Adding a fifth tab is

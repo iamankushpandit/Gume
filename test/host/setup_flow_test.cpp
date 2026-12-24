@@ -365,6 +365,7 @@ static void testResume() {
     CHECK(!asksPinToCarryOn(0), "0000 is nobody's choice yet");
     CHECK(asksPinToCarryOn(1), "0001 is a PIN");
     CHECK(asksPinToCarryOn(9999), "9999 is a PIN");
+    CHECK(asksPinToSetUpAgain(), "Set up again opens with no PIN (issue 188)");
 }
 
 static void testRemove() {

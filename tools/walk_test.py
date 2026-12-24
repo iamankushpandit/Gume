@@ -1278,17 +1278,87 @@ class Walk:
             self.admin = False           # every way out of the setup is Guest's
             self.be("Admin", admin=True)
 
-    def again(self) -> bool:
-        """Into Set up again, by the gear."""
+    def admin_tab(self, label: str) -> bool:
+        """Settings, by the gear, on the tab with `label`."""
         self.home()
         self.choose("gear", True)
         if not self.wait_screen("Settings"):
             return False
         for _ in range(sum(n == "tab" for n in self.names())):
-            if self.find("Set up again") >= 0:
-                break
+            if self.find(label) >= 0:
+                return True
             self.c.press("tab")
-        return self.choose("Set up again") and self.wait_screen("Setup")
+        return self.find(label) >= 0
+
+    def again(self) -> bool:
+        """Into Set up again, by the gear, and past its PIN."""
+        if not self.admin_tab("Set up again"):
+            return False
+        if not (self.choose("Set up again") and self.wait_screen("Setup")):
+            return False
+        if not self.pin_pad():
+            self.fail(f"Set up again opened with no PIN ({self.names()[:12]})")
+            return False
+        self.pin("0000")
+        return self.wait(lambda: not self.pin_pad(), 3.0)
+
+    def admin_doors(self):
+        """Issue 188's other two doors, by keys and by touch. Set up again
+        asks the PIN as it opens, 0000 too, refuses a wrong one, and its Close
+        goes back to Settings; Change admin PIN asks for the present PIN
+        before a new one, so two wrong ones there change nothing. A right PIN
+        stands between any three wrong ones: three start the 30-second wait."""
+        def press(way: str, name: str):
+            at = self.find(name)
+            if at < 0:
+                raise RuntimeError(f"no {name!r} on {self.s['screen']!r} ({self.names()[:12]})")
+            self.press_box(way, self.boxes[at]["b"])
+
+        def typed(way: str, digits: str):
+            for d in digits:
+                press(way, d)
+            press(way, "OK")
+
+        for way in ("keys", "touch"):
+            self.at(f"Set up again's PIN, by {way}")
+            for visit in ("closed", "typed"):
+                if not self.admin_tab("Set up again"):
+                    return
+                press(way, "Set up again")
+                if not self.wait_screen("Setup") or not self.pin_pad():
+                    self.fail(f"Set up again, by {way}, opened with no PIN ({self.names()[:12]})")
+                    return
+                if visit == "closed":
+                    press(way, "Close")
+                    if not self.wait_screen("Settings") or self.find("Set up again") < 0:
+                        self.fail(f"Close on Set up again's PIN, by {way}, does not lead back to Settings")
+                        return
+                    continue
+                typed(way, "1111")
+                if self.s["screen"] != "Setup" or not self.pin_pad():
+                    self.fail(f"a wrong PIN, by {way}, passed Set up again's ({self.names()[:12]})")
+                    return
+                typed(way, "0000")
+                if not self.wait(lambda: not self.pin_pad(), 3.0):
+                    self.fail(f"0000, by {way}, did not open Set up again ({self.names()[:12]})")
+                    return
+                press(way, "Close")
+                if self.wait_screen("Profiles"):
+                    self.admin = False           # every way out of the setup is Guest's
+                    self.be("Admin", admin=True)
+            self.at(f"Change admin PIN asks the present one, by {way}")
+            if not self.admin_tab("Change admin PIN"):
+                return
+            press(way, "Change admin PIN")
+            for _ in range(2):          # were it the new PIN's pad, 1111 twice would be stored
+                typed(way, "1111")
+            self.c.press("back")
+            self.wait_screen("Settings")
+            if not self.c.ask("unlock 0000").startswith("ok"):
+                self.fail(f"two wrong PINs on Change admin PIN, by {way}, changed the PIN: {self.c.reply!r}")
+                return
+            self.c.ask("lock")
+        self.home()
 
     def ground(self) -> str:
         """What the theme on the screen is drawn on, as every phone is told it."""
@@ -1761,6 +1831,8 @@ class Walk:
             for label in ("Change admin PIN",):
                 if self.find(label) >= 0:
                     self.choose(label)
+                    self.check("The present PIN's pad", set())
+                    self.pin("0000")
                     self.check("New PIN pad", set())
                     self.c.press("back")
                     if self.find(label) < 0:
@@ -2006,9 +2078,9 @@ class Walk:
 
     def reset_device(self, data: Path):
         """README and PRIVACY.md: Reset device erases every player, score and
-        setting, and restarts. Two presses on the same button; then the
-        console is the one it was new, and nothing of the players is left in
-        its data folder."""
+        setting, and restarts. Two presses on the same button, then the admin
+        PIN (issue 188: a wrong one erases nothing); then the console is the
+        one it was new, and nothing of the players is left in its data folder."""
         self.be("Admin", admin=True)
         self.at("Reset device")
         nvs, files = data / "nvs.txt", data / "files"
@@ -2050,7 +2122,17 @@ class Walk:
         if kept() != (keys, held):
             self.fail("one press has already erased something")
         self.go("Tap to ERASE")
-        self.c.restarts(lambda: self.c.press("ok", 0.12))
+        self.c.press("ok")
+        if not self.pin_pad():
+            self.fail(f"Tap to ERASE asks for no PIN ({self.names()[:12]})")
+            return
+        self.pin("1111")
+        if not self.pin_pad() or kept() != (keys, held):
+            self.fail("a wrong PIN on Tap to ERASE erased something, or put the pad away")
+            return
+        for d in "0000":
+            self.choose(d)
+        self.c.restarts(lambda: self.choose("OK"))
         self.admin = False
         self.guest_told = False
         if not self.wait_screen("Setup", limit=START_WAIT):
@@ -3217,6 +3299,7 @@ def main() -> int:
                 if args.only in (None, "admin"):
                     walk.be("Admin", admin=True)
                     walk.settings()
+                    walk.admin_doors()
                     walk.pin_every_time()
                     walk.players()
                     walk.edit_is_admins()

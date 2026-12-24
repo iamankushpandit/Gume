@@ -1339,8 +1339,10 @@ console that already had players when it was updated is not asked anything,
 and is as loud and as bright as it was; its administrator is offered the tour,
 once, by a notice on the home screen.
 *Settings → Admin* has **Set up again** and **Take the tour**. Setting up
-again removes no players and no scores, and shows the sound and the brightness
-the console has. A factory reset brings the first-time questions back, and
+again asks for the admin PIN as it opens, 0000 as well, because its steps
+change the players, their games and the PIN; Close there goes back to
+Settings. It removes no players and no scores, and shows the sound and the
+brightness the console has. A factory reset brings the first-time questions back, and
 medium with them.
 
 ### Settings
@@ -1367,7 +1369,7 @@ than Coast:
 
 Four tabs. **Device** holds theme, the screen position, the case light, the BLE beacon,
 the NTP resync interval, the Network button, the [language](#languages), the
-Nearby switch, screen brightness, and a factory reset behind a two-tap confirm. Nearby greys out and
+Nearby switch, screen brightness, and a factory reset behind a two-tap confirm and the admin PIN. Nearby greys out and
 reads *needs Beacon* while the radio is off — it rides on that radio, and a
 switch that flips without doing anything is worse than one that says why.
 Automatic NTP resync is **1–24 hours**, default **6 hours**; boot-time sync and
@@ -1584,8 +1586,9 @@ row and says why.
 
 A fresh device ships with the admin profile **Admin** and the PIN **0000**,
 and the [first-time setup](#the-first-time-it-is-switched-on) asks for both.
-Change the PIN later from *Settings → Admin → Change admin PIN*: the new PIN is entered
-twice and is only written if both entries match. A mistyped PIN stored anyway
+Change the PIN later from *Settings → Admin → Change admin PIN*: the present PIN is
+asked first, then the new PIN is entered twice and is only written if both
+entries match. A mistyped PIN stored anyway
 would lock the owner out of their own device with no recovery short of a
 factory reset.
 

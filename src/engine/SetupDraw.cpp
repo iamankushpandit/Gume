@@ -182,7 +182,9 @@ const char* SetupScreen::heading() const {
         case Pane::Remove:      return Lang::key("Players");
         case Pane::PlayerGames:
         case Pane::GameList:    return Lang::key("Games");
-        case Pane::Gate:        return Lang::key("Carry on setting up");
+        case Pane::Gate:
+            return mode_ == SetupFlow::Mode::Again ? Lang::key("Set up again")
+                                                   : Lang::key("Carry on setting up");
         case Pane::Step:        break;
     }
     switch (step_) {

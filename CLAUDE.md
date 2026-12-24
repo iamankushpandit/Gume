@@ -1621,7 +1621,12 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   full paint, once the next has begun, and as idle ends an administrator's
   session.
 - **The admin PIN gates every route to admin powers**: switching to the admin
-  profile, opening its menu with the pencil (rename plus its per-player game list), and
+  profile, the picker's first pencil or Add Player of a visit (see the next
+  rule), Settings' *Set up again* as it opens (`SetupFlow::asksPinToSetUpAgain()`,
+  0000 too; Close there goes back to Settings), *Change admin PIN*, which
+  asks the present PIN before the new one twice (`PinTask::Current`),
+  *Reset device*, whose *Tap to ERASE* asks it before anything is erased
+  (`PinTask::Erase`), and
   the serial console's `unlock` (see "The serial console"). One profile is admin
   (`Board::adminProfileIndex()`, one `uint16_t` PIN beside it in NVS). Add
   another way to become admin and it needs the same gate. It is asked **every

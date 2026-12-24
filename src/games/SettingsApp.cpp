@@ -35,10 +35,17 @@ using Lang::tr;
 
 const char* SettingsApp::title() const { return "Settings"; }
 
+namespace {
+bool adminTabNext = false;   // openOnAdminTab(), taken by the next begin()
+}
+
+void SettingsApp::openOnAdminTab() { adminTabNext = true; }
+
 void SettingsApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_DEVICE_SETTINGS, "open settings");
     confirmReset_ = false;
-    tab_ = Tab::Device;
+    tab_ = adminTabNext ? Tab::Admin : Tab::Device;
+    adminTabNext = false;
     held_ = Held::None;
     repeat_.release();
     enteredPin_ = 0;
@@ -178,7 +185,9 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             return;
         }
         if (changePinRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            pinTask_ = PinTask::SetNew;
+            /* The present PIN first, 0000 too: being the administrator is no
+             * evidence of who is holding the console now. */
+            pinTask_ = PinTask::Current;
             keypad_.begin();
             enteredPin_ = 0;
             enteredPinDigits_ = 0;
@@ -404,9 +413,17 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     }
     if (resetRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         if (confirmReset_) {
-            if (host.requireCapability(APP_CAP_FACTORY_RESET, "factory reset")) {
-                board.factoryReset();
-            }
+            /* The PIN before anything is erased, 0000 too: being the
+             * administrator is no evidence of who is holding the console now,
+             * and this is the one change nothing can take back. */
+            confirmReset_ = false;
+            pinTask_ = PinTask::Erase;
+            keypad_.begin();
+            enteredPin_ = 0;
+            enteredPinDigits_ = 0;
+            pendingPin_ = 0;
+            markFullDirty();
+            return;
         }
         confirmReset_ = true;
         markControl(resetRect()); return;
@@ -491,8 +508,10 @@ void SettingsApp::renderStatic(GameHost& host) {
      * the heading and Back do not change while a PIN is being typed, and
      * repainting them on every digit is what made this screen flash. */
     if (pinTask_ != PinTask::None) {
-        renderPinPadChrome(host, pinTask_ == PinTask::SetNew ? tr("Enter new PIN")
-                                                             : tr("Re-enter new PIN"));
+        renderPinPadChrome(host, pinTask_ == PinTask::Current ||
+                                         pinTask_ == PinTask::Erase ? tr("Enter Admin PIN")
+                                 : pinTask_ == PinTask::SetNew ? tr("Enter new PIN")
+                                                               : tr("Re-enter new PIN"));
         return;
     }
 

@@ -355,6 +355,11 @@ constexpr Step resumeAt(uint8_t stage, const Facts& facts) {
  * the steps can change the PIN, the players and the network. */
 constexpr bool asksPinToCarryOn(uint16_t adminPin) { return adminPin != 0; }
 
+/* Setting up again always asks, 0000 as well: it is opened from Settings by
+ * whoever holds a console the administrator left there, and its steps change
+ * the players, their games and the PIN (issue 188's second door). */
+constexpr bool asksPinToSetUpAgain() { return true; }
+
 /* Setting up again deletes nobody, and the administrator's own profile is
  * never removed. */
 constexpr bool mayRemovePlayer(Mode mode, bool isAdministrator) {

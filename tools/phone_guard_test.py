@@ -235,7 +235,9 @@ def ask(walk: wt.Walk, *lines: str):
 
 
 def on_pad(walk: wt.Walk) -> bool:
-    return walk.s["screen"] in ("Profiles", "Setup") and all(walk.find(d) >= 0 for d in "0123456789")
+    """A PIN pad on a screen that has one: the picker, the setup, Settings."""
+    return walk.s["screen"] in ("Profiles", "Setup", "Settings") and \
+        all(walk.find(d) >= 0 for d in "0123456789")
 
 
 def open_pad(walk: wt.Walk) -> bool:
@@ -809,7 +811,8 @@ def slow(binary: str, tmp: Path) -> list[str]:
 
 
 def editing(binary: str, tmp: Path) -> list[str]:
-    """Issue 188: a phone's remote edits nobody without the PIN. With the
+    """Issue 188: a phone's remote edits nobody without the PIN, and neither
+    Set up again nor Change admin PIN opens without it. With the
     administrator in use, a pencil pressed from a phone by key or by touch
     brings the PIN pad, never a player's menu; with a player in use the
     picker has no pencil and no Add Player, and a touch where they stood, or
@@ -854,6 +857,23 @@ def editing(binary: str, tmp: Path) -> list[str]:
                     or walk.find("Remove") >= 0 or walk.find("Q") >= 0:
                 walk.fail(f"a phone's touch where a pencil stood opened {walk.names()[:12]} for Ben")
                 break
+        walk.at("Settings' PINs, from a phone")
+        walk.be("Admin", admin=True)
+        if walk.admin_tab("Set up again"):
+            walk.choose("Set up again")
+            if not walk.wait_screen("Setup") or not on_pad(walk):
+                walk.fail(f"Set up again from a phone opened with no PIN ({walk.names()[:12]})")
+            walk.choose("Close")
+            walk.wait_screen("Settings")
+            walk.choose("Change admin PIN")
+            for _ in range(2):          # the new PIN's pad would store this
+                for line in ("text 2", "text 4", "text 6", "text 8", "enter"):
+                    phone.send(line)
+                walk.c.settle(1.5)
+            walk.c.press("back")
+            if not console.ask("unlock 0000").startswith("ok"):
+                walk.fail(f"a phone changed the PIN without the present one: {console.reply!r}")
+            ask(walk, "lock")
         ask(walk, "unlock 0000")
         names = re.findall(r'\bp\d="([^"]*)"', console.ask("profiles"))
         ask(walk, "lock")
@@ -1194,7 +1214,13 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
         practice.write_bytes(b"a week of sums")
         held = kept_open()
         console.lines.clear()
-        console.restarts(lambda: console.press("ok", 0.12))
+        console.press("ok")
+        if not walk.wait(lambda: on_pad(walk), 5.0):
+            walk.fail(f"Tap to ERASE asks for no PIN ({walk.names()[:12]})")
+            return walk.failures
+        for d in "0000":
+            walk.choose(d)
+        console.restarts(lambda: walk.choose("OK"))
         walk.admin = False
         if practice.exists() or not overwritten(held):
             walk.fail("what the console held before can still be read off the card")

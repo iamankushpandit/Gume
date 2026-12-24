@@ -69,6 +69,11 @@ void SetupScreen::start(SetupFlow::Mode mode, Board& board) {
         }
         case SetupFlow::Mode::Again:
             reach(board, SetupFlow::first(facts(board)));
+            /* Its steps rename, add and remove players, give them games and
+             * change the PIN, so it asks for the PIN as it opens, 0000 too:
+             * the administrator left in Settings is no evidence of who holds
+             * the console now. */
+            if (SetupFlow::asksPinToSetUpAgain()) openPin(Pane::Gate);
             return;
         case SetupFlow::Mode::Tour:
             reach(board, Step::Tour);
@@ -162,6 +167,7 @@ void SetupScreen::skip(GameHost& host) {
 void SetupScreen::goBack(GameHost& host) {
     switch (pane_) {
         case Pane::Gate:
+            if (mode_ == SetupFlow::Mode::Again) want_ = Want::Return;
             return;
         case Pane::Leave:
         case Pane::Pin:
@@ -198,7 +204,9 @@ void SetupScreen::goBack(GameHost& host) {
 /* The way out of the whole setup. Only a first run is asked whether it means
  * it: there is nothing else to lose by leaving. */
 void SetupScreen::pressLeave(GameHost& host) {
-    if (onStep(Step::Tour) && mode_ != SetupFlow::Mode::Tour) {
+    if (pane_ == Pane::Gate && mode_ == SetupFlow::Mode::Again) {
+        want_ = Want::Return;            // nothing was changed: back where it came from
+    } else if (onStep(Step::Tour) && mode_ != SetupFlow::Mode::Tour) {
         go(host, Step::Finish);
     } else if (pane_ == Pane::Step && mode_ == SetupFlow::Mode::First) {
         show(Pane::Leave);

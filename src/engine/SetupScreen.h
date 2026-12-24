@@ -41,7 +41,8 @@ class ProfileApp;
 class SetupScreen : public Game {
 public:
     /* What the runtime is asked to do; see BrainoApp::settleSetup(). */
-    enum class Want : uint8_t { None, Wifi, Nearby, Leave };
+    /* Return: Set up again closed at its PIN, back to Settings, where it came from. */
+    enum class Want : uint8_t { None, Wifi, Nearby, Leave, Return };
 
     /* The two screens the tour shows. Once, at boot. */
     void setPictures(LauncherApp* launcher, ProfileApp* profiles) {

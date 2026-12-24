@@ -31,7 +31,10 @@ administrator's session alone, and the first of them on each visit asks for
 the PIN, which lasts until the picker is left, a player is chosen or the
 console goes idle. Every change checks it again by itself, whether it came
 from a finger, the keys, a keyboard or a phone. A player or Guest sees the
-bubbles and nothing to edit.
+bubbles and nothing to edit. Three doors in Settings had the same fault and
+are closed too: *Set up again* asks for the PIN as it opens, 0000 as well,
+*Change admin PIN* asks for the present PIN before the new one, and *Reset
+device* asks for it after *Tap to ERASE*, before anything is erased.
 
 **Word Search opens on pictures of its three ways to play (issue 190).** Each
 way is a card: Word list shows a small grid with a word marked and crossed
