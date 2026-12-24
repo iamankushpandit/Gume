@@ -33,6 +33,10 @@ void setBoardStops(const Rect& board, bool live, const Rect& also) {
     boardLive_ = live;
 }
 
+void setBoardStops(const Rect& board, BoardNow now, const Rect& also) {
+    setBoardStops(board, now != BoardNow::Quiet, also);
+}
+
 void clearBoardStops() {
     board_ = Rect{0, 0, 0, 0};
     also_ = Rect{0, 0, 0, 0};

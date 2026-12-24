@@ -511,11 +511,13 @@ void GoGame::updateStops() {
      * which takes every press while it is up. After Keep waiting the game is
      * still paused but a stone can be played -- it goes on the air for when
      * they are back -- so the board is live again. */
-    bool live = false;
+    bool live = false, waits = false;
     if (mode_ != Mode::Waiting && !(mode_ == Mode::Remote && watch_.cardShown())) {
         live = phase_ == Phase::Marking || (phase_ == Phase::Play && humanTurn());
+        /* The other side's move: stops that take no press (issue 180). */
+        waits = phase_ == Phase::Thinking || (phase_ == Phase::Play && !humanTurn());
     }
-    Ui::setBoardStops(boardRect(), live);
+    Ui::setBoardStops(boardRect(), Ui::boardNow(live, waits));
 }
 
 void GoGame::update(AppContext& host, const TouchPoint& touch) {

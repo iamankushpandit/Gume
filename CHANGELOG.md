@@ -18,6 +18,18 @@ there -- GOLD its sparkle, KITE its bows -- and keep it on a television. A
 press brings the letters back at once, and one on another letter goes
 straight on with the next word.
 
+**With a remote, the ring stays on the board while the computer plays (issue 180).**
+A board game said its board took no press while the computer thought or
+sowed, and that took its squares off the d-pad's list, so the ring fell to
+the nearest button -- in Mancala "1 player", where the next OK made it a
+game for two and started it again. A board now says it is waiting: its
+squares stay where the ring can be, and an OK on one does nothing until it
+is the player's turn. Mancala, Chess, Go, Backgammon, Ludo, Mirabble and
+Vepoly (while a token hops) do it; Sea Battle, Mosaic and Tic-Tac-Toe never
+lost the ring. `walk_test.py` plays Mancala by keys and presses OK while the
+computer sows.
+
+
 **With a remote, OK on a game's opening card starts the game (issue 179).**
 The card a game opens with had nothing on it for the d-pad to stop on, so
 the ring was on the header's first control: an OK pressed while the card

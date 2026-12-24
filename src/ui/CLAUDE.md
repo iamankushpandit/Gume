@@ -101,7 +101,10 @@ other -- a game's icon on its tile on the splash -- would each have the
 other's middle and neither be a stop (issue 179). A screen's own word comes
 first: `Ui::stopRuleAt()` (`Stops.h`) makes a quiet board or an overlay's
 background no stop at all, and every square of a live board a stop, the
-same rule `host/src/HostTftFocus.cpp` applies. `Stops.h` also carries the one
+same rule `host/src/HostTftFocus.cpp` applies. A board that waits -- the
+computer or the other console moving, a move being shown -- is stops as a
+live one is, and the game takes no press on it, so the ring stays where the
+player left it (`Ui::BoardNow::Waits`, issue 180). `Stops.h` also carries the one
 button that goes on where a screen has no pager: `Ui::setPageOn()`, said by
 the first-time setup's footer as it is drawn, cleared as the screen is left,
 and pressed by the page-forward key where there is no Next to turn a page.

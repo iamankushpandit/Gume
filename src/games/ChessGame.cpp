@@ -405,7 +405,11 @@ void ChessGame::update(AppContext& host, const TouchPoint& touch) {
     if (mode_ == Mode::Lobby) {
         Ui::clearBoardStops();
     } else {
-        Ui::setBoardStops(boardRect(host), boardTakesPress());
+        /* The other side's move keeps the squares stops, taking no press,
+         * so the ring stays where the player left it (issue 180). */
+        const bool waits = mode_ != Mode::Waiting && !gameOver() && !ourTurn() &&
+                           !(mode_ == Mode::Remote && watch_.cardShown());
+        Ui::setBoardStops(boardRect(host), Ui::boardNow(boardTakesPress(), waits));
     }
 }
 

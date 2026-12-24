@@ -115,7 +115,12 @@ void LudoGame::tellStops() const {
     /* The board whole, bottom row included, and the die as a rectangle of its
      * own beside it: End game sits under the die and is in neither, so it
      * goes on taking a press whatever the board is doing. */
-    Ui::setBoardStops(boardRect(), live, dieRect());
+    /* Another console's turn, a computer's or a hop: the board's stops stay
+     * and take no press, so the ring stays where the player left it
+     * (issue 180). */
+    const bool waits = !state_.over && !ended_ && !(net_ && watch_.paused()) &&
+                       (phase_ == Phase::Roll || phase_ == Phase::Choose || phase_ == Phase::Moving);
+    Ui::setBoardStops(boardRect(), Ui::boardNow(live, waits), dieRect());
 }
 
 // ---- the panel ---------------------------------------------------------------

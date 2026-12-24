@@ -2550,6 +2550,77 @@ def check_ring_on_answers(walk: "Walk"):
     print("   no game came up with the ring on a control that changes what is kept", flush=True)
 
 
+def check_ring_while_computer_plays(walk: "Walk"):
+    """With a remote, the ring stays on the board while the computer plays,
+    and an OK there does nothing (issue 180). Mancala is opened by keys
+    against the computer and the pit the ring comes up on is played; while
+    the computer sows, the ring must stay on a pit, and one OK pressed then
+    must change nothing -- not the mode, not the game. The board said it
+    took no press, so its pits stopped being stops: the ring fell to
+    "1 player", and the next OK made it a game for two and started it
+    again."""
+    walk.at("The ring while the computer plays")
+    walk.home()
+    game, never = "Mancala", dict(RING_NOT_ON)["Mancala"]
+    walk.where = "the ring while the computer plays Mancala"
+    failed = len(walk.failures)
+    opened = False
+    for _, tiles in walk.pages():
+        box = next((b for n, b in tiles if n == game), None)
+        if box is not None:
+            opened = walk.choose(box)
+            break
+    if not opened:
+        walk.fail("no Mancala tile to open")
+        return
+
+    def up() -> bool:
+        sel = walk.s["sel"]
+        own = [b for b in walk.boxes if not b["h"]]
+        return walk.s["screen"] == game and sel >= 0 and not walk.boxes[sel]["h"] and len(own) > 1
+    if not walk.wait(up, 5):
+        walk.fail(f"Mancala does not come up ({walk.s['screen']!r}: {walk.names()})")
+        walk.home()
+        return
+    walk.c.settle(0.6)
+    if walk.find("New game") >= 0:
+        walk.choose("New game")
+        walk.c.settle(0.6)
+    mode = [n for n in walk.names(False) if n.endswith(("player", "players"))]
+    if mode != ["1 player"]:
+        walk.fail(f"Mancala is not against the computer: {mode}")
+        walk.home()
+        return
+
+    def ring() -> str:
+        sel = walk.s["sel"]
+        if sel < 0:
+            return "(none)"
+        return "(header) " + walk.boxes[sel]["n"] if walk.boxes[sel]["h"] else walk.boxes[sel]["n"]
+    walk.c.press("ok", 0.12)                     # the pit the ring came up on
+    pressed_again = False
+    seen = set()
+    start = time.monotonic()
+    while time.monotonic() - start < 4.0:
+        walk.c.settle(0.0)
+        on = ring()
+        seen.add(on)
+        if not pressed_again and time.monotonic() - start > 0.5:
+            walk.c.press("ok", 0.12)             # while the computer sows
+            pressed_again = True
+        time.sleep(0.05)
+    walk.c.settle(0.6)
+    fell = sorted(o for o in seen if o.startswith(("(", ) + never))
+    if fell:
+        walk.fail(f"while the computer played Mancala the ring went to {fell}")
+    mode = [n for n in walk.names(False) if n.endswith(("player", "players"))]
+    if mode != ["1 player"]:
+        walk.fail(f"an OK while the computer played Mancala changed it to {mode}")
+    walk.home()
+    if len(walk.failures) == failed:
+        print("   the ring stayed on the pits while the computer played Mancala", flush=True)
+
+
 # The launcher's system apps, which open with no splash.
 # A game's card is up for 1.5 s from when it is drawn: anything seen this soon
 # after the tile's OK is the card.
@@ -2931,6 +3002,7 @@ def main() -> int:
                 check_carry_on_upright(walk)
                 check_ring_on_answers(walk)
                 check_splash_by_keys(walk)
+                check_ring_while_computer_plays(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

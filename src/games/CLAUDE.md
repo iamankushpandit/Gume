@@ -441,7 +441,17 @@ a stop however few are left -- beside buttons the selector otherwise takes one
 to three plain squares for something to look at, which left a Ludo endgame
 with two tokens and a die unplayable from the keys. The second rectangle is
 for a control that stands apart from the board and is live with it (Ludo's
-die).
+die). **While the other side moves the board waits, not quiet**:
+`Ui::setBoardStops(rect, Ui::boardNow(live, waits))`, with *waits* while the
+computer thinks, the other console has the turn or a move is being shown
+(issue 180). Its squares stay stops and the game takes no press on them, so
+the ring stays where the player left it; a quiet board's stops went, the ring
+fell to the nearest button, and the next OK pressed New or "1 player".
+Mancala, Chess, Go, Backgammon, Ludo, Mirabble and Vepoly's hop say it; Sea
+Battle and Mosaic stay live through the computer's turn, and Tic-Tac-Toe's
+squares are always stops. Quiet is for a game that is over, a card over the
+board and an invitation not answered. `check_ring_while_computer_plays()` in
+`tools/walk_test.py` plays Mancala by keys and holds it.
 
 **A game whose first control changes what is kept says what plays it.**
 With keys the ring comes up on a screen's first control, and an OK too many

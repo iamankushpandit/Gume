@@ -654,6 +654,7 @@ void MicroPolyGame::updatePlay(AppContext& host, const TouchPoint& touch, uint32
     }
     const uint8_t sq = squareAt(touch.x, touch.y);
     if (sq != Mp::NO_SQUARE) {
+        if (hopping_) return;   // the hop owns the board until it lands
         tapSquare(host, sq);
         return;
     }
@@ -698,7 +699,10 @@ void MicroPolyGame::update(AppContext& host, const TouchPoint& touch) {
     if (mode_ == Mode::Lobby) {
         Ui::clearBoardStops();
     } else {
-        /* Any square can be tapped to read its card, on anybody's turn. */
-        Ui::setBoardStops(boardRect(), !hopping_ && !watch_.cardShown() && mode_ != Mode::Waiting);
+        /* Any square can be tapped to read its card, on anybody's turn. A
+         * hop keeps the squares stops that take no press, so the ring stays
+         * where the player left it (issue 180). */
+        const bool open = !watch_.cardShown() && mode_ != Mode::Waiting;
+        Ui::setBoardStops(boardRect(), Ui::boardNow(open && !hopping_, open && hopping_));
     }
 }
