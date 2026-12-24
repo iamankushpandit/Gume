@@ -27,6 +27,7 @@ namespace {
 constexpr int32_t SHADOW_REACH = 4;
 constexpr int32_t SMALLEST_CONTROL = 12;
 constexpr int MIN_CARD_CONTROLS = 4;
+constexpr int32_t ROUND_NAME_REACH = 24;   // from a round control to the middle of its name
 }   // namespace
 
 void TFT_eSPI::noteFocusFill(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color) {
@@ -87,6 +88,15 @@ void TFT_eSPI::noteFocusLabel(const char* text, int32_t cx, int32_t cy) {
     if (vpDatum_) {
         cx += vpX_;
         cy += vpY_;
+    }
+    /* Words under the middle of a round control are its name, whatever is
+     * inside it: a player's bubble holds one letter, and the name is below. */
+    for (FocusMark& m : focus_) {
+        if (!m.valid || m.w != m.h || 2 * m.radius + 1 < m.w) continue;
+        const int32_t below = cy - (m.y + m.h);
+        if (below <= 0 || below > ROUND_NAME_REACH || std::abs(cx - (m.x + m.w / 2)) > 2) continue;
+        std::snprintf(m.label, sizeof(m.label), "%s", text);
+        return;
     }
     FocusMark* in = nullptr;
     for (FocusMark& m : focus_) {

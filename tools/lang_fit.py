@@ -207,8 +207,7 @@ named("the Cancel under the keyboard", 1, 38, "Cancel")
 named("the last line of an About page", 1, WIDE,
       "Scores and progress live in this\ndevice's own memory.",
       "The check sends nothing about\nthis device -- not even its version.")
-named("the player picker's edit button", 1, 46, "Edit")
-named("the Scores footer", 1, 76, "Switch player", "Back")
+named("the Scores footer", 1, 76, "Profiles", "Back")
 named("a Settings tab", 1, 70, "Device", "Power", "Sound", "Admin")
 named("a Settings button", 1, HALF, "Network", "Reset device", "Tap to ERASE", "Test sound",
       "Say hello", "Auto")
@@ -222,7 +221,12 @@ named("a line of Scores", 1, UPRIGHT, "Start a number game and pick Practice",
       "Switch to a player to keep it")
 named("a line of Scores", 2, UPRIGHT, "No games played yet", "No practice yet",
       "Guests' practice is not kept", "Not practised yet")
-named("a line of the player picker", 1, UPRIGHT, "Guest plays without saving scores",
+# ProfileDraw.cpp: beside four of the header's controls on a panel 240 wide,
+# and under a bubble three to a row on one 320 wide.
+named("the player picker's heading", 2, 130, "Choose your profile")
+named("the name under a bubble", 2, 100, "Add Player")
+named("the note about Guest", 4, UPRIGHT, "Playing as Guest")
+named("a line of a player's menu", 1, UPRIGHT,
       "Admin profile cannot be removed", "Only the admin can remove a player",
       "Removing also clears their scores", "Tap to show or hide from launcher",
       "Only the admin can change these")

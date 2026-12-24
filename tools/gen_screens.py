@@ -7078,7 +7078,7 @@ def scores_mine():
 
     # Pager buttons
     button(d, (8, 208, 88, 26), "Prev")
-    button(d, (104, 208, 112, 26), "Switch player", ACCENT, on_fill(ACCENT), F2)
+    button(d, (104, 208, 112, 26), "Profiles", ACCENT, on_fill(ACCENT), F2)
     button(d, (224, 208, 88, 26), "Next")
     return im
 
@@ -7118,53 +7118,136 @@ def scores_device():
 
     # Pager buttons
     button(d, (8, 208, 88, 26), "Prev")
-    button(d, (104, 208, 112, 26), "Switch player", ACCENT, on_fill(ACCENT), F2)
+    button(d, (104, 208, 112, 26), "Profiles", ACCENT, on_fill(ACCENT), F2)
     button(d, (224, 208, 88, 26), "Next")
     return im
 
 
 def picker_controls(d, w):
     """The picker's own padlock and speaker, at the right-hand end of the
-    "Who is playing?" row: LauncherLayout::pickerLockRect()/pickerSpeakerRect().
+    "Choose your profile" row: LauncherLayout::pickerLockRect()/pickerSpeakerRect().
     It has no top bar, so without these it had no Lock at all."""
     speaker_x = w - 8 - CONTROL_H
     slot_sign(d, "padlock", (speaker_x - 4 - CONTROL_H, 31, CONTROL_H, CONTROL_H), BG)
     slot_sign(d, "speaker", (speaker_x, 31, CONTROL_H, CONTROL_H), BG)
 
 
+def _bubble_hues():
+    """PlayerBubbles.h's HUES, read from it."""
+    text = (ROOT / "src/games/PlayerBubbles.h").read_text(encoding="utf-8")
+    row = re.search(r"HUES\[PLACES - 1\] = \{([^}]*)\}", text).group(1)
+    out = []
+    for v in (int(h, 16) for h in row.split(",")):
+        out.append(((v >> 11) * 255 // 31, (v >> 5 & 63) * 255 // 63, (v & 31) * 255 // 31))
+    return out
+
+
+def _bubble_tones(hue):
+    """PlayerBubbles::tones(): a shade seen on the ground, and its letter."""
+    def lum(c):
+        v = [x / 255 for x in c]
+        v = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+
+    def ratio(a, b):
+        a, b = sorted((lum(a), lum(b)))
+        return (b + 0.05) / (a + 0.05)
+
+    white, black, seen = (255, 255, 255), (0, 0, 0), None
+    for k in range(17):
+        for to in (white, black):
+            c = tuple(int(h + (t - h) * k / 16) for h, t in zip(hue, to))
+            if ratio(c, BG) < 3:
+                continue
+            if ratio(c, white) >= 4.5:
+                return c, white
+            seen = seen or c
+    return seen, black if ratio(seen, black) > ratio(seen, white) else white
+
+
+def _bubble_place(i, w, h, in_use=False):
+    """PlayerBubbles::place(), as (cx, cy, r, px, py, pr, lx, ly, lr, name_y)."""
+    cols = 2 if h > w else 3
+    cw, ch = (w - 12) // cols, (h - 34 - 57) // (6 // cols)
+    base = min((ch - 6 - 7 - 16 - 3) // 2, cw * 10 // 36, 52)
+    cx, cy = 6 + cw * (i % cols) + cw // 2, 57 + ch * (i // cols) + 6 + base
+    r = base + 1 + base // 30 if in_use else base
+    pr, lr = max(9, min(15, base * 2 // 5)), max(7, min(12, base // 3))
+    pd, ld = r + pr + 2, r + lr + 2
+    return (cx, cy, r, cx + pd * 92 // 100, cy + pd * 39 // 100, pr,
+            cx - ld * 90 // 100, cy - ld * 43 // 100, lr, cy + base + 7)
+
+
+def _picker(w, h, names, active):
+    """ProfileApp::renderPick(): `names` are the players, the administrator
+    first; Guest and Add Player follow them."""
+    im, d = blank(w, h)
+
+    def disc(cx, cy, r, fill, outline=None):
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill, outline=outline)
+
+    d.rectangle([0, 0, w, 30], fill=SURFACE)
+    _draw_logo(d, 10 + _logo_mask("WORD")[3], 15, TEXT, "WORD")
+    copyright(d, w - 8 - copyright_w(d), 11, MUTED)
+    d.text((10, 33), "Choose your profile", font=F2, fill=TEXT)
+    picker_controls(d, w)
+    hues = _bubble_hues()
+    for i, who in enumerate(list(names) + ["Guest"]):
+        used = who == active
+        cx, cy, r, px, py, pr, lx, ly, lr, name_y = _bubble_place(i, w, h, used)
+        fill, ink = _bubble_tones(MUTED if who == "Guest" else hues[i])
+        if used:
+            disc(cx, cy, r + 4, fill)
+            disc(cx, cy, r + 2, BG)
+        disc(cx, cy, r, fill)
+        d.text((cx, cy), who[0], font=F4, fill=ink, anchor="mm")
+        for along in (0, 1) if used else (0,):
+            d.text((cx + along - d.textlength(who, font=F2) / 2, name_y), who, font=F2, fill=TEXT)
+        if who == "Guest":
+            continue
+        disc(px, py, pr, PANEL, MUTED)
+        s = pr * 9 // 20
+        t = max(2, s // 2)
+        left, low = px - s + t, py + s - t
+        d.polygon([(px + s - t, py - s), (px + s, py - s + t), (left + t, low), (px - s, py + s),
+                   (left, low - t)], fill=TEXT)
+        if i == 0:
+            lock_icon(d, (lx - lr, ly - lr, 2 * lr, 2 * lr), TEXT, BG)
+    if len(names) < 5:
+        cx, cy, r, *_, name_y = _bubble_place(len(names) + 1, w, h)
+        disc(cx, cy, r, BG, MUTED)
+        arm, thick = r * 2 // 5, max(1, r // 16)
+        d.rectangle([cx - arm, cy - thick, cx + arm, cy + thick], fill=TEXT)
+        d.rectangle([cx - thick, cy - arm, cx + thick, cy + arm], fill=TEXT)
+        d.text((cx - d.textlength("Add Player", font=F2) / 2, name_y), "Add Player", font=F2, fill=TEXT)
+    button(d, (w - 94, h - 30, 86, 25), "Done")
+    battery_badge(d, 10 + battery_width(100) // 2, h - 18)
+    return im
+
+
 def profiles_pick():
-    im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
-    # Header band
+    return _picker(W, H, ("Sam", "Ada", "Leo", "Mia"), "Ada")
+
+
+def profiles_guest():
+    """ProfileApp::renderGuestNote()."""
+    im, d = blank(W, H)
     d.rectangle([0, 0, W, 30], fill=SURFACE)
     _draw_logo(d, 10 + _logo_mask("WORD")[3], 15, TEXT, "WORD")
-    copyright(d, W - 8 - copyright_w(d), 15 - 5, MUTED)
-    # "Who is playing?" and guest hint. Baselines come from ProfileApp::render:
-    # promptY = 32 in landscape, and the hint sits 18px below it.
-    d.text((W / 2 - d.textlength("Who is playing?", font=F2) / 2, 32), "Who is playing?", font=F2, fill=TEXT)
-    d.text((W / 2 - d.textlength("Guest plays without saving scores", font=F1) / 2, 50),
-           "Guest plays without saving scores", font=F1, fill=MUTED)
-    picker_controls(d, W)
-    # Six rows (five players + Guest) from ProfileApp's rowsTop/rowsPitch.
-    profiles = ["Alice", "Bob", "Carol", "Diana", "Eve", "Guest"]
-    for i, prof in enumerate(profiles):
-        y = 60 + i * 25
-        slot_w = W - 22 - 62
-        # Profile slot
-        d.rounded_rectangle([8, y, 8 + slot_w, y + 23], 4, fill=PANEL if prof != "Alice" else ACCENT, outline=OUTLINE)
-        d.text((8 + 4 + (slot_w - 8 - d.textlength(prof, font=F2)) / 2, y + 23 / 2 - 6),
-               prof, font=F2, fill=WHITE if prof == "Alice" else TEXT)
-        # Edit button for non-Guest
-        if prof != "Guest":
-            d.rounded_rectangle([W - 8 - 62, y, W - 8, y + 23], 4, fill=SURFACE, outline=OUTLINE)
-            d.text((W - 8 - 62 + (62 - d.textlength("Edit", font=F2)) / 2, y + 23 / 2 - 6),
-                   "Edit", font=F2, fill=MUTED)
-    # Add Player and Done, with the battery between them -- ProfileApp's
-    # batterySlot(): the badge's width at 100 plus 8px of air either side.
-    slot = battery_width(100) + 16
-    btn_w = (W - 16 - slot) // 2
-    button(d, (8, H - 30, btn_w, 26), "Add Player", GREEN, WHITE)
-    button(d, (W - 8 - btn_w, H - 30, btn_w, 26), "Done")
-    battery_badge(d, W // 2, H - 30 + 13, bg=BG)
+    copyright(d, W - 8 - copyright_w(d), 11, MUTED)
+    ok = (W // 2 - 50, H - 44, 100, 32)
+    words = ok[1] - 14 - 20
+    heading = words - 34
+    room = heading - 10 - 38
+    r, cy = min(52, room // 2), 38 + room // 2
+    fill, ink = _bubble_tones(MUTED)
+    d.ellipse([W // 2 - r, cy - r, W // 2 + r, cy + r], fill=fill)
+    d.text((W // 2, cy), "G", font=F4, fill=ink, anchor="mm")
+    d.text((W // 2 - d.textlength("Playing as Guest", font=F4) / 2, heading), "Playing as Guest",
+           font=F4, fill=TEXT)
+    note = "Guest's scores are not saved."
+    d.text((W // 2 - d.textlength(note, font=F2) / 2, words), note, font=F2, fill=TEXT)
+    button(d, ok, "OK", GREEN, on_fill(GREEN))
     return im
 
 
@@ -8253,36 +8336,8 @@ def systeminfo_tall():
 
 
 def profiles_tall():
-    """Profiles (the picker) in portrait. This screen already branches on
-    screenH > screenW -- rowsTop 62, pitch 38, row height 33, menu column 54 --
-    so the portrait mock-up is the tall branch of its own geometry, with six
-    rows (five players and the Guest) between the prompt and the buttons."""
-    im, d = blank_tall()
-    d.rectangle([0, 0, PW - 1, 29], fill=SURFACE)
-    d.text((10, 6), PRODUCT, font=F4, fill=TEXT)
-    copyright(d, PW - 8 - copyright_w(d), 13, MUTED)
-    prompt = "Who is playing?"
-    d.text((PW / 2 - d.textlength(prompt, font=F2) / 2, 32), prompt, font=F2, fill=TEXT)
-    picker_controls(d, PW)
-
-    menu_w, top, pitch, row_h = 54, 62, 38, 33
-    people = [("Ava", True), ("Ben", False), ("Cora", False),
-              ("Dev", False), ("Admin", False), ("Guest", False)]
-    for i, (name, active) in enumerate(people):
-        y = top + i * pitch
-        d.rounded_rectangle([8, y, 8 + (PW - 22 - menu_w) - 1, y + row_h], 4,
-                            fill=BLUE if active else SURFACE, outline=OUTLINE)
-        d.text((18, y + row_h / 2 - 7), name, font=F2, fill=WHITE if active else TEXT)
-        d.rounded_rectangle([PW - 8 - menu_w, y, PW - 9, y + row_h], 4,
-                            fill=PANEL, outline=OUTLINE)
-        d.text((PW - 8 - menu_w + menu_w / 2 - d.textlength("Edit", font=F1) / 2,
-                y + row_h / 2 - 5), "Edit", font=F1, fill=MUTED)
-    slot = battery_width(100) + 16
-    bw = (PW - 16 - slot) // 2
-    button(d, (8, PH - 30, bw, 26), "Add")
-    button(d, (PW - 8 - bw, PH - 30, bw, 26), "Done", GREEN, WHITE)
-    battery_badge(d, PW // 2, PH - 30 + 13, bg=BG)
-    return im
+    """Profiles (the picker) in portrait, with every place taken."""
+    return _picker(PW, PH, ("Admin", "Ava", "Ben", "Cora", "Dev"), "Ava")
 
 
 PORTRAIT_SCREENS = [
@@ -8291,7 +8346,7 @@ PORTRAIT_SCREENS = [
     ("scores-tall", scores_tall, "Scores: this player, Tall layout"),
     ("about-tall", about_tall, "About: the intro page, Tall layout"),
     ("systeminfo-tall", systeminfo_tall, "System Info: board, Tall layout"),
-    ("profiles-tall", profiles_tall, "Profiles: who is playing, Tall layout"),
+    ("profiles-tall", profiles_tall, "Profiles: choose your profile, Tall layout"),
     ("pencilmath-tall", pencil_math_tall, "Pencil Math, Tall layout"),
     ("wordsearch-tall", wordsearch_tall, "Word Search, Tall layout"),
 ]
@@ -9157,7 +9212,7 @@ def setup_privacy(w=W, h=H):
 def setup_finish(w=W, h=H):
     im, d = _setup_frame(w, h, "Finished", 14, leave=False, forward="Finish")
     _setup_words(d, w, h - 40, "All set",
-                 ["Next, the console asks who is playing. Set up again and the tour are in "
+                 ["Next, choose a profile. Set up again and the tour are in "
                   "Settings, on the Admin tab."], mark=True)
     return im
 
@@ -9272,7 +9327,8 @@ def setup_tour_pages(w=W, h=H):
 
 
 def setup_tour_name(w=W, h=H):
-    return _tour_on_launcher(w, h, "name", "This is who is playing. Press the name to change player.")
+    return _tour_on_launcher(w, h, "name", "This is the profile in use. Press the name to choose "
+                             "another.")
 
 
 def setup_tour_lock(w=W, h=H):
@@ -9296,42 +9352,25 @@ def setup_tour_home(w=W, h=H):
 
 def _tour_picker(w, h, what, words):
     """profiles_pick() and profiles_tall() with this console's players."""
-    im, d = blank(w, h)
-    tall = h > w
-    d.rectangle([0, 0, w, 30], fill=SURFACE)
-    _draw_logo(d, 10 + _logo_mask("WORD")[3], 15, TEXT, "WORD")
-    copyright(d, w - 8 - copyright_w(d), 10, MUTED)
-    prompt = 32
-    ask = "Who is playing?"
-    d.text((w / 2 - d.textlength(ask, font=F2) / 2, prompt), ask, font=F2, fill=TEXT)
-    hint = "Guest plays without saving scores"
-    d.text((w / 2 - d.textlength(hint, font=F1) / 2, prompt + 18), hint, font=F1, fill=MUTED)
-    picker_controls(d, w)
-    top, pitch, rh, menu = (62, 38, 33, 54) if tall else (60, 25, 23, 62)
-    for i, who in enumerate(("Sam", "Ada", "Leo", "Guest")):
-        y, sw = top + i * pitch, w - 22 - menu
-        fill = ACCENT if who == "Guest" else PANEL
-        button(d, (8, y, sw, rh), who, fill, on_fill(fill) if who == "Guest" else TEXT)
-        if i == 0:
-            lock_icon(d, (8 + sw - 20, y + (rh - 14) // 2, 14, 14), MUTED, PANEL)
-        if who != "Guest":
-            button(d, (w - 8 - menu, y, menu, rh), "Edit", SURFACE, MUTED)
-    slot = (12, top + 4, w - 22 - menu - 8, rh - 8)
-    edit = (w - 8 - menu, top, menu, rh)
-    target = slot if what == "slot" else edit
+    im = _picker(w, h, ("Sam", "Ada", "Leo"), "Sam")
+    d = ImageDraw.Draw(im)
+    cx, cy, r, px, py, pr, *_, name_y = _bubble_place(0, w, h)
+    cw = (w - 12) // (2 if h > w else 3)
+    target = (cx - cw // 2 + 1, cy - r - 5, cw - 2, 2 * r + 9) if what == "slot" else \
+             (px - pr, py - pr, 2 * pr + 1, 2 * pr + 1)
     _tour_ring(d, target, w, h)
     _tour_card(d, w, h, target, words)
     return im
 
 
 def setup_tour_picker(w=W, h=H):
-    return _tour_picker(w, h, "slot", "The console starts by asking who is playing. The "
-                                      "administrator's profile asks for the PIN.")
+    return _tour_picker(w, h, "slot", "The console starts by asking for your profile. The "
+                                      "administrator's asks for the PIN.")
 
 
 def setup_tour_edit(w=W, h=H):
-    return _tour_picker(w, h, "edit", "Edit renames a player, removes one, and opens their list of "
-                                      "games.")
+    return _tour_picker(w, h, "edit", "The pencil renames a player, removes one, and opens their "
+                                      "list of games.")
 
 
 def setup_tour_games(w=W, h=H):
@@ -9440,7 +9479,7 @@ SETUP_SCREENS = [
     ("setup-privacy", setup_privacy, "First-time setup: what stays on the console"),
     ("setup-tour-tiles", setup_tour_tiles, "The tour: a tile"),
     ("setup-tour-pages", setup_tour_pages, "The tour: the pages and the letters"),
-    ("setup-tour-name", setup_tour_name, "The tour: who is playing"),
+    ("setup-tour-name", setup_tour_name, "The tour: the profile in use"),
     ("setup-tour-lock", setup_tour_lock, "The tour: the padlock and the speaker"),
     ("setup-tour-gear", setup_tour_gear, "The tour: the gear"),
     ("setup-tour-home", setup_tour_home, "The tour: Home"),
@@ -9485,7 +9524,7 @@ SETUP_TALL_SCREENS = [(name, _setup_tall(fn), what) for name, fn, what in [
     ("setup-privacy-tall", setup_privacy, "First-time setup: what stays on the console, Tall layout"),
     ("setup-tour-tiles-tall", setup_tour_tiles, "The tour: a tile, Tall layout"),
     ("setup-tour-pages-tall", setup_tour_pages, "The tour: the pages and the letters, Tall layout"),
-    ("setup-tour-name-tall", setup_tour_name, "The tour: who is playing, Tall layout"),
+    ("setup-tour-name-tall", setup_tour_name, "The tour: the profile in use, Tall layout"),
     ("setup-tour-lock-tall", setup_tour_lock, "The tour: the padlock and the speaker, Tall layout"),
     ("setup-tour-gear-tall", setup_tour_gear, "The tour: the gear, Tall layout"),
     ("setup-tour-home-tall", setup_tour_home, "The tour: Home, Tall layout"),
@@ -9502,7 +9541,8 @@ SETUP_TALL_SCREENS = [(name, _setup_tall(fn), what) for name, fn, what in [
 EXTRA_SCREENS = [
     ("scores-mine", scores_mine, "Scores: this player"),
     ("scores-device", scores_device, "Scores: device best"),
-    ("profiles", profiles_pick, "Profiles: who is playing"),
+    ("profiles", profiles_pick, "Profiles: choose your profile"),
+    ("profiles-guest", profiles_guest, "Profiles: what playing as Guest means"),
     ("profiles-rename", profiles_rename, "Profiles: the name entry for Add / Rename"),
     ("nearby", nearby, "Nearby: who else is playing"),
     ("nearby-name", nearby_name, "Nearby: naming a device, locally"),

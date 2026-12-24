@@ -970,15 +970,15 @@ msgstr "Wi-Fi"
 msgid "Network & time."
 msgstr "Сеть и время."
 
-#: src/engine/AppRegistry.cpp
+#: src/engine/AppRegistry.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Profiles"
-msgstr "Игроки"
+msgstr "Профили"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "Switch player."
-msgstr "Смена игрока."
+msgid "Change profile."
+msgstr "Смена профиля."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
@@ -1205,7 +1205,7 @@ msgstr "Raspberry Pi с телефоном"
 msgid "An Anbernic RG40XX V"
 msgstr "Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "OK"
@@ -1426,12 +1426,12 @@ msgstr "Начать"
 msgid "Finish"
 msgstr "Готово"
 
-#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#: src/engine/SetupDraw.cpp src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "New player"
 msgstr "Новый игрок"
 
-#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#: src/engine/SetupDraw.cpp src/games/ProfileDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Name"
 msgstr "Имя"
@@ -1833,8 +1833,8 @@ msgstr "Всё готово"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
-msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
-msgstr "Сейчас консоль спросит, кто играет. Настройка заново и обзор - в Настройках, вкладка Админ."
+msgid "Next, choose a profile. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "Теперь выбери профиль. Настройка заново и обзор - в Настройках, вкладка Админ."
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -1856,20 +1856,20 @@ msgstr "Сменить имя"
 msgid "Change the PIN"
 msgstr "Сменить PIN"
 
-#: src/engine/SetupSteps.cpp
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp
 #, fuzzy
-msgid "No network yet"
-msgstr "Сети пока нет"
+msgid "Connected"
+msgstr "Есть связь"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
 msgid "Set up, not connected"
 msgstr "Настроено, нет связи"
 
-#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp
+#: src/engine/SetupSteps.cpp
 #, fuzzy
-msgid "Connected"
-msgstr "Есть связь"
+msgid "No network yet"
+msgstr "Сети пока нет"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -1948,8 +1948,8 @@ msgstr "Пред. и След. листают страницы. Буква сп�
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "This is who is playing. Press the name to change player."
-msgstr "Здесь видно, кто играет. Нажми на имя, чтобы сменить игрока."
+msgid "This is the profile in use. Press the name to choose another."
+msgstr "Это текущий профиль. Нажми на имя, чтобы выбрать другой."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -1978,13 +1978,13 @@ msgstr "Домик выходит из игры, и она ждёт тебя."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
-msgstr "При включении консоль спрашивает, кто играет. Профиль администратора просит PIN."
+msgid "The console starts by asking for your profile. The administrator's asks for the PIN."
+msgstr "При включении консоль просит выбрать профиль. Профиль администратора просит PIN."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Edit renames a player, removes one, and opens their list of games."
-msgstr "Менять - сменить имя игрока, убрать его или открыть список его игр."
+msgid "The pencil renames a player, removes one, and opens their list of games."
+msgstr "Карандаш - сменить имя игрока, убрать его или открыть список его игр."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -31514,18 +31514,23 @@ msgstr "новый"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Who is playing?"
-msgstr "Кто играет?"
+msgid "%s (Admin)"
+msgstr "%s (Админ)"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Guest plays without saving scores"
-msgstr "Гость играет без записи очков"
+msgid "Enter Admin PIN"
+msgstr "PIN Админа"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Edit"
-msgstr "Менять"
+msgid "Tap to show or hide from launcher"
+msgstr "Нажми, чтобы показать или скрыть"
+
+#: src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Only the admin can change these"
+msgstr "Менять может только Админ"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31534,13 +31539,18 @@ msgstr "Добавить"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Max %u"
-msgstr "Не больше %u"
+msgid "Guest's scores are not saved."
+msgstr "Очки гостя не сохраняются."
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "%s (Admin)"
-msgstr "%s (Админ)"
+msgid "Playing as Guest"
+msgstr "Игра гостем"
+
+#: src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Choose your profile"
+msgstr "Выбери профиль"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31562,16 +31572,6 @@ msgstr "Убрать игрока может только Админ"
 msgid "Removing also clears their scores"
 msgstr "Очки игрока тоже сотрутся"
 
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Tap to show or hide from launcher"
-msgstr "Нажми, чтобы показать или скрыть"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Only the admin can change these"
-msgstr "Менять может только Админ"
-
 #: src/games/ProfileLook.cpp
 #, fuzzy
 msgid "Screen saver"
@@ -31581,11 +31581,6 @@ msgstr "Заставка"
 #, fuzzy
 msgid "Screen saver: the console's"
 msgstr "Заставка: как у консоли"
-
-#: src/games/ProfilePin.cpp
-#, fuzzy
-msgid "Enter Admin PIN"
-msgstr "PIN Админа"
 
 #: src/games/RomanCourse.h
 #, fuzzy
@@ -31686,11 +31681,6 @@ msgstr "меньше - лучше"
 #, fuzzy
 msgid "lower wins"
 msgstr "меньше - лучше"
-
-#: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
-#, fuzzy
-msgid "Switch player"
-msgstr "Сменить"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy

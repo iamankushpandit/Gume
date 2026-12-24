@@ -258,9 +258,9 @@ int16_t statusSpikeCy(Board::LayoutMode mode) {
 /* Speaker against the right edge, 8px in like the gear everywhere else, and
  * the padlock 4px before it. Vertically on the prompt row (32..48 at font 2):
  * the header above holds the mark and the copyright and has no room for two
- * more glyphs at 240px, and the guest hint underneath starts at y=50. The
- * prompt is centred, so at 240px it ends near x=175 and the padlock starts at
- * 192. The Edit buttons below begin at y=60 or 62, 11px under the speaker. */
+ * more glyphs at 240px, and the bubbles begin under it, at
+ * PlayerBubbles::GRID_TOP. The heading is on the left, cut short of the
+ * padlock. */
 Rect pagerPrevRect(int16_t screenW, int16_t screenH) {
     (void)screenW;
     return Rect{8, static_cast<int16_t>(screenH - 28), 74, 24};

@@ -393,7 +393,7 @@ void ScoresApp::render(GameHost& host) {
         const bool canPrev = page_ > 0;
         const bool canNext = page_ + 1 < pages;
         Ui::drawPagerButton(tft, prevRect(sW, sH), tr("Prev"), canPrev);
-        Ui::drawButton(tft, switchRect(sW, sH), tr("Switch player"), Ui::accent(),
+        Ui::drawButton(tft, switchRect(sW, sH), tr("Profiles"), Ui::accent(),
                        Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
         Ui::drawPagerButton(tft, nextRect(sW, sH), tr("Next"), canNext);
     } else {
@@ -464,7 +464,7 @@ void ScoresApp::render(GameHost& host) {
         const bool canPrev = page_ > 0;
         const bool canNext = page_ + 1 < pages;
         Ui::drawPagerButton(tft, prevRect(sW, sH), tr("Prev"), canPrev);
-        Ui::drawButton(tft, switchRect(sW, sH), tr("Switch player"), Ui::accent(),
+        Ui::drawButton(tft, switchRect(sW, sH), tr("Profiles"), Ui::accent(),
                        Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
         Ui::drawPagerButton(tft, nextRect(sW, sH), tr("Next"), canNext);
     }

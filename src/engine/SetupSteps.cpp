@@ -167,7 +167,7 @@ void SetupScreen::stepWords(GameHost& host, Words& out) {
             break;
         case Step::Finish:
             headline = tr("All set");
-            out.text[0] = tr("Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab.");
+            out.text[0] = tr("Next, choose a profile. Set up again and the tour are in Settings, on the Admin tab.");
             if (board.adminPin() == 0) out.text[1] = tr("The administrator's PIN is still 0000.");
             break;
         case Step::Players:

@@ -9,12 +9,14 @@
 
 #include "ProfileApp.h"
 #include "ProfileRename.h"
+#include "PlayerBubbles.h"
 #include "AppVersion.h"
 #include "engine/AppRegistry.h"
 #include "hal/Board.h"
 #include "ui/LauncherLayout.h"
 #include "ui/NoticePlace.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -55,44 +57,29 @@ Rect ProfileApp::headerRect(int16_t screenW, int16_t screenH) const {
     return Rect{0, 0, screenW, 30};
 }
 
-/* Rows are packed against both ends: the header plus its two lines of prompt
- * text above, and the Add / Done buttons at screenH - 30 below. Six rows (five
- * players and the guest) have to fit between them, so the pitch here and the
- * prompt baselines in render() are one budget -- move either and re-check the
- * last row against the buttons. */
+/* Where everything stands is PlayerBubbles.h's; this is the same circles as
+ * the squares they are drawn in. */
 namespace {
-constexpr int16_t rowsTop(bool tall)   { return tall ? 62 : 60; }
-constexpr int16_t rowsPitch(bool tall) { return tall ? 38 : 25; }
-constexpr int16_t rowsHeight(bool tall){ return tall ? 33 : 23; }
-constexpr int16_t rowsMenuW(bool tall) { return tall ? 54 : 62; }
+Rect round(int16_t cx, int16_t cy, int16_t r) {
+    return Rect{static_cast<int16_t>(cx - r), static_cast<int16_t>(cy - r),
+                static_cast<int16_t>(2 * r + 1), static_cast<int16_t>(2 * r + 1)};
+}
 }   // namespace
 
-Rect ProfileApp::slotRect(uint8_t i, int16_t screenW, int16_t screenH) {
-    const bool tall = screenH > screenW;
-    return Rect{8, static_cast<int16_t>(rowsTop(tall) + i * rowsPitch(tall)),
-                static_cast<int16_t>(screenW - 22 - rowsMenuW(tall)), rowsHeight(tall)};
+Rect ProfileApp::playerRect(uint8_t i, int16_t screenW, int16_t screenH) {
+    const PlayerBubbles::Box c = PlayerBubbles::ringed(PlayerBubbles::place(i, screenW, screenH));
+    return Rect{c.x, c.y, c.w, c.h};
 }
-Rect ProfileApp::menuRect(uint8_t i, int16_t screenW, int16_t screenH) {
-    const bool tall = screenH > screenW;
-    return Rect{static_cast<int16_t>(screenW - 8 - rowsMenuW(tall)),
-                static_cast<int16_t>(rowsTop(tall) + i * rowsPitch(tall)),
-                rowsMenuW(tall), rowsHeight(tall)};
+Rect ProfileApp::pencilRect(uint8_t i, int16_t screenW, int16_t screenH) {
+    const PlayerBubbles::Place p = PlayerBubbles::place(i, screenW, screenH);
+    return round(p.px, p.py, p.pr);
 }
-int16_t ProfileApp::batterySlot(Ui::Renderer& tft) {
-    /* The badge's width at 100 -- the width it always has -- so the slot
-     * does not move as the charge falls. 0 where there is no badge. */
-    const int16_t badge = Ui::batteryBadgeWidth(tft, 100);
-    return badge > 0 ? static_cast<int16_t>(badge + 16) : 0;
+Rect ProfileApp::doneRect(int16_t screenW, int16_t screenH) const {
+    return Rect{static_cast<int16_t>(screenW - 94), static_cast<int16_t>(screenH - 30), 86, 25};
 }
-Rect ProfileApp::addRect(int16_t screenW, int16_t screenH, int16_t slot) const {
-    const int16_t gap = slot > 8 ? slot : 8;
-    const int16_t w = static_cast<int16_t>((screenW - 16 - gap) / 2);
-    return Rect{8, static_cast<int16_t>(screenH - 30), w, 26};
-}
-Rect ProfileApp::doneRect(int16_t screenW, int16_t screenH, int16_t slot) const {
-    const int16_t gap = slot > 8 ? slot : 8;
-    const int16_t w = static_cast<int16_t>((screenW - 16 - gap) / 2);
-    return Rect{static_cast<int16_t>(screenW - 8 - w), static_cast<int16_t>(screenH - 30), w, 26};
+Rect ProfileApp::noteOkRect(int16_t screenW, int16_t screenH) const {
+    const PlayerBubbles::Box ok = PlayerBubbles::noteOk(screenW, screenH);
+    return Rect{ok.x, ok.y, ok.w, ok.h};
 }
 
 Rect ProfileApp::keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const {
@@ -151,6 +138,7 @@ void ProfileApp::drawAsPicture(GameHost& host, bool gamesList, uint8_t player) {
     render(host);
     picture_ = false;
     clearDirty();
+    Ui::clearBoardStops();      // the tour's own card says what can be pressed
     phase_ = Phase::Pick;
 }
 
@@ -166,6 +154,61 @@ uint8_t ProfileApp::rowCount(Board& board) const {
 
 uint8_t ProfileApp::profileForRow(Board& board, uint8_t row) const {
     return (row < board.playerCount()) ? row : Board::GUEST_INDEX;
+}
+
+void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
+    Board& board = host.board();
+    const int16_t W = static_cast<int16_t>(host.display().width());
+    const int16_t H = static_cast<int16_t>(host.display().height());
+    if (doneRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        host.goHome();
+        return;
+    }
+    const uint8_t rows = rowCount(board);
+    for (uint8_t place = 0; place < rows; ++place) {
+        const uint8_t prof = profileForRow(board, place);
+        const bool guest = prof == Board::GUEST_INDEX;
+        const PlayerBubbles::Hit hit = PlayerBubbles::hit(
+            PlayerBubbles::place(place, W, H, prof == board.activeProfile()), !guest, touch.x,
+            touch.y, TOUCH_HIT_SLOP);
+        if (hit == PlayerBubbles::Hit::None) continue;
+        const bool edit = hit == PlayerBubbles::Hit::Pencil;
+        /* The PIN every time, not just from a non-admin profile: "already
+         * admin" is not evidence that the person holding the device is the
+         * one who typed it. And for the pencil too, which leads to rename and
+         * to the admin's own game list. */
+        if (board.isAdminProfile(prof)) {
+            beginPinEntry(prof, edit ? PinPurpose::OpenMenu : PinPurpose::Switch);
+            return;
+        }
+        if (edit) {
+            menuFor_ = prof;
+            phase_ = Phase::Menu;
+            markFullDirty();
+            return;
+        }
+        board.setActiveProfile(prof);
+        board.beepOk();
+        if (guest && !guestTold_) {
+            guestTold_ = true;
+            phase_ = Phase::GuestNote;
+            markFullDirty();
+            return;
+        }
+        host.goHome();
+        return;
+    }
+    /* Add Player has the place after Guest's, while there is one. */
+    if (rows < PlayerBubbles::PLACES &&
+        PlayerBubbles::hit(PlayerBubbles::place(rows, W, H), false, touch.x, touch.y,
+                           TOUCH_HIT_SLOP) != PlayerBubbles::Hit::None) {
+        editing_ = 0xFF;
+        draft_ = "";
+        keyLower_ = false;
+        phase_ = Phase::Rename;
+        keypad_.begin();
+        markFullDirty();
+    }
 }
 
 void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
@@ -200,51 +243,11 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
     const int16_t H = static_cast<int16_t>(tft.height());
 
     if (phase_ == Phase::Pick) {
-        const uint8_t rows = rowCount(board);
-        for (uint8_t r = 0; r < rows; ++r) {
-            const uint8_t prof = profileForRow(board, r);
-            if (menuRect(r, W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-                if (prof == Board::GUEST_INDEX) return;
-                /* Edit leads to rename and to the admin's own game list, so it
-                 * is as privileged as switching into the profile and is gated
-                 * the same way. */
-                if (board.isAdminProfile(prof)) {
-                    beginPinEntry(prof, PinPurpose::OpenMenu);
-                    return;
-                }
-                menuFor_ = prof;
-                phase_ = Phase::Menu;
-                markFullDirty();
-                return;
-            }
-            if (slotRect(r, W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-                /* Every time, not just from a non-admin profile: "already
-                 * admin" is not evidence that the person holding the device is
-                 * the one who typed the PIN. */
-                if (board.isAdminProfile(prof)) {
-                    beginPinEntry(prof, PinPurpose::Switch);
-                    return;
-                }
-                board.setActiveProfile(prof);
-                board.beepOk();
-                host.goHome();
-                return;
-            }
-        }
-        const int16_t slot = batterySlot(host.display());
-        if (addRect(W, H, slot).contains(touch.x, touch.y, TOUCH_HIT_SLOP) &&
-            board.playerCount() < Board::MAX_PLAYERS) {
-            editing_ = 0xFF;
-            draft_ = "";
-            keyLower_ = false;
-            phase_ = Phase::Rename;
-            keypad_.begin();
-            markFullDirty();
-            return;
-        }
-        if (doneRect(W, H, slot).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            host.goHome();
-        }
+        updatePick(host, touch);
+        return;
+    }
+    if (phase_ == Phase::GuestNote) {
+        if (noteOkRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) host.goHome();
         return;
     }
 

@@ -14,6 +14,7 @@
 
 #include <cstdio>
 
+#include "games/PlayerBubbles.h"
 #include "hal/BleBeacon.h"
 #include "hal/DevicePose.h"
 #include "hal/PhoneLink.h"
@@ -115,6 +116,16 @@ void picker(int16_t w, int16_t h) {
     clear("the picker's speaker", r, pickerSpeakerRect(w), w, h);
     clear("the picker's phone", r, pickerPhoneRect(w), w, h);
     clear("the picker's rotation lock", r, pickerRotateRect(w), w, h);
+    for (uint8_t i = 0; i < PlayerBubbles::PLACES; ++i) {
+        const PlayerBubbles::Place p = PlayerBubbles::place(i, w, h, true);
+        const PlayerBubbles::Box c = p.cell;
+        clear("a player", r, Rect{c.x, c.y, c.w, c.h}, w, h);
+        clear("a pencil", r, Rect{static_cast<int16_t>(p.px - p.pr), static_cast<int16_t>(p.py - p.pr),
+                                  static_cast<int16_t>(2 * p.pr + 1), static_cast<int16_t>(2 * p.pr + 1)}, w, h);
+    }
+    /* The note about Guest's scores has the picker's header, and its place. */
+    const PlayerBubbles::Box ok = PlayerBubbles::noteOk(w, h);
+    clear("the OK of Guest's note", r, Rect{ok.x, ok.y, ok.w, ok.h}, w, h);
 }
 
 /* The pages Profiles opens from the picker. */

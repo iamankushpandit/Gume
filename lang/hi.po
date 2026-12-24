@@ -970,15 +970,15 @@ msgstr "वाई-फ़ाई"
 msgid "Network & time."
 msgstr "नेटवर्क, समय।"
 
-#: src/engine/AppRegistry.cpp
+#: src/engine/AppRegistry.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Profiles"
-msgstr "खिलाड़ी"
+msgstr "प्रोफ़ाइल"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "Switch player."
-msgstr "खिलाड़ी बदलो।"
+msgid "Change profile."
+msgstr "प्रोफ़ाइल बदलो।"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
@@ -1205,7 +1205,7 @@ msgstr "फ़ोन के साथ Raspberry Pi"
 msgid "An Anbernic RG40XX V"
 msgstr "Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "ठीक"
@@ -1426,12 +1426,12 @@ msgstr "शुरू"
 msgid "Finish"
 msgstr "पूरा"
 
-#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#: src/engine/SetupDraw.cpp src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "New player"
 msgstr "नया खिलाड़ी"
 
-#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#: src/engine/SetupDraw.cpp src/games/ProfileDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Name"
 msgstr "नाम"
@@ -1833,8 +1833,8 @@ msgstr "सब तैयार है"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
-msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
-msgstr "अब कंसोल पूछेगा कि कौन खेल रहा है। फिर से सेट करना और सैर सेटिंग में एडमिन टैब पर हैं।"
+msgid "Next, choose a profile. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "अब एक प्रोफ़ाइल चुनो। फिर से सेट करना और सैर सेटिंग में एडमिन टैब पर हैं।"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -1856,20 +1856,20 @@ msgstr "नाम बदलो"
 msgid "Change the PIN"
 msgstr "PIN बदलो"
 
-#: src/engine/SetupSteps.cpp
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp
 #, fuzzy
-msgid "No network yet"
-msgstr "अभी नेटवर्क नहीं"
+msgid "Connected"
+msgstr "जुड़ा है"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
 msgid "Set up, not connected"
 msgstr "सेट है, जुड़ा नहीं"
 
-#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp
+#: src/engine/SetupSteps.cpp
 #, fuzzy
-msgid "Connected"
-msgstr "जुड़ा है"
+msgid "No network yet"
+msgstr "अभी नेटवर्क नहीं"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -1948,8 +1948,8 @@ msgstr "पीछे और आगे पन्ना पलटते हैं�
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "This is who is playing. Press the name to change player."
-msgstr "यह बताता है कि कौन खेल रहा है। खिलाड़ी बदलने के लिए नाम छुओ।"
+msgid "This is the profile in use. Press the name to choose another."
+msgstr "यह चालू प्रोफ़ाइल है। दूसरी चुनने के लिए नाम छुओ।"
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -1978,13 +1978,13 @@ msgstr "घर का बटन खेल से बाहर लाता ह�
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
-msgstr "चालू होने पर कंसोल पूछता है कि कौन खेल रहा है। एडमिन की प्रोफ़ाइल PIN माँगती है।"
+msgid "The console starts by asking for your profile. The administrator's asks for the PIN."
+msgstr "चालू होने पर कंसोल तुम्हारी प्रोफ़ाइल पूछता है। एडमिन की प्रोफ़ाइल PIN माँगती है।"
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Edit renames a player, removes one, and opens their list of games."
-msgstr "बदलो से खिलाड़ी का नाम बदलता है, वह हटता है, और उसके खेलों की सूची खुलती है।"
+msgid "The pencil renames a player, removes one, and opens their list of games."
+msgstr "पेंसिल से खिलाड़ी का नाम बदलता है, वह हटता है, और उसके खेलों की सूची खुलती है।"
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -31514,18 +31514,23 @@ msgstr "नया"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Who is playing?"
-msgstr "कौन खेल रहा है?"
+msgid "%s (Admin)"
+msgstr "%s (एडमिन)"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Guest plays without saving scores"
-msgstr "मेहमान के स्कोर नहीं रखे जाते"
+msgid "Enter Admin PIN"
+msgstr "एडमिन PIN"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Edit"
-msgstr "बदलो"
+msgid "Tap to show or hide from launcher"
+msgstr "दिखाने या छिपाने के लिए छुओ"
+
+#: src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Only the admin can change these"
+msgstr "सिर्फ़ एडमिन बदल सकता है"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31534,13 +31539,18 @@ msgstr "जोड़ो"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Max %u"
-msgstr "ज़्यादा से ज़्यादा %u"
+msgid "Guest's scores are not saved."
+msgstr "मेहमान के स्कोर नहीं रखे जाते।"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "%s (Admin)"
-msgstr "%s (एडमिन)"
+msgid "Playing as Guest"
+msgstr "मेहमान बनकर खेलो"
+
+#: src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Choose your profile"
+msgstr "अपनी प्रोफ़ाइल चुनो"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31562,16 +31572,6 @@ msgstr "खिलाड़ी सिर्फ़ एडमिन हटा स�
 msgid "Removing also clears their scores"
 msgstr "हटाने से स्कोर भी मिटेंगे"
 
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Tap to show or hide from launcher"
-msgstr "दिखाने या छिपाने के लिए छुओ"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Only the admin can change these"
-msgstr "सिर्फ़ एडमिन बदल सकता है"
-
 #: src/games/ProfileLook.cpp
 #, fuzzy
 msgid "Screen saver"
@@ -31581,11 +31581,6 @@ msgstr "स्क्रीन सेवर"
 #, fuzzy
 msgid "Screen saver: the console's"
 msgstr "स्क्रीन सेवर: कंसोल वाला"
-
-#: src/games/ProfilePin.cpp
-#, fuzzy
-msgid "Enter Admin PIN"
-msgstr "एडमिन PIN"
 
 #: src/games/RomanCourse.h
 #, fuzzy
@@ -31686,11 +31681,6 @@ msgstr "कम बेहतर है"
 #, fuzzy
 msgid "lower wins"
 msgstr "कम वाला जीते"
-
-#: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
-#, fuzzy
-msgid "Switch player"
-msgstr "खिलाड़ी बदलो"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy

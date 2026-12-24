@@ -970,15 +970,15 @@ msgstr "Wi-Fi"
 msgid "Network & time."
 msgstr "Red y hora."
 
-#: src/engine/AppRegistry.cpp
+#: src/engine/AppRegistry.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Profiles"
 msgstr "Perfiles"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "Switch player."
-msgstr "Cambia de jugador."
+msgid "Change profile."
+msgstr "Cambia de perfil."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
@@ -1205,7 +1205,7 @@ msgstr "Una Raspberry Pi con un teléfono"
 msgid "An Anbernic RG40XX V"
 msgstr "Una Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "OK"
@@ -1426,12 +1426,12 @@ msgstr "Empezar"
 msgid "Finish"
 msgstr "Acabar"
 
-#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#: src/engine/SetupDraw.cpp src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "New player"
 msgstr "Jugador nuevo"
 
-#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#: src/engine/SetupDraw.cpp src/games/ProfileDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Name"
 msgstr "Nombre"
@@ -1833,8 +1833,8 @@ msgstr "Todo listo"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
-msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
-msgstr "Ahora la consola pregunta quién juega. Preparar otra vez y el recorrido están en Ajustes, pestaña Admin."
+msgid "Next, choose a profile. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "Ahora elige un perfil. Preparar otra vez y el recorrido están en Ajustes, pestaña Admin."
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -1856,20 +1856,20 @@ msgstr "Cambiar el nombre"
 msgid "Change the PIN"
 msgstr "Cambiar el PIN"
 
-#: src/engine/SetupSteps.cpp
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp
 #, fuzzy
-msgid "No network yet"
-msgstr "Aún sin red"
+msgid "Connected"
+msgstr "Conectado"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
 msgid "Set up, not connected"
 msgstr "Guardada, sin conexión"
 
-#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp
+#: src/engine/SetupSteps.cpp
 #, fuzzy
-msgid "Connected"
-msgstr "Conectado"
+msgid "No network yet"
+msgstr "Aún sin red"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -1948,8 +1948,8 @@ msgstr "Ant. y Sig. pasan la página. Una letra de la derecha lleva a los juegos
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "This is who is playing. Press the name to change player."
-msgstr "Aquí pone quién juega. Pulsa el nombre para cambiar de jugador."
+msgid "This is the profile in use. Press the name to choose another."
+msgstr "Este es el perfil en uso. Pulsa el nombre para elegir otro."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -1978,13 +1978,13 @@ msgstr "La casa sale del juego, y el juego te espera hasta que vuelvas."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
-msgstr "Al encenderse, la consola pregunta quién juega. El perfil de Admin pide el PIN."
+msgid "The console starts by asking for your profile. The administrator's asks for the PIN."
+msgstr "Al encenderse, la consola te pide tu perfil. El de Admin pide el PIN."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Edit renames a player, removes one, and opens their list of games."
-msgstr "Editar cambia el nombre de un jugador, lo quita y abre su lista de juegos."
+msgid "The pencil renames a player, removes one, and opens their list of games."
+msgstr "El lápiz cambia el nombre de un jugador, lo quita y abre su lista de juegos."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -31514,18 +31514,23 @@ msgstr "nuevo"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Who is playing?"
-msgstr "¿Quién juega?"
+msgid "%s (Admin)"
+msgstr "%s (Admin)"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Guest plays without saving scores"
-msgstr "Invitado juega sin guardar puntos"
+msgid "Enter Admin PIN"
+msgstr "PIN de Admin"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Edit"
-msgstr "Editar"
+msgid "Tap to show or hide from launcher"
+msgstr "Toca para mostrar u ocultar"
+
+#: src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Only the admin can change these"
+msgstr "Solo Admin puede cambiarlos"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31534,13 +31539,18 @@ msgstr "Añadir"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Max %u"
-msgstr "Máximo %u"
+msgid "Guest's scores are not saved."
+msgstr "Los puntos del invitado no se guardan."
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "%s (Admin)"
-msgstr "%s (Admin)"
+msgid "Playing as Guest"
+msgstr "Modo invitado"
+
+#: src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Choose your profile"
+msgstr "Elige tu perfil"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31562,16 +31572,6 @@ msgstr "Solo Admin puede quitar jugadores"
 msgid "Removing also clears their scores"
 msgstr "Al quitarlo se borran sus puntos"
 
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Tap to show or hide from launcher"
-msgstr "Toca para mostrar u ocultar"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Only the admin can change these"
-msgstr "Solo Admin puede cambiarlos"
-
 #: src/games/ProfileLook.cpp
 #, fuzzy
 msgid "Screen saver"
@@ -31581,11 +31581,6 @@ msgstr "Salvapantallas"
 #, fuzzy
 msgid "Screen saver: the console's"
 msgstr "Salvapantallas: el de la consola"
-
-#: src/games/ProfilePin.cpp
-#, fuzzy
-msgid "Enter Admin PIN"
-msgstr "PIN de Admin"
 
 #: src/games/RomanCourse.h
 #, fuzzy
@@ -31686,11 +31681,6 @@ msgstr "gana el más bajo"
 #, fuzzy
 msgid "lower wins"
 msgstr "gana el menor"
-
-#: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
-#, fuzzy
-msgid "Switch player"
-msgstr "Otro jugador"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy

@@ -565,7 +565,7 @@ console, not a missing tile. And parsing must allocate nothing per frame.
 ### 4.8 The administrator sets the level a player starts from
 
 **What.** The administrator already chooses which games each player sees (the
-Edit menu's per-player Games list). Extend that list so that, for a game that
+pencil menu's per-player Games list). Extend that list so that, for a game that
 is a course, the administrator can also pick the level the player starts at --
 an administrator who knows a player is past counting to ten can put them
 at the right level on the first visit instead of letting the ladder climb

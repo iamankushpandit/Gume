@@ -210,7 +210,7 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
               APP_CAP_ADMIN_ONLY),
     systemApp("wifi", "Wi-Fi", "Network & time.", LauncherIcon::WiFi, wifi,
               APP_CAP_DEVICE_STATUS | APP_CAP_NETWORK | APP_CAP_ADMIN_ONLY),
-    systemApp("profiles", "Profiles", "Switch player.", LauncherIcon::Profiles, profiles,
+    systemApp("profiles", "Profiles", "Change profile.", LauncherIcon::Profiles, profiles,
               APP_CAP_PROFILES, true),
     systemApp("systeminfo", "System Info", "Device status.", LauncherIcon::SystemInfo, systemInfo,
               APP_CAP_DEVICE_STATUS | APP_CAP_DIAGNOSTICS | APP_CAP_ADMIN_ONLY, true),

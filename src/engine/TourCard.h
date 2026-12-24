@@ -51,8 +51,8 @@ constexpr Most MOST_LINES[] = {
     {SetupFlow::TourPage::Lock, 7, 7},
     {SetupFlow::TourPage::Gear, 7, 7},
     {SetupFlow::TourPage::Game, 7, 7},
-    {SetupFlow::TourPage::Picker, 7, 5},
-    {SetupFlow::TourPage::Edit, 7, 5},
+    {SetupFlow::TourPage::Picker, 7, 3},
+    {SetupFlow::TourPage::Edit, 7, 4},
     {SetupFlow::TourPage::Games, 7, 4},
     {SetupFlow::TourPage::Cards, 3, 2},
 };

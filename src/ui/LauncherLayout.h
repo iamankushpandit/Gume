@@ -190,7 +190,7 @@ Rect speakerRect(Board::LayoutMode mode, int16_t screenW);
 
 /* The player picker's padlock and speaker. It draws its own header and no top
  * bar, so like the launcher it carries the pair itself: at the right-hand end
- * of the "Who is playing?" row, in both orientations. Here rather than in
+ * of the "Choose your profile" row, in both orientations. Here rather than in
  * ProfileApp because the runtime and the handheld's d-pad read them too. */
 Rect pickerLockRect(int16_t screenW);
 Rect pickerSpeakerRect(int16_t screenW);

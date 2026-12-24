@@ -514,7 +514,7 @@ Zero W and Zero WH.
 ## The games
 
 Every game can be hidden from a player's launcher
-in **Profiles → Edit → Games**, so you can pare the list down to what one player
+in **Profiles → the player's pencil → Games**, so you can pare the list down to what one player
 needs without touching anyone else's. Only the admin can change it.
 
 **A console plays only the games its own controls play well, and says so
@@ -1034,10 +1034,10 @@ active player switches the device back to Guest.
 
 Device settings — theme, screen saver, screen position, brightness, Wi-Fi, time
 zone, the BLE beacon — stay global. The theme and the saver are the console's
-default: the administrator can give a player their own in **Profiles → Edit →
-Theme and saver**, where the saver plays in a window as it is chosen, and the
+default: the administrator can give a player their own in **Profiles → the
+player's pencil → Theme and saver**, where the saver plays in a window as it is chosen, and the
 console turns to that player's colours when they are picked. The screen that
-asks who is playing is always in the console's, whoever played last. Players
+asks for a profile is always in the console's, whoever played last. Players
 cannot change it themselves; the administrator and Guest always see the
 console's.
 
@@ -1417,7 +1417,7 @@ time it out and the old calibration is still there. Boards with capacitive
 panels have nothing to fit and say so instead of offering the button.
 
 Game visibility is **not** here — it is per player, so it lives with the player,
-under *Profiles → Edit → Games*. See [The admin profile](#the-admin-profile).
+under *Profiles → the player's pencil → Games*. See [The admin profile](#the-admin-profile).
 
 Brightness floors at **25%, not 0**, deliberately: at lower duty the panel is
 unreadable and a player who dragged the slider to the bottom could not see the
@@ -1521,12 +1521,17 @@ says how.
 
 One profile is the **admin**, and it is guarded by a four-digit PIN. It carries
 a small padlock in the profile picker, so the lock is visible before the tap
-rather than after it.
+rather than after it. The picker, *Choose your profile*, shows each player as a
+round bubble with their first letter in a colour of its own and their name
+below; the profile in use has a ring round it. The pencil beside a bubble opens
+that player's menu, the bubble with a plus adds a player, and there is always
+one for Guest. The first time Guest is chosen after a start, the console says
+once that Guest's scores are not saved.
 
 The PIN is asked for on the two routes *into* the admin profile:
 
 - switching to it,
-- opening its **Edit** menu — which reaches rename and that profile's
+- opening its menu with the **pencil** — which reaches rename and that profile's
   per-player game list.
 
 It is asked **every time**, including immediately after a correct entry.
@@ -1535,7 +1540,7 @@ one who typed the PIN — which is the entire situation this guards against, a
 device handed to a player mid-session.
 
 **The admin decides who plays what.** Game visibility is per player, set from
-*Profiles → Edit → Games*, and only the admin can change it. Anyone can open
+*Profiles → the player's pencil → Games*, and only the admin can change it. Anyone can open
 the list and see which games are on or off — a player seeing that something is
 switched off is fine, and better than a launcher that is mysteriously short —
 but the checkboxes only respond to the admin. Before this the feature enforced
@@ -1889,7 +1894,7 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 
 - **Profiles** -- shown at boot; picks whose scores are being written. Carries
   the Braino! product mark in a branded header, with the copyright line
-  beside it, and the battery between Add Player and Done.
+  beside it, and the battery at the foot, on the row *Done* is on.
 - **Scores** -- two tabs:
   - **Mine** shows bests and worsts for the active player, per game.
   - **Device** shows the device-wide best and its holder across every player on
@@ -1940,7 +1945,8 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 </p>
 
 <p align="center">
-  <img src="docs/screens/profiles.png" width="360" alt="Profiles: who is playing">
+  <img src="docs/screens/profiles.png" width="360" alt="Profiles: choose your profile, a bubble for each player">
+  <img src="docs/screens/profiles-guest.png" width="360" alt="Profiles: Guest's scores are not saved, said once after a start">
   <img src="docs/screens/about-radios.png" width="360" alt="About: what the radios do">
   <img src="docs/screens/about-phones.png" width="360" alt="About: phones in the room, on a console they can join">
   <img src="docs/screens/about-cards.png" width="360" alt="About: games from a card, how many are in, Wi-Fi off while one is open on a board, and what one can reach">

@@ -94,7 +94,7 @@ the board images.
 |---|---|---|---|---|---|---|
 | 41 | Guest stores nothing at all: no score, level, practice, saved game or game list | README, site, PRIVACY, DATA-FLOWS | `walk_test.py`: once the program has stopped, no setting and no file of Guest's slot, beside the files the players' visits wrote | PC | walk, walk-cards | test |
 | 42 | A game across consoles is the console's and survives a change of player and a power cut, Guest's too | README | none yet: two PC programs over the BLE loopback, one restarted | — | — | open |
-| 43 | Switching to the administrator asks the PIN, and so does opening the administrator's Edit | README, PRIVACY | `walk_test.py` (the PIN pad on the way in, and on the administrator's own Edit) | PC | walk, walk-cards | test |
+| 43 | Switching to the administrator asks the PIN, and so does the pencil beside the administrator's bubble | README, PRIVACY | `walk_test.py` (the PIN pad on the way in, and on the administrator's own Edit) | PC | walk, walk-cards | test |
 | 44 | The PIN is asked every time, even of the administrator straight after typing it | README | `walk_test.py`: the administrator chooses the administrator again and is asked | PC | walk, walk-cards | test |
 | 45 | Settings, Wi-Fi and System Info are the administrator's alone: no gear and no tile for anybody else | README, site, PRIVACY, DATA-FLOWS | `walk_test.py`: the gear is in the header for the administrator and nobody else | PC | walk, walk-cards | test |
 | 46 | Going idle or locking ends the administrator's session, and a room playing on its phones does not keep it open | README | `walk_test.py`: after the lock screen, and after the screen saver has come up by itself, the launcher has no gear; `idle_clock_test.cpp` (what the session is counted from); `phone_guard_test.py`: phones that typed no code play for longer than the idle time over the administrator's Settings, then over a quiz | source, PC | host, walk, walk-cards | test |
@@ -105,7 +105,7 @@ the board images.
 | 51 | A new PIN is typed twice and kept only if both agree | README | none yet: a walk step on Change admin PIN | — | — | open |
 | 52 | A new console's PIN is 0000 until the setup's administrator chooses one | README, PRIVACY | `walk_test.py`: the setup's Keep 0000 and the PIN typed after it; `setup_flow_test.cpp` | PC | walk, host | test |
 | 53 | Each player's game list is their own, keyed by the game, and a player removed takes only their own | README | `game_visibility_test.cpp` | source | host | test |
-| 54 | A player's own theme and saver are the administrator's to give, Guest has none, and the screen that asks who is playing is in the console's, whoever played last | README | `player_look_test.cpp`; `walk_test.py`: after a player with a theme of their own, that screen and the lock screen over it are in the console's theme, one set over the cable meanwhile included, and a theme being picked for a player goes with the administrator's session | source, PC | host, walk, walk-cards | test |
+| 54 | A player's own theme and saver are the administrator's to give, Guest has none, and the screen that asks for a profile is in the console's, whoever played last | README | `player_look_test.cpp`; `walk_test.py`: after a player with a theme of their own, that screen and the lock screen over it are in the console's theme, one set over the cable meanwhile included, and a theme being picked for a player goes with the administrator's session | source, PC | host, walk, walk-cards | test |
 | 55 | The lock screen is an accidental-touch guard: a hold of about a second unlocks, and it returns to the same screen | README, SECURITY | `walk_test.py` (the padlock, the hold and the screen after it) | PC | walk, walk-cards | test |
 | 56 | The player picker stays open to everyone, so the administrator can always get back in | README | `walk_test.py`: Guest and the player reach Profiles from the launcher's name | PC | walk, walk-cards | test |
 
@@ -336,6 +336,13 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 173 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and neither the row nor its words cut short | README | `level_goal_test.cpp` (how many are full, how many more it says, and what is drawn in a room of every width), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
+
+## Choose your profile
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 174 | Choose your profile shows each player as a bubble with their first letter and their name below, told apart by the letter and the name as well as by colour, and seen in every theme | README | `player_bubbles_test.cpp`: on every panel, both ways up, no bubble, name, pencil or padlock touches another; in every theme a bubble is 3:1 on the ground and its letter 4.5:1 on it | source | host | test |
+| 175 | The first time Guest is chosen after a start, the console says that Guest's scores are not saved, and only then | README | `walk_test.py`: the note is up the first time Guest is chosen, and never after another player or a second time | PC | walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 

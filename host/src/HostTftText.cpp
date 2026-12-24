@@ -171,7 +171,7 @@ int32_t TFT_eSPI::ttWidthPermille(uint8_t font) const {
         "Network", "Memory", "Battery", "Settings", "Board", "About", "Scores",
         "Profiles", "Nearby", "Tap the answer", "How many objects?",
         "Which time is shown?", "Level", "Score", "Streak", "Best", "Correct",
-        "Next", "Prev", "Done", "Add Player", "Guest", "Admin", "Who is playing?",
+        "Next", "Prev", "Done", "Add Player", "Guest", "Admin", "Choose your profile",
         "Power", "Sound", "Theme", "Wi-Fi", "Sync now", "Back", "Multiplication",
         "Whack A Mole", "Finger Counting", "Roman Numerals", "Backgammon",
     };

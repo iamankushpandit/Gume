@@ -74,7 +74,7 @@ const char* pageWords(TourPage page) {
         case TourPage::Pages:
             return Lang::key("Prev and Next turn the page. A letter on the right goes straight to the games that begin with it.");
         case TourPage::Name:
-            return Lang::key("This is who is playing. Press the name to change player.");
+            return Lang::key("This is the profile in use. Press the name to choose another.");
         case TourPage::Lock:
             return Board::hasSound()
                 ? Lang::key("The padlock turns the screen off and locks it. The speaker beside it mutes the sound.")
@@ -86,9 +86,9 @@ const char* pageWords(TourPage page) {
                 ? Lang::key("Home leaves a game, and the game waits for you to come back. The BOOT button does the same.")
                 : Lang::key("Home leaves a game, and the game waits for you to come back.");
         case TourPage::Picker:
-            return Lang::key("The console starts by asking who is playing. The administrator's profile asks for the PIN.");
+            return Lang::key("The console starts by asking for your profile. The administrator's asks for the PIN.");
         case TourPage::Edit:
-            return Lang::key("Edit renames a player, removes one, and opens their list of games.");
+            return Lang::key("The pencil renames a player, removes one, and opens their list of games.");
         case TourPage::Games:
             return SetupScreen::takesCards()
                 ? Lang::key("A player sees the games that are ticked here. Only the administrator can change the ticks. A card's games start unticked.")
@@ -151,13 +151,8 @@ Rect SetupScreen::tourTarget(GameHost& host) const {
         }
         case TourPage::Gear:   return LauncherLayout::gearRect(mode, w);
         case TourPage::Game:   return LauncherLayout::topBarHomeRect();
-        case TourPage::Picker: {
-            /* Inside the row: the line above it is closer than a ring is wide. */
-            const Rect row = ProfileApp::slotRect(0, w, h);
-            return Rect{static_cast<int16_t>(row.x + RING), static_cast<int16_t>(row.y + RING),
-                        static_cast<int16_t>(row.w - 2 * RING), static_cast<int16_t>(row.h - 2 * RING)};
-        }
-        case TourPage::Edit:   return ProfileApp::menuRect(0, w, h);
+        case TourPage::Picker: return ProfileApp::playerRect(0, w, h);
+        case TourPage::Edit:   return ProfileApp::pencilRect(0, w, h);
         case TourPage::Games:  return ProfileApp::gameCheckRect(0, w);
 #if GUME_CARD_GAMES
         case TourPage::Cards: {

@@ -27,9 +27,8 @@ public:
     void renderDynamic(GameHost& host) override;
 
     /* This screen draws no top bar -- it carries its own wordmark header --
-     * but the picker shows the battery, between Add Player and Done, the
-     * speaker and the rotation lock, and each is repainted alone when it
-     * changes: a full repaint for a battery tick is the flash the
+     * but the picker shows the battery, on the row Done is on, the speaker
+     * and the rotation lock, and each is repainted alone when it changes: a full repaint for a battery tick is the flash the
      * invalidation rule exists to stop. The other phases show none of them,
      * so nothing there changes. */
     bool renderChrome(GameHost& host) override;
@@ -58,8 +57,9 @@ public:
      * list, painted on the panel by the code that draws the real one. It is
      * not the active screen then, and takes no press. */
     void drawAsPicture(GameHost& host, bool gamesList, uint8_t player);
-    static Rect slotRect(uint8_t i, int16_t screenW, int16_t screenH);
-    static Rect menuRect(uint8_t i, int16_t screenW, int16_t screenH);
+    /* The player in place `i`, and the pencil beside them: what the tour rings. */
+    static Rect playerRect(uint8_t i, int16_t screenW, int16_t screenH);
+    static Rect pencilRect(uint8_t i, int16_t screenW, int16_t screenH);
     static Rect gameCheckRect(uint8_t row, int16_t screenW);
     /* The pad for the administrator's PIN is up (BrainoApp::screenUp()). */
     bool asksPin() const { return phase_ == Phase::PinEntry; }
@@ -68,7 +68,7 @@ public:
     uint8_t theme(Board& board) const;
 
 private:
-    enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry, Look };
+    enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry, Look, GuestNote };
 
     /* What a successful PIN entry should do. Both routes into the admin
      * profile are gated: switching to it, and opening its Edit menu (which
@@ -81,13 +81,8 @@ private:
     Rect pinConfirmRect(int16_t screenW, int16_t screenH) const;
     Rect pinCancelRect(int16_t screenW, int16_t screenH) const;
     Rect renameCancelRect(int16_t screenW, int16_t screenH) const;
-    /* The gap between Add Player and Done, which holds the battery badge: its
-     * measured width plus air either side, or 0 on a board with no battery
-     * sense, whose buttons keep their old width. Hit tests and drawing both
-     * ask, so the badge and the buttons cannot come to overlap. */
-    static int16_t batterySlot(Ui::Renderer& tft);
-    Rect addRect(int16_t screenW, int16_t screenH, int16_t slot) const;
-    Rect doneRect(int16_t screenW, int16_t screenH, int16_t slot) const;
+    Rect doneRect(int16_t screenW, int16_t screenH) const;
+    Rect noteOkRect(int16_t screenW, int16_t screenH) const;
     void drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H);
     void drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent, int8_t charger);
     Rect keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
@@ -103,6 +98,14 @@ private:
     uint8_t listedApps(Board& board) const;
     uint8_t rowCount(Board& board) const;
     uint8_t profileForRow(Board& board, uint8_t row) const;
+    void updatePick(GameHost& host, const TouchPoint& touch);
+    void renderPick(GameHost& host);
+    void drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool inUse);
+    void drawAddPlayer(Ui::Renderer& tft, uint8_t place);
+    /* What choosing Guest means, said once after each start and then never in
+     * the way: a console goes to Guest by itself as well, and says nothing. */
+    void renderGuestNote(GameHost& host);
+    bool guestTold_ = false;
 
     void beginPinEntry(uint8_t profile, PinPurpose purpose);
     void appendPinDigit(uint8_t digit);

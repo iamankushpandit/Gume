@@ -812,7 +812,7 @@ LAUNCHER_NAME = (140, 14)       # profileRect(): the player's name, beside the m
 SETUP_LEAVE = (124, 221)        # the first-time setup's Leave setup, second of its four
 SETUP_LEAVE_SURE = (80, 185)    # "Leave setup?" -> Leave setup, to the player picker
 PICKER_DONE = (245, 222)        # the picker's Done, with Guest chosen
-PICKER_ADMIN = (125, 72)        # the picker's first row, the administrator
+PICKER_ADMIN = (57, 83)         # the picker's first bubble, the administrator
 PIN_ZERO = (160, 209)           # the PIN pad's 0: 0000 is every new console's
 PIN_OK = (237, 209)
 

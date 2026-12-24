@@ -161,7 +161,7 @@ void ScoresApp::renderPracticeList(GameHost& host, Ui::Renderer& tft, int16_t sW
 
     const uint8_t pages = max<uint8_t>(1, (practiceRowCount_ + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
     Ui::drawPagerButton(tft, prevRect(sW, sH), tr("Prev"), page_ > 0);
-    Ui::drawButton(tft, switchRect(sW, sH), tr("Switch player"), Ui::accent(), Ui::outline(),
+    Ui::drawButton(tft, switchRect(sW, sH), tr("Profiles"), Ui::accent(), Ui::outline(),
                    Ui::onFill(Ui::accent()), false, Ui::Type::Text);
     Ui::drawPagerButton(tft, nextRect(sW, sH), tr("Next"), page_ + 1 < pages);
 }

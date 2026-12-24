@@ -637,6 +637,7 @@ class Walk:
     def __init__(self, console: Console, shots: Path | None, pose: bool = False):
         self.c = console
         self.pose = pose
+        self.guest_told = False          # Profiles says what Guest means once after a start
         self.shots = shots
         self.failures: list[str] = []
         self.checked = 0
@@ -1259,17 +1260,41 @@ class Walk:
     def picker(self) -> bool:
         return self.choose("name", True) and self.wait_screen("Profiles")
 
+    def pencil(self, player: str):
+        """Where the pencil beside a player's bubble is: the nearest control
+        with no words on it. None with no such player, or none beside it."""
+        at = self.find(player)
+        bare = [b["b"] for b in self.boxes if not b["n"] and not b["h"]]
+        if at < 0 or not bare:
+            return None
+        x0, y0, x1, y1 = self.boxes[at]["b"]
+        far = lambda b: abs(b[0] + b[2] - x0 - x1) + abs(b[1] + b[3] - y0 - y1)
+        near = min(bare, key=far)
+        return near if far(near) < 2 * (x1 - x0 + y1 - y0) else None
+
     def pin(self, digits: str):
         for d in digits:
             self.choose(d)
         self.choose("OK")
+
+    def guest_note(self, player: str):
+        """Guest's scores are not saved: said the first time Guest is chosen
+        after a start, never again, and never for anybody else."""
+        noted = self.s["screen"] == "Profiles" and self.find("OK") >= 0
+        due = player == "Guest" and not self.guest_told
+        if noted != due:
+            self.fail(f"the note about Guest is {'up' if noted else 'missing'} after choosing {player}")
+        if noted:
+            self.guest_told = True
+            self.check("The note about Guest", set())
+            self.choose("OK")
 
     def be(self, player: str, admin: bool = False):
         self.home()
         self.at(f"Player: {player}")
         if not self.picker():
             return
-        self.check(f"Who is playing, choosing {player}", self.controls)
+        self.check(f"Choose your profile, choosing {player}", self.controls)
         if admin and not self.admin:
             self.choose(player)
             self.check("Admin PIN pad", set())
@@ -1281,8 +1306,7 @@ class Walk:
             self.pin("0000")
         else:
             self.choose(player)
-            if self.s["screen"] != "Launcher" and self.find("Done") >= 0:
-                self.choose("Done")
+            self.guest_note(player)
         self.admin = admin
         self.wait_screen("Launcher")
         self.check(f"Launcher as {player}", self.launcher_header)
@@ -1619,11 +1643,11 @@ class Walk:
         if not any(n.upper().startswith("ANN") for n in self.names()):
             self.fail(f"the new player is not listed ({self.names()})")
             return
-        edits = [i for i, n in enumerate(self.names()) if n == "Edit"]
-        if len(edits) < 2:
-            self.fail(f"no Edit beside the new player ({self.names()})")
+        pencil = self.pencil("Ann")
+        if not pencil or pencil == self.pencil("Admin"):
+            self.fail(f"no pencil beside the new player ({self.names()})")
             return
-        if not self.go(self.boxes[edits[1]]["b"]):
+        if not self.go(pencil):
             return
         self.c.press("ok", 0.12)
         if self.find("Cancel") < 0:                  # the PIN is asked for every time
@@ -1680,10 +1704,14 @@ class Walk:
             self.fail(f"choosing the administrator again asked no PIN (on {self.s['screen']!r}: {self.names()[:12]})")
         self.c.press("back")
         self.wait(lambda: self.find("Guest") >= 0, 3.0)
-        # The administrator's own Edit, the first in the list: behind it are
-        # the name and the games of the one who may change everybody's.
-        self.where = "The administrator's Edit"
-        self.choose("Edit")
+        # The administrator's own pencil: behind it are the name and the
+        # games of the one who may change everybody's.
+        self.where = "The administrator's pencil"
+        pencil = self.pencil("Admin")
+        if not pencil or not self.go(pencil):
+            self.fail(f"no pencil beside the administrator ({self.names()})")
+            return
+        self.c.press("ok", 0.12)
         if self.s["screen"] != "Profiles" or not all(self.find(d) >= 0 for d in "0123456789"):
             self.fail(f"it asked no PIN (on {self.s['screen']!r}: {self.names()[:12]})")
         self.c.press("back")
@@ -1692,7 +1720,7 @@ class Walk:
 
     def own_theme(self, player: str, slot: int):
         """README: the administrator may give a player a theme of their own,
-        and the screen that asks who is playing is in the console's all the
+        and the screen that asks for a profile is in the console's all the
         same, whoever played last. Called while that player plays."""
         self.home()
         self.at(f"{player}'s own theme")
@@ -1710,7 +1738,7 @@ class Walk:
         cable(f"look {slot} theme {one}")
         if self.ground() == consoles:
             self.fail(f"{player}'s launcher is not in the theme {player} was given")
-        asked = "Who is playing"
+        asked = "Choose your profile"
         self.picker()
         self.shows(consoles, f"{asked}, after {player}")
         self.choose("lock", True)
@@ -1744,8 +1772,8 @@ class Walk:
         is on the screen as it is picked, off it with Back, and on it again
         with the page. Leaves one on, and that page open."""
         consoles = self.ground()
-        edits = [b["b"] for b in self.boxes if b["n"] == "Edit"] if self.picker() else []
-        if len(edits) < 2 or not self.go(edits[1]):
+        pencil = self.pencil("Ann") if self.picker() else None
+        if not pencil or not self.go(pencil):
             self.fail(f"no second player to edit ({self.names()})")
             return
         self.c.press("ok", 0.12)
@@ -1785,7 +1813,7 @@ class Walk:
             self.shows(consoles, "The lock screen, over a theme being picked")
         if not self.unlock():
             self.fail(f"the console does not come back from the saver (on {self.s['screen']!r})")
-        self.shows(consoles, "Who is playing, over a theme being picked")
+        self.shows(consoles, "Choose your profile, over a theme being picked")
         self.admin = False
         self.home()
         if self.wait_screen("Launcher"):
@@ -1845,6 +1873,7 @@ class Walk:
         self.go("Tap to ERASE")
         self.c.restarts(lambda: self.c.press("ok", 0.12))
         self.admin = False
+        self.guest_told = False
         if not self.wait_screen("Setup", limit=START_WAIT):
             return                       # a console with nobody on it is asked how it is to be set up
         self.check("Setup, after Reset device")
@@ -1929,6 +1958,7 @@ class Walk:
         and the console says so too."""
         self.at("After a restart")
         self.admin = False
+        self.guest_told = False
         if not self.wait_screen("Profiles", "Launcher", limit=START_WAIT):
             return
         if self.s["screen"] == "Profiles" and self.find("Done") >= 0:
@@ -2301,8 +2331,8 @@ def check_notices(walk: "Walk"):
         walk.c.ask('notice ""')
         walk.picker()
         notice_both_ways(walk, folder, "the player picker")
-        edits = sorted((b["b"] for b in walk.boxes if b["n"] == "Edit"), key=lambda b: (b[1], b[0]))
-        if len(edits) != 2:
+        edits = [walk.pencil("Admin"), walk.pencil("Ann")]
+        if None in edits:
             walk.fail(f"not two players to edit ({walk.names()})")
             return
         walk.choose(edits[0])
@@ -2320,7 +2350,7 @@ def check_notices(walk: "Walk"):
             walk.c.settle(0.4)
             walk.choose(out)
             walk.c.settle(0.3)
-            if walk.find("Remove") < 0 and walk.find("Edit") < 0:
+            if walk.find("Remove") < 0 and walk.find("Guest") < 0:
                 walk.fail(f"{out} on a player's {page} does nothing")
                 return
             walk.c.ask("set layout horizontal")
@@ -2328,8 +2358,13 @@ def check_notices(walk: "Walk"):
             if walk.find("Remove") < 0:          # that page led back to the player list
                 walk.choose(edits[1])
         walk.home()
+        walk.picker()
+        walk.choose("Guest")
+        notice_both_ways(walk, folder, "the note about Guest")
         walk.c.ask("lock")
-        walk.be("Guest")
+        walk.guest_note("Guest")
+        walk.admin = False
+        walk.wait_screen("Launcher")
 
 
 def check_apps_given(walk: "Walk"):
@@ -2444,6 +2479,7 @@ def main() -> int:
                 small.mkdir()
                 console = Console(args.binary, small, "%dx%d" % SMALL_PANEL, extra=extra)
                 walk.c, walk.admin, walk.pose = console, False, False
+                walk.guest_told = False
                 check_notices(walk)
                 check_letters(walk)
             except (RuntimeError, OSError) as e:

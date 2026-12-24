@@ -761,8 +761,12 @@ def slow(binary: str, tmp: Path) -> list[str]:
         walk.at("A name typed on a phone")
         walk.home()
         walk.picker()
-        edits = [b["b"] for b in walk.boxes if b["n"] == "Edit"]
-        walk.go(edits[1])
+        player = next(n for n in walk.names(False) if n and n not in ("Admin", "Guest", "Add Player", "Done"))
+        pencil = walk.pencil(player)
+        if not pencil:
+            walk.fail(f"no pencil beside {player} ({walk.names()})")
+            return walk.failures
+        walk.go(pencil)
         console.press("ok", 0.12)
         if walk.find("Cancel") < 0:                      # the PIN is asked for every time
             walk.pin(RIGHT)

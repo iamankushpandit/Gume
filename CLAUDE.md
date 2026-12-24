@@ -1574,7 +1574,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   `python tools/check_lang.py`.
 - **The theme and the saver are the console's, and a player may have their
   own.** The setup and Settings choose the console's; the administrator gives
-  a player another in Profiles -> Edit -> *Theme and saver*, in the
+  a player another in Profiles -> pencil -> *Theme and saver*, in the
   first-time setup's Players step (a Theme button above Rename), or with the
   console's `look`, and the player has no control for it. One `p<N>_look` U16 per
   player, absent meaning "the console's" (`src/hal/PlayerLook.h`, pure,
@@ -1583,7 +1583,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   see the console's, so the console's own setting is always what an
   administrator is looking at when changing it. `Board::activeThemeMode()` /
   `activeSaverStyle()` answer for the active player from a RAM mirror reset
-  wherever the visibility mirror is. **The screen that asks who is playing is
+  wherever the visibility mirror is. **The screen that asks for a profile is
   the console's**, whoever played last: they are still the active player while
   it is up, so `BrainoApp::applyPlayerLook()`, the one place that decides the
   theme on the panel, asks `ProfileApp::theme()` there -- the console's, or
@@ -1593,7 +1593,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   full paint, once the next has begun, and as idle ends an administrator's
   session.
 - **The admin PIN gates every route to admin powers**: switching to the admin
-  profile, opening its Edit menu (rename plus its per-player game list), and
+  profile, opening its menu with the pencil (rename plus its per-player game list), and
   the serial console's `unlock` (see "The serial console"). One profile is admin
   (`Board::adminProfileIndex()`, one `uint16_t` PIN beside it in NVS). Add
   another way to become admin and it needs the same gate. It is asked **every
@@ -1765,6 +1765,17 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     their words in the language that is up (`engine/SetupFooter.h`, pure,
     `test/host/setup_footer_test.cpp`), on a panel 240 wide too. The page key
     presses Next (`Ui::setPageOn()`), and never Finish.
+- **The player picker is six bubbles, laid out and coloured by
+  `src/games/PlayerBubbles.h`** (pure, `test/host/player_bubbles_test.cpp`):
+  the players, Guest, and Add Player while there is room for one. A bubble is
+  a fill and an outline of one square whose corners are round all the way, so
+  the d-pad's selector stops on it and rings it round. Nothing is drawn over
+  its edge, and its pencil's middle is outside that square, or the selector
+  would take the bubble for the panel under the pencil. A player's colour is
+  worked out from their place and the theme, never stored, and is never the
+  only thing that tells two apart. `profiles_` keeps `guestTold_`: what Guest
+  means is said the first time somebody chooses Guest after a start, and never
+  when the console goes to Guest by itself.
 - **Boot must not leave the admin profile active.** `BrainoApp::begin()`
   drops to Guest if it finds admin selected. The picker's Done button goes home
   with whatever is already active, so a remembered admin selection is a PIN
@@ -2521,7 +2532,9 @@ src/games/                one or more files per game (tools/game_libs.py
                           Wi-Fi is WifiApp (phases, input, drawing),
                           WifiPassword (the password phase) and
                           WifiConnect (scan, join, rejoin); Profiles is
-                          ProfileApp, ProfileDraw, ProfileRename,
+                          ProfileApp, ProfileDraw, PlayerBubbles (where the
+                          picker's bubbles stand and their colours; pure,
+                          host-tested), ProfileRename,
                           ProfilePin (the admin PIN pad) and ProfileLook (a player's own
                           theme and saver).
                           MathCourse, MultiplicationCourse and
