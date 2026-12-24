@@ -164,6 +164,16 @@ const char* context() { return screenUp; }
 }
 namespace Ui {
 uint32_t nextStopEpoch() { return namedEpoch; }
+// The runtime counts its changes of screen; here a screen changes with its name.
+uint32_t screenEpoch() {
+    static const char* seen = screenUp;
+    static uint32_t changes = 0;
+    if (screenUp != seen) {
+        seen = screenUp;
+        ++changes;
+    }
+    return changes;
+}
 Theme currentTheme() { return Theme{}; }
 uint8_t cornerRadius() { return 4; }
 uint16_t bg() { return 0x0000; }
