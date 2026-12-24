@@ -139,7 +139,7 @@ private:
      * place. Paints that and nothing else (ProfileDraw.cpp). */
     void drawTitle(GameHost& host);
     void drawTitleWords(GameHost& host);
-    Rect noticePlace(int16_t screenW, int16_t screenH) const;
+    Rect noticePlace(int16_t screenW) const;
     static void drawMarkRow(Ui::Renderer& tft, int16_t W, int16_t from);
     /* In the tour's picture there is no notice: it is on the tour's card. */
     bool picture_ = false;

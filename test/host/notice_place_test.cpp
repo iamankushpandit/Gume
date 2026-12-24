@@ -45,9 +45,9 @@ struct Panel {
     int16_t w, h;
 };
 /* Every size a launcher is laid out at: the boards, the RG40XX V and the
- * Raspberry Pi, the Galaxy Tab A and the Portal+. */
+ * Raspberry Pi, the Galaxy Tab A and the Portal+, and 512x384 beside them. */
 constexpr Panel PANELS[] = {{320, 240}, {480, 320}, {341, 256}, {426, 240}, {360, 240},
-                            {384, 240}, {400, 240}, {480, 270}, {640, 360}, {640, 480}};
+                            {384, 240}, {400, 240}, {480, 270}, {640, 360}, {640, 480}, {512, 384}};
 
 bool meet(const Rect& a, const Rect& b) {
     return a.w > 0 && b.w > 0 && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h &&
@@ -117,6 +117,20 @@ void picker(int16_t w, int16_t h) {
     clear("the picker's rotation lock", r, pickerRotateRect(w), w, h);
 }
 
+/* The pages Profiles opens from the picker. */
+void playerPages(int16_t w, int16_t h) {
+    using namespace NoticePlace;
+    const Rect menu = playerMenu(w), page = playerPage(w), pin = pinPage(w), name = playerName(w);
+    onPanel("a player's menu", menu, w, h);
+    clear("the menu's first buttons", menu, Rect{0, menuTop(h > w), w, h}, w, h);
+    onPanel("a player's page", page, w, h);
+    clear("the page's Back", page, playerBack(w), w, h);
+    onPanel("the PIN pad", pin, w, h);
+    clear("the pad's Back", pin, pinBack(), w, h);
+    onPanel("a player's name", name, w, h);
+    clear("the name being typed", name, Rect{0, NAME_FIELD_Y, w, h}, w, h);
+}
+
 void setup(int16_t w, int16_t h) {
     using namespace LauncherLayout;
     const Rect lock = setupLockRect(w);
@@ -142,6 +156,8 @@ int main() {
             launcher(Board::LayoutMode::Vertical, p.h, p.w);
             picker(p.w, p.h);
             picker(p.h, p.w);
+            playerPages(p.w, p.h);
+            playerPages(p.h, p.w);
             setup(p.w, p.h);
             setup(p.h, p.w);
         }

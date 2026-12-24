@@ -2269,6 +2269,16 @@ def check_notices(walk: "Walk"):
         walk.c.ask("unlock 0000")
         if not walk.c.ask("profile-add Ann").startswith("ok"):
             walk.fail(f"the console added no player: {walk.c.reply!r}")
+        # One in a top bar as that screen is left: the bar went on taking the
+        # presses where it had stood, a player's Back among them.
+        walk.choose("gear", True)
+        if not walk.wait_screen("Settings"):
+            walk.fail("the gear does not open Settings")
+            return
+        walk.c.ask(f'notice "{NOTICE}"')
+        walk.c.settle(0.3)
+        walk.home()
+        walk.c.ask('notice ""')
         walk.picker()
         notice_both_ways(walk, folder, "the player picker")
         edits = sorted((b["b"] for b in walk.boxes if b["n"] == "Edit"), key=lambda b: (b[1], b[0]))
@@ -2284,7 +2294,17 @@ def check_notices(walk: "Walk"):
                                 ("Theme and saver", "Back", 38)):
             walk.choose(page)
             notice_both_ways(walk, folder, f"a player's {page}", rows)
+            # Upright, where Back stands under that bar's slot.
+            walk.c.ask("unlock 0000")
+            walk.c.ask("set layout vertical")
+            walk.c.settle(0.4)
             walk.choose(out)
+            walk.c.settle(0.3)
+            if walk.find("Remove") < 0 and walk.find("Edit") < 0:
+                walk.fail(f"{out} on a player's {page} does nothing")
+                return
+            walk.c.ask("set layout horizontal")
+            walk.c.settle(0.4)
             if walk.find("Remove") < 0:          # that page led back to the player list
                 walk.choose(edits[1])
         walk.home()

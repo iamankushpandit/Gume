@@ -68,29 +68,25 @@ bool ProfileApp::renderChrome(GameHost& host) {
     return true;
 }
 
-Rect ProfileApp::noticePlace(int16_t W, int16_t H) const {
+Rect ProfileApp::noticePlace(int16_t W) const {
     switch (phase_) {
         case Phase::Pick:     // 27: the strip is 30 rows
             return NoticePlace::markRow(
                 W, static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word)), 27);
         case Phase::Menu:
-            return Rect{8, 22, static_cast<int16_t>(W - 16), 34};
+            return NoticePlace::playerMenu(W);
         case Phase::Games:
         case Phase::Look:
-            return Rect{8, 2, static_cast<int16_t>(gamesBackRect(W).x - 16), 26};
-        case Phase::PinEntry: {
-            const Rect back = pinCancelRect(W, H);
-            const int16_t x = static_cast<int16_t>(back.x + back.w + 8);
-            return Rect{x, 2, static_cast<int16_t>(W - 8 - x), 25};
-        }
+            return NoticePlace::playerPage(W);
+        case Phase::PinEntry:
+            return NoticePlace::pinPage(W);
         default:
-            return Rect{8, 1, static_cast<int16_t>(W - 16), 25};
+            return NoticePlace::playerName(W);
     }
 }
 
 bool ProfileApp::noticeRect(GameHost& host, Rect& place) {
-    place = noticePlace(static_cast<int16_t>(host.display().width()),
-                        static_cast<int16_t>(host.display().height()));
+    place = noticePlace(static_cast<int16_t>(host.display().width()));
     return true;
 }
 
@@ -121,7 +117,7 @@ void ProfileApp::drawTitle(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
-    const Rect place = noticePlace(W, H);
+    const Rect place = noticePlace(W);
     const char* words = picture_ ? nullptr : host.headerNotice();
     if (phase_ == Phase::Pick) {
         tft.fillRect(place.x, place.y, place.w, place.h, Ui::surface());

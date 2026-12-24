@@ -13,6 +13,7 @@
 #include "engine/AppRegistry.h"
 #include "hal/Board.h"
 #include "ui/LauncherLayout.h"
+#include "ui/NoticePlace.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -114,14 +115,14 @@ Rect ProfileApp::menuActionRect(uint8_t i, int16_t screenW, int16_t screenH) con
         const int16_t actionW = static_cast<int16_t>(min<int16_t>(200, screenW - 40));
         const uint8_t row = i == 4 ? 2 : (i < 2 ? i : static_cast<uint8_t>(i + 1));
         return Rect{static_cast<int16_t>((screenW - actionW) / 2),
-                    static_cast<int16_t>(76 + row * 42), actionW, 36};
+                    static_cast<int16_t>(NoticePlace::menuTop(true) + row * 42), actionW, 36};
     }
     const int16_t wide = static_cast<int16_t>(min<int16_t>(300, screenW - 40));
     const int16_t gap = 8;
     const int16_t half = static_cast<int16_t>((wide - gap) / 2);
     const int16_t x0 = static_cast<int16_t>((screenW - wide) / 2);
     const uint8_t row = i < 2 ? 0 : (i == 4 ? 1 : 2);
-    const int16_t y = static_cast<int16_t>(64 + row * 42);
+    const int16_t y = static_cast<int16_t>(NoticePlace::menuTop(false) + row * 42);
     if (i == 4) return Rect{x0, y, wide, 34};
     const bool right = (i == 1 || i == 3);
     return Rect{static_cast<int16_t>(right ? x0 + half + gap : x0), y, half, 34};
@@ -132,7 +133,7 @@ Rect ProfileApp::gameCheckRect(uint8_t row, int16_t screenW) {
                 static_cast<int16_t>(screenW - 16), 27};
 }
 Rect ProfileApp::gamesBackRect(int16_t screenW) const {
-    return Rect{static_cast<int16_t>(screenW - 72), 4, 64, 24};
+    return NoticePlace::playerBack(screenW);
 }
 Rect ProfileApp::gamesPrevRect(int16_t screenH) const {
     return Rect{8, static_cast<int16_t>(screenH - 30), 92, 25};

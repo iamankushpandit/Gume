@@ -78,4 +78,25 @@ inline Rect setupTitle(int16_t lockX) {
     return Rect{8, 2, static_cast<int16_t>(lockX - 16), 25};
 }
 
+/* Profiles' pages, each with the control its title stands beside or over,
+ * which the page draws from here: a player's Games and Theme and saver, with
+ * Back at the right; the PIN pad, with Back at the left; a player's menu,
+ * over its first button; and a name, over its field. */
+inline Rect playerBack(int16_t w) { return Rect{static_cast<int16_t>(w - 72), 4, 64, 24}; }
+inline Rect playerPage(int16_t w) {
+    return Rect{8, 2, static_cast<int16_t>(playerBack(w).x - 16), 26};
+}
+
+inline Rect pinBack() { return Rect{6, 6, 52, 22}; }
+inline Rect pinPage(int16_t w) {
+    const int16_t x = static_cast<int16_t>(pinBack().x + pinBack().w + 8);
+    return Rect{x, 2, static_cast<int16_t>(w - 8 - x), 25};
+}
+
+constexpr int16_t menuTop(bool tall) { return tall ? 76 : 64; }
+inline Rect playerMenu(int16_t w) { return Rect{8, 22, static_cast<int16_t>(w - 16), 34}; }
+
+constexpr int16_t NAME_FIELD_Y = 28;
+inline Rect playerName(int16_t w) { return Rect{8, 1, static_cast<int16_t>(w - 16), 25}; }
+
 }   // namespace NoticePlace

@@ -251,6 +251,10 @@ bool BrainoApp::settleNotice() {
     Rect place{};
     if (activeGame_ != nullptr && activeGame_->noticeRect(*this, place)) {
         const bool lifted = liftStrip();
+        /* No top bar is up, so none is holding a notice. Left set, the bar of
+         * the screen before went on taking presses where its title was, over
+         * this screen's own controls. */
+        topBarNotice_ = nullptr;
         if (text == headerNotice_ && !bannerNeedsPaint_) return lifted;
         const bool shown = headerNotice_ != nullptr || text != nullptr;
         headerNotice_ = text;
