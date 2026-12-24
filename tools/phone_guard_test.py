@@ -853,10 +853,17 @@ def editing(binary: str, tmp: Path) -> list[str]:
             walk.press_box("touch", spot)
             phone.send("text Z")         # a letter typed; Enter would choose the bubble the ring is on
             walk.c.settle(0.4)
-            if walk.s["screen"] != "Profiles" or walk.find("Guest") < 0 or on_pad(walk) \
-                    or walk.find("Remove") >= 0 or walk.find("Q") >= 0:
+            # Now a player's own cell may reach there (issue 187): choosing a player,
+            # or the pad that asks for the administrator's PIN, is all it may do.
+            if walk.find("Remove") >= 0 or walk.find("Q") >= 0 or "gear" in walk.names(True):
                 walk.fail(f"a phone's touch where a pencil stood opened {walk.names()[:12]} for Ben")
                 break
+            if on_pad(walk):
+                walk.c.press("back")
+                walk.wait(lambda: walk.find("Guest") >= 0, 3.0)
+            elif walk.s["screen"] != "Profiles":
+                walk.home()
+                walk.picker()
         walk.at("Settings' PINs, from a phone")
         walk.be("Admin", admin=True)
         if walk.admin_tab("Set up again"):

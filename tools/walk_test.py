@@ -1478,7 +1478,7 @@ class Walk:
     def no_edit(self, player: str):
         """Issue 188: for a player or Guest the picker has no pencil and no
         Add Player for the selector to stop on, and a finger where they stand
-        for the administrator opens nothing."""
+        for the administrator edits nobody."""
         self.home()
         self.at(f"No pencils for {player}")
         if not self.picker():
@@ -1492,11 +1492,22 @@ class Walk:
         for spot, what in zip(getattr(self, "edit_spots", []), ("the administrator's pencil",
                                                                "Ann's pencil", "Add Player")):
             self.press_box("touch", spot)
-            if self.s["screen"] != "Profiles" or self.find("Guest") < 0 or self.pin_pad() \
-                    or self.find("Remove") >= 0 or self.find("Q") >= 0:
+            # A player's own cell may reach there (issue 187): choosing a player, the
+            # note about Guest or the pad that asks for the PIN is all it may do.
+            if self.find("Remove") >= 0 or self.find("Q") >= 0 or "gear" in self.names(True):
                 self.fail(f"a finger where {what} stands opened something for {player} "
                           f"(on {self.s['screen']!r}: {self.names()[:12]})")
                 return
+            if self.pin_pad():
+                self.c.press("back")
+                self.wait(lambda: self.find("Guest") >= 0, 3.0)
+            elif self.find("OK") >= 0:
+                self.guest_told = True
+                self.choose("OK")
+            if self.s["screen"] != "Profiles" or self.find("Guest") < 0:
+                self.home()
+                if not self.picker():
+                    return
         self.home()
 
     def guest_note(self, player: str):
