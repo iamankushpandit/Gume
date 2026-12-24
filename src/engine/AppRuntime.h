@@ -708,8 +708,12 @@ private:
     /* Whatever the selector was pressing is let go, as when a finger takes
      * over: the rest of a press it was making is not delivered. */
     void selectorLetGo() { sel_.script = SelectorState::Script::None; }
+    /* A key is pressing something on the screen for the selector, as a
+     * finger would: held down, or a tap or drag not finished yet. */
+    bool selectorPressing() const { return sel_.script != SelectorState::Script::None; }
 #else
     void selectorLetGo() {}
+    bool selectorPressing() const { return false; }
 #endif
 #if GUME_HAS_KEYBOARD
     char frameTyped_ = 0;     /* the same, for a typed character */

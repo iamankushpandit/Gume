@@ -15,6 +15,7 @@
 #include <math.h>
 #include "engine/NearbyPlay.h"
 #include "hal/BleBeacon.h"
+#include "hal/LevelSlide.h"
 #include "hal/Clock.h"
 #include "hal/PhoneLink.h"
 #include "hal/PowerMonitor.h"
@@ -221,8 +222,11 @@ void BrainoApp::loop() {
     board_.tickRgb();
     /* A level stepped by its minus or plus is stored a second after the
      * last step, or as a finger that held a button lifts (issue 185): the
-     * raw finger, since a swallowed one is still on the glass. */
-    board_.tickLevels(nowMs, rawTouch.down);
+     * raw finger, since a swallowed one is still on the glass, or a key
+     * the selector is pressing with. Its press is put into `touch` only
+     * below, so it is asked here as last frame left it; the release it
+     * makes is seen a frame late, which is one frame of a second. */
+    board_.tickLevels(nowMs, LevelSlide::pressing(rawTouch.down, selectorPressing()));
     /* Releases the BLE controller once Wi-Fi is down, when switching the
      * beacon off had to leave it up to avoid a coexistence-teardown panic. */
     BleBeacon::tickRadio();

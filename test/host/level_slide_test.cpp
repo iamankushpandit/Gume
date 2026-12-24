@@ -89,10 +89,25 @@ struct Console {
         fingerDown = false;
         repeat.release();
     }
+    /* A key holding the minus or the plus for the selector: the button
+     * is held, and no finger is on the glass. */
+    bool keyHolding = false;
+    bool keyAsked = true;           // false: the loop as it was, asked the finger only
+    void pressKey(bool up, uint32_t now) {
+        keyHolding = true;
+        heldUp = up;
+        repeat.press(now);
+        step(up, now, false);
+    }
+    void liftKey() {
+        keyHolding = false;
+        repeat.release();
+    }
     /* One frame: the held button's repeat, then the loop's tickLevels(). */
     void frame(uint32_t now) {
-        if (fingerDown && repeat.due(now)) step(heldUp, now, true);
-        if (level.due(now, fingerDown)) store(level.take());
+        if ((fingerDown || keyHolding) && repeat.due(now)) step(heldUp, now, true);
+        const bool down = keyAsked ? LevelSlide::pressing(fingerDown, keyHolding) : fingerDown;
+        if (level.due(now, down)) store(level.take());
     }
     void set(uint8_t v) {
         level.set(v);
@@ -186,6 +201,33 @@ void holdThenLift() {
     check(c.stores.size() == 1 && c.stores[0] == c.applied.back(), "one store as the finger lifts");
     for (int f = 0; f < 100; ++f) c.frame(now += 20);
     check(c.stores.size() == 1, "and none after");
+}
+
+/* A key held on the plus, as on the Attaky Core: one store when it is let
+ * go, as for a finger. Asked about the finger alone, the loop stored every
+ * step the hold made. */
+void keyHeldThenLet() {
+    for (int asked = 0; asked < 2; ++asked) {
+        Console c;
+        c.stored = 30;
+        c.keyAsked = asked == 1;
+        uint32_t now = 0;
+        c.pressKey(true, now);
+        c.frame(now);
+        while (now < LevelSlide::REPEAT_FIRST_MS + 3 * LevelSlide::REPEAT_EVERY_MS) c.frame(now += 20);
+        const size_t steps = c.applied.size();
+        const size_t whileHeld = c.stores.size();
+        c.liftKey();
+        c.frame(now += 20);
+        if (c.keyAsked) {
+            check(steps == 5, "a held key steps like a held finger");
+            check(whileHeld == 0, "nothing is stored while a key holds the plus");
+            check(c.stores.size() == 1 && c.stores[0] == c.applied.back(),
+                  "one store as the key is let go");
+        } else {
+            check(whileHeld >= steps - 1, "asked about the finger alone, every held step was a store");
+        }
+    }
 }
 
 /* Held to the top and kept there: stored a second after it stopped moving,
@@ -323,6 +365,7 @@ int main() {
     stepsOnTheTens();
     quickPresses();
     holdThenLift();
+    keyHeldThenLet();
     holdToTheEnd();
     anEndOwesNothing();
     waysOut();

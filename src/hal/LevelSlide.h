@@ -127,6 +127,13 @@ private:
  * Board::stepVolume() answered. Both screens ask this and nothing else. */
 constexpr bool heard(bool moved, bool held) { return moved || !held; }
 
+/* What Level::due() is told is down: a finger on the glass, or a key
+ * holding a control down for the d-pad's selector. A key is no finger on
+ * the panel -- on the Attaky Core the selector makes its press after the
+ * loop has asked -- and told as up it made every step of a held A a store
+ * of its own, about eight flash writes for one hold. The loop asks this. */
+constexpr bool pressing(bool finger, bool keyHolding) { return finger || keyHolding; }
+
 /* A button held down: when it steps again. press() as it goes down (the
  * press itself is the first step, made by the caller), due() every frame
  * while it stays down, release() when it lifts or leaves the button. */

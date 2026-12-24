@@ -371,7 +371,8 @@ the level is stored once: a second after the presses stop, when a finger
 that held a button lifts, and if the screen is left, the console goes idle
 or locks, or the program ends. With a remote, OK on a button is a step, and
 Left and Right move the selector between the buttons as anywhere else
-instead of sliding the bar. The keys and the serial console store at once
+instead of sliding the bar; a key held on one, as on the Attaky Core, is
+stored once when it is let go, as a finger is. The keys and the serial console store at once
 as before, and Reset device stores nothing a press still owed.
 `test/host/level_slide_test.cpp` counts the stores. Not yet seen on a
 tablet. On Linux and Android a save of the settings that takes longer than
