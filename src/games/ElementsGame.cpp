@@ -492,10 +492,54 @@ void ElementsGame::drawGutter(Ui::Renderer& tft, uint8_t index) const {
     }
 }
 
+/* The same lines for the whole chart, on a panel just cleared: the gaps are
+ * already the background and each line is one rectangle, thirty in all where
+ * drawGutter() for every square was 1,710, each a window of its
+ * own over SPI. Same pixels, or a square picked would move the line. */
+void ElementsGame::drawLines(Ui::Renderer& tft) {
+    ElementMarks::Grid grid;
+    memset(&grid, ElementMarks::NOBODY, sizeof(grid));
+    for (uint8_t i = 0; i < ELEMENT_COUNT; ++i) {
+        const ElementFact& e = ELEMENTS[i];
+        grid.at[ElementMarks::gridRow(e.row)][e.col] = e.category;
+    }
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const int16_t whole = static_cast<int16_t>(tft.imageScale());
+    const int16_t thick = whole > 1 ? whole : 1;
+    /* The gap after a column, or after a row of the grid: where its line
+     * starts and how thick it is, in the panel's own pixels. */
+    struct Gap { int16_t at, thick; };
+    const auto gapAfter = [&](bool down, uint8_t i) {
+        const int16_t fromX = static_cast<int16_t>(l.tableX0 + (i - 1) * l.colStep);
+        const int16_t fromY = static_cast<int16_t>(i <= 7 ? rowY(l, 1) + (i - 1) * l.rowStep
+                                                          : rowY(l, 8) + (i - 9) * l.rowStep);
+        int16_t x = fromX, y = fromY, w = l.cellW, h = l.cellH;
+        tft.toPanel(x, y, w, h);
+        const int16_t at = static_cast<int16_t>(down ? x + w : y + h);
+        x = static_cast<int16_t>(fromX + l.colStep);
+        y = static_cast<int16_t>(fromY + l.rowStep);
+        w = l.cellW;
+        h = l.cellH;
+        tft.toPanel(x, y, w, h);
+        const int16_t room = static_cast<int16_t>((down ? x : y) - at);
+        return Gap{at, room < thick ? room : thick};
+    };
+    Ui::Renderer& out = *tft.physicalRenderer();
+    const uint16_t line = Ui::text();
+    ElementMarks::lines(grid, [&](bool down, uint8_t gap, uint8_t first, uint8_t last) {
+        const Gap across = gapAfter(down, gap);
+        const int16_t from = gapAfter(!down, static_cast<uint8_t>(first - 1)).at;
+        const Gap end = gapAfter(!down, last);
+        const int16_t length = static_cast<int16_t>(end.at + end.thick - from);
+        if (down) out.fillRect(across.at, from, across.thick, length, line);
+        else out.fillRect(from, across.at, length, across.thick, line);
+    });
+}
+
 void ElementsGame::drawTable(Ui::Renderer& tft, bool full) {
     if (!full) return;
+    if (tab_ == Tab::Explore) drawLines(tft);
     for (uint8_t i = 0; i < ELEMENT_COUNT; ++i) {
-        if (tab_ == Tab::Explore) drawGutter(tft, i);
         drawCell(tft, i, restingStyle(i));
     }
     /* The two dashes that stand for the strips lifted out of periods 6 and 7.

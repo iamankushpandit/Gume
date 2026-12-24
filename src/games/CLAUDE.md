@@ -1348,7 +1348,9 @@ size), `ElementsCard.cpp` (an element's card and its atom) and
   pixels from square to square: drawn on the canvas it left slivers and open
   corners on every panel that is not a whole multiple of it. The ring of the
   square picked stands in that gap too, so a ring that goes away is taken off
-  with `drawCellUnringed()`, never `drawCellResting()`.
+  with `drawCellUnringed()`, never `drawCellResting()`. A full paint draws
+  the lines alone, each run as one rectangle (`drawLines()`): the two must
+  paint the same pixels, so change them together.
 - **A gas has a folded corner and a liquid waves along its foot**, told apart
   by shape and place; a solid is plain. Explore only, because on the Quiz it
   answers "which one is a gas?". They replaced frames inside the square,

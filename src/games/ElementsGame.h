@@ -129,6 +129,8 @@ private:
     static void drawMarkKey(Ui::Renderer& tft);
     /** The gap round a square: the line round its family where one passes. */
     void drawGutter(Ui::Renderer& tft, uint8_t index) const;
+    /** Every such line at once, for a panel just cleared. */
+    static void drawLines(Ui::Renderer& tft);
 
     // ---- the card and its atom (ElementsCard.cpp) ----
     static AtomGeom atomGeom(int16_t w, int16_t h);

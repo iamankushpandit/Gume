@@ -65,4 +65,36 @@ constexpr bool corner(const Around& a, uint8_t dx, uint8_t dy) {
              a.at[dy][dx] == a.at[dy + 1][dx]);
 }
 
+/* The whole chart for a full paint: the family at every place, NOBODY round
+ * the outside and in a row of its own between the chart and the two rows
+ * lifted out below it, so a line never crosses from one to the other. */
+constexpr uint8_t GRID_ROWS = 12;
+constexpr uint8_t GRID_COLS = 20;
+struct Grid { uint8_t at[GRID_ROWS][GRID_COLS]; };
+constexpr uint8_t gridRow(uint8_t row) { return static_cast<uint8_t>(row <= 7 ? row : row + 1); }
+
+/** Every line of the chart once, a straight run as one piece:
+ *  `draw(down, gap, first, last)` is the line in the gap after column `gap`
+ *  (`down`) or after row `gap`, along places `first` to `last` of it. Taken
+ *  from the gap before `first` to the end of the line in the gap after
+ *  `last`, a run closes both its corners. */
+template <typename Draw>
+void lines(const Grid& g, Draw draw) {
+    for (uint8_t down = 0; down < 2; ++down) {
+        const uint8_t gaps = static_cast<uint8_t>((down ? GRID_COLS : GRID_ROWS) - 1);
+        const uint8_t places = down ? GRID_ROWS : GRID_COLS;
+        for (uint8_t gap = 0; gap < gaps; ++gap) {
+            uint8_t first = 0;   // 0: no run open; the outside has no line along it
+            for (uint8_t i = 1; i < places; ++i) {
+                const bool on = down ? g.at[i][gap] != g.at[i][gap + 1] : g.at[gap][i] != g.at[gap + 1][i];
+                if (on && first == 0) first = i;
+                if (!on && first != 0) {
+                    draw(down != 0, gap, first, static_cast<uint8_t>(i - 1));
+                    first = 0;
+                }
+            }
+        }
+    }
+}
+
 }  // namespace ElementMarks

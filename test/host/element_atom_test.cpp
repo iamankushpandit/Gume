@@ -168,6 +168,26 @@ static void checkBoundaries() {
         }
     }
     CHECK(lines > 100, "%d sides have a line", lines);
+
+    /* A full paint's lines are those same sides, each once. */
+    Grid grid;
+    memset(&grid, NOBODY, sizeof(grid));
+    for (uint8_t i = 0; i < ELEMENT_ATOM_COUNT; ++i) grid.at[gridRow(ELEMENTS[i].row)][ELEMENTS[i].col] = ELEMENTS[i].category;
+    uint8_t across[GRID_ROWS][GRID_COLS] = {}, along[GRID_ROWS][GRID_COLS] = {};
+    int runs = 0;
+    ElementMarks::lines(grid, [&](bool down, uint8_t gap, uint8_t first, uint8_t last) {
+        ++runs;
+        CHECK(first >= 1 && first <= last && last < (down ? GRID_ROWS : GRID_COLS) - 1, "run %d leaves the chart", runs);
+        for (uint8_t i = first; i <= last; ++i) ++(down ? along[i][gap] : across[gap][i]);
+    });
+    for (uint8_t i = 0; i < ELEMENT_ATOM_COUNT; ++i) {
+        const ElementFact& e = ELEMENTS[i];
+        const uint8_t g = edges(around(e)), r = gridRow(e.row), c = e.col;
+        CHECK(across[r - 1][c] == !!(g & TOP) && across[r][c] == !!(g & BOTTOM) && along[r][c - 1] == !!(g & LEFT) &&
+                  along[r][c] == !!(g & RIGHT), "%s: a full paint's lines are not its own", e.symbol);
+    }
+    CHECK(runs < 70, "a full paint draws %d lines", runs);
+    printf("a full paint draws %d lines\n", runs);
 }
 
 int main() {
