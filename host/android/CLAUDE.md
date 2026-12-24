@@ -105,10 +105,38 @@ panel is laid out in what is left and centred there (`OFF_X`, `OFF_Y`); the
 rest of the window is black and touches there are clamped to the panel's
 edge. A tablet with no on-screen buttons gets offsets of a few pixels.
 
-The window is given its own size and the frame's format (`RGB_565`), so a
-present is a row copy into the buffer `ANativeWindow_lock()` hands back, at
-the panel's offset -- the same shape as `HostDrm`'s back buffer. An
-unchanged frame is not presented again.
+**The window is measured again whenever it changes, and the panel is never
+drawn at a negative offset** (issue 128). A Tab A started while upright
+handed over its window as 768x1024 before it had turned; the panel, laid out
+landscape as it must be, came out 127 pixels left of the window's edge, and
+every row was written that far early -- the picture wrapped round, stretched
+over the turned window, until the app was started again. So:
+
+- `begin()` waits, a second at most, for a window wider than high as well
+  as for the insets, and says in the log if it is still not landscape.
+- The panel is laid out once and keeps its size. The window's size -- the
+  glue's content rect, which is the decor view's, or the surface's own size
+  before any buffer geometry is set -- is measured again on
+  `APP_CMD_INIT_WINDOW`, `WINDOW_RESIZED`, `CONFIG_CHANGED` and
+  `CONTENT_RECT_CHANGED`, and looked at twice a second besides, with the
+  insets; a change moves the buffer and the offsets and is logged
+  (`[host] window 1024x768 (measured again), ...`).
+- Where the panel does not fit the window, it is not cut: the buffer is made
+  larger than the window, in the window's shape, and the compositor shrinks
+  the whole picture -- smaller, never stretched or wrapped -- until the
+  window is measured again.
+- `present()` clamps the offsets to the buffer whatever they say.
+
+The arithmetic -- panel, window and insets to the buffer, the offsets and a
+touch -- is `src/AndroidWindowFit.h`, pure and tested by
+`test/host/android_window_fit_test.cpp`: the Tab A turned and upright, the
+Portal+, phones with on-screen buttons and a cutout, and every window size
+from 16 pixels to 4000.
+
+The window is given a buffer of its own size and the frame's format
+(`RGB_565`), so a present is a row copy into the buffer
+`ANativeWindow_lock()` hands back, at the panel's offset -- the same shape
+as `HostDrm`'s back buffer. An unchanged frame is not presented again.
 **The brightness setting is the screen's brightness.** The firmware's lamp
 becomes the window's `screenBrightness` (`BrainoScreen.brightness()`, from
 `HostAndroidScreen::setBrightness()`), which overrides Android's system

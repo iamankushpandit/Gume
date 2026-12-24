@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**163 promises: 125 proved by a test, 17 only by hand, 21 open.**
+**164 promises: 126 proved by a test, 17 only by hand, 21 open.**
 
 ## Where the checks run
 
@@ -291,6 +291,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 161 | Word Search, two players: a word marked exactly is its finder's point, one with extra letters goes to the other player, a line with no word scores nobody, two each is a draw, and four words fit at every level | README | `word_search_turns_test.cpp` | source | host | test |
 | 162 | Word Search ends every word on a picture of its own: all 159 are drawn, and no two are the same | README | `word_search_pictures_test.cpp` | source | host | test |
 | 163 | Word Search with no list counts any real word of three letters or more a player marks, whichever way it reads, and each only once | README | `word_search_no_list_test.cpp` | source | host | test |
+
+## The Android window
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 164 | On Android the picture is never wrapped round or stretched, whichever way the tablet was held as Braino started: the window is measured again when it changes, and a panel that does not fit it is shown smaller and whole | CLAUDE.md | `android_window_fit_test.cpp`: the Tab A turned and started upright, the Portal+, phones with on-screen buttons and a camera cutout, every window from 16 to 4000 pixels a side, and a touch mapped back to the panel; on the device, by starting the Tab A upright | source, Android | host | test |
 
 ## Checks and tests that guard how it works
 

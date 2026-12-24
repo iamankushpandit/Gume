@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+//
+// Part of Braino! -- https://github.com/iamankushpandit/Gume
+// Free software under GPL-3.0-or-later. Reusing any part of this file, in
+// any work, must keep this notice, credit iamankushpandit as the
+// author, and stay under the same licence with corresponding source
+// offered. See LICENSE and NOTICE.md.
+
+/* Where the panel goes in an Android window: pure arithmetic, no Android,
+ * tested by test/host/android_window_fit_test.cpp.
+ *
+ * Three steps, each its own function:
+ *
+ *   choosePanel()  the panel the firmware lays out on, once, at start: the
+ *                  largest whole UI scale that leaves the 320x240 canvas
+ *                  (host/src/HostPlatform.cpp's findPanel()), laid out in
+ *                  what the system leaves of the window, or in the whole
+ *                  window when that is too small. Always landscape, since
+ *                  the activity is.
+ *   fit()          the buffer the window is given and where the panel sits
+ *                  in it, whenever the window is measured. The panel keeps
+ *                  its size for the run; the window may not.
+ *   toPanel()      a touch, in the window's pixels, to the panel's.
+ *
+ * Why fit() exists (issue 128): a Galaxy Tab A started while upright handed
+ * over its window as 768x1024 before it had turned. The panel was laid out
+ * as 1023x768, the panel's left edge came out at -127, and every row was
+ * written that far before its start -- the picture wrapped round, and the
+ * first row landed before the buffer. So:
+ *
+ *   - a panel that fits in what the system leaves goes there, centred;
+ *   - one that fits only in the whole window goes in the whole window;
+ *   - one that fits in neither is not cut: the buffer is made larger than
+ *     the window, in the window's own shape, and the compositor -- which
+ *     stretches a buffer over its window -- shrinks it, so the panel shows
+ *     whole and smaller, never stretched, until the window is measured again;
+ *   - and an offset is never negative, nor large enough to put the panel
+ *     past the buffer's edge. */
+
+#pragma once
+
+#include <algorithm>
+#include <cstdint>
+
+namespace AndroidWindowFit {
+
+/* What the system keeps of each edge, in window pixels. */
+struct Insets {
+    int left = 0, top = 0, right = 0, bottom = 0;
+    bool operator==(const Insets& o) const {
+        return left == o.left && top == o.top && right == o.right && bottom == o.bottom;
+    }
+    bool operator!=(const Insets& o) const { return !(*this == o); }
+};
+
+/* The panel the firmware lays out on (frameW x frameH, logical pixels) and
+ * its real pixels (physW x physH = frame times the UI scale). */
+struct Panel {
+    int scale = 1;
+    int frameW = 0, frameH = 0;
+    int physW = 0, physH = 0;
+    bool insetsKept = true;   // laid out in what the system leaves
+};
+
+/* The window's buffer and where the panel sits in it. */
+struct Fit {
+    int bufW = 1, bufH = 1;
+    int offX = 0, offY = 0;
+    bool insetsKept = true;   // the panel is clear of what the system keeps
+    bool shrunk = false;      // the buffer is larger than the window
+};
+
+/* The activity is landscape, so a window higher than wide has not turned yet. */
+inline bool landscape(int w, int h) { return w > 0 && h > 0 && w > h; }
+
+namespace detail {
+
+inline Insets clean(Insets in) {
+    in.left = std::max(0, in.left);
+    in.top = std::max(0, in.top);
+    in.right = std::max(0, in.right);
+    in.bottom = std::max(0, in.bottom);
+    return in;
+}
+
+/* findPanel(): turned to landscape, raised to the canvas, the largest whole
+ * scale. */
+inline Panel layOut(int w, int h, int canvasW, int canvasH) {
+    if (h > w) std::swap(w, h);
+    w = std::max(w, canvasW);
+    h = std::max(h, canvasH);
+    Panel p;
+    p.scale = std::max(1, std::min(w / canvasW, h / canvasH));
+    p.frameW = w / p.scale;
+    p.frameH = h / p.scale;
+    p.physW = p.frameW * p.scale;
+    p.physH = p.frameH * p.scale;
+    return p;
+}
+
+inline int ceilDiv(int64_t a, int64_t b) { return static_cast<int>((a + b - 1) / b); }
+
+}   // namespace detail
+
+inline Panel choosePanel(int winW, int winH, Insets in, int canvasW, int canvasH) {
+    winW = std::max(1, winW);
+    winH = std::max(1, winH);
+    in = detail::clean(in);
+    const int cw = std::max(1, winW - in.left - in.right);
+    const int ch = std::max(1, winH - in.top - in.bottom);
+    Panel p = detail::layOut(cw, ch, canvasW, canvasH);
+    if (p.physW > cw || p.physH > ch) {
+        /* The canvas floor is larger than what is left: lay out on the whole
+         * window rather than draw off its edge. */
+        p = detail::layOut(winW, winH, canvasW, canvasH);
+        p.insetsKept = false;
+    }
+    return p;
+}
+
+/* Never more than this many times the panel's longer side, either way: a
+ * window caught mid-change can be a sliver, and its shape is not worth a
+ * buffer of megapixels. Past it the buffer is the panel's own size. */
+constexpr int MAX_SHRINK = 4;
+
+inline Fit fit(int winW, int winH, Insets in, int physW, int physH) {
+    winW = std::max(1, winW);
+    winH = std::max(1, winH);
+    physW = std::max(1, physW);
+    physH = std::max(1, physH);
+    in = detail::clean(in);
+    Fit f;
+    const int cw = winW - in.left - in.right;
+    const int ch = winH - in.top - in.bottom;
+    if (cw >= physW && ch >= physH) {
+        f.bufW = winW;
+        f.bufH = winH;
+        f.offX = in.left + (cw - physW) / 2;
+        f.offY = in.top + (ch - physH) / 2;
+    } else if (winW >= physW && winH >= physH) {
+        f.bufW = winW;
+        f.bufH = winH;
+        f.offX = (winW - physW) / 2;
+        f.offY = (winH - physH) / 2;
+        f.insetsKept = false;
+    } else {
+        /* Shrunk by the compositor: the buffer is the window times k, the
+         * least k that puts the panel inside what the system leaves, scaled
+         * by k too. With nothing left inside the insets, the whole window. */
+        Insets s = in;
+        int ew = cw, eh = ch;
+        if (ew < 1 || eh < 1) {
+            s = Insets();
+            ew = winW;
+            eh = winH;
+            f.insetsKept = false;
+        }
+        /* k = num / den, the larger of physW / ew and physH / eh. */
+        int64_t num = physW, den = ew;
+        if (static_cast<int64_t>(physH) * ew > static_cast<int64_t>(physW) * eh) {
+            num = physH;
+            den = eh;
+        }
+        const int bw = detail::ceilDiv(static_cast<int64_t>(winW) * num, den);
+        const int bh = detail::ceilDiv(static_cast<int64_t>(winH) * num, den);
+        const int limit = MAX_SHRINK * std::max(physW, physH);
+        f.shrunk = true;
+        if (bw > limit || bh > limit) {
+            f.bufW = physW;
+            f.bufH = physH;
+            f.offX = f.offY = 0;
+            f.insetsKept = false;
+            return f;
+        }
+        f.bufW = bw;
+        f.bufH = bh;
+        const int l = static_cast<int>(s.left * num / den);
+        const int t = static_cast<int>(s.top * num / den);
+        const int r = static_cast<int>(s.right * num / den);
+        const int b = static_cast<int>(s.bottom * num / den);
+        f.offX = l + (bw - l - r - physW) / 2;
+        f.offY = t + (bh - t - b - physH) / 2;
+    }
+    /* Whatever the arithmetic above says, the panel is inside the buffer. */
+    f.bufW = std::max(f.bufW, physW);
+    f.bufH = std::max(f.bufH, physH);
+    f.offX = std::max(0, std::min(f.offX, f.bufW - physW));
+    f.offY = std::max(0, std::min(f.offY, f.bufH - physH));
+    return f;
+}
+
+/* A touch at (wx, wy) in the window's pixels, to the panel's frame: the
+ * compositor stretches the buffer over the whole window, so first the ratio
+ * of the two, then the panel's offset, then the UI scale. Clamped to the
+ * panel, as a finger on the black round it lands on the nearest edge. */
+inline void toPanel(float wx, float wy, int winW, int winH, const Fit& f, const Panel& p,
+                    int16_t& fx, int16_t& fy) {
+    const int scale = std::max(1, p.scale);
+    int x = winW > 0 ? (static_cast<int>(wx * f.bufW / winW) - f.offX) / scale : 0;
+    int y = winH > 0 ? (static_cast<int>(wy * f.bufH / winH) - f.offY) / scale : 0;
+    x = std::max(0, std::min(p.frameW - 1, x));
+    y = std::max(0, std::min(p.frameH - 1, y));
+    fx = static_cast<int16_t>(x);
+    fy = static_cast<int16_t>(y);
+}
+
+}   // namespace AndroidWindowFit
