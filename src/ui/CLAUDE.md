@@ -121,6 +121,10 @@ names its control with `setNextStop(tft, rect)`, in its own coordinates:
 `Renderer::toPanel()` says where that rect is on the panel, which
 `ScaledRenderer` works out as `fillRect()` would and every other renderer
 leaves alone (issue 176).
+And `Ui::screenChanged()` / `screenEpoch()`: a count of the runtime's changes
+of screen, bumped in `leaveActiveGame()` beside the clearing of all of the
+above. A selector tells one screen from the next by it, never by the title,
+which a game's opening card shares with its game.
 Fixed tables, no allocation,
 and on every other board every call is an empty inline. `FocusMath.h` is the
 pure step-and-nearest arithmetic, shared with `host/` -- change it for both.

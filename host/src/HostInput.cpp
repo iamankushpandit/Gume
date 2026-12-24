@@ -640,9 +640,18 @@ int stepFocus(uint32_t now) {
     /* A new screen, or the screen naming another place to go on to. */
     {
         static std::string placedFor;
-        static uint32_t placedEpoch = 0;
+        static uint32_t placedEpoch = 0, placedScreen = 0;
         const char* ctx = Watchdog::context();
-        const bool newScreen = placedFor != (ctx ? ctx : "");
+        /* A screen left is a new screen, whatever its title: an opening card
+         * and its game share one. The selection was the card's, and goes with
+         * it, as on a board (AppRuntimeSelector.cpp, selectorFollowScreen()). */
+        const bool screenLeft = Ui::screenEpoch() != placedScreen;
+        if (screenLeft) {
+            placedScreen = Ui::screenEpoch();
+            focusOn = false;
+            focusShown = false;
+        }
+        const bool newScreen = screenLeft || placedFor != (ctx ? ctx : "");
         const bool newStop = Ui::nextStopEpoch() != placedEpoch;
         if (newScreen || newStop) {
             placedFor = ctx ? ctx : "";
@@ -708,9 +717,11 @@ int stepFocus(uint32_t now) {
      * OK in every game pressed the speaker or the gear. Until an arrow is
      * pressed, so a player who goes to the header stays on it. */
     static std::string screenName;
+    static uint32_t screenSeen = 0;
     static bool arrived = true;
-    if (screenName != Watchdog::context()) {
+    if (screenName != Watchdog::context() || screenSeen != Ui::screenEpoch()) {
         screenName = Watchdog::context();
+        screenSeen = Ui::screenEpoch();
         arrived = false;
     }
     if (newPress) arrived = true;

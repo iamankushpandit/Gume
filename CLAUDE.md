@@ -1453,7 +1453,12 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     already painted over the ring.
   - **A selection belongs to one screen.** It is never carried over:
     carried, the ring landed on whatever was nearest the last screen's
-    control. After a finger, a new screen starts with none and the next
+    control. A screen is told from the next by the runtime's count of its
+    changes of screen (`Ui::screenEpoch()`), never by its title: a game's
+    opening card has the game's title, and the Linux host's selector, which
+    went by the title, carried the card's ring into the game -- in Number
+    Line, whose frog hops before any answer is drawn, onto the header's
+    phone. After a finger, a new screen starts with none and the next
     press brings it up, on the control that goes on. **After a key, it is
     already there** (issue 157): a screen names that control as it draws it,
     with `Ui::setNextStop()` (`src/ui/Stops.h`, cleared on every change of

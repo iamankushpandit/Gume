@@ -96,6 +96,14 @@ void setNextStop(const Rect& control);
 void setNextStop(Renderer& drawnWith, const Rect& control);
 /** Where it is, if the screen up names one. */
 bool nextStop(Rect& control);
+/** Counts the runtime's changes of screen (BrainoApp::leaveActiveGame()).
+ * A selector tells one screen from the next by this, never by its title: a
+ * game's opening card has the game's title, and the Linux host took the two
+ * for one screen, so the ring the card had on its icon was carried into the
+ * game and went to the control nearest it -- in Number Line, whose frog hops
+ * before any answer is drawn, the header's phone. */
+void screenChanged();
+uint32_t screenEpoch();
 /** Counts the times a screen has named a control other than the one it named
  * last -- a screen naming the same one every frame does not move it. The
  * selectors move to it when this changes. */

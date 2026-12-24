@@ -101,6 +101,10 @@ console for a player. The game's icon on its tile is now the card's one
 stop, and the ring comes up on it, so OK starts the game at once, as a
 touch on the card does; the header's controls are still a press of Up
 away. `walk_test.py` opens every game by keys and presses OK on its card.
+On Linux and Android the ring is taken off with the card when the game
+begins, as on a board: it had stayed and gone to the control nearest the
+icon, which in Number Line, whose frog hops before any answer is drawn,
+was the header's phone.
 
 
 **With a remote, a game comes up on what plays it, not on its level (issue 176).**

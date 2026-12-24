@@ -794,6 +794,7 @@ void BrainoApp::leaveActiveGame() {
     Ui::setLockStops(Rect{0, 0, 0, 0});
     Ui::setPageOn(Rect{0, 0, 0, 0});
     Ui::setNextStop(Rect{0, 0, 0, 0});
+    Ui::screenChanged();   // for a selector, which must not go by the title
     Watchdog::noteScreenLeft(leaving, heapAtLaunch_);
     applyPlayerLook();   // the player may have changed: theme before the next paint
 }

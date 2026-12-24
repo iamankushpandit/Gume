@@ -331,6 +331,14 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   there made the first OK in every game Mute, or Settings for the
   administrator. Until an arrow is pressed, `stepFocus()` moves it to the
   nearest control of the screen's own as soon as there is one.
+- **A new screen is a change of `Ui::screenEpoch()`, not of the title.**
+  `stepFocus()` takes the selector off when the runtime has left a screen,
+  as the boards' selector does, and places it again as below. It went by
+  `Watchdog::context()` alone, which a game's opening card shares with its
+  game, so the ring on the card's icon was carried into the game and
+  followed to the nearest control -- in Number Line, whose frog hops
+  before an answer is drawn, the header's phone, and an OK opened the
+  phone card.
 - **After a key, a new screen comes up with the selector on what goes on**
   (issue 157). The screen names it (`Ui::setNextStop()`, read through
   `TFT_eSPI::nextStopTarget()`); `stepFocus()` places the ring on the box
