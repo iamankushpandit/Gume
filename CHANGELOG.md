@@ -1380,8 +1380,8 @@ PIN if one has been chosen.
   81 KB that was not there. Every ESP32 image now leaves the code of those
   two games out, which frees about 300 KB: the 2.8-inch board's image is
   3,355,329 of 3,670,016 bytes (91.4%) before the card-game runtime went in. Both games stay on the boards'
-  launcher, dimmed, and the Compatibility screen says they were left out of
-  this console. The Raspberry Pi, the RG40XX V,
+  launcher, dimmed, and the Compatibility screen says there was no room for
+  them and where they can be played. The Raspberry Pi, the RG40XX V,
   Android and the PC build carry both. US States stays everywhere.
 - **Android is compiled in CI.** `ci.yml` builds the Android library for
   both processors and the Java beside it on every change that reaches the PC
@@ -1392,8 +1392,8 @@ PIN if one has been chosen.
   game ids in `custom_games_out` (PlatformIO) or `BRAINO_GAMES_OUT` (the
   Linux builds) drops those games' source files from the image;
   `tools/game_libs.py` works out which files a game is, from the source. The
-  game stays on the launcher, dimmed, and the Compatibility screen says it
-  was left out of this console. Measured
+  game stays on the launcher, dimmed, and the Compatibility screen says there
+  was no room for it. Measured
   on the 2.8-inch board's image: without Flags it is 3,138,353 bytes
   (85.5%) against 3,634,745 (99.0%), and without Flags and the three US
   states games 2,832,025 (77.2%).

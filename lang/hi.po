@@ -1017,8 +1017,8 @@ msgstr "कार्ड से खेल।"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "It was left out of this console"
-msgstr "यह इस कंसोल में शामिल नहीं है"
+msgid "There was no room for it here."
+msgstr "यहाँ इसके लिए जगह नहीं थी।"
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
@@ -1212,6 +1212,11 @@ msgstr "ठीक"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
+msgid "%s is not on this console."
+msgstr "%s इस कंसोल पर नहीं है।"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
 msgid "You can play %s on this console."
 msgstr "तुम इस कंसोल पर %s खेल सकते हो।"
 
@@ -1219,6 +1224,11 @@ msgstr "तुम इस कंसोल पर %s खेल सकते हो
 #, fuzzy
 msgid "%s cannot be played on this console."
 msgstr "%s इस कंसोल पर नहीं खेल सकते।"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play it on:"
+msgstr "इसे इन पर खेल सकते हो:"
 
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -1239,11 +1249,6 @@ msgstr "इस खेल को चाहिए"
 #, fuzzy
 msgid "This console has it"
 msgstr "इस कंसोल में है"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "You can play it on:"
-msgstr "इसे इन पर खेल सकते हो:"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
@@ -1460,6 +1465,11 @@ msgstr "खिलाड़ी"
 #, fuzzy
 msgid "Games"
 msgstr "खेल"
+
+#: src/engine/SetupDraw.cpp src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "फिर से सेट करो"
 
 #: src/engine/SetupDraw.cpp
 #, fuzzy
@@ -31517,12 +31527,17 @@ msgstr "कौन सा स्तर दोहराना है?"
 msgid "new"
 msgstr "नया"
 
+#: src/games/ProfileApp.cpp src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Add Player"
+msgstr "जोड़ो"
+
 #: src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "%s (Admin)"
 msgstr "%s (एडमिन)"
 
-#: src/games/ProfileDraw.cpp
+#: src/games/ProfileDraw.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Enter Admin PIN"
 msgstr "एडमिन PIN"
@@ -31536,11 +31551,6 @@ msgstr "दिखाने या छिपाने के लिए छुओ"
 #, fuzzy
 msgid "Only the admin can change these"
 msgstr "सिर्फ़ एडमिन बदल सकता है"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Add Player"
-msgstr "जोड़ो"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -32186,11 +32196,6 @@ msgstr "कोई एडमिन प्रोफ़ाइल नहीं"
 #, fuzzy
 msgid "Admin profile: %s"
 msgstr "एडमिन प्रोफ़ाइल: %s"
-
-#: src/games/SettingsPin.cpp
-#, fuzzy
-msgid "Set up again"
-msgstr "फिर से सेट करो"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy

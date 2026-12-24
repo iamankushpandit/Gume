@@ -24,7 +24,9 @@ namespace {
  * with this console's answer; the consoles that do play it, a line each under
  * their heading; and OK. The table has a heading over each column, because a
  * Yes or a No by itself does not say what it answers (the owner, 2026-12-24).
- * Compatibility::layout() shares the height out. */
+ * Compatibility::layout() shares the height out. A game this image was built
+ * without has no table: that it is not here, that there was no room, and
+ * where it is. */
 constexpr int16_t MARGIN = 14;
 constexpr int16_t TOP = TOP_BAR_HEIGHT + 4;
 constexpr uint8_t MAX_HEADLINE = 2;     // a long title takes a second line
@@ -35,6 +37,7 @@ constexpr int16_t COLUMN_GAP = 8;
 constexpr int16_t BUTTON_W = 120;
 constexpr int16_t BUTTON_H = 36;
 constexpr int16_t BOTTOM = 8;
+constexpr int16_t LEFT_OUT_GAP = 14;    // most between the parts for a game left out
 
 /* A stroke three pixels wide, as two triangles rather than lines side by
  * side: a canvas stretched by a fraction leaves gaps between lines. */
@@ -106,10 +109,14 @@ void CompatibilityScreen::renderStatic(GameHost& host) {
         tft.setTextDatum(TL_DATUM);
     };
 
+    /* Left out of this image for want of room: nothing is wrong with the game
+     * or the console, so it does not read like a refusal. */
+    const bool leftOut = !app_->built();
     char sentence[160];
     snprintf(sentence, sizeof(sentence),
-             app_->playableHere() ? tr("You can play %s on this console.")
-                                  : tr("%s cannot be played on this console."),
+             leftOut                ? tr("%s is not on this console.")
+             : app_->playableHere() ? tr("You can play %s on this console.")
+                                    : tr("%s cannot be played on this console."),
              tr(app_->title()));
     char headline[MAX_HEADLINE][Ui::WRAP_LINE_MAX];
     uint8_t headlines = Ui::wrapLines(tft, sentence, textW, Ui::Type::Text, headline, MAX_HEADLINE);
@@ -117,12 +124,37 @@ void CompatibilityScreen::renderStatic(GameHost& host) {
 
     /* A game no console can run as it stands -- a card game with a damaged
      * listing, or one made for a newer Braino -- or one left out of this
-     * image has no needs to answer: it says why, and that is all. */
+     * image has no needs to answer: it says why, and that is all, but for the
+     * one left out, which other consoles have. */
     const char* const refusal = app_->refusal();
 
     /* Where it does play: every kind of console that gives all of it, a line
      * each. A game every kind plays has no list worth reading. */
     const uint8_t needs = app_->needs();
+    if (leftOut) {
+        uint8_t others = 0;
+        while (others < MAX_PLATFORMS && Compatibility::elsewhereAt(needs, others) != nullptr) ++others;
+        const int16_t lines = static_cast<int16_t>(headlines + 1 + (others > 0 ? 1 + others : 0));
+        const int16_t spare = static_cast<int16_t>(button.y - 4 - TOP - lines * lineH);
+        int16_t gap = static_cast<int16_t>(spare / 4);
+        if (gap > LEFT_OUT_GAP) gap = LEFT_OUT_GAP;
+        if (gap < 0) gap = 0;
+        int16_t at = static_cast<int16_t>(TOP + (spare > 2 * gap ? (spare - 2 * gap) / 2 : 0));
+        for (uint8_t i = 0; i < headlines; ++i) {
+            centred(headline[i], at, Ui::text());
+            at = static_cast<int16_t>(at + lineH);
+        }
+        at = static_cast<int16_t>(at + gap);
+        centred(tr(refusal), at, Ui::muted());
+        if (others == 0) return;
+        at = static_cast<int16_t>(at + lineH + gap);
+        centred(tr("You can play it on:"), at, Ui::muted());
+        for (uint8_t i = 0; i < others; ++i) {
+            at = static_cast<int16_t>(at + lineH);
+            centred(tr(Compatibility::elsewhereAt(needs, i)->name), at, Ui::text());
+        }
+        return;
+    }
     const uint8_t gives = PlayAbilities::provided();
     const bool everywhere = Compatibility::platformAt(needs, Compatibility::PLATFORM_COUNT - 1) != nullptr;
     uint8_t platforms = 0;

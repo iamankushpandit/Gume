@@ -311,11 +311,15 @@ const char* AppDefinition::refusal() const {
 #if GUME_CARD_GAMES
     if (WasmShelf::holds(*this)) return WasmShelf::refusalOf(*this);
 #endif
-    if (!built()) return Lang::key("It was left out of this console");
+    if (!built()) return Lang::key("There was no room for it here.");
     return nullptr;
 }
 
 bool AppDefinition::built() const {
+#if GUME_CARD_GAMES
+    /* A card game's code is its own file's, whatever its folder is called. */
+    if (WasmShelf::holds(*this)) return true;
+#endif
     return metadata == nullptr || GameBuild::has(id());
 }
 

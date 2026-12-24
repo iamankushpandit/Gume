@@ -1017,8 +1017,8 @@ msgstr "Juegos de tarjeta."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "It was left out of this console"
-msgstr "No se incluyó en esta consola"
+msgid "There was no room for it here."
+msgstr "Aquí no había sitio para él."
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
@@ -1212,6 +1212,11 @@ msgstr "OK"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
+msgid "%s is not on this console."
+msgstr "%s no está en esta consola."
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
 msgid "You can play %s on this console."
 msgstr "Puedes jugar a %s en esta consola."
 
@@ -1219,6 +1224,11 @@ msgstr "Puedes jugar a %s en esta consola."
 #, fuzzy
 msgid "%s cannot be played on this console."
 msgstr "No se puede jugar a %s en esta consola."
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play it on:"
+msgstr "Puedes jugar en:"
 
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -1239,11 +1249,6 @@ msgstr "Este juego necesita"
 #, fuzzy
 msgid "This console has it"
 msgstr "¿Lo tiene la consola?"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "You can play it on:"
-msgstr "Puedes jugar en:"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
@@ -1460,6 +1465,11 @@ msgstr "Jugadores"
 #, fuzzy
 msgid "Games"
 msgstr "Juegos"
+
+#: src/engine/SetupDraw.cpp src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "Preparar otra vez"
 
 #: src/engine/SetupDraw.cpp
 #, fuzzy
@@ -31517,12 +31527,17 @@ msgstr "¿Qué nivel practicas?"
 msgid "new"
 msgstr "nuevo"
 
+#: src/games/ProfileApp.cpp src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Add Player"
+msgstr "Añadir"
+
 #: src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "%s (Admin)"
 msgstr "%s (Admin)"
 
-#: src/games/ProfileDraw.cpp
+#: src/games/ProfileDraw.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Enter Admin PIN"
 msgstr "PIN de Admin"
@@ -31536,11 +31551,6 @@ msgstr "Toca para mostrar u ocultar"
 #, fuzzy
 msgid "Only the admin can change these"
 msgstr "Solo Admin puede cambiarlos"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Add Player"
-msgstr "Añadir"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -32186,11 +32196,6 @@ msgstr "No hay perfil de Admin"
 #, fuzzy
 msgid "Admin profile: %s"
 msgstr "Perfil de Admin: %s"
-
-#: src/games/SettingsPin.cpp
-#, fuzzy
-msgid "Set up again"
-msgstr "Preparar otra vez"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy

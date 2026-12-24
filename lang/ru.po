@@ -1017,8 +1017,8 @@ msgstr "Игры с карты."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "It was left out of this console"
-msgstr "Её нет в этой консоли"
+msgid "There was no room for it here."
+msgstr "Здесь для неё не хватило места."
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
@@ -1212,6 +1212,11 @@ msgstr "OK"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
+msgid "%s is not on this console."
+msgstr "Игры «%s» нет на этой консоли."
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
 msgid "You can play %s on this console."
 msgstr "На этой консоли можно играть в «%s»."
 
@@ -1219,6 +1224,11 @@ msgstr "На этой консоли можно играть в «%s»."
 #, fuzzy
 msgid "%s cannot be played on this console."
 msgstr "На этой консоли нельзя играть в «%s»."
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play it on:"
+msgstr "В неё можно играть здесь:"
 
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -1239,11 +1249,6 @@ msgstr "Игре нужно"
 #, fuzzy
 msgid "This console has it"
 msgstr "Есть на консоли"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "You can play it on:"
-msgstr "В неё можно играть здесь:"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
@@ -1460,6 +1465,11 @@ msgstr "Игроки"
 #, fuzzy
 msgid "Games"
 msgstr "Игры"
+
+#: src/engine/SetupDraw.cpp src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "Настроить заново"
 
 #: src/engine/SetupDraw.cpp
 #, fuzzy
@@ -31517,12 +31527,17 @@ msgstr "Какой уровень повторить?"
 msgid "new"
 msgstr "новый"
 
+#: src/games/ProfileApp.cpp src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Add Player"
+msgstr "Добавить"
+
 #: src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "%s (Admin)"
 msgstr "%s (Админ)"
 
-#: src/games/ProfileDraw.cpp
+#: src/games/ProfileDraw.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Enter Admin PIN"
 msgstr "PIN Админа"
@@ -31536,11 +31551,6 @@ msgstr "Нажми, чтобы показать или скрыть"
 #, fuzzy
 msgid "Only the admin can change these"
 msgstr "Менять может только Админ"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Add Player"
-msgstr "Добавить"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -32186,11 +32196,6 @@ msgstr "Профиля Админа нет"
 #, fuzzy
 msgid "Admin profile: %s"
 msgstr "Профиль Админа: %s"
-
-#: src/games/SettingsPin.cpp
-#, fuzzy
-msgid "Set up again"
-msgstr "Настроить заново"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy

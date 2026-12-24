@@ -147,6 +147,21 @@ int main() {
     CHECK(platformAt(0, PLATFORM_COUNT) == nullptr);
     CHECK(platformAt(PlayAbilities::DRAGGING, 1) == nullptr);
 
+    /* A game an image was built without is never said to be on a touchscreen
+     * console, because those are the images without it; State Flags and State
+     * Maps need nothing, so the other two kinds have them. */
+    for (unsigned needs = 0; needs <= PlayAbilities::ALL; ++needs) {
+        uint8_t n = 0;
+        while (const Platform* p = elsewhereAt(static_cast<uint8_t>(needs), n)) {
+            CHECK(p != &PLATFORMS[0] && plays(p->gives, static_cast<uint8_t>(needs)));
+            ++n;
+        }
+        CHECK(n + 1u <= PLATFORM_COUNT);
+    }
+    CHECK(elsewhereAt(0, 0) == &PLATFORMS[1] && elsewhereAt(0, 1) == &PLATFORMS[2]);
+    CHECK(elsewhereAt(0, 2) == nullptr);
+    CHECK(elsewhereAt(PlayAbilities::DRAGGING, 0) == nullptr);
+
     /* The table says what the consoles' own profiles say. */
     const Platform* pi = named("A Raspberry Pi with a phone");
     const Platform* rg = named("An Anbernic RG40XX V");
