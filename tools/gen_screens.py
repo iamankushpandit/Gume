@@ -7236,13 +7236,233 @@ def scores_device():
     return im
 
 
-def picker_controls(d, w):
-    """The picker's own padlock and speaker, at the right-hand end of the
-    "Choose your profile" row: LauncherLayout::pickerLockRect()/pickerSpeakerRect().
-    It has no top bar, so without these it had no Lock at all."""
+def _tdiv(a, b):
+    """C++'s integer division, which truncates towards zero."""
+    q = abs(a) // abs(b)
+    return q if (a >= 0) == (b > 0) else -q
+
+
+# PlayerBubbles.h, restated line for line: the picker's geometry (issue 187,
+# one axis, the mark first). Keep in step with that header -- the mock-ups are
+# only worth anything while they draw what the firmware draws.
+PB_SIGN, PB_FOOT_H, PB_SIDE, PB_NAME_H, PB_DISPLAY_H, PB_ABOVE = 18, 34, 6, 16, 26, 7
+PB_RING, PB_RING_W = 3, 2
+PB_CLEAR = PB_RING + PB_RING_W + 3
+PB_FINGER, PB_STOP_AIR = 28, 4
+PB_SMALL_SHORT, PB_BOARD_SHORT, PB_SMALL_D, PB_LEAST_D = 240, 320, 42, 32
+PB_TWO_SIGNS = 2 * PB_SIGN + 4
+
+
+def _pb_name_gap(r):
+    return PB_RING + PB_RING_W + 3 + r // 30
+
+
+def _pb_least_row_gap(d):
+    return max(d // 5, 6)
+
+
+def _pb_lr(r):
+    return max(7, min(12, r // 3))
+
+
+def _pb_block(d):
+    return PB_ABOVE + d + _pb_name_gap(d // 2) + PB_NAME_H
+
+
+def _pb_pitch(d, look, w, cols):
+    lr = _pb_lr(d // 2)
+    p = d * 3 // 2
+    most = (w - 2 * PB_SIDE) // cols
+    p = max(p, min(look["widest"] + 12, most))
+    r0 = d // 2
+    p = max(p, r0 + 1 + r0 // 30 + PB_RING + PB_RING_W + (r0 + PB_CLEAR + r0 // 30 + lr) * 90 // 100 + lr + 1)
+    if look["pencils"]:
+        own = PB_CLEAR + PB_STOP_AIR
+        grow = 1 + d // 60
+        p = max(p, d + own + (own * 3 + 1) // 2 + 2 * lr + grow)
+        r, dy = d // 2, (d // 2 + PB_CLEAR + lr + PB_STOP_AIR) * 35 // 100
+        big, edge = r + 1 + r // 30, 0
+        while (edge + 1) ** 2 + dy * dy <= big * big:
+            edge += 1
+        p = max(p, 2 * (edge + 2 + PB_FINGER))
+    return p
+
+
+def _pb_reach(d, look, pitch):
+    r = d // 2
+    lr = _pb_lr(r)
+    reach = r + 1 + r // 30 + PB_RING + PB_RING_W
+    reach = max(reach, min(look["widest"], pitch - 2) // 2)
+    reach = max(reach, (r + PB_CLEAR + r // 30 + lr) * 90 // 100 + lr)
+    if look["pencils"]:
+        reach = max(reach, r + PB_CLEAR + 2 * (lr + PB_STOP_AIR))
+    return reach
+
+
+def _pb_largest(rows, d0, look, w, room):
+    cols, n = max(rows), len(rows)
+    for d in range(d0, PB_LEAST_D - 1, -2):
+        pitch = _pb_pitch(d, look, w, cols)
+        across = 2 * _pb_reach(d, look, pitch) + (cols - 1) * pitch + 2 * PB_SIDE <= w
+        down = n * _pb_block(d) + (n - 1) * _pb_least_row_gap(d) <= room
+        if across and down:
+            return d
+    return 0
+
+
+def _pb_frame_as(w, h, signs_w, compact):
+    short = min(w, h)
+    f = {"small": short <= PB_SMALL_SHORT, "compact": compact, "zoom": 1.0}
+    if f["small"]:
+        mw, mh, _, centre = _logo_mask("WORD")
+        f.update(mark="WORD", markW=mw, markH=mh)
+    elif short <= PB_BOARD_SHORT:
+        mw, mh, _, centre = _logo_mask("WORD_BIG")
+        f.update(mark="WORD_BIG", markW=mw, markH=mh)
+    else:
+        ww, wh, _, wc = _logo_mask("WORD")
+        mh = (short + 4) // 8
+        while mh > wh and mh * ww * 10 > w * 6 * wh:
+            mh -= 1
+        zoom = mh / wh
+        f.update(mark="WORD", markW=int(ww * zoom + 0.5), markH=mh, zoom=zoom)
+        centre = int(wc * zoom + 0.5)
+    x = w // 2 - centre
+    if compact:
+        most = w - 8 - signs_w - 8 - f["markW"]
+        if x > most:
+            x = 8 if most < 8 else most
+        f.update(markTop=8, signsY=8 + _tdiv(f["markH"] - PB_SIGN, 2), headH=PB_NAME_H)
+        f["headY"] = 8 + f["markH"] + 5
+    else:
+        air = (short * 5 + 50) // 100
+        top = air if air >= 6 + PB_SIGN + 6 else 6 + PB_SIGN + 6
+        f.update(markTop=top, signsY=6, headH=PB_DISPLAY_H,
+                 headY=top + f["markH"] + (f["markH"] * 35 + 50) // 100)
+    f["markX"] = x
+    return f
+
+
+def _pb_foot(w, h, look):
+    left = 10 + look["batteryW"] + 8
+    right = w - 94 - 8 if look["done"] else w - 8
+    x = (w - look["copyW"]) // 2
+    if x >= left and x + look["copyW"] <= right:
+        return h - 22, h - PB_FOOT_H
+    y = h - PB_FOOT_H - 12
+    return y, y - 6
+
+
+def _pb_group_in(f, w, h, look):
+    _, above = _pb_foot(w, h, look)
+    free_top = f["headY"] + f["headH"] + 2 + (5 if f["compact"] else 10)
+    room = above - free_top
+    n = max(1, min(6, look["count"]))
+    lying = w > h
+    if n <= (4 if lying else 3):
+        pref = [n]
+    else:
+        pref = [(n + 1) // 2, n // 2]
+    alt = []
+    if lying and n == 4:
+        alt = [2, 2]
+    elif not lying and n >= 3:
+        alt = [2 if n - k >= 2 else 1 for k in range(0, n, 2)]
+    d0 = PB_SMALL_D if f["small"] else min(f["markH"] * 8 // 5, h // 4)
+    d0 &= ~1
+    d_pref = _pb_largest(pref, d0, look, w, room)
+    d_alt = _pb_largest(alt, d0, look, w, room) if alt else 0
+    rows = alt if d_alt * 5 > d_pref * 6 else pref
+    d = d_alt if rows is alt else d_pref
+    fitted = d > 0
+    d = d or PB_LEAST_D
+    cols = max(rows)
+    lr = _pb_lr(d // 2)
+    pitch = _pb_pitch(d, look, w, cols)
+    if look["pencils"] and cols > 1:
+        own = PB_CLEAR + PB_STOP_AIR
+        twice = d + 3 * own + 2 * lr + 1 + d // 60
+        spare = _tdiv(w - 2 * PB_SIDE - 2 * _pb_reach(d, look, twice), cols - 1)
+        pitch = max(pitch, min(twice, spare))
+    gap = d // 2
+    if len(rows) > 1:
+        slack = _tdiv(room - len(rows) * _pb_block(d), len(rows) - 1)
+        if slack < gap:
+            gap = max(slack, _pb_least_row_gap(d))
+    total = len(rows) * _pb_block(d) + (len(rows) - 1) * gap
+    spare = room - total
+    top = free_top + (_tdiv(spare, 2) if lying else _tdiv(spare * 2, 5)) + PB_ABOVE + d // 2
+    return {"fitted": fitted, "rows": rows, "d": d, "r": d // 2, "lr": lr, "pr": lr + PB_STOP_AIR,
+            "pitch": pitch, "pitchY": _pb_block(d) + gap, "top": top,
+            "freeTop": free_top, "freeBottom": above}
+
+
+def _pb_look(count=6, pencils=False, done=False, widest=60, copy_w=100, battery_w=32,
+             signs_w=PB_TWO_SIGNS):
+    return {"count": count, "pencils": pencils, "done": done, "widest": widest,
+            "copyW": copy_w, "batteryW": battery_w, "signsW": signs_w}
+
+
+def _pb_frame(w, h, signs_w=PB_TWO_SIGNS):
+    if min(w, h) <= PB_SMALL_SHORT:
+        return _pb_frame_as(w, h, signs_w, True)
+    large = _pb_frame_as(w, h, signs_w, False)
+    g = _pb_group_in(large, w, h, _pb_look(pencils=True, done=True, signs_w=signs_w))
+    return large if g["fitted"] and g["d"] >= PB_SMALL_D else _pb_frame_as(w, h, signs_w, True)
+
+
+def _pb_group(w, h, look):
+    return _pb_group_in(_pb_frame(w, h, look["signsW"]), w, h, look)
+
+
+def _bubble_place(i, w, h, look, in_use=False):
+    """PlayerBubbles::place(), as a dict: the bubble (cx, cy, r), its pencil
+    (px, py, pr), the administrator's sign (lx, ly, lr), name_y and its cell."""
+    g = _pb_group(w, h, look)
+    k, row = i, 0
+    while row < len(g["rows"]) - 1 and k >= g["rows"][row]:
+        k -= g["rows"][row]
+        row += 1
+    cnt = g["rows"][row] or 1
+    r = g["r"]
+    cx = w // 2 - (cnt - 1) * g["pitch"] // 2 + k * g["pitch"]
+    cy = g["top"] + row * g["pitchY"]
+    clear = r + PB_CLEAR
+    ld = clear + r // 30 + g["lr"]
+    return {"cx": cx, "cy": cy, "r": r + 1 + r // 30 if in_use else r,
+            "px": cx + clear + g["pr"], "py": cy + (clear + g["pr"]) * 35 // 100, "pr": g["pr"],
+            "lx": cx - ld * 90 // 100, "ly": cy - ld * 43 // 100, "lr": g["lr"],
+            "name_y": cy + r + _pb_name_gap(r),
+            "cell": (cx - g["pitch"] // 2 + 1, cy - r - PB_ABOVE + 1, g["pitch"] - 2,
+                     _pb_block(g["d"]))}
+
+
+def _picker_mark(d, w, h):
+    """ProfileApp::drawMark(): the mark centred at the top, with air above it
+    on a larger panel and the signs beside it on a small board."""
+    f = _pb_frame(w, h)
+    if f["zoom"] == 1.0:
+        _draw_logo(d, f["markX"] + _logo_mask(f["mark"])[3], f["markTop"] + f["markH"] // 2,
+                   TEXT, f["mark"])
+    else:                     # a tablet draws the artwork; the mock-up its mask, enlarged
+        mw, mh, rows, _ = _logo_mask(f["mark"])
+        z = f["zoom"]
+        for y, row in enumerate(rows):
+            for x in range(mw):
+                if (row[x >> 3] >> (7 - (x & 7))) & 1:
+                    x0, y0 = f["markX"] + x * z, f["markTop"] + y * z
+                    d.rectangle([x0, y0, x0 + z - 1, y0 + z - 1], fill=TEXT)
+    return f
+
+
+def picker_controls(d, w, h=None):
+    """The picker's own padlock and speaker, small in the top right corner:
+    LauncherLayout::pickerLockRect()/pickerSpeakerRect(). It has no top bar,
+    so without these it had no Lock at all."""
+    y = _pb_frame(w, h if h is not None else H)["signsY"]
     speaker_x = w - 8 - CONTROL_H
-    slot_sign(d, "padlock", (speaker_x - 4 - CONTROL_H, 31, CONTROL_H, CONTROL_H), BG)
-    slot_sign(d, "speaker", (speaker_x, 31, CONTROL_H, CONTROL_H), BG)
+    slot_sign(d, "padlock", (speaker_x - 4 - CONTROL_H, y, CONTROL_H, CONTROL_H), BG)
+    slot_sign(d, "speaker", (speaker_x, y, CONTROL_H, CONTROL_H), BG)
 
 
 def _bubble_hues():
@@ -7278,19 +7498,13 @@ def _bubble_tones(hue):
     return seen, black if ratio(seen, black) > ratio(seen, white) else white
 
 
-def _bubble_place(i, w, h, in_use=False):
-    """PlayerBubbles::place(), as (cx, cy, r, px, py, pr, lx, ly, lr, name_y)."""
-    cols = 2 if h > w else 3
-    cw, ch = (w - 12) // cols, (h - 34 - 57) // (6 // cols)
-    base = min((ch - 6 - 7 - 16 - 3) // 2, cw // 4, 52)
-    cx, cy = 6 + cw * (i % cols) + cw // 2, 57 + ch * (i // cols) + 6 + base
-    r = base + 1 + base // 30 if in_use else base
-    lr = max(7, min(12, base // 3))
-    pr = lr + 4
-    clear = r + (5 if in_use else 0) + 2
-    pd, ld = clear + pr, clear + lr
-    return (cx, cy, r, cx + pd, cy + pd * 39 // 100, pr,
-            cx - ld * 90 // 100, cy - ld * 43 // 100, lr, cy + base + 7)
+def _picker_look(d, names, active):
+    """ProfileApp::lookOf(): what the picker shows, measured."""
+    admin = active == names[0]
+    shown = list(names) + ["Guest"] + (["Add Player"] if admin and len(names) < 5 else [])
+    return _pb_look(count=len(shown), pencils=admin, done=admin,
+                    widest=max(int(d.textlength(n, font=F2)) + 1 for n in shown),
+                    copy_w=copyright_w(d), battery_w=battery_width(100))
 
 
 def _picker(w, h, names, active):
@@ -7299,45 +7513,56 @@ def _picker(w, h, names, active):
     the administrator's (issue 188), so a player's picker has neither."""
     im, d = blank(w, h)
     admin = active == names[0]
+    look = _picker_look(d, names, active)
 
     def disc(cx, cy, r, fill, outline=None):
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill, outline=outline)
 
-    d.rectangle([0, 0, w, 30], fill=SURFACE)
-    _draw_logo(d, 10 + _logo_mask("WORD")[3], 15, TEXT, "WORD")
-    copyright(d, w - 8 - copyright_w(d), 11, MUTED)
-    d.text((10, 33), "Choose your profile", font=F2, fill=TEXT)
-    picker_controls(d, w)
+    f = _picker_mark(d, w, h)
+    picker_controls(d, w, h)
+    asked = "Choose your profile"
+    if not f["compact"] and d.textlength(asked, font=F4) <= w - 16:
+        d.text((w / 2 - d.textlength(asked, font=F4) / 2, f["headY"]), asked, font=F4, fill=TEXT)
+    else:
+        d.text((w / 2 - d.textlength(asked, font=F2) / 2,
+                f["headY"] + (f["headH"] - PB_NAME_H) // 2), asked, font=F2, fill=TEXT)
     hues = _bubble_hues()
     for i, who in enumerate(list(names) + ["Guest"]):
         used = who == active
-        cx, cy, r, px, py, pr, lx, ly, lr, name_y = _bubble_place(i, w, h, used)
+        p = _bubble_place(i, w, h, look, used)
+        cx, cy, r = p["cx"], p["cy"], p["r"]
         fill, ink = _bubble_tones(MUTED if who == "Guest" else hues[i])
         if used:
-            disc(cx, cy, r + 4, fill)
-            disc(cx, cy, r + 2, BG)
+            disc(cx, cy, r + PB_RING + PB_RING_W - 1, fill)
+            disc(cx, cy, r + PB_RING - 1, BG)
         disc(cx, cy, r, fill)
         d.text((cx, cy), who[0], font=F4, fill=ink, anchor="mm")
         for along in (0, 1) if used else (0,):
-            d.text((cx + along - d.textlength(who, font=F2) / 2, name_y), who, font=F2, fill=TEXT)
+            d.text((cx + along - d.textlength(who, font=F2) / 2, p["name_y"]), who, font=F2,
+                   fill=TEXT)
         if who == "Guest":
             continue
+        big = "" if p["lr"] < 10 else ", 25"
         if i == 0:
             # Ui::drawAdminSign(), 15 rows on a small panel and 25 on a larger.
-            sign(d, {7: "administrator", 12: "administrator, 25"}[lr], lx, ly, BG, TEXT)
+            sign(d, "administrator" + big, p["lx"], p["ly"], BG, TEXT)
         if admin:
-            # Ui::drawEditSign(), bare on the ground: 15 rows, or 25 on a larger panel.
-            sign(d, {7: "edit", 12: "edit, 25"}[lr], px, py, BG, TEXT)
+            # Ui::drawEditSign(), bare on the ground.
+            sign(d, "edit" + big, p["px"], p["py"], BG, TEXT)
     if admin and len(names) < 5:
-        cx, cy, r, *_, name_y = _bubble_place(len(names) + 1, w, h)
+        p = _bubble_place(len(names) + 1, w, h, look)
+        cx, cy, r = p["cx"], p["cy"], p["r"]
         disc(cx, cy, r, BG, MUTED)
         arm, thick = r * 2 // 5, max(1, r // 16)
         d.rectangle([cx - arm, cy - thick, cx + arm, cy + thick], fill=TEXT)
         d.rectangle([cx - thick, cy - arm, cx + thick, cy + arm], fill=TEXT)
-        d.text((cx - d.textlength("Add Player", font=F2) / 2, name_y), "Add Player", font=F2, fill=TEXT)
-    if active == names[0]:              # the administrator's alone
+        d.text((cx - d.textlength("Add Player", font=F2) / 2, p["name_y"]), "Add Player",
+               font=F2, fill=TEXT)
+    if admin:                           # Done is the administrator's alone
         button(d, (w - 94, h - 30, 86, 25), "Done")
     battery_badge(d, 10 + battery_width(100) // 2, h - 18)
+    copy_y, _ = _pb_foot(w, h, look)
+    copyright(d, (w - look["copyW"]) // 2, copy_y, MUTED)
     return im
 
 
@@ -7355,14 +7580,17 @@ def profiles_admin():
 def profiles_guest():
     """ProfileApp::renderGuestNote()."""
     im, d = blank(W, H)
-    d.rectangle([0, 0, W, 30], fill=SURFACE)
-    _draw_logo(d, 10 + _logo_mask("WORD")[3], 15, TEXT, "WORD")
-    copyright(d, W - 8 - copyright_w(d), 11, MUTED)
-    ok = (W // 2 - 50, H - 44, 100, 32)
-    words = ok[1] - 14 - 20
-    heading = words - 34
-    room = heading - 10 - 38
-    r, cy = min(52, room // 2), 38 + room // 2
+    f = _picker_mark(d, W, H)
+    # PlayerBubbles::note(), for a sentence of one line.
+    room = H - 8 - f["headY"]
+    rest = 26 + (20 - 4) + 32
+    r = max(12, min(f["markH"], _tdiv(room - rest - 24, 2)))
+    gap = max(8, min(24, _tdiv(room - 2 * r - rest, 4)))
+    spare = max(0, room - (2 * r + rest + 3 * gap))
+    y0 = f["headY"] + (_tdiv(spare * 2, 5) if H > W else _tdiv(spare, 2))
+    cy, heading = y0 + r, y0 + 2 * r + gap
+    words = heading + 26 + gap
+    ok = (W // 2 - 50, words + 16 + gap, 100, 32)
     fill, ink = _bubble_tones(MUTED)
     d.ellipse([W // 2 - r, cy - r, W // 2 + r, cy + r], fill=fill)
     d.text((W // 2, cy), "G", font=F4, fill=ink, anchor="mm")
@@ -9519,12 +9747,12 @@ def setup_tour_home(w=W, h=H):
 
 def _tour_picker(w, h, what, words):
     """profiles_pick() and profiles_tall() with this console's players."""
-    im = _picker(w, h, ("Sam", "Ada", "Leo"), "Sam")
+    names = ("Sam", "Ada", "Leo")
+    im = _picker(w, h, names, "Sam")
     d = ImageDraw.Draw(im)
-    cx, cy, r, px, py, pr, *_, name_y = _bubble_place(0, w, h, True)
-    cw = (w - 12) // (2 if h > w else 3)
-    target = (cx - cw // 2 + 1, cy - r - 5, cw - 2, 2 * r + 9) if what == "slot" else \
-             (px - pr, py - pr, 2 * pr + 1, 2 * pr + 1)
+    p = _bubble_place(0, w, h, _picker_look(d, names, "Sam"), True)
+    target = p["cell"] if what == "slot" else \
+        (p["px"] - p["pr"], p["py"] - p["pr"], 2 * p["pr"] + 1, 2 * p["pr"] + 1)
     _tour_ring(d, target, w, h)
     _tour_card(d, w, h, target, words)
     return im

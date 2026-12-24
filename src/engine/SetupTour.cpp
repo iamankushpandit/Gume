@@ -151,8 +151,12 @@ Rect SetupScreen::tourTarget(GameHost& host) const {
         }
         case TourPage::Gear:   return LauncherLayout::gearRect(mode, w);
         case TourPage::Game:   return LauncherLayout::topBarHomeRect();
-        case TourPage::Picker: return ProfileApp::playerRect(0, w, h, host.board().activeProfile() == 0);
-        case TourPage::Edit:   return ProfileApp::pencilRect(0, w, h, host.board().activeProfile() == 0);
+        case TourPage::Picker:
+            return ProfileApp::playerRect(0, w, h, host.board().activeProfile() == 0,
+                                          ProfileApp::lookOf(host, true));
+        case TourPage::Edit:
+            return ProfileApp::pencilRect(0, w, h, host.board().activeProfile() == 0,
+                                          ProfileApp::lookOf(host, true));
         case TourPage::Games:  return ProfileApp::gameCheckRect(0, w);
 #if GUME_CARD_GAMES
         case TourPage::Cards: {

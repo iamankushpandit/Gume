@@ -120,6 +120,7 @@ enum class Logo : uint8_t {
     BadgeMid,    // the whole artwork at two thirds: the lock screen
     Icon,        // the brain alone, beside a header row's wordmark
     IconBig,     // the brain alone, for a page corner
+    WordBig,     // the wordmark alone, 32 rows: the player picker on a larger board
 };
 
 /* `cx` is where the mark should LOOK centred. That is not the middle of its
@@ -128,6 +129,12 @@ enum class Logo : uint8_t {
  * pass `x + logoCentre(which)`. */
 void drawLogo(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t colour,
               Logo which = Logo::Badge);
+/* The same mark `zoom` times its mask's size, its left edge at `x` and its
+ * middle row at `cy`: drawn from the artwork where the platform can
+ * (ui/PanelArt.h), and from the mask in blocks where it cannot, which is why
+ * a screen asks for a zoom only on a panel no board has. */
+void drawLogoZoomed(Ui::Renderer& tft, int16_t x, int16_t cy, uint16_t colour, Logo which,
+                    float zoom);
 int16_t logoWidth(Logo which = Logo::Badge);
 int16_t logoHeight(Logo which = Logo::Badge);
 int16_t logoCentre(Logo which = Logo::Badge);

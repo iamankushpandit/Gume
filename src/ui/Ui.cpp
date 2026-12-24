@@ -646,6 +646,10 @@ LogoArt logoArt(Logo which) {
             return {&LogoMask::ICON_BITS[0][0], LogoMask::ICON_WIDTH,
                     LogoMask::ICON_HEIGHT, LogoMask::ICON_BYTES_PER_ROW,
                     LogoMask::ICON_CENTRE};
+        case Logo::WordBig:
+            return {&LogoMask::WORD_BIG_BITS[0][0], LogoMask::WORD_BIG_WIDTH,
+                    LogoMask::WORD_BIG_HEIGHT, LogoMask::WORD_BIG_BYTES_PER_ROW,
+                    LogoMask::WORD_BIG_CENTRE};
         case Logo::IconBig:
             return {&LogoMask::ICON_BIG_BITS[0][0], LogoMask::ICON_BIG_WIDTH,
                     LogoMask::ICON_BIG_HEIGHT, LogoMask::ICON_BIG_BYTES_PER_ROW,
@@ -686,6 +690,32 @@ void drawLogo(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t colour,
                                   static_cast<int16_t>(x - runStart), colour);
                 runStart = -1;
             }
+        }
+    }
+}
+
+void drawLogoZoomed(Ui::Renderer& tft, int16_t x, int16_t cy, uint16_t colour, Logo which,
+                    float zoom) {
+    if (zoom <= 1.0f) {
+        drawLogo(tft, static_cast<int16_t>(x + logoCentre(which)), cy, colour, which);
+        return;
+    }
+    const LogoArt art = logoArt(which);
+    const float y0 = static_cast<float>(cy) - art.height * zoom / 2.0f;
+    if (tft.drawLogoArt(static_cast<uint8_t>(which), x, y0, zoom, art.bits, art.width, art.height,
+                        art.stride, colour)) {
+        return;
+    }
+    /* No artwork here: the mask, a block a pixel. */
+    for (int16_t y = 0; y < art.height; ++y) {
+        const uint8_t* row = art.bits + y * art.stride;
+        const int16_t top = static_cast<int16_t>(y0 + y * zoom);
+        const int16_t h = static_cast<int16_t>(static_cast<int16_t>(y0 + (y + 1) * zoom) - top);
+        for (int16_t bx = 0; bx < art.width; ++bx) {
+            if (((row[bx >> 3] >> (7 - (bx & 7))) & 1u) == 0) continue;
+            const int16_t left = static_cast<int16_t>(x + bx * zoom);
+            const int16_t w = static_cast<int16_t>(static_cast<int16_t>(x + (bx + 1) * zoom) - left);
+            if (w > 0 && h > 0) tft.fillRect(left, top, w, h, colour);
         }
     }
 }

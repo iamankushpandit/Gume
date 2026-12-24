@@ -41,6 +41,7 @@ void ProfileApp::begin(GameHost& host) {
     menuFor_ = 0;
     gameScroll_ = 0;
     edit_.forget();
+    look_ = lookOf(host, editShown(host.board()));
     markFullDirty();
 }
 
@@ -108,20 +109,6 @@ bool ProfileApp::mayRemove(Board& board) const {
     return !board.isAdminProfile(menuFor_) && editAllowed(board);
 }
 
-/* One header bar, both orientations.
- *
- * This briefly needed a taller portrait bar with the copyright stacked under
- * the title, because the old product mark at font 4 was most of a 240px screen and
- * the two collided. "Braino!" is half the width and the collision is gone: the
- * title runs to about x=80 in portrait and the copyright right-aligns from
- * x=124, so a single 30px bar carries both. Rename the product to something
- * long again and this is the first thing to re-measure -- portrait is the tight
- * one, and the row pitch below depends on the bar staying 30px. */
-Rect ProfileApp::headerRect(int16_t screenW, int16_t screenH) const {
-    (void)screenH;
-    return Rect{0, 0, screenW, 30};
-}
-
 /* Where everything stands is PlayerBubbles.h's; this is the same circles as
  * the squares they are drawn in. */
 namespace {
@@ -131,14 +118,41 @@ Rect round(int16_t cx, int16_t cy, int16_t r) {
 }
 }   // namespace
 
-Rect ProfileApp::playerRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse) {
+Rect ProfileApp::playerRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse,
+                            const PlayerBubbles::Look& look) {
     const PlayerBubbles::Box c = PlayerBubbles::ringed(
-        PlayerBubbles::place(i, screenW, screenH, inUse));
+        PlayerBubbles::place(i, screenW, screenH, look, inUse));
     return Rect{c.x, c.y, c.w, c.h};
 }
-Rect ProfileApp::pencilRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse) {
-    const PlayerBubbles::Place p = PlayerBubbles::place(i, screenW, screenH, inUse);
+Rect ProfileApp::pencilRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse,
+                            const PlayerBubbles::Look& look) {
+    const PlayerBubbles::Place p = PlayerBubbles::place(i, screenW, screenH, look, inUse);
     return round(p.px, p.py, p.pr);
+}
+PlayerBubbles::Look ProfileApp::lookOf(GameHost& host, bool withAdd) {
+    Board& board = host.board();
+    Ui::Renderer& tft = host.display();
+    PlayerBubbles::Look look;
+    look.count = placeCount(board, withAdd);
+    look.pencils = withAdd;
+    look.done = doneShown(board);
+    int16_t widest = 0;
+    const auto measure = [&](const char* name) {
+        const int16_t w = static_cast<int16_t>(tft.textWidth(name, Ui::Type::Text) + 1);   // + bold
+        if (w > widest) widest = w;
+    };
+    for (uint8_t i = 0; i < board.playerCount(); ++i) measure(board.shownProfileName(i));
+    measure(board.shownProfileName(Board::GUEST_INDEX));
+    if (withAdd && board.playerCount() + 1 < PlayerBubbles::PLACES) measure(tr("Add Player"));
+    look.widest = widest;
+    look.copyW = Ui::copyrightWidth(tft);
+    look.batteryW = Ui::batteryBadgeWidth(tft, 100);
+    look.signsW = LauncherLayout::pickerSignsWidth(static_cast<int16_t>(tft.width()));
+    return look;
+}
+uint8_t ProfileApp::placeCount(Board& board, bool withAdd) {
+    const uint8_t taken = static_cast<uint8_t>(board.playerCount() + 1);
+    return withAdd && taken < PlayerBubbles::PLACES ? static_cast<uint8_t>(taken + 1) : taken;
 }
 bool ProfileApp::doneShown(Board& board) { return board.isAdminProfile(board.activeProfile()); }
 
@@ -146,7 +160,8 @@ Rect ProfileApp::doneRect(int16_t screenW, int16_t screenH) const {
     return Rect{static_cast<int16_t>(screenW - 94), static_cast<int16_t>(screenH - 30), 86, 25};
 }
 Rect ProfileApp::noteOkRect(int16_t screenW, int16_t screenH) const {
-    const PlayerBubbles::Box ok = PlayerBubbles::noteOk(screenW, screenH);
+    const PlayerBubbles::Box ok = PlayerBubbles::noteOk(screenW, screenH, LauncherLayout::pickerSignsWidth(screenW),
+                                                        noteLines_);
     return Rect{ok.x, ok.y, ok.w, ok.h};
 }
 
@@ -238,14 +253,29 @@ void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
      * presses nothing -- not the bubble beside it either, so no place on the
      * screen answers that cannot be seen. */
     const bool editing = editShown(board);
-    for (uint8_t place = 0; place < rows; ++place) {
-        const uint8_t prof = profileForRow(board, place);
+    /* Worked out once a press: Add Player has the place after Guest's, while
+     * there is one, and every pencil is judged before any bubble. */
+    PlayerBubbles::Place places[PlayerBubbles::PLACES];
+    bool pencil[PlayerBubbles::PLACES] = {};
+    uint8_t profs[PlayerBubbles::PLACES] = {};
+    uint8_t n = 0;
+    for (; n < rows && n < PlayerBubbles::PLACES; ++n) {
+        profs[n] = profileForRow(board, n);
+        pencil[n] = profs[n] != Board::GUEST_INDEX;
+        places[n] = PlayerBubbles::place(n, W, H, look_, profs[n] == board.activeProfile());
+    }
+    const bool add = editing && rows < PlayerBubbles::PLACES;
+    if (add) places[n++] = PlayerBubbles::place(rows, W, H, look_, false);
+    const PlayerBubbles::Picked picked = PlayerBubbles::pick(places, pencil, n, touch.x, touch.y);
+    if (picked.hit == PlayerBubbles::Hit::None) return;
+    if (add && picked.place == rows) {
+        openEdit(board, 0xFF);
+        return;
+    }
+    {
+        const uint8_t prof = profs[picked.place];
         const bool guest = prof == Board::GUEST_INDEX;
-        const PlayerBubbles::Hit hit = PlayerBubbles::hit(
-            PlayerBubbles::place(place, W, H, prof == board.activeProfile()), !guest, touch.x,
-            touch.y);
-        if (hit == PlayerBubbles::Hit::None) continue;
-        if (hit == PlayerBubbles::Hit::Pencil) {
+        if (picked.hit == PlayerBubbles::Hit::Pencil) {
             if (editing) openEdit(board, prof);
             return;
         }
@@ -266,12 +296,6 @@ void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
             return;
         }
         host.goHome();
-        return;
-    }
-    /* Add Player has the place after Guest's, while there is one. */
-    if (editing && rows < PlayerBubbles::PLACES &&
-        PlayerBubbles::hit(PlayerBubbles::place(rows, W, H), false, touch.x, touch.y) != PlayerBubbles::Hit::None) {
-        openEdit(board, 0xFF);
     }
 }
 

@@ -22,6 +22,27 @@ food move", Russian "Many small bones"). `test/host/answers_whole_test.cpp`
 lays every answer each quiz can deal, and its translations, into that
 game's own button with the boards' glyph widths.
 
+**On Choose your profile, Braino! comes first and the players after it (issue 187).**
+On a tablet the bubbles were 96 pixels across beside a mark 26 tall, so the
+eye met the players before the name of the console. The picker now stands on
+one line down the middle: the mark at the top with air above it, *Choose your
+profile* under it, and the players as one group, centred, with a row that is
+not full centred too. Lying down, up to four stand in one row, five are three
+and two, six three and three; upright, two rows of up to three. The mark is
+wider than two bubbles: on the 4-inch board it is a new, larger wordmark of
+32 rows, and on a tablet it is drawn from the artwork, an eighth of the short
+side. Upright, the group stands a little high in the room under the heading,
+so the heading and the players belong together. The padlock and the speaker
+are small in the top corner (beside the mark on the 2.8-inch board), the
+battery is at the bottom left, Done at the bottom right, and the copyright
+centred at the foot. In the administrator's look each pencil has half as much
+air again between it and the next bubble as between it and its own, more
+where the row has room, so whose pencil it is is never a question, and a
+press anywhere on a pencil is that pencil's, never the next player's. The
+note about Guest is one group too -- Guest's bubble, *Playing as Guest*, the
+sentence and OK, evenly spaced under the mark.
+
+
 **Only the administrator changes a player, and only with the PIN (issue 188).**
 Any player could press any pencil on *Choose your profile*, rename anybody
 and add players; and while the administrator was still the player in use,

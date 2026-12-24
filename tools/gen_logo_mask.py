@@ -83,6 +83,10 @@ MARKS = [
     ("BADGE_MID", 64, "badge"),
     ("WORD", 26, "wordmark"),         # a font-4 header: the launcher, Profiles
     ("WORD_SMALL", 16, "wordmark"),   # a font-2 row: the lock screen, About
+    # The player picker on a panel no wider than the 4-inch board, where its
+    # mark is the screen's first thing and the 26 rows above are too few
+    # (issue 187). A mask a size of its own, because one enlarged is blocks.
+    ("WORD_BIG", 32, "wordmark"),
     # The brain alone, for the places that already say the name in words next
     # to it -- a header that has the wordmark beside it, or a page whose title
     # is the product. Repeating the name there is not branding, it is clutter.
@@ -380,6 +384,8 @@ def emit(marks):
         lines.append("};")
         lines.append("")
     header = [
+        header_for(".h").rstrip("\n"),
+        "",
         "#pragma once",
         "",
         "#include <stdint.h>",

@@ -110,22 +110,32 @@ void launcher(Board::LayoutMode mode, int16_t w, int16_t h) {
 
 void picker(int16_t w, int16_t h) {
     using namespace LauncherLayout;
-    const Rect r = NoticePlace::markRow(w, 10 + MARK_W, 27);
+    const PlayerBubbles::Box b = PlayerBubbles::noticeBox(w, h, pickerLockRect(w, h).x);
+    const Rect r{b.x, b.y, b.w, b.h};
     onPanel("the player picker", r, w, h);
-    clear("the picker's padlock", r, pickerLockRect(w), w, h);
-    clear("the picker's speaker", r, pickerSpeakerRect(w), w, h);
-    clear("the picker's phone", r, pickerPhoneRect(w), w, h);
-    clear("the picker's rotation lock", r, pickerRotateRect(w), w, h);
+    clear("the picker's padlock", r, pickerLockRect(w, h), w, h);
+    clear("the picker's speaker", r, pickerSpeakerRect(w, h), w, h);
+    clear("the picker's phone", r, pickerPhoneRect(w, h), w, h);
+    clear("the picker's rotation lock", r, pickerRotateRect(w, h), w, h);
+    PlayerBubbles::Look look;      // the administrator's: every place, a pencil beside each
+    look.pencils = look.done = true;
+    look.widest = 60;
     for (uint8_t i = 0; i < PlayerBubbles::PLACES; ++i) {
-        const PlayerBubbles::Place p = PlayerBubbles::place(i, w, h, true);
+        const PlayerBubbles::Place p = PlayerBubbles::place(i, w, h, look, true);
         const PlayerBubbles::Box c = p.cell;
         clear("a player", r, Rect{c.x, c.y, c.w, c.h}, w, h);
         clear("a pencil", r, Rect{static_cast<int16_t>(p.px - p.pr), static_cast<int16_t>(p.py - p.pr),
                                   static_cast<int16_t>(2 * p.pr + 1), static_cast<int16_t>(2 * p.pr + 1)}, w, h);
     }
     /* The note about Guest's scores has the picker's header, and its place. */
-    const PlayerBubbles::Box ok = PlayerBubbles::noteOk(w, h);
-    clear("the OK of Guest's note", r, Rect{ok.x, ok.y, ok.w, ok.h}, w, h);
+    for (uint8_t lines = 1; lines <= 3; ++lines) {
+        const PlayerBubbles::Box ok = PlayerBubbles::noteOk(w, h, pickerSignsWidth(w), lines);
+        clear("the OK of Guest's note", r, Rect{ok.x, ok.y, ok.w, ok.h}, w, h);
+        ++looked;      // and on the panel, with air under it
+        if (!(ok.y >= 0 && ok.y + ok.h <= h - 8 && ok.x >= 0 && ok.x + ok.w <= w) && ++failures <= 20) {
+            std::printf("FAIL %dx%d: the OK of Guest's note at %d,%d in %u lines\n", w, h, ok.x, ok.y, lines);
+        }
+    }
 }
 
 /* The pages Profiles opens from the picker. */

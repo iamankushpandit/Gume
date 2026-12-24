@@ -414,14 +414,15 @@ void TFT_eSPI::logicalToFrame(int32_t x, int32_t y, int16_t& fx, int16_t& fy) co
 void TFT_eSPI::placeIcons() {
     using Mode = Board::LayoutMode;
     const int16_t w = width();
+    const int16_t h = height();
     const Rect places[ICON_KINDS][ICON_SLOTS] = {
         {LauncherLayout::topBarSettingsRect(w), LauncherLayout::gearRect(Mode::Horizontal, w),
          LauncherLayout::gearRect(Mode::Vertical, w), Rect{}, Rect{}},
         {LauncherLayout::topBarLockRect(w), LauncherLayout::lockRect(Mode::Horizontal, w),
-         LauncherLayout::lockRect(Mode::Vertical, w), LauncherLayout::pickerLockRect(w),
+         LauncherLayout::lockRect(Mode::Vertical, w), LauncherLayout::pickerLockRect(w, h),
          LauncherLayout::setupLockRect(w)},
         {LauncherLayout::topBarSpeakerRect(w), LauncherLayout::speakerRect(Mode::Horizontal, w),
-         LauncherLayout::speakerRect(Mode::Vertical, w), LauncherLayout::pickerSpeakerRect(w),
+         LauncherLayout::speakerRect(Mode::Vertical, w), LauncherLayout::pickerSpeakerRect(w, h),
          LauncherLayout::setupSpeakerRect(w)},
         /* Only the top bar: the launcher has no Home, being it. The empty rects
          * count nothing, and iconTrack() passes over them. */
@@ -430,10 +431,10 @@ void TFT_eSPI::placeIcons() {
         {Rect{}, LauncherLayout::profileRect(Mode::Horizontal, w),
          LauncherLayout::profileRect(Mode::Vertical, w), Rect{}, Rect{}},
         {LauncherLayout::topBarPhoneRect(w), LauncherLayout::phoneRect(Mode::Horizontal, w),
-         LauncherLayout::phoneRect(Mode::Vertical, w), LauncherLayout::pickerPhoneRect(w),
+         LauncherLayout::phoneRect(Mode::Vertical, w), LauncherLayout::pickerPhoneRect(w, h),
          LauncherLayout::setupPhoneRect(w)},
         {LauncherLayout::topBarRotateRect(w), LauncherLayout::rotateRect(Mode::Horizontal, w),
-         LauncherLayout::rotateRect(Mode::Vertical, w), LauncherLayout::pickerRotateRect(w),
+         LauncherLayout::rotateRect(Mode::Vertical, w), LauncherLayout::pickerRotateRect(w, h),
          LauncherLayout::setupRotateRect(w)},
     };
     for (int i = 0; i < ICON_KINDS; ++i) {

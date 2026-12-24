@@ -1529,7 +1529,8 @@ a small shield with a star in the profile picker, so the player who will be
 asked for a PIN is seen before the tap rather than after it. The picker,
 *Choose your profile*, shows each player as a round bubble with their first
 letter in a colour of its own and their name below; the profile in use has a
-ring round it. There is always one for Guest. The first time Guest is chosen
+ring round it. The Braino! mark is at the top and the players stand centred
+under it as one group. There is always one for Guest. The first time Guest is chosen
 after a start, the console says once that Guest's scores are not saved.
 
 **Changing a player is the admin's alone.** In the admin's session -- the admin
@@ -1906,8 +1907,8 @@ of the screen does not blink.
 Four more screens, all of them ordinary `Game` subclasses like everything else:
 
 - **Profiles** -- shown at boot; picks whose scores are being written. Carries
-  the Braino! product mark in a branded header, with the copyright line
-  beside it, and the battery at its foot. A press on a bubble goes
+  the Braino! product mark at the top, the copyright line centred at its foot
+  and the battery beside it. A press on a bubble goes
   straight in; only the administrator also has *Done*, to leave without typing
   the PIN again.
 - **Scores** -- two tabs:

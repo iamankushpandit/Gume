@@ -181,10 +181,10 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
         add(lock);
         if (Board::hasSound()) add(speaker);
         Rect phone{};
-        activeGame_->headerPhone(w, phone);
+        activeGame_->headerPhone(w, h, phone);
         add(phone);
         Rect rotate{};
-        activeGame_->headerRotate(w, rotate);
+        activeGame_->headerRotate(w, h, rotate);
         add(rotate);
         return n;
     }

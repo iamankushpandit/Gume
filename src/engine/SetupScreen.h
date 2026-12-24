@@ -77,8 +77,8 @@ public:
     bool renderChrome(GameHost& host) override;
     bool renderClock(GameHost&) override { return true; }   // it shows no clock
     Keep keepsGame() const override { return Keep::No; }
-    void headerPhone(int16_t screenW, Rect& phone) const override;
-    void headerRotate(int16_t screenW, Rect& rotate) const override;
+    void headerPhone(int16_t screenW, int16_t screenH, Rect& phone) const override;
+    void headerRotate(int16_t screenW, int16_t screenH, Rect& rotate) const override;
     bool headerControls(int16_t screenW, int16_t screenH, Rect& lock,
                         Rect& speaker) const override;
     bool noticeRect(GameHost& host, Rect& place) override;

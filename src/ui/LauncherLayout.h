@@ -23,7 +23,7 @@ Rect topBarSpeakerRect(int16_t screenW);
  * first-time setup have it in the same place: after the speaker. */
 Rect topBarPhoneRect(int16_t screenW);
 Rect phoneRect(Board::LayoutMode mode, int16_t screenW);
-Rect pickerPhoneRect(int16_t screenW);
+Rect pickerPhoneRect(int16_t screenW, int16_t screenH);
 Rect setupPhoneRect(int16_t screenW);
 /* The rotation lock, the last of the controls: after the phone where phones
  * are offered, after the speaker where they are not. Only on a device whose
@@ -31,7 +31,7 @@ Rect setupPhoneRect(int16_t screenW);
  * every ESP32 board among them, and nothing then moves to make room for it. */
 Rect topBarRotateRect(int16_t screenW);
 Rect rotateRect(Board::LayoutMode mode, int16_t screenW);
-Rect pickerRotateRect(int16_t screenW);
+Rect pickerRotateRect(int16_t screenW, int16_t screenH);
 Rect setupRotateRect(int16_t screenW);
 
 /* The shared top bar's two left-hand controls. Home has always been there;
@@ -186,12 +186,17 @@ constexpr uint8_t MAX_PAGE_SIZE = 9;
 /* Mute/unmute on the launcher's own header, beside the padlock. */
 Rect speakerRect(Board::LayoutMode mode, int16_t screenW);
 
-/* The player picker's padlock and speaker. It draws its own header and no top
- * bar, so like the launcher it carries the pair itself: at the right-hand end
- * of the "Choose your profile" row, in both orientations. Here rather than in
- * ProfileApp because the runtime and the handheld's d-pad read them too. */
-Rect pickerLockRect(int16_t screenW);
-Rect pickerSpeakerRect(int16_t screenW);
+/* The player picker's padlock and speaker. It draws no top bar, so like the
+ * launcher it carries the pair itself: small in the top right corner, beside
+ * the mark on a small board and above its line on a larger panel
+ * (PlayerBubbles::frame(), issue 187), so they are told the panel's height
+ * too. Here rather than in ProfileApp because the runtime and the handheld's
+ * d-pad read them too. */
+Rect pickerLockRect(int16_t screenW, int16_t screenH);
+Rect pickerSpeakerRect(int16_t screenW, int16_t screenH);
+/* How wide the picker's signs are together: the padlock and the speaker, and
+ * the phone and the rotation lock where there are those. */
+int16_t pickerSignsWidth(int16_t screenW);
 
 /* The same pair in the strip across the top of the first-time setup. */
 Rect setupLockRect(int16_t screenW);

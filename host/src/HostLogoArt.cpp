@@ -48,7 +48,7 @@ bool ink(const uint8_t* bits, int16_t stride, int x, int y) {
 
 HostSplash::MarkPart partOf(uint8_t which) {
     switch (which) {
-        case 1: case 2: return HostSplash::MarkPart::Wordmark;   // Word, WordSmall
+        case 1: case 2: case 6: return HostSplash::MarkPart::Wordmark;   // Word, WordSmall, WordBig
         case 4: case 5: return HostSplash::MarkPart::Icon;       // Icon, IconBig
         default: return HostSplash::MarkPart::Badge;             // Badge, BadgeMid
     }

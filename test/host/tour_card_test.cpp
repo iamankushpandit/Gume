@@ -59,6 +59,15 @@ static const int16_t LINE_HEIGHTS[] = {18, 20};
 /* The number that follows `first`, and then `then` after it, in a source
  * file. White space does not count, so a file can be reformatted; a number
  * that cannot be found fails the test, which must then be told where it went. */
+/* The picker the tour shows: the administrator's, every place, a pencil
+ * beside each player (ProfileApp::lookOf(host, true)). */
+static PlayerBubbles::Look adminLook() {
+    PlayerBubbles::Look look;
+    look.pencils = look.done = true;
+    look.widest = 60;
+    return look;
+}
+
 static int numberAfter(const char* path, const char* first, const char* then = "") {
     const auto packed = [](const std::string& text) {
         std::string out;
@@ -145,14 +154,14 @@ static std::vector<Rows> ringsOf(TourPage page, const Numbers& n, int panelW, in
             break;
         case TourPage::Picker: {   // the first player, and then their pencil
             const auto p = PlayerBubbles::place(0, static_cast<int16_t>(panelW),
-                                                static_cast<int16_t>(panelH), true);
+                                                static_cast<int16_t>(panelH), adminLook(), true);
             const auto box = PlayerBubbles::ringed(p);
             rings.push_back(ring(box.y, box.h));
             break;
         }
         case TourPage::Edit: {
             const auto p = PlayerBubbles::place(0, static_cast<int16_t>(panelW),
-                                                static_cast<int16_t>(panelH), true);
+                                                static_cast<int16_t>(panelH), adminLook(), true);
             rings.push_back(ring(p.py - p.pr, 2 * p.pr + 1));
             break;
         }

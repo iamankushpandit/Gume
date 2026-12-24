@@ -10,6 +10,7 @@
 #include "ui/LauncherLayout.h"
 
 #include "BoardConfig.h"
+#include "games/PlayerBubbles.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
 #include "hal/PhoneLink.h"
@@ -309,29 +310,46 @@ Rect pagerNextRect(int16_t screenW, int16_t screenH) {
     return Rect{static_cast<int16_t>(screenW - 82), static_cast<int16_t>(screenH - 28), 74, 24};
 }
 
-Rect pickerRotateRect(int16_t screenW) {
-    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
-    return Rect{static_cast<int16_t>(screenW - 8 - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
+/* The picker's signs: in the top right corner, beside the mark on a small
+ * board and above its line on a larger one (PlayerBubbles::frame()). */
+int16_t pickerRowY(int16_t screenW, int16_t screenH) {
+    return PlayerBubbles::frame(screenW, screenH, pickerSignsWidth(screenW)).signsY;
 }
 
-Rect pickerPhoneRect(int16_t screenW) {
+int16_t pickerSignsWidth(int16_t /*screenW*/) {
+    /* The padlock and the speaker, the phone and the rotation lock where
+     * there are those, 4 apart: the rects below. */
+    const int16_t n = static_cast<int16_t>(2 + (PhoneLink::offered() ? 1 : 0) +
+                                           (DevicePose::available() ? 1 : 0));
+    return static_cast<int16_t>(n * Ui::CONTROL_H + (n - 1) * 4);
+}
+
+Rect pickerRotateRect(int16_t screenW, int16_t screenH) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
+    return Rect{static_cast<int16_t>(screenW - 8 - Ui::CONTROL_H), pickerRowY(screenW, screenH),
+                Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect pickerPhoneRect(int16_t screenW, int16_t screenH) {
     if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
     const int16_t right = DevicePose::available()
-        ? static_cast<int16_t>(pickerRotateRect(screenW).x - 4)
+        ? static_cast<int16_t>(pickerRotateRect(screenW, screenH).x - 4)
         : static_cast<int16_t>(screenW - 8);
-    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), pickerRowY(screenW, screenH),
+                Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
-Rect pickerSpeakerRect(int16_t screenW) {
+Rect pickerSpeakerRect(int16_t screenW, int16_t screenH) {
     const int16_t right = PhoneLink::offered()
-        ? static_cast<int16_t>(pickerPhoneRect(screenW).x - 4)
-        : DevicePose::available() ? static_cast<int16_t>(pickerRotateRect(screenW).x - 4)
+        ? static_cast<int16_t>(pickerPhoneRect(screenW, screenH).x - 4)
+        : DevicePose::available() ? static_cast<int16_t>(pickerRotateRect(screenW, screenH).x - 4)
                                   : static_cast<int16_t>(screenW - 8);
-    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), pickerRowY(screenW, screenH),
+                Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
-Rect pickerLockRect(int16_t screenW) {
-    const Rect speaker = pickerSpeakerRect(screenW);
+Rect pickerLockRect(int16_t screenW, int16_t screenH) {
+    const Rect speaker = pickerSpeakerRect(screenW, screenH);
     return Rect{static_cast<int16_t>(speaker.x - 4 - Ui::CONTROL_H), speaker.y, Ui::CONTROL_H,
                 Ui::CONTROL_H};
 }

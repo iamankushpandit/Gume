@@ -1819,7 +1819,34 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   means is said the first time somebody chooses Guest after a start, and never
   when the console goes to Guest by itself. A press on a bubble goes straight
   in, so Done is there for the administrator alone, whose own bubble would ask
-  for the PIN again (`doneShown()`).
+  for the PIN again (`doneShown()`). **One axis, the mark first** (issue
+  187, the owner's choice of 2026-12-24): the mark at the top with air above
+  it, the heading under it, the players one centred group below, and no strip.
+  `PlayerBubbles::frame()` places the mark -- the 2.8-inch board's wordmark,
+  `Ui::Logo::WordBig` (32 rows) up to the 4-inch board, and on a larger panel
+  an eighth of the short side from the artwork -- and the signs: in the corner
+  above the mark's line, or beside it in the compact frame a small board and a
+  television get. `PlayerBubbles::group()` takes what the picker shows
+  (`Look`: how many places, the pencils, Done, the widest name, measured by
+  `ProfileApp::lookOf()`) and sets the rows the owner chose: lying up to four
+  in one row, five as three and two, six as three and three; upright up to
+  three, then two rows; rows of two only where they make a bubble a fifth
+  larger. A bubble is no wider than 1.6 marks and never than a quarter of the
+  panel; lying the group is in the middle of the room under the heading,
+  upright two fifths of the spare rows above it. **In the administrator's look
+  a pencil has half as much air again to the next bubble as to its own**
+  (`pitchOf()`), twice where the row has room. **A press is judged against
+  every pencil before any bubble** (`PlayerBubbles::pick()`): a pencil's stop
+  reaches into the next player's cell, and the right half of a pencil once
+  picked the player beside it and went Home. The copyright is centred at the
+  foot between the battery and Done, or on a line above them where it does
+  not fit (`foot()`). The note about Guest is `PlayerBubbles::note()`: the
+  bubble, its heading, the sentence and OK as one evenly spaced group, placed
+  in the room under the mark as the players are, with no copyright. The test
+  holds all of it on every panel, both ways up, for every count and both
+  looks, every pixel of a pencil and a bubble included, in under a second.
+  `tools/esp32_qemu.py`'s presses on the picker are worked out from the same
+  functions, and change with them.
 - **Boot must not leave the admin profile active.** `BrainoApp::begin()`
   drops to Guest if it finds admin selected. Home leaves the picker with
   whatever is already active, so a remembered admin selection is a PIN

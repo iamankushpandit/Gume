@@ -48,6 +48,12 @@ constexpr int16_t WORD_SMALL_HEIGHT = 16;
 constexpr int16_t WORD_SMALL_BYTES_PER_ROW = 7;
 extern const uint8_t WORD_SMALL_BITS[WORD_SMALL_HEIGHT][WORD_SMALL_BYTES_PER_ROW];
 
+constexpr int16_t WORD_BIG_WIDTH = 126;
+constexpr int16_t WORD_BIG_CENTRE = 53;
+constexpr int16_t WORD_BIG_HEIGHT = 32;
+constexpr int16_t WORD_BIG_BYTES_PER_ROW = 16;
+extern const uint8_t WORD_BIG_BITS[WORD_BIG_HEIGHT][WORD_BIG_BYTES_PER_ROW];
+
 constexpr int16_t ICON_WIDTH = 24;
 constexpr int16_t ICON_CENTRE = 12;
 constexpr int16_t ICON_HEIGHT = 22;

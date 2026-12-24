@@ -225,12 +225,14 @@ bool SetupScreen::headerControls(int16_t screenW, int16_t, Rect& lock, Rect& spe
     return true;
 }
 
-void SetupScreen::headerPhone(int16_t screenW, Rect& phone) const {
+void SetupScreen::headerPhone(int16_t screenW, int16_t screenH, Rect& phone) const {
+    (void)screenH;
     if (onStep(Step::Tour) && onPicture()) return;
     phone = LauncherLayout::setupPhoneRect(screenW);
 }
 
-void SetupScreen::headerRotate(int16_t screenW, Rect& rotate) const {
+void SetupScreen::headerRotate(int16_t screenW, int16_t screenH, Rect& rotate) const {
+    (void)screenH;
     if (onStep(Step::Tour) && onPicture()) return;
     rotate = LauncherLayout::setupRotateRect(screenW);
 }
@@ -292,10 +294,10 @@ void SetupScreen::drawHeader(GameHost& host) {
     drawTitle(host);
     Ui::drawLockIcon(tft, Ui::signBox(lock), Ui::inkFor(Ui::surface()), Ui::surface());
     Rect phone{};
-    headerPhone(w, phone);
+    headerPhone(w, static_cast<int16_t>(tft.height()), phone);
     Ui::drawPhoneIcon(tft, phone, Ui::surface());
     Rect rotate{};
-    headerRotate(w, rotate);
+    headerRotate(w, static_cast<int16_t>(tft.height()), rotate);
     Ui::drawRotateIcon(tft, rotate, !host.board().autoRotate(), Ui::surface());
     if (Board::hasSound()) {
         Ui::drawSpeakerIcon(tft, speaker, !host.board().soundEnabled(), Ui::surface());

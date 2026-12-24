@@ -811,10 +811,12 @@ LAUNCHER_NAME = (145, 35)       # nameButton(): from x 127, on the lower row (pr
 # must change the picture or the walk fails there and says which.
 SETUP_LEAVE = (124, 221)        # the first-time setup's Leave setup, second of its four
 SETUP_LEAVE_SURE = (80, 185)    # "Leave setup?" -> Leave setup, to the player picker
-PICKER_DONE = (269, 222)        # the picker's Done, the administrator's alone
-PICKER_ADMIN = (57, 83)         # the picker's first bubble, the administrator
-PICKER_GUEST = (159, 83)        # its second on a new console: Guest
-GUEST_NOTE_OK = (160, 212)      # the note about Guest's scores, its OK
+PICKER_DONE = (269, 222)        # the picker's Done, the administrator's alone: ProfileApp::doneRect()
+# The picker on a new console, Guest in use: two places in one row, laid out by
+# PlayerBubbles::place() at 320x240 with two signs beside the mark (frame()).
+PICKER_ADMIN = (127, 125)       # place(0): the administrator, cell 95,98 65x73
+PICKER_GUEST = (194, 125)       # place(1): Guest, cell 162,98 65x73
+GUEST_NOTE_OK = (160, 206)      # PlayerBubbles::noteOk(): the sentence in one line, 110,190 100x32
 PIN_ZERO = (160, 209)           # the PIN pad's 0: 0000 is every new console's
 PIN_OK = (237, 209)
 

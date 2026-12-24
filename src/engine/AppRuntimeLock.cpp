@@ -244,7 +244,7 @@ Rect BrainoApp::activePhoneRect() {
     if (activeGame_ != nullptr &&
         activeGame_->headerControls(w, static_cast<int16_t>(renderer_.height()), lock, speaker)) {
         Rect phone{};
-        activeGame_->headerPhone(w, phone);
+        activeGame_->headerPhone(w, static_cast<int16_t>(renderer_.height()), phone);
         return phone;
     }
     return LauncherLayout::topBarPhoneRect(w);
@@ -257,7 +257,7 @@ Rect BrainoApp::activeRotateRect() {
     if (activeGame_ != nullptr &&
         activeGame_->headerControls(w, static_cast<int16_t>(renderer_.height()), lock, speaker)) {
         Rect rotate{};
-        activeGame_->headerRotate(w, rotate);
+        activeGame_->headerRotate(w, static_cast<int16_t>(renderer_.height()), rotate);
         return rotate;
     }
     return LauncherLayout::topBarRotateRect(w);
