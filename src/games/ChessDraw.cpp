@@ -13,6 +13,10 @@
 
 #include "ChessInternal.h"
 #include "ChessSprites.h"
+#include "ui/Lang.h"
+#include "ui/PanelArt.h"
+
+using Lang::tr;
 
 /* Chess geometry and drawing. Every rectangle is measured from the live
  * panel; every repaint is of a square that changed or a panel part that is
@@ -44,7 +48,28 @@ constexpr int16_t GAP = 3;
  * in landscape, which is why it is two short lines rather than one sentence:
  * "Checkmate - Black wins" is 130px at font 2 and would be silently chopped
  * mid-word by the driver, with no ellipsis to show it had happened. */
-constexpr int16_t STATUS_H = 24;
+/* The status's two lines: font 2 where the column is wide enough for it, font
+ * 1 where it is not (the 2.8-inch's is 110px), and a box as tall as the two
+ * lines it holds. One height for both cut the second line of font 2 in half. */
+constexpr int16_t STATUS_WIDE = 150;
+constexpr uint8_t statusFont(int16_t w) { return w >= STATUS_WIDE ? 2 : 1; }
+/* Where the second line starts, below the first's top: the Latin pitch, or a
+ * whole line of the language where its lines are taller (Hindi's marks stand
+ * above and below the letters, Lang::above() / below()). */
+int16_t statusPitch(uint8_t font) {
+    return max<int16_t>(font == 2 ? 16 : 10, Lang::lineHeight(font));
+}
+/* The box is as tall as it always was (`least`), or, in a language whose
+ * lines are taller, as its two lines: two lines of Hindi need more, and the
+ * captured pieces' rows give it up, not the board (issue 169). Latin letters
+ * keep the box they had, to the pixel. */
+int16_t statusH(uint8_t font, int16_t least) {
+    if (Lang::above(font) == 0 && Lang::below(font) == 0) return least;
+    const int16_t lines = static_cast<int16_t>(Lang::above(font) + statusPitch(font) +
+                                               Lang::lineHeight(font) - Lang::above(font));
+    return max<int16_t>(least, lines);
+}
+int16_t statusH(int16_t w) { return statusH(statusFont(w), w >= STATUS_WIDE ? 34 : 24); }
 
 }   // namespace
 
@@ -110,8 +135,8 @@ Rect ChessGame::panelRect(AppContext& host) const {
 Rect ChessGame::takenRect(AppContext& host, uint8_t side) const {
     const Rect p = panelRect(host);
     const int16_t controls = sidePanel(host)
-        ? static_cast<int16_t>(STATUS_H + GAP + ACTION_H)
-        : ACTION_H;
+        ? static_cast<int16_t>(statusH(p.w) + GAP + ACTION_H)
+        : statusRect(host).h;
     const int16_t body = static_cast<int16_t>(p.h - controls - GAP);
     const int16_t each = static_cast<int16_t>((body - GAP) / 2);
     return Rect{p.x, static_cast<int16_t>(p.y + side * (each + GAP)), p.w, each};
@@ -121,14 +146,17 @@ Rect ChessGame::statusRect(AppContext& host) const {
     const Rect p = panelRect(host);
     if (sidePanel(host)) {
         return Rect{p.x,
-                    static_cast<int16_t>(p.y + p.h - ACTION_H - GAP - STATUS_H),
-                    p.w, STATUS_H};
+                    static_cast<int16_t>(p.y + p.h - ACTION_H - GAP - statusH(p.w)),
+                    p.w, statusH(p.w)};
     }
     /* Portrait: the button is pinned right and the status takes the rest, so
-     * the two are derived from one edge and cannot overlap. */
+     * the two are derived from one edge and cannot overlap. The status ends
+     * at the button's foot and is as tall as the button, or as its two
+     * lines where those are taller. */
     const Rect a = actionRect(host);
-    return Rect{p.x, static_cast<int16_t>(p.y + p.h - ACTION_H),
-                static_cast<int16_t>(a.x - GAP - p.x), ACTION_H};
+    const int16_t w = static_cast<int16_t>(a.x - GAP - p.x);
+    const int16_t h = statusH(statusFont(w), ACTION_H);
+    return Rect{p.x, static_cast<int16_t>(p.y + p.h - h), w, h};
 }
 
 Rect ChessGame::actionRect(AppContext& host) const {
@@ -234,7 +262,7 @@ uint8_t ChessGame::lobbyRowCount(AppContext& host) const {
  *
  * Drawn three times: the rim colour offset one pixel each diagonal, then the
  * fill on top. That rim is what keeps a white piece legible on a light square
- * and a black one on a dark square, in all nine themes, without needing a
+ * and a black one on a dark square, in every theme, without needing a
  * per-theme piece colour. */
 void ChessGame::drawPiece(AppContext& host, const Rect& r, int8_t piece) const {
     if (piece == EMPTY) return;
@@ -249,6 +277,16 @@ void ChessGame::drawPiece(AppContext& host, const Rect& r, int8_t piece) const {
     if (cell <= 0) return;
     const int16_t x0 = static_cast<int16_t>(r.x + (r.w - cell) / 2);
     const int16_t y0 = static_cast<int16_t>(r.y + (r.h - cell) / 2);
+
+    /* A platform that draws finer than the canvas -- a television, where a
+     * canvas pixel is a 3x3 block -- fills the piece from the outline the
+     * mask was traced from (PanelArt::drawPicture), its rim the piece grown
+     * by one canvas pixel all round. A board declines and draws the mask. */
+    const uint8_t picture = static_cast<uint8_t>(PanelArt::PICTURE_CHESS_PAWN + kind(piece) - 1);
+    if (tft.drawPictureArt(picture, x0, y0, cell, cell, 1.0f, rim)) {
+        tft.drawPictureArt(picture, x0, y0, cell, cell, 0.0f, fill);
+        return;
+    }
 
     auto blit = [&](int16_t dx, int16_t dy, uint16_t colour) {
         for (int16_t py = 0; py < cell; ++py) {
@@ -308,8 +346,12 @@ void ChessGame::drawSquare(AppContext& host, uint8_t square) const {
     if (isTarget) {
         const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
         const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
-        tft.drawCircle(cx, cy, static_cast<int16_t>(r.w / 2 - 2), Ui::success());
-        tft.drawCircle(cx, cy, static_cast<int16_t>(r.w / 2 - 3), Ui::success());
+        /* The squares are the board's own wood in every theme, so the theme's
+         * green is measured against the one it is drawn on: a light theme's
+         * dark green on the dark wood was 1.3:1, and could not be seen. */
+        const uint16_t ring = Ui::seenOn(Ui::success(), fill);
+        tft.drawCircle(cx, cy, static_cast<int16_t>(r.w / 2 - 2), ring);
+        tft.drawCircle(cx, cy, static_cast<int16_t>(r.w / 2 - 3), ring);
     }
 }
 
@@ -342,16 +384,16 @@ void ChessGame::drawStatus(AppContext& host) const {
     const Rect r = statusRect(host);
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
 
-    char top[24];
-    char bot[24];
+    /* Three times the English, for a translation. */
+    char top[72];
+    char bot[72];
     top[0] = 0;
     bot[0] = 0;
     uint16_t colour = Ui::text();
-    const char* side = pos_.whiteToMove ? "White" : "Black";
 
     if (mode_ == Mode::Waiting) {
-        snprintf(top, sizeof(top), "Asking %s", opponentLabel());
-        snprintf(bot, sizeof(bot), "waiting...");
+        snprintf(top, sizeof(top), tr("Asking %s"), opponentLabel());
+        snprintf(bot, sizeof(bot), "%s", tr("waiting..."));
         colour = Ui::muted();
     } else if (mode_ == Mode::Remote && watch_.paused() && !gameOver()) {
         /* Still here after Keep waiting has taken the card away, so a young player
@@ -360,9 +402,9 @@ void ChessGame::drawStatus(AppContext& host) const {
         /* Heard, but saying nothing in this game: it lost the game, started
          * another or switched Nearby off. Not the same news as silence. */
         snprintf(bot, sizeof(bot), "%s",
-                 watch_.state() == NearbyWatch::State::Gone   ? "out of range"
-                 : watch_.state() == NearbyWatch::State::Away ? "not in the game"
-                                                              : "gone quiet");
+                 watch_.state() == NearbyWatch::State::Gone   ? tr("out of range")
+                 : watch_.state() == NearbyWatch::State::Away ? tr("not in the game")
+                                                              : tr("gone quiet"));
         colour = Ui::warning();
     } else {
         switch (status_) {
@@ -370,9 +412,9 @@ void ChessGame::drawStatus(AppContext& host) const {
                 /* The side to move is the one that is mated, so the winner is
                  * the other one -- stating the loser here would be a small
                  * cruelty and a large confusion. */
-                snprintf(top, sizeof(top), "Checkmate");
-                snprintf(bot, sizeof(bot), "%s wins",
-                         pos_.whiteToMove ? "Black" : "White");
+                snprintf(top, sizeof(top), "%s", tr("Checkmate"));
+                snprintf(bot, sizeof(bot), "%s",
+                         pos_.whiteToMove ? tr("Black wins") : tr("White wins"));
                 colour = Ui::warning();
                 break;
             /* Every draw says WHY, in words a young player can act on. "Draw" on
@@ -380,32 +422,33 @@ void ChessGame::drawStatus(AppContext& host) const {
              * the endgame they have just reached, and it is the difference
              * between the console looking broken and the console teaching. */
             case Status::Stalemate:
-                snprintf(top, sizeof(top), "Draw");
-                snprintf(bot, sizeof(bot), "stalemate");
+                snprintf(top, sizeof(top), "%s", tr("Draw"));
+                snprintf(bot, sizeof(bot), "%s", tr("stalemate"));
                 break;
             case Status::DrawMaterial:
-                snprintf(top, sizeof(top), "Draw");
-                snprintf(bot, sizeof(bot), "too few pieces");
+                snprintf(top, sizeof(top), "%s", tr("Draw"));
+                snprintf(bot, sizeof(bot), "%s", tr("too few pieces"));
                 break;
             case Status::DrawFifty:
-                snprintf(top, sizeof(top), "Draw");
-                snprintf(bot, sizeof(bot), "50 moves, no take");
+                snprintf(top, sizeof(top), "%s", tr("Draw"));
+                snprintf(bot, sizeof(bot), "%s", tr("50 moves, no take"));
                 break;
             case Status::Ended:
                 /* NOT called a draw. A game somebody walked away from and a
                  * game the rules drew are different things, and a console that
                  * blurred them would be teaching the wrong lesson in the other
                  * direction from the one this release fixed. */
-                snprintf(top, sizeof(top), "Game ended");
-                snprintf(bot, sizeof(bot),
+                snprintf(top, sizeof(top), "%s", tr("Game ended"));
+                snprintf(bot, sizeof(bot), "%s",
                          mode_ == Mode::Remote
-                             ? (endedByUs_ ? "you stopped it" : "they stopped it")
-                             : "no winner");
+                             ? (endedByUs_ ? tr("you stopped it") : tr("they stopped it"))
+                             : tr("no winner"));
                 colour = Ui::muted();
                 break;
             case Status::Check:
-                snprintf(top, sizeof(top), "Check!");
-                snprintf(bot, sizeof(bot), "%s to move", side);
+                snprintf(top, sizeof(top), "%s", tr("Check!"));
+                snprintf(bot, sizeof(bot), "%s",
+                         pos_.whiteToMove ? tr("White to move") : tr("Black to move"));
                 colour = Ui::warning();
                 break;
             default:
@@ -413,30 +456,33 @@ void ChessGame::drawStatus(AppContext& host) const {
                     /* Second person, because in a remote game "White to move"
                      * does not tell a young player whether to pick a piece up. */
                     snprintf(top, sizeof(top), "%s", opponentLabel());
-                    snprintf(bot, sizeof(bot), "is thinking");
+                    snprintf(bot, sizeof(bot), "%s", tr("is thinking"));
                     colour = Ui::muted();
                 } else if (mode_ == Mode::Remote) {
-                    snprintf(top, sizeof(top), "Your move");
-                    snprintf(bot, sizeof(bot), "(%s)",
-                             remoteIsWhite_ ? "White" : "Black");
+                    snprintf(top, sizeof(top), "%s", tr("Your move"));
+                    snprintf(bot, sizeof(bot), "%s",
+                             remoteIsWhite_ ? tr("(White)") : tr("(Black)"));
                 } else {
-                    snprintf(top, sizeof(top), "%s", side);
-                    snprintf(bot, sizeof(bot), "to move");
+                    snprintf(top, sizeof(top), "%s",
+                             pos_.whiteToMove ? tr("White") : tr("Black"));
+                    snprintf(bot, sizeof(bot), "%s", tr("to move"));
                 }
                 break;
         }
     }
 
-    /* Font from the space actually available, not from the orientation: the
-     * 4-inch panel's landscape column is 190px and can carry font 2, the
-     * 2.8-inch's is 110px and cannot. */
-    const uint8_t font = r.w >= 150 ? 2 : 1;
-    const int16_t lineH = font == 2 ? 16 : 10;
+    const uint8_t font = statusFont(r.w);
+    /* The first line's marks stand inside the box, and so do the second's. */
+    const int16_t y = static_cast<int16_t>(r.y + Lang::above(font));
     tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(colour, Ui::bg());
-    tft.drawString(top, r.x, r.y, font);
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
+    /* A translation may be wider than the panel; cut it between letters. */
+    char line[72];
+    Ui::fitInto(tft, top, line, sizeof(line), r.w, font);
+    tft.drawString(line, r.x, y, font);
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString(bot, r.x, static_cast<int16_t>(r.y + lineH), font);
+    Ui::fitInto(tft, bot, line, sizeof(line), r.w, font);
+    tft.drawString(line, r.x, static_cast<int16_t>(y + statusPitch(font)), font);
 }
 
 /* The pieces one colour has lost, oldest first.
@@ -505,9 +551,9 @@ void ChessGame::drawAction(AppContext& host) const {
     const bool confirming = !over && confirmUntilMs_ != 0;
     /* Warning colour only while it is asking. A destructive control that looks
      * alarming all the time stops meaning anything by the second game. */
-    Ui::drawButton(tft, r, over ? "New game" : (confirming ? "Sure?" : "End game"),
+    Ui::drawButton(tft, r, over ? tr("New game") : (confirming ? tr("Sure?") : tr("End game")),
                    confirming ? Ui::warning() : Ui::panel(), Ui::outline(),
-                   confirming ? Ui::bg() : Ui::text(), false, 2);
+                   confirming ? Ui::inkFor(Ui::warning()) : Ui::text(), false, 2);
 }
 
 /* The "Waiting for" card over the board while the other console is quiet.

@@ -13,10 +13,7 @@
 #include "TracingCourse.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& cursiveAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Trace joined-up letters: cursive ABC and abc.
  *
@@ -57,7 +54,6 @@ private:
 
     LetterTracer tracer_;
     TracingCourse::Progress course_;
-    char note_[TracingCourse::NOTE_MAX] = {};
     /* How many letters and words this player has finished tracing, ever.
      *
      * A count rather than a best, and it only ever goes up: there is nothing

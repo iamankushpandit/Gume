@@ -11,28 +11,16 @@
 #include <esp_system.h>   // esp_random(), for the deck and the options
 #include "engine/AppRegistry.h"
 #include "games/PracticeGames.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
+using Lang::trc;
 
 namespace {
 constexpr uint16_t SKIN_UP   = 0xFDB6;   // warm skin tone, raised
 constexpr uint16_t SKIN_DOWN = 0x9CD3;   // dimmed, folded down
 constexpr uint16_t NAIL      = 0xFEDA;
 
-constexpr AppMetadata FINGER_COUNT_METADATA = {
-    "fingers",
-    "Fingers",
-    "Finger Counting",
-    "Count on hands.",
-    "Fingers",
-    "Count on two hands.",
-    nullptr,
-    LauncherIcon::FingerCount,
-    22,
-    true,
-};
-}
-
-const AppMetadata& fingerCountAppMetadata() {
-    return FINGER_COUNT_METADATA;
 }
 
 const char* FingerCountGame::title() const {
@@ -168,7 +156,7 @@ void FingerCountGame::begin(AppContext& host) {
     /* Play or Practice first. Nothing is dealt until the player chooses:
      * the card covers the whole canvas, and dealing once, in startRound(),
      * keeps Play's questions the ones it always drew. */
-    front_.open(FingersCourse::LEVEL_COUNT, practiceGame(FINGER_COUNT_METADATA.id)->name,
+    front_.open(FingersCourse::LEVEL_COUNT, practiceGame(fingerCountAppMetadata().id)->name,
                 ladder_.level());
     announce_ = false;
     selected_ = -1;
@@ -322,7 +310,7 @@ void FingerCountGame::drawHand(Ui::Renderer& tft, uint8_t hand) const {
      * fingertip. */
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::rgb(150, 90, 88), SKIN_UP);
-    tft.drawString(hand == 0 ? "Left" : "Right",
+    tft.drawString(hand == 0 ? trc("a hand", "Left") : trc("a hand", "Right"),
                    static_cast<int16_t>(x0 + 2 * l.fingerPitch + l.fingerW / 2),
                    static_cast<int16_t>(palmTop + l.labelDy), 2);
     tft.setTextDatum(TL_DATUM);
@@ -331,19 +319,20 @@ void FingerCountGame::drawHand(Ui::Renderer& tft, uint8_t hand) const {
 void FingerCountGame::drawPrompt(Ui::Renderer& tft) const {
     const int16_t w = rowSpan(tft.width(), tft.height());
     tft.fillRect(0, PROMPT_Y, w, PROMPT_H, Ui::bg());
-    char text[32];
+    char text[96];
     switch (q_.ask) {
         case Ask::ShowMe:
-            snprintf(text, sizeof(text), "Show me %u %s", static_cast<unsigned>(q_.answer),
-                     q_.answer == 1 ? "finger" : "fingers");
+            /* Two whole sentences, not a number and a plural put together. */
+            if (q_.answer == 1) snprintf(text, sizeof(text), "%s", tr("Show me 1 finger"));
+            else snprintf(text, sizeof(text), tr("Show me %u fingers"), static_cast<unsigned>(q_.answer));
             break;
-        case Ask::HowManyDown: snprintf(text, sizeof(text), "How many are down?"); break;
-        case Ask::InAll: snprintf(text, sizeof(text), "How many in all?"); break;
+        case Ask::HowManyDown: snprintf(text, sizeof(text), "%s", tr("How many are down?")); break;
+        case Ask::InAll: snprintf(text, sizeof(text), "%s", tr("How many in all?")); break;
         case Ask::MakeIt:
-            snprintf(text, sizeof(text), "Make it %u", static_cast<unsigned>(q_.answer));
+            snprintf(text, sizeof(text), tr("Make it %u"), static_cast<unsigned>(q_.answer));
             break;
         case Ask::HowMany:
-        default: snprintf(text, sizeof(text), "How many fingers?"); break;
+        default: snprintf(text, sizeof(text), "%s", tr("How many fingers?")); break;
     }
     const uint8_t font = tft.textWidth(text, 4) <= w - 16 ? 4 : 2;
     tft.setTextColor(Ui::text(), Ui::bg());
@@ -357,47 +346,47 @@ void FingerCountGame::drawPrompt(Ui::Renderer& tft) const {
 void FingerCountGame::drawHint(Ui::Renderer& tft) const {
     const int16_t w = tft.width();
     tft.fillRect(0, HINT_Y, w, HINT_H, Ui::bg());
-    char text[48];
+    char text[144];
     uint16_t colour = Ui::muted();
     const uint8_t up = FingersCourse::countUp(raised_);
     if (answered()) {
         colour = lastCorrect_ ? Ui::success() : Ui::error();
         if (lastCorrect_) {
-            snprintf(text, sizeof(text), "Yes! %u - tap for next", static_cast<unsigned>(q_.answer));
+            snprintf(text, sizeof(text), tr("Yes! %u - tap for next"), static_cast<unsigned>(q_.answer));
         } else if (FingersCourse::showsWithHands(q_.ask)) {
-            snprintf(text, sizeof(text), "That is %u. It was %u - tap for next",
+            snprintf(text, sizeof(text), tr("That is %u. It was %u - tap for next"),
                      static_cast<unsigned>(up), static_cast<unsigned>(q_.answer));
         } else {
-            snprintf(text, sizeof(text), "It was %u - tap for next", static_cast<unsigned>(q_.answer));
+            snprintf(text, sizeof(text), tr("It was %u - tap for next"), static_cast<unsigned>(q_.answer));
         }
     } else if (showLevel_) {
-        FingersCourse::levelLine(level(), text, sizeof(text));
+        FingersCourse::levelLine(level(), text, sizeof(text), Lang::tr);
         colour = Ui::accent();
     } else {
         switch (q_.ask) {
             case Ask::ShowMe:
                 if (q_.countsAloud) {
-                    snprintf(text, sizeof(text), "Up: %u, then tap Done", static_cast<unsigned>(up));
+                    snprintf(text, sizeof(text), tr("Up: %u, then tap Done"), static_cast<unsigned>(up));
                     if (up == q_.answer) colour = Ui::success();
                 } else {
-                    snprintf(text, sizeof(text), "Raise the fingers, then tap Done");
+                    snprintf(text, sizeof(text), "%s", tr("Raise the fingers, then tap Done"));
                 }
                 break;
-            case Ask::HowManyDown: snprintf(text, sizeof(text), "Count the fingers folded down"); break;
+            case Ask::HowManyDown: snprintf(text, sizeof(text), "%s", tr("Count the fingers folded down")); break;
             case Ask::InAll:
-                snprintf(text, sizeof(text), "%u on the left, %u on the right",
+                snprintf(text, sizeof(text), tr("%u on the left, %u on the right"),
                          static_cast<unsigned>(q_.left), static_cast<unsigned>(q_.right));
                 break;
-            case Ask::MakeIt: snprintf(text, sizeof(text), "Change the fingers, then tap Done"); break;
+            case Ask::MakeIt: snprintf(text, sizeof(text), "%s", tr("Change the fingers, then tap Done")); break;
             case Ask::HowMany:
-            default: snprintf(text, sizeof(text), "Count them, then tap the number"); break;
+            default: snprintf(text, sizeof(text), "%s", tr("Count them, then tap the number")); break;
         }
     }
     /* Every hint fits font 2 on either canvas -- the longest, "That is 10.
      * It was 10 - tap for next", is 228px against portrait's 228 -- but one
      * that did not would drop to font 1 rather than lose its ends. */
     const uint8_t font = tft.textWidth(text, 2) <= w - 12 ? 2 : 1;
-    tft.setTextColor(colour, Ui::bg());
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(text, static_cast<int16_t>(w / 2), HINT_Y + HINT_H / 2, font);
     tft.setTextDatum(TL_DATUM);
@@ -449,10 +438,10 @@ void FingerCountGame::renderDynamic(AppContext& host) {
          * score sits against it rather than against the edge. */
         const int16_t span = rowSpan(w, h);
         tft.fillRect(0, HEADER_Y, span, HEADER_H, Ui::bg());
-        char text[16];
+        char text[48];
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(text, sizeof(text), front_.practising() ? "Practice L%u" : "Level %u",
+        snprintf(text, sizeof(text), front_.practising() ? tr("Practice L%u") : tr("Level %u"),
                  static_cast<unsigned>(level()));
         tft.drawString(text, 8, HEADER_Y + 2, 2);
         snprintf(text, sizeof(text), "%u/%u", static_cast<unsigned>(score_),
@@ -464,6 +453,13 @@ void FingerCountGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
         drawnLevel_ = level();
+        goal_.forget();
+    }
+
+    if (!front_.practising()) {
+        char tally[16];
+        snprintf(tally, sizeof(tally), "%u/%u", static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+        goal_.beside(tft, ladder_, announce_, 8, level(), static_cast<int16_t>(w - 8), tally, HEADER_Y + 2);
     }
 
     /* A hand is repainted when any of its five fingers changed. */
@@ -489,8 +485,8 @@ void FingerCountGame::renderDynamic(AppContext& host) {
         if (answered()) state = lastCorrect_ ? 1 : 2;
         if (state != drawnButton_[OPTION_COUNT]) {
             const uint16_t fill = state == 1 ? Ui::success() : (state == 2 ? Ui::error() : Ui::panel());
-            const uint16_t tc = state == 0 ? Ui::text() : TFT_BLACK;
-            Ui::drawButton(tft, doneRect(w, h), "Done", fill, Ui::outline(), tc, false, 4);
+            const uint16_t tc = state == 0 ? Ui::text() : Ui::inkFor(fill);
+            Ui::drawButton(tft, doneRect(w, h), tr("Done"), fill, Ui::outline(), tc, false, 4);
             drawnButton_[OPTION_COUNT] = state;
         }
         return;
@@ -503,7 +499,7 @@ void FingerCountGame::renderDynamic(AppContext& host) {
         }
         if (state == drawnButton_[i]) continue;
         const uint16_t fill = state == 1 ? Ui::success() : (state == 2 ? Ui::error() : Ui::panel());
-        const uint16_t tc = state == 0 ? Ui::text() : TFT_BLACK;
+        const uint16_t tc = state == 0 ? Ui::text() : Ui::inkFor(fill);
         char label[4];
         snprintf(label, sizeof(label), "%u", static_cast<unsigned>(q_.options[i]));
         Ui::drawButton(tft, answerRect(i, w, h), label, fill, Ui::outline(), tc, false, 4);

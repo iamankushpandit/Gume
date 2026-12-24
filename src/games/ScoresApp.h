@@ -14,6 +14,7 @@
 #include "hal/Board.h"
 #include "ui/Lang.h"
 #include "ui/Ui.h"
+#include "wasm/CardScores.h"
 
 /*
  * Best and worst result per game for the current player (Mine tab).
@@ -118,4 +119,9 @@ private:
     uint16_t seriesKey_[Practice::DAYS];
     Practice::Summary seriesSum_[Practice::DAYS];
     uint8_t seriesCount_ = 0;
+#if GUME_CARD_GAMES
+    /* The active player's bests in the games of the card that is in, read
+     * once in begin(): after the built-in games on the Mine tab. */
+    CardScores::List card_;
+#endif
 };

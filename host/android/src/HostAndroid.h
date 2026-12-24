@@ -52,11 +52,38 @@ bool takeHomePress();
  * until the window has been laid out and Android can say. */
 bool systemInsets(int out[4]);
 
+/* The window's size in its own pixels, which are a touch's: the decor
+ * view's (BrainoScreen.windowSize()). False until Android has laid it out. */
+bool windowSize(int& w, int& h);
+
 /* The firmware's brightness, 0..1, as the window's screen brightness
  * (BrainoScreen.brightness()). Called only when it changes. */
 void setBrightness(float level);
 
+/* True where setBrightness() is the system's brightness as well as the
+ * window's: Android lets Braino write system settings
+ * (BrainoScreen.systemBrightness()). Asked again at most every two seconds,
+ * because the owner can give the permission while Braino runs. True where
+ * Android cannot be asked, so nothing is said that is not known. */
+bool brightnessIsSystems();
+
 }   // namespace HostAndroidScreen
+
+/* Braino's volume as Android's media volume (HostSystemVolumeAndroid.cpp),
+ * behind HostI2s's volume calls. */
+namespace HostAndroidVolume {
+
+/* Braino's level, 0..`ceiling` (the board's slider travel). Returns at once;
+ * the media volume follows within a third of a second. */
+void set(uint8_t percent, uint8_t ceiling);
+/* True once Android's media volume carries the level, so the samples go
+ * out at full scale. False where Android will not let an app set it. */
+bool control();
+/* True once per level set outside Braino -- the volume keys, the system's
+ * slider -- and at start, with the device's own level, in Braino's terms. */
+bool takeOutside(uint8_t& percent);
+
+}   // namespace HostAndroidVolume
 
 /* The accelerometer behind DevicePose (HostDevicePoseAndroid.cpp). Its
  * events come in on the looper's LOOPER_ID_USER, so pump() hands them over. */

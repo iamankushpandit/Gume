@@ -104,10 +104,13 @@ Invoke-Step "dex it" {
 $unsigned = Join-Path $build "braino-unsigned.apk"
 $aligned = Join-Path $build "braino-aligned.apk"
 $apk = Join-Path $build "braino.apk"
-Invoke-Step "pack the manifest" {
+$version = [regex]::Match((Get-Content -Raw (Join-Path $repo "include\AppVersion.h")),
+    '#define\s+BRAINO_VERSION\s+"([^"]+)"').Groups[1].Value
+if (-not $version) { throw "no BRAINO_VERSION in include/AppVersion.h" }
+Invoke-Step "pack the manifest ($version)" {
     & (Join-Path $bt "aapt2.exe") link -o $unsigned -I $androidJar `
         --manifest (Join-Path $PSScriptRoot "AndroidManifest.xml") `
-        --min-sdk-version $MinSdk --target-sdk-version 28
+        --min-sdk-version $MinSdk --target-sdk-version 28 --version-name $version
 }
 Invoke-Step "add the library and the dex" {
     Push-Location $stage
@@ -148,6 +151,19 @@ if ($Install) {
         # HostNimBLEAndroid.cpp.
         Invoke-Step "grant the Wi-Fi names and Bluetooth scan permission on $t" {
             & adb @to shell pm grant io.github.iamankushpandit.braino android.permission.ACCESS_FINE_LOCATION
+        }
+        # Braino's brightness slider is the device's brightness, so Android's
+        # own slider and the keyguard agree with it (BrainoScreen.java). A
+        # special permission, granted through appops, not pm grant.
+        Invoke-Step "let Braino set the system brightness on $t" {
+            & adb @to shell appops set io.github.iamankushpandit.braino WRITE_SETTINGS allow
+        }
+        # Games from a card are read from apps/ on a removable volume
+        # (BrainoCards.java), which Android shows an app only behind this
+        # permission. Granted on the Portal+ too, where nothing asks for it:
+        # its profile takes no cards (consoles/meta-portal-plus.conf).
+        Invoke-Step "let Braino read games from a card on $t" {
+            & adb @to shell pm grant io.github.iamankushpandit.braino android.permission.READ_EXTERNAL_STORAGE
         }
     }
 }

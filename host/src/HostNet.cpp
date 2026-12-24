@@ -46,6 +46,11 @@ wl_status_t WiFiClass::begin(const char* ssid, const char* password) {
     return status();
 }
 
+bool WiFiClass::disconnect(bool, bool eraseap) {
+    if (eraseap) HostWifiOs::forget();
+    return true;
+}
+
 /* While the firmware has asked for a particular network, status answers for
  * THAT network: WifiApp saves the credentials it typed only once status()
  * says connected, so reporting some other network the computer happens to be

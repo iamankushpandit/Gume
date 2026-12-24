@@ -9,6 +9,7 @@
 
 #include "CircuitsGame.h"
 #include "CircuitsLayout.h"
+#include "ui/Lang.h"
 
 /* Every pixel of Circuits. One rule holds the screen together: drawEdge()
  * paints the whole box of the part on an edge and both its leads, so it can
@@ -20,6 +21,7 @@ namespace CC = CircuitsCourse;
 namespace CL = CircuitsLayout;
 using Circuit::EDGES;
 using Circuit::Part;
+using Lang::tr;
 
 /* Colour exemption: these are the subject, the way the primaries are Color
  * Mix's -- a lit bulb is yellow and a live wire is warm on every theme, and
@@ -268,7 +270,7 @@ void CircuitsGame::drawJunctions(Ui::Renderer& tft) const {
  * inside for the last column, where the tray is. */
 void CircuitsGame::drawVolts(Ui::Renderer& tft) const {
     if (!CC::showsVolts(questionLevel_)) return;
-    char buf[8];
+    char buf[8];   // "%uV": the unit's symbol, not a word
     tft.setTextColor(Ui::muted(), Ui::bg());
     for (uint8_t e = 0; e < EDGES; ++e) {
         if (q_.board.slot[e] || !Circuit::isCell(q_.board.part[e])) continue;
@@ -303,7 +305,7 @@ void CircuitsGame::drawTrayButton(Ui::Renderer& tft, uint8_t index) const {
     drawPart(d, part, Circuit::GLOW_OFF, false, Ui::text(), fill);
     tft.setTextColor(Ui::text(), fill);
     tft.setTextDatum(ML_DATUM);
-    tft.drawString(CC::partName(part), d.cx + CL::HALF_ALONG + 3, d.cy + 1, 1);
+    tft.drawString(tr(CC::partName(part)), d.cx + CL::HALF_ALONG + 3, d.cy + 1, Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -315,7 +317,7 @@ void CircuitsGame::drawPower(Ui::Renderer& tft) const {
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
     tft.setTextColor(Ui::onFill(fill), fill);
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(on ? "ON" : "Power", r.x + r.w / 2, r.y + r.h / 2, 2);
+    tft.drawString(on ? tr("ON") : tr("Power"), r.x + r.w / 2, r.y + r.h / 2, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -324,9 +326,9 @@ void CircuitsGame::drawPower(Ui::Renderer& tft) const {
 void CircuitsGame::drawCard(Ui::Renderer& tft) const {
     const CC::Lesson& lesson = CC::lessonOf(questionLevel_);
     const CC::Card& card = lesson.cards[card_ < lesson.count ? card_ : 0];
-    char buf[24];
+    char buf[72];
 
-    snprintf(buf, sizeof(buf), "Meet the parts  %u/%u", static_cast<unsigned>(card_ + 1),
+    snprintf(buf, sizeof(buf), tr("Meet the parts  %u/%u"), static_cast<unsigned>(card_ + 1),
              static_cast<unsigned>(lesson.count));
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
@@ -343,15 +345,20 @@ void CircuitsGame::drawCard(Ui::Renderer& tft) const {
     drawPart(d, card.part, card.glow, false, wire, Ui::surface());
 
     tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString(card.name, GAME_CANVAS_WIDTH / 2, CL::CARD_NAME_Y, 4);
-    tft.drawString(card.does, GAME_CANVAS_WIDTH / 2, CL::CARD_TEXT_Y, 2);
-    tft.drawString(card.more, GAME_CANVAS_WIDTH / 2, CL::CARD_TEXT_Y + CL::CARD_TEXT_STEP, 2);
+    /* Measured, not trusted: the English fits, a translation may not. */
+    char fit[3 * (CC::MAX_CARD_TEXT + 1)];
+    Ui::fitInto(tft, tr(card.name), fit, sizeof(fit), GAME_CANVAS_WIDTH - 8, Ui::Type::Display);
+    tft.drawString(fit, GAME_CANVAS_WIDTH / 2, CL::CARD_NAME_Y, Ui::Type::Display);
+    Ui::fitInto(tft, tr(card.does), fit, sizeof(fit), GAME_CANVAS_WIDTH - 8, Ui::Type::Text);
+    tft.drawString(fit, GAME_CANVAS_WIDTH / 2, CL::CARD_TEXT_Y, Ui::Type::Text);
+    Ui::fitInto(tft, tr(card.more), fit, sizeof(fit), GAME_CANVAS_WIDTH - 8, Ui::Type::Text);
+    tft.drawString(fit, GAME_CANVAS_WIDTH / 2, CL::CARD_TEXT_Y + CL::CARD_TEXT_STEP, Ui::Type::Text);
 
     const Rect& r = CL::CARD_NEXT_RECT;
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, Ui::accent());
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
     tft.setTextColor(Ui::onFill(Ui::accent()), Ui::accent());
-    tft.drawString(card_ + 1 < lesson.count ? "Next" : "Build", r.x + r.w / 2, r.y + r.h / 2, 2);
+    tft.drawString(card_ + 1 < lesson.count ? tr("Next") : tr("Build"), r.x + r.w / 2, r.y + r.h / 2, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -368,22 +375,33 @@ void CircuitsGame::renderStatic(AppContext& host) {
 
 void CircuitsGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
-    char buf[48];
+    char buf[144];
 
     /* The level and its name, in the level-up colour over a new level's
      * first puzzle; and how the visit is going. */
     if (!drawnHeader_) {
         tft.fillRect(0, CL::HEADER_Y, GAME_CANVAS_WIDTH, CL::HEADER_H, Ui::bg());
-        CC::levelLine(questionLevel_, buf, sizeof(buf));
-        tft.setTextColor(banner_ ? Ui::success() : Ui::text(), Ui::bg());
-        tft.setTextDatum(TL_DATUM);
-        tft.drawString(buf, 8, CL::HEADER_Y + 2, 2);
-        snprintf(buf, sizeof(buf), "%u/%u  Best %u", static_cast<unsigned>(score_),
+        char tally[96];
+        snprintf(tally, sizeof(tally), tr("%u/%u  Best %u"), static_cast<unsigned>(score_),
                  static_cast<unsigned>(attempts_), static_cast<unsigned>(bestStreak_));
+        const int16_t to = static_cast<int16_t>(GAME_CANVAS_WIDTH - 8 - tft.textWidth(tally, Ui::Type::Text) - 4);
+        CC::levelLine(questionLevel_, buf, sizeof(buf), Lang::tr);
+        /* After its first puzzle the level's name gives way to the dots where
+         * the two do not both fit. */
+        const int16_t room = static_cast<int16_t>(to - LevelGoal::ROW_W - 7 - 8);
+        if (!banner_ && tft.textWidth(buf, Ui::Type::Text) > room) {
+            snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(questionLevel_));
+        }
+        tft.setTextColor(Ui::readOn(banner_ ? Ui::success() : Ui::text(), Ui::bg()), Ui::bg());
+        tft.setTextDatum(TL_DATUM);
+        tft.drawString(buf, 8, CL::HEADER_Y + 2, Ui::Type::Text);
+        const int16_t from = static_cast<int16_t>(8 + tft.textWidth(buf, Ui::Type::Text) + 7);
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, CL::HEADER_Y + 2, 2);
+        tft.drawString(tally, GAME_CANVAS_WIDTH - 8, CL::HEADER_Y + 2, Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
+        goal_.forget();
+        goal_.between(tft, ladder_, announce_, from, to, CL::HEADER_Y + 2);
         drawnHeader_ = true;
     }
 
@@ -404,9 +422,16 @@ void CircuitsGame::renderDynamic(AppContext& host) {
                               : lineKind_ == LineKind::Bad ? Ui::error()
                               : lineKind_ == LineKind::Told ? Ui::warning() : Ui::text();
         tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
-        tft.setTextColor(colour, Ui::bg());
+        tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(line_, r.x + r.w / 2, r.y + r.h / 2, 2);
+        if (lineKind_ == LineKind::Good || lineKind_ == LineKind::Bad) {
+            CC::verdictLine(questionLevel_, verdict_, q_.goal, on_, buf, sizeof(buf), Lang::tr);
+        } else {
+            snprintf(buf, sizeof(buf), "%s", tr(line_));
+        }
+        char fit[sizeof(buf)];
+        Ui::fitInto(tft, buf, fit, sizeof(fit), r.w, Ui::Type::Text);
+        tft.drawString(fit, r.x + r.w / 2, r.y + r.h / 2, Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         drawnLine_ = true;
     }

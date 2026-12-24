@@ -23,6 +23,9 @@ void ScoresApp::begin(GameHost& host) {
     activeTab_ = Tab::Mine;
     practiceOpen_ = -1;
     buildDeviceTable(host);
+#if GUME_CARD_GAMES
+    CardScores::read(host.board(), card_);
+#endif
     markFullDirty();
 }
 
@@ -61,9 +64,9 @@ Rect ScoresApp::rowRect(uint8_t row, int16_t screenW, int16_t screenH) const {
 Rect ScoresApp::tabRect(uint8_t tab, Ui::Renderer& tft) const {
     int16_t x = SCORES_MARGIN;
     for (uint8_t i = 0; i < tab; ++i) {
-        x = static_cast<int16_t>(x + tft.textWidth(tr(TAB_LABELS[i]), 2) + TAB_PAD + TAB_GAP);
+        x = static_cast<int16_t>(x + tft.textWidth(tr(TAB_LABELS[i]), Ui::Type::Text) + TAB_PAD + TAB_GAP);
     }
-    return Rect{x, 34, static_cast<int16_t>(tft.textWidth(tr(TAB_LABELS[tab]), 2) + TAB_PAD), 18};
+    return Rect{x, 34, static_cast<int16_t>(tft.textWidth(tr(TAB_LABELS[tab]), Ui::Type::Text) + TAB_PAD), 18};
 }
 
 /* The room on the tab row to the right of the tabs, out to the margin.
@@ -91,9 +94,9 @@ void ScoresApp::drawTabRowNote(Ui::Renderer& tft, const char* text, bool tryLarg
                                int16_t screenW) const {
     const Rect room = tabRowNoteRect(tft, screenW);
     uint8_t font = 0;
-    if (tryLargeFont && tft.textWidth(text, 2) <= room.w) {
+    if (tryLargeFont && tft.textWidth(text, Ui::Type::Text) <= room.w) {
         font = 2;
-    } else if (tft.textWidth(text, 1) <= room.w) {
+    } else if (tft.textWidth(text, Ui::Type::Caption) <= room.w) {
         font = 1;
     }
     if (font == 0) {
@@ -124,12 +127,15 @@ Rect ScoresApp::nextRect(int16_t screenW, int16_t screenH) const {
 
 uint8_t ScoresApp::playedCount(GameHost& host) const {
     uint8_t n = 0;
-    for (uint8_t i = 0; i < playableAppCount(); ++i) {
-        const AppScoreInfo* score = playableAppAt(i).score();
+    for (uint8_t i = 0; i < playableHereCount(); ++i) {
+        const AppScoreInfo* score = playableHereAt(i).score();
         if (score != nullptr && host.board().hasScore(score->bestKey)) {
             ++n;
         }
     }
+#if GUME_CARD_GAMES
+    n = static_cast<uint8_t>(n + card_.count);
+#endif
     return n;
 }
 
@@ -148,8 +154,8 @@ void ScoresApp::buildDeviceTable(GameHost& host) {
     namesIn_ = Lang::current();
 
     // Build device best rows: one per game anyone has played
-    for (uint8_t appIdx = 0; appIdx < playableAppCount(); ++appIdx) {
-        const AppDefinition& app = playableAppAt(appIdx);
+    for (uint8_t appIdx = 0; appIdx < playableHereCount(); ++appIdx) {
+        const AppDefinition& app = playableHereAt(appIdx);
         const AppScoreInfo* score = app.score();
         if (score == nullptr) {
             continue;
@@ -297,15 +303,15 @@ void ScoresApp::render(GameHost& host) {
         const uint8_t total = playedCount(host);
         if (total == 0) {
             Ui::drawLabel(tft, Rect{static_cast<int16_t>(sW * 0.0625f), static_cast<int16_t>(sH * 0.458f), static_cast<int16_t>(sW * 0.875f), 20},
-                          tr("No games played yet"), Ui::muted(), 2, Align::Center);
+                          tr("No games played yet"), Ui::muted(), Ui::Type::Text, Align::Center);
         }
 
         // Walk the catalog, skipping games this player has not played.
         uint8_t seen = 0;
         uint8_t drawn = 0;
         const uint8_t first = static_cast<uint8_t>(page_ * ROWS_PER_PAGE);
-        for (uint8_t i = 0; i < playableAppCount() && drawn < ROWS_PER_PAGE; ++i) {
-            const AppDefinition& app = playableAppAt(i);
+        for (uint8_t i = 0; i < playableHereCount() && drawn < ROWS_PER_PAGE; ++i) {
+            const AppDefinition& app = playableHereAt(i);
             const AppScoreInfo* score = app.score();
             if (score == nullptr || !board.hasScore(score->bestKey)) continue;
             if (seen++ < first) continue;
@@ -320,22 +326,22 @@ void ScoresApp::render(GameHost& host) {
              * one thing here that can be shortened without becoming untrue. */
             tft.setTextColor(Ui::text(), Ui::surface());
             tft.setTextDatum(ML_DATUM);
-            tft.drawString(Ui::fitted(tft, tr(score->label), col.labelMaxW, 2),
-                           r.x + 8, r.y + r.h / 2, 2);
+            tft.drawString(Ui::fitted(tft, tr(score->label), col.labelMaxW, Ui::Type::Text),
+                           r.x + 8, r.y + r.h / 2, Ui::Type::Text);
 
             const uint32_t best  = board.getScore(score->bestKey, 0);
             const uint32_t worst = board.worstScore(score->bestKey, best);
 
             tft.setTextDatum(MR_DATUM);
-            tft.setTextColor(Ui::success(), Ui::surface());
+            tft.setTextColor(Ui::readOn(Ui::success(), Ui::surface()), Ui::surface());
             char value[48];
             const char* unit = tr(score->unit);
             snprintf(value, sizeof(value), "%u%s", best, unit);
-            tft.drawString(value, col.firstRight, r.y + r.h / 2, 2);
+            tft.drawString(value, col.firstRight, r.y + r.h / 2, Ui::Type::Text);
             if (col.showSecond) {
                 tft.setTextColor(Ui::muted(), Ui::surface());
                 snprintf(value, sizeof(value), "%u%s", worst, unit);
-                tft.drawString(value, col.secondRight, r.y + r.h / 2, 2);
+                tft.drawString(value, col.secondRight, r.y + r.h / 2, Ui::Type::Text);
             }
 
             /* In the gap between the name and the best value, measured from
@@ -347,29 +353,48 @@ void ScoresApp::render(GameHost& host) {
                 snprintf(value, sizeof(value), "%u%s", best, unit);
                 /* The name as drawn: fitted() never returns one wider than
                  * labelMaxW, so the shorter of the two is its width. */
-                const int16_t nameW = min<int16_t>(tft.textWidth(tr(score->label), 2),
+                const int16_t nameW = min<int16_t>(tft.textWidth(tr(score->label), Ui::Type::Text),
                                                    col.labelMaxW);
                 const int16_t gapLeft = static_cast<int16_t>(r.x + 8 + nameW + 6);
                 const int16_t gapRight = static_cast<int16_t>(
-                    col.firstRight - tft.textWidth(value, 2) - 6);
+                    col.firstRight - tft.textWidth(value, Ui::Type::Text) - 6);
                 const char* const NOTES[] = {tr("lower is better"), tr("lower wins")};
                 for (const char* note : NOTES) {
-                    if (tft.textWidth(note, 1) <= gapRight - gapLeft) {
+                    if (tft.textWidth(note, Ui::Type::Caption) <= gapRight - gapLeft) {
                         tft.setTextColor(Ui::muted(), Ui::surface());
                         tft.setTextDatum(MR_DATUM);
-                        tft.drawString(note, gapRight, r.y + r.h / 2, 1);
+                        tft.drawString(note, gapRight, r.y + r.h / 2, Ui::Type::Caption);
                         break;
                     }
                 }
             }
         }
+#if GUME_CARD_GAMES
+        /* Then the card's games: their name as the card gives it, and the
+         * one number a card game keeps. */
+        for (uint8_t i = 0; i < card_.count && drawn < ROWS_PER_PAGE; ++i) {
+            if (seen++ < first) continue;
+            const Rect r = rowRect(drawn++, sW, sH);
+            tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, Ui::surface());
+            tft.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
+            const ScoreColumns col = scoreColumns(r);
+            tft.setTextColor(Ui::text(), Ui::surface());
+            tft.setTextDatum(ML_DATUM);
+            tft.drawString(Ui::fitted(tft, card_.rows[i].title, col.labelMaxW, Ui::Type::Text), r.x + 8, r.y + r.h / 2, Ui::Type::Text);
+            char value[16];
+            snprintf(value, sizeof(value), "%u", static_cast<unsigned>(card_.rows[i].best));
+            tft.setTextDatum(MR_DATUM);
+            tft.setTextColor(Ui::readOn(Ui::success(), Ui::surface()), Ui::surface());
+            tft.drawString(value, col.firstRight, r.y + r.h / 2, Ui::Type::Text);
+        }
+#endif
 
         const uint8_t pages = max<uint8_t>(1, (total + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
         const bool canPrev = page_ > 0;
         const bool canNext = page_ + 1 < pages;
         Ui::drawPagerButton(tft, prevRect(sW, sH), tr("Prev"), canPrev);
-        Ui::drawButton(tft, switchRect(sW, sH), tr("Switch player"), Ui::accent(),
-                       Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
+        Ui::drawButton(tft, switchRect(sW, sH), tr("Profiles"), Ui::accent(),
+                       Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
         Ui::drawPagerButton(tft, nextRect(sW, sH), tr("Next"), canNext);
     } else {
         // Device tab: device-wide best
@@ -386,7 +411,7 @@ void ScoresApp::render(GameHost& host) {
         const uint8_t total = deviceRowCount_;
         if (total == 0) {
             Ui::drawLabel(tft, Rect{static_cast<int16_t>(sW * 0.0625f), static_cast<int16_t>(sH * 0.458f), static_cast<int16_t>(sW * 0.875f), 20},
-                          tr("No games played yet"), Ui::muted(), 2, Align::Center);
+                          tr("No games played yet"), Ui::muted(), Ui::Type::Text, Align::Center);
         } else {
             uint8_t drawn = 0;
             const uint8_t first = static_cast<uint8_t>(page_ * ROWS_PER_PAGE);
@@ -406,15 +431,15 @@ void ScoresApp::render(GameHost& host) {
                 // Game label, fitted to what the value columns leave it.
                 tft.setTextColor(Ui::text(), Ui::surface());
                 tft.setTextDatum(ML_DATUM);
-                tft.drawString(Ui::fitted(tft, tr(score->label), col.labelMaxW, 2),
-                               r.x + 8, r.y + r.h / 2, 2);
+                tft.drawString(Ui::fitted(tft, tr(score->label), col.labelMaxW, Ui::Type::Text),
+                               r.x + 8, r.y + r.h / 2, Ui::Type::Text);
 
                 // Device best, in the first column.
                 char scoreStr[48];
                 snprintf(scoreStr, sizeof(scoreStr), "%u%s", db.value, tr(score->unit));
                 tft.setTextDatum(MR_DATUM);
-                tft.setTextColor(Ui::success(), Ui::surface());
-                tft.drawString(scoreStr, col.firstRight, r.y + r.h / 2, 2);
+                tft.setTextColor(Ui::readOn(Ui::success(), Ui::surface()), Ui::surface());
+                tft.drawString(scoreStr, col.firstRight, r.y + r.h / 2, Ui::Type::Text);
 
                 /* Who holds it, in the second -- the theme's warning colour
                  * when it is this player. It was a fixed gold, which vanished
@@ -426,11 +451,11 @@ void ScoresApp::render(GameHost& host) {
                     uint16_t holderColor = (board.activeProfile() == db.holder)
                         ? Ui::warning()
                         : Ui::muted();
-                    tft.setTextColor(holderColor, Ui::surface());
+                    tft.setTextColor(Ui::readOn(holderColor, Ui::surface()), Ui::surface());
                     tft.setTextDatum(MR_DATUM);
                     tft.drawString(Ui::fitted(tft, holderNames_[db.holder],
-                                              SCORES_VALUE_W, 2),
-                                   col.secondRight, r.y + r.h / 2, 2);
+                                              SCORES_VALUE_W, Ui::Type::Text),
+                                   col.secondRight, r.y + r.h / 2, Ui::Type::Text);
                 }
             }
         }
@@ -439,8 +464,8 @@ void ScoresApp::render(GameHost& host) {
         const bool canPrev = page_ > 0;
         const bool canNext = page_ + 1 < pages;
         Ui::drawPagerButton(tft, prevRect(sW, sH), tr("Prev"), canPrev);
-        Ui::drawButton(tft, switchRect(sW, sH), tr("Switch player"), Ui::accent(),
-                       Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
+        Ui::drawButton(tft, switchRect(sW, sH), tr("Profiles"), Ui::accent(),
+                       Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
         Ui::drawPagerButton(tft, nextRect(sW, sH), tr("Next"), canNext);
     }
 

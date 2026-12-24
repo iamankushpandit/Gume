@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Card update
+
+# Runs the Raspberry Pi card update on made-up card images, on Windows, where
+# its script runs: tools/pi_update_test.py. One update for each board, with
+# the players' partition compared byte for byte, and every wrong update and
+# wrong card refused with nothing written. It builds no image and touches no
+# disk: the cards are files the test makes.
+#
+# Called, never started on its own (except by hand, to try it): by ci.yml on
+# every pull request, where `verify` judges it, and by release.yml on the
+# tag, whose publish job needs it.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to test; empty for the caller's own"
+        type: string
+        default: ""
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Update made-up cards, and refuse the wrong ones
+        run: python tools/pi_update_test.py

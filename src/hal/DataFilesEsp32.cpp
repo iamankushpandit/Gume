@@ -18,6 +18,7 @@
  * leaves available() false and the practice log keeps nothing. */
 
 #include "DataFiles.h"
+#include "Watchdog.h"
 
 #include <FS.h>
 #include <LittleFS.h>
@@ -34,7 +35,12 @@ bool up() {
     if (mount == Mount::NotTried) {
         /* formatOnFail, our own base path, two files open at most (a write
          * and its .tmp), the partition partitions.csv calls "spiffs". */
+        const uint32_t before = ESP.getFreeHeap();
         mount = LittleFS.begin(true, "/braino", 2, "spiffs") ? Mount::Up : Mount::Failed;
+        /* Mounted once and kept for the console's life: the heap that took
+         * is not the screen's that happened to be up (Watchdog.h). */
+        const uint32_t after = ESP.getFreeHeap();
+        if (before > after) Watchdog::heldOutsideScreens(static_cast<int32_t>(before - after));
         Serial.printf("[files] data partition %s (%u of %u bytes used)\n",
                       mount == Mount::Up ? "mounted" : "would not mount",
                       mount == Mount::Up ? static_cast<unsigned>(LittleFS.usedBytes()) : 0u,

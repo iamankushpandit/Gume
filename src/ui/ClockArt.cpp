@@ -403,7 +403,7 @@ void drawFigures(Ui::Renderer& tft, const Rect& r, uint8_t card, int16_t value, 
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(ink, bgTop);
         tft.drawString(value ? "PM" : "AM", static_cast<int16_t>(r.x + r.w / 2),
-                       static_cast<int16_t>(r.y + r.h / 2), 1);
+                       static_cast<int16_t>(r.y + r.h / 2), Ui::Type::Caption);
         tft.setTextDatum(TL_DATUM);
         return;
     }

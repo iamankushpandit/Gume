@@ -1,0 +1,49 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 420" width="940" height="420" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222">
+  <rect x="0" y="0" width="940" height="420" fill="#ffffff"/>
+
+  <!-- 1. Tucked away: the flexible loop lies in a groove round the short end -->
+  <text x="155" y="32" text-anchor="middle" font-size="16" font-weight="bold">1. Tucked in: flush</text>
+  <rect x="90" y="110" width="130" height="200" rx="14" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <rect x="105" y="130" width="100" height="160" rx="4" fill="#4a6fa5"/>
+  <path d="M93,175 L93,124 Q93,113 104,113 L206,113 Q217,113 217,124 L217,175" fill="none" stroke="#7a4fa0" stroke-width="6"/>
+  <circle cx="93" cy="175" r="5" fill="#333"/>
+  <circle cx="217" cy="175" r="5" fill="#333"/>
+  <text x="155" y="345" text-anchor="middle">A soft loop lies in a groove round</text>
+  <text x="155" y="363" text-anchor="middle">the short end, held by two lips.</text>
+  <text x="155" y="381" text-anchor="middle">Nothing sticks out.</text>
+
+  <!-- 2. Pulled out: the loop stands up off its two anchors -->
+  <text x="455" y="32" text-anchor="middle" font-size="16" font-weight="bold">2. Pulled out: purse</text>
+  <rect x="390" y="110" width="130" height="200" rx="14" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <rect x="405" y="130" width="100" height="160" rx="4" fill="#4a6fa5"/>
+  <path d="M393,175 C370,120 380,48 455,48 C530,48 540,120 517,175" fill="none" stroke="#7a4fa0" stroke-width="6"/>
+  <circle cx="393" cy="175" r="5" fill="#333"/>
+  <circle cx="517" cy="175" r="5" fill="#333"/>
+  <text x="455" y="345" text-anchor="middle">Pull it from the groove and it bends</text>
+  <text x="455" y="363" text-anchor="middle">up as a handle. The console hangs</text>
+  <text x="455" y="381" text-anchor="middle">upright, in portrait, from its anchors.</text>
+
+  <!-- 3. The groove in cross-section -->
+  <text x="780" y="32" text-anchor="middle" font-size="16" font-weight="bold">3. The groove, cut through</text>
+  <path d="M700,120 L748,120 L748,140 L742,140 L742,200 L818,200 L818,140 L812,140 L812,120 L860,120 L860,280 L700,280 Z" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <rect x="750" y="150" width="60" height="44" rx="10" fill="#7a4fa0"/>
+  <text x="780" y="100" text-anchor="middle" font-size="12">two lips hold the loop in</text>
+  <line x1="745" y1="105" x2="745" y2="124" stroke="#333"/>
+  <line x1="815" y1="105" x2="815" y2="124" stroke="#333"/>
+  <text x="780" y="176" text-anchor="middle" fill="#ffffff" font-size="12">soft loop</text>
+  <text x="780" y="304" text-anchor="middle">case wall</text>
+  <text x="780" y="345" text-anchor="middle">No hinge, no slide: nothing to</text>
+  <text x="780" y="363" text-anchor="middle">pinch a finger, wear loose or jam.</text>
+  <text x="780" y="381" text-anchor="middle">It flexes instead of moving.</text>
+</svg>

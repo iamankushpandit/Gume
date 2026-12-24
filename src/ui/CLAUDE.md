@@ -43,7 +43,7 @@ graphics that must be seen but not read, 1.6:1 for a hairline. Run it after
 touching `PALETTES`. It found sixty-five failures the first time, on colours
 that had all been chosen by looking at them.
 
-Two things it knows that are not in the table:
+Three things it knows that are not in the table:
 
 - **A card on a ground may be subtle**, because both are drawn with an outline
   round them. The rule is that the *edge* is findable: either the fills differ
@@ -52,6 +52,22 @@ Two things it knows that are not in the table:
   `Ui::onFillSoft()`, restated in the checker so the launcher tiles are
   measured the way they are drawn. If either goes back to being a constant,
   the check keeps passing while the panel stops being readable.
+- **`success()`, `error()` and `warning()` are colours to be seen, not read.**
+  They clear 3:1 on `bg` and `surface`, and not always 4.5; on `panel` some
+  do not clear 3 (Paper's amber is 2.6:1). So **words in one are drawn in
+  `Ui::readOn(colour, ground)`** -- the colour where it reads, else the
+  nearest quarter step towards `inkFor()` that does; `drawLabel()`,
+  `drawWrappedText()` and `RowList` ask it themselves -- **a label on a fill
+  of one takes `Ui::inkFor(fill)`**, and a mark on a ground the theme did not
+  choose takes `Ui::seenOn()`, as Chess's rings do on the two woods. The
+  checker measures all three on every ground and fill, **and reads the
+  source**: a bare status colour as the ink of words, a fixed colour (a
+  game's own GREEN or YELLOW) for words on a theme's ground, or a fixed black,
+  white or ground colour on a status fill, fails with its file and line. `python
+  tools/check_contrast.py --source <tree>` runs that half over another tree.
+  It works out for itself which functions draw words in the ink they are
+  handed; it cannot follow a colour kept in a table or a member, or see that a
+  fixed colour is on a theme's ground when the call does not name the ground.
 
 The check is a floor, not a design: passing it does not make a palette good, it
 only means nothing in it is unreadable. Judge the look on glass -- and before
@@ -81,7 +97,20 @@ a tab, a Prev or Next, a list that scrolls. A fill over a control's middle
 takes it away unless the fill sits inside it. A screen's own word comes
 first: `Ui::stopRuleAt()` (`Stops.h`) makes a quiet board or an overlay's
 background no stop at all, and every square of a live board a stop, the
-same rule `host/src/HostTftFocus.cpp` applies. Fixed tables, no allocation,
+same rule `host/src/HostTftFocus.cpp` applies. `Stops.h` also carries the one
+button that goes on where a screen has no pager: `Ui::setPageOn()`, said by
+the first-time setup's footer as it is drawn, cleared as the screen is left,
+and pressed by the page-forward key where there is no Next to turn a page.
+Beside it, `Ui::setNextStop()`: the control a screen goes on by, said as it is
+drawn and cleared on every change of screen, where both selectors put the
+ring when the screen came up after a key (issue 157). Naming another control
+counts as a new placement (`nextStopEpoch()`); naming the same one again does
+not, so a screen may say it on every paint. Clearing it is not a placement,
+and naming a control after a clear is one, even the same control: so a name
+that holds only for a while is cleared when the while is over and not said
+again -- the launcher's game just left, on the page Home showed; the PIN
+pad's first key, until a key is pressed.
+Fixed tables, no allocation,
 and on every other board every call is an empty inline. `FocusMath.h` is the
 pure step-and-nearest arithmetic, shared with `host/` -- change it for both.
 `step()` keeps to a cone so a press does not slide sideways; up and down
@@ -89,6 +118,18 @@ then fall back to `stepBeyond()`, the nearest control wholly above or below,
 once a list that scrolls that way has had its turn. Without it a lone
 control at one end of a wide row -- Wi-Fi's Show box, beside its field --
 was reachable only from the keys under it. `test/host/focus_math_test.cpp`.
+
+**`GreyRenderer.h` is what a dimmed tile is drawn through.** It wraps a
+renderer and turns each colour into its grey as it passes, so an icon drawn
+tomorrow needs nothing done for it. Given the tile's ground it also brings the
+art towards that ground and gives the words the faintest grey that reads there
+at 4.5:1; on a light ground the greys are turned over, because the icons are
+light shapes and were 1.3:1 there. Draw everything on such a tile through it,
+and take the ground from `Grey::of(Ui::panel())`. `Ui::shade()` keeps a grey a
+grey, which is what lets the selector put a dimmed tile's bevel back exactly.
+A new drawing call in `Renderer` is overridden there too, or its colours go
+past it. `test/host/grey_tile_test.cpp`; the pixels of a real tile are looked
+at by `tools/walk_consoles_test.py`.
 
 **`RingColour.h` is the colour of the ring, and it is measured.** Pure C++,
 called by `engine/AppRuntimeSelector.cpp`'s `ringTones()`: `forControl()`
@@ -151,21 +192,72 @@ a page, and where each stop's box goes and which one a finger is over.
 the generator files each title under its place and its letter, and
 `Lang::sortRank()` reads that, because the alphabet's order -- and which
 letter an accented capital goes under -- is not a comparison of bytes.
-`check_lang.py` refuses more than the 22 letters a 320x240 rail holds.
+`check_lang.py` refuses more than the 31 letters a 320x240 rail holds, in
+three columns. **A stop is drawn as `Geometry::box()` says and never under
+`SMALLEST_STOP` (12px)**, the least the d-pad's selector takes for a control.
 Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
 (`engine/AppRuntimeLauncherRail.cpp`) and `LauncherLayout::railArea()` /
 `railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the
 grid leaves room. Nothing in it lists letters: they come from the titles.
 
+## Type -- three sizes, each with a job
+
+`Type.h` is the console's type scale, agreed with the owner in 2026-12 after
+they saw a clutter of sizes: **Display** (font 4, 26px) is a screen's one
+headline or a big number, **Text** (font 2, 16px) is everything that is read,
+**Caption** (font 1, 8px) is a unit, a key or a tag -- never a sentence. A
+screen passes the role, not the number; `tools/check_type.py` counts the
+numbers left (a ratchet in `tools/type_baseline.json`) and fails if a file's
+count rises. Two rules no machine sees: **Text never shrinks to Caption to
+fit** -- wrap, then make room, then use fewer words -- and **no sentence in
+Caption**. There is no fourth size: a bitmap font is several KB in every
+language, on a flash budget with almost nothing left.
+
+**On a stretched canvas the text grows with it**, where the platform draws
+from a typeface (`Renderer::zoomsText()`, answered by `PanelArt`). A game's
+320x240 canvas on a panel under twice its size is stretched by a fraction a
+side, and its text used to stay 1x -- a tablet's Space quiz in small print
+under big buttons. `ScaledRenderer` now draws it at the smaller of the two
+scales, which fits wherever 1x fitted because every box grew by at least as
+much, and measures it back in canvas units. A board answers no (its fonts are
+bitmaps), as does the PC build with `BRAINO_TEXT=board`.
+
+**How much of that growth each size takes is the platform's** (`TypeZoom.h`,
+one answer per platform, asked through `Renderer::typeZoom()`). All of it
+everywhere but Android, so the PC build, the Raspberry Pi on a television and
+the RG40XX V grow every size alike, as before. On an Android tablet the same
+growth put a quiz's three sizes 1 : 2 : 3.25 apart -- small help, a middling
+question, very large answers -- and the owner chose, from a sheet of five
+quizzes on the Tab A, Text at 0.9 and Display at 0.7 of it, and Caption
+all of it (card 131; `host/src/TypeZoomTablet.h`, the one table). Text is
+never drawn under its whole size, and **no size takes more than all of it**:
+a game fits its words in canvas units, and `ScaledRenderer::textWidth()`
+answers in canvas units by dividing out the size's own zoom, which is the
+canvas's stretch only up to all of it. Caption at 1.1 was drawn a tenth
+wider than it was measured, and fitted lines ran out of their room. `BRAINO_TYPE_ZOOM=tablet` shows it on the PC build.
+`test/host/type_zoom_test.cpp`.
+
+**Grown text is placed as the cell it is drawn in, on Android**
+(`TypeZoom::placesGrownCell()`, asked by the host's panel shim). A middle
+datum moved text up by half the cell's 1x height while the cell was drawn
+grown, so grown words sat low in their buttons by half the growth -- 7 of the
+Tab A's pixels in a 110-pixel answer. A middle datum is also the middle of
+the capitals drawn (the bitmap font's `H`), not of the cell: font 4 keeps more
+room under its capitals than font 2, so by the cell numerals sat high in their
+buttons where words sat low. The Raspberry Pi on a television grows
+its game text too (by 1.5 at 640x360) and has the same offset; it answers
+false until its images have been tested, and then the answer can be true
+everywhere.
+
 ## Renderer
 
-`Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**: `ScaledRenderer` overrides it, and `drawLogoArt()`, so each run covers from where its top edge lands to where the next row's does -- the product mark drawn on a game's splash at 1.5x came out striped, every third panel row blank, through one-pixel `drawFastHLine()`s. **`ScaledRenderer` also passes round-ended strokes through** (`drawCapsulesArt()`, ClockArt's figures -- Money's currency signs): turned into panel coordinates, so the host draws them at its full resolution, and filled in panel pixels where a board declines. Left to ClockArt's own fill on a scaled canvas they were canvas-pixel dots with gaps -- the signs on the Portal+ came out as speckle. At 1:1 it steps aside, and ClockArt's edge-blended fill is used as before.
+`Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**, so a filled picture is drawn with `fillCells()`, which `ScaledRenderer` takes from where the run's first edge lands to where the next run's does; `drawMask()` and `drawLogoArt()` go through it. Through one-pixel `drawFastHLine()`s the product mark on a game's splash, Human Body's figure and Coin Flip's coin came out striped on the 4-inch board, a panel row blank every few. `drawFastHLine()` and `drawFastVLine()` are for a line that is meant to be a line. **`ScaledRenderer` also passes round-ended strokes through** (`drawCapsulesArt()`, ClockArt's figures -- Money's currency signs): turned into panel coordinates, so the host draws them at its full resolution, and filled in panel pixels where a board declines. Left to ClockArt's own fill on a scaled canvas they were canvas-pixel dots with gaps -- the signs on the Portal+ came out as speckle. At 1:1 it steps aside, and ClockArt's edge-blended fill is used as before.
 
 `Renderer.h` is the app-facing drawing interface. It declares the small RGB565 primitive set used by games and UI helpers without including `TFT_eSPI.h`, so host renderers can implement the same surface later. `TftRenderer.h` is the firmware adapter around the real panel driver and is owned by `BrainoApp`; ordinary games get only `Ui::Renderer&` from `AppContext::display()`.
 
 ## Theme
 
-Twenty-five palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon, then Colour-safe (for players who see colour differently; `tools/check_contrast.py` checks it through three colour-blind simulations), then Coast (dusk over a tropical coast; a mood, not a copy of anything) -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
+Twenty-five palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon, then Colour-safe (for players who see colour differently; `tools/check_contrast.py` checks it through three colour-blind simulations), then Coast (dusk over a tropical coast; a mood, not a copy of anything) -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, `accent`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
 
 Three of those roles were constants until the period themes needed them, and each one had silently made a whole class of theme impossible:
 
@@ -181,13 +273,13 @@ The lesson generalises: when a theme "can't be done", check for a colour that is
 
 ## Widgets
 
-`drawButton()` (3D bevel + shadow), `drawTopBar()` (home icon, gear, clock, Wi-Fi/sync badges), `drawSlider()`, `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
+`drawButton()` (3D bevel + shadow), `drawTopBar()` (Home, Lock, Mute, the title, gear, clock, Wi-Fi/sync badges), `drawSlider()`, `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
 
 Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `drawTabBaseline()`, and start the page one row below the baseline -- System Info's list began on that row and painted it out. A tab has three outlined sides **with their corners** (the corners used to be missing, which on Classic and High Contrast read as missing pixels), is square where the theme's buttons are square, keeps a pixel of ground either side so a strip is separate tabs, and the selected one is filled with `page` -- whatever lies under the strip -- and carries a bar of the accent. **Its first two fills are a contract with `host/`**: a radius-6 rounded fill then a seven-row square foot is how the PC and Android panels find a tab (`noteTabFill()` / `noteTabSquare()` in `host/src/HostTft.cpp`), so a square theme squares the corners afterwards instead of asking for another fill. A label that does not fit at font 2 drops to font 1 before it is cut.
 
 **`setTheme()` copies every role, the accent included.** It once left the accent out, so every theme drew Dark's blue; the mock-ups read the table directly and looked right, and only the panel's own frames (the host's `BRAINO_SHOTS`) showed it.
 
-**A glyph on a ground takes its ink from that ground**: `Ui::inkFor()` (the theme's own text colour where it reads, black or white otherwise) and `seenOn()` for a status colour that has to be seen on a bar the theme's surfaces were never chosen for. The sync tick, the Wi-Fi fan and the battery all do this; the notices take `onFill()` of the amber, which is dark on Classic, Silver and Pocket. **Keys that mean go or stop** take `Ui::goFill()` / `Ui::stopFill()` -- the theme's panel taken most of the way to its own green or red -- labelled with `inkFor()` of the fill, never a typed-in `rgb()`. **A chip** -- a small label over a value, Chess's and Go's lobby options -- is `Ui::drawChip()`, at least `Ui::CHIP_H` tall.
+**A glyph on a ground takes its ink from that ground**: `Ui::inkFor()` (the theme's own text colour where it reads, black or white otherwise) and `seenOn()` for a status colour that has to be seen on a bar the theme's surfaces were never chosen for. Every sign in a header is in that one ink; the notices take `onFill()` of the amber, which is dark on Classic, Silver and Pocket. **Keys that mean go or stop** take `Ui::goFill()` / `Ui::stopFill()` -- the theme's panel taken most of the way to its own green or red -- labelled with `inkFor()` of the fill, never a typed-in `rgb()`. **A chip** -- a small label over a value, Chess's and Go's lobby options -- is `Ui::drawChip()`, at least `Ui::CHIP_H` tall.
 
 **The gear** is fills only: a wheel, four rectangular teeth on the axes, four diamond teeth between, and a bore punched out in the `bg` it is given. It was outlined teeth placed with float trigonometry, which truncated asymmetrically and read as a dotted ring.
 
@@ -197,16 +289,31 @@ Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `draw
 
 Shapes and icons: `drawTriangleShape()`, `drawStarShape()`, `drawGearIcon()`, `drawHomeIcon()`.
 
-Badges: `drawSyncBadge()` (NTP state), `drawWifiBadge()` (bars derived from RSSI), `drawBatteryBadge()` (the percentage as numerals **inside** the shell, iOS/Android status-bar style, over a bordered two-pixel level gauge along the inside bottom; red shell *and* digits at or below `Board::BATTERY_LOW_PERCENT`, since 11 pixels of fill is not a signal a player reads across a room and a number is. On an ESP32 board there is no charging bolt -- it has no charge-status line, and 5.10.0 stopped showing a guess; where the platform is *told* a charger is connected (`Board::batteryCharger() == 1`, a handheld's or a tablet's power-supply driver) the caller passes `charging` and a small bolt sits beside the digits inside the same width, or the digits alone at 100. **It is one width at every level** -- the width `100` needs, digits centred -- because it used to grow with its digits and so shrank from 10% to 9% at the same moment it turned red, which read as a glitch. Callers still lay out from `Ui::batteryBadgeWidth()` and never assume a size, because that is how a board with **no battery sense** gets no badge at all: the width is 0 and the draw is a no-op; `cx` is the centre of the whole badge, terminal nub included), `drawBleBadge()` (the Bluetooth rune).
+Badges: `drawSyncBadge()` (NTP state), `drawWifiBadge()` (bars derived from RSSI), `drawBatteryBadge()` (the percentage as numerals **inside** the shell, iOS/Android status-bar style, over a bordered two-pixel level gauge along the inside bottom; red shell *and* digits at or below `Board::BATTERY_LOW_PERCENT`, since 11 pixels of fill is not a signal a player reads across a room and a number is; and an exclamation mark beside the number in place of the gauge, because on some themes' bars no red both reads and differs from the ink. On an ESP32 board there is no charging bolt -- it has no charge-status line, and 5.10.0 stopped showing a guess; where the platform is *told* a charger is connected (`Board::batteryCharger() == 1`, a handheld's or a tablet's power-supply driver) the caller passes `charging` and a small bolt sits beside the digits inside the same width, or the digits alone at 100. **It is one width at every level** -- the width `100` needs, digits centred -- because it used to grow with its digits and so shrank from 10% to 9% at the same moment it turned red, which read as a glitch. Callers still lay out from `Ui::batteryBadgeWidth()` and never assume a size, because that is how a board with **no battery sense** gets no badge at all: the width is 0 and the draw is a no-op; `cx` is the centre of the whole badge, terminal nub included), `drawBleBadge()` (the Bluetooth rune).
 
-**Two sizes, and everything in a header is one of them.** `Ui::BADGE_H` (13)
-is a status glyph -- the sync dot, the Wi-Fi fan, the Bluetooth rune.
-`Ui::CONTROL_H` (18) is something you can tap -- the padlock, the mute speaker,
-the gear. Each was chosen per icon before this, so the rune was 17 among 13s
-and the gear was 26x24 four pixels from an 18px padlock: a row of icons that do
-not share a height reads as a mistake however good each one is alone. The
-battery badge is the one exception at 15, because it is a shell holding digits
-rather than a glyph, and it says so where it is defined.
+**The signs in a header are one family, and `HeaderSigns.{h,cpp}` draws them
+all**: Home, the padlock, the speaker, the phone, the rotation lock, the gear,
+the SD card, the sync check, Bluetooth, Wi-Fi and the battery. Each is
+`Ui::SIGN_H` (15) rows tall, first row to last, in lines of `Ui::SIGN_LINE`
+(2; the battery's shell alone has one, for its digits), in the ink of its
+ground, and the badge with this console's tag, beside the Bluetooth sign, is
+as tall and in the same ink. A state is a shape and never a colour: arcs lit or
+not, a tick or an exclamation mark, a full card or an empty one, one slash for
+whatever is off. The one colour is the battery's red when it is low, and that
+is a shape too: an exclamation mark beside the number, and no gauge. They were
+13, 15, 18 and 20 rows in green, amber, red, grey and two inks, each chosen on
+its own: a row of signs that do not share a height reads as a mistake however
+good each one is alone.
+
+**What is drawn is not what is pressed.** `Ui::CONTROL_H` (18) is the slot
+`LauncherLayout` gives a control in a header, with its sign in the middle of
+it (`Ui::signBox()`), and the height of the button with the player's name. The
+slots stay where they are however small the sign.
+
+`test/host/header_signs_test.cpp` measures the drawn pixels of every sign in
+every state, and `tools/header_signs.txt` is those pixels, which the mock-ups
+draw from. **After changing a sign, run the test with `write`, then
+`gen_screens.py`**; the test fails while the file is not what it draws.
 
 `drawSpeakerIcon()` is a **control, not an indicator**, and it always shows the
 state it is in -- waves for on, a slash for muted. A toggle that looks the same
@@ -215,7 +322,15 @@ one thing you cannot do in the room where somebody just muted it. The tap is
 consumed by the runtime above the active screen, like Home, the gear and Lock,
 and it is **not** behind the admin PIN -- see `BrainoApp::toggleMute()` for why.
 
-`drawBleBadge()` has **no "off" variant on purpose.** An icon that is always present but sometimes greyed turns "is it transmitting?" into a question of shade, and that is the one question the badge exists to answer at a glance — so callers draw it only while `BleBeacon::active()`. It is 10x16 centred on the given point; the launcher header has almost no slack in landscape, so position anything near it off measured text widths rather than fixed offsets.
+`drawBleBadge()` has **no "off" variant on purpose.** An icon that is always present but sometimes greyed turns "is it transmitting?" into a question of shade, and that is the one question the badge exists to answer at a glance — so callers draw it only while `BleBeacon::active()`. Its upright stands on the given point, with five columns to the left of it and four to the right.
+
+**A badge is a solid pill, a button is a box with an outline.** `drawConsoleTag()`
+is the sign and, beside it, this console's four characters cut out of a pill in
+the ink of the ground it stands on: something to read. The player's name above
+it (`LauncherApp::drawName()`) is panel-coloured with an outline and an arrow:
+something to press. Do not draw the one like the other, and never give the pill
+an outline of its own rectangle: a fill and an outline of one rectangle is a
+stop for the d-pad's selector.
 
 **The top bar is now Home, Lock, MUTE, the title and the status cluster, and
 the title paid for the speaker.** Its left edge is derived from
@@ -229,7 +344,7 @@ wants space up here has to say what it is taking it from.**
 
 `drawTopBarClock()` redraws only the top bar's time, at the minute, over the old one with its background filled, and refuses (false) when the time changed width; `drawTopBar()` records where it put the clock for it. `Ui::bar()` is the bar's fill, for anything that must stand out on it. `drawTopBar()` carries Home, Lock, Mute, the title and the status cluster, and the bar is full: the cluster is laid out from measured widths off the right edge, so Lock's and Mute's pixels came out of the title (Home narrowed to 32px; the title moved from x=48 to x=62 for Lock, then on to just past the speaker for Mute, `LauncherLayout::topBarTitleLeft()`). `LauncherLayout::topBarHomeRect()` / `topBarLockRect()` / `topBarSpeakerRect()` / `topBarSettingsRect()` are read by both the drawing here and the runtime's hit testing, so a glyph can never end up somewhere its target is not. `drawLockIcon()` takes its proportions from the rect because the same padlock is drawn at 18px in the bar, 24px on the launcher header and 34px on the lock screen.
 
-`drawNotification()` paints a transient strip along the bottom edge of the panel, full width and `NOTIFICATION_HEIGHT` tall. `notificationRect()` is where it is drawn, where a press puts it away, and what the runtime keeps every other painter out of while it is up. It is painted by the runtime **after** the screen has drawn itself, and painted once: while it is up `TftRenderer`'s paint clip leaves its strip out, so nothing a screen draws lands on it, and when it goes the screen is rendered again with the clip turned round, so that the strip is the only thing repainted (`BrainoApp::settleNotice()`). It used to be painted over the header, which hid the header. Nothing accumulates: there is no notification list, because a list nobody clears is furniture.
+**A notice goes where it covers nothing, if there is such a place.** `drawTopBar()` draws it in the title's place; the launcher, Profiles and the first-time setup, which have no top bar, each say where (`Game::noticeRect()`, over `NoticePlace.h`: the launcher's header, its pager row or its mark's row, a title's place) and paint that place alone (`drawNotice()`). Each is `drawNoticeBox()`: two short lines beside a bell, and where the words do not fit beside it, without the bell. **`NoticePlace.h` may not hold a place that meets a control**: `test/host/notice_place_test.cpp` tries every panel, both ways up, with every header control there and not. `drawNotification()` is for a screen that names no place, and there is none today: a transient strip along the bottom edge of the panel, full width and `NOTIFICATION_HEIGHT` tall. `notificationRect()` is where the strip is drawn, where a press puts it away, and what the runtime keeps every other painter out of while it is up. It is painted by the runtime **after** the screen has drawn itself, and painted once: while it is up `TftRenderer`'s paint clip leaves its strip out, so nothing a screen draws lands on it, and when it goes the screen is rendered again with the clip turned round, so that the strip is the only thing repainted (`BrainoApp::settleNotice()`). It used to be painted over the header, which hid the header. Nothing accumulates: there is no notification list, because a list nobody clears is furniture.
 
 `TftRenderer::setPaintClip()` is that clip, and it is laid over whatever viewport a screen sets for itself rather than replacing it. The panel driver has one viewport, so the two are resolved into one by `PaintClip::resolve()` -- pure arithmetic in `PaintClip.h`, checked on a desk by `test/host/paint_clip_test.cpp` because the PC build's panel keeps a paint clip of its own and never runs that half. Every viewport here is set with `vpDatum` false, a clip and nothing more, and that is the kind this can cut on any side. Image rows go through a raw window that no viewport clips; `pushPixels()` cuts them to the clip one row at a time, which is how every blit in `Ui.cpp` sends them.
 

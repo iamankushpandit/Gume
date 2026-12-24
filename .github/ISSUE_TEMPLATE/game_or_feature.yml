@@ -14,8 +14,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Every game runs on every device Braino runs on: the ESP32 boards, the
-        Attaky Cyber Deck Plus and the Anbernic RG40XX V. On the ESP32 boards
+        A game plays on each device whose controls suit it and that has room
+        for it, and is shown dimmed on the others: one that needs drawing on
+        the screen, dragging, quick taps or typing does not play everywhere.
+        The devices are the ESP32 boards, the Attaky Cyber Deck Plus, the
+        Anbernic RG40XX V and a Raspberry Pi on a television. On the ESP32 boards
         flash is the binding constraint -- over 80% of the 3.5 MB app partition is
         already used, and artwork and data tables dominate. That is not a reason
         not to propose something; it is what your proposal will be weighed

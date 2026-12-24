@@ -21,6 +21,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 namespace WordSearch {
 
 constexpr uint8_t MAX_ROWS = 8;
@@ -49,17 +51,20 @@ struct Level {
 };
 
 constexpr Level LEVELS[] = {
-    {"Across",      5, 6,  3, 3, 4, dirBit(E)},
-    {"Down too",    6, 6,  4, 3, 4, static_cast<uint8_t>(dirBit(E) | dirBit(S))},
-    {"Longer",      6, 7,  5, 3, 5, static_cast<uint8_t>(dirBit(E) | dirBit(S))},
-    {"Slant",       7, 7,  5, 3, 5, static_cast<uint8_t>(dirBit(E) | dirBit(S) | dirBit(SE))},
-    {"Both slants", 7, 8,  6, 4, 5, static_cast<uint8_t>(dirBit(E) | dirBit(S) | dirBit(SE) | dirBit(NE))},
-    {"Backwards",   7, 9,  6, 4, 6, static_cast<uint8_t>(dirBit(E) | dirBit(S) | dirBit(SE) | dirBit(NE) |
+    {Lang::key("Across"),      5, 6,  3, 3, 4, dirBit(E)},
+    {Lang::key("Down too"),    6, 6,  4, 3, 4, static_cast<uint8_t>(dirBit(E) | dirBit(S))},
+    {Lang::key("Longer"),      6, 7,  5, 3, 5, static_cast<uint8_t>(dirBit(E) | dirBit(S))},
+    {Lang::key("Slant"),       7, 7,  5, 3, 5, static_cast<uint8_t>(dirBit(E) | dirBit(S) | dirBit(SE))},
+    {Lang::key("Both slants"), 7, 8,  6, 4, 5, static_cast<uint8_t>(dirBit(E) | dirBit(S) | dirBit(SE) | dirBit(NE))},
+    {Lang::key("Backwards"),   7, 9,  6, 4, 6, static_cast<uint8_t>(dirBit(E) | dirBit(S) | dirBit(SE) | dirBit(NE) |
                                                             dirBit(W) | dirBit(N))},
-    {"Every way",   8, 9,  7, 4, 6, ALL_DIRS},
-    {"Big grid",    8, 10, 8, 4, 6, ALL_DIRS},
+    {Lang::key("Every way"),   8, 9,  7, 4, 6, ALL_DIRS},
+    {Lang::key("Big grid"),    8, 10, 8, 4, 6, ALL_DIRS},
 };
 constexpr uint8_t LEVEL_COUNT = sizeof(LEVELS) / sizeof(LEVELS[0]);
+
+static_assert(LEVELS[LEVEL_COUNT - 2].words < MAX_WORDS,
+              "below the top level the list leaves room for how many puzzles are to go");
 
 inline const Level& levelOf(uint8_t level) {
     if (level < 1) level = 1;
@@ -220,9 +225,12 @@ inline bool fair(const Puzzle& p) {
 
 /* Builds a puzzle for `level` from `seed`. False only if every attempt
  * failed, which the host test shows does not happen; the game deals another
- * seed if it ever did. */
-inline bool make(uint8_t level, uint32_t seed, Puzzle& out) {
+ * seed if it ever did. `words` is how many to hide, or 0 for the level's own
+ * number: two players sharing a console get four at every level
+ * (WordSearchTurns.h). */
+inline bool make(uint8_t level, uint32_t seed, Puzzle& out, uint8_t words = 0) {
     const Level& L = levelOf(level);
+    const uint8_t want = words == 0 ? L.words : words > MAX_WORDS ? MAX_WORDS : words;
     Rng rng(seed);
     for (uint8_t attempt = 0; attempt < 40; ++attempt) {
         Puzzle p;
@@ -233,7 +241,7 @@ inline bool make(uint8_t level, uint32_t seed, Puzzle& out) {
         /* The words: distinct, the right lengths, none inside another. */
         uint16_t chosen[MAX_WORDS];
         uint8_t n = 0;
-        for (uint16_t tries = 0; tries < 2000 && n < L.words; ++tries) {
+        for (uint16_t tries = 0; tries < 2000 && n < want; ++tries) {
             const uint16_t w = static_cast<uint16_t>(rng.below(WORD_COUNT));
             const size_t len = strlen(WORDS[w]);
             if (len < L.minLen || len > L.maxLen) continue;
@@ -243,7 +251,7 @@ inline bool make(uint8_t level, uint32_t seed, Puzzle& out) {
             }
             if (ok) chosen[n++] = w;
         }
-        if (n < L.words) continue;
+        if (n < want) continue;
 
         /* Longest first: they are the hardest to fit. */
         for (uint8_t i = 1; i < n; ++i) {
@@ -317,6 +325,30 @@ inline int8_t wordAt(const Puzzle& p, uint8_t r1, uint8_t c1, uint8_t r2, uint8_
         if (forward || back) return static_cast<int8_t>(i);
     }
     return -1;
+}
+
+/* A line made by taps, one letter at a time -- how a finger tapping plays,
+ * and the only way the d-pad's selector can, since its press is a tap at a
+ * cell's middle. The first tap holds a start; every later tap in a straight
+ * line from it moves the held end there. The line is judged only when it is
+ * a word, so R, E, D finds RED and so does R then D; a line that is not a
+ * word yet simply stays held, and is not a slip. A tap off the line starts a
+ * new one there; a tap on either end lets go of the whole line. Cells are
+ * row * cols + col; `none` is the value for no cell. */
+enum class Tap : uint8_t {
+    Start,    // hold this cell as a new start (anything held is let go)
+    LetGo,    // let go of the line
+    Extend,   // the held end moves to this cell; not a word (yet)
+    Word,     // start to this cell is a word: judge it
+};
+inline Tap tapStep(const Puzzle& p, uint8_t cols, uint8_t none,
+                   uint8_t start, uint8_t end, uint8_t cell) {
+    if (start == none) return Tap::Start;
+    if (cell == start || cell == end) return Tap::LetGo;
+    const uint8_t r1 = start / cols, c1 = start % cols;
+    const uint8_t r2 = cell / cols, c2 = cell % cols;
+    if (!inLine(r1, c1, r2, c2)) return Tap::Start;
+    return wordAt(p, r1, c1, r2, c2) >= 0 ? Tap::Word : Tap::Extend;
 }
 
 /* Does word `i` cover this cell? */

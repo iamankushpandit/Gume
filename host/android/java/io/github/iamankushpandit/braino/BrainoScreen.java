@@ -13,6 +13,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.os.Build;
 import android.os.PowerManager;
+import android.provider.Settings;
+import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.Window;
@@ -76,23 +78,71 @@ public final class BrainoScreen {
         return TIMEOUT != null;
     }
 
+    private static boolean toldSystem;
+
     /* The screen's brightness while Braino is in front, 0..1: the firmware's
      * brightness setting, made the window's. Android otherwise keeps its own
      * system brightness, which drifts (adaptive brightness, the power button)
      * while Braino's slider only dimmed the picture, so the two disagreed:
      * a dim screen with the slider at the top. A window's screenBrightness
      * overrides the system's while that window is in front and needs no
-     * permission. */
+     * permission.
+     *
+     * The window alone still left two numbers: Android's own slider, the
+     * keyguard and anything else in front of Braino kept the system's level.
+     * So where the app may write system settings (WRITE_SETTINGS, which
+     * build.ps1 -Install grants), Braino's slider is the system's brightness
+     * too, with adaptive brightness turned off -- otherwise Android moves it
+     * again under the slider. Braino's leads because on a device that is
+     * Braino's alone its slider is the only one anybody can reach, and it
+     * keeps the firmware's floor, so nobody can set a screen too dark to
+     * find the slider again. Without the permission the window does it
+     * alone, as before. */
     public static void brightness(final Activity activity, final float level) {
+        final float clamped = Math.max(0.01f, Math.min(1.0f, level));
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 Window w = activity.getWindow();
                 WindowManager.LayoutParams lp = w.getAttributes();
-                lp.screenBrightness = Math.max(0.01f, Math.min(1.0f, level));
+                lp.screenBrightness = clamped;
                 w.setAttributes(lp);
+                writeSystem(activity, clamped);
             }
         });
+    }
+
+    /* Whether brightness() reaches the system's brightness as well as the
+     * window's: whether Android lets Braino write system settings. Settings
+     * says so beside the slider where it does not (LevelReach). */
+    public static boolean systemBrightness(Activity activity) {
+        try {
+            return Settings.System.canWrite(activity);
+        } catch (RuntimeException refused) {
+            return false;
+        }
+    }
+
+    private static void writeSystem(Activity activity, float level) {
+        String said;
+        try {
+            if (!Settings.System.canWrite(activity)) {
+                said = "the window's only; the system's needs WRITE_SETTINGS";
+            } else {
+                android.content.ContentResolver r = activity.getContentResolver();
+                Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS,
+                        Math.round(level * 255.0f));
+                said = "the system's brightness too";
+            }
+        } catch (RuntimeException refused) {
+            said = "the window's only; the system refused (" + refused.getClass().getSimpleName() + ")";
+        }
+        if (!toldSystem) {
+            toldSystem = true;
+            Log.i("braino", "[display] host: brightness is " + said);
+        }
     }
 
     /* How much of each edge of the window the system keeps for itself --
@@ -126,6 +176,22 @@ public final class BrainoScreen {
                 r[1] = 0;
             }
             return r;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /* The window's size in its own pixels -- the decor view's, which is the
+     * whole window and the space a touch is reported in -- or null until it
+     * has been laid out. NativeActivity reports only its content view, which
+     * a phone's navigation bar can make smaller (AndroidWindowFit.h). */
+    public static int[] windowSize(Activity activity) {
+        try {
+            View decor = activity.getWindow().getDecorView();
+            int w = decor.getWidth();
+            int h = decor.getHeight();
+            if (w <= 0 || h <= 0) return null;
+            return new int[] {w, h};
         } catch (Throwable t) {
             return null;
         }

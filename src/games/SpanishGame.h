@@ -11,12 +11,10 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "SpanishCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& spanishAppMetadata();
+#include "catalog/GameListings.h"
 
 /* First words of Spanish, both ways round: the Spanish, pick what it means;
  * the English, pick the Spanish. One topic a level -- greetings, numbers,
@@ -56,6 +54,7 @@ private:
     void drawNote(Ui::Renderer& tft);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     SpanishCourse::Question q_ = {};
     uint16_t item_ = 0;

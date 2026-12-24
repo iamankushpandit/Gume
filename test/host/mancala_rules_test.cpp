@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: mancala
+
 // Host-side test of the Mancala rules and computer player, compiled against
 // the real src/games/MancalaRules.cpp. It is pure C++ with no Arduino in it;
 // this file is what proves it, since it will not compile otherwise. Run by CI

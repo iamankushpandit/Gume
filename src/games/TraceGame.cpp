@@ -14,19 +14,6 @@
 
 namespace {
 
-constexpr AppMetadata TRACE_METADATA = {
-    "trace",
-    "Trace",
-    nullptr,
-    "ABC abc 123.",
-    "Trace",
-    "Trace letters, numbers and words.",
-    nullptr,
-    LauncherIcon::Trace,
-    6,
-    true,
-};
-
 /* PRINTED WORDS, AND WHY THESE.
  *
  * Short words a young player reads or is about to: the CVC words a phonics
@@ -73,14 +60,10 @@ constexpr LetterTracer::Set TRACE_SETS[] = {
     {"ABC", 0, 26, 0, nullptr, false, true, LetterTracer::NO_ALPHABET, 0},
     {"abc", 26, 26, 0, nullptr, false, true, LetterTracer::NO_ALPHABET, 0},
     {"123", 52, 10, 0, nullptr, false, true, LetterTracer::NO_ALPHABET, 0},
-    {"Words", 0, TRACE_WORD_COUNT, 14, TRACE_WORDS, true, false, TRACE_LOWER_FIRST, 0},
+    {Lang::key("Words"), 0, TRACE_WORD_COUNT, 14, TRACE_WORDS, true, false, TRACE_LOWER_FIRST, 0},
 };
 
 }   // namespace
-
-const AppMetadata& traceAppMetadata() {
-    return TRACE_METADATA;
-}
 
 const char* TraceGame::title() const {
     return traceAppMetadata().screenTitle != nullptr
@@ -105,8 +88,7 @@ void TraceGame::begin(AppContext& host) {
 void TraceGame::countFinished(AppContext& host) {
     if (!course_.finished(tracer_.setIndex())) return;
     host.setCourseLevel(course_.stage());
-    TracingCourse::note(course_.current(), note_, sizeof(note_));
-    tracer_.setNote(note_);
+    tracer_.setNote(&course_.current());
     tracer_.setAids(course_.current().aids);
     host.pulseRgb(0, 255, 40, 450);
     host.playSound(Sound::LevelUp);

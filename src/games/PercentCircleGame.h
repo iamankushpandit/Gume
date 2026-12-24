@@ -13,11 +13,9 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "PercentCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& percentCircleAppMetadata();
+#include "catalog/GameListings.h"
 
 class PercentCircleGame : public AppGame {
 public:
@@ -40,6 +38,7 @@ private:
     void answer(AppContext& host, bool right, int8_t pressed);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     PercentCourse::Question q_;
     uint16_t item_ = 0;

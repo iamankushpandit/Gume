@@ -9,6 +9,9 @@
 
 #include "SlidingPuzzleGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t TILE = 0x24BD;
@@ -64,22 +67,6 @@ static_assert(8 + LAND.leftW <= GAME_CANVAS_WIDTH - 8 - LAND.rightW &&
               "the counters' clear boxes would erase each other");
 static_assert(LAND.labelW >= 132 && PORT.labelW >= 132, "the label line is narrower than its text");
 
-constexpr AppMetadata SLIDING_PUZZLE_METADATA = {
-    "slide",
-    "Slide",
-    "Slide Puzzle",
-    "Number puzzle.",
-    "Slide",
-    "Slide tiles into order.",
-    nullptr,
-    LauncherIcon::SlidingPuzzle,
-    19,
-    true,
-};
-}
-
-const AppMetadata& slidingPuzzleAppMetadata() {
-    return SLIDING_PUZZLE_METADATA;
 }
 
 const char* SlidingPuzzleGame::title() const {
@@ -266,7 +253,7 @@ void SlidingPuzzleGame::renderStatic(AppContext& host) {
     Ui::clear(tft);
     host.drawTopBar(title());
     const Layout l = layoutFor(tft.width(), tft.height());
-    Ui::drawLabel(tft, Rect{l.labelX, 54, l.labelW, 16}, "Slide tiles into order", Ui::muted(), 1, Align::Center);
+    Ui::drawLabel(tft, Rect{l.labelX, 54, l.labelW, 16}, tr("Slide tiles into order"), Ui::muted(), 1, Align::Center);
 
     for (uint8_t i = 0; i < 9; ++i) {
         drawnTiles_[i] = 0xFF;   // nothing painted there yet
@@ -298,15 +285,15 @@ void SlidingPuzzleGame::renderDynamic(AppContext& host) {
         tft.fillRect(8, 34, l.leftW, 20, Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - 8 - l.rightW), 34, l.rightW, 20, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
-        char buf[24];
+        char buf[72];
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "%ux%u  Moves %u", size_, size_, moves_);
+        snprintf(buf, sizeof(buf), tr("%ux%u  Moves %u"), size_, size_, moves_);
         tft.drawString(buf, 8, 36, 2);
         tft.setTextDatum(TR_DATUM);
         if (bestMoves_ > 0) {
-            snprintf(buf, sizeof(buf), "Best %u", bestMoves_);
+            snprintf(buf, sizeof(buf), tr("Best %u"), bestMoves_);
         } else {
-            snprintf(buf, sizeof(buf), "Best --");
+            snprintf(buf, sizeof(buf), "%s", tr("Best --"));
         }
         tft.drawString(buf, static_cast<int16_t>(w - 8), 36, 2);
         tft.setTextDatum(TL_DATUM);
@@ -322,7 +309,7 @@ void SlidingPuzzleGame::renderDynamic(AppContext& host) {
         tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, WIN);
         Ui::drawLabel(tft, Rect{static_cast<int16_t>(l.panelX + 2), static_cast<int16_t>(l.panelY + 6),
                                 static_cast<int16_t>(l.panelW - 4), static_cast<int16_t>(l.panelH - 14)},
-                      size_ == 2 ? "Solved - tap for 3x3" : "Solved - tap again",
+                      size_ == 2 ? tr("Solved - tap for 3x3") : tr("Solved - tap again"),
                       WIN, 2, Align::Center);
         drawnWon_ = true;
     }

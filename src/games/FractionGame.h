@@ -12,13 +12,11 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "engine/RecentQuestions.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "FractionsCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& fractionAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Fractions: a course in naming, finding, comparing and working with
  * fractions. The levels and the wrong answers are in FractionsCourse.h;
@@ -54,6 +52,7 @@ private:
     void drawWritten(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     RecentQuestions recent_;
     FractionsCourse::Question q_;

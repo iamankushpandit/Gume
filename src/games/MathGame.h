@@ -12,13 +12,11 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "engine/RecentQuestions.h"
+#include "LevelGoal.h"
 #include "MathCourse.h"
 #include "PracticeFront.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& mathAppMetadata();
+#include "catalog/GameListings.h"
 
 class MathGame : public AppGame {
 public:
@@ -62,6 +60,7 @@ private:
      * small enough to number, so every one comes up before any comes back,
      * and RecentQuestions on the levels above, where there are too many. */
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     /* Play or Practice, on the way in (games/PracticeFront.h). */
     PracticeFront front_;
     /* When the question on screen was dealt: practice records how long each
@@ -71,7 +70,7 @@ private:
     RecentQuestions recent_;
     uint16_t item_ = 0;
     /* The level the prompt strip names for this question, after a step up;
-     * 0 for the plain "Tap the answer". Set for the question after the one
+     * 0 for how far the next level is. Set for the question after the one
      * that climbed, because that is the first question of the new level. */
     uint8_t announce_ = 0;
     uint8_t announceNext_ = 0;
@@ -88,7 +87,10 @@ private:
      * A fixed buffer rather than a String, and filled once per question: the
      * memory rule in the root CLAUDE.md is about small allocations repeated
      * for hours, and a quiz question every few seconds is exactly that shape. */
-    char problem_[MathCourse::STORY_MAX] = {};
+    /* The story is told as it is drawn, from this, so that it is in the
+     * language that is current then: a game kept across a change of
+     * language would otherwise come back with its question in the old one. */
+    uint32_t storySeed_ = 0;
     bool wordProblem_ = false;
 
     /* What each button currently shows: 0 unanswered, 1 correct, 2 wrong.

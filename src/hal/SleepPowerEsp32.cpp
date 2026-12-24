@@ -66,4 +66,6 @@ bool startStation() {
     return esp_wifi_start() == ESP_OK;
 }
 
+bool stationRestsForCardGames() { return true; }
+
 }  // namespace SleepPower

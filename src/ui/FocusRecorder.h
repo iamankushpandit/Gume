@@ -51,9 +51,8 @@ namespace Focus {
 enum class Ring : uint8_t {
     Inside,   // a control: its outline and the row in, and a keyline inside
     TabBar,   // a tab: a bar across the inside of its foot
-    Around,   // a header glyph that fills its rect: two lines just outside
+    Around,   // a header glyph that fills its rect, or the player's name: two lines just outside
     Inset,    // a header rect with room round its glyph (Home): two lines in
-    Under,    // the player's name: a bar on the rect's last two rows
 };
 
 struct Target {
@@ -61,8 +60,9 @@ struct Target {
     int16_t radius = 0;     // the outline's corner radius
     uint16_t outline = 0;   // its colour, restored when the ring leaves
     uint16_t fill = 0;      // the colour one and two pixels in
-    /* A header control's glyph colour: the ring goes round it, a pixel away,
-     * so it must not come out the same colour (RingColour.h). */
+    /* A header control's glyph colour, or the outline of the player's name:
+     * the ring goes round it, so it must not come out the same colour
+     * (RingColour.h). */
     uint16_t ink = 0;
     /* Ui::drawButton()'s bevel is on the row one pixel in, which the ring
      * covers: put back with the bevel's two lines, not the plain fill. */

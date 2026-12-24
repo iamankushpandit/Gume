@@ -11,6 +11,7 @@
 
 #include <string.h>
 
+#include "hal/PhoneLink.h"
 #include "ui/Keypad.h"
 #include "ui/Lang.h"
 
@@ -59,6 +60,7 @@ Rect dotsArea(const Rect& body) {
 void SetupScreen::openPin(Pane pane) {
     pin_ = 0;
     digits_ = 0;
+    padTyped_ = false;
     show(pane);
 }
 
@@ -114,6 +116,14 @@ bool SetupScreen::entryCell(GameHost& host, uint8_t i, Cell& out) {
     return true;
 }
 
+/* OK once four digits are in, the first key while none has been pressed,
+ * and otherwise none: the ring stays where the last press left it, so a
+ * DEL does not send it back to the first key. */
+uint8_t SetupScreen::padNextKey() const {
+    if (digits_ >= PIN_LENGTH) return KEY_OK;
+    return padTyped_ ? NO_KEY : 0;
+}
+
 void SetupScreen::entryPress(GameHost& host, uint8_t i) {
     if (pane_ == Pane::KeepPin) {
         if (i == 0) {
@@ -132,6 +142,7 @@ void SetupScreen::entryPress(GameHost& host, uint8_t i) {
 
 /* A digit, or -1 to take the last one back. */
 void SetupScreen::typeDigit(GameHost& host, int8_t digit) {
+    padTyped_ = true;
     if (digit < 0) {
         if (digits_ == 0) return;
         pin_ = static_cast<uint16_t>(pin_ / 10);
@@ -182,6 +193,7 @@ void SetupScreen::enterPin(GameHost& host) {
         case Pane::Gate:
             pin_ = 0;
             digits_ = 0;
+            PhoneLink::pinJudged(typed == board.adminPin());   // counted when a phone typed it
             if (typed != board.adminPin()) {
                 fail(host, Lang::key("That is not the PIN"));
                 return;
@@ -297,7 +309,7 @@ void SetupScreen::drawName(GameHost& host, bool keys) {
     tft.setTextColor(Ui::text(), Ui::surface());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(shown, static_cast<int16_t>(w / 2), static_cast<int16_t>(field.y + field.h / 2),
-                   2);
+                   Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
     if (keys) Ui::Keypad::draw(tft, w, h, Ui::Keypad::FOOTER_BUTTON, lower_);
 }

@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 /* Go's side panel: whose turn, the captures, the info box (the magnifier on
  * 19x19) and the buttons. Each part repaints itself whole when what it shows
  * changed, behind its own stale flag in drawPanel(). */
@@ -28,21 +32,28 @@ void GoGame::drawTurn(Ui::Renderer& tft) const {
     const uint8_t side = phase_ == Phase::Over ? state_.winner : state_.toMove;
     const int16_t sr = big() ? 6 : 8;
     drawStone(tft, r.x + 4 + sr, r.y + r.h / 2, sr, side == Go::EMPTY ? Go::BLACK : side, false);
-    char line[16];
+    char line[48];
     if (phase_ == Phase::Over) {
-        snprintf(line, sizeof(line), "%.8s wins", sideName(side));
+        snprintf(line, sizeof(line), tr("%s wins"), sideLabel(side));
     } else if (phase_ == Phase::Marking) {
-        snprintf(line, sizeof(line), "Marking");
+        snprintf(line, sizeof(line), "%s", tr("Marking"));
     } else if (mode_ == Mode::Waiting) {
-        snprintf(line, sizeof(line), "Asking...");
+        snprintf(line, sizeof(line), "%s", tr("Asking..."));
     } else if (humanTurn() && mode_ != Mode::Local) {
-        snprintf(line, sizeof(line), "Your turn");
+        snprintf(line, sizeof(line), "%s", tr("Your turn"));
     } else {
-        snprintf(line, sizeof(line), "%.8s", sideName(side));
+        snprintf(line, sizeof(line), "%s", sideLabel(side));
     }
     tft.setTextDatum(ML_DATUM);
     tft.setTextColor(Ui::text(), Ui::surface());
-    tft.drawString(line, r.x + 8 + 2 * sr, r.y + r.h / 2, big() ? 1 : 2);
+    /* What the name was cut to at eight letters, measured: the box beside
+     * the stone, short of the counts on 19x19. */
+    const uint8_t turnFont = big() ? 1 : 2;
+    const int16_t textX = static_cast<int16_t>(r.x + 8 + 2 * sr);
+    const int16_t textW = static_cast<int16_t>(r.x + r.w - 6 - textX - (big() ? 36 : 0));
+    char shown[48];
+    Ui::fitInto(tft, line, shown, sizeof(shown), textW, turnFont);
+    tft.drawString(shown, textX, r.y + r.h / 2, turnFont);
     if (big()) {
         /* The 19x19 panel has no captures block: the counts ride here. */
         char caps[12];
@@ -66,7 +77,7 @@ void GoGame::drawCaptures(Ui::Renderer& tft) const {
         /* Portrait's is one row beside the turn: each colour's stone with
          * what it has captured, at font 2, and the target after them. */
         const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
-        char n[8];
+        char n[24];
         tft.setTextDatum(ML_DATUM);
         tft.setTextColor(Ui::text(), Ui::bg());
         drawStone(tft, r.x + 9, cy, 8, Go::BLACK, false);
@@ -76,7 +87,7 @@ void GoGame::drawCaptures(Ui::Renderer& tft) const {
         snprintf(n, sizeof(n), "%u", static_cast<unsigned>(state_.captured[Go::WHITE]));
         tft.drawString(n, r.x + 65, cy, 2);
         if (target != 0) {
-            snprintf(n, sizeof(n), "of %u", static_cast<unsigned>(target));
+            snprintf(n, sizeof(n), tr("of %u"), static_cast<unsigned>(target));
             tft.setTextDatum(MR_DATUM);
             tft.setTextColor(Ui::muted(), Ui::bg());
             tft.drawString(n, r.x + r.w, cy, 1);
@@ -84,13 +95,15 @@ void GoGame::drawCaptures(Ui::Renderer& tft) const {
         tft.setTextDatum(TL_DATUM);
         return;
     }
-    char label[16];
+    char label[48];
     if (target != 0) {
-        snprintf(label, sizeof(label), "Captured of %u", static_cast<unsigned>(target));
+        snprintf(label, sizeof(label), tr("Captured of %u"), static_cast<unsigned>(target));
     } else {
-        snprintf(label, sizeof(label), "Captured");
+        snprintf(label, sizeof(label), "%s", tr("Captured"));
     }
-    tft.drawString(label, r.x, r.y, 1);
+    char fit[48];
+    Ui::fitInto(tft, label, fit, sizeof(fit), r.w, Ui::Type::Caption);
+    tft.drawString(fit, r.x, r.y, Ui::Type::Caption);
     const int16_t cy = static_cast<int16_t>(r.y + 22);
     drawStone(tft, r.x + 10, cy, 8, Go::BLACK, false);
     drawStone(tft, r.x + 58, cy, 8, Go::WHITE, false);
@@ -118,21 +131,24 @@ void GoGame::drawInfo(Ui::Renderer& tft) const {
     if (ghost_ != Go::NO_POINT && phase_ == Phase::Play) {
         char at[8];
         coordinate(ghost_, at, sizeof(at));
-        char line[24];
+        char line[64];
         const bool ok = Go::legal(state_, ghost_);
         const uint16_t taken = ok ? Go::captures(state_, ghost_) : 0;
         if (!ok) {
-            snprintf(line, sizeof(line), "%s: not allowed", at);
+            snprintf(line, sizeof(line), tr("%s: not allowed"), at);
         } else if (taken > 0) {
-            snprintf(line, sizeof(line), "%s takes %u", at, static_cast<unsigned>(taken));
+            snprintf(line, sizeof(line), tr("%s takes %u"), at, static_cast<unsigned>(taken));
         } else {
             snprintf(line, sizeof(line), "%s", at);
         }
         tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(ok ? "Tap again to play" : "Try elsewhere", r.x + 6, r.y + 5, 1);
-        tft.setTextColor(ok ? (taken > 0 ? Ui::success() : Ui::text()) : Ui::warning(),
-                         Ui::surface());
-        tft.drawString(line, r.x + 6, r.y + 16, 2);
+        char fit[64];
+        Ui::fitInto(tft, ok ? tr("Tap again to play") : tr("Try elsewhere"), fit, sizeof(fit),
+                    static_cast<int16_t>(r.w - 12), Ui::Type::Caption);
+        tft.drawString(fit, r.x + 6, r.y + 5, Ui::Type::Caption);
+        tft.setTextColor(Ui::readOn(ok ? (taken > 0 ? Ui::success() : Ui::text()) : Ui::warning(), Ui::surface()), Ui::surface());
+        Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(r.w - 12), Ui::Type::Text);
+        tft.drawString(fit, r.x + 6, r.y + 16, Ui::Type::Text);
         return;
     }
     /* The message, wrapped against the live panel at font 1 into at most
@@ -143,18 +159,18 @@ void GoGame::drawInfo(Ui::Renderer& tft) const {
      * its mark, rather than losing words with no sign. Fixed buffers, no
      * String: this box repaints on every move. */
     const int16_t maxW = static_cast<int16_t>(r.w - 2 * INFO_PAD_X);
+    char message[144];
+    messageText(message, sizeof(message));
     char lines[INFO_LINES + 1][Ui::WRAP_LINE_MAX];
-    const uint8_t need = Ui::wrapLines(tft, message_, maxW, 1, lines, INFO_LINES + 1);
+    const uint8_t need = Ui::wrapLines(tft, message, maxW, Ui::Type::Caption, lines, INFO_LINES + 1);
     if (need == 0) return;
     if (need > INFO_LINES) {
         char* last = lines[INFO_LINES - 1];
         char rest[2 * Ui::WRAP_LINE_MAX];
         snprintf(rest, sizeof(rest), "%s %s", last, lines[INFO_LINES]);
-        size_t len = strlen(rest);
-        if (len > Ui::WRAP_LINE_MAX - 1) rest[len = Ui::WRAP_LINE_MAX - 1] = '\0';
-        while (len > 2 && tft.textWidth(rest, 1) > maxW) rest[--len] = '\0';
-        rest[len - 1] = '.';
-        memcpy(last, rest, len + 1);
+        /* Cut between letters, never inside one: a translation's letter may
+         * be two bytes. */
+        Ui::fitInto(tft, rest, last, Ui::WRAP_LINE_MAX, maxW, Ui::Type::Caption);
     }
     const uint8_t shown = need > INFO_LINES ? INFO_LINES : need;
     const int16_t block = static_cast<int16_t>((shown - 1) * INFO_LINE_H + INFO_FONT_H);
@@ -228,14 +244,14 @@ void GoGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     if (phase_ == Phase::Marking) {
         if (mode_ == Mode::Remote) {
             /* No resuming across consoles: the slot is the way out. */
-            Ui::drawButton(tft, passRect(), sure ? "Sure?" : "End game",
+            Ui::drawButton(tft, passRect(), sure ? tr("Sure?") : tr("End game"),
                            sure ? Ui::warning() : Ui::panel(), Ui::outline(),
-                           sure ? Ui::bg() : Ui::text(), false, font);
+                           sure ? Ui::inkFor(Ui::warning()) : Ui::text(), false, font);
         } else {
-            Ui::drawPagerButton(tft, passRect(), "Resume", true);
+            Ui::drawPagerButton(tft, passRect(), tr("Resume"), true);
         }
-        Ui::drawPagerButton(tft, undoRect(), "Undo", false);
-        if (big()) Ui::drawPagerButton(tft, placeRect(), "Place", false);
+        Ui::drawPagerButton(tft, undoRect(), tr("Undo"), false);
+        if (big()) Ui::drawPagerButton(tft, placeRect(), tr("Place"), false);
         /* "Agreed" means we have agreed and are waiting for somebody else,
          * which can only happen across consoles. Locally the next press is
          * the OTHER player's, so the button has to keep saying "Agree" --
@@ -243,31 +259,32 @@ void GoGame::drawButtons(Ui::Renderer& tft, bool sure) const {
          * wrong behaviour the two encodings were hiding. */
         const bool waitingOthers =
             mode_ == Mode::Remote && (agreed_ & agreedBit(humanColour_)) != 0;
-        Ui::drawButton(tft, actionRect(), waitingOthers ? "Agreed" : "Agree",
+        Ui::drawButton(tft, actionRect(), waitingOthers ? tr("Agreed") : tr("Agree"),
                        waitingOthers ? Ui::panel() : Ui::success(), Ui::outline(),
-                       waitingOthers ? Ui::muted() : static_cast<uint16_t>(TFT_BLACK), false, font);
+                       waitingOthers ? Ui::muted() : Ui::inkFor(Ui::success()), false, font);
         return;
     }
-    Ui::drawPagerButton(tft, passRect(), "Pass", ours && Go::legal(state_, Go::PASS));
-    Ui::drawPagerButton(tft, undoRect(), "Undo",
+    Ui::drawPagerButton(tft, passRect(), tr("Pass"), ours && Go::legal(state_, Go::PASS));
+    Ui::drawPagerButton(tft, undoRect(), tr("Undo"),
                         ours && haveUndo_ && mode_ != Mode::Remote && mode_ != Mode::Waiting);
     if (big()) {
         const bool can = ours && ghost_ != Go::NO_POINT && Go::legal(state_, ghost_);
         if (can) {
-            Ui::drawButton(tft, placeRect(), "Place", Ui::success(), Ui::outline(), TFT_BLACK, false,
+            Ui::drawButton(tft, placeRect(), tr("Place"), Ui::success(), Ui::outline(),
+                           Ui::inkFor(Ui::success()), false,
                            font);
         } else {
-            Ui::drawPagerButton(tft, placeRect(), "Place", false);
+            Ui::drawPagerButton(tft, placeRect(), tr("Place"), false);
         }
     }
     const bool over = phase_ == Phase::Over;
     /* An invitation not yet answered is taken back, not ended: one press. */
-    const char* action = over                      ? "New game"
-                         : mode_ == Mode::Waiting ? "Cancel"
-                         : sure                    ? "Sure?"
-                                                   : "End game";
+    const char* action = over                      ? tr("New game")
+                         : mode_ == Mode::Waiting ? tr("Cancel")
+                         : sure                    ? tr("Sure?")
+                                                   : tr("End game");
     Ui::drawButton(tft, actionRect(), action, sure ? Ui::warning() : Ui::panel(), Ui::outline(),
-                   sure ? Ui::bg() : Ui::text(), false, font);
+                   sure ? Ui::inkFor(Ui::warning()) : Ui::text(), false, font);
 }
 
 void GoGame::drawPanel(Ui::Renderer& tft) {

@@ -12,25 +12,29 @@
  * own private storage. It replaces host/src/HostPlatform.cpp (SDL) for this
  * build only; every other host file is the one the desktop compiles.
  *
- * The frame is the panel shim's RGB565 buffer at the window's own size, and
- * the window is given exactly that size and format, so a present is a row
- * copy -- no conversion, no scaling, nothing a GPU has to be asked for. That
- * is the same shape as the RG40XX V's DRM path (host/src/HostDrm.h), which
- * also draws the frame into a buffer it was handed and flips it.
+ * The frame is the panel shim's RGB565 buffer, and the window is given a
+ * buffer of its own size in that format, so a present is a row copy -- no
+ * conversion, no scaling, nothing a GPU has to be asked for. That is the
+ * same shape as the RG40XX V's DRM path (host/src/HostDrm.h), which also
+ * draws the frame into a buffer it was handed and flips it. The window is
+ * measured again whenever Android says it changed, and where the panel goes
+ * in it is AndroidWindowFit.h's arithmetic (issue 128).
  *
  * The layout starts from host/src/HostPlatform.cpp's findPanel() -- the
  * largest whole UI scale that still leaves the firmware the 320x240 game
- * canvas -- and then steps the scale down until the short side is at least
- * LauncherLayout::DENSE_PORTRAIT_MIN_W, where a panel has the room for the
- * 3x3 portrait launcher the 4-inch board has. On the Portal+ (1920x1080)
- * that is 3, a 640x360 layout rather than 480x270; on the Galaxy Tab A
- * (1024x768) 2, 512x384. A game is no smaller for it: its canvas is fitted
- * to the panel's height either way. */
+ * canvas -- and steps the scale down while the short side is under
+ * AndroidWindowFit::SHORT_SIDE_MIN (320): on the Portal+ (1920x1080) 3, a
+ * 640x360 layout; on the Galaxy Tab A (1024x768) 2, 512x384. That is the
+ * app as it looked until 21 December 2026, which the owner asked for back
+ * (card 129); the portrait launcher is 3x3 there by LauncherLayout's own
+ * measure. A game's canvas is fitted to the panel's height either way. */
 
+#include "AndroidWindowFit.h"
 #include "HostAndroid.h"
+#include "HostPhones.h"
 #include "HostPlatform.h"
+#include "HostSwipe.h"
 #include "BoardConfig.h"
-#include "ui/LauncherLayout.h"
 
 #include <android/log.h>
 #include <android/native_window.h>
@@ -63,13 +67,28 @@ int FRAME_W = GAME_CANVAS_WIDTH, FRAME_H = GAME_CANVAS_HEIGHT;
 int PHYS_W = GAME_CANVAS_WIDTH, PHYS_H = GAME_CANVAS_HEIGHT;
 int density = 1;
 
-/* The buffer the window is given: the window's own pixels, found once. The
- * panel sits inside it at (OFF_X, OFF_Y), clear of what the system keeps --
- * a phone's on-screen buttons, its accessibility button, a camera cutout --
+/* The window's own size (WIN_W x WIN_H, what a touch is measured in) and
+ * the buffer it is given (BUF_W x BUF_H), measured again whenever Android
+ * says the window changed (AndroidWindowFit.h, issue 128). The panel sits
+ * inside the buffer at (OFF_X, OFF_Y), clear of what the system keeps -- a
+ * phone's on-screen buttons, its accessibility button, a camera cutout --
  * and what it does not cover is drawn black. On a tablet with no on-screen
- * buttons the offsets are the few pixels a whole UI scale leaves over. */
+ * buttons the offsets are the few pixels a whole UI scale leaves over. The
+ * buffer is the window, unless the panel does not fit it: then it is larger,
+ * in the window's shape, and the compositor shrinks the whole picture. */
 int WIN_W = GAME_CANVAS_WIDTH, WIN_H = GAME_CANVAS_HEIGHT;
+int BUF_W = GAME_CANVAS_WIDTH, BUF_H = GAME_CANVAS_HEIGHT;
 int OFF_X = 0, OFF_Y = 0;
+AndroidWindowFit::Panel thePanel;
+AndroidWindowFit::Fit theFit;
+AndroidWindowFit::Insets theInsets;
+bool begun = false;
+/* Set by every command that can change the window's size; service() then
+ * measures it again. Between commands the content rect is looked at twice a
+ * second as well, in case one was missed: a mutex and a compare. */
+bool remeasure = false;
+constexpr uint32_t WINDOW_LOOK_MS = 500;
+uint32_t lastWindowLookMs = 0;
 
 /* The window, as last configured. Android takes it away while the activity
  * is not visible (APP_CMD_TERM_WINDOW) and hands back a new one; until then
@@ -77,6 +96,7 @@ int OFF_X = 0, OFF_Y = 0;
 ANativeWindow* window = nullptr;
 enum class Geometry { None, Frame, Image };
 Geometry geometry = Geometry::None;
+int geometryW = 0, geometryH = 0;
 
 bool quit = false;
 
@@ -86,6 +106,11 @@ bool quit = false;
 bool touchDown = false;
 int32_t touchId = -1;
 float touchX = 0.0f, touchY = 0.0f;   // window pixels
+/* The finger goes through this on its way to the firmware: on a screen with
+ * a Prev and a Next, a quick swipe across presses one of them instead
+ * (host/src/HostSwipe.h, shared with the SDL build). */
+HostSwipe::Recogniser swipe;
+int swipeTurnsLogged = 0;
 bool backHeld = false;
 /* A Back press lasts at least this long. A phone's Back -- the button or the
  * swipe -- sends down and up together, often inside one pump, and the
@@ -116,9 +141,10 @@ struct Shown {
     uint8_t lamp = 255;
     bool displayOn = true;
     bool asleep = false;
+    uint32_t overlayGen = 0;   // the phone link's button, badge or card; 0 when none
     bool operator==(const Shown& o) const {
         return frameGen == o.frameGen && lamp == o.lamp && displayOn == o.displayOn &&
-               asleep == o.asleep;
+               asleep == o.asleep && overlayGen == o.overlayGen;
     }
 };
 Shown lastShown;
@@ -130,50 +156,110 @@ uint32_t nowMs() {
         duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
 
-/* findPanel() from host/src/HostPlatform.cpp, minus BRAINO_PANEL: on a
- * device, the panel is the window and nothing overrides it. Then the scale
- * comes down while the short side is under DENSE_PORTRAIT_MIN_W and there is
- * a smaller scale to come down to: a panel too small for it at any scale
- * keeps the canvas fit, as before. */
-void findPanel(int w, int h) {
-    if (h > w) std::swap(w, h);
-    if (w < GAME_CANVAS_WIDTH) w = GAME_CANVAS_WIDTH;
-    if (h < GAME_CANVAS_HEIGHT) h = GAME_CANVAS_HEIGHT;
-    int d = std::min(w / GAME_CANVAS_WIDTH, h / GAME_CANVAS_HEIGHT);
-    while (d > 1 && h / d < LauncherLayout::DENSE_PORTRAIT_MIN_W) --d;
-    if (d < 1) d = 1;
-    density = d;
-    FRAME_W = w / d;
-    FRAME_H = h / d;
-    PHYS_W = FRAME_W * d;
-    PHYS_H = FRAME_H * d;
-    std::printf("[host] panel %dx%d (window), ui scale %d: laid out on %dx%d\n", w, h, density,
-                FRAME_W, FRAME_H);
+/* The panel the firmware lays out on, once, in what the system leaves of
+ * the window (host/src/HostPlatform.cpp's findPanel(), minus BRAINO_PANEL:
+ * on a device the panel is the window and nothing overrides it; then the
+ * step down to SHORT_SIDE_MIN). */
+void findPanel(int winW, int winH, const AndroidWindowFit::Insets& in) {
+    thePanel = AndroidWindowFit::choosePanel(winW, winH, in, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+    density = thePanel.scale;
+    FRAME_W = thePanel.frameW;
+    FRAME_H = thePanel.frameH;
+    PHYS_W = thePanel.physW;
+    PHYS_H = thePanel.physH;
+    swipe.setFrame(FRAME_W, FRAME_H);
+    std::printf("[host] panel %dx%d (window%s), ui scale %d: laid out on %dx%d\n", PHYS_W, PHYS_H,
+                thePanel.insetsKept ? "" : ", whole", density, FRAME_W, FRAME_H);
+}
+
+/* What Android says about the window, three ways (AndroidWindowFit.h): the
+ * decor view's size, the glue's content rect -- the native content view,
+ * which a navigation bar can make smaller than the window -- and the
+ * surface's own size, which is the window's only while no buffer geometry
+ * has been set. */
+AndroidWindowFit::WindowReport reportWindow() {
+    AndroidWindowFit::WindowReport r;
+    HostAndroidScreen::windowSize(r.decorW, r.decorH);
+    if (theApp) {
+        pthread_mutex_lock(&theApp->mutex);
+        const ARect c = theApp->contentRect;
+        pthread_mutex_unlock(&theApp->mutex);
+        r.contentLeft = c.left;
+        r.contentTop = c.top;
+        r.contentRight = c.right;
+        r.contentBottom = c.bottom;
+    }
+    if (window) {
+        r.surfaceW = ANativeWindow_getWidth(window);
+        r.surfaceH = ANativeWindow_getHeight(window);
+    }
+    r.geometrySet = geometry != Geometry::None;
+    return r;
+}
+
+/* The window's size in its own pixels, which are a touch's: the decor
+ * view's once Android has laid it out (AndroidWindowFit::windowSize()). */
+bool measureWindow(int& w, int& h) { return AndroidWindowFit::windowSize(reportWindow(), w, h); }
+
+AndroidWindowFit::Insets readInsets(bool& ok) {
+    int v[4] = {0, 0, 0, 0};
+    ok = HostAndroidScreen::systemInsets(v);
+    AndroidWindowFit::Insets in;
+    in.left = v[0];
+    in.top = v[1];
+    in.right = v[2];
+    in.bottom = v[3];
+    return in;
+}
+
+/* Where the panel goes in a window of this size, and the log line saying so. */
+void place(int winW, int winH, const AndroidWindowFit::Insets& in, const char* why) {
+    WIN_W = winW;
+    WIN_H = winH;
+    theInsets = in;
+    theFit = AndroidWindowFit::fit(winW, winH, in, PHYS_W, PHYS_H);
+    BUF_W = theFit.bufW;
+    BUF_H = theFit.bufH;
+    OFF_X = theFit.offX;
+    OFF_Y = theFit.offY;
+    std::printf("[host] window %dx%d%s, system keeps l%d t%d r%d b%d: buffer %dx%d, panel at %d,%d%s\n",
+                WIN_W, WIN_H, why, in.left, in.top, in.right, in.bottom, BUF_W, BUF_H, OFF_X, OFF_Y,
+                theFit.shrunk ? ", shrunk to fit" : theFit.insetsKept ? "" : ", over what the system keeps");
+    std::fflush(stdout);
+}
+
+/* The window changed, or may have: measure it again. The panel keeps the
+ * size it was laid out for; only the buffer and the offsets move. */
+void remeasureWindow() {
+    remeasure = false;
+    int w = 0, h = 0;
+    if (!measureWindow(w, h)) return;
+    bool ok = false;
+    AndroidWindowFit::Insets in = readInsets(ok);
+    if (!ok) in = theInsets;
+    if (w == WIN_W && h == WIN_H && in == theInsets) return;
+    place(w, h, in, " (measured again)");
+    shownOnce = false;   // the next present draws the buffer whole
 }
 
 /* Window pixels to the frame the firmware lays out on. The compositor
  * stretches the buffer over the whole window, so the mapping is the ratio
- * of the two, divided by the UI scale. */
+ * of the two, then the panel's offset, then the UI scale. */
 void toFrame(float wx, float wy, int16_t& fx, int16_t& fy) {
-    const int ww = window ? ANativeWindow_getWidth(window) : WIN_W;
-    const int wh = window ? ANativeWindow_getHeight(window) : WIN_H;
-    int x = ww > 0 ? (static_cast<int>(wx * WIN_W / ww) - OFF_X) / density : 0;
-    int y = wh > 0 ? (static_cast<int>(wy * WIN_H / wh) - OFF_Y) / density : 0;
-    x = std::max(0, std::min(FRAME_W - 1, x));
-    y = std::max(0, std::min(FRAME_H - 1, y));
-    fx = static_cast<int16_t>(x);
-    fy = static_cast<int16_t>(y);
+    AndroidWindowFit::toPanel(wx, wy, WIN_W, WIN_H, theFit, thePanel, fx, fy);
 }
 
 bool useGeometry(Geometry g, int w, int h) {
     if (!window) return false;
-    if (geometry == g) return true;
+    if (geometry == g && geometryW == w && geometryH == h) return true;
     const int32_t format = g == Geometry::Frame ? WINDOW_FORMAT_RGB_565 : WINDOW_FORMAT_RGBX_8888;
     if (ANativeWindow_setBuffersGeometry(window, w, h, format) != 0) {
         std::fprintf(stderr, "[host] window geometry %dx%d refused\n", w, h);
         return false;
     }
     geometry = g;
+    geometryW = w;
+    geometryH = h;
     return true;
 }
 
@@ -194,6 +280,27 @@ void copyRow(uint16_t* dst, const uint16_t* src, int n, uint8_t lamp) {
     }
 }
 
+/* The phone link's button, badge or card, blended over rows already in the
+ * window's RGB565 buffer. Its pixels are the window's own, like the frame. */
+void blendOverlay(uint16_t* dst, int stride, int w, int h, const HostPhones::Overlay& o) {
+    for (int y = 0; y < o.h; ++y) {
+        const int dy = o.y + y;
+        if (dy < 0 || dy >= h) continue;
+        for (int x = 0; x < o.w; ++x) {
+            const int dx = o.x + x;
+            const uint32_t s = o.argb[y * o.w + x];
+            const uint32_t a = s >> 24;
+            if (dx < 0 || dx >= w || a == 0) continue;
+            uint16_t& d = dst[dy * stride + dx];
+            const uint32_t br = (d >> 11 & 0x1F) * 255 / 31, bg = (d >> 5 & 0x3F) * 255 / 63, bb = (d & 0x1F) * 255 / 31;
+            const uint32_t r = ((s >> 16 & 0xFF) * a + br * (255 - a)) / 255;
+            const uint32_t g = ((s >> 8 & 0xFF) * a + bg * (255 - a)) / 255;
+            const uint32_t b = ((s & 0xFF) * a + bb * (255 - a)) / 255;
+            d = static_cast<uint16_t>((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
+        }
+    }
+}
+
 void present(uint32_t now) {
     if (!panel || !window) return;
     float level = std::max(0.0f, std::min(1.0f, backlight));
@@ -202,31 +309,41 @@ void present(uint32_t now) {
     shown.lamp = static_cast<uint8_t>(level * 255.0f + 0.5f);
     shown.displayOn = panel->displayOn();
     shown.asleep = panel->asleep();
+    HostPhones::Overlay card;
+    const bool carded = shown.displayOn && !shown.asleep && HostPhones::overlay(card, PHYS_W, PHYS_H, density);
+    if (carded) shown.overlayGen = card.generation;
     /* Asleep: one black frame, then nothing until it wakes. */
     if (shownOnce && shown == lastShown) return;
-    if (!useGeometry(Geometry::Frame, WIN_W, WIN_H)) return;
+    if (!useGeometry(Geometry::Frame, BUF_W, BUF_H)) return;
 
     ANativeWindow_Buffer buf;
     if (ANativeWindow_lock(window, &buf, nullptr) != 0) return;
     auto* dst = static_cast<uint16_t*>(buf.bits);
-    const int bw = static_cast<int>(buf.width);
-    const int bh = static_cast<int>(buf.height);
-    const int w = std::max(0, std::min(PHYS_W, bw - OFF_X));
-    const int h = std::max(0, std::min(PHYS_H, bh - OFF_Y));
+    const int bw = std::max(0, static_cast<int>(buf.width));
+    const int bh = std::max(0, static_cast<int>(buf.height));
+    /* Never before the buffer or past its edge, whatever the offsets say: a
+     * wrong size may show the panel small, never wrapped round (issue 128). */
+    const int ox = std::max(0, std::min(OFF_X, bw));
+    const int oy = std::max(0, std::min(OFF_Y, bh));
+    const int w = std::max(0, std::min(PHYS_W, bw - ox));
+    const int h = std::max(0, std::min(PHYS_H, bh - oy));
     const uint16_t* src = panel->frame();
     /* Every row whole, margins included: the window has more than one
      * buffer, and each must be black where the panel does not reach. */
     for (int y = 0; y < bh; ++y) {
         uint16_t* row = dst + y * buf.stride;
-        const int py = y - OFF_Y;
+        const int py = y - oy;
         if (py < 0 || py >= h || !shown.displayOn) {
             std::memset(row, 0, static_cast<size_t>(bw) * sizeof(uint16_t));
             continue;
         }
-        if (OFF_X > 0) std::memset(row, 0, static_cast<size_t>(OFF_X) * sizeof(uint16_t));
-        copyRow(row + OFF_X, src + py * PHYS_W, w, shown.lamp);
-        const int right = OFF_X + w;
+        if (ox > 0) std::memset(row, 0, static_cast<size_t>(ox) * sizeof(uint16_t));
+        copyRow(row + ox, src + py * PHYS_W, w, shown.lamp);
+        const int right = ox + w;
         if (right < bw) std::memset(row + right, 0, static_cast<size_t>(bw - right) * sizeof(uint16_t));
+    }
+    if (carded && w > 0 && h > 0) {
+        blendOverlay(dst + oy * buf.stride + ox, buf.stride, w, h, card);
     }
     ANativeWindow_unlockAndPost(window);
     lastShown = shown;
@@ -241,7 +358,12 @@ void onAppCmd(android_app* app, int32_t cmd) {
             window = app->window;
             geometry = Geometry::None;
             shownOnce = false;   // a new window: draw it whole
+            remeasure = true;
             HostAndroidPose::displayChanged();
+            break;
+        case APP_CMD_WINDOW_RESIZED:
+            shownOnce = false;
+            remeasure = true;
             break;
         case APP_CMD_TERM_WINDOW:
             window = nullptr;
@@ -249,11 +371,16 @@ void onAppCmd(android_app* app, int32_t cmd) {
             touchDown = false;
             break;
         case APP_CMD_WINDOW_REDRAW_NEEDED:
-        case APP_CMD_CONTENT_RECT_CHANGED:
             shownOnce = false;
             HostAndroidPose::displayChanged();
             break;
+        case APP_CMD_CONTENT_RECT_CHANGED:
+            shownOnce = false;
+            remeasure = true;
+            HostAndroidPose::displayChanged();
+            break;
         case APP_CMD_CONFIG_CHANGED:
+            remeasure = true;
             HostAndroidPose::displayChanged();
             break;
         case APP_CMD_DESTROY:
@@ -362,31 +489,55 @@ bool begin(int, char**) {
         std::fprintf(stderr, "[host] no window to draw in\n");
         return false;
     }
-    WIN_W = ANativeWindow_getWidth(window);
-    WIN_H = ANativeWindow_getHeight(window);
-    /* What the system keeps of each edge. The window's insets are known only
-     * once its views are laid out, a moment after the window itself. */
-    int inset[4] = {0, 0, 0, 0};
-    for (int tries = 0; tries < 40 && !HostAndroidScreen::systemInsets(inset); ++tries) {
+    /* A second at most, for a window wider than high and for what the
+     * system keeps of each edge. The activity is landscape, but a tablet
+     * started while upright can hand the window over before it has turned
+     * (issue 128); and the insets are known only once the window's views
+     * are laid out, a moment after the window itself. */
+    int w = 0, h = 0;
+    bool haveInsets = false;
+    AndroidWindowFit::Insets in;
+    for (int tries = 0;; ++tries) {
+        if (!window) break;
+        if (!measureWindow(w, h)) w = h = 0;
+        in = readInsets(haveInsets);
+        if ((haveInsets && AndroidWindowFit::landscape(w, h)) || tries >= 40) break;
         HostAndroid::pump(25);
     }
-    const int cw = std::max(1, WIN_W - inset[0] - inset[2]);
-    const int ch = std::max(1, WIN_H - inset[1] - inset[3]);
-    findPanel(cw, ch);
-    if (PHYS_W > cw || PHYS_H > ch) {
-        /* The canvas floor in findPanel() is larger than what is left: use
-         * the whole window rather than draw off its edge. */
-        inset[0] = inset[1] = inset[2] = inset[3] = 0;
-        findPanel(WIN_W, WIN_H);
+    if (!window) {
+        std::fprintf(stderr, "[host] the window went before it could be measured\n");
+        return false;
     }
-    OFF_X = inset[0] + (WIN_W - inset[0] - inset[2] - PHYS_W) / 2;
-    OFF_Y = inset[1] + (WIN_H - inset[1] - inset[3] - PHYS_H) / 2;
-    std::printf("[host] window %dx%d, system keeps l%d t%d r%d b%d: panel at %d,%d\n", WIN_W, WIN_H,
-                inset[0], inset[1], inset[2], inset[3], OFF_X, OFF_Y);
+    {
+        /* Once, the three answers side by side, so a device where the
+         * content view is not the window says so in the log. */
+        const AndroidWindowFit::WindowReport r = reportWindow();
+        std::printf("[host] window: decor %dx%d, content view %d,%d %dx%d, surface %dx%d%s\n", r.decorW,
+                    r.decorH, r.contentLeft, r.contentTop, r.contentRight - r.contentLeft,
+                    r.contentBottom - r.contentTop, r.surfaceW, r.surfaceH,
+                    r.geometrySet ? " (its buffer's)" : "");
+    }
+    if (!AndroidWindowFit::landscape(w, h)) {
+        std::printf("[host] window still %dx%d after a second: laid out landscape, and shrunk to fit "
+                    "until it turns\n", w, h);
+    }
+    findPanel(w, h, in);
+    place(w, h, in, "");
+    begun = true;
+    /* Phones as party buzzers, on a tablet that has an HDMI socket and no
+     * other (HostPhones looks for one). No remote: the screen is touch, and
+     * nothing needs a phone to reach it. The page listens only once the
+     * phone button is pressed, on the network the tablet is on. */
+    HostPhones::Setup phones;
+    phones.always = false;
+    phones.firstCard = false;
+    phones.onDemand = true;
+    HostPhones::begin(phones);
     return true;
 }
 
 void shutdown() {
+    HostPhones::shutdown();
     window = nullptr;
     geometry = Geometry::None;
 }
@@ -394,6 +545,17 @@ void shutdown() {
 bool service() {
     HostAndroid::pump(0);
     const uint32_t now = nowMs();
+    /* The window may have turned or been resized: measure it again when
+     * Android says so, and twice a second look whether it did anyway. */
+    if (begun && window) {
+        if (!remeasure && now - lastWindowLookMs >= WINDOW_LOOK_MS) {
+            lastWindowLookMs = now;
+            int w = 0, h = 0;
+            if (measureWindow(w, h) && (w != WIN_W || h != WIN_H)) remeasure = true;
+        }
+        if (remeasure) remeasureWindow();
+    }
+    HostPhones::tick(now, panel);
     /* The Home key is BOOT, as Back is: asleep it wakes, awake it goes Home. */
     const bool home = HostAndroidScreen::takeHomePress();
     if (home) std::printf("[host] Home key: BOOT\n");
@@ -409,6 +571,13 @@ bool service() {
 bool quitRequested() { return quit; }
 
 void outputSize(int& w, int& h) {
+    /* The window as last measured: ANativeWindow_getWidth() answers the
+     * buffer geometry once one is set, which need not be the window. */
+    if (begun) {
+        w = WIN_W;
+        h = WIN_H;
+        return;
+    }
     w = window ? ANativeWindow_getWidth(window) : PHYS_W;
     h = window ? ANativeWindow_getHeight(window) : PHYS_H;
 }
@@ -439,11 +608,33 @@ bool presentImage(const uint8_t* rgb, int w, int h) {
 void attachPanel(TFT_eSPI* p) { panel = p; }
 
 Contact contact() {
-    Contact c;
+    const uint32_t now = nowMs();
+    HostSwipe::Point finger;
     if (touchDown) {
-        c.down = true;
-        toFrame(touchX, touchY, c.x, c.y);
+        finger.down = true;
+        toFrame(touchX, touchY, finger.x, finger.y);
     }
+    /* Where the screen's Prev and Next are, if it has both and is awake. */
+    HostSwipe::Pager pager;
+    if (panel && !panel->asleep()) {
+        pager.shown = panel->pagerTarget(false, pager.prevX, pager.prevY) &&
+                      panel->pagerTarget(true, pager.nextX, pager.nextY);
+    }
+    const HostSwipe::Point f = swipe.update(now, finger, pager);
+    if (swipe.turns() != swipeTurnsLogged) {
+        swipeTurnsLogged = swipe.turns();
+        std::printf("[host] swipe: %s page\n", swipe.lastTurn() > 0 ? "next" : "previous");
+    }
+    Contact c;
+    if (HostPhones::tap(now, c.x, c.y)) {
+        c.down = true;   // a party answer from a phone, pressed where the answer is
+    } else if (f.down) {
+        c.down = true;
+        c.x = f.x;
+        c.y = f.y;
+    }
+    /* The join card and the party games take the press before the screen. */
+    if (HostPhones::claims(now, c.down, c.x, c.y)) c.down = false;
     return c;
 }
 

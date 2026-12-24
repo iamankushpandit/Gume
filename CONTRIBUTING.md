@@ -2,7 +2,7 @@
 
 GUme is the repository behind **Braino!**, a small firmware project with a
 large code surface: 53 built-in games, 7
-system apps, hardware drivers, generated screenshots, a web installer and CI.
+system apps (9 where games from a card run), hardware drivers, generated screenshots, a web installer and CI.
 The repo includes explicit instructions and machine checks to keep that
 surface consistent. Read those instructions first; they are part of the
 engineering process, not side notes.
@@ -24,7 +24,10 @@ Start here:
 - `src/hal/CLAUDE.md`: board, storage, profiles, watchdog and hardware rules.
 - `src/ui/CLAUDE.md`: renderer, theme, widgets and drawing helpers.
 - `host/CLAUDE.md`: the same `src/` on Linux -- the PC build and the
-  Anbernic RG40XX V image. `host/` adapts to `src/`, never the reverse.
+  card images of the Anbernic RG40XX V and the Raspberry Pi Zero W and
+  Zero 2 W. `host/` adapts to `src/`, never the reverse.
+- `host/android/CLAUDE.md`: the same host build as an Android APK
+  (experimental, not published).
 
 These files exist because multiple contributors can work on this repo at the
 same time. They are the rules for every contributor, and a pull request is
@@ -43,10 +46,10 @@ Four things leave the device. This is the complete list:
 
 | Flow | What goes out | Controlled by |
 |---|---|---|
-| NTP | A time query to `pool.ntp.org`, or whichever server is configured | Only once Wi-Fi is set up, and Wi-Fi can be skipped entirely |
-| Timezone guess | One request to `ip-api.com` on first connect, which necessarily shows that host the device's public IP | The same Wi-Fi switch; overridden by picking a zone by hand |
-| BLE beacon | A device name and two bytes of the factory Bluetooth MAC, non-connectable. With Nearby play on, also a game index and a best score — and, while a game between consoles is running, the moves: a session number, a move number and two small numbers saying what was played (two board squares; for Ludo a seat and a token; for Backgammon the two points one checker moved between). No name, no profile, no score travels with a move | Off by default, opt-in from *Settings → Device → Beacon* |
-| Update check | A bare GET of one static file listing the current version of every supported board. Nothing about this device goes with it: no version, no board id, no query string — so the request is byte-identical from every Braino in the world, and the comparison happens on the device | The same Wi-Fi switch. It is not separately declinable; a device with no Wi-Fi configured never makes the request |
+| NTP | A time query to `pool.ntp.org`, falling back to `time.google.com` and `time.cloudflare.com` | Only once Wi-Fi is set up, and Wi-Fi can be skipped entirely; the Wi-Fi screen's Time switch turns it off |
+| Timezone guess | A request to `ip-api.com` at each start-up and Sync until a zone is picked, which necessarily shows that host the device's public IP | The same Wi-Fi switch and the Time switch; stopped by picking a zone by hand |
+| BLE beacon | A device name and two id bytes -- on an ESP32 board the last two of the Bluetooth MAC, on Linux and Android from a random id the console made -- non-connectable. With Nearby play on, also a game index and a best score — and, while a game between consoles is running, the moves: a session number, a move number and two small numbers saying what was played (two board squares; for Ludo a seat and a token; for Backgammon the two points one checker moved between). No name, no profile, no score travels with a move | Off by default, opt-in from *Settings → Device → Beacon* |
+| Update check | A bare GET of one static file listing the current version of every supported board. Nothing about this device goes with it: no version, no board id, no query string — so the request is byte-identical from every Braino in the world, and the comparison happens on the device | The same Wi-Fi switch. It has no switch of its own; it waits for a set clock, so the Time switch stops it too, and a device with no Wi-Fi configured never makes the request |
 
 The update check was added in 5.7.0, and it is the example of how this list is
 allowed to grow: agreed first as a change to what the product promises, then
@@ -76,7 +79,7 @@ Concretely, do not add:
   play on is already exactly 31 bytes.
 
 Storing is not collecting. Scores, mastery data and profiles live in the
-ESP32's own NVS and never leave it, which is the design rather than a
+console's own storage and never leave it, which is the design rather than a
 compromise. Nothing needs an account, and there is nothing to sign in to.
 
 If a change to what is transmitted or stored is agreed, four documents are part
@@ -86,18 +89,19 @@ section of `site/index.template.html`, and this file. **A privacy claim that
 has drifted from the hardware is worse than no claim at all, because it is
 believed.**
 
-The project's own infrastructure holds the same line. No analytics on the
-GitHub Pages site, and the web installer flashes over Web Serial from inside
+The project's own infrastructure holds the same line. The web installer flashes over Web Serial from inside
 the browser — no firmware, serial number or board detail is uploaded anywhere.
-The one third-party request that page makes today is the `esp-web-tools` module
-it loads from unpkg.com, which sees a visitor's IP the way any CDN does. Do not
-add a second.
+The site makes two third-party requests: the `esp-web-tools` module it loads
+from unpkg.com for the installer, and GoatCounter's visit counter from
+`gc.zgo.at`, which counts visits and clicks on the download and install links
+without cookies. Each sees a visitor's IP the way any CDN does. YouTube videos
+load only when clicked. Do not add another.
 
 ## What would help most
 
 **Board ports.** Braino ships on five ESP32 boards (the table is in
 [docs/boards/](docs/boards/README.md)), and on the Attaky Core, with
-the RG40XX V's Linux platform built from `host/`. The CYD family has many variants whose differences fail
+the RG40XX V's and the Raspberry Pi Zeros' card images built from `host/`. The CYD family has many variants whose differences fail
 silently — backlight on GPIO21 versus GPIO27, GPIO34 as a battery sense here
 but a light sensor on the ESP32-2432S028R. A board is described in two files
 and nowhere else — a profile header in `include/boards/` and a `[board_*]`
@@ -161,9 +165,10 @@ The job always runs on a pull request, whatever the change touches, because
 `verify` is the required check: a required check that never runs does not read
 as passed, it reads as still expected, and the pull request waits for a status
 that will never arrive. So the skipping happens a level down. A pull request
-touching only `docs/`, `cases/`, `site/`, `tools/`, `.github/`, Markdown or
-`LICENSE` skips the firmware build and reports on the repository checks alone;
-anything else builds what `tools/envs.py --for-changes` says it reaches. `paths-ignore:` on the trigger is the
+touching only `docs/`, `cases/`, `site/`, Markdown, `LICENSE`, or a tool or
+workflow no build runs, skips the firmware build and reports on the repository
+checks alone; anything else builds what `tools/envs.py --for-changes` says it
+reaches. `paths-ignore:` on the trigger is the
 obvious way to do this and is the trap -- it would make every
 documentation-only pull request permanently unmergeable.
 
@@ -200,12 +205,15 @@ three things, and it is worth knowing which of them your change triggers:
 
 - **The repository checks and site generation always run**, on every pull
   request, including a documentation-only one: `check_docs`, `check_boards`,
-  `check_catalog`, `check_frame_rules`, `check_privacy`, `check_identifiers`,
-  `check_licenses`, `gen_board_docs.py --check` and `gen_site.py`. They are
+  `check_catalog`, `check_frame_rules`, `check_type`, `check_privacy`, `check_identifiers`,
+  `check_licenses`, `check_credits`, `gen_board_docs.py --check` and `gen_site.py`. They are
   cheap and are exactly what a docs change can break. So is every test in
   `test/host/`, which the `host` job runs through `tools/run_host_tests.py`.
 - **The firmware build is skipped** when a pull request touches only `docs/`,
-  `cases/`, `site/`, `tools/`, `.github/`, Markdown or `LICENSE`.
+  `cases/`, `site/`, Markdown or `LICENSE`, or files of `tools/` and `.github/`
+  that no build runs. A script or a workflow that a job runs starts that job:
+  `tools/envs.py` lists them, and `check_ci_inputs.py` fails when one is
+  missing.
 - **When it does build, a pull request builds selectively** -- `app` always,
   plus whatever `tools/envs.py --for-changes` says the diff reaches: a
   diagnostic environment only when its own source or `platformio.ini` moved.
@@ -323,13 +331,30 @@ Then inspect the changed PNGs in `docs/screens/`.
 
 ## Adding A Game
 
+**Make a game without a subscription.** You do not need a paid AI tool, or
+any AI tool, to make a game. [`tools/game_maker/`](tools/game_maker/README.md)
+runs a free coding model on your own computer (llama.cpp and a Qwen coding
+model, downloaded once by its setup, which installs nothing outside the
+repository) and makes a **game from a card**: a small WebAssembly program in
+`wasm/<id>/`, written against `wasm/braino.h`, that a console plays from a
+microSD card. It asks first what the game needs and shows which consoles
+will play it; the model writes only the game's one C file; the tool does the
+listing, the build, the checks and the card folder. Nothing in the firmware
+changes, so none of the steps below apply to such a game. It shows you the
+contribution terms before it commits, and it never pushes: you send the pull
+request yourself. It suits simple games -- a quiz, a tapping game, a small
+board.
+
+A game built into the firmware is still added by hand:
+
 Use `src/games/CLAUDE.md` and the full checklist in `CLAUDE.md`. The short path
 is:
 
 1. Add `src/games/NewGame.h` and `src/games/NewGame.cpp`.
 2. Subclass `AppGame` unless the screen needs privileged system access.
-3. In the game's `.cpp`, declare one `AppMetadata` block with the stable id,
-   title, subtitle, blurb, launcher icon, launcher index and default visibility.
+3. In `src/catalog/GameListings.cpp`, add the game's listing: one
+   `AppMetadata` block with the stable id, title, subtitle, blurb, launcher
+   icon, launcher index and default visibility, and its accessor.
 4. Add an `AppScoreInfo` only if the game records a score.
 5. Add the game instance to `src/games/GameInstances.h`.
 6. Bind metadata and instance in `src/engine/AppRegistry.cpp`.
@@ -338,6 +363,11 @@ is:
 9. Add or update a renderer in `tools/gen_screens.py`, then run it.
 10. Run catalog, frame, docs and PlatformIO checks.
 11. Flash and play the game on the device.
+12. Ship its automated tests in the same pull request, or it is not
+    released: a host test in `test/host/` whose header says
+    `// Covers: <id>`, and a play of the game in `tools/walk_test.py` by keys
+    and by touch (`@plays("<id>", "keys")`, `@plays("<id>", "touch")`).
+    `tools/check_game_tests.py` checks both.
 
 Keep game code on the app-facing API: `AppContext`, `Ui::Renderer`, scoped
 storage and feedback helpers. Normal games should not include `Board.h` or draw
@@ -346,7 +376,7 @@ directly through `TFT_eSPI`.
 ## Adding A System App
 
 System apps are screens such as Settings, Wi-Fi, Profiles, Scores, About,
-System Info and Nearby. They can use `GameHost` only when they truly need privileged board
+System Info, Nearby and, where games from a card run, Expansions. They can use `GameHost` only when they truly need privileged board
 access.
 
 System apps must:
@@ -396,9 +426,20 @@ git tag -a v5.0.1 -m "Braino! 5.0.1" && git push origin v5.0.1
 `.github/workflows/release.yml` builds every product environment
 (`tools/envs.py --product`), packs them with `tools/pack_release.py`, and publishes a GitHub
 release carrying, per environment, all four flash parts and a single
-`-merged.bin` to write at `0x0` -- plus `SHA256SUMS.txt` and `FLASHING.txt`.
+`-merged.bin` to write at `0x0`, and the games from a card in one zip --
+plus `SHA256SUMS.txt`, `FLASHING.txt` and `THIRD-PARTY-LICENSES.txt`, the
+libraries the images contain and their licences.
 Release notes are lifted from the `CHANGELOG.md` section for that version, so
-there is no second set to keep in step.
+there is no second set to keep in step. Nothing is published until, in the
+same run, every repository check and every host test has passed; the PC
+build has been walked with the sanitizers, as it is and with card games on;
+Android has compiled; every ESP32 image has started in QEMU, and every
+screen has been walked there; both Raspberry Pi images have booted in QEMU
+and answered; the RG40XX V's card has been built; and every game from a card
+has been compiled from its source. The two cards are then published as their
+own releases beside it, and the site last. The game maker's installers are
+held back from the release for now. `CLAUDE.md`'s "Cutting a release" has the
+jobs, and how a release that stopped part-way is finished.
 
 Check three things before tagging:
 
@@ -472,25 +513,33 @@ one script copied into another tree, one page of documentation lifted into a
 wiki. Split from its repository, an unmarked file carries no author, no terms
 and no way back to either.
 
-By opening a pull request you agree that your contribution is licensed under
-those same terms. There is no separate CLA, and contributing to this
-repository needs no trademark permission -- the names stay where they are.
+### What you agree to when you contribute
+
+Your contribution is licensed GPL-3.0-or-later, and you also accept the
+[contribution terms in NOTICE.md](NOTICE.md#contribution-terms). There is no
+separate agreement to sign: opening a pull request, and ticking the box for
+those terms in its template, is accepting them. They cover everything you
+contribute -- a game, a fix, a test, artwork, documentation.
+
+Contributing to this repository needs no trademark permission -- the names
+stay where they are.
 
 Copyright in this source is held by iamankushpandit; **Braino!**, the game
 names and **GoodTime Micro Company™** are trademarks of GoodTime Micro
 Company™. Those are two different things under two different bodies of
 law, and [NOTICE.md](NOTICE.md) keeps them apart. The practical consequence
 is one line long and only applies if you *fork and ship*, not if you
-contribute here: rename the product before you distribute a build, which is
-an edit to a single header because the firmware spells its own name exactly
-once. If you port Braino to another board
+contribute here: rename the product before you distribute a build. The name
+shown on screen and the copyright lines are one header,
+`include/AppVersion.h`; [NOTICE.md](NOTICE.md) lists the few other places
+the name appears. If you port Braino to another board
 and distribute it, or ship a device running a modified build, GPL-3.0 requires
 you to make the corresponding source available under the same licence — which
 is the point: ports should stay available to the people holding the hardware.
 
 The bundled libraries and artwork keep their own permissive licences
 (`TFT_eSPI` FreeBSD, `ArduinoJson` MIT, `NimBLE-Arduino` Apache-2.0,
-`map-n-flag` MIT), all GPL-3.0-compatible. Do not add a dependency under a
+`map-n-flag` MIT, `wasm3` MIT), all GPL-3.0-compatible. Do not add a dependency under a
 licence that is not — anything GPL-incompatible, or "non-commercial" and
 similar source-available terms, cannot ship in this firmware. If you are
 unsure, raise it in the issue before writing the code.

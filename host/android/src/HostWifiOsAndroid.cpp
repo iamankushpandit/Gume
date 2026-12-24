@@ -32,7 +32,9 @@
  * "Scanning..." for it, as on a board); join() runs on a thread of its own. */
 
 #include "HostAndroid.h"
+#include "HostHotspot.h"
 #include "HostWifiOs.h"
+#include "HotspotPolicy.h"
 
 #include <android_native_app_glue.h>
 #include <jni.h>
@@ -49,11 +51,36 @@
 
 namespace {
 
+/* When the Wi-Fi screen last scanned: a join soon after is the owner's. */
+std::atomic<int64_t> lastScanMs{-100000000};
+int64_t nowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
 std::mutex stateMutex;
 HostWifiOs::Link current;
 HostWifiOs::JoinState joining = HostWifiOs::JoinState::Idle;
 std::string target;
 std::once_flag started;
+/* When a join failed. The failure is told for FAILED_HOLD_MS -- long enough
+ * for the Wi-Fi screen, which asks every frame, to see it -- and then the
+ * join is forgotten, so status() answers for the network Android is on again.
+ * Before this, one failed join to another network left Braino reporting
+ * "failed" for good while Android was still connected: the top bar showed
+ * no Wi-Fi and the clock stopped syncing until a restart. */
+std::chrono::steady_clock::time_point failedAt;
+constexpr auto FAILED_HOLD = std::chrono::seconds(5);
+
+/* Forget a join that failed long enough ago. Called with stateMutex held. */
+void expireFailure() {
+    if (joining == HostWifiOs::JoinState::Failed &&
+        std::chrono::steady_clock::now() - failedAt > FAILED_HOLD) {
+        joining = HostWifiOs::JoinState::Idle;
+        target.clear();
+    }
+}
 
 /* ------------------------------------------------------------ JNI */
 
@@ -127,6 +154,9 @@ std::string unquote(const std::string& s) {
     return s;
 }
 
+int configuredId(JNIEnv* e, jobject wm, const std::string& ssid);
+std::string configuredSsid(JNIEnv* e, jobject wm, int netId);
+
 /* The link as Android has it now. IPv4 addresses come back as an int whose
  * bytes, little-endian, are already in network order -- what in_addr holds. */
 HostWifiOs::Link readLink(JNIEnv* e) {
@@ -154,6 +184,21 @@ HostWifiOs::Link readLink(JNIEnv* e) {
         l.associated = netId != -1 || ip != 0;
         l.ip = static_cast<uint32_t>(ip);
         l.hasAddress = ip != 0;
+        /* Android hides the name from getSSID() while location is off --
+         * the usual state of a device kept as a kiosk -- but still lists
+         * the networks the device has saved, and the one it is on is one of
+         * them. Without the name, the Wi-Fi screen called a connected
+         * console "No saved network", could not mark the network it was on,
+         * and a join to that network was taken for a join to another one. */
+        if (l.ssid.empty() && netId != -1) {
+            static int lastId = -1;
+            static std::string lastName;
+            if (netId != lastId) {
+                lastName = configuredSsid(e, wm, netId);
+                lastId = netId;
+            }
+            l.ssid = lastName;
+        }
         if (ssid) e->DeleteLocalRef(ssid);
         if (bssid) e->DeleteLocalRef(bssid);
         e->DeleteLocalRef(ic);
@@ -229,14 +274,103 @@ int configuredId(JNIEnv* e, jobject wm, const std::string& ssid) {
     return found;
 }
 
+/* The name of the saved network `netId`, unquoted, or empty. */
+std::string configuredSsid(JNIEnv* e, jobject wm, int netId) {
+    jclass wmClass = e->GetObjectClass(wm);
+    jobject list = e->CallObjectMethod(
+        wm, e->GetMethodID(wmClass, "getConfiguredNetworks", "()Ljava/util/List;"));
+    e->DeleteLocalRef(wmClass);
+    if (failed(e) || !list) return std::string();
+    jclass listClass = e->GetObjectClass(list);
+    const int n = e->CallIntMethod(list, e->GetMethodID(listClass, "size", "()I"));
+    jmethodID get = e->GetMethodID(listClass, "get", "(I)Ljava/lang/Object;");
+    std::string found;
+    for (int i = 0; i < n && found.empty(); ++i) {
+        jobject conf = e->CallObjectMethod(list, get, i);
+        if (!conf) continue;
+        jclass cc = e->GetObjectClass(conf);
+        if (e->GetIntField(conf, e->GetFieldID(cc, "networkId", "I")) == netId) {
+            auto* s = static_cast<jstring>(
+                e->GetObjectField(conf, e->GetFieldID(cc, "SSID", "Ljava/lang/String;")));
+            found = unquote(str(e, s));
+            if (s) e->DeleteLocalRef(s);
+        }
+        e->DeleteLocalRef(cc);
+        e->DeleteLocalRef(conf);
+    }
+    failed(e);
+    e->DeleteLocalRef(listClass);
+    e->DeleteLocalRef(list);
+    return found;
+}
+
+/* Every saved network enabled again, without preferring any. Android 7
+ * disables every other network for enableNetwork(id, true); left so, a
+ * device whose new network then failed, or later went away, had nothing to
+ * fall back on. Android 8 and later only remember the choice, and this
+ * changes nothing there. A network another app saved may refuse; that is
+ * Android's to decide. */
+void enableAll(JNIEnv* e, jobject wm) {
+    jclass wmClass = e->GetObjectClass(wm);
+    jobject list = e->CallObjectMethod(
+        wm, e->GetMethodID(wmClass, "getConfiguredNetworks", "()Ljava/util/List;"));
+    if (failed(e) || !list) {
+        e->DeleteLocalRef(wmClass);
+        return;
+    }
+    jmethodID enable = e->GetMethodID(wmClass, "enableNetwork", "(IZ)Z");
+    jclass listClass = e->GetObjectClass(list);
+    const int n = e->CallIntMethod(list, e->GetMethodID(listClass, "size", "()I"));
+    jmethodID get = e->GetMethodID(listClass, "get", "(I)Ljava/lang/Object;");
+    for (int i = 0; i < n; ++i) {
+        jobject conf = e->CallObjectMethod(list, get, i);
+        if (!conf) continue;
+        jclass cc = e->GetObjectClass(conf);
+        const int id = e->GetIntField(conf, e->GetFieldID(cc, "networkId", "I"));
+        e->CallBooleanMethod(wm, enable, id, JNI_FALSE);
+        failed(e);
+        e->DeleteLocalRef(cc);
+        e->DeleteLocalRef(conf);
+    }
+    e->DeleteLocalRef(listClass);
+    e->DeleteLocalRef(list);
+    e->DeleteLocalRef(wmClass);
+}
+
+/* The join of `ssid` failed, unless another network was asked for since. */
+void joinFailed(const std::string& ssid) {
+    std::lock_guard<std::mutex> lock(stateMutex);
+    if (target != ssid) return;
+    joining = HostWifiOs::JoinState::Failed;
+    failedAt = std::chrono::steady_clock::now();
+}
+
+/* The firmware's retry is not made while phones are on the network. */
+void sayJoinWaits() {
+    std::printf("[wifi] android: a join waits: phones are on the console's own network\n");
+    std::fflush(stdout);
+}
+
 void runJoin(std::string ssid, std::string password) {
     JNIEnv* e = env();
     jobject wm = e ? wifiManager(e) : nullptr;
-    auto finish = [&](HostWifiOs::JoinState s) {
-        std::lock_guard<std::mutex> lock(stateMutex);
-        if (target == ssid) joining = s;
-    };
-    if (!wm) return finish(HostWifiOs::JoinState::Failed);
+    if (!wm) return joinFailed(ssid);
+
+    /* The network Android was on, to go back to if this one fails. */
+    int previousId = -1;
+    {
+        jclass wmc = e->GetObjectClass(wm);
+        jobject info = e->CallObjectMethod(
+            wm, e->GetMethodID(wmc, "getConnectionInfo", "()Landroid/net/wifi/WifiInfo;"));
+        if (!failed(e) && info) {
+            jclass ic = e->GetObjectClass(info);
+            previousId = e->CallIntMethod(info, e->GetMethodID(ic, "getNetworkId", "()I"));
+            failed(e);
+            e->DeleteLocalRef(ic);
+            e->DeleteLocalRef(info);
+        }
+        e->DeleteLocalRef(wmc);
+    }
 
     jclass confClass = e->FindClass("android/net/wifi/WifiConfiguration");
     jobject conf = e->NewObject(confClass, e->GetMethodID(confClass, "<init>", "()V"));
@@ -258,6 +392,7 @@ void runJoin(std::string ssid, std::string password) {
     int id = e->CallIntMethod(wm, e->GetMethodID(wmClass, "addNetwork",
                                                  "(Landroid/net/wifi/WifiConfiguration;)I"), conf);
     if (failed(e)) id = -1;
+    const bool ours = id != -1;   // a configuration this join made, and must not leave behind
     if (id == -1) id = configuredId(e, wm, ssid);
     e->DeleteLocalRef(quotedSsid);
     e->DeleteLocalRef(conf);
@@ -265,29 +400,49 @@ void runJoin(std::string ssid, std::string password) {
     if (id == -1) {
         e->DeleteLocalRef(wmClass);
         std::printf("[wifi] Android would not take the network\n");
-        return finish(HostWifiOs::JoinState::Failed);
+        return joinFailed(ssid);
     }
-    e->CallBooleanMethod(wm, e->GetMethodID(wmClass, "enableNetwork", "(IZ)Z"), id, JNI_TRUE);
+    const bool enabled =
+        e->CallBooleanMethod(wm, e->GetMethodID(wmClass, "enableNetwork", "(IZ)Z"), id, JNI_TRUE);
     e->CallBooleanMethod(wm, e->GetMethodID(wmClass, "reconnect", "()Z"));
     failed(e);
-    e->DeleteLocalRef(wmClass);
+    if (!enabled) std::printf("[wifi] Android would not switch to the network\n");
 
     /* Android associates and asks DHCP on its own; watch the link for the
      * named network with an address, as the desktop build watches its
-     * manager. Twenty seconds is what a board's join is given. */
-    for (int i = 0; i < 40; ++i) {
+     * manager. Fourteen seconds: the Wi-Fi screen gives up at fifteen, and
+     * the answer should be this one's, not a timeout's. */
+    bool joined = false;
+    for (int i = 0; i < 28 && enabled && !joined; ++i) {
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        {
-            std::lock_guard<std::mutex> lock(stateMutex);
-            if (target != ssid) return;   // asked for another meanwhile
-            if (current.ssid == ssid && current.hasAddress) {
-                joining = HostWifiOs::JoinState::Idle;
-                std::printf("[wifi] joined through Android\n");
-                return;
-            }
+        std::lock_guard<std::mutex> lock(stateMutex);
+        if (target != ssid) break;   // asked for another meanwhile
+        joined = current.ssid == ssid && current.hasAddress;
+    }
+    enableAll(e, wm);
+    if (!joined) {
+        /* Leave the device as it was: a password typed wrong is not kept
+         * for Android to retry, and the network it was on comes back. */
+        if (ours) {
+            e->CallBooleanMethod(wm, e->GetMethodID(wmClass, "removeNetwork", "(I)Z"), id);
+            failed(e);
+        }
+        if (previousId != -1 && previousId != id) {
+            e->CallBooleanMethod(wm, e->GetMethodID(wmClass, "enableNetwork", "(IZ)Z"),
+                                 previousId, JNI_TRUE);
+            e->CallBooleanMethod(wm, e->GetMethodID(wmClass, "reconnect", "()Z"));
+            failed(e);
+            std::printf("[wifi] join failed; back to the network Android was on\n");
         }
     }
-    finish(HostWifiOs::JoinState::Failed);
+    e->DeleteLocalRef(wmClass);
+    if (joined) {
+        std::lock_guard<std::mutex> lock(stateMutex);
+        if (target == ssid) joining = HostWifiOs::JoinState::Idle;
+        std::printf("[wifi] joined through Android\n");
+        return;
+    }
+    joinFailed(ssid);
 }
 
 }   // namespace
@@ -306,16 +461,32 @@ Link link() {
 
 JoinState joinState() {
     std::lock_guard<std::mutex> lock(stateMutex);
+    expireFailure();
     return joining;
 }
 
 std::string joinTarget() {
     std::lock_guard<std::mutex> lock(stateMutex);
+    expireFailure();
     return target;
 }
 
 void join(const std::string& ssid, const std::string& password) {
     begin();
+    /* The console's own network for phones, on a tablet with one radio,
+     * goes for the owner's join, and for Braino's own retry only while no
+     * phone is on it (HotspotPolicy::joinTakesRadio()); a tablet that can
+     * be both keeps it until the station has joined (joinedElsewhere()). It
+     * is closed on the join's own thread: the caller is the frame loop. The
+     * rule is asked there again, because Android may only have been asked
+     * for the hotspot when the join was. */
+    const bool owner = nowMs() - lastScanMs.load() < static_cast<int64_t>(HotspotPolicy::OWNER_WINDOW_MS);
+    if (HostHotspot::up()) {
+        if (!HotspotPolicy::joinTakesRadio(owner, HostHotspot::phonesOnPage())) {
+            sayJoinWaits();
+            return;
+        }
+    }
     {
         std::lock_guard<std::mutex> lock(stateMutex);
         target = ssid;
@@ -325,10 +496,19 @@ void join(const std::string& ssid, const std::string& password) {
         }
         joining = JoinState::Joining;
     }
-    std::thread(runJoin, ssid, password).detach();
+    std::thread([ssid, password, owner] {
+        if (HostHotspot::yieldRadio(owner ? "a network is being joined" : "the saved network is being tried",
+                                    owner) == HostHotspot::Yield::Kept) {
+            sayJoinWaits();
+            joinFailed(ssid);
+            return;
+        }
+        runJoin(ssid, password);
+    }).detach();
 }
 
 int scan(ScanEntry* out, int capacity) {
+    lastScanMs = nowMs();
     JNIEnv* e = env();
     jobject wm = e ? wifiManager(e) : nullptr;
     if (!wm || capacity <= 0) return 0;
@@ -381,6 +561,29 @@ int scan(ScanEntry* out, int capacity) {
     }
     e->DeleteLocalRef(listClass);
     e->DeleteLocalRef(list);
+    /* The network the device is on is always in the list. With location
+     * off, Android 8.1 and later hand an app no scan results at all, and
+     * the screen said "No networks found" on a connected console. */
+    const size_t heard = found.size();
+    HostWifiOs::Link now;
+    {
+        std::lock_guard<std::mutex> lock(stateMutex);
+        now = current;
+    }
+    if (now.associated && !now.ssid.empty() &&
+        std::none_of(found.begin(), found.end(),
+                     [&](const ScanEntry& f) { return f.ssid == now.ssid; })) {
+        ScanEntry s;
+        s.ssid = now.ssid;
+        s.rssi = now.rssi;
+        s.channel = now.channel;
+        s.bssid = now.bssid;
+        s.secured = true;   // not known from the link; only shown as a mark
+        found.push_back(s);
+    }
+    std::printf("[wifi] scan: Android listed %u network(s)%s\n", static_cast<unsigned>(heard),
+                heard == 0 ? " -- with location off it lists none, but for the one it is on"
+                           : "");
     std::sort(found.begin(), found.end(),
               [](const ScanEntry& a, const ScanEntry& b) { return a.rssi > b.rssi; });
     const int count = std::min(capacity, static_cast<int>(found.size()));
@@ -393,5 +596,14 @@ const char* backendName() { return "Android"; }
 /* Android keeps its own radio power: the firmware's sleep has nothing to
  * take down here, and taking the interface down would be taking Android's. */
 void sleepRadio(bool) {}
+
+/* The network the device is on is Android's, and stays. A join still under way
+ * is given up on: runJoin() sees that within half a second, takes out what it
+ * gave Android and goes back to the network before it. */
+void forget() {
+    std::lock_guard<std::mutex> lock(stateMutex);
+    target.clear();
+    joining = JoinState::Idle;
+}
 
 }   // namespace HostWifiOs

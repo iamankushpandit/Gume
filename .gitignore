@@ -28,3 +28,10 @@ tools/board_registry.json
 # configure_boards.py's real config: a Wi-Fi password and player names. The
 # committed template is tools/bench_config.example.json.
 tools/bench_config.json
+
+# tools/game_maker: its state, logs, previews and scripts (never committed)
+.game-maker/
+
+# A card game a release ships is compiled in CI from its source
+# (tools/pack_card_games.py) and never committed: what build.sh leaves.
+wasm/tapsquare/*.wasm

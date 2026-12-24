@@ -8,6 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "LudoGame.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Remembering a game: the flat blob in NVS, and refusing one that a game
  * could not have reached; and leaving the screen and coming back to it, which
@@ -501,16 +504,17 @@ bool LudoGame::updatePause(AppContext& host, const TouchPoint& touch, uint32_t n
 
 void LudoGame::sayWhoIsQuiet() {
     const Chair& who = chairs_[watch_.who()];
-    char line[sizeof(message_)];
-    const char* what = watch_.state() == NearbyWatch::State::Gone   ? "is away"
-                       : watch_.state() == NearbyWatch::State::Away ? "has left"
-                                                                    : "is quiet";
-    snprintf(line, sizeof(line), "%.9s %s", who.name[0] != 0 ? who.name : who.id, what);
+    const char* what = watch_.state() == NearbyWatch::State::Gone   ? Lang::key("%s is away")
+                       : watch_.state() == NearbyWatch::State::Away ? Lang::key("%s has left")
+                                                                    : Lang::key("%s is quiet");
+    const char* name = who.name[0] != 0 ? who.name : who.id;
     /* Asked on every frame of a pause, so only a change is a repaint. */
-    if (messageSeat_ == Ludo::NO_SEAT && strcmp(line, message_) == 0) {
+    if (messageSeat_ == Ludo::NO_SEAT && strcmp(what, message_) == 0 &&
+        strcmp(name, messageWho_) == 0) {
         return;
     }
-    snprintf(message_, sizeof(message_), "%s", line);
+    message_ = what;
+    snprintf(messageWho_, sizeof(messageWho_), "%s", name);
     messageSeat_ = Ludo::NO_SEAT;
     markDirty();
 }
@@ -525,8 +529,8 @@ void LudoGame::drawPause(Ui::Renderer& tft) {
     const char* label = who.name[0] != 0 ? who.name : who.id;
     const bool offerDrop = offerPlayWithout();
     if (!pausePainted_) {
-        char extra[24];
-        snprintf(extra, sizeof(extra), "Play without %.9s", label);
+        char extra[72];
+        snprintf(extra, sizeof(extra), tr("Play without %s"), label);
         watch_.draw(tft, area, label, offerDrop ? extra : nullptr);
         pausePainted_ = true;
         pauseExtraDrawn_ = offerDrop;

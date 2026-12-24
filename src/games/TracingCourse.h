@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* WHAT TRACE AND CURSIVE TEACH, STAGE BY STAGE.
  *
  * Both games opened at the first letter of the first tab on every visit and
@@ -47,18 +49,18 @@ struct Stage {
 
 /* Trace's tabs: 0 ABC, 1 abc, 2 123, 3 Words. */
 constexpr Stage TRACE_STAGES[] = {
-    {"Capitals", 0, ALL_AIDS, 26},    {"Small letters", 1, ALL_AIDS, 26},
-    {"Numbers", 2, ALL_AIDS, 10},     {"Words", 3, ALL_AIDS, 20},
-    {"Less help", ANY_SET, NO_ARROWS, 30}, {"From memory", ANY_SET, FROM_MEMORY, 0},
+    {Lang::key("Capitals"), 0, ALL_AIDS, 26},    {Lang::key("Small letters"), 1, ALL_AIDS, 26},
+    {Lang::key("Numbers"), 2, ALL_AIDS, 10},     {Lang::key("Words"), 3, ALL_AIDS, 20},
+    {Lang::key("Less help"), ANY_SET, NO_ARROWS, 30}, {Lang::key("From memory"), ANY_SET, FROM_MEMORY, 0},
 };
 constexpr uint8_t TRACE_STAGE_COUNT = sizeof(TRACE_STAGES) / sizeof(TRACE_STAGES[0]);
 
 /* Cursive's tabs: 0 ABC, 1 abc, 2 Words. Small letters come first: joined
  * writing is built from them. */
 constexpr Stage CURSIVE_STAGES[] = {
-    {"Small letters", 1, ALL_AIDS, 26}, {"Capitals", 0, ALL_AIDS, 26},
-    {"Joined words", 2, ALL_AIDS, 20},  {"Less help", ANY_SET, NO_ARROWS, 30},
-    {"From memory", ANY_SET, FROM_MEMORY, 0},
+    {Lang::key("Small letters"), 1, ALL_AIDS, 26}, {Lang::key("Capitals"), 0, ALL_AIDS, 26},
+    {Lang::key("Joined words"), 2, ALL_AIDS, 20},  {Lang::key("Less help"), ANY_SET, NO_ARROWS, 30},
+    {Lang::key("From memory"), ANY_SET, FROM_MEMORY, 0},
 };
 constexpr uint8_t CURSIVE_STAGE_COUNT = sizeof(CURSIVE_STAGES) / sizeof(CURSIVE_STAGES[0]);
 
@@ -98,10 +100,13 @@ private:
     uint8_t done_ = 0;
 };
 
-constexpr uint8_t NOTE_MAX = 24;
-/* What the "Great job" badge says on the letter that moved the player on. */
-inline int note(const Stage& next, char* out, size_t len) {
-    return snprintf(out, len, "Next: %s", next.name);
+/* The English is under 24 bytes; a translation may take three times that. */
+constexpr uint8_t NOTE_MAX = 72;
+/* What the "Great job" badge says on the letter that moved the player on.
+ * The tracer writes it as it draws the badge, so it is in the language that
+ * is current then. */
+inline int note(const Stage& next, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Next: %s"), tr(next.name));
 }
 
 }  // namespace TracingCourse

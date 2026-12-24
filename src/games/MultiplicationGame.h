@@ -11,12 +11,10 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "MultiplicationCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& multiplicationAppMetadata();
+#include "catalog/GameListings.h"
 
 /* The times tables in the order they are taught, then the missing number,
  * then division as the same facts read backwards. What each level asks, and
@@ -47,6 +45,7 @@ private:
     void updateBest(AppContext& host);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     MultiplicationCourse::Question question_;
     /* Which of the level's items is on screen, for deck_.missed(). */

@@ -1,0 +1,33 @@
+# duel.wasm on the PC build, console a of two, over BRAINO_BLE_LOOPBACK (tools: see docs/WASM_SPIKE.md)
+[boot] device=HOST-xxxxxxxx chip=Host rev=0 cores=1 flash=16384KB psram=0KB
+[wasm] ---- duel.wasm from ~/wasm-duel/apps, runtime wasm3 0.5.0, area 320x210
+[wasm] heap before load: free=200000 min=200000 largest=110000 stack_left=1024
+[wasm] native stack: 0 B of the heap (none: the caller's own)
+[wasm] heap after runtime: free=200000 largest=110000
+[wasm] heap after parse: free=200000 largest=110000
+[wasm] linear memory 2048 B (app's __heap_base 1600, cap 49152)
+[wasm] heap after load: free=200000 largest=110000
+[wasm] heap after compile: free=200000 largest=110000
+[wasm] app: duel ready
+[wasm] load: file=6602 B read=0.1ms runtime=0.0ms parse=0.1ms load=0.0ms link=0.0ms compile=0.5ms init=0.0ms total=0.8ms
+[wasm] memory: linear=2048 B (cap 49152, app uses 1600 to __heap_base) wasm_stack=1024 B runtime_heap=0 B largest_block 110000 -> 110000
+[wasm] heap after load: free=200000 min=200000 largest=110000 stack_left=1024
+[wasm] app: accepted xxxx session 30, they start
+[wasm] app: they took 2, left 19
+[wasm] app: took 1, left 18
+[wasm] app: they took 2, left 16
+[wasm] app: took 1, left 15
+[wasm] app: they took 2, left 13
+[wasm] app: took 1, left 12
+[wasm] app: they took 2, left 10
+[wasm] app: took 3, left 7
+[wasm] app: they took 2, left 5
+[wasm] app: took 3, left 2
+[wasm] app: won: they took the last stone
+[wasm] app: accepted xxxx session 44, they start
+[wasm] app: they took 3, left 18
+[wasm] app: took 1, left 17
+[wasm] mark duel        100003ms frames=4944 fps_avg=49.4 fps_min=29.6 frame_ms_avg=0.05 frame_ms_max=25.63 native=18% calls/frame=0 free=200000 largest=110000 stack_deepest=0
+[wasm] ran 4944 frames in 100003ms
+[wasm] heap before unload: free=200000 min=200000 largest=110000 stack_left=1024
+[wasm] heap after unload: free=200000 min=200000 largest=110000 stack_left=1024

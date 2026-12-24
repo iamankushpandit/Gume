@@ -12,12 +12,10 @@
 #include "engine/Game.h"
 #include "engine/ContentLoader.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "MemoryCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& memoryAppMetadata();
+#include "catalog/GameListings.h"
 
 class MemoryGame : public AppGame {
 public:
@@ -47,6 +45,7 @@ private:
     MemoryConfig config_;
     bool fromCard_ = false;
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     MemoryCourse::Board board_;
     bool climbed_ = false;

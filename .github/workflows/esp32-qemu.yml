@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: ESP32 in QEMU
+
+# The ESP32 images, started in Espressif's QEMU (the owner's decision of
+# 2026-12-22 on issue 34). QEMU models the chip, the flash, the serial
+# ports and a virtual RGB panel, and none of the rest of the board: no SPI
+# display, no touch controller, no battery sense, no sound and no radio. So
+# three checks, and nothing more is claimed of any:
+#
+#   load      every image this run built, exactly as it is published (the
+#             merged image a release and the web installer carry), written
+#             at 0x0 of an emulated flash. It passes only if the ROM starts
+#             the second-stage bootloader, the bootloader reads the partition
+#             table and verifies the app in app0, and the app itself starts.
+#             An image whose app does not fit its partition fails here; that
+#             is the 5.16.0 partition-table mistake. One job an environment,
+#             named after its board, from the list the caller got from
+#             tools/envs.py.
+#   console   env:qemu, a diagnostic build of the whole console with nothing
+#             QEMU cannot answer (tools/esp32_qemu.py says what and why),
+#             booted until Braino answers `identify` on its serial console
+#             with this commit, and then a few commands that only read.
+#   walk      the same env:qemu image, which draws into QEMU's panel and
+#             reads its touch from the second serial port: the first-time
+#             setup skipped, every game tile opened as Guest, the
+#             administrator's PIN typed and every system app opened, each
+#             screen photographed with QMP's screendump. It fails on a reset,
+#             a panic, the watchdog's stall line, a screen logged as leaving
+#             heap short, a blank screen, a press that changed nothing or a
+#             count that is not the catalogue's, and keeps the pictures with
+#             the run. The chip's own watchdogs are off in all three
+#             (WATCHDOG_TIMERS); a hang fails on a time limit. The real panel's controller
+#             and SPI timing, resistive touch, sound, the radios, the SD card
+#             and the battery still need a board.
+#
+# Called, never started on its own: by ci.yml after its builds, and by
+# release.yml after the images a release publishes are built, so a pull
+# request and a release run the same check. tools/esp32_qemu.py is the whole
+# of what runs; this file only fetches the emulator and the images.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to check; empty for the caller's own"
+        type: string
+        default: ""
+      envs:
+        description: "JSON from tools/envs.py --matrix: the environments whose images to start"
+        type: string
+        required: true
+      artifact:
+        description: "The artifact holding every image (a release's); empty for one braino-<env> artifact each"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    name: load ${{ matrix.target.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.envs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # The images the caller built, never rebuilt here: what is started is
+      # what is published.
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact || format('braino-{0}', matrix.target.env) }}
+          path: dist
+
+      - name: Which emulator
+        id: qemu
+        run: echo "release=$(python tools/esp32_qemu.py version)" >> "$GITHUB_OUTPUT"
+
+      # Keyed by Espressif's release name, which tools/esp32_qemu.py states
+      # once with the file's SHA-256. A new emulator is a new key.
+      - name: Restore the emulator
+        uses: actions/cache@v4
+        with:
+          path: ~/esp-qemu/dl
+          key: esp-qemu-${{ runner.os }}-${{ steps.qemu.outputs.release }}
+
+      - name: Fetch the emulator, and what it needs from the runner
+        run: python tools/esp32_qemu.py fetch --dir ~/esp-qemu --install-libs
+
+      - name: Start ${{ matrix.target.name }} as far as its app
+        run: python tools/esp32_qemu.py load --dir ~/esp-qemu --env ${{ matrix.target.env }} dist
+
+  console:
+    name: console (qemu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0     # build_stamp.py wants real git history
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Restore PlatformIO
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-
+
+      # Restored from the app's own objects on dev: env:qemu compiles the
+      # same tree for the same chip, but each environment has a cache key of
+      # its own (platformio.ini says why), so this is a fallback, not a hit.
+      - name: Restore compiled objects
+        uses: actions/cache/restore@v4
+        with:
+          path: .pio/build_cache
+          key: objects-${{ runner.os }}-qemu-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
+          restore-keys: |
+            objects-${{ runner.os }}-qemu-${{ hashFiles('platformio.ini') }}-
+            objects-${{ runner.os }}-qemu-
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build env:qemu
+        run: |
+          touch "$RUNNER_TEMP/build-started"
+          pio run -e qemu
+
+      - name: Drop objects this build did not use
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+        run: |
+          find .pio/build_cache -type f ! -newer "$RUNNER_TEMP/build-started" -delete
+          find .pio/build_cache -mindepth 1 -type d -empty -delete
+
+      - name: Save compiled objects
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+        uses: actions/cache/save@v4
+        with:
+          path: .pio/build_cache
+          key: objects-${{ runner.os }}-qemu-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
+
+      - name: Which emulator
+        id: qemu
+        run: echo "release=$(python tools/esp32_qemu.py version)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the emulator
+        uses: actions/cache@v4
+        with:
+          path: ~/esp-qemu/dl
+          key: esp-qemu-${{ runner.os }}-${{ steps.qemu.outputs.release }}
+
+      - name: Fetch the emulator, and what it needs from the runner
+        run: python tools/esp32_qemu.py fetch --dir ~/esp-qemu --install-libs
+
+      - name: Boot env:qemu until Braino answers
+        run: >-
+          python tools/esp32_qemu.py console --dir ~/esp-qemu
+          --build .pio/build/qemu
+          --expect-commit "$(git rev-parse --short=7 HEAD)"
+
+      # The same image again, this time with its panel and its touch: every
+      # game tile and every system app pressed and photographed. The pictures
+      # are kept with the run so a reviewer can look at what was walked.
+      - name: Walk every screen of env:qemu
+        run: >-
+          python tools/esp32_qemu.py walk --dir ~/esp-qemu
+          --build .pio/build/qemu
+          --expect-commit "$(git rev-parse --short=7 HEAD)"
+          --shots "$RUNNER_TEMP/esp32-qemu-walk"
+
+      - name: Keep the walk's pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32-qemu-walk
+          path: ${{ runner.temp }}/esp32-qemu-walk
+          if-no-files-found: ignore
+          retention-days: 14

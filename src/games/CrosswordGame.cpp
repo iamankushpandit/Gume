@@ -23,30 +23,10 @@ constexpr uint32_t WRONG_MS = 700;
 /* Slips allowed in a puzzle that still counts as right. */
 constexpr uint8_t SLIPS_ALLOWED = 1;
 
-constexpr AppScoreInfo CROSSWORD_SCORE = {
-    "crossword", "Crossword", "cwBest", "pts", false
-};
-
-constexpr AppMetadata CROSSWORD_METADATA = {
-    "crossword",
-    "Crossword",
-    nullptr,
-    "Fill in the words.",
-    "Crossword",
-    "Read each clue and spell the word.",
-    &CROSSWORD_SCORE,
-    LauncherIcon::Crossword,
-    49,
-    true,
-};
-}
-
-const AppMetadata& crosswordAppMetadata() {
-    return CROSSWORD_METADATA;
 }
 
 const char* CrosswordGame::title() const {
-    return CROSSWORD_METADATA.title;
+    return crosswordAppMetadata().title;
 }
 
 /* A new visit, or New game from the Carry on card: the score starts over,
@@ -222,7 +202,7 @@ void CrosswordGame::puzzleDone(AppContext& host) {
     if (right) {
         ++score_;
         ++streak_;
-        host.saveBestScore(CROSSWORD_SCORE.bestKey, streak_, false);
+        host.saveBestScore(crosswordAppMetadata().score->bestKey, streak_, false);
     } else {
         streak_ = 0;
     }

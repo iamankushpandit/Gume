@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* WHAT US STATES TEACHES, LEVEL BY LEVEL.
  *
  * The game asked a state's capital, or a capital's state, at random, from
@@ -48,10 +50,10 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Nine capitals", 0x1, 0x1},          {"Nine, the other way", 0x1, 0x2},
-    {"Eighteen more", 0x2, 0x1},          {"Twenty-seven, both ways", 0x3, CAPITALS},
-    {"The last 23", 0x4, 0x1},            {"All fifty, both ways", 0x7, CAPITALS},
-    {"Postal codes", 0x7, CODES},         {"Everything", 0x7, CAPITALS | CODES},
+    {Lang::key("Nine capitals"), 0x1, 0x1},   {Lang::key("Nine, the other way"), 0x1, 0x2},
+    {Lang::key("Eighteen more"), 0x2, 0x1},   {Lang::key("Twenty-seven, both ways"), 0x3, CAPITALS},
+    {Lang::key("The last 23"), 0x4, 0x1},     {Lang::key("All fifty, both ways"), 0x7, CAPITALS},
+    {Lang::key("Postal codes"), 0x7, CODES},  {Lang::key("Everything"), 0x7, CAPITALS | CODES},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -60,10 +62,11 @@ inline uint8_t clampLevel(uint8_t level) {
 inline const Level& levelOf(uint8_t level) { return LEVELS[clampLevel(level) - 1]; }
 inline const char* levelName(uint8_t level) { return levelOf(level).name; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 32;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 32 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 96;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 inline bool asks(uint8_t level, uint8_t tier) {
@@ -107,13 +110,15 @@ inline bool offers(uint8_t level, uint8_t tier) {
  * of the code (or, for a capital, of the state) is tried first. */
 inline bool prefersClose(uint8_t level) { return clampLevel(level) >= 7; }
 
-/* The question under the subject. */
-inline const char* question(Dir d) {
+/* The question under the subject. Two of them go on from the subject drawn
+ * above them ("Austin / is the capital of which state?"), so a translation
+ * reads them as the end of that sentence. */
+inline const char* question(Dir d, Lang::Words tr = Lang::asIs) {
     switch (d) {
-        case Dir::CapitalOf: return "What is its capital?";
-        case Dir::WhichState: return "is the capital of which state?";
-        case Dir::CodeOf: return "What is its postal code?";
-        case Dir::StateOfCode: default: return "is the postal code of which state?";
+        case Dir::CapitalOf: return tr("What is its capital?");
+        case Dir::WhichState: return tr("is the capital of which state?");
+        case Dir::CodeOf: return tr("What is its postal code?");
+        case Dir::StateOfCode: default: return tr("is the postal code of which state?");
     }
 }
 

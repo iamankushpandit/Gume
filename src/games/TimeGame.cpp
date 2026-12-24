@@ -9,6 +9,9 @@
 
 #include "TimeGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t BLUE = 0x24BD;
@@ -19,10 +22,9 @@ constexpr uint16_t HAND = 0x0843;
 constexpr uint16_t MINUTE_HAND = 0xE8E4;
 constexpr uint16_t YELLOW = 0xFEC0;
 
-/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
- * one this screen always had, number for number: the dial between the two
- * halves of the score header, the question under it, and the answers below
- * with the feedback line across their lower row. Portrait stacks it: the
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape has the
+ * dial between the two halves of the score header, the question under it, the
+ * answers below and the feedback line on the last rows. Portrait stacks it: the
  * header, then a dial a quarter bigger again, the question -- on two lines
  * where one will not hold it -- a feedback line of its own, and the answers
  * as a two-by-two. Every draw and every hit test asks layoutFor() with the
@@ -47,6 +49,8 @@ struct Layout {
 
 constexpr int16_t HEADER_MARGIN = 10;
 constexpr int16_t HEADER_Y = 33;
+constexpr int16_t GOAL_Y = 71;            // landscape: the dots, under the score
+constexpr int16_t GOAL_H = 10;
 /* A few pixels of daylight rather than exact adjacency. The two are scaled
  * independently on a panel that is not the canvas size -- positions by the
  * axis scale, the dial's radius by the smaller of the two -- and each rounds
@@ -83,8 +87,8 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
         : Layout{static_cast<int16_t>(w / 2), 86, 43,
                  36, static_cast<int16_t>(w / 2 - (43 + 4) - HEADER_MARGIN - HEADER_GAP), 2,
                  Rect{8, 136, 304, 16}, 1,
-                 Rect{20, 216, static_cast<int16_t>(w - 40), 20},
-                 18, 152, 132, 34, 152, 40,
+                 Rect{20, 221, static_cast<int16_t>(w - 40), 17},
+                 18, 152, 132, 30, 152, 34,
                  2};
 }
 
@@ -96,6 +100,8 @@ static_assert(LAND.headerW > 90 && PORT.headerW > 90,
               "shrink it -- do not let the header clear over it again.");
 static_assert(LAND.clockCx - LAND.clockOuter() >= HEADER_MARGIN + LAND.headerW + HEADER_GAP,
               "the landscape header clear would erase the dial's shoulders");
+static_assert(HEADER_Y + LAND.headerH <= GOAL_Y && GOAL_Y + GOAL_H <= LAND.prompt.y,
+              "the landscape dots touch the score or the question");
 static_assert(HEADER_Y + PORT.headerH + HEADER_GAP <= PORT.clockCy - PORT.clockOuter(),
               "the portrait header clear would erase the top of the dial");
 static_assert(LAND.clockCy + LAND.clockOuter() < LAND.prompt.y && PORT.clockCy + PORT.clockOuter() < PORT.prompt.y,
@@ -103,6 +109,10 @@ static_assert(LAND.clockCy + LAND.clockOuter() < LAND.prompt.y && PORT.clockCy +
 static_assert(PORT.prompt.y + PORT.prompt.h <= PORT.feedback.y &&
                   PORT.feedback.y + PORT.feedback.h <= PORT.buttonTop,
               "the portrait question, feedback and answers overlap");
+static_assert(LAND.prompt.y + LAND.prompt.h <= LAND.buttonTop &&
+                  LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_DY <= LAND.feedback.y &&
+                  LAND.feedback.y + LAND.feedback.h <= GAME_CANVAS_HEIGHT,
+              "the landscape question, answers and feedback overlap");
 static_assert(PORT.buttonTop + PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH &&
                   PORT.buttonX + PORT.colStep + PORT.buttonW + Ui::BUTTON_SHADOW_DX <= GAME_CANVAS_HEIGHT,
               "the portrait answers would leave the canvas");
@@ -114,26 +124,6 @@ static_assert(2 * PORT.clockOuter() <= GAME_CANVAS_HEIGHT - 16, "the portrait di
 static_assert(99 <= PORT.buttonW - 12 && 99 <= LAND.buttonW - 12, "\"quarter past 12\" would not fit a button");
 static_assert(PORT.promptLines * 16 <= PORT.prompt.h, "the portrait question has no room for its lines");
 
-constexpr AppScoreInfo TIME_GAME_SCORE = {
-    "time", "Time", "timeBest", "pts", false
-};
-
-constexpr AppMetadata TIME_GAME_METADATA = {
-    "time",
-    "Time",
-    nullptr,
-    "Read clocks.",
-    "Time",
-    "Read the clock and pick the time.",
-    &TIME_GAME_SCORE,
-    LauncherIcon::Time,
-    11,
-    true,
-};
-}
-
-const AppMetadata& timeGameAppMetadata() {
-    return TIME_GAME_METADATA;
 }
 
 const char* TimeGame::title() const {
@@ -350,7 +340,7 @@ void TimeGame::drawPrompt(Ui::Renderer& tft) const {
     const Layout l = layoutFor(tft.width(), tft.height());
     const Rect& r = l.prompt;
     char line[TimeCourse::PROMPT_MAX + 8];
-    TimeCourse::prompt(question_, line, sizeof(line));
+    TimeCourse::prompt(question_, line, sizeof(line), Lang::tr);
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
@@ -364,8 +354,9 @@ void TimeGame::drawPrompt(Ui::Renderer& tft) const {
     } else if (l.promptLines >= 2) {
         char lines[2][Ui::WRAP_LINE_MAX];
         const uint8_t shown = min<uint8_t>(Ui::wrapLines(tft, line, r.w, 2, lines, 2), 2);
+        const int16_t step = max<int16_t>(16, Lang::lineHeight(Ui::Type::Text));
         for (uint8_t i = 0; i < shown; ++i) {
-            tft.drawString(lines[i], cx, static_cast<int16_t>(cy - (shown - 1) * 8 + i * 16), 2);
+            tft.drawString(lines[i], cx, static_cast<int16_t>(cy - (shown - 1) * step / 2 + i * step), Ui::Type::Text);
         }
     } else {
         tft.drawString(line, cx, cy, 1);
@@ -392,25 +383,11 @@ void TimeGame::renderDynamic(AppContext& host) {
         drawnPrompt_ = true;
     }
 
-    /* THIS SCREEN CANNOT REPAINT JUST THE TWO BUTTONS THAT CHANGED.
-     *
-     * Its prompt is drawn at y=226 and answerRect() puts the lower row at
-     * 192..226, so the two overlap by eight rows. Clearing the prompt strip
-     * therefore takes the bottom off the lower buttons -- including the two
-     * whose colour did not change and which nothing would put back.
-     *
-     * So when the prompt changes, every button is invalidated and the order is
-     * fixed: clear the strip, repaint all four buttons over it, then write the
-     * prompt on top, which is the layering the screen already had. It still
-     * leaves the clock face alone, which is the win worth having here. */
     /* The strip also names a new level over its first question, until that
      * question is answered. */
     const bool answerChanged = (answered_ != drawnAnswered_);
     if (answerChanged) {
         tft.fillRect(l.feedback.x, l.feedback.y, l.feedback.w, l.feedback.h, Ui::bg());
-        for (uint8_t i = 0; i < 4; ++i) {
-            drawnButton_[i] = 0xFF;
-        }
     }
 
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_ ||
@@ -418,23 +395,42 @@ void TimeGame::renderDynamic(AppContext& host) {
         tft.fillRect(HEADER_MARGIN, HEADER_Y, l.headerW, l.headerH, Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - HEADER_MARGIN - l.headerW), HEADER_Y, l.headerW, l.headerH,
                      Ui::bg());
-        char buf[20];
+        char buf[60];
+        char fit[60];
+        /* A translation may be wider than the English the header was sized
+         * for; it is cut to the header's own width rather than drawn over
+         * the dial's shoulders. */
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(questionLevel_));
-        tft.drawString(buf, 10, 35, 2);
-        snprintf(buf, sizeof(buf), "Score %u", score_);
-        tft.drawString(buf, 10, 52, l.secondFont);
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(questionLevel_));
+        Ui::fitInto(tft, buf, fit, sizeof(fit), l.headerW, Ui::Type::Text);
+        tft.drawString(fit, 10, 35, Ui::Type::Text);
+        snprintf(buf, sizeof(buf), tr("Score %u"), score_);
+        Ui::fitInto(tft, buf, fit, sizeof(fit), l.headerW, l.secondFont);
+        tft.drawString(fit, 10, 52, l.secondFont);
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Streak %u", streak_);
-        tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
-        snprintf(buf, sizeof(buf), "Best %u", bestStreak_);
-        tft.drawString(buf, static_cast<int16_t>(w - 10), 52, l.secondFont);
+        snprintf(buf, sizeof(buf), tr("Streak %u"), streak_);
+        Ui::fitInto(tft, buf, fit, sizeof(fit), l.headerW, Ui::Type::Text);
+        tft.drawString(fit, static_cast<int16_t>(w - 10), 35, Ui::Type::Text);
+        snprintf(buf, sizeof(buf), tr("Best %u"), bestStreak_);
+        Ui::fitInto(tft, buf, fit, sizeof(fit), l.headerW, l.secondFont);
+        tft.drawString(fit, static_cast<int16_t>(w - 10), 52, l.secondFont);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnLevel_ = questionLevel_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* Upright the dots stand between Level and Streak; the other way up the
+     * dial is there, so they stand under the score, left of it. */
+    if (h > w) {
+        char streak[48];
+        snprintf(streak, sizeof(streak), tr("Streak %u"), static_cast<unsigned>(streak_));
+        goal_.beside(tft, ladder_, announce_, 10, questionLevel_, static_cast<int16_t>(w - 10), streak, 35);
+    } else {
+        goal_.draw(tft, ladder_, announce_, Rect{10, GOAL_Y, l.headerW, GOAL_H});
     }
 
     /* Times in words stay in font 2 everywhere: at font 4 "10 past 1" fills
@@ -443,7 +439,7 @@ void TimeGame::renderDynamic(AppContext& host) {
     uint8_t labelFont = question_.label == TimeCourse::Label::Words ? 2 : l.labelFont;
     for (uint8_t i = 0; i < 4 && labelFont != 2; ++i) {
         char label[TimeCourse::LABEL_MAX];
-        TimeCourse::format(question_.label, question_.options[i], label, sizeof(label));
+        TimeCourse::format(question_.label, question_.options[i], label, sizeof(label), Lang::tr);
         if (tft.textWidth(label, labelFont) > l.buttonW - 12) labelFont = 2;
     }
     for (uint8_t i = 0; i < 4; ++i) {
@@ -458,7 +454,7 @@ void TimeGame::renderDynamic(AppContext& host) {
         const uint16_t fill = state == 1 ? GREEN : (state == 2 ? RED : BLUE);
         const uint16_t text = state == 0 ? TFT_WHITE : TFT_BLACK;
         char label[TimeCourse::LABEL_MAX];
-        TimeCourse::format(question_.label, question_.options[i], label, sizeof(label));
+        TimeCourse::format(question_.label, question_.options[i], label, sizeof(label), Lang::tr);
         Ui::drawButton(tft, answerRect(i, w, h), label, fill, Ui::outline(), text, false, labelFont);
         drawnButton_[i] = state;
     }
@@ -467,15 +463,17 @@ void TimeGame::renderDynamic(AppContext& host) {
         const int16_t fy = static_cast<int16_t>(l.feedback.y + l.feedback.h / 2);
         tft.setTextDatum(MC_DATUM);
         if (answered_) {
-            tft.setTextColor(selected_ == question_.correct ? GREEN : RED, Ui::bg());
-            tft.drawString(selected_ == question_.correct ? "Correct - tap for next"
-                                                          : "Green is correct - tap next",
-                           static_cast<int16_t>(w / 2), fy, 2);
+            tft.setTextColor(Ui::readOn(selected_ == question_.correct ? GREEN : RED, Ui::bg()), Ui::bg());
+            tft.drawString(selected_ == question_.correct ? tr("Correct - tap for next")
+                                                          : tr("Green is correct - tap next"),
+                           static_cast<int16_t>(w / 2), fy, Ui::Type::Text);
         } else if (banner_) {
             char banner[TimeCourse::LEVEL_LINE_MAX + 1];
-            TimeCourse::levelLine(questionLevel_, banner, sizeof(banner));
-            tft.setTextColor(YELLOW, Ui::bg());
+            TimeCourse::levelLine(questionLevel_, banner, sizeof(banner), Lang::tr);
+            tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
             tft.drawString(banner, static_cast<int16_t>(w / 2), fy, 2);
+        } else {
+            LevelGoal::line(tft, ladder_, l.feedback, Ui::Type::Text);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

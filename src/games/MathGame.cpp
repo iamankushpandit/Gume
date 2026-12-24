@@ -10,8 +10,11 @@
 #include "MathGame.h"
 #include "engine/AppRegistry.h"
 #include "games/PracticeGames.h"
+#include "ui/Lang.h"
 
 #include <esp_system.h>   // esp_random(), for dealing the questions
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t BLUE = 0x24BD;
@@ -88,26 +91,6 @@ static_assert(LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_D
               "the landscape answers would leave the canvas");
 static_assert(MathCourse::EQUATION_CHARS < 24, "the equation buffer in drawQuestion() is too small");
 
-constexpr AppScoreInfo MATH_SCORE = {
-    "math", "Math", "mathBest", "pts", false
-};
-
-constexpr AppMetadata MATH_METADATA = {
-    "math",
-    "Math",
-    nullptr,
-    "Sums and word problems.",
-    "Math",
-    "Sums and word problems, timed.",
-    &MATH_SCORE,
-    LauncherIcon::Math,
-    9,
-    true,
-};
-}
-
-const AppMetadata& mathAppMetadata() {
-    return MATH_METADATA;
 }
 
 const char* MathGame::title() const {
@@ -127,7 +110,7 @@ void MathGame::begin(AppContext& host) {
     ladder_.start(MathCourse::LEVEL_COUNT, host.courseLevel());
     /* Play or Practice first. The round below is dealt now so the game is
      * whole underneath the card, and dealt again once the player chooses. */
-    front_.open(MathCourse::LEVEL_COUNT, practiceGame(MATH_METADATA.id)->name, ladder_.level());
+    front_.open(MathCourse::LEVEL_COUNT, practiceGame(mathAppMetadata().id)->name, ladder_.level());
     startLevel();
     announceNext_ = 0;
     newQuestion();
@@ -236,7 +219,7 @@ void MathGame::newQuestion() {
      * never with one of anything, which is where the grammar went wrong. */
     wordProblem_ = MathCourse::storyFits(level, question_) && esp_random() % 3 == 0;
     if (wordProblem_) {
-        MathCourse::tellStory(question_, esp_random(), problem_, sizeof(problem_));
+        storySeed_ = esp_random();
     }
 
     /* Everything a new question changes, invalidated together.
@@ -403,17 +386,19 @@ void MathGame::drawQuestion(Ui::Renderer& tft) {
      * again at font 1 rather than losing its last few words, because the words
      * a word problem drops are usually the question. */
     const int16_t textW = static_cast<int16_t>(l.panelW - 16);
+    char problem[MathCourse::STORY_MAX];
+    MathCourse::tellStory(question_, storySeed_, problem, sizeof(problem), Lang::tr);
     char lines[4][Ui::WRAP_LINE_MAX];
     uint8_t font = 2;
-    uint8_t needed = Ui::wrapLines(tft, problem_, textW, font, lines, 3);
+    uint8_t needed = Ui::wrapLines(tft, problem, textW, font, lines, 3);
     uint8_t cap = 3;
     if (needed > 3) {
         font = 1;
         cap = 4;
-        needed = Ui::wrapLines(tft, problem_, textW, font, lines, 4);
+        needed = Ui::wrapLines(tft, problem, textW, font, lines, 4);
     }
     const uint8_t shown = min<uint8_t>(needed, cap);
-    const int16_t lineH = font == 2 ? 18 : 11;
+    const int16_t lineH = max<int16_t>(font == 2 ? 18 : 11, Lang::lineHeight(font));
     int16_t y = static_cast<int16_t>(l.panelY + (l.panelH - shown * lineH) / 2);
 
     tft.setTextDatum(TC_DATUM);
@@ -446,15 +431,15 @@ void MathGame::renderDynamic(AppContext& host) {
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_) {
         tft.fillRect(10, 33, l.leftW, 36, Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - 10 - l.rightW), 33, l.rightW, 36, Ui::bg());
-        char buf[32];
+        char buf[96];
         char clock[8];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), front_.practising() ? "Practice L%u" : "Level %u",
+        snprintf(buf, sizeof(buf), front_.practising() ? tr("Practice L%u") : tr("Level %u"),
                  static_cast<unsigned>(level()));
         tft.drawString(buf, 10, 35, 2);
         formatSeconds(elapsedSeconds(), clock, sizeof(clock));
-        snprintf(buf, sizeof(buf), "Correct %u  %s", static_cast<unsigned>(score_), clock);
+        snprintf(buf, sizeof(buf), tr("Correct %u  %s"), static_cast<unsigned>(score_), clock);
         tft.drawString(buf, 10, 52, 1);
         /* Practising, the best is not in play, and the right-hand half is the
          * way back to the level picker -- in the place every practised game
@@ -463,13 +448,13 @@ void MathGame::renderDynamic(AppContext& host) {
             PracticeFront::drawLevelsButton(tft, w, h);
         } else {
             tft.setTextDatum(TR_DATUM);
-            snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
+            snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
             tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
             if (bestCorrect_ > 0) {
                 formatSeconds(bestSeconds_, clock, sizeof(clock));
-                snprintf(buf, sizeof(buf), "Best %u / %s", static_cast<unsigned>(bestCorrect_), clock);
+                snprintf(buf, sizeof(buf), tr("Best %u / %s"), static_cast<unsigned>(bestCorrect_), clock);
             } else {
-                snprintf(buf, sizeof(buf), "Best --");
+                snprintf(buf, sizeof(buf), "%s", tr("Best --"));
             }
             tft.drawString(buf, static_cast<int16_t>(w - 10), 52, 1);
             tft.setTextDatum(TL_DATUM);
@@ -477,6 +462,20 @@ void MathGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* The dots stand between Level and Streak, and move with every answer: a
+     * miss with no streak to lose changes nothing else up here. Practice
+     * stands still, so it has none. */
+    if (!front_.practising()) {
+        char buf[48];
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level()));
+        const int16_t left = static_cast<int16_t>(10 + tft.textWidth(buf, Ui::Type::Text) + 7);
+        snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
+        const int16_t right = static_cast<int16_t>(w - 10 - tft.textWidth(buf, Ui::Type::Text) - 4);
+        goal_.draw(tft, ladder_, answered_ && announceNext_ != 0,
+                   Rect{left, 38, static_cast<int16_t>(right - left), 10});
     }
 
     /* Only the buttons whose colour changed. drawButton fills its rect
@@ -499,13 +498,13 @@ void MathGame::renderDynamic(AppContext& host) {
         drawnButton_[i] = state;
     }
 
-    /* "Tap the answer" and "Green is correct - tap next" are different lengths,
+    /* "3 more to Level 2" and "Green is correct - tap next" are different lengths,
      * so the line is cleared before either is written. The strip starts one row
      * below the panel and stops one row above the buttons -- both derived, so
      * neither edge can eat into its neighbour the way this one used to.
      *
      * The first question of a level just reached names the level here in
-     * place of "Tap the answer": the place a player is already looking, and
+     * place of how far the next one is: the place a player is already looking, and
      * gone with the next question. The longest name is measured against this
      * strip by the course's own test. */
     if (answered_ != drawnAnswered_) {
@@ -514,17 +513,21 @@ void MathGame::renderDynamic(AppContext& host) {
         const int16_t cy = static_cast<int16_t>(l.promptY() + l.promptH() / 2);
         const bool right = selected_ == static_cast<int8_t>(question_.correct);
         if (answered_) {
-            tft.setTextColor(right ? GREEN : RED, Ui::bg());
-            tft.drawString(right ? "Correct - tap for next" : "Green is correct - tap next",
+            tft.setTextColor(Ui::readOn(right ? GREEN : RED, Ui::bg()), Ui::bg());
+            tft.drawString(right ? tr("Correct - tap for next") : tr("Green is correct - tap next"),
                            static_cast<int16_t>(w / 2), cy, 2);
         } else if (announce_ != 0) {
             char line[MathCourse::LEVEL_LINE_MAX];
-            MathCourse::levelLine(announce_, line, sizeof(line));
-            tft.setTextColor(YELLOW, Ui::bg());
+            MathCourse::levelLine(announce_, line, sizeof(line), Lang::tr);
+            tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
             tft.drawString(line, static_cast<int16_t>(w / 2), cy, 2);
         } else {
-            tft.setTextColor(YELLOW, Ui::bg());
-            tft.drawString("Tap the answer", static_cast<int16_t>(w / 2), cy, 2);
+            tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
+            char line[96];
+            if (front_.practising() || !LevelGoal::words(tft, ladder_, static_cast<int16_t>(w - 8), line, sizeof(line))) {
+                snprintf(line, sizeof(line), "%s", tr("Tap the answer"));
+            }
+            tft.drawString(line, static_cast<int16_t>(w / 2), cy, Ui::Type::Text);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

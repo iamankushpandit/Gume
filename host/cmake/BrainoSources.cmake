@@ -47,12 +47,19 @@ FetchContent_MakeAvailable(tft_espi arduinojson map_n_flag)
 # standalone bench probe, which has its own setup() and loop().
 file(GLOB FIRMWARE_SOURCES CONFIGURE_DEPENDS
   "${REPO_ROOT}/src/engine/*.cpp"
+  "${REPO_ROOT}/src/catalog/*.cpp"
   "${REPO_ROOT}/src/games/*.cpp"
   "${REPO_ROOT}/src/ui/*.cpp"
-  "${REPO_ROOT}/src/hal/*.cpp")
+  "${REPO_ROOT}/src/hal/*.cpp"
+  "${REPO_ROOT}/src/wasm/*.cpp")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX
-  "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32|DevicePoseEsp32|LauncherTextEsp32|DataFilesEsp32|SystemFactsEsp32)\.cpp$")
-list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/ui/PanelArtEsp32\\.cpp$")
+  "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32|RadioDutyEsp32|DevicePoseEsp32|LauncherTextEsp32|PhoneLinkEsp32|PlayAbilitiesEsp32|DataFilesEsp32|SystemFactsEsp32|ScreenTurnsEsp32|PanelLampEsp32|LevelReachEsp32|SecretStoreEsp32)\.cpp$")
+list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/ui/(PanelArtEsp32|TypeZoomEsp32)\\.cpp$")
+list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/wasm/WasmFilesEsp32\\.cpp$")
+list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/wasm/WasmStackEsp32\\.cpp$")
+# The boards' translations, the system screens only; host/src/HostLang*.cpp
+# carry every string, the games' too (tools/gen_lang.py).
+list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/ui/Lang(Strings|Glyphs)\\.cpp$")
 list(APPEND FIRMWARE_SOURCES
   "${REPO_ROOT}/src/main.cpp"
   "${REPO_ROOT}/src/BuildStamp.cpp")
@@ -115,4 +122,35 @@ function(braino_firmware_target target board_name)
     LOAD_GLCD=1
     LOAD_FONT2=1
     LOAD_FONT4=1)
+endfunction()
+
+# Games from a card on a target: the WebAssembly runtime (wasm3, pinned) and
+# GUME_CARD_GAMES, which compiles src/wasm/ and the host's card files in.
+# One definition for every build that has them -- the card images
+# (host/CMakeLists.txt, BRAINO_CARD_GAMES) and Android (host/android/, always)
+# -- so the runtime and its one patch cannot differ between them. Buildroot
+# hands its own copy in through FETCHCONTENT_SOURCE_DIR_WASM3.
+function(braino_card_games target)
+  FetchContent_Declare(wasm3
+    GIT_REPOSITORY https://github.com/wasm3/wasm3.git
+    GIT_TAG v0.5.0
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR none)
+  FetchContent_MakeAvailable(wasm3)
+  # A loop, and a big copy, in a game must stop at the three-second limit too: the one change
+  # Braino makes to wasm3, made to the source it was given -- fetched here, or
+  # Buildroot's braino-wasm3 -- and made once. tools/wasm3_patch.py says why.
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} "${REPO_ROOT}/tools/wasm3_patch.py" "${wasm3_SOURCE_DIR}/source"
+    RESULT_VARIABLE WASM3_PATCH_RESULT)
+  if(NOT WASM3_PATCH_RESULT EQUAL 0)
+    message(FATAL_ERROR "tools/wasm3_patch.py could not patch ${wasm3_SOURCE_DIR}/source")
+  endif()
+  file(GLOB WASM3_SOURCES "${wasm3_SOURCE_DIR}/source/*.c")
+  target_sources(${target} PRIVATE ${WASM3_SOURCES})
+  target_include_directories(${target} PRIVATE "${wasm3_SOURCE_DIR}/source")
+  # The ESP32's 1 KB code pages, so the load log counts what a board needs.
+  target_compile_definitions(${target} PRIVATE GUME_CARD_GAMES=1 d_m3CodePageAlignSize=1024)
+  set_source_files_properties(${WASM3_SOURCES} PROPERTIES COMPILE_OPTIONS "-O3;-w")
 endfunction()

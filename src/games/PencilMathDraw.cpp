@@ -12,6 +12,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 /* Every pixel of Pencil Math.
  *
  * The paper is drawn a box at a time. drawCell() paints one box whole --
@@ -26,7 +30,7 @@
  * outline() -- the hairline every palette holds against its own panel -- the
  * figures are text(), carries and stars success() and warning(), a wrong
  * digit error(), the box being asked for accent(). There is not one RGB565
- * literal in this file, so the nine themes need nothing from it. */
+ * literal in this file, so a theme needs nothing from it. */
 
 namespace {
 namespace CC = PencilMathCourse;
@@ -244,13 +248,13 @@ void PencilMathGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
     }
 
     auto colourOf = [&](int8_t i, bool mark) -> uint16_t {
-        if (cell_[i] == Cell::Given) return Ui::warning();
-        return mark ? Ui::success() : ink;
+        if (cell_[i] == Cell::Given) return Ui::readOn(Ui::warning(), paper);
+        return mark ? Ui::readOn(Ui::success(), paper) : ink;
     };
     if (full >= 0) {
         if (here && phase_ == Phase::Working && wrong_ != 0xFF && full == step_) {
             text[0] = static_cast<char>('0' + wrong_);
-            centred(tft, text, cx, cy, font, Ui::error());
+            centred(tft, text, cx, cy, font, Ui::readOn(Ui::error(), paper));
         } else if (cell_[full] != Cell::Empty) {
             text[0] = static_cast<char>('0' + prob_.steps[full].digit);
             centred(tft, text, cx, cy, font, colourOf(full, spec.small));
@@ -262,14 +266,14 @@ void PencilMathGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
         text[0] = 0;
         if (here && phase_ == Phase::Working && wrong_ != 0xFF && corner == step_) {
             text[0] = static_cast<char>('0' + wrong_);
-            c = Ui::error();
+            c = Ui::readOn(Ui::error(), paper);
         } else if (cell_[corner] != Cell::Empty) {
             text[0] = static_cast<char>('0' + prob_.steps[corner].digit);
             c = colourOf(corner, true);
         } else if (ghostCorner_ && ghostCell_ == packed && ghostShown_) {
             /* What is left over, flashing where it will be written. */
             text[0] = static_cast<char>('0' + ghostDigit_);
-            c = Ui::warning();
+            c = Ui::readOn(Ui::warning(), paper);
         }
         if (text[0]) {
             tft.setTextColor(c);
@@ -279,7 +283,7 @@ void PencilMathGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
         /* The ten a borrow brought, flashing as it arrives, then kept. */
         const bool arriving = ghostCorner_ && ghostCell_ == packed;
         if (!arriving || ghostShown_) {
-            tft.setTextColor(arriving ? Ui::warning() : Ui::success());
+            tft.setTextColor(Ui::readOn(arriving ? Ui::warning() : Ui::success(), paper));
             tft.drawString("1", r.x + 3, r.y + 2, markFont);
         }
     }
@@ -290,10 +294,10 @@ void PencilMathGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col) {
     if (!ghostCorner_ && ghostCell_ == packed && ghostShown_ && full >= 0 && cell_[full] == Cell::Empty &&
         !(here && wrong_ != 0xFF)) {
         text[0] = static_cast<char>('0' + ghostDigit_);
-        centred(tft, text, cx, cy, font, Ui::warning());
+        centred(tft, text, cx, cy, font, Ui::readOn(Ui::warning(), paper));
     } else if (!ghostCorner_ && ghostCell_ == packed && ghostShown_ && full < 0) {
         text[0] = static_cast<char>('0' + ghostDigit_);
-        centred(tft, text, cx, cy, 2, Ui::warning());
+        centred(tft, text, cx, cy, 2, Ui::readOn(Ui::warning(), paper));
     }
     /* The carry row is short and its digits small, so the box the 1 flashes
      * in is ringed as well, on the same beat, or it is too easy to miss. */
@@ -346,12 +350,12 @@ void PencilMathGame::drawHeader(Ui::Renderer& tft) {
     tft.fillRect(0, PencilMathLayout::HEADER_Y, w, PencilMathLayout::HEADER_H + Ui::BUTTON_SHADOW_DY,
                  Ui::bg());
 
-    char label[24];
-    snprintf(label, sizeof(label), "%s L%u", CC::opName(op_), static_cast<unsigned>(level()));
+    char label[CC::TEXT_ROOM * 24];
+    snprintf(label, sizeof(label), tr("%s L%u"), tr(CC::opName(op_)), static_cast<unsigned>(level()));
     const uint16_t chipFill = Ui::tileFill(static_cast<uint8_t>(op_));
     Ui::drawButton(tft, l.chip, label, chipFill, Ui::outline(), Ui::onFill(chipFill), false, 2);
-    Ui::drawButton(tft, l.hint, CC::taught(level()) ? "Show me" : "Hint", Ui::accent(),
-                   Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
+    Ui::drawButton(tft, l.hint, CC::taught(level()) ? tr("Show me") : tr("Hint"), Ui::accent(),
+                   Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
 
     char count[8];
     snprintf(count, sizeof(count), "%u", static_cast<unsigned>(stars_));
@@ -359,8 +363,19 @@ void PencilMathGame::drawHeader(Ui::Renderer& tft) {
     tft.setTextColor(Ui::text(), Ui::bg());
     const int16_t cy = static_cast<int16_t>(l.chip.y + l.chip.h / 2);
     tft.drawString(count, l.starsRight, cy + 1, 2);
-    star(tft, static_cast<int16_t>(l.starsRight - tft.textWidth(count, 2) - 10), cy, Ui::warning());
+    const int16_t starX = static_cast<int16_t>(l.starsRight - tft.textWidth(count, 2) - 10);
+    star(tft, starX, cy, Ui::warning());
     tft.setTextDatum(TL_DATUM);
+
+    /* A step is a sum with every box right first time. The dots stand between
+     * the chip and the star; upright they have the row under the chip. */
+    const Rect& c = l.chip;
+    const int16_t right = static_cast<int16_t>(c.x + c.w + Ui::BUTTON_SHADOW_DX + 5);
+    goal_.forget();
+    goal_.draw(tft, ladder_, announce_ && phase_ == Phase::Solved,
+               l.tall ? Rect{static_cast<int16_t>(c.x + 2), static_cast<int16_t>(c.y + c.h + Ui::BUTTON_SHADOW_DY + 1),
+                             c.w, 9}
+                      : Rect{right, static_cast<int16_t>(cy - 5), static_cast<int16_t>(starX - 9 - right), 10});
 }
 
 void PencilMathGame::drawKeys(Ui::Renderer& tft) {
@@ -381,9 +396,10 @@ void PencilMathGame::drawStrip(Ui::Renderer& tft) {
     const Rect r = l.strip;
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
 
-    char sum[40];
+    char sum[CC::TEXT_ROOM * 40];
     if (prob_.op == PencilMathSheet::Op::Div && prob_.remainder) {
-        snprintf(sum, sizeof(sum), "%lu / %lu = %lu r %u", static_cast<unsigned long>(prob_.a),
+        /* "r" is the remainder's word, so the whole line is translated. */
+        snprintf(sum, sizeof(sum), tr("%lu / %lu = %lu r %u"), static_cast<unsigned long>(prob_.a),
                  static_cast<unsigned long>(prob_.b), static_cast<unsigned long>(prob_.result),
                  static_cast<unsigned>(prob_.remainder));
     } else {
@@ -391,38 +407,42 @@ void PencilMathGame::drawStrip(Ui::Renderer& tft) {
                  CC::opSymbol(prob_.op), static_cast<unsigned long>(prob_.b),
                  static_cast<unsigned long>(prob_.result));
     }
-    char words[CC::HINT_MAX];
+    /* Every buffer here holds translated text: TEXT_ROOM times the English. */
+    char words[CC::TEXT_ROOM * CC::HINT_MAX];
     words[0] = 0;
     if (step_ < prob_.stepCount) {
-        if (phase_ == Phase::Demo || phase_ == Phase::Shown) CC::working(prob_.steps[step_], words, sizeof(words));
-        else CC::prompt(prob_.steps[step_], words, sizeof(words));
+        if (phase_ == Phase::Demo || phase_ == Phase::Shown) {
+            CC::working(prob_.steps[step_], words, sizeof(words), Lang::tr);
+        } else {
+            CC::prompt(prob_.steps[step_], words, sizeof(words), Lang::tr);
+        }
     }
 
-    char text[CC::HINT_MAX + 48];
+    char text[CC::TEXT_ROOM * (CC::HINT_MAX + CC::LEVEL_LINE_MAX + 48)];
     uint16_t colour = Ui::text();
-    char head[CC::LEVEL_LINE_MAX + 2] = {0};
+    char head[CC::TEXT_ROOM * (CC::LEVEL_LINE_MAX + 2)] = {0};
     if (banner_) {
-        CC::levelLine(op_, prob_.level, head, sizeof(head));
+        CC::levelLine(op_, prob_.level, head, sizeof(head), Lang::tr);
         strncat(head, ". ", sizeof(head) - strlen(head) - 1);
     }
     switch (phase_) {
         case Phase::Demo:
-            snprintf(text, sizeof(text), "%sWatch: %s", head, words);
+            snprintf(text, sizeof(text), tr("%sWatch: %s"), head, words);
             break;
         case Phase::DemoDone:
-            snprintf(text, sizeof(text), "That is how. Your turn now: tap for a sum of your own.");
+            snprintf(text, sizeof(text), "%s", tr("That is how. Your turn now: tap for a sum of your own."));
             colour = Ui::success();
             break;
         case Phase::Shown:
-            snprintf(text, sizeof(text), "%s Tap to go on.", words);
+            snprintf(text, sizeof(text), tr("%s Tap to go on."), words);
             colour = Ui::warning();
             break;
         case Phase::Solved:
             if (misses_ == 0) {
-                snprintf(text, sizeof(text), "Right! A star. %s. Tap for the next.", sum);
+                snprintf(text, sizeof(text), tr("Right! A star. %s. Tap for the next."), sum);
                 colour = Ui::success();
             } else {
-                snprintf(text, sizeof(text), "%s. Every box right first time wins a star.", sum);
+                snprintf(text, sizeof(text), tr("%s. Every box right first time wins a star."), sum);
                 colour = Ui::warning();
             }
             break;
@@ -431,22 +451,23 @@ void PencilMathGame::drawStrip(Ui::Renderer& tft) {
                 /* The 1 of 14 typed where the 4 goes: say why, and where the
                  * 1 goes instead. */
                 const unsigned total = CC::columnTotal(prob_.steps[step_]);
-                snprintf(text, sizeof(text), "%u has two digits, and a box holds one. Write the %u here: the %u is carried.",
+                snprintf(text, sizeof(text),
+                         tr("%u has two digits, and a box holds one. Write the %u here: the %u is carried."),
                          total, total % 10, total / 10);
                 colour = Ui::warning();
             } else if (tries_ > 0) {
-                if (lit()) snprintf(text, sizeof(text), "Not %u. %s", static_cast<unsigned>(wrong_), words);
-                else snprintf(text, sizeof(text), "Not %u. Try again, or tap Hint.", static_cast<unsigned>(wrong_));
+                if (lit()) snprintf(text, sizeof(text), tr("Not %u. %s"), static_cast<unsigned>(wrong_), words);
+                else snprintf(text, sizeof(text), tr("Not %u. Try again, or tap Hint."), static_cast<unsigned>(wrong_));
                 colour = Ui::error();
             } else if (lit()) {
                 /* Before the first digit of a column that makes ten or more,
                  * on a taught level: one digit to a box, said up front. */
                 const bool twoDigits =
                     step_ < prob_.stepCount && CC::columnTotal(prob_.steps[step_]) >= 10;
-                snprintf(text, sizeof(text), "%s%s%s", head, words,
-                         twoDigits ? ". One digit to a box." : "");
+                if (twoDigits) snprintf(text, sizeof(text), tr("%s%s. One digit to a box."), head, words);
+                else snprintf(text, sizeof(text), "%s%s", head, words);
             } else {
-                snprintf(text, sizeof(text), "%sFill in the blinking box.", head);
+                snprintf(text, sizeof(text), tr("%sFill in the blinking box."), head);
                 colour = Ui::muted();
             }
             break;
@@ -456,17 +477,17 @@ void PencilMathGame::drawStrip(Ui::Renderer& tft) {
      * rather than lose its end. */
     char lines[3][Ui::WRAP_LINE_MAX];
     uint8_t font = 2;
-    int16_t lineH = 16;
+    int16_t lineH = max<int16_t>(16, Lang::lineHeight(Ui::Type::Text));
     uint8_t n = Ui::wrapLines(tft, text, r.w, 2, lines, 3);
     if (n > 2) {
         font = 1;
-        lineH = 11;
+        lineH = max<int16_t>(11, Lang::lineHeight(Ui::Type::Caption));
         n = Ui::wrapLines(tft, text, r.w, 1, lines, 3);
     }
     const uint8_t shown = n > 3 ? 3 : n;
     const int16_t top = static_cast<int16_t>(r.y + (r.h - shown * lineH) / 2);
     tft.setTextDatum(TC_DATUM);
-    tft.setTextColor(colour, Ui::bg());
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     for (uint8_t i = 0; i < shown; ++i) {
         tft.drawString(lines[i], static_cast<int16_t>(r.x + r.w / 2),
                        static_cast<int16_t>(top + i * lineH), font);
@@ -483,7 +504,7 @@ void PencilMathGame::drawPicker(AppContext& host) {
     const PencilMathLayout::Layout l = layoutFor(w, static_cast<int16_t>(tft.height()));
     tft.setTextDatum(TC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString("What shall we work on?", w / 2, PencilMathLayout::HEADER_Y + 4, 2);
+    tft.drawString(tr("What shall we work on?"), w / 2, PencilMathLayout::HEADER_Y + 4, Ui::Type::Text);
     for (uint8_t o = 0; o < CS::OP_COUNT; ++o) {
         const Rect r = PencilMathLayout::pickRect(l, o);
         const uint16_t fill = Ui::tileFill(o);
@@ -493,13 +514,13 @@ void PencilMathGame::drawPicker(AppContext& host) {
         const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
         sign(tft, CC::opSymbol(op), static_cast<int16_t>(r.x + 20), cy, 9, onInk);
         const int16_t tx = static_cast<int16_t>(r.x + 40);
-        char sub[24];
-        snprintf(sub, sizeof(sub), "Level %u of %u", static_cast<unsigned>(levels_[o]),
+        char sub[CC::TEXT_ROOM * 24];
+        snprintf(sub, sizeof(sub), tr("Level %u of %u"), static_cast<unsigned>(levels_[o]),
                  static_cast<unsigned>(CC::levelCount(op)));
         const bool twoLines = r.h >= 50;
         tft.setTextColor(onInk);
         tft.setTextDatum(twoLines ? BL_DATUM : ML_DATUM);
-        tft.drawString(CC::opName(op), tx, static_cast<int16_t>(twoLines ? cy + 4 : cy + 1), 4);
+        tft.drawString(tr(CC::opName(op)), tx, static_cast<int16_t>(twoLines ? cy + 4 : cy + 1), Ui::Type::Display);
         tft.setTextColor(Ui::onFillSoft(fill));
         tft.setTextDatum(twoLines ? TL_DATUM : MR_DATUM);
         tft.drawString(sub, twoLines ? tx : static_cast<int16_t>(r.x + r.w - 12),

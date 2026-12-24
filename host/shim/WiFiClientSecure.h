@@ -15,4 +15,6 @@ class WiFiClientSecure : public WiFiClient {
 public:
     void setInsecure() {}
     void setCACert(const char*) {}
+    /* libcurl's own connect and transfer timeouts bound the request here. */
+    void setHandshakeTimeout(unsigned long) {}
 };

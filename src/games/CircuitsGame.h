@@ -11,13 +11,11 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "CircuitsCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& circuitsAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course in electric circuits, built rather than answered: the player
  * fills the sockets of a half-made circuit from a tray of parts, then
@@ -70,6 +68,7 @@ private:
     void drawCard(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     CircuitsCourse::Question q_;
     Circuit::Sim on_;
@@ -96,8 +95,13 @@ private:
     uint16_t streak_ = 0;
     uint16_t bestStreak_ = 0;
 
+    /* The line under the header, in English: the goal or "Here is one way.",
+     * translated as it is drawn. A verdict is kept as the verdict and told
+     * as it is drawn, from `verdict_`, `q_.goal` and `on_`, so a game kept
+     * across a change of language never holds the old language's words. */
     char line_[64] = "";
     LineKind lineKind_ = LineKind::Goal;
+    CircuitsCourse::Verdict verdict_ = CircuitsCourse::Verdict::Works;
 
     bool drawnHeader_ = false;
     bool drawnLine_ = false;

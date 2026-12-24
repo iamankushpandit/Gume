@@ -17,9 +17,11 @@
  * The rail shows only letters something starts with -- a phone's index shows
  * all twenty-six, but most of them would lead nowhere here, and every letter
  * left out is room for the rest to be big enough to hit. Letters run down one
- * column, or down two when one column would make them smaller than
- * MIN_PITCH: the d-pad's selector ignores a control under 12px, and a rail
- * the keys cannot reach is a rail half the consoles cannot use. */
+ * column, or down as many as keep each at MIN_PITCH: the d-pad's selector
+ * ignores a control under 12px, and a rail the keys cannot reach is a rail
+ * half the consoles cannot use. Geometry::box() is what is drawn, and it is
+ * never under SMALLEST_STOP either way; the pitch alone once promised that
+ * while the box was drawn two less, and with 21 stops no key reached one. */
 
 #include <stdint.h>
 
@@ -30,9 +32,20 @@ constexpr uint8_t MAX_LETTERS = 36;   // the longest alphabet (Russian, 33), '#'
  * the rest -- filed together after the games, behind a gear rather than
  * among them, so the first tile anybody sees is a game. */
 constexpr char SYSTEM = '*';
-constexpr int16_t MIN_PITCH = 13;     // the selector's 12px, and a pixel of daylight
+/* The stop above the letters: not a letter and not a page, the launcher's
+ * search (engine/SearchScreen.h). It is first[] 0 like the letter after it,
+ * so onPage() never lights it. */
+constexpr char SEARCH = '?';
+constexpr int16_t SMALLEST_STOP = 12;   // the selector's SMALLEST_CONTROL
+constexpr int16_t MIN_PITCH = SMALLEST_STOP + 1;   // and a pixel of daylight
 constexpr int16_t MAX_PITCH = 40;     // past this a rail of few letters is a ladder of gaps
-constexpr uint8_t MAX_COLS = 2;
+constexpr uint8_t MAX_COLS = 4;       // MAX_LETTERS in the 144 rows of a 320x240 panel
+
+/* One column's width, from the panel's short side so that it is the same
+ * both ways up. */
+constexpr int16_t columnWidth(int16_t shortSide) {
+    return static_cast<int16_t>(shortSide / 18 < 15 ? 15 : shortSide / 18 > 28 ? 28 : shortSide / 18);
+}
 
 /* The letter a title is filed under: its first character, as a capital, or
  * '#' for anything that is not a letter. English's rule; a translation's
@@ -141,7 +154,45 @@ struct Geometry {
     int16_t width() const { return static_cast<int16_t>(cellW * cols); }
     int16_t height() const { return static_cast<int16_t>(cellH * rows); }
 
-    /* Letter `slot`'s box, down the first column and then the second. */
+    /* A stop as it is drawn, and the font its letter is in. */
+    struct Box {
+        int16_t x, y, w, h;
+        uint8_t font;
+    };
+
+    /* What is drawn in `slot`'s cell: two pixels less than the cell, or one
+     * where two would take it under SMALLEST_STOP.
+     *
+     * A capital is 7 rows of font 1 and 10 of font 2, so it sits exactly in
+     * the middle of a box only of the same parity: a row off it is half a
+     * pixel high or low, which at three real pixels a logical one (a
+     * television) reads as a letter sitting low. So a `letter`'s box gives up
+     * its bottom row, or takes one of the gap's where giving one up would make
+     * it too small. At the smallest pitch it can do neither and stays as it
+     * is: the letter is half a pixel high, and the stop can be reached. The
+     * bitmap fonts' capitals also leave a column or two blank at the right of
+     * their advance, so for `bitmapText` the box is made odd across as well. */
+    Box box(uint8_t slot, bool letter, bool bitmapText) const {
+        int16_t cx, cy, cw, ch;
+        cell(slot, cx, cy, cw, ch);
+        Box b{static_cast<int16_t>(cx + 1), static_cast<int16_t>(cy + 1), inside(cw), inside(ch), 1};
+        if (b.h >= 18 && b.w >= 14) b.font = 2;
+        if (letter) {
+            if ((b.h & 1) != (b.font == 1 ? 1 : 0)) b.h = evened(b.h, ch);
+            if (bitmapText && b.font == 1 && (b.w & 1) == 0) b.w = evened(b.w, cw);
+        }
+        return b;
+    }
+
+    static int16_t inside(int16_t cell) {
+        return static_cast<int16_t>(cell - 2 >= SMALLEST_STOP ? cell - 2 : cell - 1);
+    }
+    static int16_t evened(int16_t side, int16_t cell) {
+        if (side - 1 >= SMALLEST_STOP) return static_cast<int16_t>(side - 1);
+        return static_cast<int16_t>(side + 1 < cell ? side + 1 : side);
+    }
+
+    /* Letter `slot`'s cell, down the first column and then the next. */
     void cell(uint8_t slot, int16_t& cx, int16_t& cy, int16_t& w, int16_t& h) const {
         const uint8_t col = rows == 0 ? 0 : static_cast<uint8_t>(slot / rows);
         const uint8_t row = rows == 0 ? 0 : static_cast<uint8_t>(slot % rows);

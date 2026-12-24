@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: pencilmath
+
 // Host-side test of src/games/PencilMathCourse.h and the sheets under it: the
 // written methods of Pencil Math. The headers are pure C++, and this file is
 // what proves it, since it will not compile otherwise.

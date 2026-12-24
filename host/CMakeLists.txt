@@ -74,6 +74,80 @@ if(BRAINO_HOST_DRM)
   target_compile_definitions(braino PRIVATE GUME_HOST_DRM=1)
 endif()
 
+# Games from a card: the WebAssembly runtime (wasm3) and src/wasm/, which run
+# the games in $BRAINO_APPS (several folders with ':' between them) or
+# <data dir>/apps (host/src/HostCardFolders.cpp). The card images turn it on
+# (host/buildroot/); a desktop build asks for it. The Android build always
+# has it (host/android/CMakeLists.txt), and a console there takes games only
+# from a removable card. docs/WASM_SPIKE.md; the runtime itself is
+# braino_card_games() in cmake/BrainoSources.cmake.
+option(BRAINO_CARD_GAMES "Run games from a card (wasm3)" OFF)
+# A bench rather than a product (src/wasm/CardBench.h): lists and runs a
+# bare <name>.wasm, takes one over `wasm-put`, keeps a log of each run.
+# Never in an image anybody is given.
+option(BRAINO_CARD_BENCH "Card games as a bench: bare files, wasm-put, the log" OFF)
+if(BRAINO_CARD_GAMES)
+  braino_card_games(braino)
+  if(BRAINO_CARD_BENCH)
+    target_compile_definitions(braino PRIVATE GUME_CARD_BENCH=1)
+  endif()
+endif()
+
+# Hooks for testing the host itself, never in an image anybody is given:
+# BRAINO_SLOW_FRAME_MS=<ms> makes every frame of the firmware's that much
+# slower, between the host's last look at the keys and the firmware's read
+# of the touch -- the worst place, for proving that no press is lost to a
+# slow frame (host/src/HostFrameTaps.h); BRAINO_PHONE_CODE=<four digits>
+# fixes the phones' pairing code, so a script can type it
+# (host/src/HostPhones.cpp); BRAINO_SEED=<n> fixes the random numbers
+# (host/src/HostArduino.cpp), the device id's included; BRAINO_SLOW_CARD_MS=<n>
+# makes a card game's saves slow (host/src/HostWasmFiles.cpp);
+# BRAINO_ANSWER_AS=board|keyless shows About's words for another console
+# (host/src/HostAnswerAs.h); BRAINO_WORDS_LOG=1 logs every text drawn
+# (host/src/HostFit.h); and the switches that drive the program or log
+# what it shows -- BRAINO_HOST_COMMANDS, BRAINO_TAPS, BRAINO_SHOTS,
+# BRAINO_WALK_LOG, BRAINO_FIT_LOG, BRAINO_PHONES, BRAINO_BLE_LOOPBACK,
+# BRAINO_FAKE_SUSPEND (host/src/HostTestEnv.h). Off, those variables
+# are never read, so no environment -- a start script, a kernel command line
+# on a card's boot partition -- can fix the code or the id on a console,
+# or have it write players' names to a log (issues 57 and 69). Every card image is cross-compiled, so a cross-compiled build
+# refuses them; tools/check_privacy.py holds the rest.
+option(BRAINO_TEST_HOOKS "Read the variables a test sets (BRAINO_TAPS, BRAINO_PHONE_CODE, ...)" OFF)
+if(BRAINO_TEST_HOOKS)
+  if(CMAKE_CROSSCOMPILING)
+    message(FATAL_ERROR "BRAINO_TEST_HOOKS is for a PC test build; a cross-compiled build is an image somebody is given")
+  endif()
+  target_compile_definitions(braino PRIVATE GUME_HOST_TEST_HOOKS=1)
+  message(STATUS "Braino: a test build, which reads the variables a test sets -- never an image")
+endif()
+
+# Games whose code this build leaves out: ids with ; or , between them. The
+# games stay listed and say why they cannot be opened (include/GameBuild.h);
+# tools/game_libs.py is the one definition of which files a game is. Empty in
+# every build today.
+set(BRAINO_GAMES_OUT "" CACHE STRING "Game ids whose code to leave out of this build")
+if(BRAINO_GAMES_OUT)
+  string(REPLACE ";" "," BRAINO_GAMES_OUT_IDS "${BRAINO_GAMES_OUT}")
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} "${REPO_ROOT}/tools/game_libs.py" --out "${BRAINO_GAMES_OUT_IDS}"
+    WORKING_DIRECTORY "${REPO_ROOT}"
+    OUTPUT_VARIABLE BRAINO_GAMES_OUT_FILES
+    RESULT_VARIABLE BRAINO_GAMES_OUT_RESULT
+    OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(NOT BRAINO_GAMES_OUT_RESULT EQUAL 0)
+    message(FATAL_ERROR "BRAINO_GAMES_OUT names a game tools/game_libs.py does not know: ${BRAINO_GAMES_OUT}")
+  endif()
+  string(REPLACE "\n" ";" BRAINO_GAMES_OUT_FILES "${BRAINO_GAMES_OUT_FILES}")
+  get_target_property(BRAINO_ALL_SOURCES braino SOURCES)
+  foreach(left_out IN LISTS BRAINO_GAMES_OUT_FILES)
+    list(REMOVE_ITEM BRAINO_ALL_SOURCES "${REPO_ROOT}/${left_out}")
+  endforeach()
+  set_target_properties(braino PROPERTIES SOURCES "${BRAINO_ALL_SOURCES}")
+  target_compile_definitions(braino PRIVATE "GUME_GAMES_OUT=\"${BRAINO_GAMES_OUT_IDS}\"")
+  message(STATUS "Braino: without ${BRAINO_GAMES_OUT_IDS}")
+endif()
+
 # The device part of the version (include/FirmwareVersion.h): "host" on a
 # desktop, the chip family on a handheld image (braino.mk passes h700).
 set(BRAINO_VERSION_TAG "host" CACHE STRING "Device part of the version, after the +")

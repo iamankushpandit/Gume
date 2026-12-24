@@ -10,6 +10,9 @@
 #include "ObjectAddGame.h"
 #include <esp_system.h>   // esp_random(), for the deck and the options
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t COL_FIRST   = 0x24BD; // blue
@@ -19,22 +22,6 @@ constexpr uint16_t OBJ_BTN     = 0x24BD;
 constexpr uint16_t OBJ_CORRECT = 0x37F0;
 constexpr uint16_t OBJ_WRONG   = 0xF9EA;
 
-constexpr AppMetadata OBJECT_ADD_METADATA = {
-    "shapearith",
-    "Shape Arith",
-    nullptr,
-    "Add & subtract.",
-    "Shape Arith",
-    "Add and take away shapes.",
-    nullptr,
-    LauncherIcon::ObjectAdd,
-    21,
-    true,
-};
-}
-
-const AppMetadata& objectAddAppMetadata() {
-    return OBJECT_ADD_METADATA;
 }
 
 const char* ObjectAddGame::title() const {
@@ -112,6 +99,10 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
  * GAME_CANVAS_* appear here and nowhere else in this file. */
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
 constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+/* The landscape tally, between the panels and above the sign. */
+constexpr Rect TALLY_LAND{static_cast<int16_t>(LAND.left.x + LAND.left.w), 58,
+                          static_cast<int16_t>(LAND.right.x - LAND.left.x - LAND.left.w), 18};
+static_assert(TALLY_LAND.y + TALLY_LAND.h <= LAND.sign.y, "the tally would touch the sign");
 constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
     const Rect& p = l.left;
     const bool bigAcross = l.bigBlockStep == 0
@@ -174,14 +165,17 @@ constexpr uint8_t LEFT_GONE = 3;       // the ones going, gone
 constexpr uint8_t LEFT_EMPTY = 4;      // a frame with empty places
 constexpr uint8_t LEFT_FILLED = 5;     // the empty places filled in, the answer
 
-const char* shapeName(uint8_t shape) {
-    switch (shape % 4) {
-        case 0: return "circles";
-        case 1: return "squares";
-        case 2: return "triangles";
-        default: return "stars";
-    }
-}
+/* The problem line, one whole format for each sum and each shape, so that a
+ * translation writes the shapes' word in the form its language uses there
+ * rather than being handed a plural to fit in. [op][shape]. */
+constexpr const char* PROBLEM[3][4] = {
+    {Lang::key("%u + %u circles"), Lang::key("%u + %u squares"),
+     Lang::key("%u + %u triangles"), Lang::key("%u + %u stars")},
+    {Lang::key("%u take away %u circles"), Lang::key("%u take away %u squares"),
+     Lang::key("%u take away %u triangles"), Lang::key("%u take away %u stars")},
+    {Lang::key("%u + ? = %u circles"), Lang::key("%u + ? = %u squares"),
+     Lang::key("%u + ? = %u triangles"), Lang::key("%u + ? = %u stars")},
+};
 
 bool reached(uint32_t now, uint32_t at) {
     return static_cast<int32_t>(now - at) >= 0;
@@ -389,11 +383,11 @@ void ObjectAddGame::renderStatic(AppContext& host) {
 void ObjectAddGame::drawLeftLabel(Ui::Renderer& tft, uint8_t state) const {
     const Rect lp = layoutFor(tft.width(), tft.height()).left;
     tft.fillRect(lp.x + 6, lp.y + 4, lp.w - 12, LABEL_BOTTOM - 3, Ui::panel());
-    char label[16];
+    char label[48];
     if (q_.op == Op::MakeUp) {
-        snprintf(label, sizeof(label), "fill to %u", static_cast<unsigned>(q_.whole));
+        snprintf(label, sizeof(label), tr("fill to %u"), static_cast<unsigned>(q_.whole));
     } else {
-        snprintf(label, sizeof(label), "%s", state == LEFT_GONE ? "left" : "start");
+        snprintf(label, sizeof(label), "%s", state == LEFT_GONE ? Lang::trc("shapes still there", "left") : tr("start"));
     }
     tft.setTextColor(Ui::muted(), Ui::panel());
     tft.setTextDatum(TC_DATUM);
@@ -428,17 +422,17 @@ void ObjectAddGame::drawQuestion(Ui::Renderer& tft) {
     const Layout l = layoutFor(w, tft.height());
     const Rect& pc = l.problemClear;
     tft.fillRect(pc.x, pc.y, pc.w, pc.h, Ui::bg());
-    char problem[40];
-    const char* shapes = shapeName(shape_);
+    char problem[120];
+    const uint8_t shape = static_cast<uint8_t>(shape_ % 4);
     if (q_.op == Op::Add) {
-        snprintf(problem, sizeof(problem), "%u + %u %s", static_cast<unsigned>(q_.a),
-                 static_cast<unsigned>(q_.b), shapes);
+        snprintf(problem, sizeof(problem), tr(PROBLEM[0][shape]), static_cast<unsigned>(q_.a),
+                 static_cast<unsigned>(q_.b));
     } else if (q_.op == Op::TakeAway) {
-        snprintf(problem, sizeof(problem), "%u take away %u %s", static_cast<unsigned>(q_.a),
-                 static_cast<unsigned>(q_.b), shapes);
+        snprintf(problem, sizeof(problem), tr(PROBLEM[1][shape]), static_cast<unsigned>(q_.a),
+                 static_cast<unsigned>(q_.b));
     } else {
-        snprintf(problem, sizeof(problem), "%u + ? = %u %s", static_cast<unsigned>(q_.a),
-                 static_cast<unsigned>(q_.whole), shapes);
+        snprintf(problem, sizeof(problem), tr(PROBLEM[2][shape]), static_cast<unsigned>(q_.a),
+                 static_cast<unsigned>(q_.whole));
     }
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(l.stacked ? TC_DATUM : TL_DATUM);
@@ -453,7 +447,7 @@ void ObjectAddGame::drawQuestion(Ui::Renderer& tft) {
     tft.drawRoundRect(rp.x, rp.y, rp.w, rp.h, 6, Ui::outline());
     tft.setTextColor(Ui::muted(), Ui::panel());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString(q_.op == Op::Add ? "add" : (q_.op == Op::TakeAway ? "take away" : "how many more"),
+    tft.drawString(q_.op == Op::Add ? tr("add") : (q_.op == Op::TakeAway ? tr("take away") : tr("how many more")),
                    rp.x + rp.w / 2, rp.y + 7, 1);
     if (q_.op == Op::TakeAway) {
         for (uint8_t i = 0; i < q_.b; ++i) drawShape(tft, rp, q_.b, i, COL_REMOVED, true);
@@ -502,16 +496,40 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
 
     /* The level and the tally, right-aligned, in their own part of the
      * header row so the problem line is not touched. */
-    if (score_ != drawnScore_ || rounds_ != drawnRounds_ || ladder_.level() != drawnLevel_) {
+    if (score_ != drawnScore_ || rounds_ != drawnRounds_ || ladder_.level() != drawnLevel_ ||
+        LevelGoal::full(ladder_, announce_) != drawnGoal_) {
+        drawnGoal_ = LevelGoal::full(ladder_, announce_);
         const Rect& tc = l.tallyClear;
         tft.fillRect(tc.x, tc.y, tc.w, tc.h, Ui::bg());
-        char tally[28];
-        snprintf(tally, sizeof(tally), "Level %u  %u/%u", static_cast<unsigned>(ladder_.level()),
-                 static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+        char tally[84];
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.setTextDatum(l.stacked ? TC_DATUM : TR_DATUM);
-        tft.drawString(tally, l.stacked ? static_cast<int16_t>(w / 2) : static_cast<int16_t>(w - 8),
-                       l.tallyY, 2);
+        goal_.forget();
+        if (l.stacked) {
+            /* A row of its own: the level, the tally and the dots, centred. */
+            snprintf(tally, sizeof(tally), tr("Level %u  %u/%u"), static_cast<unsigned>(ladder_.level()),
+                     static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+            const int16_t wide = static_cast<int16_t>(tft.textWidth(tally, Ui::Type::Text));
+            const int16_t x = static_cast<int16_t>((w - wide - 7 - LevelGoal::ROW_W) / 2);
+            tft.drawString(tally, x, l.tallyY, Ui::Type::Text);
+            goal_.between(tft, ladder_, announce_, static_cast<int16_t>(x + wide + 7),
+                          static_cast<int16_t>(tc.x + tc.w), l.tallyY);
+        } else {
+            /* The problem keeps the left of the row, so the level and the
+             * dots share the rest and the tally goes between the panels. */
+            snprintf(tally, sizeof(tally), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
+            const int16_t dots = static_cast<int16_t>(w - 8 - LevelGoal::ROW_W);
+            const bool whole = tft.textWidth(tally, Ui::Type::Text) <= dots - 7 - tc.x;
+            tft.setTextDatum(TR_DATUM);
+            tft.drawString(tally, static_cast<int16_t>(dots - 7), static_cast<int16_t>(l.tallyY + (whole ? 0 : 4)),
+                           whole ? Ui::Type::Text : Ui::Type::Caption);
+            tft.setTextDatum(MC_DATUM);
+            goal_.between(tft, ladder_, announce_, dots, w, l.tallyY);
+            const Rect& sum = TALLY_LAND;
+            tft.fillRect(sum.x, sum.y, sum.w, sum.h, Ui::bg());
+            snprintf(tally, sizeof(tally), "%u/%u", static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+            tft.drawString(tally, static_cast<int16_t>(sum.x + sum.w / 2), static_cast<int16_t>(sum.y + sum.h / 2),
+                           tft.textWidth(tally, Ui::Type::Text) <= sum.w ? Ui::Type::Text : Ui::Type::Caption);
+        }
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
@@ -576,24 +594,24 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
         const char* text;
         uint16_t colour = Ui::muted();
         if (strip == 1) {
-            ShapeArithCourse::levelLine(ladder_.level(), line, sizeof(line));
+            ShapeArithCourse::levelLine(ladder_.level(), line, sizeof(line), Lang::tr);
             text = line;
             colour = Ui::accent();
         } else if (strip == 2) {
-            text = "Correct - tap for next";
+            text = tr("Correct - tap for next");
             colour = OBJ_CORRECT;
         } else if (strip == 3) {
-            text = "Green is the answer - tap for next";
+            text = tr("Green is the answer - tap for next");
             colour = OBJ_WRONG;
         } else if (q_.op == Op::Add) {
-            text = "How many in all?";
+            text = tr("How many in all?");
         } else if (q_.op == Op::TakeAway) {
-            text = "How many are left?";
+            text = tr("How many are left?");
         } else {
-            snprintf(line, sizeof(line), "How many more make %u?", static_cast<unsigned>(q_.whole));
+            snprintf(line, sizeof(line), tr("How many more make %u?"), static_cast<unsigned>(q_.whole));
             text = line;
         }
-        tft.setTextColor(colour, Ui::bg());
+        tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
         tft.setTextDatum(MC_DATUM);
         tft.drawString(text, static_cast<int16_t>(w / 2),
                        static_cast<int16_t>(l.stripY() + l.stripH() / 2), 1);

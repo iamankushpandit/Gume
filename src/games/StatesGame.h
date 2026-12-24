@@ -11,13 +11,11 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "StatesCourse.h"
 #include "ui/Ui.h"
 #include "StateData.h"
-
-struct AppMetadata;
-
-const AppMetadata& statesAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * US States and capitals.
@@ -54,6 +52,7 @@ private:
     void newQuestion();
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     uint8_t pool_[64] = {};        // STATE_FACTS rows of the level
     uint8_t states_ = 0;           // how many of them

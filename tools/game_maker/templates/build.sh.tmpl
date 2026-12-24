@@ -1,0 +1,13 @@
+# Builds {{ID}}.wasm with clang and wasm-ld alone: no libc, no WASI.
+#
+#   sh wasm/{{ID}}/build.sh        (clang 15 or later with the wasm32 target)
+#
+# The flags are the ones every game the game maker makes is built with
+# (tools/game_maker/card.py, FLAGS); wasm/duel/build.sh says why each is
+# there.
+set -eu
+cd "$(dirname "$0")"
+CLANG=${CLANG:-clang}
+"$CLANG" {{FLAGS}} \
+  -o {{ID}}.wasm {{ID}}.c
+ls -l {{ID}}.wasm

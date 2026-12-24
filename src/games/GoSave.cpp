@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 #include "engine/Entropy.h"
 #include "engine/NearbyPlay.h"
 
@@ -393,8 +397,8 @@ bool GoGame::applySaved(const Saved& in, bool nearby) {
         timerMs_ = millis() + 400;
         if (level_ == Go::Level::Medium) Go::beginSearch(search_, state_, rng_.next());
     }
-    setMessage(phase_ == Phase::Marking ? "Tap groups that cannot live"
-               : humanTurn()             ? "Tap a point"
+    setMessage(phase_ == Phase::Marking ? Lang::key("Tap groups that cannot live")
+               : humanTurn()             ? Lang::key("Tap a point")
                                          : "");
     return true;
 }
@@ -477,9 +481,10 @@ void GoGame::lobbyAfterNearby(AppContext& host) {
     markFullDirty();
 }
 
-void GoGame::leaveRemote(AppContext& host, const char* note) {
+void GoGame::leaveRemote(AppContext& host, const char* note, const char* who) {
     if (note != nullptr) {
-        snprintf(lobbyNote_, sizeof(lobbyNote_), "%s", note);
+        lobbyNote_ = note;
+        snprintf(lobbyNoteWho_, sizeof(lobbyNoteWho_), "%s", who != nullptr ? who : "");
     }
     /* They ended it, so there is nobody left to hear anything of ours. */
     host.nearbyStop();

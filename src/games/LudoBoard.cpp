@@ -8,6 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "LudoGame.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Board geometry and every pixel of Ludo's drawing.
  *
@@ -77,7 +80,8 @@ void centreText(Ui::Renderer& tft, const char* text, int16_t x, int16_t y,
 }   // namespace
 
 const char* LudoGame::seatName(uint8_t seat) {
-    static const char* const NAMES[Ludo::SEATS] = {"Red", "Green", "Yellow", "Blue"};
+    static const char* const NAMES[Ludo::SEATS] = {Lang::key("Red"), Lang::key("Green"),
+                                                   Lang::key("Yellow"), Lang::key("Blue")};
     return seat < Ludo::SEATS ? NAMES[seat] : "";
 }
 
@@ -468,8 +472,7 @@ void LudoGame::renderStatic(AppContext& host) {
     anyDirty_ = false;
     drawnFace_ = 0xFF;
     drawnTurn_ = 0xFF;
-    drawnMessage_[0] = 1;   // matches no message, so the first pass draws it
-    drawnMessage_[1] = 0;
+    drawnMessage_ = nullptr;   // matches no message, so the first pass draws it
     drawnMessageSeat_ = 0xFE;
     drawnDotSeat_ = Ludo::NO_SEAT;   // drawSeats() below paints no dot
     seatsStale_ = true;
@@ -525,9 +528,11 @@ void LudoGame::renderDynamic(AppContext& host) {
         drawTurn(tft);
         drawnTurn_ = turn;
     }
-    if (strcmp(message_, drawnMessage_) != 0 || messageSeat_ != drawnMessageSeat_) {
+    if (drawnMessage_ == nullptr || strcmp(message_, drawnMessage_) != 0 ||
+        strcmp(messageWho_, drawnMessageWho_) != 0 || messageSeat_ != drawnMessageSeat_) {
         drawMessage(tft);
-        snprintf(drawnMessage_, sizeof(drawnMessage_), "%s", message_);
+        drawnMessage_ = message_;
+        snprintf(drawnMessageWho_, sizeof(drawnMessageWho_), "%s", messageWho_);
         drawnMessageSeat_ = messageSeat_;
     }
     if (seatsStale_) {

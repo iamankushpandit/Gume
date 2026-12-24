@@ -14,11 +14,9 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "PencilMathCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& pencilMathAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Pencil Math: adding, taking away, times and dividing, written out on
  * squared paper one digit to a box, the way they are in an exercise book.
@@ -94,6 +92,7 @@ private:
     void measureSheet(int16_t w, int16_t h);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     RecentQuestions recent_;
     PencilMathSheet::Problem prob_{};
     Cell cell_[PencilMathSheet::MAX_STEPS] = {};

@@ -69,7 +69,15 @@ void resume() {
     lastFeedMs = millis();   // a paused stretch is not a slow frame
 }
 
+void keepRecordThrough(void (*erase)()) { erase(); }   // no crash record here
+
 void noteScreenLeft(const char*, uint32_t) {}
+
+void heldOutsideScreens(int32_t) {}
+
+void borrowedOutsideScreens(bool) {}
+
+uint32_t screenHeap() { return ESP.getFreeHeap(); }
 
 uint8_t heapFragmentation() { return 0; }
 

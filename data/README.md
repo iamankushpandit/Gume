@@ -8,7 +8,7 @@ After copying, the card root should contain:
 games/
 ```
 
-The firmware reads memory settings from `games/memory/default.json` and counting settings from `games/counting/default.json`.
+The firmware reads Memory's settings from `games/memory/default.json`; nothing else on the card is read from `games/`.
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

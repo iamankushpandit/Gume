@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: spanish
+
 // Host-side test of src/games/SpanishCourse.h.
 //
 //   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/spanish_course_test.cpp -o spanish_course_test && ./spanish_course_test

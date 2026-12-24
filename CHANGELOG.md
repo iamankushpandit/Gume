@@ -46,17 +46,1219 @@ markings readable, the display's flex label, and the screen under any Braino!
 image already on it. The same name is sold with different glass inside, and
 the pictures are what a port is written from.
 
+**A search that finds one game opens it by the remote's keys (issue 174).**
+The search's matches are cards, and the selectors on the PC build, the
+Raspberry Pi, the RG40XX V, Android and the Attaky Core take one to three
+cards beside buttons for something to look at, not a control. So a search
+that found one, two or three games, which is what a typed name usually
+finds, showed them and could not open any of them with the d-pad. Now
+every match is a stop whatever their number, dimmed ones too (they open
+the Compatibility screen), and the keypad's top row is one press from
+them. The selector stays on the keypad as letters are typed.
+`walk_test.py` searches for one game, opens it by keys, and searches for a
+name nothing has.
+
+**With a remote, the selector is already on what goes on (issue 157).**
+A screen came up with no selector, the first arrow only brought it up, and
+it came up on the first control, not on the one that goes on: the PIN pad,
+Wi-Fi's step, Finish, the player picker and the launcher each cost presses
+to reach what a person was always going to press. Now a screen names the
+control that goes on (`Ui::setNextStop()` in `src/ui/Stops.h`) and, when
+the last press was a key, the selector is on it as the screen comes up: the
+setup's Next on each step, or what lights it where it is dimmed, or Skip
+while nothing can (no console heard to name); the PIN pad's first key, then
+OK once four are in, and after a DEL it stays on DEL; the bubble of the
+player who is up in the picker, and OK on Guest's card; on the launcher,
+the game just left, on the page Home shows and no other, so OK on Next
+turns page after page. A screen that names nothing starts on its first
+control under its tabs, so Settings opens on its first setting. A question
+never starts on what cannot be undone. After a finger nothing appears by
+itself, and the first key brings the selector up on that same control. OK
+held down does not run on into the next screen: the ring is placed once it
+is let go. On the PC build, Linux and Android, and on the Attaky Core with
+its keys. Counted on the PC build with a remote's keys at 426x240, what the
+Raspberry Pi shows: the whole setup with its defaults went from 36 presses
+to 27, changing player from 7 to 5, and playing the same game again from 4
+to 2. `walk_consoles_test.py` holds the setup to its count, with five
+presses to spare.
+
+**Chess's status stays inside its box in Hindi (issue 169).** Held
+upright, the second line of the status beside End game ("... की चाल") ran
+off the bottom of the screen, and lying down it sat on the button. In a
+language whose letters carry marks above and below, the box is now as tall
+as its two lines; the rows of captured pieces give up the room and the
+board stays as it was. Every other language keeps the box it had.
+
+
+**Carry on? stands the way its game does (issue 168).** On a console held
+upright, the question asked on the way back into a game played upright --
+Flags, Math and the other games that turn with the console -- lay on its side,
+and so did an invitation's Play ...? in front of one. The splash before it already
+turned with its game; the question now does too. An invitation to a game
+other than the one kept is still asked lying down, because finding out which
+way that game is played would end the kept one. `kept_games_test.cpp` and a
+step of `walk_test.py` held upright hold it.
+
+
+**The signs in every header are one family (issues 149, 150, 152 and 153).**
+The padlock, speaker, phone, rotation lock, gear, Home, card, sync check,
+Bluetooth, Wi-Fi and battery were 13, 15, 18 and 20 rows tall, in green,
+amber, red, grey and two inks. They are all 15 rows now, in lines two pixels
+wide, in the theme's own ink, as in a phone's status bar. What a sign says, it
+says by its shape: Wi-Fi lights an arc for each step of signal, the clock has
+a tick once it is set and an exclamation mark until then, the card is full or
+an empty outline, and whatever is off has one slash through it. The one colour
+left is the battery's red, at 15% or below, and an exclamation mark beside the
+number says it as well, for themes whose red is faint and players who see
+colour differently. Wi-Fi's fan is even on both sides,
+Bluetooth's two triangles are one size, and the rotation lock is as large and
+as heavy as its neighbours, locked or not. What a finger presses has not
+moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
+sign in every state, and the mock-ups are drawn from those pixels.
+
+**The player's name on the home screen is a button (issue 160).** Pressing
+the name beside the Braino! mark opened the list of players before, and
+nothing showed it: the name was plain text. It stands in a button now, in the
+theme's own colours, with an arrow down after it where there is room. The
+name is never cut: the longest one, nine letters, is whole on every screen,
+for the administrator too, whose header also has the gear. Where room is
+short the arrow goes first, then the space either side of the name, then the
+larger writing. The four characters of this console's Bluetooth tag, under
+the name, are in a solid badge: they are there to be read, and pressing them
+does nothing. `test/host/launcher_header_test.cpp` lays the header out at
+every width from 240 to 640, both ways up, for names of one to nine letters.
+
+**Android 7 shows a translated line's words, and Roman's hint clears its box
+(issue 158).** On a Galaxy Tab A in Hindi, Flags' "Level 1" was an empty
+pill and Math's header said "Best --" and nothing else. A translated format
+holds the screens' own bytes, which are not UTF-8, and Android 7's C library
+gives up on such a format and writes nothing. The Android build now reads a
+format that is not ASCII a byte at a time (`host/android/src/HostFormatAndroid.cpp`)
+and leaves every number to the library as before; the Linux consoles and
+the boards never lost the words. `test/host/byte_format_test.cpp` holds it to
+glibc over every translated format in every language. Roman Numerals'
+hint, in landscape, stood half under the question's box in Hindi; it now
+ends above it, and English is where it was.
+
+**Hindi stays inside the launcher's tiles on a 240px screen (issue 158).**
+On the 2.8-inch board, switched to Hindi, the launcher's writing ran out of
+its tiles. The launcher takes its smallest writing whether it fits or not,
+and nothing asked the height: Hindi's lines are taller than any other
+language's, and its title and two lines of subtitle need 55 rows of a
+landscape tile 42 high. Now, where the three lines are taller than the
+tile, every tile takes one line of subtitle, cut with its mark when it is
+too long, and the title alone where even that would not fit; the space
+between the title and the subtitle counts the room Hindi's lines already
+carry under and over their letters. Upright, the title no longer runs one
+row into the subtitle, and the icon stays off the frame. English, Spanish,
+French and Russian are laid out exactly as they were.
+`test/host/tile_text_test.cpp` holds every language's line heights, the
+boards' and the PC build's, to the tiles of 320x240, 341x256, 426x240,
+480x320, 512x384 and 640x360, landscape and upright. A page turned in Hindi
+left a strip of the old tiles' colour in the gaps between them; it no longer
+does.
+
+**Human Body's figure is whole on the 4-inch board (issue 172).** The figure
+is drawn a row at a time, and at 480x320 a row of the picture is one or two
+rows of the panel, so every third one stayed ground and the body came out
+striped. A filled picture's rows now go from edge to edge and meet. Coin
+Flip's coin had the same gaps, down instead of across, and is whole too, and
+so are the hollows' shade in Mancala and the box lines in Microku. At 320x240
+nothing moves. `test/host/filled_picture_test.cpp` holds it on every panel
+shape.
+
+**Counting's and Percent's headings are whole at 480x320 (issue 173).** With
+the text drawn at the size of a stretched canvas, "How many objects?" lost
+the tails of its y and j to the line under it, and Percent's circle covered
+the foot of its question. The line under Counting's heading starts three rows
+lower, and Percent's circle stands nine rows lower in landscape, clear of the
+whole line. A pie's wedges and spokes end on its rim there too, in Percent and
+in Fractions: they ran past it at the sides.
+
+**Every quiz shows how far the next level is (issue 161).** Six dots stand
+beside the level: a right answer fills one, a miss empties two, and the
+sixth is the next level. Where a line is free the screen says it in words
+too, "3 more to Level 2", in all five languages; words that do not fit
+whole are left out rather than cut, and at the highest level the dots' place
+says "Top level", or keeps a full row where that does not fit. In games
+where a step is more than one answer -- a board cleared in Memory, a round
+in Sorting and Shapes, a row repeated in Cinnamon, a sum in Pencil Math, a
+puzzle in Crossword -- the dots stand alone. Trace and Cursive go up by
+letters finished and have none. Some screens gave something up for the room:
+the streak is gone from Counting upright, from Money upright and wherever
+its level's name is long, and from Percent on a narrow screen; Sorting
+upright no longer shows its best streak, and Shapes shows its best only
+where it fits. All of them are still kept, and Scores still lists the best.
+`src/games/LevelGoal.h` draws it for all 33 games that keep a level,
+`test/host/level_goal_test.cpp` tests what it says and draws, and
+`check_game_libs.py` fails on a game that forgets it.
+
+**On an Android tablet a quiz's words are one family of sizes (card 131).**
+A game's 320x240 canvas is stretched by a fraction on a tablet -- 1.6 times
+on the Galaxy Tab A -- and since 21 December its text grew with it, all
+three sizes alike. That put them 1 : 2 : 3.25 apart: small help lines, a
+middling question and very large answers on one screen. Now the platform
+says how much of that growth each size takes (`src/ui/TypeZoom.h`, one
+answer per platform): on Android Caption takes all of it, Text 0.9 and
+Display 0.7, so the help, the question and the answers are 26, 46 and 58 of
+the Tab A's pixels high instead of 26, 51 and 83. No size grows more than the
+canvas: a game fits its words in the canvas's units, and Caption at 1.1 of
+the growth, as first chosen, drew a fitted line a tenth wider than its room
+-- Chess's lobby in French by about 11 canvas pixels at each edge. Text is never drawn under
+its whole size, and no box moved. Grown words are also placed as the cell
+they are drawn in, and a middle datum by the middle of their capitals, so
+they are centred in their buttons: Botany's and Space's words sat 10 of the
+Tab A's pixels low in a 110-pixel answer, Math's numbers 8, and now sit
+within 3 either way. Every other
+platform answers all of it and places text as before,
+so the boards, the PC build, the Raspberry Pi and the RG40XX V draw exactly
+what they drew. The owner chose the sizes from a sheet of Roman Numerals,
+Botany, Space, Math and Flags drawn on the PC build at 512x384; tested by
+`test/host/type_zoom_test.cpp`; `BRAINO_TYPE_ZOOM=tablet` shows it on the
+PC build. Not yet seen on a tablet.
+
+**On Android, Settings says when its brightness is Braino's alone (issue
+155).** Braino's brightness slider is the tablet's brightness only where
+Android lets it write system settings. Without that the slider still dims
+Braino's own window, and looked as if it half worked. Now the caption above
+it says so in words, and what would change it: "Brightness: Braino's screen
+only. Allow Modify system settings". Once the permission is given the
+caption is "Brightness" again, within two seconds. A new per-platform
+interface, `src/hal/LevelReach.h`, answers; the boards, the PC build, the
+Raspberry Pis and the RG40XX V answer that the slider reaches the device, so
+their Settings are unchanged, and the sentence is in the Linux and Android
+translation tables alone. Not yet seen on a tablet.
+
+**A television is always drawn landscape, whatever was stored (issue 62).**
+Issue 49 took the orientation control away from a console whose screen
+cannot turn -- the Raspberry Pi, `display = hdmi` -- but a Pi that had
+stored Portrait or a 180 through the old control kept it, and had no way
+back but a factory reset. Now `Board::layoutMode()` and `screenFlipped()`
+answer unflipped landscape wherever `ScreenTurns::possible()` is false, as
+they answer the pose while Auto decides, and `effectiveRotation()` sets the
+profile's landscape rotation there. Nothing stored is rewritten, so a
+profile that one day says the screen can turn finds the choice where it was
+left. The rule is `src/hal/ScreenOrientation.h`, pure, tested by
+`test/host/screen_orientation_test.cpp`. Shown on the PC build with the
+Raspberry Pi Zero 2 W's profile at 1280x720, on a data folder whose
+`nvs.txt` held Portrait and a flip: the player picker and the launcher drew
+landscape and the right way up, `get layout` and `get flip` answered
+horizontal and off, and `nvs.txt` still held both afterwards; started
+without a profile, the same folder drew the screen turned, as before.
+
+**The site's header fits every width from 320px to 1920px (issue 59).** At
+1024px its nine links pushed Star on GitHub 98px past the edge, so the page
+scrolled sideways; at 768px it was 462px over, and at 1280px the links ran
+under the Braino! mark. The header's rules had been copied into seven
+pages with three different breakpoints. They are one file now,
+`site/nav.css`: in one row when everything fits, the mark and Star above a
+centred row of links when it does not, and the scrolling strip of links on
+a phone. `gen_site.py` and `check_docs.py` refuse a page that styles the
+header itself, anything in it fixed wider than a phone, and a mark or Star
+allowed to shrink. The Featured and Experimental cards and the game
+maker's longest inline paths no longer overflow a 320px or 375px phone.
+
+**Every page of the site has the same header links, and the visit counter
+(issue 65).** The links had been typed into each page and had drifted: the
+Android page had no Learning design, sent Privacy to the home page and
+marked Experimental as the page it was on, and Experimental was missing
+from four pages. `gen_site.py` now writes the header from one list, marking
+the page it is on, and refuses a template that writes its own. The Android,
+privacy and learning-design pages lacked the GoatCounter tag every other
+page had; they carry it now, the Android page says so beside its link to
+the privacy policy, and `gen_site.py` refuses a page without it. The header
+was also a few pixels taller on half the pages, which set a different line
+height; `site/nav.css` sets its own.
+
+**A right answer's words can be read on a control, in every theme (issue
+55).** "Tap for next maze" under *Maze solved!*, "Tap next" under *Microku
+solved*, Odd One Out's chart heading and Expansions' "Plays here" are
+words in the success colour on a control's panel, and
+`tools/check_contrast.py` never measured that pairing: Pocket's green was
+3.0:1 there and the light themes' as low as 2.5:1 (Paper), where text needs
+4.5. The check now holds it, and the colours moved to pass. The nine light
+themes share one deep green, now darker in the same hue (4.65:1 at worst,
+on Paper). Pocket has no hue to spend, so right is a deep green just
+lighter than its text, 4.58:1 on the panel, and wrong a near-black green
+below the text: the two are still told apart by lightness, 1.66:1 where
+they were 1.70. A deeper green would have made the black words on a right
+answer's button unreadable, so every button filled with the success colour
+now takes its words from the fill (`Ui::inkFor()`, as the project's rule
+already said): white on the light themes' green, the light green of
+Pocket's bar on its own, and black on the dark themes as before. That
+covers the answer buttons of Flags, State Flags, State Maps, US States,
+Fingers, Number Line, Calendar, Elements' quiz and GRE Words, and the
+invitations, Done, Place, Ready and New game buttons of the games across
+consoles. Classic and Silver had black on a dark green at about 1.9:1 on
+those buttons before any of this.
+
+**`BRAINO_SEED` fixes the group games' questions too (issue 55).** The
+seed set the firmware's random numbers, but the group games drew theirs
+from a generator the operating system seeded, so with the seed set Pin
+drop, Draw and guess, Bluff quiz and the rest still asked different
+questions on every run, and `tools/gen_tv_screens.py` could not take the
+same picture twice. Every generator whose draws decide what a run shows
+now starts from `host/src/HostSeed.h`, each on a stream of its own, and
+the firmware's stream is the seed exactly as before. Two runs with the
+seed at 7 asked the same questions in all eight group games. The phones'
+pairing code, keys and join tokens still never take the seed.
+
+**Pin drop's labels never cover each other (issue 55).** When players
+dropped their pins close together, their names and distances were drawn
+on top of one another at the reveal and could not be read. Each label is
+now laid out in turn, nearest the answer first: beside its pin where
+there is room, and otherwise moved up or down, or as far as it must go,
+with a line in the player's colour back to the pin. No label covers
+another, a pin or the answer's ring, and none leaves the map
+(`host/src/PinLabels.h`, held by `test/host/pin_labels_test.cpp` at four
+screen sizes with eight pins on one spot, in a row, in the corners and at
+random). The group games' pictures in `docs/screens/tv/` are retaken.
+
+**About keeps its words inside its panel, in every language (issue 58).**
+In Hindi on a 320x240 board, the controls page drew its last line onto
+Prev and Next, and the card-games page and the phones page ran under the
+panel's outline. In English the controls, warranty and credits pages
+crossed it too. Each page put its lines at fixed rows 14 pixels apart, and
+Hindi's letters stand taller than that. Now every block on a page --
+heading, paragraph, label, value -- is placed under the one before it, as
+far below as the language's letters need (`Lang::above()` / `below()`), by
+`AboutPages::Placer` (pure, `test/host/about_pages_test.cpp`). A block
+that would end past the panel's foot starts the page's next screen, which
+repeats the heading. A label stays on the screen of the value under it,
+and the counter counts screens, so Hindi's About is 25 screens at 320x240
+where English stays 19. No sentence was shrunk to fit. The phones page's
+New code button is as wide as its words. `BRAINO_FIT_LOG` on the PC build
+now also says when a line lies under something drawn after it or across an
+outline, and `tools/about_fit_test.py` turns every About screen in all five
+languages at 320x240 and 480x320 and fails on either: on the old layout it
+finds the Hindi pages above and the three English ones; on this one,
+nothing.
+
+**No environment can fix the phones' pairing code on a console (issue 57).**
+`BRAINO_PHONE_CODE`, which the walk and the game maker use to know the
+code, fixed it in every build, card images included, and a card image's
+environment can be reached without a tool: the kernel passes every word of
+its command line it does not know to init as a variable, and the command
+line is a file on the card's FAT boot partition. The variable is now read
+only in a build configured with `-DBRAINO_TEST_HOOKS=ON`, which a
+cross-compiled build -- every card image -- refuses; so is `BRAINO_SEED`,
+which fixed the random numbers the device id is made from, and
+`BRAINO_HOTSPOT_SCRIPT`, which chose the program run as root and handed the
+hotspot's password. Each image's
+`braino-run` also drops the `BRAINO_` variables it was handed before setting
+its own. `tools/check_privacy.py` fails on a read outside the test build, an
+image that turns it on, and a start script that passes variables through.
+The walk's CI build, the game maker's build and `tools/gen_tv_screens.py`
+use the test build; the walk stops at once on any other. Shown both ways on
+the PC build: without the hooks, a phone typing the variable's value is
+refused and the walk stops; with them, it pairs.
+
+**Leaving the launcher no longer reports heap it did not keep (issue 63).**
+Every return to the launcher logged `[heap] 'Launcher' left 6520 bytes
+short`, and the first about 9.4 KB, on the E32R28T-1 as in QEMU. Nothing
+leaked: the free heap in a game and on the launcher was the same after
+twenty returns as after the first. The 6,520 bytes were the card watcher's
+task, made while the launcher is up and ended about a quarter of a second
+after it goes, so the comparison ran while the task still held them; the
+first visit added its list and the data partition's mount, made once. The
+three now tell the comparison what they hold
+(`Watchdog::heldOutsideScreens()`), both ends of it count that back in
+(`Watchdog::screenHeap()`), and the watcher, done, waits suspended until
+the loop next looks and deletes it, which frees it at once rather than
+when the idle task gets to it. A screen's own allocation is still counted.
+
+**System Info opens without a one-second frame (issue 64).** Its Sketch
+row was `ESP.getSketchSize()`, which the Arduino core answers by hashing
+the whole 3.4 MB app image, and the Board tab builds its rows when it opens
+and again on every telemetry tick. Measured on an E32R28T-1, the storage
+rows took 970 ms each time and the worst frame went from 50 ms to 1,970 ms.
+The length is now read from the image's own headers, the way ESP-IDF works
+it out and esptool writes `firmware.bin`, once (`src/hal/AppImage.h`,
+tested by `test/host/app_image_test.cpp`): 2.5 ms the first time, 0.3 ms
+after, and the worst frame stayed at 53 ms. On that board it worked out
+3,483,856 bytes for the image under test, which was that build's
+`firmware.bin` to the byte and the core's own answer.
+Free app was the size of the whole app partition, because the core reports
+the next OTA partition and there is only one; it is now the room left in
+it, 181.8 KB. No OTA call is made to find the partition.
+
+**A `[power]` line and a console reply each reach the port in one write (issue 47).**
+
+**Playing from a phone keeps the console awake (issue 50).** Only a touch
+or a key moved the idle timer, and a group game is played on the phones,
+so a room playing one for longer than the idle time got the screen saver
+and then the lock screen over the game. Now every answer in a group game
+from a phone seated in it, every buzz and answer in a quiz played in
+groups, a key from a phone that typed the television's code, and a press
+the group game takes from the console's own controls all count as use
+(`host/src/PhoneActivity.h`, tested by `test/host/phone_activity_test.cpp`;
+the runtime asks `PhoneLink::takeActivity()` once a loop). Opening the
+page, reloading it, joining and typing a code do not, so a phone left on
+the page cannot keep a console awake. It holds the idle time off and wakes
+nothing. Driven on the PC build with a 30-second idle time: three phones
+played 22 rounds of Number race and Which is more? over 92 seconds, then a
+paired phone pressed only arrows for 80, with no saver; with only a
+stranger's phone opening the page, joining and typing codes, the saver
+came 30 seconds after the last key. Built without the runtime's one line,
+the same drive got the saver 31 seconds in, in the middle of the play. The
+ESP32 boards have no phones and are unchanged.
+
+**The licences travel with the binaries, in full (issue 53).** About's
+Artwork credits page now credits Human Body's drawings to DBCLS, under CC BY
+4.0, as modified: that licence asks for the credit where the pictures are
+shown, and the device is where they are shown. `THIRD-PARTY-LICENSES.txt`
+pointed at the Arduino core's and ESP-IDF's licences by URL; it now carries
+their texts, and every library's, from copies kept in
+`tools/third_party/licences/`, never fetched when a release is made -- with
+NimBLE-Arduino's NOTICE and the licences of the NimBLE host and tinycrypt it
+bundles, and the licence of TFT_eSPI's free fonts, which it left out.
+`tools/check_credits.py` fails when a credited library or the platform has
+no kept text, or a kept text is not the bytes recorded. The game maker's
+Windows installer does the same (issue 61): its `THIRD-PARTY-LICENSES.txt`
+named the libraries its Python is built with and carried none of their
+texts; it now carries OpenSSL's, libffi's, SQLite's, zlib's, xz's,
+mpdecimal's and Expat's in full beside CPython's and Inno Setup's, written by
+`tools/third_party.py installer-notices` from the same kept copies, and
+`installer/build.py` refuses a bundled Python whose parts report other
+versions, or an Inno Setup whose licence is not the one kept.
+
+**A slow frame no longer swallows a key on Linux (issue 51).** On the PC
+build, the RG40XX V and the Raspberry Pis, Back, Tab, Prev, Next and an
+arrow on a slider become a tap on the screen's own control, and that tap
+lasted 100ms by the clock: a frame longer than that -- a full repaint on a
+slow Pi, or any frame under the sanitizers -- went past it and the key did
+nothing, whether it came from a gamepad, a keyboard, a TV remote or a
+phone. Each tap is now held for a whole frame down and a whole frame up as
+well as its 100ms and 60ms (`host/src/HostFrameTaps.h`), and taps queue
+instead of cutting each other short; the BOOT press a remote's Back or Home
+becomes, and A, are held the same way. Each arrow press is one step of the
+selector even when it is let go before the host looks, a step that comes in
+the same millisecond as the last or after a long frame is no longer
+skipped, and a held arrow repeats only once two frames have passed. New:
+`test/host/host_frame_taps_test.cpp`, which plays frames of 5, 20 and 400ms
+and checks every press reaches the screen once, and `BRAINO_SLOW_FRAME_MS`
+in a `-DBRAINO_TEST_HOOKS=ON` build, which no image is built with. With
+frames 300ms slower, Next, Prev, Tab and a slider's arrows were all lost
+before and none after. The boards are unchanged.
+
+**Every promise has a row, and most have a test (issue 38).** The owner
+asked on 2026-12-22 whether the tests cover everything Braino promises.
+`docs/TESTS.md` lists the 149 promises made in the README, the site,
+About, PRIVACY.md, SECURITY.md and DATA-FLOWS.md once each, with what
+proves it and in which CI job: 107 by a test, 14 only by hand (with the
+check a person makes) and 28 still open, each with the test that would
+prove it. `tools/check_docs.py` holds the page to the tree. New with it:
+six rules in `tools/check_privacy.py` (the beacon reaches no name; no log
+or console reply carries the Wi-Fi network's name or password; the
+pairing code is never printed or stored; nothing reads a location; no OTA,
+Bluetooth connection service, and on a board no web server, ESP-NOW,
+mDNS or access point; the time-zone lookup asks for the offset only);
+walk steps for a new console's radios, the PIN asked every time, the
+cable console's gates and lockout, Guest storing nothing and a restart
+leaving Guest active; and `wasm/sandbox/check.py`, which proves a card
+game's data stays on its card and had no CI job, now runs in
+`walk-cards`. Run again, it found nothing on the card: it played as a
+player, and since only the administrator's session finds new games it
+needed the games given to that player first, so it now starts with them in
+the player's games list.
+
+**A new game or app ships with its automated tests, or it is not released
+(issue 39).** The owner's rule of 2026-12-22, now step 16 of "Adding a game
+or an app" in `CLAUDE.md` and in `AGENTS.md` and `CONTRIBUTING.md`. Every
+entry in `APP_REGISTRY` needs a host test of its logic, whose header names
+it on a `// Covers: <id>` line, and a play of its own in `tools/walk_test.py`
+by the remote's keys and by the phone's touch pad, written under
+`@plays("<id>", "keys")` and `@plays("<id>", "touch")`; the walk runs each
+play when it opens the app's tile. A new checker, `tools/check_game_tests.py`,
+fails on an app missing either, and runs on every pull request and, with
+every other checker, before every release; `tools/check_release_gate.py`
+now fails if the checker or its list is taken out of the tree or the
+release's checks skip it. The 49 host tests that already test a game or app
+say so; where `docs/TESTS.md` lists what proves each promise, a test counts
+only if one of its `test` rows names it. The 60 games and apps from before the rule are in
+`tools/game_tests_baseline.json`: 13 without a host test (Microku,
+Tic-Tac-Toe, Whack A Mole, Maze, Slide Puzzle, Dice, Coin Flip, Piano, Sea
+Battle, Sign ABC, Settings, Wi-Fi and Nearby), and all 60 without a play,
+since until now the walk only opened each one. That list may only shrink: the
+checker refuses an id the file did not hold when git first saw it, and one
+that has earned its test and is still listed.
+
+**On an Android tablet a card game's saves go to Braino's own folder on the
+same card (issue 48).** Since Android 4.4 an app may write on a removable
+card only inside its own `Android/data/<package>/`, so a tablet could read
+a card's games but not keep their saves. The owner's decision of
+2026-12-22: on a tablet they go to
+`Android/data/io.github.iamankushpandit.braino/apps/<id>/saves/` on the
+card the game came on, so they still leave with it. Other consoles do not
+read them, a tablet does not read the card's own `apps/<id>/saves/`, and
+Android deletes the folder if Braino is uninstalled; the README says so.
+Android names the folder and the package (`BrainoCards.java`), and
+`HostCardFolders::savesRoot()` is the platform's answer for where a card's
+games save: beside their code on Linux, unchanged. A folder Android names
+anywhere but inside that card is refused, so a save never lands on the
+tablet; with none, the game plays and keeps nothing. The path rule is
+tested by `test/host/card_saves_test.cpp`. Not yet tried on a tablet.
+
+**The game maker installs on Windows from one small file (issue 43).** The
+owner's decisions of 2026-12-22; held back from the release since
+2026-12-23. Actions builds `braino-<version>-game-maker-windows-x64.exe` and
+its `.sha256`: an Inno
+Setup installer for Windows 10 and 11 that installs for one user with no
+administrator, carries the game maker and a Python to run it on, and puts
+**Braino! Game Maker** in the Start menu. The coding model and the compiler,
+about 5.5 GB with the usual model, are not in it: the first start lists
+every download with its size and where it comes from, warns how much disk it
+needs, and downloads nothing until its button is pressed; then it shows a
+bar for each step and each file. That first start is the same Python steps
+as setup, run from the maker's page, so another installer can reuse it. The
+uninstaller removes everything installed and downloaded, and asks before
+deleting the model and the games you made. It is not signed, so Windows
+says *Windows protected your PC*: **More info**, then **Run anyway**. An
+installed copy has no git, so a finished game is packed into a zip to upload
+on GitHub's own page. It is built in Actions from source and never kept in
+the repository: `game-maker-installer.yml` builds it, installs it, starts
+it, asks it what it would download, uninstalls it and checks nothing is
+left, on every pull request that reaches the game maker. The site has a page
+of its own for it, **Game maker**, with what it is and what it is not -- slow on a laptop,
+rarely right first time, unable to open a game on the consoles on Windows
+-- how to install it and how to use it, with pictures of its page. CPython
+and Inno Setup are credited in README, NOTICE.md and
+`tools/third_party.py`.
+
+**The game maker installs on FydeOS and ChromeOS too (issue 44).** The
+owner asked on 2026-12-22; held back from the release like the Windows one.
+Actions builds `braino-<version>-game-maker-fydeos.sh` and its `.sha256`: one
+shell script,
+run with `sh` in the Terminal of their Linux environment, that installs the
+game maker for you alone, with no sudo, into
+`~/.local/share/braino-game-maker`. It downloads the Python `setup.sh` pins
+(about 57 MB, from python-build-standalone on GitHub, checked against its
+checksum) and adds **Braino! Game Maker** and **Stop Braino! Game Maker**
+to the launcher; the first opens the maker's page in the browser outside
+the container, through the system's own port forwarding. The first start is
+the Windows installer's: the same list, sizes and button, nothing
+downloaded until it is pressed. Its uninstaller removes everything it
+installed and downloaded and asks before deleting the model and the games
+made. A script, not a `.deb`, because the maker writes where it is
+installed, so it installs per user, and because the launcher's Uninstall of
+a `.deb` could not ask. Actions builds it from source and tries it in fresh
+Debian 12 and 13 containers -- installed, started and stopped from its
+launcher entries, its page asked what it would download, uninstalled twice
+-- and `verify` waits for it. The maker now stops the model
+it started on SIGTERM, as on Ctrl+C. The game maker page and the README have
+a FydeOS section. It has been tried in Ubuntu in WSL, not yet on FydeOS.
+
+**The setup offers to name the consoles nearby (issue 36).** The owner asked
+on 2026-12-22 that naming them not be left for later. Once Nearby play is
+switched on at its step, the next step says how many consoles are heard and
+how many have names, and **Name them** opens Nearby's own screen, with its
+Name chips and keyboard; **Home** comes back to the setup. Until a console
+is heard it says so, and the step can be waited on or passed by with
+**Skip**; its **Next** is dimmed until one of them has a name. It is step 16,
+stored like the others, so a power cut on it comes back to it, or goes on
+past it if Nearby play has been switched off since. Names are still the
+administrator's, still kept on the console and never sent.
+
+**Every ESP32 image is started in an emulator before it can be published
+(issue 34).** The owner's decision of 2026-12-22, under the rule of
+2026-12-21 that every image is run in an emulator before a release. A new
+workflow, `esp32-qemu.yml`, puts each merged image -- the file the web
+installer writes -- into Espressif's QEMU and passes it only if the
+bootloader reads the partition table, verifies the app in its partition
+and the app starts; an image whose app does not fit, or whose partition
+table does not match it, fails there. That is the check that would have
+caught 5.16.0's change of partition table before it reached a board. A
+new diagnostic environment, `env:qemu`, is the 2.8-inch board's firmware
+with no battery sense and no SD slot, and its touch declared capacitive so
+no calibration is waited on; it is booted until Braino answers `identify`
+on its serial console with the commit it was built from, and a few
+commands that only read. `ci.yml` runs it after its builds and `verify`
+judges it; `release.yml`'s `publish` needs it, on the images it publishes;
+`tools/check_release_gate.py` holds both. Then **Braino is walked in
+QEMU**: `env:qemu` draws with TFT_eSPI into QEMU's virtual panel, reads
+taps sent on its second serial port as the FT6336U's registers, and has no
+speaker; `tools/esp32_qemu.py walk` skips the first-time setup, opens all
+53 game tiles as Guest (the two the boards leave out open the Compatibility
+screen), types the administrator's PIN and opens every system app, and
+photographs each screen. It fails on a reset, a panic, a frame past the
+watchdog's 3 s stall line, a blank screen, a press that changed nothing or
+a count that is not the catalogue's, and the pictures are kept with the
+run. To make a screen change fit the frame budget in QEMU, `env:qemu`'s
+flash operations no longer stop the other core or switch the cache off
+(`QemuFlash.cpp`); that one change took the administrator's launcher from
+3.4 s to about a second. For the same reason the running app is measured
+from its headers rather than hashed again when System Info asks its size:
+QEMU's SHA peripheral took 3.7 s over it. What still needs a board: the real panel's
+controller and SPI timing, resistive touch and its calibration, sound, the
+radios, the SD card and the battery. `tools/esp32_qemu.py` fetches the
+emulator (one pinned release, checked against its SHA-256) and runs every
+check, the same on a laptop under WSL as in CI.
+
+**A step of the setup can be skipped on its own (issues 37 and 137).** The
+owner asked on 2026-12-22 for a way to skip one step as well as the whole
+setup, and on 2026-12-24 for it to be a button beside Next rather than
+another word on it. A step that asks something now has four buttons under
+it: **Back**, **Leave setup**, **Skip** and **Next**. Next goes on and keeps
+what the step shows. Where there is nothing to keep yet it is dimmed: on
+Wi-Fi until a network is set up or the device is on one already, as a tablet
+can be, and on naming the consoles nearby until one has a name. Skip goes on
+and changes nothing: a choice already made on the step stays, because each is
+stored as it is made. The administrator's PIN is the one question with no
+Skip: going on with 0000 is still asked in words ("Keep 0000?"). Welcome,
+Privacy and Finish only say something, and the tour has End tour, so they
+have none either. Leave setup is what ends the whole setup, the name it
+already had behind the PIN, and it still asks before it ends anything.
+
+**A console on a television with no Wi-Fi makes one for the phones.** The
+owner's decision of 2026-12-22, which replaces "no console makes a network
+of its own" (issue 32). On a console with HDMI -- both Raspberry Pis, the
+RG40XX V, and an Android tablet with an HDMI socket -- the hotspot starts
+when no network is saved, or when the saved one has not been joined for 90
+seconds, and stops as soon as the console is on Wi-Fi. It is WPA2, with a
+name and a password drawn from `/dev/urandom` at each start; the join card
+shows both and its code is the Wi-Fi code a phone camera reads, so one scan
+joins the network and the page opens by itself. The password is handed to
+`braino-hotspot` on its standard input and is never logged or stored, which
+`tools/check_privacy.py` now holds (`check_hotspot_keeps_its_password()`),
+along with WPA2 and one identical script in every image. A join from the
+Wi-Fi screen takes the radio from the hotspot; the firmware's own retry
+does only while no phone is on the page. When to start and stop is
+`host/src/HotspotPolicy.h`, pure and tested by
+`test/host/hotspot_policy_test.cpp`. The RG40XX V's image gains hostapd and
+dnsmasq. About's phones page says when phones are on the console's own
+network. Not yet tried on a board: the access point itself, on each radio,
+is for the next card.
+
+**A phone types a code before it is the remote (issue 29).** Any phone on the
+console's Wi-Fi could open the page and drive the console. Now the join card
+and About's **Phones in the room** page show a four-digit code, and the
+console takes a phone's arrows, keys, typing, touch pad and PIN entries only
+once that phone has typed it; group games stay open to every phone. The code
+is made at each start and kept in memory, never stored or logged, and the
+administrator's **New code** on that About page makes a fresh one that every
+phone has to type again. A paired phone is given a key, so a reload or a
+dropped connection does not ask again. Three wrong codes make every phone
+wait 30 seconds, and so do three wrong admin PINs typed on phones -- a count
+the serial console's `unlock` now shares (`src/engine/PinTries.h`), so the
+cable and the phones cannot each have three tries. The logic is
+`host/src/PhonePairing.h`, tested by `test/host/phone_pairing_test.cpp`; the
+walk and the game maker type a fixed code they give the program
+(`BRAINO_PHONE_CODE`, read only in a test build: see issue 57 above).
+
+**The documents say that an ESP32 board's Wi-Fi is off during a card game
+(issue 33).** On a board, opening a game from a card stops the Wi-Fi station
+for the memory it holds, and leaving the game starts it again; so while one
+is open the clock is not synced, the time-zone lookup waits and the update
+check waits. The owner decided on 2026-12-22 to keep that and say it. The
+README's "Games from a card" and its update check section say so, and so does
+About's page on games from a card, in its paragraph on what a game cannot
+reach, only where it is true:
+`SleepPower::stationRestsForCardGames()` is the new platform answer it reads,
+true on the ESP32 boards and false on Linux and Android. A Raspberry Pi Zero
+on a network keeps its Wi-Fi on for phones, so a card game leaves it alone
+there. The update check waits for a card game to close on every console.
+Nothing else about what the Wi-Fi does has changed.
+
+**A release carries a card game, ready to copy.** Tap Square had a listing
+and a build script but no built game, so nobody could put a card game on a
+card without a compiler. Every release now carries
+`braino-<version>-card-games.zip`: an `apps` folder to unzip at the top of a
+microSD card, with Tap Square's `game.txt` naming the SHA-256 of its
+`game.wasm`. The game is compiled from its C source in CI
+(`.github/workflows/card-games.yml`, `tools/pack_card_games.py`), on every
+pull request and as a job the release's publish waits for, so a game that
+no longer builds stops the release; every test app under `wasm/` is compiled
+by the same job. The site's Install tab and the README say how to put it on
+a card and that the administrator gives it to a player before anybody else
+sees it. Tap Square's listing no longer says it needs quick taps: a remote's
+arrows and OK and a handheld's d-pad play it as well as a finger, so the game
+a release ships plays on every console that takes card games. `game.txt`
+now carries the licence notice in its comments, which
+`tools/check_licenses.py` holds and the game maker writes. `wasm/braino.h`
+calls itself API 1, what every console with card games offers, rather than a
+spike, as `docs/WASM_SPIKE.md` now says too, and its sound numbers are held
+to `src/hal/Sound.h` by `static_assert`s in `src/wasm/WasmPlay.cpp`, so a cue
+added in the middle of the vocabulary cannot quietly change what every card
+game plays.
+
+**Odd One can be played without telling colours apart.** On the Colour
+and Close colours levels, and in the rounds of the later levels that ask a
+colour, the odd card differed from the others only by its colour, so a
+screen without colour -- or a player who sees colour differently -- was
+offered levels with no answer. That odd card now has a hole in the middle of
+its shape as well. It is drawn where colour cannot be relied on: in the
+Colour-safe theme, and on a screen that says it gives no colour. In every
+other theme the colour levels still ask the colour. So Odd One does not need
+a colour screen, and the course's host test deals every level with colour
+left out and fails if the odd card is not still the only one of its kind.
+
+**Every screen 5.16 added has a picture.** Expansions and About's page on
+games from a card have mock-ups in `docs/screens/` and on the theme sheets.
+The group games, the join card and the phones' page are drawn by the Linux
+host, which the mock-up generator cannot draw, so `tools/gen_tv_screens.py`
+takes them from the PC build: the join card, the list of games and each of
+the eight games on a 1280x720 television, and the page on a phone, with
+four players called Fox, Owl, Bee and Elk. They are in the README, and the
+site shows Number race on the television and on a phone under the Raspberry
+Pi's group games. `tools/check_docs.py` holds the tool's list, the pictures
+and the README to each other.
+
+**wasm3 is credited, and the libraries' licences go with the binaries.**
+wasm3, the interpreter that runs games from a card, is in every ESP32
+product image, the Linux card images and the Android build, and the README's
+dependency table, its licence section and NOTICE.md did not name it. They
+now name it, and every other library a build compiles in, with its version,
+its licence and who holds it. A release carries `THIRD-PARTY-LICENSES.txt`
+beside the ESP32 images, and the web installer serves it beside its
+firmware: each library the images contain, with its licence files exactly as
+it ships them. `tools/check_credits.py` fails when a build compiles in a
+library `tools/third_party.py` does not list, at a version it does not
+state, or that README and NOTICE.md do not credit. The README also no longer
+says every picture is MIT or public domain: Human Body's drawings are CC BY
+4.0, and the capitals are ODbL.
+
+**The phone page answers only phones on a private network, and the
+checks reach what 5.16 added.** The page Group games serve now closes, as
+it accepts it, any connection from outside a private network, link-local or
+the machine itself, so a console given a public address answers nobody.
+`tools/check_privacy.py` now holds the four
+outbound flows beyond the firmware: every whole-device Linux image under
+`host/` -- the RG40XX V's and both Raspberry Pi images -- may carry no
+package that reaches out on its own, start no DHCP client at boot, keep
+IPv6 compiled out, and have no overlay file that runs a time client or a
+downloader, names a server, forwards traffic or lets the hotspot's DNS ask
+anyone upstream; every call a game from a card can make must be declared in
+`wasm/braino.h`, none may speak of the network, and the card-game runtime
+may include no network header and link none of wasm3's own import
+libraries; and the phone page, the group games and the hotspot may open no
+connection, resolve no name or load anything but the console's own address.
+`tools/check_frame_rules.py` now scans `src/wasm/` too, counting the
+ESP-IDF's `heap_caps_` allocations and wasm3's, which it had missed; the
+fifteen lines that allocate there today, each with its reason, are its
+baseline and may only fall, and the memory rule in `CLAUDE.md` names them
+rather than saying the firmware has none.
+
+**Android tablets with a card slot play games from a card; the Portal+
+takes none.** The Android app carries the card-game runtime the other
+consoles have. A tablet reads `apps/` at the top of a microSD card in its
+slot, or a USB stick, and watches for one being put in or taken out while
+Braino runs, as the RG40XX V watches its second slot; a tablet with no
+removable storage has no card games, and nothing about that is a list of
+models. The Meta Portal+ takes none, card or stick: its console profile says
+so, and it shows no card mark and no Expansions tile. Reading the card needs
+Android's storage permission, which `build.ps1 -Install` grants. Android
+lets an app write on a removable card only in its own folder there, so a
+game from a card is expected to play on a tablet without keeping its files;
+that, and the rest, waits to be seen on a real tablet. The log names a card
+by its place in the list, never by its path, which carries the card's
+serial number.
+
+**The setup does not ask a television which way up it is, and the tour
+shows games from a card.** The Raspberry Pi's only screen is a television,
+which stands one way up, so its first-time setup no longer asks which way up
+the screen goes and stores nothing for that question; every console that can
+be turned is still asked. On a console that takes games from a card, the
+tour has a page more: Expansions' tile, ringed on the launcher page it is
+on, and the card its games have on their tiles. The tour's list of apps
+no longer names Apps, the hidden entry every card game is played in, which
+has no tile.
+
+**Settings and the console follow the same answers (issue 49).** On a
+television, Settings' Device tab no longer offers Landscape, Portrait and
+the two turned positions: the theme takes the whole top row, and the
+console's `set layout` and `set flip` answer `err refused this screen
+cannot turn`. On the Meta Portal+, whose image has card games and whose
+profile takes no card, the tour has no page about games from a card, its
+list of apps does not name Expansions, and a player's games list does not
+offer it; the launcher already drew neither the card mark nor the tile.
+Walked on the PC build under the Raspberry Pi's profile, the Portal+'s,
+and no profile at all, which is a board's answers.
+
+**About says what the console does for phones.** On a console where phones
+can join -- one with an HDMI socket: a Raspberry Pi, the RG40XX V -- About's
+radio page said its Wi-Fi was for the clock only, while the console served
+phones a page. There it now says "Wi-Fi: clock every 6h, and phones.", and a
+new page, **Phones in the room**, follows the radios: phones on the same
+Wi-Fi open a page the console serves, to be its remote and to play group
+games; nothing leaves the network for it; nothing about a phone, or a name
+typed on one, is stored; and whether the page is up and how many phones have
+it open, read from `PhoneLink`. A console without phones -- every ESP32
+board, a PC or tablet with no HDMI socket -- has no such page, and its radio
+page is as it was. In all five languages (machine drafts, marked for a
+reader). `test/host/about_pages_test.cpp` holds the paging that steps over
+the page where it is not shown.
+
+**The group games speak the console's language, on the television and on
+the phones.** The join card, the eight games' titles, instructions,
+questions, buttons and results, and Quiz time's questions were English
+whatever the console was set to, and the phones' page translated only its
+own buttons. Now all of it follows Settings, in all five languages, and
+changes the moment the language does. The phones are sent UTF-8, Hindi
+included. The words that are played with -- the word drawn, a bluff, a word
+spelt, Name one's answers -- stay English, and the lobby says so. The
+page's help names all eight games, not four. With eight players the
+television shows all eight, made smaller or on two rows where it once left
+the last two off. No buzzer round opens while the join card is up.
+A ninth phone sees "The group is full." instead of having it wiped by the
+next update.
+
+**The site and the README say which games each device does not play.**
+They said the same games were on every device and that the RG40XX V traces
+letters with its d-pad. The Games tab now lists, per kind of device, the
+games left out of its image and the games shown dimmed there, and the
+counts on the page are worked out from the code (`tools/console_games.py`),
+not typed; `check_docs.py` holds the README's table to the same answer.
+
+**Nothing is released until every image is built and tested.** A release
+used to be published by one job, and the card images were started after it
+by tagging them, so the release and the site's Install tab named cards that
+were still being built -- or, for the Raspberry Pi, not yet known to boot.
+Now pushing `v<version>` is one run, from that commit, that walks the PC
+build with the sanitizers and runs every host test, compiles Android, builds
+every ESP32 board, builds both Raspberry Pi images and boots each in QEMU
+until Braino answers on its serial console with that commit, and builds the
+RG40XX V's card. Only when all of it has passed are the two cards published,
+then the release, then the site, which is not deployed while any of the
+three is missing. The Raspberry Pi images are also built and booted on
+every pull request that reaches them. `tools/check_release_gate.py` fails if
+a release stops waiting for any of it.
+
+**The game maker makes games from a card.** `tools/game_maker/` no longer
+adds a game to the firmware. It makes a small WebAssembly game in
+`wasm/<id>/` and the `apps/<id>/` folder that goes on a microSD card. It
+asks first what the game needs -- drawing, dragging, quick taps, typing,
+colour, a fast screen, or nothing but presses -- and shows which consoles
+will play it, read from the firmware's own tables; the answer goes into the
+game's listing. The local model writes one C file against `wasm/braino.h`
+from a new brief and starting game; the tool compiles it, reads the `.wasm`
+against the runtime's limits, and, in the PC build with card games, opens it
+once for every panel size the boards have and under every console profile,
+passing a shape when the program played the game or showed it dimmed as its
+listing says. `cli.py` does the same from a terminal without the model, and
+`wasm/tapsquare/` is the starting game made that way. The PC build's
+`@open` finds a game from the apps folder and answers `dimmed` for one the
+console does not play. Not done: the web build has no card-game runtime, so
+on Windows without WSL and on macOS a game is compiled and checked but not
+opened; and the model has not yet written a game from the new brief.
+
+**The games speak the console's language on Linux and Android.** Every
+game's questions, buttons, results and lobbies, the facts in Botany, Animals,
+Human Body and Space, and the element, country and capital names now come in
+Spanish, French, Hindi and Russian on the PC program, the card images and the
+tablets: about 6,400 strings more, all machine drafts awaiting a native
+reader. The ESP32 boards keep the games in English, because the four
+languages would take about 720 KB, far more than the boards have free (making the
+games translatable cost the boards about 19 KB, for the calls alone);
+`gen_lang.py` now writes the boards' tables and Linux's from the same `.po`
+files, and only Linux's carry the games.
+
+**Games from a card need the PIN on the serial console.** `wasm <name>`,
+`wasm stop`, `wasm clear`, `wasm log` and `wasm-put` ran and wrote games
+from a cable with no PIN, in every image with card games; they now need
+`unlock` like any other change, and only the bare `wasm` list stays open.
+`wasm <name>` also opens only what the launcher would give the player using
+the console: anything for the administrator, a game given to that player,
+nothing for Guest. `tools/wasm_bench.py` asks for the PIN and unlocks first.
+
+**Only the administrator finds new games on a card.** Every look at a card
+read every game on it whoever was playing, and a game nobody had approved
+was hidden from other players but still parsed, measured and checked. Now,
+while anybody but the administrator plays -- Guest included -- the console
+reads only the games the administrator has already given to some player; any
+other folder is passed over by its name, and its listing, its code and its
+saves are never opened. When the administrator plays, the next look reads
+the whole card and new games appear on their launcher and in Expansions as
+before; the Pi, which reads its cards once at start, reads them again then.
+The rule is `CardGrant::mayRead()`, pure and host-tested beside the rule
+for who plays what, and the bare `wasm` list on the serial console follows
+it. About's card page says so, and for anybody but the administrator counts
+the games given to players rather than all the card holds.
+
+**A game given from a card is that file, not just that name.** The
+administrator gave a card game by its id, so a different `game.wasm` copied
+into the same folder -- a card swapped, a game overwritten -- reached every
+player the first was given to. Now the console keeps the SHA-256 of the file
+beside each game given (one console blob, at most 32 games), works out each
+file's hash as the card is read, and checks it again as the game loads. A
+file that changed makes the game new again: players do not get it, the
+administrator's next look takes it back from every player's list, and
+Expansions shows it as *Waiting* until the administrator gives it again,
+which approves the file it has then. A listing that carries a `sha256` must
+match its file or the game is refused ("Its file is not the one its listing
+names"); one without gets its file's hash when it is given. Games given
+before this keep working: they take their file's hash once, at the
+administrator's next look. The rules are `CardGrant::Approvals` and
+`CardGrant::settle()`, pure and host-tested; About's card page counts the
+games waiting for the administrator.
+
+**A game from a card keeps nothing on the console, draws only in its own
+part of the screen, and is only played from its own folder.** Three things
+the spike left in the product images are gone from them:
+- **No log.** Every load and close of a card game added about 1 KB to
+  `/apps/<name>.log` on the console's data partition, and a game that called
+  `braino_log()` every frame made a write to flash every frame, with no end.
+  Product images keep no log at all; the bench images (`env:wasmspike*`, or a
+  PC build with `-DBRAINO_CARD_BENCH=ON`) keep one of at most 8 KB a run,
+  written at most once every five seconds while the game plays
+  (`src/wasm/WasmLog.h`). On every image a game is heard on the serial log
+  four lines a second at most, and the rest are counted.
+- **No drawing outside the game's area.** A drawing call given a position or
+  size outside -32768..32767 is refused before any sum is made, so no sum
+  can wrap round; a button and an image are cut to the game's area before
+  the panel is told where to draw, so an image can no longer write through
+  the panel's raw window off its edge (`src/wasm/WasmClip.h`).
+- **Only a game in its own folder.** A loose `<name>.wasm` with no folder
+  and no `game.txt` is not listed and not run, and a game with no folder no
+  longer falls back to keeping its scores and saves in the console's own
+  storage: a card game writes nothing to it, on any image. The bench images
+  still run a loose file, which is what `wasm-put` sends; every other image
+  answers `wasm-put` with `err bench`.
+
+`test/host/wasm_sandbox_test.cpp` holds the log's limits and the drawing
+cuts; `wasm/sandbox/` makes three small games that try each (a flood of log
+lines, drawing far off the screen, a loose file) and runs them on the PC
+build.
+
+**The update check no longer freezes the screen when memory is short.** A
+secure connection needs tens of kilobytes and one large block; started
+without them it waited out its timeouts, seconds of a frozen screen, and
+then failed anyway. It now looks first, and when the heap cannot carry the
+handshake it sends nothing, records the check as not sent on the Traffic
+tab, and tries again half an hour later as after any failure. It needs
+about 60 KB free. A 2.8-inch board with Wi-Fi and the beacon on had 50 KB
+before the two screen arenas below and has 78 KB with them (measured on an
+E32R28T-1), so it checks again; a board that is short skips the check rather
+than risk a crash. It runs in the images with games from a card as well,
+where it had been switched off: it waits while such a game is open, stops
+the launcher's look at the card slot for as long as it takes, and gives a
+handshake eight seconds where the library's default was two minutes -- the
+two minutes the screen used to freeze for. A Raspberry Pi no longer brings
+its Wi-Fi up every fifteen minutes for a check that never ran.
+
+**A memory card holds about 12 KB less of the heap.** The card was mounted for
+five open files, the core's default, and FATFS keeps a file with its own
+sector buffer for each from the mount on, used or not. Nothing here opens
+more than two at once, so it is mounted for two: three fewer, at about
+4 KB each (measured on the 4-inch board, where a mounted card cost 26 KB).
+
+**The games take RAM one at a time.** All 53 were built at start-up and held
+24 KB for as long as the console was on, Go alone 5 KB. They share one game's
+worth now: the game open, or the last one left, so Carry on? still works. A
+game left in the middle is kept until another game is opened; the board games
+save themselves and come back as they always have after a power cut. About
+19 KB more for the heap on boards with no PSRAM.
+
+**Settings, Wi-Fi, Scores, About, System Info and Nearby take RAM only while
+they are open.** Each was a static instance for the life of the console; now
+they share one block, built when the screen opens and taken down when it is
+left (`src/engine/ScreenArena.h`). Static RAM fell by about 9 KB,
+which is 9 KB more for the heap on boards with no PSRAM. Nothing on screen
+changes: each of them already started afresh every visit.
+
 **The first time it is switched on, the console asks how to be set up.** One
 question a screen, with Back, Next and a progress bar: which way up, the
 administrator's name and PIN, Wi-Fi and the time zone, sound, brightness and
 theme, the players, each player's games, nearby play, and what stays on the
 console; then a tour of where everything is. Nobody used to be told that the
 administrator's PIN was 0000. Now it is asked for, twice, and keeping 0000
-takes a second press. Every question can be skipped, and a time zone nobody
+takes a second press. Every other question can be skipped, and a time zone nobody
 picks is looked up when the console connects, as it always was. The step is
 kept, so a console switched off half way carries on where it was, behind the
 PIN if one has been chosen.
 
+- **Opening a game after a card game no longer writes past the kept-games
+  table.** A game from a card was taken for the game the games' arena held,
+  and its launcher index is 0xFF, so the next built-in game opened cleared
+  entry 255 of a 53-entry table -- a write into whatever followed it in
+  memory. The table is `engine/KeptGames.h` now, reached only through one
+  index that is 0xFF for anything but a built-in game, and it ignores any
+  index outside it. A card game is not built in the arena, so the game left
+  before it can still be carried on after it. `test/host/kept_games_test.cpp`
+  holds both.
+- **One type scale.** Writing comes in three sizes, each
+  with a job -- a headline, the text that is read, and small print for a
+  unit or a key -- and a screen names the job rather than a size
+  (`src/ui/Type.h`). The system screens and the launcher are on it; most
+  games still name sizes, and `tools/check_type.py` lets that count only
+  fall. On the PC build, a
+  tablet or a television, a game's text now grows with its picture instead
+  of staying at its smallest size inside it. On the Portal+ and the Galaxy
+  Tab A the screens are laid out at the largest whole scale again (480x270
+  and 341x256), so all their writing is bigger; the portrait launcher there
+  is 2x2.
+- **Every subtitle on the launcher is whole.** A subtitle too wide for its
+  tile goes onto two lines in landscape as it did in portrait; on a 320x240
+  board one line cut every one of them to about thirteen letters. Go's is
+  now "Friend or computer.", like Chess's, and Botany's "How plants grow.",
+  the two that did not fit in two lines there.
+- **Space in portrait writes its fact in full-size letters.** The sentence
+  after an answer was the console's smallest print; it is the size of the
+  question now, on up to three lines, and the four answers moved down to
+  make room. The first game of the type scale's portrait pass.
+- **A console offers only the games its own controls play well.** Trace,
+  Cursive, Maze, Whack and Crossword say what they need -- drawing,
+  dragging, quick taps, typing -- and each console's profile says what it
+  gives (`plays` in `host/consoles/`). The RG40XX V shows all five dimmed
+  and plays 48 games; the Raspberry Pis, whose phone remote draws and types,
+  dim Maze and Whack and play 51. Tablets and the PC play all 53, and the
+  ESP32 boards 51, for want of room (State Flags and State Maps, below).
+- **Search, at the top of the launcher's A-Z rail.** A magnifier above the
+  letters opens a screen with a field and the keypad: each letter typed
+  narrows the matches drawn under the field, best first -- a title that
+  starts with the letters, then a word that does, then anything containing
+  them, then a game whose subtitle or blurb has a word starting with them
+  ("tab" finds Multiplication by "Times tables.") -- and pressing one opens it exactly as its tile would. OK puts the
+  keypad away and gives its room to the list. It finds what the launcher
+  shows that player and nothing else, in the language the screens are in or
+  in English. The launcher itself is unchanged.
+- **A game from a card goes through the same doors as a built-in one.**
+  Discovery reads each folder's listing, so a card game's tile carries its
+  own title and subtitle; one that needs what this console lacks is dimmed
+  and opens the Compatibility screen, as does one whose listing is damaged,
+  was made for a newer Braino, or has the id of a game already here, each
+  saying why. Before a game runs its file is checked against the SHA-256 in
+  its listing, and its memory is capped at what the listing asks for, never
+  above the console's own cap. What it stores -- its slots, its best score
+  and the state of a game across consoles -- is written to its own
+  `saves/` folder on the card, never to the console, so a card taken to
+  another console takes its scores with it and leaves nothing behind. Guest
+  keeps nothing there but a game across consoles, as with a built-in game.
+  A card is looked for every ten seconds on the ESP32 boards.
+- **The Raspberry Pi Zero is on the site and in a release.** The site's
+  Home, Get started and Install tabs have the Pi beside the other devices:
+  what to get, both card images and how to write one, the controls and
+  group games. A release now publishes `card-rpi-v<version>` beside it,
+  with both boards' images, checksums and source, as the RG40XX V's card
+  is. The README's device table, its badge and the
+  repository's About text name it, and `check_about.py` holds them to it.
+  The television in the line-up of platforms is a real one, an LG OLED
+  evo G5, drawn in the outline and at the angle of Dennis S. Hurd's
+  photograph of it (CC BY 4.0, credited in NOTICE.md and the page's
+  footer), with its slim border and stand and the PC build's launcher
+  inside the border; the picture comes from `tools/gen_pi_tv.py`.
+- **Android is named with the other platforms.** The repository's About
+  text says Android, experimental, beside the boards, the handhelds and
+  the Pi, and `check_about.py` now holds the README's opening, the site
+  and the About text to naming it whenever `host/android/` is in the
+  tree. It also fails an About description longer than the 350
+  characters GitHub takes.
+- **A release is run before it is published.** `release.yml` has a `gate`
+  job the release waits for: the PC build from the tag with the sanitizers,
+  every host test, and `tools/walk_test.py` pressing a remote's keys through
+  every screen. `ci.yml` runs the same walk on every pull request that
+  reaches the PC build, and `verify` judges it. A Raspberry Pi image that
+  does not boot in QEMU is no longer published. The README has a section on
+  how a change is checked and a release made. The workflows have not run on
+  GitHub yet.
+- **The PC build is walked a second time, with card games on.** Every Linux
+  card image runs games from a card and the plain walk's build leaves that
+  out, so `ci.yml`'s `walk-cards` and `release.yml`'s `gate-cards` build it
+  the way the card images are built, put Tap Square (`wasm/tapsquare/`,
+  compiled in the job) in its apps folder, and walk every screen again;
+  the walk fails unless the administrator's launcher offers the game and
+  it opens and is left, and unless Guest's and a player's do not. A change
+  to the walk itself now walks too.
+- **The card images run games from a card.** The RG40XX V's and the
+  Raspberry Pi's images are built with the runtime (wasm3, 81 KB on a board)
+  and read `apps/` at the top of the card's `BRAINODATA` partition, one
+  folder a game. The build flag is `GUME_CARD_GAMES` (it was
+  `GUME_WASM_SPIKE`). A game that loops calling only its own functions is
+  now stopped like one that loops calling the console. The entry the serial
+  console opens is no longer offered in a player's games list. The
+  Raspberry Pi's image has been built with it and started in QEMU; neither
+  image has yet run a card game on a console.
+- **The Raspberry Pi takes the same game card as a board, in a USB card
+  reader.** A FAT32 or exFAT card or stick with `apps/` at its top, in the
+  Pi's USB port as it starts, is read and its games keep their saves on it;
+  `BRAINODATA`, which Windows and macOS cannot write, was the only place
+  before. A game's files now stay on the card it was opened from: a card
+  pulled mid-game ends the game rather than letting it save into another
+  card's copy. The README says how to put a game on a card for each console.
+  Tried on the PC build with a FAT card; not yet on a Pi.
+- **Only a player given a card game can play it, by any way in.** A card
+  game the administrator left open when the console went idle came back,
+  after the wake, to Guest as a list of every game on the card; a tap on one
+  played it. Now the wake goes Home, and a tile, search, the serial
+  console's `wasm <name>` and a return to the game all ask the same rule
+  (`src/wasm/CardGrant.h`, host-tested): the administrator plays any card
+  game, another player only the ones given in their games list, Guest none.
+  The list of the card's games on the card-game screen is gone, a game taken
+  back while it is open goes Home within ten seconds, and Expansions shows
+  a player only the games they were given.
+- **Card games: scores, players and slots.** Scores' Mine tab lists the
+  best in each game of the card that is in, after the built-in games, read
+  from the card as Scores opens. A player's files on a card are named by a
+  number the console draws for that player and keeps with their other
+  settings, in place of the slot, so they follow the player when another is
+  removed and are not handed to the next player in that slot. On the Linux
+  build a console's profile says when a card's games are looked for
+  (`cards = watch`, `start` or `none`: the Raspberry Pi reads once as it
+  starts), and `BRAINO_APPS` may name several folders, one a slot.
+- **The RG40XX V reads games from its second card slot.** A FAT32 or exFAT
+  card put in the second slot is mounted as it goes in and unmounted as it
+  comes out (`braino-slots`), and its `apps/` folder is read beside the one
+  on the card the console starts from. Tried on the PC build and against a
+  stand-in card; not yet on the console.
+- **The ESP32 boards play games from a card.** Every ESP32 image now
+  carries the card-game runtime (wasm3), in the room the two games above
+  left: put a microSD card with an `apps` folder in the slot and its games
+  come onto the administrator's launcher within ten seconds, with no
+  restart, and leave when the card does. The 2.8-inch board's image is
+  3,460,969 of 3,670,016 bytes (94.3%). The E32R40T and the FNK0104B
+  have no slot the firmware can read yet, so on them a game can only be sent
+  over the cable. The card-game notices and screens are translated like the
+  other system screens. Not yet run on a board.
+- **A card game's buttons can be selected with keys.** A game draws what
+  it wants pressed with one call, `braino_button`, a filled rectangle with
+  an outline, and the d-pad's selector stops on it as on any button in the
+  console: keys, a television's remote and a phone's arrows play a card
+  game, where only a finger or a pointer could. The game maker's starting
+  game and its brief use it.
+- **About has a page for games from a card**, in a build that runs them:
+  how many the card brought just now, read from the console, and what such
+  a game can and cannot reach.
+- **The SD card is no longer kept mounted.** A mounted card held about
+  26 KB of heap for as long as the console was on. The card is now mounted
+  for each read and given back (`Board::sdHold()` / `sdLetGo()`): Memory's
+  settings, a card's games and their saves. A console with a card in its
+  slot has that memory back, and a card put in or taken out is noticed
+  without a restart. System Info's SD row says what the last look found.
+- **The site shows the Raspberry Pi as it is used: plugged into a
+  television that is showing Braino**, in the line-up of platforms; its
+  device card shows the board alone. The board is a photograph by Anil Öztas (CC BY 4.0, Wikimedia Commons; credited in the
+  page's footer and in NOTICE.md), and the drawn Pi in the Get started
+  scenes has its sockets where the board has them.
+- **The ESP32 boards come without State Flags and State Maps.** The
+  boards' 3.5 MB was 99.6% full, and running games from a card needs about
+  81 KB that was not there. Every ESP32 image now leaves the code of those
+  two games out, which frees about 300 KB: the 2.8-inch board's image is
+  3,355,329 of 3,670,016 bytes (91.4%) before the card-game runtime went in. Both games stay on the boards'
+  launcher, dimmed, and the Compatibility screen says they were left out of
+  this console. The Raspberry Pi, the RG40XX V,
+  Android and the PC build carry both. US States stays everywhere.
+- **Android is compiled in CI.** `ci.yml` builds the Android library for
+  both processors and the Java beside it on every change that reaches the PC
+  build, and `verify` judges it. Nothing is packed or published: the APK is
+  still built by hand. The arenas' size was a constant only GCC could work
+  out (2^53 steps); it is worked out in 53 now, and Android builds again.
+- **A build can leave a game's code out and still list the game.** Naming
+  game ids in `custom_games_out` (PlatformIO) or `BRAINO_GAMES_OUT` (the
+  Linux builds) drops those games' source files from the image;
+  `tools/game_libs.py` works out which files a game is, from the source. The
+  game stays on the launcher, dimmed, and the Compatibility screen says it
+  was left out of this console. Measured
+  on the 2.8-inch board's image: without Flags it is 3,138,353 bytes
+  (85.5%) against 3,634,745 (99.0%), and without Flags and the three US
+  states games 2,832,025 (77.2%).
+- **Expansions lists what the card brought.** A system app, in the same
+  images as the rest of this: every game found on the card, each with
+  "Plays here" or "Not here". It launches none of them. Pressing one opens
+  the Compatibility screen for it, whose OK comes back to the list; for a
+  game this console does play, that screen now says so, with Yes beside
+  each thing it needs, and "Every kind of console" where every kind plays
+  it. The administrator's until it is ticked for a player.
+- **A card game that stops answering is stopped, and the console stays
+  up.** One call into a game from a card may take three seconds, and so may
+  loading it -- its start function and the values it fills its memory and
+  tables with. Past that the game is ended, the console goes home and says
+  "The game stopped answering.", on every console. A loop that calls nothing
+  is stopped too: wasm3 now asks at every jump back to the top of a loop
+  (`tools/wasm3_patch.py`, applied by every build), where before a board's
+  watchdog restarted the board and the Linux build left after ten seconds.
+  A line or circle drawn with a huge size is cut to the screen first, so no
+  one call to the console can run long either.
+- **A card taken out while its game is open ends the game.** The console
+  goes home and says "The card was taken out"; what the game had stored is
+  already on the card. It is asked every ten seconds, there being no
+  card-detect pin. The notices about what a card brought are now the
+  administrator's alone.
+- **A game from a card is the administrator's to give.** Only the
+  administrator sees a card's games at first; each is given to a player in
+  that player's games list, or with the console's `game <slot> <id> on`,
+  and until then no other player has a tile for it. Guest never does.
+  `games <slot>` lists what a player has been given as `given`. A card game
+  whose id, or whose key in a player's list, is a built-in game's is
+  refused.
+- **A card game's folder and listing are defined** (`src/wasm/CardGame.h`):
+  `apps/<id>/` holds `game.txt`, `game.wasm`
+  and `saves/`, the same on every console. The listing states the game's
+  title, what it needs and what it is only better with, the memory it asks
+  for and the SHA-256 of its code, and carries a publisher and a signature
+  that nothing checks yet, so signing can arrive without a new format. A
+  player's file on the card is named by a number the console draws for that
+  player, never by a name.
+- **Every game's listing is in one catalogue, apart from the game's code.**
+  The 53 titles, subtitles, blurbs, icons, scores and places moved,
+  unchanged, from each game's source into `src/catalog/GameListings.cpp`.
+  Nothing a player sees is different. It is the first step towards each
+  game being a library a build may leave out while still listing it.
+- **A game says what it needs and what it is only better with.** Only a
+  need dims a game. The nine games played across consoles say they are
+  better with another console in the room and are never dimmed for want of
+  one. A host test writes out which games each kind of console does not
+  play for want of what they need -- none on a touchscreen console, Maze and Whack on a Raspberry Pi,
+  those and Trace, Cursive and Crossword on the RG40XX V -- so a change
+  that moves a game in or out has to be made on purpose.
+- **A game a console does not play is shown, dimmed, and says why.** Its
+  tile stays on the launcher in the panel's own colour, and pressing it
+  opens the new **Compatibility** screen: each thing the game needs with
+  this console's Yes or No beside it, and the kinds of console that do play
+  it. The game stays in every player's games list and in the serial
+  console's; About and Scores list the games played here. A game can also
+  say it needs a colour screen or a fast one. Every console has both today;
+  the two are there for a screen that will not.
+
+**A rotation lock in the header, where the screen turns by itself.** On a
+device with a motion sensor (the Android build, or the PC build with
+`BRAINO_POSE`), the header's controls end in two arrows chasing round a ring,
+in the top bar, the launcher, the player picker and the first-time setup.
+Pressing it holds the screen the way the device is held now; the arrows are
+slashed through, as the muted speaker is. Pressing it again lets the screen
+turn. It is Settings' Auto, not a second switch: locking turns Auto off and
+stores the position on screen, so Settings shows that position, and choosing
+Auto there unlocks it. The serial console gains `auto_rotate on|off`, and
+`set layout` and `set flip` now turn Auto off, as choosing a position in
+Settings does. No ESP32 board has a sensor, so none has the control and their
+header has not moved.
+
+- **Elements shows the families of the table, and every atom.** Each
+  square is coloured by its family, and the chart's empty corner says what
+  the colour means in plain words ("Not metals. Air and every living
+  thing."). A tap there lists the groups -- Gases, Liquids, Solids and the
+  ten families -- and choosing one lights it up and dims the rest. On a
+  480x320 panel or the PC build each square shows its atomic number too,
+  and on a 1280x720 television its name. A square's card now draws its atom
+  beside its facts: the nucleus labelled with its protons and neutrons, and
+  every electron on its shell, going round -- the real shells (silver is
+  2, 8, 18, 18, 1), from a table `tools/gen_elements.py` writes and checks.
+  The electrons are repainted one small box at a time, never the screen.
+- **Human Body draws a real body.** Every organ, bone and muscle the game
+  lights is traced from anatomy drawings rather than built from rectangles:
+  the brain with its folds, the heart between the lungs left of the middle,
+  the windpipe with its rings branching into both lungs, two lobes on the
+  left (with the notch for the heart) and three on the right, the food pipe
+  curving behind them to the stomach, the spinal cord inside the vertebrae
+  with a pair of nerves at every level, the kidneys, the diaphragm under the
+  lungs. The skeleton is a skeleton: skull, vertebrae, ribs and breastbone,
+  collarbones, shoulder blades, pelvis and every long bone in proportion. On
+  the PC build, a tablet or a television they are drawn at the screen's own
+  resolution with smooth edges; on a 320x240 board they are the board's own
+  pixels. The organs and bones are DBCLS's (CC BY 4.0, see NOTICE.md).
+  The stomach is a J-shaped bag under the left of the diaphragm, the food
+  pipe entering its top and the duodenum leaving at the bottom, and the
+  liver a wedge under the right ribs tapering over it, both drawn for the
+  game where the source showed only slivers. The kidneys sit lower, beside
+  the spine from the last ribs' vertebra to the third of the lower back,
+  the right one a little below the left. The skeleton is fitted to the
+  body: each arm, leg, hand and foot follows the figure's own limb, the
+  shoulders sit under its shoulders and the skull inside its head, where
+  bones used to stick out of the arms, shins and feet.
+- **Chess pieces are smooth on a big screen.** They were a 32-pixel picture
+  stretched with the board; on the PC build and a television they are now
+  drawn at the screen's resolution, the same shapes. A board's picture is
+  unchanged.
+- **The copyright sign is a proper ©** on the PC build and a television:
+  a centred C in its ring, where the typeface's sign read as a broken glyph.
 - **Games can be given by subject.** All games, Numbers, Words, World and
   science, Puzzles or Board games in one press each, or one by one as before.
 - **The tour shows the real screens.** The home screen, a game's top bar, the
@@ -79,12 +1281,176 @@ PIN if one has been chosen.
   `tools/configure_boards.py` sends the first to a board that is still
   asking.
 
+**Every screen can be worked from a remote.** On a console with no touch
+panel the player's name on the launcher could be selected only by the
+administrator, so nobody else could change who was playing, and the gear could
+not be selected by anybody: the selector still looked for the old drawing of
+it.
+
+- **The name is a stop for every player**, and the phone's remote page has a
+  Back button: the screen's own Back or Cancel, or one step out of the group
+  games, or Home where there is neither. A TV remote's Back does the same.
+- **Back on the administrator's PIN pad goes back to the player list.** On
+  every device a press there was taken as the top bar's Home, which is in the
+  same corner and not drawn on that screen. Settings' new-PIN pad had the same
+  fault, with its Back drawn over Home.
+- **Lock leaves the screen dark.** On every device the press on the padlock,
+  still held a tenth of a second later, was also the press that woke it.
+- **The lock screen has one stop, its button.** The clock's AM or PM could be
+  selected instead, and holding OK there unlocked nothing.
+- **The gear can be selected again**, so Settings opens from a remote or a
+  gamepad.
+- **Brightness and Volume are stops**, and left and right move them.
+- **A game no longer opens with the selector on the header**, where the first
+  OK muted the sound or opened Settings.
+- **Up and down no longer skip a wide button under narrow ones, or a small
+  one under the header**: a player's *Theme and saver*, and the Level button
+  of the flag and state quizzes. This is the Attaky Core's selector too.
+- **Crossword's button that takes back a letter says Erase**, because it never
+  went back; and Back from a player's games list goes to that player's menu.
+- **An arrow past the end of the group games' list no longer ends the game.**
+  It pressed the launcher's Next button underneath, which is where the list's
+  End is.
+- **Three lines of text no longer run into what is beside them**: Maze's
+  instruction was cut in half by the level line, Time's "Green is correct" lay
+  across two answers, and Chess's "to move" was cut off on a wide screen.
+- **The trade mark sign on a game's splash sits against the mark** on a wide
+  screen, instead of a letter away.
+- **Word Search can be played letter by letter.** A remote's OK is a tap,
+  and the second tap of a line was judged at once, so pressing R and then E
+  of RED was called wrong. Now a tap holds the first letter, each tap in a
+  line from it moves the other end there, and the word is found the moment
+  the line is one: R, E, D or R then D. A line that is not a word yet is not
+  a slip; a tap off it starts again, a tap on either end lets go. Dragging
+  with a finger works as before.
+- **`tools/walk_test.py` walks all of it with real key presses** and fails on
+  any control the arrows cannot reach.
+
+**The selector follows the theme, keeps a button's shadow, and moves
+quickly on a television.**
+
+- **The A-Z rail's letters have the tiles' corners**: square in Silver and
+  the period themes, rounded in the rest. Each is still a fill and an outline
+  of one box, so the arrows reach it as before.
+- **Each letter sits in the middle of its key.** A capital has an odd number
+  of rows in the small font and an even number in the larger, so it can sit
+  exactly in the middle only of a box of the same parity. Every other key
+  was a box of the wrong parity, and on a television, at three screen pixels
+  to each of the layout's, every letter sat a pixel and a half low. Each key
+  now takes or gives a row to match its letter, and on a board the letter is
+  centred on its ink rather than on its advance.
+- **The selector's ring has the corners of what it is on**, square on a
+  square tile, rounded on a rounded one, on the PC build, the television
+  images and the Attaky Core alike; round a header glyph it is rounded where
+  the theme rounds.
+- **A selected button keeps its shadow.** The ring on the PC build and the
+  television images was drawn two pixels outside the control, which is where
+  a button's shadow is, so a selected button lost it. It is drawn on the
+  control's outline and the row inside it now, with a keyline inside that, as
+  the Attaky Core's always was, and in the two tones the Attaky Core's
+  selector measures for that control and theme instead of one fixed yellow.
+- **Moving the selector on a television redraws the ring, not the screen.**
+  Every move converted the whole 1280x720 frame to the screen's format
+  before showing it -- nearly a million pixels for a ring that changes none
+  of them, on the Raspberry Pi Zero W's one core, in the same loop that reads
+  the remote. Each of the two screen buffers now takes only the rows that
+  changed since it was last shown and the pixels the ring left behind in it.
+  Measured on a PC, a selector move went from converting 921,600 pixels
+  (1.4 ms) to about 9,600 (23 us) at 1280x720, and from 3.5 ms to 44 us at
+  1920x1080; the Pi's core is several times slower than that PC's, and the
+  ratio is what carries over.
+
+**The phone is a better remote, and the television images join a network.**
+
+- **The page has four modes, and the console picks one**: the d-pad, a
+  number pad for a PIN, the phone's own keyboard for a player's name or a
+  Wi-Fi password, and a touch pad -- the TV's screen, corner for corner --
+  in Trace and Cursive. Typing presses the screen's own keys, so every
+  keyboard on the console takes it. A mode can still be chosen by hand.
+- **It wears the console**: the theme's colours and corners (square in
+  Silver), light or dark with it, the Braino! mark in its header, and its
+  own words in the console's language.
+- **"Party" is "Group games"** on the TV and the phone.
+- **Three more group games**, and Quiz time below: eight in all. *Number race*: a sum on the TV
+  and four answers on every phone, one try each, and the first right answer
+  scores most; the sums go from adding within twenty to the times tables and
+  two-digit sums. *Which is more?*: two real things measured the same way --
+  two heights, weights, top speeds, rivers or countries' people -- and
+  everyone picks the one that is more; the figures come up after, and right
+  answers in a row score more. A pair is only asked when one is at least
+  half as much again as the other, so a rounded figure cannot change the
+  answer. *Name one*: "An animal beginning with B" (or a country, a fruit or
+  vegetable, a job); up to three answers each, checked against the
+  console's own lists, 3 points for one nobody else gave and 1 for one
+  somebody did, and afterwards a few the room missed. The pick screen lays
+  the games out in two rows.
+- **Quiz time: sixteen of the console's quizzes as a group game.** The
+  leader picks a quiz -- Animals, Botany, Elements, Flags, Fractions, GRE
+  Words, Human Body, Math, Multiply, Percent, Roman, Space, Spanish, State
+  Flags, State Maps or Time -- and how hard: first steps, further on, the
+  hardest, or all the way up. Eight questions, each on the TV with its
+  flag, map, clock or pie drawn there, and its answers on every phone; one
+  try each, and the first right answer scores most, as in Number race. The
+  questions are the games' own, from their courses. Money and Odd One Out
+  are not in it: neither is a choice of four. Questions that need a
+  picture the TV cannot draw cleanly (a lit part of the body, a plant's
+  arrow, shading a pie, finding an element in the table) are left out.
+- **Phones use the network the console is on.** A Raspberry Pi no longer
+  makes a Wi-Fi network of its own for phones: it keeps its station up for
+  them on the network it has joined, and with none the card says to join
+  one. One radio taking turns between the two was where joins went wrong.
+  An Android tablet no longer asks Android for a hotspot either.
+- **Phones and group games are offered only on a console with an HDMI
+  socket**, whatever the platform: a Raspberry Pi and the RG40XX V have
+  them, a tablet or PC only if it has the socket, so the Portal+ and the
+  Tab A no longer show the phone control. Looked for once at start-up. Not
+  yet tried on an RG40XX V or a tablet.
+- **The privacy policy describes phones in the room**: what a phone sends
+  the console, that it stays on the local network and in memory, who can
+  open the page and when it is served. `docs/DATA-FLOWS.md` has the
+  evidence, and no longer says there is no web server anywhere.
+- **The start-up script waits for the TV remote, and the TV says
+  Braino!** The television's
+  remote is reached over HDMI-CEC, and once the HDMI sound fix made the
+  picture take ten seconds to come up, the start-up script gave up waiting
+  for it after five. It waits a minute now, out of the way. Not yet
+  confirmed on a television.
+- **The touch pad is for playing, and the TV shows the finger.** Nothing is
+  drawn on the phone any more; a pointer on the television follows the
+  finger, so Trace and Cursive can be played from the sofa.
+- **The phone page's header is the Braino! wordmark alone**, as the
+  console's top-left shows it, and a page that loses the console says why
+  -- it may be joining a Wi-Fi network, and the phone should follow it.
+- **A Raspberry Pi's Wi-Fi handshake is wpa_supplicant's.** A Google router
+  left the join stuck at "associated" on both bands: the Wi-Fi chip's own
+  handshake and roaming are switched off, so wpa_supplicant does both. Not
+  yet confirmed on that router.
+- **A new question puts the selector away** on the PC build and the
+  television images. It stayed on the answer just given; the next arrow now
+  brings it back on the first answer.
+
+**The setup gives each player a theme.** In the first-time setup's Players
+step, a player's page has a Theme button above Rename and Remove: each
+press steps from the console's theme through every other, as Profiles ->
+Edit -> *Theme and saver* does. The administrator's page has none, because
+the administrator sees the console's.
+
+**A bonus question only ever adds.** In Flags, State Flags and State Maps a
+right answer earns a question on the capital. On the last level a wrong
+capital was counted as a wrong answer, taking back what the right flag had
+earned on the level ladder. Now the flag or the picture alone moves the
+ladder on every level, and the capital, asked as a bonus on every level, adds
+to the bonus count when it is right and changes nothing when it is not.
+Flags also stops taking a notch out of each top corner of the flag's card
+whenever the score changed: the counters cleared a box wider than they are.
+
 **Braino speaks Spanish, French, Hindi and Russian.** *Settings -> Device*
 has a language button, and everything that is not a game changes with it at
 once: the launcher and every game's name, the card a game opens with, the
 player picker, Settings, Wi-Fi, Scores, System Info, About, Nearby, the lock
 screen and every notice. The launcher sorts and files the games in that
-language's own alphabet. The games themselves are still in English. Each
+language's own alphabet. The games themselves are translated on Linux and
+Android only (above), and stay in English on the ESP32 boards. Each
 translation is a machine draft that nobody who speaks the language has read
 yet; `docs/LANGUAGES.md` says how to correct one. An English console draws
 what it always did.
@@ -125,6 +1491,41 @@ edge -- the buttons, the camera cutout -- and lays itself out in the rest.
 Back, by button or swipe, now always goes Home; a quick press used to be
 missed.
 
+**Android: Wi-Fi on a device that is already connected, and one volume and
+one brightness.** Found on a phone and on a tablet kept as a kiosk.
+- **The Wi-Fi screen names the network the device is on**, and the scan
+  marks it *Connected* instead of asking for its password. With location off
+  -- the usual state of a kiosk -- Android hides Wi-Fi names from apps; Braino
+  now reads the name from the device's saved networks, and puts the
+  connected network in the list even when Android lists nothing else.
+- **A failed join no longer leaves Braino offline.** Joining another network
+  and failing used to leave Braino reporting "failed" for as long as it ran,
+  with Android still connected: no Wi-Fi in the top bar and no clock sync
+  until a restart. After a failure the device goes back to the network it
+  was on, the half-joined network is not kept, and Braino follows Android's
+  connection again. Android 7 also no longer has every other saved network
+  switched off by a join.
+- **Braino's volume is the device's media volume.** The slider sets
+  Android's media volume, end to end, and the sound leaves at full scale;
+  the two used to multiply, so the slider at the top on a tablet at a third
+  was quiet. The volume keys now turn the media volume while Braino is in
+  front, and Braino's slider follows them. At start the device's level stands.
+- **Braino's brightness is the device's brightness**, where the install
+  lets Braino change system settings (`build.ps1 -Install` grants it):
+  Android's own slider and the lock screen agree with Braino's, and adaptive
+  brightness is turned off so it cannot move under the slider. Without the
+  permission Braino's window alone follows the slider, as before.
+
+**A swipe turns the page on a touchscreen.** On Android, and on the PC
+build with a mouse or a touchscreen, a quick swipe left goes to the next
+page and a swipe right to the one before, as Next and Prev do -- on the
+launcher and every other screen with a Prev and a Next: About, Scores, a
+player's games list and the Wi-Fi lists. It is read along the line from Prev
+to Next, so it is the player's left and right in portrait too. A tap still
+taps, a slow drag or one up and down -- the letter rail, a scroll bar -- is
+still a drag, and a screen without Prev and Next sees the finger exactly as
+before. The ESP32 boards are unchanged.
+
 **The community moved to r/vibeesp32.** The site, the README and the issue
 links point there now; r/gume_braino is gone.
 
@@ -148,6 +1549,28 @@ image, each release now carries an update -- `braino-rg40xxv-update.zip` and
 `update-card.ps1` -- that replaces only the system on the card and leaves the
 players' partition alone; the Install tab shows it first. The card update has
 not yet been tried on a card.
+
+**A card image for the Raspberry Pi Zero W and Zero WH.** The older Zero
+has one 32-bit ARMv6 core, so the Zero 2 W's 64-bit image does not start on
+it; it gets an image and a Braino program of its own (`host/rpizerow/`),
+driving the television at 720p, which a 1080p or 4K set upscales. Built in
+CI beside the Zero 2 W's. It boots on a Zero WH with its picture on a
+television; Wi-Fi, phones, sound and controls are still to be tried there.
+
+**Group games: phones as buzzers, on a Linux or Android console with an
+HDMI socket.** A phone button beside the speaker on every screen shows a code a phone's
+camera scans; the phone opens a page Braino serves, with no app to install,
+and becomes a buzzer for the quiz on screen. Behind it are four group games
+that take the whole screen: Pin drop (where on the world map), Draw and
+guess, Bluff quiz and Spelling bee. Up to eight players, who can join late
+and reconnect. It adds no request of its own: Braino answers phones in the room
+and nothing leaves the room. On a tablet or a PC the page listens only once
+the phone button is pressed and stops after ten minutes with no phone.
+Phones join the network the console is on. Not on the ESP32 boards. The
+group games have not yet been played on a tablet or a television. The phone page's script is checked on every pull
+request (`tools/check_phone_page.py` draws every screen of it in Node), after
+the Spelling bee stopped drawing on a phone because of a local named like the
+page's translation helper.
 
 **Stars are star-shaped.** The filled star -- Mirabble's centre square and
 its winner, Ludo's safe squares, and every other game that draws one -- was
@@ -205,8 +1628,8 @@ ring round the selected control could come out the colour of what it sat on
 or framed -- a header padlock, a button, a tile's icon. Its colour is now
 measured by contrast against the ground outside it, the fill inside it and
 the glyph beside it, and on a button or tile it is two pixels wide with a
-keyline of a second tone inside, so it reads on any fill in all
-twenty-three themes; a host test holds every theme to it, and
+keyline of a second tone inside, so it reads on any fill in every
+theme; a host test holds every theme to it, and
 `docs/theme-sheets/selector-rings.png` shows it.
 
 **The console shows what it asked the internet.** System Info has a seventh
@@ -290,6 +1713,11 @@ needing two drivers. Both probes now invert exactly as `Board::begin()` does.
 No product image changes.
 
 **A clock on the lock screen, six more screen savers, and fourteen more themes.**
+
+- **The Pong saver with the clock no longer rubs out the battery's tip.** The
+  right paddle ran in the column where the badge's terminal sat, and a paddle
+  repaints only itself, so each pass up the edge took the tip with it. The
+  badge now stands clear of the paddle's column.
 
 - **Crossword, a new game.** A small crossword made fresh each time from
   177 everyday words, each asked by a short clue ("A pet that barks."). The
@@ -425,9 +1853,8 @@ into range at once raise one notice -- "0BE1, 7E09 and 2 more are nearby",
 by the owner's name for any that have one -- five seconds after the first,
 instead of a notice each; pressing it opens Nearby at the first of them,
 where the administrator names consoles. While the beacon is on, the
-launcher shows this console's own tag beside the Bluetooth rune, so people
-can tell each other their numbers; it is left out where it would squeeze the
-player's name. And in portrait the page number no longer comes back on top
+launcher shows this console's own tag beside the Bluetooth rune, under the
+player's name, so people can tell each other their numbers. And in portrait the page number no longer comes back on top
 of a notice between Prev and Next: the two share one slot, and a notice
 coming or going repaints that slot alone.
 
@@ -456,8 +1883,8 @@ header.
 **One text size on the launcher, whichever way up.** The sizes are chosen
 against the tiles of both orientations, so on the Portal+ the names no
 longer jump between large in landscape and small in portrait, and an icon is
-doubled only beside the larger writing. Portrait is 3x3 on the 4-inch board
-and the Android frames, and 2x2 on a 240px panel. Every tile's second line now ends with a
+doubled only beside the larger writing. Portrait is 3x3 on the 4-inch board,
+and 2x2 on a 240px panel and on the Android tablets. Every tile's second line now ends with a
 full stop.
 
 **Odd One Out has two modes: Timed and Practice.** It opens on the choice,
@@ -654,23 +2081,19 @@ the same host program -- `src/` unchanged -- into an APK whose only code is
 `libbraino.so`, run by the system's own `NativeActivity`, and whose manifest
 makes it the device's home screen. The Portal's bootloader takes only
 Meta-signed images, so an APK is the one way on; as the home activity it is
-still what the device boots into. The panel lays out at 640x360 (UI scale 3
-on 1920x1080, the largest that leaves 320 on the short side, so portrait has
-the 3x3 launcher), audio is AAudio, Bluetooth reports no controller because
-Android gives an app none, and libcurl is built HTTP-only, so the update
+still what the device boots into. The panel lays out at 480x270 (UI scale 4
+on 1920x1080, the largest whole scale that leaves the game's canvas, which
+the owner chose over a smaller one with a 3x3 portrait launcher), and libcurl is built HTTP-only, so the update
 check (HTTPS) does not run there. The Wi-Fi network and the admin PIN are
 sealed with a key kept in the app's private storage, since an app can read
 no processor serial. Built with `host/android/build.ps1`; see
 `host/android/CLAUDE.md`.
 
 **And on a Samsung Galaxy Tab A 8.0 (SM-T350, experimental)** -- 32-bit,
-Android 7.1, with a battery. `build.ps1` gains `-Abi armeabi-v7a`, `-MinSdk`,
-`-Battery` and `-Serial`; the Portal's defaults are unchanged. Below Android 8
-the sound is an OpenSL ES buffer queue, since AAudio does not exist there.
+Android 7.1, with a battery. `build.ps1` gains `-Serial`, to pick the device.
 Gravity is turned by the display's rotation before a pose is decided, so a
 tablet that is portrait by nature stands the launcher up the right way, and
-`-Battery` reads the tablet's fuel gauge into the battery badge -- off for the
-Portal, which has none. The tablet is made Braino's alone the same way as the
+the tablet's fuel gauge reads into the battery badge. The tablet is made Braino's alone the same way as the
 Portal: Braino as home, the stock apps removed for its user, the status bar
 hidden and the swipe lock screen off.
 
@@ -679,7 +2102,7 @@ charger is connected -- a handheld's or a tablet's power-supply driver -- the
 battery badge puts a small bolt beside the percentage, in the same width, and
 the "Battery low" notice stands down while it charges. ESP32 boards have no
 charge-status line and are unchanged: nothing infers a charger from the cell
-voltage. And where the Bluetooth radio cannot start at all, as on Android,
+voltage. And where the Bluetooth radio cannot start at all,
 Nearby and System Info now say "Bluetooth unavailable" instead of "Radio
 starting".
 
@@ -688,8 +2111,8 @@ the Portal+ and the Galaxy Tab A, and on any Android 7.0 or newer on 64-bit
 or 32-bit ARM. It carries both processors' code and Android installs the one
 it needs; sound is OpenSL ES, which every version has; and whether a battery
 is fitted is asked when Braino starts, so the tablet shows its battery and
-the Portal shows none, from one build. `build.ps1` loses `-Abi`, `-MinSdk`
-and `-Battery`, and `-Install` installs on every device on `adb`. Both
+the Portal shows none, from one build. `build.ps1 -Install` installs on
+every device on `adb`. Both
 devices also had the background services Braino does not need removed for
 their user -- Meta's analytics, Samsung's diagnostics, push and update
 agents and their like -- in the same reversible way as their apps. And the
@@ -728,7 +2151,7 @@ shared by every host build, and the boot splash no longer needs SDL.
 **Auto-rotate, where the device knows which way up it is.** A new
 platform interface, `DevicePose`, says how a device with a motion sensor is
 being held. The ESP32 boards have none and are unchanged. Where there is one
--- the Meta Portal+ -- Settings' orientation button gains a fifth position,
+-- the Android build -- Settings' orientation button gains a fifth position,
 **Auto**, which is the default: the layout and the half turn follow the
 device, so the launcher and the system screens stand up in portrait and
 everything turns over with a half turn. Games stay landscape in portrait. A
@@ -825,11 +2248,6 @@ against each other, and 40 computer
 games replayed through the wire encoding onto a second copy, which has to
 agree after every turn. Its first list was 1,800 words written by hand, and
 CLUE, GLUE, TRUE and SUE were not on it.
-**MicroPoly, the forty-eighth game: buy streets, collect rent, build
-
-by `test/host/mirabble_rules_test.cpp`, which replays 120 computer games
-through the wire encoding onto a second copy and requires the two to agree
-after every turn.
 **Vepoly, the forty-eighth game: buy streets, collect rent, build
 houses.** A property-trading board game of its own on a ring of 24
 squares -- sixteen streets in eight colours, two Lucky squares, two Tolls
@@ -898,6 +2316,68 @@ wrong answer still teaches. `test/host/animals_course_test.cpp` checks all of
 it for every question and many seeds: the mix-ups, that every question has
 its explanation, and that every level holds 20 to 40 questions. It is Space's screen, and a course like it: each player's level is
 kept, and every question of a level comes up before any repeats.
+
+**System Info names the theme on screen.** Its Theme row knew only Light
+and Dark, from before there were twenty-four themes, so with Sand chosen it
+said Dark. It now gives the theme's name, as Settings does.
+
+**A spike: can the console run WebAssembly apps?** Two diagnostic
+environments, `wasmspike` and `wasmspike_e32r40t`, embed the wasm3
+interpreter and run `.wasm` apps from `SD:/apps` (or the data partition,
+filled over the cable by `tools/wasm_bench.py`) through the serial console's
+`wasm` command, with a small drawing, input and timing API so the drawing is
+native. A purpose-built stress app (`wasm/stress/`) logs frame rate, frame
+time, heap, memory and load time per workload. It ran on an E32R40T, from
+its SD card and from flash, and on the PC build. The API then grew by what
+the built-in games use -- storage, scores, sound, the light and the nearby
+calls -- and a two-console game written as an app (`wasm/duel/`) played
+itself across two PC consoles and then across two boards over Bluetooth,
+the 4-inch with Wi-Fi up, once the console stopped its Wi-Fi station while
+an app ran and freed the file after compiling it. In those images every
+app on the card or in flash is a tile of its own, among the games A to Z,
+with a card mark on the card's; the card is looked at in the background
+while the launcher is up, and a card put in says "Reading the card" and then
+how many games it brought. The launcher header shows whether a card
+answered. The report also measured where the console's RAM
+went: every screen was held for the life of the device, 39 KB of it, which
+the games' and the screens' arenas above now share out. What the product
+images took from the spike is the card-game entries above. The measurements
+and the recommendation are in `docs/WASM_SPIKE.md`.
+
+**The Raspberry Pi Zero W's image builds on GitHub.** Its `build.sh`,
+`post-build.sh` and `post-image.sh` were in git without the executable bit,
+so the workflow that builds both Pi images stopped at "Permission denied" for
+the Zero W alone. Every script that is run directly is executable in git now
+-- the muOS launcher and packer, the game maker's two shell scripts, the six
+`wasm/*/build.sh` and the Python tools that start with `#!` -- and
+`tools/check_scripts.py` fails on one that is not: a `#!` file under
+`host/`, `tools/` or `wasm/`, a command a workflow runs, a Buildroot
+post-build or post-image script, or a program in an image overlay.
+
+**A Raspberry Pi card can be updated and keep its players.** Writing the
+card image again was the only way to a newer Braino on a Pi, and it laid an
+empty `BRAINODATA` over the players, their scores and levels, the settings
+and the saved Wi-Fi. Each `card-rpi-v<version>` release now carries an
+update per board, `braino-rpizero2w-update.zip` and
+`braino-rpizerow-update.zip` with their `.sha256`: the card's boot and
+system partitions, taken byte for byte out of the image that answered in
+QEMU (`tools/pack_pi_update.py`), and a list saying which board, which
+version, and where each partition starts and ends. `update-card.ps1`, beside
+them, writes those two partitions from Windows and never the third. It
+checks the update against its checksum, refuses a card that is not a Braino
+Pi card, is the other board's or is laid out differently, reads both
+partitions back, and reads `BRAINODATA` before and after to show it did not
+change; it was tested on a small made-up card with a marker file in its
+data partition, which survived. On Linux and macOS the two parts are
+written with `dd`; the Install tab has the commands. Because an update can
+only go over a card laid out the same way, `tools/check_release_gate.py` now
+holds the boot partition at 64 MB from 4 MB and the system at 320 MB, and
+checks that the Pi workflow packs the update after the QEMU boot and the
+release checks it before publishing. The Install tab, the README and both
+Pi READMEs also say what a Pi needs to be set up and played, since it has no
+buttons: the television's remote over HDMI-CEC, a USB keyboard or a USB
+gamepad to set it up and join Wi-Fi, and after that a phone on the same
+network as well.
 
 ## 5.14.0 — 2026-11-20
 

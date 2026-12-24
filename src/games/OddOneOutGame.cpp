@@ -9,6 +9,10 @@
 
 #include "OddOneOutGame.h"
 #include "engine/AppRegistry.h"
+#include "hal/PlayAbilities.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 namespace OC = OddOneCourse;
@@ -28,27 +32,6 @@ constexpr const char* RUN_AVG_KEY = "oddRunUs";
 /* Under the grid: who to beat next. The cards and their rings end at 213. */
 constexpr Rect TARGET_LINE = {8, 217, 304, 18};
 
-constexpr AppScoreInfo ODD_ONE_OUT_SCORE = {
-    "oddone", "Odd One", "oddRun", "right", false
-};
-
-constexpr AppMetadata ODD_ONE_OUT_METADATA = {
-    "oddone",
-    "Odd One",
-    "Odd One Out",
-    "Find different.",
-    "Odd One",
-    "Timed runs, or Practice with no clock.",
-    &ODD_ONE_OUT_SCORE,
-    LauncherIcon::OddOneOut,
-    20,
-    true,
-};
-
-}
-
-const AppMetadata& oddOneOutAppMetadata() {
-    return ODD_ONE_OUT_METADATA;
 }
 
 const char* OddOneOutGame::title() const {
@@ -172,6 +155,8 @@ void OddOneOutGame::endRun(AppContext& host) {
         table_[tableCount_++] = rivals_[i];
     }
     Standing& you = table_[tableCount_++];
+    /* English, and drawn through tr() with every name: the table outlives a
+     * change of language. */
     snprintf(you.name, sizeof(you.name), "%s", "You");
     you.right = score_;
     you.avgUs = avg;
@@ -231,7 +216,15 @@ int8_t OddOneOutGame::touchedItem(int16_t x, int16_t y) const {
     return -1;
 }
 
-/* One card, from its own colour, shape, size and turn. */
+namespace {
+/* The radius of a marked card's hole. A triangle of BASE_SIZE holds a circle
+ * of about 0.6 of it, so a third leaves colour all round the hole. */
+constexpr int16_t MARK_R = 4;
+static_assert(MARK_R * 3 <= OC::BASE_SIZE, "the mark must leave the shape's colour round it");
+}   // namespace
+
+/* One card, from its own colour, shape, size and turn, and its mark where
+ * colour is not enough (OddOneCourse::holeDrawn()). */
 void OddOneOutGame::drawItem(Ui::Renderer& tft, uint8_t index) const {
     const Rect r = itemRect(index);
     const OC::Card& card = round_.cards[index];
@@ -262,6 +255,19 @@ void OddOneOutGame::drawItem(Ui::Renderer& tft, uint8_t index) const {
                 Ui::drawTriangleShape(tft, cx, cy, size, Ui::outline(), false);
             }
             break;
+    }
+    if (OC::holeDrawn(card, (PlayAbilities::provided() & PlayAbilities::COLOUR) != 0,
+                      Ui::currentTheme() == Ui::Theme::ColourSafe)) {
+        /* A hole the card's own ground shows through, at the middle of the
+         * shape's mass: a triangle's is a third of the way in from its base.
+         * A colour round never changes a card's size, so the shape is
+         * BASE_SIZE and MARK_R leaves its colour all round the hole. */
+        int16_t my = cy;
+        if (card.shape == OC::Shape::Triangle) {
+            my = static_cast<int16_t>(card.upsideDown ? cy - size / 3 : cy + size / 3);
+        }
+        tft.fillCircle(cx, my, MARK_R, Ui::surface());
+        tft.drawCircle(cx, my, MARK_R, Ui::outline());
     }
 }
 
@@ -370,13 +376,13 @@ void OddOneOutGame::renderStatic(AppContext& host) {
      * level, its name. */
     if (banner_) {
         char line[OC::LEVEL_LINE_MAX + 1];
-        OC::levelLine(round_.level, line, sizeof(line));
-        tft.setTextColor(YELLOW, Ui::bg());
+        OC::levelLine(round_.level, line, sizeof(line), Lang::tr);
+        tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
         tft.setTextDatum(MC_DATUM);
         tft.drawString(line, GAME_CANVAS_WIDTH / 2, 60, 2);
         tft.setTextDatum(TL_DATUM);
     } else {
-        Ui::drawLabel(tft, Rect{8, 52, 304, 16}, "Tap the one that is different",
+        Ui::drawLabel(tft, Rect{8, 52, 304, 16}, tr("Tap the one that is different"),
                       Ui::muted(), 1, Align::Center);
     }
 
@@ -403,33 +409,33 @@ void OddOneOutGame::renderStatic(AppContext& host) {
 /* Under the grid: the nearest player still ahead, or that there is none. */
 void OddOneOutGame::renderTarget(Ui::Renderer& tft) const {
     tft.fillRect(TARGET_LINE.x, TARGET_LINE.y, TARGET_LINE.w, TARGET_LINE.h, Ui::bg());
-    char line[64];
+    char line[192];
     uint16_t colour = Ui::text();
     const int8_t target = targetRival();
     if (target >= 0) {
         const Standing& r = rivals_[target];
         if (r.avgUs > 0) {
-            snprintf(line, sizeof(line), "To beat: %s, %u right, avg %lu us", r.name,
+            snprintf(line, sizeof(line), tr("To beat: %s, %u right, avg %lu us"), r.name,
                      static_cast<unsigned>(r.right), static_cast<unsigned long>(r.avgUs));
         }
         /* A long name and a long average do not both fit: the count is what
          * ranks, so the average goes. */
         if (r.avgUs == 0 || tft.textWidth(line, 2) > TARGET_LINE.w) {
-            snprintf(line, sizeof(line), "To beat: %s, %u right", r.name,
+            snprintf(line, sizeof(line), tr("To beat: %s, %u right"), r.name,
                      static_cast<unsigned>(r.right));
         }
     } else if (rivalCount_ > 0) {
-        snprintf(line, sizeof(line), "%s", "Ahead of every other player!");
+        snprintf(line, sizeof(line), "%s", tr("Ahead of every other player!"));
         colour = Ui::success();
     } else if (hasOwnBest_) {
-        snprintf(line, sizeof(line), "Your best: %u right, avg %lu us",
+        snprintf(line, sizeof(line), tr("Your best: %u right, avg %lu us"),
                  static_cast<unsigned>(ownBestRight_), static_cast<unsigned long>(ownBestAvgUs_));
         colour = Ui::muted();
     } else {
-        snprintf(line, sizeof(line), "%s", "No other player has a run to beat yet");
+        snprintf(line, sizeof(line), "%s", tr("No other player has a run to beat yet"));
         colour = Ui::muted();
     }
-    tft.setTextColor(colour, Ui::bg());
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(line, GAME_CANVAS_WIDTH / 2, TARGET_LINE.y + TARGET_LINE.h / 2, 2);
     tft.setTextDatum(TL_DATUM);
@@ -444,6 +450,7 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
     if (practice()) {
         if (score_ != drawnScore_ || rounds_ != drawnRounds_) {
             renderPracticeHeader(tft);
+            goal_.forget();
             drawnScore_ = score_;
             drawnRounds_ = rounds_;
         }
@@ -451,21 +458,44 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
         tft.fillRect(10, 33, 150, 18, Ui::bg());
         tft.fillRect(GAME_CANVAS_WIDTH - 8 - 140, 33, 140, 18, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
-        char buf[32];
+        char buf[96];
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u  Right %u", static_cast<unsigned>(round_.level),
+        snprintf(buf, sizeof(buf), tr("Level %u  Right %u"), static_cast<unsigned>(round_.level),
                  static_cast<unsigned>(score_));
         tft.drawString(buf, 10, 35, 2);
         /* Wrong in a row, out of the five that end the run: red from three. */
-        tft.setTextColor(misses_ >= 3 ? Ui::error() : Ui::text(), Ui::bg());
+        tft.setTextColor(Ui::readOn(misses_ >= 3 ? Ui::error() : Ui::text(), Ui::bg()), Ui::bg());
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Wrong %u of %u", static_cast<unsigned>(misses_),
+        snprintf(buf, sizeof(buf), tr("Wrong %u of %u"), static_cast<unsigned>(misses_),
                  static_cast<unsigned>(MISSES_TO_END));
         tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 35, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnMisses_ = misses_;
         drawnTarget_ = false;
+        goal_.forget();
+    }
+
+    /* The dots stand between the two ends of the row, which Practice words
+     * differently; its answers move the level as the others do. */
+    {
+        char buf[120];
+        if (practice()) {
+            snprintf(buf, sizeof(buf), tr("Level %u  Right %u of %u"), static_cast<unsigned>(round_.level),
+                     static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+        } else {
+            snprintf(buf, sizeof(buf), tr("Level %u  Right %u"), static_cast<unsigned>(round_.level),
+                     static_cast<unsigned>(score_));
+        }
+        const int16_t from = static_cast<int16_t>(10 + tft.textWidth(buf, Ui::Type::Text) + 7);
+        if (practice()) {
+            snprintf(buf, sizeof(buf), "%s", tr("Practice"));
+        } else {
+            snprintf(buf, sizeof(buf), tr("Wrong %u of %u"), static_cast<unsigned>(misses_),
+                     static_cast<unsigned>(MISSES_TO_END));
+        }
+        goal_.between(tft, ladder_, announce_, from,
+                      static_cast<int16_t>(GAME_CANVAS_WIDTH - 8 - tft.textWidth(buf, Ui::Type::Text) - 4), 35);
     }
 
     if (!drawnTarget_) {
@@ -499,18 +529,18 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
      * right, with no time at all. */
     if (answered_ && !drawnReaction_) {
         tft.fillRect(8, 52, 304, 16, Ui::bg());
-        char line[48];
+        char line[144];
         if (practice()) {
             const bool right = selected_ == static_cast<int8_t>(round_.odd);
             snprintf(line, sizeof(line), "%s",
-                     right ? "Right! Tap Next when you are ready" : "Not that one: see the ringed card");
-            tft.setTextColor(right ? Ui::success() : Ui::text(), Ui::bg());
+                     right ? tr("Right! Tap Next when you are ready") : tr("Not that one: see the ringed card"));
+            tft.setTextColor(Ui::readOn(right ? Ui::success() : Ui::text(), Ui::bg()), Ui::bg());
         } else if (fastestUs_ > 0) {
-            snprintf(line, sizeof(line), "Reaction %lu us   Fastest %lu us",
+            snprintf(line, sizeof(line), tr("Reaction %lu us   Fastest %lu us"),
                      static_cast<unsigned long>(reactionUs_),
                      static_cast<unsigned long>(fastestUs_));
         } else {
-            snprintf(line, sizeof(line), "Reaction %lu us",
+            snprintf(line, sizeof(line), tr("Reaction %lu us"),
                      static_cast<unsigned long>(reactionUs_));
         }
         if (!practice()) {

@@ -10,6 +10,9 @@
 #include "GreWordsGame.h"
 #include "GreWordTable.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 #include <cstdio>
 #include <cstring>
@@ -100,26 +103,6 @@ static_assert(PORT.quizY + 13 < PORT.optionTop &&
                   PORT.footerY + 8 <= GAME_CANVAS_WIDTH,
               "the portrait Quiz would overlap its options, the footer or the canvas edge");
 
-constexpr AppScoreInfo GRE_WORDS_SCORE = {
-    "grewords", "GRE Words", "greBest", "pts", false
-};
-
-constexpr AppMetadata GRE_WORDS_METADATA = {
-    "grewords",
-    "GRE Words",
-    nullptr,
-    "Vocabulary.",
-    "GRE Words",
-    "Learn GRE vocabulary.",
-    &GRE_WORDS_SCORE,
-    LauncherIcon::GreWords,
-    5,
-    true,
-};
-}
-
-const AppMetadata& greWordsAppMetadata() {
-    return GRE_WORDS_METADATA;
 }
 
 const char* GreWordsGame::title() const {
@@ -301,8 +284,6 @@ void GreWordsGame::update(AppContext& host, const TouchPoint& touch) {
             markFullDirty();
             return;
         }
-        // Knew it / Didn't feed the same mastery data the quiz does, so study
-        // mode is not wasted effort -- it just does not score.
         /* Study does not move the ladder, but a "Didn't" brings the word
          * back a few words later, as a wrong answer does. */
         if (studyRect(0, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
@@ -360,7 +341,7 @@ void GreWordsGame::renderFlip(AppContext& host) {
         tft.drawString(word.word, card.x + card.w / 2, card.y + l.wordDy, 4);
         tft.setTextColor(Ui::muted(), Ui::surface());
         tft.drawString(word.pos, card.x + card.w / 2, card.y + l.posDy, 2);
-        tft.drawString("tap to reveal", card.x + card.w / 2, card.y + l.hintDy, 1);
+        tft.drawString(tr("tap to reveal"), card.x + card.w / 2, card.y + l.hintDy, 1);
     } else {
         tft.setTextColor(Ui::text(), Ui::surface());
         if (l.backGap > 0) {
@@ -374,7 +355,7 @@ void GreWordsGame::renderFlip(AppContext& host) {
             const int16_t exampleTop =
                 static_cast<int16_t>(meaningTop + meaningLineCount_ * 14 - 6 + l.backGap);
             tft.setTextDatum(TC_DATUM);
-            tft.setTextColor(Ui::success(), Ui::surface());
+            tft.setTextColor(Ui::readOn(Ui::success(), Ui::surface()), Ui::surface());
             for (uint8_t i = 0; i < meaningLineCount_; ++i) {
                 tft.drawString(meaningLines_[i], cx, static_cast<int16_t>(meaningTop + i * 14), 1);
             }
@@ -385,7 +366,7 @@ void GreWordsGame::renderFlip(AppContext& host) {
         } else {
             tft.drawString(word.word, card.x + card.w / 2, card.y + l.backWordDy, 2);
             tft.setTextDatum(TL_DATUM);
-            tft.setTextColor(Ui::success(), Ui::surface());
+            tft.setTextColor(Ui::readOn(Ui::success(), Ui::surface()), Ui::surface());
             for (uint8_t i = 0; i < meaningLineCount_; ++i) {
                 tft.drawString(meaningLines_[i], card.x + 10,
                                static_cast<int16_t>(card.y + l.meaningDy + i * 14), 1);
@@ -400,11 +381,11 @@ void GreWordsGame::renderFlip(AppContext& host) {
     tft.setTextDatum(TL_DATUM);
 
     const int16_t w = tft.width(), h = tft.height();
-    Ui::drawButton(tft, studyRect(0, w, h), "Knew it", Ui::rgb(45, 154, 96),
+    Ui::drawButton(tft, studyRect(0, w, h), tr("Knew it"), Ui::rgb(45, 154, 96),
                    Ui::outline(), TFT_WHITE, false, 2);
-    Ui::drawButton(tft, studyRect(1, w, h), "Didn't",  Ui::rgb(178, 58, 58),
+    Ui::drawButton(tft, studyRect(1, w, h), tr("Didn't"), Ui::rgb(178, 58, 58),
                    Ui::outline(), TFT_WHITE, false, 2);
-    Ui::drawButton(tft, studyRect(2, w, h), "Next",    Ui::panel(),
+    Ui::drawButton(tft, studyRect(2, w, h), tr("Next"), Ui::panel(),
                    Ui::outline(), Ui::text(), false, 2);
 }
 
@@ -442,9 +423,9 @@ void GreWordsGame::renderQuiz(AppContext& host) {
         uint16_t ink  = Ui::text();
         if (revealUntilMs_ != 0) {
             if (i == correctOption_) {
-                fill = Ui::success(); ink = TFT_BLACK;
+                fill = Ui::success(); ink = Ui::inkFor(fill);
             } else if (i == chosenOption_) {
-                fill = Ui::error();   ink = TFT_WHITE;
+                fill = Ui::error();   ink = Ui::inkFor(fill);
             }
         }
         tft.fillRoundRect(r.x, r.y, r.w, r.h, 5, fill);
@@ -480,8 +461,8 @@ void GreWordsGame::render(AppContext& host) {
         host.drawTopBar(title());
         const Rect fTab = flipTabRect(w);
         const Rect qTab = quizTabRect(w);
-        Ui::drawTab(tft, fTab, "Study", mode_ == Mode::Flip);
-        Ui::drawTab(tft, qTab, "Quiz",  mode_ == Mode::Quiz);
+        Ui::drawTab(tft, fTab, tr("Study"), mode_ == Mode::Flip);
+        Ui::drawTab(tft, qTab, tr("Quiz"), mode_ == Mode::Quiz);
         Ui::drawTabBaseline(tft, 52, 0, w, mode_ == Mode::Flip ? fTab : qTab);
     }
 
@@ -491,23 +472,29 @@ void GreWordsGame::render(AppContext& host) {
         renderQuiz(host);
     }
 
-    char buf[24];
+    char buf[72];
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
     if (announce_) {
-        GreCourse::levelLine(ladder_.level(), buf, sizeof(buf));   // a step up
-        tft.setTextColor(Ui::success(), Ui::bg());
+        GreCourse::levelLine(ladder_.level(), buf, sizeof(buf), Lang::tr);   // a step up
+        tft.setTextColor(Ui::readOn(Ui::success(), Ui::bg()), Ui::bg());
     } else {
-        snprintf(buf, sizeof(buf), "%u pts  x%u",
+        snprintf(buf, sizeof(buf), tr("%u pts  x%u"),
                  static_cast<unsigned>(score_), static_cast<unsigned>(streak_));
     }
-    tft.fillRect(8, l.footerY, 150, 12, Ui::bg());
+    const int16_t leftEnd = static_cast<int16_t>(8 + tft.textWidth(buf, Ui::Type::Caption) + 7);
+    tft.fillRect(8, l.footerY, static_cast<int16_t>(w - 16), 12, Ui::bg());
     tft.drawString(buf, 8, l.footerY, 1);
 
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(ladder_.level()));
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TR_DATUM);
-    tft.fillRect(static_cast<int16_t>(w - 8 - 92), l.footerY, 92, 12, Ui::bg());
     tft.drawString(buf, static_cast<int16_t>(w - 8), l.footerY, 1);
     tft.setTextDatum(TL_DATUM);
+    /* The dots against the level; none while a new level's name needs the room. */
+    const int16_t to = static_cast<int16_t>(w - 8 - tft.textWidth(buf, Ui::Type::Caption) - 5);
+    const int16_t from = max<int16_t>(leftEnd, static_cast<int16_t>(to - LevelGoal::ROW_W));
+    goal_.forget();
+    goal_.draw(tft, ladder_, announce_ && revealUntilMs_ != 0,
+               Rect{from, static_cast<int16_t>(l.footerY - 1), static_cast<int16_t>(to - from), 10});
 }

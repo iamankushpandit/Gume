@@ -25,4 +25,9 @@ enum AppCapability : uint32_t {
      * no launcher tile, and for Settings no gear -- and launch() refuses it
      * by every other route. See AppDefinition::availableTo(). */
     APP_CAP_ADMIN_ONLY      = 1UL << 7,
+    /* Running a game from a card, or putting one on the console, from the
+     * serial console (`wasm <name>`, `wasm-put`): a write to the console's
+     * storage, or a game opened for whoever is playing, so PIN-gated like
+     * any change (AppRuntimeConsole.cpp). */
+    APP_CAP_CARD_GAMES      = 1UL << 8,
 };

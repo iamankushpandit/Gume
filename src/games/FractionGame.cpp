@@ -9,6 +9,9 @@
 
 #include "FractionGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t BLUE = 0x24BD;
@@ -114,26 +117,6 @@ static_assert(7 * 8 <= PORT.optW - 12 && 7 * 8 <= LAND.optW - 12,
 static_assert(5 * 14 + 5 + 8 <= PORT.optW - 12 && 60 <= PORT.cmpBtnW - 12,
               "a portrait answer would not fit its button at font 4");
 
-constexpr AppScoreInfo FRACTION_SCORE = {
-    "fractions", "Fractions", "fracBest", "pts", false
-};
-
-constexpr AppMetadata FRACTION_METADATA = {
-    "fractions",
-    "Fractions",
-    nullptr,
-    "Pie slices.",
-    "Fractions",
-    "Match the pie chart.",
-    &FRACTION_SCORE,
-    LauncherIcon::Fractions,
-    15,
-    true,
-};
-}
-
-const AppMetadata& fractionAppMetadata() {
-    return FRACTION_METADATA;
 }
 
 const char* FractionGame::title() const {
@@ -261,24 +244,9 @@ void FractionGame::update(AppContext& host, const TouchPoint& touch) {
 }
 
 void FractionGame::fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const {
-    /* Pre-correct the radius per axis so the wedge lands on the circle that
-     * fillCircle actually drew.
-     *
-     * The renderer may scale x and y by different amounts -- on a 480x320
-     * panel the game canvas stretches 1.5 across and 1.333 down. fillCircle
-     * takes a single radius and uses the average of the two, so it stays a
-     * circle. These wedge points are computed here in canvas space and then
-     * scaled independently, so without this they land on an ellipse instead:
-     * the fill bulges past the rim at the sides and falls short at the top and
-     * bottom, which is what made the arcs look wrong rather than merely
-     * mis-sized. Dividing by each axis and multiplying by the average puts
-     * both back on the same circle. On a board where the scales are equal --
-     * every board today -- avg/sx and avg/sy are 1 and this is the old code. */
-    const float avg = tft.imageScale();
-    const float sxAxis = tft.imageScaleX();
-    const float syAxis = tft.imageScaleY();
-    const float rx = (sxAxis > 0.0f) ? radius * avg / sxAxis : static_cast<float>(radius);
-    const float ry = (syAxis > 0.0f) ? radius * avg / syAxis : static_cast<float>(radius);
+    /* On the circle fillCircle() drew, whatever the panel's shape. */
+    const float rx = tft.rimX(radius);
+    const float ry = tft.rimY(radius);
 
     const float step = PI / 24.0f;
     float angle = startAngle;
@@ -304,8 +272,8 @@ void FractionGame::drawPie(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t ra
     tft.drawCircle(cx, cy, radius, PIE_LINE);
     for (uint8_t i = 0; i < fraction.d; ++i) {
         const float angle = -PI / 2.0f + i * TWO_PI / fraction.d;
-        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * radius);
-        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * radius);
+        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * tft.rimX(radius));
+        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * tft.rimY(radius));
         tft.drawLine(cx, cy, x, y, PIE_LINE);
     }
 }
@@ -381,8 +349,9 @@ void FractionGame::drawCompare(Ui::Renderer& tft) const {
             fill = RED;
             text = TFT_BLACK;
         }
-        Ui::drawButton(tft, compareRect(i, w, h), i == 0 ? "Left" : "Right", fill, Ui::outline(), text,
-                       false, l.buttonFont);
+        Ui::drawButton(tft, compareRect(i, w, h),
+                       i == 0 ? Lang::trc("a side", "Left") : Lang::trc("a side", "Right"), fill, Ui::outline(),
+                       text, false, l.buttonFont);
     }
 }
 
@@ -391,8 +360,8 @@ void FractionGame::drawCompare(Ui::Renderer& tft) const {
 void FractionGame::drawWritten(Ui::Renderer& tft) const {
     const int16_t w = tft.width();
     const Layout l = layoutFor(w, tft.height());
-    char line[24];
-    FC::questionText(q_, line, sizeof(line));
+    char line[72];
+    FC::questionText(q_, line, sizeof(line), Lang::tr);
     tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
     tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::panel());
@@ -401,8 +370,8 @@ void FractionGame::drawWritten(Ui::Renderer& tft) const {
     tft.drawString(line, static_cast<int16_t>(w / 2), static_cast<int16_t>(l.panelY + l.panelH / 2), font);
     if (q_.op >= 3) {
         tft.setTextColor(Ui::muted(), Ui::panel());
-        tft.drawString(q_.op == 3 ? "as a mixed number" : "as a fraction", static_cast<int16_t>(w / 2),
-                       static_cast<int16_t>(l.panelY + l.panelH - 8), 1);
+        tft.drawString(q_.op == 3 ? tr("as a mixed number") : tr("as a fraction"), static_cast<int16_t>(w / 2),
+                       static_cast<int16_t>(l.panelY + l.panelH - 8), Ui::Type::Caption);
     }
     drawTextOptions(tft);
 }
@@ -421,42 +390,59 @@ void FractionGame::renderDynamic(AppContext& host) {
      * buttons and rewrites the line, and a new question changes the rest. */
     tft.fillRect(0, TOP_BAR_HEIGHT, w, static_cast<int16_t>(h - TOP_BAR_HEIGHT), Ui::bg());
 
-    char buf[48];
+    char buf[3 * (FC::LEVEL_LINE_MAX + 14)];
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(q_.level));
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(q_.level));
     tft.drawString(buf, 8, 35, 2);
-    snprintf(buf, sizeof(buf), "Score %u", static_cast<unsigned>(score_));
+    snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
     tft.drawString(buf, 8, 51, 1);
     tft.setTextDatum(TR_DATUM);
-    snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
+    snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
-    snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
+    snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestStreak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
+    const int16_t bestW = static_cast<int16_t>(tft.textWidth(buf, Ui::Type::Caption));
+    snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
+    const int16_t scoreW = static_cast<int16_t>(tft.textWidth(buf, Ui::Type::Caption));
+    tft.setTextDatum(TL_DATUM);
+    /* The way to the next level: the dots between the two above, and in
+     * words between the two below while they have the room. */
+    snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
+    goal_.forget();
+    goal_.beside(tft, ladder_, announce_, 8, q_.level, static_cast<int16_t>(w - 8), buf, 35);
+    if (!roundComplete_) {
+        LevelGoal::line(tft, ladder_, Rect{static_cast<int16_t>(8 + scoreW + 8), 50,
+                                             static_cast<int16_t>(w - 32 - scoreW - bestW), 10},
+                        Ui::Type::Caption);
+    }
 
     /* The line: what to do, a new level's name, or how the answer went --
      * where a panel used to be drawn over the answer it confirmed. */
     uint16_t colour = Ui::muted();
-    const char* line = FC::prompt(q_);
+    const char* line = FC::prompt(q_, Lang::tr);
     if (roundComplete_) {
         const bool right = selected_ == static_cast<int8_t>(q_.correct);
         colour = right ? GREEN : RED;
         if (right) {
-            line = "Correct - tap for the next";
+            line = tr("Correct - tap for the next");
         } else {
             char answer[12];
             FC::text(q_.answer, answer, sizeof(answer));
-            snprintf(buf, sizeof(buf), "It is %s - tap for the next", answer);
+            snprintf(buf, sizeof(buf), tr("It is %s - tap for the next"), answer);
             line = buf;
         }
     } else if (banner_) {
-        FC::levelLine(q_.level, buf, sizeof(buf));
+        FC::levelLine(q_.level, buf, sizeof(buf), Lang::tr);
         line = buf;
         colour = YELLOW;
     }
-    tft.setTextColor(colour, Ui::bg());
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(line, static_cast<int16_t>(w / 2), l.lineY, 1);
+    /* English fits by the static_assert above; a translation may not. */
+    char fit[sizeof(buf)];
+    Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(w - 16), Ui::Type::Caption);
+    tft.drawString(fit, static_cast<int16_t>(w / 2), l.lineY, Ui::Type::Caption);
 
     switch (q_.mode) {
         case FC::Mode::NameThePie:

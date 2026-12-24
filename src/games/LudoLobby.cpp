@@ -8,8 +8,11 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "LudoGame.h"
+#include "ui/Lang.h"
 
 #include "engine/NearbyPlay.h"
+
+using Lang::tr;
 
 /* The table lobby: the consoles in the room and what each is doing, who is
  * asked to this console's table and who has sat down at it -- drawn here, and
@@ -68,7 +71,7 @@ void drawNote(Ui::Renderer& tft, const Rect& r, const char* text, uint16_t colou
         Ui::drawLabel(tft, r, text, colour, font, Align::Center);
         return;
     }
-    const int16_t lineH = font == 1 ? 12 : 18;
+    const int16_t lineH = max<int16_t>(font == 1 ? 12 : 18, Lang::lineHeight(font));
     char lines[2][Ui::WRAP_LINE_MAX];
     const uint8_t n = Ui::wrapLines(tft, text, r.w, font, lines, 2);
     const uint8_t shown = n < 2 ? n : 2;
@@ -128,7 +131,7 @@ void LudoGame::renderTable(AppContext& host) {
     tft.fillRect(0, TOP_BAR_HEIGHT, w, tft.height() - TOP_BAR_HEIGHT, Ui::bg());
     const int16_t lineW = static_cast<int16_t>(w - 16);
     const TableLayout l = tableFor(tall_);
-    char line[40];
+    char line[120];   // three times the English, for a translation
 
     if (role_ == Role::Guest) {
         const char* who = hostId_;
@@ -139,19 +142,19 @@ void LudoGame::renderTable(AppContext& host) {
         }
         const bool leftOut = leftOut_;
         if (leftOut) {
-            snprintf(line, sizeof(line), "%s's game", who);
+            snprintf(line, sizeof(line), tr("%s's game"), who);
         } else {
-            snprintf(line, sizeof(line), "You joined %s's game.", who);
+            snprintf(line, sizeof(line), tr("You joined %s's game."), who);
         }
         drawNote(tft, Rect{8, 64, lineW, 18}, line, Ui::text(), 2);
         Ui::drawLabel(tft, Rect{8, 90, lineW, 18},
-                      leftOut ? "Started without you." : "Waiting for it to start...",
+                      leftOut ? tr("Started without you.") : tr("Waiting for it to start..."),
                       leftOut ? Ui::warning() : Ui::muted(), 2, Align::Center);
         drawNote(tft, Rect{8, 150, lineW, 12},
-                 host.batteryLow() ? "Battery low: a nearby game may not finish."
-                                   : "Moves travel by Bluetooth. Anyone near hears them.",
+                 host.batteryLow() ? tr("Battery low: a nearby game may not finish.")
+                                   : tr("Moves travel by Bluetooth. Anyone near hears them."),
                  host.batteryLow() ? Ui::warning() : Ui::muted(), 1);
-        Ui::drawButton(tft, l.back, "Back", Ui::panel(), Ui::outline(), Ui::text());
+        Ui::drawButton(tft, l.back, tr("Back"), Ui::panel(), Ui::outline(), Ui::text());
         return;
     }
 
@@ -159,10 +162,10 @@ void LudoGame::renderTable(AppContext& host) {
     if (rows == 0) {
         /* The empty case names who can fix it: switching the radio on is an
          * admin's job, playing once it is on is not. */
-        Ui::drawLabel(tft, Rect{8, 70, lineW, 18}, "Nobody nearby yet.", Ui::text(), 2,
+        Ui::drawLabel(tft, Rect{8, 70, lineW, 18}, tr("Nobody nearby yet."), Ui::text(), 2,
                       Align::Center);
         drawNote(tft, Rect{8, 96, lineW, 12},
-                 "An administrator can switch Beacon and Nearby on.", Ui::muted(), 1);
+                 tr("An administrator can switch Beacon and Nearby on."), Ui::muted(), 1);
     }
     for (uint8_t r = 0; r < rows; ++r) {
         const NearbySeat& p = peers_[r];
@@ -172,27 +175,27 @@ void LudoGame::renderTable(AppContext& host) {
         uint16_t ink = Ui::text();
         switch (tableRow(host, p)) {
             case TableRow::InvitesUs:
-                snprintf(line, sizeof(line), "%s invites you", who);
+                snprintf(line, sizeof(line), tr("%s invites you"), who);
                 fill = Ui::success();
-                ink = TFT_BLACK;
+                ink = Ui::inkFor(fill);
                 break;
             case TableRow::Joined:
-                snprintf(line, sizeof(line), "%s joined", who);
+                snprintf(line, sizeof(line), tr("%s joined"), who);
                 fill = Ui::panel();
-                ink = Ui::success();
+                ink = Ui::readOn(Ui::success(), fill);
                 break;
             case TableRow::Asked:
-                snprintf(line, sizeof(line), "Asking %s...", who);
+                snprintf(line, sizeof(line), tr("Asking %s..."), who);
                 fill = Ui::panel();
                 break;
             case TableRow::TheirTable:
-                snprintf(line, sizeof(line), "%s's table", who);
+                snprintf(line, sizeof(line), tr("%s's table"), who);
                 break;
             case TableRow::Busy: {
                 /* Not a button, so not drawn as one. No outline: a fill and
                  * an outline of one rectangle is what the d-pad's selector
                  * stops on. No shadow: nothing here lifts off the page. */
-                snprintf(line, sizeof(line), "%s is playing %s", who,
+                snprintf(line, sizeof(line), tr("%s is playing %s"), who,
                          p.partnerName[0] != 0 ? p.partnerName : p.partner);
                 tft.fillRoundRect(row.x, row.y, row.w, row.h, 6, Ui::surface());
                 tft.setTextColor(Ui::muted(), Ui::surface());
@@ -203,10 +206,10 @@ void LudoGame::renderTable(AppContext& host) {
                 continue;
             }
             case TableRow::AskBusy:
-                snprintf(line, sizeof(line), "Invite %s (in a game)", who);
+                snprintf(line, sizeof(line), tr("Invite %s (in a game)"), who);
                 break;
             case TableRow::Ask:
-                snprintf(line, sizeof(line), "Invite %s", who);
+                snprintf(line, sizeof(line), tr("Invite %s"), who);
                 break;
         }
         Ui::drawButton(tft, row, line, fill, Ui::outline(), ink);
@@ -217,18 +220,18 @@ void LudoGame::renderTable(AppContext& host) {
          * mid-game cannot tell anyone. */
         const bool low = host.batteryLow();
         drawNote(tft, Rect{8, static_cast<int16_t>(l.rowsTop + rows * l.rowPitch + 4), lineW, 12},
-                 low ? "Battery low: a nearby game may not finish."
-                     : "Moves travel by Bluetooth. Anyone near hears them.",
+                 low ? tr("Battery low: a nearby game may not finish.")
+                     : tr("Moves travel by Bluetooth. Anyone near hears them."),
                  low ? Ui::warning() : Ui::muted(), 1);
     }
 
-    snprintf(line, sizeof(line), "Computers: %u", static_cast<unsigned>(computers_));
+    snprintf(line, sizeof(line), tr("Computers: %u"), static_cast<unsigned>(computers_));
     Ui::drawButton(tft, l.computers, line, Ui::surface(), Ui::outline(), Ui::text());
     Ui::drawButton(tft, l.level,
-                   level_ == Ludo::Level::Easy ? "Level: Easy" : "Level: Normal",
+                   level_ == Ludo::Level::Easy ? tr("Level: Easy") : tr("Level: Normal"),
                    Ui::surface(), Ui::outline(), Ui::text());
-    Ui::drawButton(tft, l.back, "Back", Ui::panel(), Ui::outline(), Ui::text());
-    Ui::drawPagerButton(tft, l.start, "Start", hostCanStart(host));
+    Ui::drawButton(tft, l.back, tr("Back"), Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawPagerButton(tft, l.start, tr("Start"), hostCanStart(host));
 }
 
 // ---- opening and leaving -------------------------------------------------------
@@ -317,8 +320,10 @@ void LudoGame::sitAt(AppContext& host, const NearbySeat& seat) {
     markDirty();
 }
 
-void LudoGame::tableGone(AppContext& host, uint32_t now, bool sayLeft, const char* note) {
-    snprintf(lobbyNote_, sizeof(lobbyNote_), "%s", note);
+void LudoGame::tableGone(AppContext& host, uint32_t now, bool sayLeft, const char* note,
+                         const char* who) {
+    lobbyNote_ = note;
+    snprintf(lobbyNoteWho_, sizeof(lobbyNoteWho_), "%s", who != nullptr ? who : "");
     if (!sayLeft) {
         /* Nobody is counting this console, so there is nobody to tell. */
         if (!wordHeld_) {
@@ -419,19 +424,17 @@ bool LudoGame::guestWait(AppContext& host, uint32_t now) {
         /* Said as a leaving, in case a table is counting this console after
          * all: one it could not make out the roster of is as stuck with us
          * as without. A table we were never at does not hear it. */
-        tableGone(host, now, true, "Table started without you");
+        tableGone(host, now, true, Lang::key("Table started without you"));
         return true;
     }
     if (closedCount_ >= CLOSED_AFTER) {
-        char note[sizeof(lobbyNote_)];
         const char* who = hostId_;
         for (uint8_t i = 0; i < peerCount_; ++i) {
             if (sameId(peers_[i].deviceId, hostId_) && peers_[i].name[0] != 0) {
                 who = peers_[i].name;
             }
         }
-        snprintf(note, sizeof(note), "%s closed the table", who);
-        tableGone(host, now, false, note);
+        tableGone(host, now, false, Lang::key("%s closed the table"), who);
         return true;
     }
     if (wordHeld_) {

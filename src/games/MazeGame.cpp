@@ -10,6 +10,9 @@
 #include "MazeGame.h"
 #include "MazeData.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint8_t MAZE_COLS = MazeData::COLS;
@@ -42,7 +45,7 @@ struct Layout {
     int16_t labelX, labelW;         // "Drag the red dot to the green exit"
     int16_t panelX, panelY, panelW, panelH;   // "Maze solved!"
     int16_t titleY, lineY;
-    int16_t hudY;                   // the top of the HUD's 18px band
+    int16_t hudY, hudH;             // the HUD's band, one line of font 1
     constexpr int16_t across() const { return turned ? MAZE_ROWS : MAZE_COLS; }
     constexpr int16_t down() const { return turned ? MAZE_COLS : MAZE_ROWS; }
 };
@@ -58,12 +61,12 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  static_cast<int16_t>(PORT_MAZE_Y + MAZE_COLS * PORT_CELL / 2 - 29), 204, 58,
                  static_cast<int16_t>(PORT_MAZE_Y + MAZE_COLS * PORT_CELL / 2 - 9),
                  static_cast<int16_t>(PORT_MAZE_Y + MAZE_COLS * PORT_CELL / 2 + 17),
-                 50}
+                 50, 18}
         : Layout{CELL, MAZE_Y, false,
                  12, 296,
                  58, 86, 204, 58,
                  106, 132,
-                 42};
+                 48, 10};
 }
 
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
@@ -74,12 +77,11 @@ static_assert(LAND.mazeY + LAND.down() * LAND.cell <= GAME_CANVAS_HEIGHT &&
               "the maze would leave the canvas");
 static_assert(LAND.across() * LAND.cell <= GAME_CANVAS_WIDTH && PORT.across() * PORT.cell <= GAME_CANVAS_HEIGHT,
               "the maze is wider than the canvas");
-/* Landscape's HUD band (42..60) has always started inside the label line
- * (32..48) and is drawn after it, clipping the label's descenders, and it
- * ends two rows into the maze's top wall; landscape keeps that, number for
- * number. Portrait has the height to keep all three apart. */
-static_assert(PORT.hudY >= 32 + 16 && PORT.mazeY >= PORT.hudY + 18,
-              "the portrait HUD would reach the label or the maze");
+/* The HUD is cleared and redrawn on every move, so its band touches neither
+ * the label line above it (32..48) nor the maze below. */
+static_assert(LAND.hudY >= 32 + 16 && LAND.mazeY >= LAND.hudY + LAND.hudH &&
+                  PORT.hudY >= 32 + 16 && PORT.mazeY >= PORT.hudY + PORT.hudH,
+              "the HUD would reach the label or the maze");
 /* The dot is a circle of radius 8 in the middle of its square. */
 static_assert(LAND.cell >= 18 && PORT.cell >= 18, "a square is too small for the dot");
 /* "Drag the red dot to the green exit" is 217px at font 2, the HUD's longest
@@ -102,26 +104,6 @@ Spot toScreen(const Layout& l, int16_t w, int8_t col, int8_t row) {
     return Spot{static_cast<int16_t>(x0 + sc * l.cell), static_cast<int16_t>(l.mazeY + sr * l.cell)};
 }
 
-constexpr AppScoreInfo MAZE_SCORE = {
-    "maze", "Maze", "mazeLevel", "lvl", false
-};
-
-constexpr AppMetadata MAZE_METADATA = {
-    "maze",
-    "Maze",
-    nullptr,
-    "Drag dot.",
-    "Maze",
-    "Drag the dot to the exit.",
-    &MAZE_SCORE,
-    LauncherIcon::Maze,
-    16,
-    true,
-};
-}
-
-const AppMetadata& mazeAppMetadata() {
-    return MAZE_METADATA;
 }
 
 const char* MazeGame::title() const {
@@ -349,20 +331,20 @@ void MazeGame::update(AppContext& host, const TouchPoint& touch) {
 void MazeGame::drawHud(Ui::Renderer& tft) const {
     const int16_t w = tft.width();
     const Layout l = layoutFor(w, tft.height());
-    tft.fillRect(0, l.hudY, w, 18, Ui::bg());
+    tft.fillRect(0, l.hudY, w, l.hudH, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    char hud[48];
+    char hud[144];
     if (bestMoves_ > 0) {
-        snprintf(hud, sizeof(hud), "Level %u/%u  Moves %u  Best %u",
+        snprintf(hud, sizeof(hud), tr("Level %u/%u  Moves %u  Best %u"),
                  static_cast<unsigned>(levelIndex_ + 1), static_cast<unsigned>(MazeData::COUNT),
                  static_cast<unsigned>(moves_), static_cast<unsigned>(bestMoves_));
     } else {
-        snprintf(hud, sizeof(hud), "Level %u/%u  Moves %u",
+        snprintf(hud, sizeof(hud), tr("Level %u/%u  Moves %u"),
                  static_cast<unsigned>(levelIndex_ + 1), static_cast<unsigned>(MazeData::COUNT),
                  static_cast<unsigned>(moves_));
     }
-    tft.drawString(hud, static_cast<int16_t>(w / 2), static_cast<int16_t>(l.hudY + 8), 1);
+    tft.drawString(hud, static_cast<int16_t>(w / 2), static_cast<int16_t>(l.hudY + l.hudH / 2 - 1), 1);
 }
 
 void MazeGame::drawMazeCell(Ui::Renderer& tft, uint8_t col, uint8_t row) const {
@@ -413,7 +395,7 @@ void MazeGame::renderStatic(AppContext& host) {
     Ui::clear(tft);
     host.drawTopBar(title());
     const Layout l = layoutFor(tft.width(), tft.height());
-    Ui::drawLabel(tft, Rect{l.labelX, 32, l.labelW, 16}, "Drag the red dot to the green exit",
+    Ui::drawLabel(tft, Rect{l.labelX, 32, l.labelW, 16}, tr("Drag the red dot to the green exit"),
                   Ui::text(), 2, Align::Center);
     drawMaze(tft);
 
@@ -456,10 +438,10 @@ void MazeGame::renderDynamic(AppContext& host) {
         const Layout l = layoutFor(w, tft.height());
         tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
         tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::success());
-        tft.setTextColor(Ui::success(), Ui::panel());
+        tft.setTextColor(Ui::readOn(Ui::success(), Ui::panel()), Ui::panel());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("Maze solved!", static_cast<int16_t>(w / 2), l.titleY, 4);
-        tft.drawString(levelIndex_ + 1 < MazeData::COUNT ? "Tap for next maze" : "Tap to play again",
+        tft.drawString(tr("Maze solved!"), static_cast<int16_t>(w / 2), l.titleY, 4);
+        tft.drawString(levelIndex_ + 1 < MazeData::COUNT ? tr("Tap for next maze") : tr("Tap to play again"),
                        static_cast<int16_t>(w / 2), l.lineY, 2);
         tft.setTextDatum(TL_DATUM);
         drawnWon_ = true;

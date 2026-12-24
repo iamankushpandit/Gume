@@ -12,19 +12,21 @@
 #include "engine/Game.h"
 #include "engine/Course.h"
 #include "HumanBodyCourse.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& humanBodyAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course about the human body: the senses, the organs and what each does,
  * bones, muscles and joints, breathing, blood, food's journey and keeping
  * well.
  *
- * Beside every question stands a body outline, drawn from shapes in the
- * theme's colours; on the bones level, and for any bone or joint, its
- * sixteen-bone skeleton is drawn inside it. A where-is-it question lights
+ * Beside every question stands a body outline in the theme's colours;
+ * on the bones level, and for any bone or joint, its sixteen-bone skeleton
+ * is drawn inside it. The body, every organ, muscle and bone are
+ * HumanBodyArt's, generated from anatomy drawings by tools/gen_body_art.py:
+ * a board draws their one-bit masks, a platform that draws finer than the
+ * canvas fills the outlines they were made from (PanelArt's PICTURE_BODY,
+ * PICTURE_ORGAN and PICTURE_BONE). A where-is-it question lights
  * one part on it and asks which part that is; every other question lights
  * its part once it is answered, so what was just learned is shown where it
  * lives. Every answer, right or wrong, is followed by one plain sentence
@@ -50,20 +52,27 @@ public:
 private:
     Rect answerRect(uint8_t index) const;
     void newQuestion();
+    /* q_ from madeLevel_, item_ and madeSeed_, in the language current now. */
+    void makeQuestion();
     uint8_t level() const { return ladder_.level(); }
     uint8_t shownPart() const;
     uint8_t figureState() const;
     void drawFigure(Ui::Renderer& tft, uint8_t part, bool skeleton);
-    void drawSkeleton(Ui::Renderer& tft, uint16_t bodyFill);
-    void drawBone(Ui::Renderer& tft, uint8_t part, uint16_t colour, uint16_t bodyFill);
-    void drawPart(Ui::Renderer& tft, uint8_t part, uint16_t bodyFill);
+    void drawSkeleton(Ui::Renderer& tft);
+    void drawPart(Ui::Renderer& tft, uint8_t part);
     void drawQuestion(Ui::Renderer& tft);
     void drawNote(Ui::Renderer& tft);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                     // the dots beside the level
     Course::QuestionDeck deck_;
     HumanBodyCourse::Question q_ = {};   // options[0] is the answer
     uint16_t item_ = 0;
+    /* What q_ was made from, so that it can be made again in another
+     * language: its text is translated when it is made. */
+    uint8_t madeLevel_ = 1;
+    uint32_t madeSeed_ = 0;
+    Lang::Id madeIn_ = Lang::Id::English;
     bool announce_ = false;              // the strip names the new level
 
     /* Which table option each button shows; the answer is options[0]. */

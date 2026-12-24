@@ -9,35 +9,23 @@
 
 #include "ElementsGame.h"
 #include "ElementData.h"
+#include "ui/Lang.h"
 #include "engine/AppRegistry.h"
 
 #include <cstdio>
 #include <cstring>
 
+using Lang::tr;
+
 /*
- * Shell, chart and element card. The quiz and the level tab live in
- * ElementsQuiz.cpp -- one class, two translation units, because in one piece
- * this runs past the ~600 line ceiling CLAUDE.md sets.
+ * Shell and chart. The quiz and the level tab live in ElementsQuiz.cpp, the
+ * groups (the corner panel and the picker) in ElementsGroups.cpp, and the
+ * element card with its atom in ElementsCard.cpp -- one class, four
+ * translation units, because in one piece this runs past the ~600 line
+ * ceiling CLAUDE.md sets.
  */
 
 namespace {
-
-constexpr AppScoreInfo ELEMENTS_SCORE = {
-    "elements", "Elements", "elemBest", "pts", false
-};
-
-constexpr AppMetadata ELEMENTS_METADATA = {
-    "elements",
-    "Elements",
-    nullptr,
-    "Periodic table.",
-    "Elements",
-    "Explore the periodic table.",
-    &ELEMENTS_SCORE,
-    LauncherIcon::Elements,
-    30,
-    true,
-};
 
 /* NVS key for the pinned level. Plain name: Board::scopedKey() makes it
  * per-profile without this screen knowing about profiles at all. */
@@ -141,16 +129,7 @@ static_assert(LAND.scoreY + 12 <= GAME_CANVAS_HEIGHT && PORT.levelLineY + 12 <= 
                   PORT.cardButtonY + CARD_BUTTON_H <= GAME_CANVAS_WIDTH - 6,
               "a bottom line or the card's buttons would leave the canvas");
 
-/* Ink drawn on top of a category fill. Every fill below is a light tint, so
- * one near-black works on all of them in both themes -- which is the point:
- * the chart reads the same whichever theme the device is in. */
-uint16_t cellInk() { return Ui::rgb(20, 26, 36); }
-
 }  // namespace
-
-const AppMetadata& elementsAppMetadata() {
-    return ELEMENTS_METADATA;
-}
 
 const char* ElementsGame::title() const {
     return elementsAppMetadata().screenTitle != nullptr
@@ -159,22 +138,12 @@ const char* ElementsGame::title() const {
 }
 
 uint16_t ElementsGame::categoryColor(uint8_t category) {
-    /* Ten families, ten tints. Through Ui::rgb rather than RGB565 literals for
+    /* Ten families, ten tints, from the one table the legend and its test
+     * read (ElementGroups.h). Through Ui::rgb rather than RGB565 literals for
      * the reason LauncherIcons.cpp gives: a hand-packed literal in a comment
      * claiming to be a colour was, once, simply not that colour. */
-    switch (category) {
-        case ELEM_ALKALI:         return Ui::rgb(255, 122,  92);
-        case ELEM_ALKALINE_EARTH: return Ui::rgb(255, 190,  84);
-        case ELEM_TRANSITION:     return Ui::rgb(166, 182, 204);
-        case ELEM_METAL:          return Ui::rgb(126, 206, 194);
-        case ELEM_METALLOID:      return Ui::rgb(192, 164, 244);
-        case ELEM_NONMETAL:       return Ui::rgb(126, 220, 146);
-        case ELEM_HALOGEN:        return Ui::rgb(248, 226, 112);
-        case ELEM_NOBLE:          return Ui::rgb(134, 184, 255);
-        case ELEM_RARE_EARTH:     return Ui::rgb(242, 154, 202);
-        case ELEM_RADIOACTIVE:    return Ui::rgb(214, 136, 154);
-        default:                  return Ui::rgb(180, 180, 180);
-    }
+    const ElementGroups::Rgb c = ElementGroups::familyTint(category);
+    return Ui::rgb(c.r, c.g, c.b);
 }
 
 // ---- geometry --------------------------------------------------------------
@@ -270,10 +239,12 @@ void ElementsGame::begin(AppContext& host) {
     score_     = 0;
     streak_    = 0;
     cardOpen_  = false;
+    pickerOpen_ = false;
+    group_     = ElementGroups::NONE;
+    atomDrawn_ = false;
     selected_  = 0xFF;
     lastSelected_ = 0xFF;
     forcedElement_ = -1;
-    wrappedFor_ = 0xFF;
     nextQuestion();
     markFullDirty();
 }
@@ -283,7 +254,10 @@ void ElementsGame::begin(AppContext& host) {
  * The bare chart with nothing picked is where begin() starts anyway. */
 Game::Keep ElementsGame::keepsGame() const {
     if (score_ > 0) return Keep::Ask;
-    if (tab_ != Tab::Explore || cardOpen_ || selected_ < ELEMENT_COUNT) return Keep::Quietly;
+    if (tab_ != Tab::Explore || cardOpen_ || pickerOpen_ || selected_ < ELEMENT_COUNT ||
+        group_ != ElementGroups::NONE) {
+        return Keep::Quietly;
+    }
     return Keep::No;
 }
 
@@ -291,39 +265,6 @@ Game::Keep ElementsGame::keepsGame() const {
 void ElementsGame::resume(AppContext& host, uint32_t awayMs) {
     (void)host;
     movedOn(revealUntilMs_, awayMs);
-}
-
-// ---- text wrapping ---------------------------------------------------------
-
-void ElementsGame::wrapInto(const char* src, char dst[FACT_LINES][FACT_COLS + 1],
-                            uint8_t& lineCount) {
-    lineCount = 0;
-    for (uint8_t i = 0; i < FACT_LINES; ++i) dst[i][0] = '\0';
-    if (src == nullptr) return;
-
-    uint16_t pos = 0;
-    const uint16_t len = static_cast<uint16_t>(strlen(src));
-    while (pos < len && lineCount < FACT_LINES) {
-        uint16_t take = FACT_COLS;
-        if (pos + take >= len) {
-            take = static_cast<uint16_t>(len - pos);
-        } else {
-            uint16_t brk = take;
-            while (brk > 0 && src[pos + brk] != ' ') --brk;
-            if (brk > 0) take = brk;
-        }
-        memcpy(dst[lineCount], src + pos, take);
-        dst[lineCount][take] = '\0';
-        ++lineCount;
-        pos = static_cast<uint16_t>(pos + take);
-        while (pos < len && src[pos] == ' ') ++pos;
-    }
-}
-
-void ElementsGame::rewrapIfStale() {
-    if (selected_ >= ELEMENT_COUNT || wrappedFor_ == selected_) return;
-    wrapInto(ELEMENTS[selected_].fact, factLines_, factLineCount_);
-    wrappedFor_ = selected_;
 }
 
 // ---- update ----------------------------------------------------------------
@@ -337,7 +278,18 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
         return;
     }
 
+    /* The atom's electrons move on their own clock: a partial repaint of the
+     * ones whose turn it is, never the card (stepAtom()). */
+    if (cardOpen_ && atomDrawn_ && millis() - atomFrameMs_ >= ATOM_FRAME_MS) {
+        markDirty();
+    }
+
     if (!touch.justPressed) return;
+
+    if (pickerOpen_) {
+        updatePicker(host, touch);
+        return;
+    }
 
     /* The card covers the tab strip, so it gets first refusal on every touch.
      * Otherwise a tap meant for "Back" could land on a tab underneath it. */
@@ -345,6 +297,7 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
         if (cardQuizRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             forcedElement_ = static_cast<int16_t>(selected_);
             cardOpen_ = false;
+            atomDrawn_ = false;
             tab_ = Tab::Quiz;
             nextQuestion();
             markFullDirty();
@@ -352,6 +305,7 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
         }
         if (cardBackRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             cardOpen_ = false;
+            atomDrawn_ = false;
             markFullDirty();
         }
         return;
@@ -369,6 +323,13 @@ void ElementsGame::update(AppContext& host, const TouchPoint& touch) {
 
     switch (tab_) {
         case Tab::Explore: {
+            /* No slop: the panel sits among squares, and a press on the edge
+             * of one beside it is that square's. */
+            if (gapRect(w, h).contains(touch.x, touch.y)) {
+                pickerOpen_ = true;
+                markFullDirty();
+                return;
+            }
             if (stripRect(w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 if (selected_ < ELEMENT_COUNT) {
                     cardOpen_ = true;
@@ -404,20 +365,21 @@ void ElementsGame::drawCell(Ui::Renderer& tft, uint8_t index, CellStyle style) {
     const Rect r = cellRect(tft.width(), tft.height(), e.col, e.row);
 
     uint16_t fill = categoryColor(e.category);
-    uint16_t ink  = cellInk();
     switch (style) {
         case CellStyle::Dimmed:
-            /* Out of the current quiz level: still legible, still tappable,
-             * just visibly not what is being asked about. Both the fill and
-             * the symbol are shades of the family's own colour, so a dimmed
-             * cell still says which family it belongs to. */
-            ink  = Ui::shade(fill, 155);
-            fill = Ui::shade(fill, 38);
+            /* Out of the group lit up, or of the current quiz level: still
+             * legible, still tappable, just visibly not what is being looked
+             * at. The fill is the family's own colour most of the way to the
+             * background -- so it still says which family, and it recedes on
+             * a light theme as on a dark one, which a darker shade did not --
+             * and the symbol the theme's muted ink. */
+            fill = Ui::mix(fill, Ui::bg(), 72);
             break;
         case CellStyle::Correct: fill = Ui::success(); break;
-        case CellStyle::Wrong:   fill = Ui::error(); ink = TFT_WHITE; break;
+        case CellStyle::Wrong:   fill = Ui::error(); break;
         default: break;
     }
+    const uint16_t ink = style == CellStyle::Dimmed ? Ui::muted() : Ui::onFill(fill);
 
     tft.fillRect(r.x, r.y, r.w, r.h, fill);
     if (style == CellStyle::Selected || style == CellStyle::Pending) {
@@ -432,23 +394,28 @@ void ElementsGame::drawCell(Ui::Renderer& tft, uint8_t index, CellStyle style) {
         tft.drawRect(r.x, r.y, r.w, r.h, fill);
     }
 
-    tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(ink, fill);
-    tft.drawString(e.symbol, r.x + r.w / 2, r.y + r.h / 2, 1);
-    tft.setTextDatum(TL_DATUM);
+    drawCellText(tft, e, r, ink, fill);
+}
+
+/* Lit on Explore is the group's to say; anywhere else, and on Explore with
+ * no group, the quiz level's, as it always was. The quiz never dims by
+ * group: "find Neon" with the noble gases lit would answer itself. */
+ElementsGame::CellStyle ElementsGame::restingStyle(uint8_t index) const {
+    if (tab_ == Tab::Explore && group_ != ElementGroups::NONE) {
+        return lit(index) ? CellStyle::Normal : CellStyle::Dimmed;
+    }
+    return ELEMENTS[index].tier > activeTier() ? CellStyle::Dimmed : CellStyle::Normal;
 }
 
 void ElementsGame::drawCellResting(Ui::Renderer& tft, uint8_t index) {
     if (index >= ELEMENT_COUNT) return;
-    drawCell(tft, index, ELEMENTS[index].tier > activeTier() ? CellStyle::Dimmed
-                                                             : CellStyle::Normal);
+    drawCell(tft, index, restingStyle(index));
 }
 
 void ElementsGame::drawTable(Ui::Renderer& tft, bool full) {
     if (!full) return;
-    const uint8_t tier = activeTier();
     for (uint8_t i = 0; i < ELEMENT_COUNT; ++i) {
-        drawCell(tft, i, ELEMENTS[i].tier > tier ? CellStyle::Dimmed : CellStyle::Normal);
+        drawCell(tft, i, restingStyle(i));
     }
     /* The two dashes that stand for the strips lifted out of periods 6 and 7.
      * Without them the f-block rows look like a separate table. */
@@ -465,7 +432,7 @@ void ElementsGame::drawStrip(Ui::Renderer& tft, const char* text, uint16_t ink) 
     const Rect r = stripRect(tft.width(), tft.height());
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 5, Ui::surface());
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 5, Ui::outline());
-    tft.setTextColor(ink, Ui::surface());
+    tft.setTextColor(Ui::readOn(ink, Ui::surface()), Ui::surface());
     tft.setTextDatum(MC_DATUM);
     /* Font 2 where it fits, font 1 where it does not. The fact prompts are the
      * long ones and they are the reason this is measured rather than assumed. */
@@ -488,7 +455,7 @@ void ElementsGame::drawStrip(Ui::Renderer& tft, const char* text, uint16_t ink) 
         needed = Ui::wrapLines(tft, text, textW, font, lines, 2);
     }
     const uint8_t shown = needed < 2 ? needed : 2;
-    const int16_t lineH = font == 2 ? 17 : 11;
+    const int16_t lineH = max<int16_t>(font == 2 ? 17 : 11, Lang::lineHeight(font));
     int16_t y = static_cast<int16_t>(r.y + (r.h - shown * lineH) / 2 + lineH / 2);
     for (uint8_t i = 0; i < shown; ++i) {
         tft.drawString(lines[i], r.x + r.w / 2, y, font);
@@ -504,138 +471,29 @@ void ElementsGame::renderExplore(AppContext& host) {
 
     if (needsFullRender()) {
         drawTable(tft, true);
+        drawGapPanel(tft);
     } else if (lastSelected_ != selected_) {
         /* Moving the selection is two cells of work, not 118. Repainting the
-         * whole chart at 27fps would be ~20ms of SPI for a one-square move. */
+         * whole chart at 27fps would be ~20ms of SPI for a one-square move.
+         * The corner panel names the family picked, so it follows. */
         drawCellResting(tft, lastSelected_);
+        if (group_ == ElementGroups::NONE) drawGapPanel(tft);
     }
     if (selected_ < ELEMENT_COUNT) {
         drawCell(tft, selected_, CellStyle::Selected);
     }
     lastSelected_ = selected_;
 
-    char buf[64];
+    char buf[192];
     if (selected_ >= ELEMENT_COUNT) {
-        snprintf(buf, sizeof(buf), "Tap any square to explore");
+        snprintf(buf, sizeof(buf), "%s", tr("Tap any square to explore"));
         drawStrip(tft, buf, Ui::muted());
     } else {
         const ElementFact& e = ELEMENTS[selected_];
-        snprintf(buf, sizeof(buf), "%s  %s  %u  -  tap here", e.symbol, e.name,
+        snprintf(buf, sizeof(buf), tr("%s  %s  %u  -  tap here"), e.symbol, tr(e.name),
                  static_cast<unsigned>(e.z));
         drawStrip(tft, buf, Ui::text());
     }
-}
-
-// ---- element card ----------------------------------------------------------
-
-void ElementsGame::renderCard(AppContext& host) {
-    Ui::Renderer& tft = host.display();
-    const int16_t w = tft.width();
-    if (selected_ >= ELEMENT_COUNT) return;
-    const ElementFact& e = ELEMENTS[selected_];
-
-    if (!needsFullRender()) return;   // the card has no moving parts
-    const int16_t h = tft.height();
-
-    /* The top bar too: a card is not only ever opened over the chart, which
-     * had painted it. Coming back to one -- from the launcher, the saver or
-     * the lock screen -- finds something else in those 30 rows. */
-    host.drawTopBar(title());
-    // Covers the tab strip too: the card is a place, not an overlay panel.
-    tft.fillRect(0, 30, w, static_cast<int16_t>(tft.height() - 30), Ui::bg());
-
-    const uint16_t fill = categoryColor(e.category);
-    if (h > w) {
-        drawCardPortrait(tft, e, fill);
-    } else {
-        tft.fillRoundRect(12, 44, 76, 76, 6, fill);
-        tft.setTextColor(cellInk(), fill);
-        tft.setTextDatum(MC_DATUM);
-        tft.drawString(e.symbol, 50, 84, 4);
-        tft.setTextDatum(TL_DATUM);
-        char buf[32];
-        snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(e.z));
-        tft.drawString(buf, 17, 48, 2);
-
-        tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString(e.name, 100, 48, 4);
-        tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(elementCategoryName(e.category), 100, 78, 2);
-        snprintf(buf, sizeof(buf), "%s  -  %u protons", elementStateName(e.state),
-                 static_cast<unsigned>(e.z));
-        tft.drawString(buf, 100, 98, 2);
-
-        rewrapIfStale();
-        tft.setTextColor(Ui::text(), Ui::bg());
-        for (uint8_t i = 0; i < factLineCount_; ++i) {
-            tft.drawString(factLines_[i], 14, static_cast<int16_t>(132 + i * 20), 2);
-        }
-    }
-
-    /* Drawn here rather than through Ui::drawButton, which takes a String and
-     * would allocate a temporary on every repaint. */
-    const Rect quiz = cardQuizRect(w, h);
-    tft.fillRoundRect(quiz.x, quiz.y, quiz.w, quiz.h, 6, Ui::rgb(45, 154, 96));
-    tft.drawRoundRect(quiz.x, quiz.y, quiz.w, quiz.h, 6, Ui::outline());
-    tft.setTextColor(TFT_WHITE, Ui::rgb(45, 154, 96));
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString("Quiz me", quiz.x + quiz.w / 2, quiz.y + quiz.h / 2, 2);
-
-    const Rect back = cardBackRect(w, h);
-    tft.fillRoundRect(back.x, back.y, back.w, back.h, 6, Ui::panel());
-    tft.drawRoundRect(back.x, back.y, back.w, back.h, 6, Ui::outline());
-    tft.setTextColor(Ui::text(), Ui::panel());
-    tft.drawString("Back", back.x + back.w / 2, back.y + back.h / 2, 2);
-    tft.setTextDatum(TL_DATUM);
-}
-
-/* The card on the portrait canvas, stacked: the square big and central, the
- * name under it, what kind of element it is, and the fact. Landscape puts the
- * name beside the square, which at 240px leaves "Rutherfordium" no room, so
- * everything here is centred and measured: a name too wide for font 4 drops
- * to font 2, and a fact is wrapped to the width it has (three lines of font
- * 2, or font 1 if it needs a fourth) rather than to landscape's 34 columns.
- * Wrapped here, on the card's one full repaint, not per frame. */
-void ElementsGame::drawCardPortrait(Ui::Renderer& tft, const ElementFact& e, uint16_t fill) {
-    const int16_t w = tft.width();
-    const int16_t cx = static_cast<int16_t>(w / 2);
-    constexpr int16_t TILE = 84;
-    const int16_t tx = static_cast<int16_t>(cx - TILE / 2);
-    constexpr int16_t TY = 40;
-    tft.fillRoundRect(tx, TY, TILE, TILE, 6, fill);
-    tft.setTextColor(cellInk(), fill);
-    tft.setTextDatum(MC_DATUM);
-    tft.drawString(e.symbol, cx, TY + TILE / 2 + 4, 4);
-    tft.setTextDatum(TL_DATUM);
-    char buf[32];
-    snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(e.z));
-    tft.drawString(buf, tx + 5, TY + 4, 2);
-
-    tft.setTextDatum(TC_DATUM);
-    tft.setTextColor(Ui::text(), Ui::bg());
-    const uint8_t nameFont = tft.textWidth(e.name, 4) <= w - 16 ? 4 : 2;
-    tft.drawString(e.name, cx, nameFont == 4 ? 132 : 138, nameFont);
-    tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString(elementCategoryName(e.category), cx, 164, 2);
-    snprintf(buf, sizeof(buf), "%s  -  %u protons", elementStateName(e.state),
-             static_cast<unsigned>(e.z));
-    tft.drawString(buf, cx, 184, 2);
-
-    char lines[4][Ui::WRAP_LINE_MAX];
-    const int16_t textW = static_cast<int16_t>(w - 24);
-    uint8_t font = 2;
-    uint8_t needed = Ui::wrapLines(tft, e.fact, textW, font, lines, 3);
-    if (needed > 3) {
-        font = 1;
-        needed = Ui::wrapLines(tft, e.fact, textW, font, lines, 3);
-    }
-    const uint8_t shown = needed < 3 ? needed : 3;
-    const int16_t lineH = font == 2 ? 18 : 11;
-    tft.setTextColor(Ui::text(), Ui::bg());
-    for (uint8_t i = 0; i < shown; ++i) {
-        tft.drawString(lines[i], cx, static_cast<int16_t>(212 + i * lineH), font);
-    }
-    tft.setTextDatum(TL_DATUM);
 }
 
 // ---- render ----------------------------------------------------------------
@@ -648,6 +506,10 @@ void ElementsGame::render(AppContext& host) {
         renderCard(host);
         return;
     }
+    if (pickerOpen_) {
+        renderPicker(host);
+        return;
+    }
 
     if (needsFullRender()) {
         Ui::clear(tft);
@@ -655,9 +517,9 @@ void ElementsGame::render(AppContext& host) {
         const Rect explore = tabRect(w, 0);
         const Rect quiz    = tabRect(w, 1);
         const Rect level   = tabRect(w, 2);
-        Ui::drawTab(tft, explore, "Explore", tab_ == Tab::Explore);
-        Ui::drawTab(tft, quiz,    "Quiz",    tab_ == Tab::Quiz);
-        Ui::drawTab(tft, level,   "Level",   tab_ == Tab::Level);
+        Ui::drawTab(tft, explore, tr("Explore"), tab_ == Tab::Explore);
+        Ui::drawTab(tft, quiz,    tr("Quiz"),    tab_ == Tab::Quiz);
+        Ui::drawTab(tft, level,   tr("Level"),   tab_ == Tab::Level);
         const Rect& active = tab_ == Tab::Explore ? explore
                            : tab_ == Tab::Quiz    ? quiz : level;
         Ui::drawTabBaseline(tft, 52, 0, w, active);
@@ -672,25 +534,43 @@ void ElementsGame::render(AppContext& host) {
     /* Not under "Find it": the line below the chart is that question's
      * confirm hint, and the score used to be printed over it. */
     if (tab_ == Tab::Quiz && !questionUsesTable()) {
-        char buf[32];
-        tft.setTextColor(announce_ ? Ui::success() : Ui::muted(), Ui::bg());
+        char buf[96];
+        tft.setTextColor(Ui::readOn(announce_ ? Ui::success() : Ui::muted(), Ui::bg()), Ui::bg());
         tft.setTextDatum(TL_DATUM);
         if (announce_) {
-            ElementsCourse::levelLine(quizLevel(), buf, sizeof(buf));   // a step up
+            ElementsCourse::levelLine(quizLevel(), buf, sizeof(buf), Lang::tr);   // a step up
         } else {
-            snprintf(buf, sizeof(buf), "%u pts  x%u", static_cast<unsigned>(score_),
+            snprintf(buf, sizeof(buf), tr("%u pts  x%u"), static_cast<unsigned>(score_),
                      static_cast<unsigned>(streak_));
         }
         const int16_t scoreY = hintLineY(w, tft.height());
-        tft.fillRect(8, scoreY, 190, 12, Ui::bg());
+        tft.fillRect(8, scoreY, static_cast<int16_t>(w - 16), 12, Ui::bg());
         tft.drawString(buf, 8, scoreY, 1);
+        /* How far the next level is -- on Auto only: a level picked on the
+         * Level tab stands still. */
+        if (tierPin_ == 0) {
+            const int16_t from = static_cast<int16_t>(8 + tft.textWidth(buf, Ui::Type::Caption) + 8);
+            const int16_t dots = max<int16_t>(from, static_cast<int16_t>(w - 10 - LevelGoal::ROW_W));
+            goal_.forget();
+            goal_.draw(tft, ladder_, announce_, Rect{dots, static_cast<int16_t>(scoreY - 1),
+                                                     static_cast<int16_t>(w - 6 - dots), 10});
+            if (!announce_) {
+                LevelGoal::line(tft, ladder_, Rect{from, static_cast<int16_t>(scoreY - 1),
+                                                   static_cast<int16_t>(dots - 8 - from), 10}, Ui::Type::Caption);
+            }
+        }
     }
 }
 
 #if GUME_HAS_NAV_KEYS
 /* The ring crosses the symbol on a 16x14 square, so the square is drawn again. */
 bool ElementsGame::repaintUnderRing(AppContext& host, const Rect& box) {
-    if (tab_ != Tab::Explore) return false;
+    if (tab_ != Tab::Explore || cardOpen_ || pickerOpen_) return false;
+    const Rect gap = gapRect(host.display().width(), host.display().height());
+    if (gap.x == box.x && gap.y == box.y) {
+        drawGapPanel(host.display());
+        return true;
+    }
     for (uint8_t i = 0; i < ELEMENT_COUNT; ++i) {
         const Rect r = cellRect(host.display().width(), host.display().height(),
                                 ELEMENTS[i].col, ELEMENTS[i].row);

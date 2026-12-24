@@ -53,7 +53,7 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  Rect{8, HEADER_Y, 120, HEADER_H},
                  Rect{static_cast<int16_t>(w - 8 - 66), HEADER_Y, 66, HEADER_H},
                  static_cast<int16_t>(w - 8 - 66 - 6),
-                 Rect{8, 60, static_cast<int16_t>(w - 16), 148},
+                 Rect{8, 69, static_cast<int16_t>(w - 16), 139},
                  Rect{8, 210, static_cast<int16_t>(w - 16), 36},
                  8, 250, 41, 31, 4,
                  Rect{8, 60, static_cast<int16_t>(w - 16), static_cast<int16_t>(h - 66)}};

@@ -13,11 +13,9 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "ShapesCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& shapeColorAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Shapes: a course in what a shape is. Each round is four shapes on the left
  * and four targets on the right, and the level decides what a target is --
@@ -58,6 +56,7 @@ private:
                    uint16_t color, bool filled, uint8_t turns = 0) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     ShapesCourse::Round round_;
     bool matched_[4] = {};

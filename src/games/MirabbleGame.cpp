@@ -10,29 +10,19 @@
 #include "MirabbleGame.h"
 #include "engine/AppRegistry.h"
 #include "engine/Entropy.h"
+#include "ui/Lang.h"
 #include "ui/Stops.h"
 
 #include <stdio.h>
 #include <string.h>
+
+using Lang::tr;
 
 /* Turn flow, input and the computer's pacing. Drawing is in MirabbleDraw,
  * the nearby session in MirabbleNet, saving in MirabbleSave; the rules, the
  * word list and the computer's search in MirabbleRules. */
 
 namespace {
-
-constexpr AppMetadata MIRABBLE_METADATA = {
-    "mirabble",
-    "Mirabble",
-    nullptr,
-    "Word tiles for two.",
-    "Mirabble",
-    "Build words from letter tiles, near or far.",
-    nullptr,
-    LauncherIcon::Mirabble,
-    46,
-    true,
-};
 
 /* The computer waits a moment before it plays, so its turn is something a
  * young player sees happen rather than a board that changed. */
@@ -44,13 +34,13 @@ constexpr uint32_t CPU_SLICE_US = 8000;
  * at font 1. Each names the one rule the play breaks. */
 const char* faultText(Mb::Fault f) {
     switch (f) {
-        case Mb::Fault::NotInLine: return "One row or column";
-        case Mb::Fault::Gap: return "Gap in the word";
-        case Mb::Fault::Star: return "Cover the star";
-        case Mb::Fault::Alone: return "Touch a word";
-        case Mb::Fault::OneLetter: return "Add another tile";
-        case Mb::Fault::Taken: return "Square is taken";
-        case Mb::Fault::NotInRack: return "Not your tile";
+        case Mb::Fault::NotInLine: return Lang::key("One row or column");
+        case Mb::Fault::Gap: return Lang::key("Gap in the word");
+        case Mb::Fault::Star: return Lang::key("Cover the star");
+        case Mb::Fault::Alone: return Lang::key("Touch a word");
+        case Mb::Fault::OneLetter: return Lang::key("Add another tile");
+        case Mb::Fault::Taken: return Lang::key("Square is taken");
+        case Mb::Fault::NotInRack: return Lang::key("Not your tile");
         default: return "";
     }
 }
@@ -62,7 +52,7 @@ void unknownText(const char* word, char* out, size_t size) {
     if (len > Mb::MAX_WORD_LEN) {
         snprintf(out, size, "%s?", word);          // longer than the list holds
     } else if (len + 12 <= 17) {
-        snprintf(out, size, "%s not a word", word);
+        snprintf(out, size, tr("%s not a word"), word);   // the word is the game's, as typed
     } else {
         snprintf(out, size, "%s?", word);
     }
@@ -70,19 +60,15 @@ void unknownText(const char* word, char* out, size_t size) {
 
 }   // namespace
 
-const AppMetadata& mirabbleAppMetadata() {
-    return MIRABBLE_METADATA;
-}
-
 const char* MirabbleGame::title() const {
     return mirabbleAppMetadata().title;
 }
 
 const char* MirabbleGame::levelName(Mb::Level level) {
     switch (level) {
-        case Mb::Level::Easy: return "Easy";
-        case Mb::Level::Hard: return "Hard";
-        default: return "Medium";
+        case Mb::Level::Easy: return tr("Easy");
+        case Mb::Level::Hard: return tr("Hard");
+        default: return tr("Medium");
     }
 }
 
@@ -99,6 +85,7 @@ void MirabbleGame::begin(AppContext& host) {
     levelStale_ = false;
     loadLevel(host);
     openGame(host);
+    if (messageIn_ != Lang::current()) setPhaseMessage();
     lobbyStale_ = true;
     markFullDirty();
 }
@@ -119,6 +106,7 @@ void MirabbleGame::end(AppContext& host) {
 
 void MirabbleGame::setMessage(const char* text, uint8_t tone) {
     snprintf(message_, sizeof(message_), "%s", text);
+    messageIn_ = Lang::current();
     tone_ = tone;
 }
 
@@ -142,12 +130,12 @@ bool MirabbleGame::humanTurn() const {
 
 const char* MirabbleGame::seatName(uint8_t seat) const {
     switch (mode_) {
-        case Mode::Computer: return seat == humanSeat_ ? "You" : "CPU";
+        case Mode::Computer: return seat == humanSeat_ ? tr("You") : tr("CPU");
         case Mode::Remote:
         case Mode::Waiting:
-            if (seat == ourSeat_) return "You";
+            if (seat == ourSeat_) return tr("You");
             return opponentName_[0] != 0 ? opponentName_ : opponent_;
-        default: return seat == 0 ? "Player 1" : "Player 2";
+        default: return seat == 0 ? tr("Player 1") : tr("Player 2");
     }
 }
 
@@ -172,29 +160,30 @@ void MirabbleGame::setPhaseMessage() {
     switch (phase_) {
         case Phase::Play:
             if (swapMode_) {
-                setMessage("Tap tiles to swap");
+                setMessage(Lang::key("Tap tiles to swap"));
             } else if (mode_ == Mode::Waiting) {
-                setMessage("Asking...");
+                setMessage(Lang::key("Asking..."));
             } else {
-                setMessage(st_.turn == 0 ? "Start on the star" : "Your turn");
+                setMessage(st_.turn == 0 ? Lang::key("Start on the star") : Lang::key("Your turn"));
             }
             break;
         case Phase::Handover: {
-            char line[28];
-            snprintf(line, sizeof(line), "%s's turn", seatName(st_.toMove));
+            char line[96];
+            snprintf(line, sizeof(line), tr("%s's turn"), seatName(st_.toMove));
             setMessage(line);
             break;
         }
-        case Phase::Computer: setMessage("Thinking..."); break;
-        case Phase::Remote: setMessage("Their turn"); break;
+        case Phase::Computer: setMessage(Lang::key("Thinking...")); break;
+        case Phase::Remote: setMessage(Lang::key("Their turn")); break;
         case Phase::Over: {
-            char line[28];
+            char line[96];
             if (st_.winner == Mb::DRAW) {
-                snprintf(line, sizeof(line), "A draw!");
+                snprintf(line, sizeof(line), "%s", Lang::key("A draw!"));
             } else if (mode_ == Mode::Local) {
-                snprintf(line, sizeof(line), "%s wins!", seatName(st_.winner));
+                snprintf(line, sizeof(line), tr("%s wins!"), seatName(st_.winner));
             } else {
-                snprintf(line, sizeof(line), "%s", st_.winner == rackSeat() ? "You win!" : "Good game!");
+                snprintf(line, sizeof(line), "%s",
+                         st_.winner == rackSeat() ? Lang::key("You win!") : Lang::key("Good game!"));
             }
             setMessage(line, 1);
             break;
@@ -273,16 +262,16 @@ void MirabbleGame::markLast(const Mb::Move& m) {
 void MirabbleGame::finishTurn(AppContext& host, const Mb::Move& m, const Turn& turn, bool byUs) {
     /* What was just played, in a line: the main word and its score, or a
      * swap or a pass. Kept on the news line through the next turn. */
-    char line[40];   // the news line shows what fits; message_ cuts the rest
+    char line[96];   // the news line shows what fits
     const uint8_t mover = static_cast<uint8_t>(1 - st_.toMove);
     const char* who = seatName(mover);
     const bool you = mode_ != Mode::Local && mover == rackSeat();
     uint8_t tone = 0;
     if (m.count == 0) {
         if (turn.swapped == 0) {
-            snprintf(line, sizeof(line), "%.8s passed", who);
+            snprintf(line, sizeof(line), tr("%s passed"), who);
         } else {
-            snprintf(line, sizeof(line), "%.8s swapped %u", who, static_cast<unsigned>(turn.swapped));
+            snprintf(line, sizeof(line), tr("%s swapped %u"), who, static_cast<unsigned>(turn.swapped));
         }
     } else {
         if (m.count == Mb::RACK) {
@@ -294,7 +283,7 @@ void MirabbleGame::finishTurn(AppContext& host, const Mb::Move& m, const Turn& t
             if (you) {
                 snprintf(line, sizeof(line), "%s +%u", turn.word, static_cast<unsigned>(turn.score));
             } else {
-                snprintf(line, sizeof(line), "%.8s: %s +%u", who, turn.word,
+                snprintf(line, sizeof(line), "%s: %s +%u", who, turn.word,
                          static_cast<unsigned>(turn.score));
             }
             tone = 1;
@@ -344,7 +333,7 @@ void MirabbleGame::refreshPreview() {
     } else {
         char word[Mb::SIZE + 1];
         Mb::wordText(st_, pending_, preview_.words[0], word);
-        char line[28];
+        char line[96];
         if (preview_.unknown != Mb::MAX_WORDS) {
             char odd[Mb::SIZE + 1];
             Mb::wordText(st_, pending_, preview_.words[preview_.unknown], odd);
@@ -371,7 +360,7 @@ void MirabbleGame::tapRack(AppContext& host, uint8_t slot) {
     }
     selected_ = selected_ == slot ? NO_SLOT : slot;
     host.playSound(Sound::Tap);
-    if (selected_ != NO_SLOT && pending_.count == 0) setMessage("Now tap a square");
+    if (selected_ != NO_SLOT && pending_.count == 0) setMessage(Lang::key("Now tap a square"));
     markDirty();
 }
 
@@ -395,7 +384,7 @@ void MirabbleGame::tapBoard(AppContext& host, uint8_t cell) {
     }
     if (selected_ == NO_SLOT) {
         host.beepError();
-        setMessage("Pick a tile first", 2);
+        setMessage(Lang::key("Pick a tile first"), 2);
         markDirty();
         return;
     }
@@ -451,7 +440,7 @@ void MirabbleGame::pressPlay(AppContext& host, uint32_t now) {
         }
         if (n > 0 && st_.bagCount < Mb::RACK) {
             host.beepError();
-            setMessage("Too few in the bag", 2);
+            setMessage(Lang::key("Too few in the bag"), 2);
             markDirty();
             return;
         }
@@ -482,7 +471,7 @@ void MirabbleGame::pressPlay(AppContext& host, uint32_t now) {
          * console. It asks once, so a slip is not played by accident. */
         sureUntilMs_ = now + CONFIRM_MS;
         host.playSound(Sound::Tap);
-        setMessage("Play it anyway?", 2);
+        setMessage(Lang::key("Play it anyway?"), 2);
         markDirty();
         return;
     }

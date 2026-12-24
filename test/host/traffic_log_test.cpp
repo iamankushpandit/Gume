@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: systeminfo
+
 // Host-side test of hal/TrafficLog: the record of every request the console
 // makes, kept on the console for 31 days. TrafficLog is pure C++ with no
 // Arduino in it, and this file is what proves that still holds.

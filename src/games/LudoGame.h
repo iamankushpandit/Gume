@@ -16,10 +16,7 @@
 #include "games/LudoRules.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& ludoAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Ludo for two to four, any mix of players and computers, on one console.
  *
@@ -138,7 +135,9 @@ private:
      * places, but a young player who came first should not have to sit through two
      * computers doing it at a pace chosen for somebody watching to learn. */
     uint32_t pace(uint32_t ms) const;
-    void setMessage(const char* text);
+    /** An English literal, marked Lang::key() where it is written and
+     *  translated only when drawn. */
+    void setMessage(const char* english);
     /* "Waiting for" and the waiting seat's own token, drawn after the words:
      * the colour answers "for whom?" faster than a name would, and at a table
      * the name could be ten characters the panel has no room for. */
@@ -237,7 +236,9 @@ private:
     bool guestWait(AppContext& host, uint32_t now);
     /* The table a guest was waiting at is not there for it any more: back to
      * the lobby, which says why. `sayLeft` when a console may be counting us. */
-    void tableGone(AppContext& host, uint32_t now, bool sayLeft, const char* note);
+    /** `note` is an English literal whose %s, if it has one, is `who`. */
+    void tableGone(AppContext& host, uint32_t now, bool sayLeft, const char* note,
+                   const char* who = nullptr);
     /** A peer that answered our invitation with its presence. */
     bool joined(AppContext& host, const char* id);
     uint8_t joinedCount(AppContext& host);
@@ -289,7 +290,8 @@ private:
     bool remoteSeat(uint8_t seat) const { return net_ && !ownsSeat(seat); }
     /** The console whose word carries `seat`'s turns. */
     const char* ownerId(uint8_t seat) const;
-    /** "You", a console's label or tag, or "CPU". nullptr in a local game. */
+    /** "You", a console's label or tag, or "CPU", as drawn: translated
+     *  unless it is a console's name. nullptr in a local game. */
     const char* seatLabel(uint8_t seat) const;
     void renderTable(AppContext& host);
     Rect tableRowRect(uint8_t row) const;
@@ -324,6 +326,7 @@ private:
     int16_t boardX() const { return tall_ ? PORT_BOARD_X : LAND_BOARD_X; }
     int16_t boardY() const { return tall_ ? PORT_BOARD_Y : LAND_BOARD_Y; }
     Rect boardRect() const { return Rect{boardX(), boardY(), BOARD_PX, BOARD_PX}; }
+    /** The seat's colour in English: draw tr() of it. */
     static const char* seatName(uint8_t seat);
     static uint16_t seatColour(uint8_t seat);
     /** Text drawn on a seat's colour: white, except ink on yellow. */
@@ -409,7 +412,11 @@ private:
     uint8_t autoToken_ = Ludo::NO_TOKEN;
     /* The face on the die: the roll just made, 0 for a blank die. */
     uint8_t face_ = 0;
-    char message_[20] = {0};
+    /* English, never translated text: a game kept across a change of language
+     * would draw the old language's bytes. With messageWho_ set, message_ is
+     * a format whose %s is that console's own name (never translated). */
+    const char* message_ = "";
+    char messageWho_[12] = {0};
     /* A seat whose token follows the message, or NO_SEAT. See setWaiting(). */
     uint8_t messageSeat_ = Ludo::NO_SEAT;
     uint32_t confirmUntilMs_ = 0;
@@ -420,7 +427,8 @@ private:
     uint32_t cueEndsMs_ = 0;
     /* Said in the lobby after a table ended -- "A4F2 ended the game" -- until
      * the next tap, so a young player whose game vanished is told why. */
-    char lobbyNote_[32] = {0};
+    const char* lobbyNote_ = nullptr;   // English; its %s is lobbyNoteWho_
+    char lobbyNoteWho_[12] = {0};
     bool lastBlink_ = false;
     /* A press to roll that had to be refused because another console had not
      * caught up: "One moment..." is up, and the prompt it replaced comes back
@@ -537,7 +545,8 @@ private:
     bool anyDirty_ = false;
     uint8_t drawnFace_ = 0xFF;
     uint8_t drawnTurn_ = 0xFF;
-    char drawnMessage_[20] = {0};
+    const char* drawnMessage_ = nullptr;   // nullptr matches no message
+    char drawnMessageWho_[12] = {0};
     uint8_t drawnMessageSeat_ = 0xFE;
     uint8_t drawnDotSeat_ = Ludo::NO_SEAT;
     bool drawnDotOn_ = false;

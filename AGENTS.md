@@ -26,21 +26,44 @@ two ever differ, `CLAUDE.md` is right and this file is the defect.
   **Attaky Core's standing rules**
 - [`src/ui/CLAUDE.md`](src/ui/CLAUDE.md) -- theming and drawing helpers
 - [`host/CLAUDE.md`](host/CLAUDE.md) -- the **Linux platform**: the same `src/`
-  as a PC program and as the Anbernic RG40XX V's whole-device image
+  as a PC program and as the whole-device images of the Anbernic RG40XX V and
+  the Raspberry Pi Zero W and Zero 2 W
 - [`host/android/CLAUDE.md`](host/android/CLAUDE.md) -- the same host build
-  as an Android APK that is the device's home screen (the Meta Portal+;
-  experimental)
+  as an Android APK that is the device's home screen (the Meta Portal+ and
+  the Galaxy Tab A; experimental, not published)
 - [`docs/PORTING.md`](docs/PORTING.md) -- adding an ESP32 board, or a platform
 
-## Three kinds of platform
+**The game maker restates the card-game rules for a small model.**
+[`tools/game_maker/`](tools/game_maker/README.md) makes games from a card,
+not firmware games: it gives a local model a short digest of the guest API
+(`brief.md`) and a starting game (`templates/game.c.tmpl`), and reads the
+rest from the source -- the calls from `wasm/braino.h`, the limits from
+`src/wasm/WasmApp.cpp` and `CardGame.h`, the needs and consoles from
+`PlayAbilities.h`, `Compatibility.h` and `host/consoles/`. Change a guest
+call, a limit, the listing's keys or what a game can need, and run
+`python tools/game_maker/test_needs.py` and `test_card.py`, then update
+those two files in the same commit -- otherwise the tool keeps teaching the
+old rule. It opens a game in the PC build with card games through
+`BRAINO_HOST_COMMANDS` (a test build's alone), so a change to those commands changes the tool.
+Its Windows and FydeOS installers (`tools/game_maker/installer/`) are
+built, installed, started and uninstalled in Actions by
+`game-maker-installer.yml` (FydeOS's in Debian containers, by
+`installer/fydeos/try-in-debian.sh`), and held back from the release by
+`PUBLISH_GAME_MAKER` in `tools/release_ready.py`; the first
+start is `setup.status()` / `setup.run()` behind the maker's own page, so a
+change to what setup downloads is a change to both, and the site's
+`gamemaker.html` (its pictures are of the maker's page) changes with them.
+
+## One console, multiple platforms
 
 | Platform | Rules |
 |---|---|
 | ESP32 boards (the published product) | `src/hal/CLAUDE.md`, `docs/PORTING.md`, `docs/boards/` |
 | Attaky Core (ESP32-S3, the Cyber Deck Plus; a product) | `src/hal/CLAUDE.md`, `docs/boards/Attaky-Core.md` |
-| Linux: PC build and RG40XX V image (and, experimentally, the same host build on Android: the Portal+) | `host/CLAUDE.md`, `host/android/CLAUDE.md` |
+| Linux: the PC build, the RG40XX V's card image and the Raspberry Pi Zero W and Zero 2 W card images | `host/CLAUDE.md` |
+| Android: the same host build as an APK, on the Meta Portal+ and the Galaxy Tab A (experimental, compiled in CI, not published) | `host/android/CLAUDE.md` |
 
-One `src/` builds for all three. **`host/` adapts to `src/`, never the
+One `src/` builds for all of them. **`host/` adapts to `src/`, never the
 reverse**: no platform `#if` under `src/`; a difference is an interface with
 one implementation per platform. Code only one board carries compiles only
 into that board's image. `tools/check_platforms.py` checks both.
@@ -80,12 +103,12 @@ The holder is `iamankushpandit` and nothing else.
 Nothing that identifies one physical device, one network or one person: no
 MAC, no SSID, no PIN, no player's name -- not in a tool file, a comment or a
 fixture. Identify a board by `Board::deviceId()`; the boot banner prints
-`device=`, never `mac=`. `check_identifiers.py` catches MACs and public IPs
-and nothing else, so a clean run is not permission.
+`device=`, never `mac=`. `check_identifiers.py` catches MACs, public IPs, home
+folders and the ids in a console's log, and nothing else, so a clean run is
+not permission.
 
 **No data collection.** ("No data collection") Exactly four things leave the
-device: an NTP time query, one `ip-api.com` lookup to guess the timezone on
-first connect, the opt-in, non-connectable BLE beacon, and the daily
+device: an NTP time query, an `ip-api.com` lookup to guess the time zone, at each start-up and Sync until a zone is picked, the opt-in, non-connectable BLE beacon, and the daily
 update-availability check. **That list is closed**, on every platform. A fifth
 outbound flow needs the maintainer's agreement in an issue *before* the code
 exists. Anything that transmits, stores or shares data changes the About radio
@@ -105,7 +128,9 @@ full repaint.
 
 **There is no garbage collector.** ("Memory rule") No `new`/`malloc`, no
 `String` in anything that runs per frame, fixed buffers, give back what you
-borrowed in `end()`.
+borrowed in `end()`. The card-game runtime (`src/wasm/`) is the one place
+that allocates, at the seventeen lines the memory rule names;
+`check_frame_rules.py` counts them and refuses an eighteenth.
 
 **Refactor a large file first.** ("Modularity rule") A `.cpp` past ~600 lines,
 or a function in `src/main.cpp` past ~400 lines of logic, is split before the
@@ -117,9 +142,24 @@ decided screen by screen (issue 22); the launcher, lock screen and saver
 support it and must keep doing so.
 
 **Adding a game or an app** has a whole checklist -- code, docs, screens,
-verification -- under "Adding a game or an app" in `CLAUDE.md`. Games declare
-their own `AppMetadata`; `APP_REGISTRY` binds it; nothing derived from the
+verification -- under "Adding a game or an app" in `CLAUDE.md`. A game's
+listing (`AppMetadata`) is in `src/catalog/GameListings.cpp`, apart from its
+code; `APP_REGISTRY` binds it; nothing derived from the
 registry (About, the launcher, Settings' games list, the site) is hand-edited.
+
+**A new game or app ships with its automated tests, or it is not released.**
+(the owner's rule, 2026-12-22; "Adding a game or an app", step 16) Anything
+added to the image -- a game, a system app, any new `APP_REGISTRY` entry --
+comes with automated tests in the same change: a host test in `test/host/` of
+its rules, its course or its pure logic, whose header names the app's id on a
+`// Covers: <id>` line (and, where `docs/TESTS.md` exists, named in one of
+its `test` rows), and a play of it in `tools/walk_test.py` by the
+remote's keys and by the phone's touch pad (`@plays("<id>", "keys")` and
+`@plays("<id>", "touch")`). `tools/check_game_tests.py` fails on an app with
+neither, and runs on every pull request and before every release. The games
+and apps that came before the rule are in `tools/game_tests_baseline.json`, a
+list that may only shrink: never add an id to it, and take one off in the
+change that brings its test.
 
 **Words on a system screen go through `Lang::tr()`.** ("Invariants worth
 knowing") Keep the English and translate as it is drawn; never cut text at a
@@ -145,7 +185,7 @@ the page is not supported.
    Stage explicit paths, never `git add -A`. Don't merge or push unless asked.
    `main` and `dev` are protected: every merge is a pull request with `verify`
    green.
-3. **After touching `AppRegistry.cpp` or a game's `AppMetadata`**, run
+3. **After touching `AppRegistry.cpp` or `src/catalog/GameListings.cpp`**, run
    `python tools/check_catalog.py` before anything else.
 4. **One board, one serial port, shared by everyone.** Take the lock at
    `$(git rev-parse --git-common-dir)/gume-board.lock` before any build, flash
@@ -153,7 +193,16 @@ the page is not supported.
    it is stale -- delete it and say so. Never flash or factory-reset without
    saying so first.
 5. **A release is a `v*` tag on `main`.** `release.yml` does the rest and
-   refuses a `-SNAPSHOT` or a tag that disagrees with `BRAINO_VERSION`.
+   refuses a `-SNAPSHOT` or a tag that disagrees with `BRAINO_VERSION`. It
+   builds every image and runs every emulator test before it publishes
+   anything, then publishes the cards and the release in that one run;
+   never tag a versioned card by hand (`tools/check_release_gate.py`).
+   On the ESP32 boards that test is QEMU: each image must start as far as
+   its app, and `env:qemu` must answer `identify` and walk every game and
+   system app on QEMU's panel (`tools/esp32_qemu.py`). It does not test
+   the real panel's SPI timing, resistive touch, sound, the radios, the SD
+   card or the battery, so a change to any of those is still checked on a
+   board.
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

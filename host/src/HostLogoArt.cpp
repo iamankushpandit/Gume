@@ -218,6 +218,43 @@ bool PanelArt::drawLogo(TFT_eSPI& panel, uint8_t which, float x0, float y0, floa
     return true;
 }
 
+/* The copyright sign, drawn rather than set. FreeSans's sign at these
+ * sizes is a thin ring round a C a third its height and low in it, which on
+ * a television read as a broken glyph. This is the board's seven-row mask
+ * (Ui.cpp, COPY_BITS) at the real resolution: a ring the height of the
+ * capitals, and a C on the same centre, half the ring's size, open to the
+ * right, both strokes one weight. 4x4 supersampled; cached per size. */
+static const std::vector<uint8_t>& copyrightSign(int d) {
+    static std::map<int, std::vector<uint8_t>> cache;
+    auto it = cache.find(d);
+    if (it != cache.end()) return it->second;
+    std::vector<uint8_t> a(static_cast<size_t>(d) * d, 0);
+    const float r = d * 0.5f;
+    const float stroke = std::max(1.2f, d * 0.13f);
+    const float cr = r * 0.52f;                 // the C's centre line
+    const float open = 0.80f;                   // half the opening, radians (about 46 degrees)
+    constexpr int SS = 4;
+    for (int y = 0; y < d; ++y) {
+        for (int x = 0; x < d; ++x) {
+            int hits = 0;
+            for (int sy = 0; sy < SS; ++sy) {
+                for (int sx = 0; sx < SS; ++sx) {
+                    const float px = x + (sx + 0.5f) / SS - r;
+                    const float py = y + (sy + 0.5f) / SS - r;
+                    const float dist = std::sqrt(px * px + py * py);
+                    bool on = dist <= r && dist >= r - stroke;
+                    if (!on && std::fabs(dist - cr) <= stroke * 0.5f) {
+                        on = std::fabs(std::atan2(py, px)) >= open;
+                    }
+                    hits += on;
+                }
+            }
+            a[static_cast<size_t>(y) * d + x] = static_cast<uint8_t>(hits * 255 / (SS * SS));
+        }
+    }
+    return cache.emplace(d, std::move(a)).first->second;
+}
+
 /* The letters at the real resolution, in the typeface the rest of the
  * screen's text is drawn in. Declines at a UI scale of one when they are no
  * bigger than the masks they stand in for (five and seven rows): there the
@@ -238,6 +275,12 @@ bool PanelArt::drawLetters(TFT_eSPI& panel, const char* utf8, float x, float cap
         uint32_t code = *p++;
         if ((code & 0xE0u) == 0xC0u && (*p & 0xC0u) == 0x80u) {
             code = ((code & 0x1Fu) << 6) | (*p++ & 0x3Fu);
+        }
+        if (code == 0xA9u) {   // (C): drawn, the capitals' height, as the board's mask is
+            const std::vector<uint8_t>& sign = copyrightSign(cap);
+            panel.blendArt(lx, ly, pen, dy, sign.data(), cap, cap, colour);
+            pen += cap + std::max(1, cap / 7);
+            continue;
         }
         const HostText::Glyph* g = HostText::glyph(cap, 1000, code);
         if (!g) continue;
@@ -260,4 +303,14 @@ bool PanelArt::drawsEveryLetter() {
         return v != nullptr && std::strcmp(v, "board") == 0;
     }();
     return !board;
+}
+
+/* Yes, when the letters are the typeface's: the board's own bitmap letters,
+ * asked for with BRAINO_TEXT=board, come in whole sizes only, as on a board. */
+bool PanelArt::zoomsText() {
+    return drawsEveryLetter();
+}
+
+void PanelArt::setTextZoom(TFT_eSPI& panel, uint16_t permille) {
+    panel.setTextZoomPermille(permille);
 }

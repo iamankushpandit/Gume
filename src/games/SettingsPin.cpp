@@ -213,11 +213,11 @@ void SettingsApp::renderPinPadChrome(GameHost& host, const char* heading) {
     const int16_t H = static_cast<int16_t>(tft.height());
 
     Ui::drawButton(tft, pinCancelRect(), tr("Back"), Ui::panel(), Ui::outline(),
-                   Ui::text(), false, 1);
+                   Ui::text(), false, Ui::Type::Caption);
 
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString(heading, W / 2, 38, 2);
+    tft.drawString(heading, W / 2, 38, Ui::Type::Text);
 
     if (keypad_.hidden()) {
         /* The twelve keys are the keyboard's now: the dots move to the
@@ -251,7 +251,7 @@ void SettingsApp::renderPinPadChrome(GameHost& host, const char* heading) {
                 fill  = Ui::goFill();
             }
 
-            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::inkFor(fill), false, 2);
+            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::inkFor(fill), false, Ui::Type::Text);
         }
     }
     tft.setTextDatum(TL_DATUM);
@@ -292,7 +292,7 @@ void SettingsApp::renderAdminTab(GameHost& host) {
 
     Ui::drawButton(tft, changePinRect(), tr("Change admin PIN"),
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(),
-                   admin ? Ui::text() : Ui::muted(), false, 2);
+                   admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
@@ -311,14 +311,14 @@ void SettingsApp::renderAdminTab(GameHost& host) {
     } else {
         snprintf(who, sizeof(who), tr("Admin profile: %s"), board.shownProfileName(adminIdx));
     }
-    tft.drawString(who, 8, max<int16_t>(120, guardEnd), 1);
+    tft.drawString(who, 8, max<int16_t>(120, guardEnd), Ui::Type::Caption);
 
     Ui::drawButton(tft, setupAgainRect(), tr("Set up again"),
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(),
-                   admin ? Ui::text() : Ui::muted(), false, 2);
+                   admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     Ui::drawButton(tft, tourRect(), tr("Take the tour"),
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(),
-                   admin ? Ui::text() : Ui::muted(), false, 2);
+                   admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
 
     /* Offered only where there is something to calibrate. A capacitive
      * controller reports pixels, so the wizard returns immediately and the
@@ -328,11 +328,11 @@ void SettingsApp::renderAdminTab(GameHost& host) {
     if (BOARD.touch.needsCalibration()) {
         Ui::drawButton(tft, recalibrateRect(), tr("Recalibrate touch"),
                        admin ? Ui::panel() : Ui::surface(), Ui::outline(),
-                       admin ? Ui::text() : Ui::muted(), false, 2);
+                       admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     } else {
         tft.setTextColor(Ui::muted(), Ui::bg());    // a button leaves its own
         tft.setTextDatum(TL_DATUM);
-        tft.drawString(tr("This panel needs no calibration."), 8, 186, 1);
+        tft.drawString(tr("This panel needs no calibration."), 8, 186, Ui::Type::Caption);
     }
 
     tft.setTextColor(Ui::muted(), Ui::bg());
@@ -345,6 +345,6 @@ void SettingsApp::renderAdminTab(GameHost& host) {
      * so check any rewording rather than assuming it fits. */
     tft.drawString(admin ? tr("The PIN is entered twice, and must match.")
                          : tr("Only the admin can change settings."),
-                   W / 2, static_cast<int16_t>(tft.height() - 20), 1);
+                   W / 2, static_cast<int16_t>(tft.height() - 20), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }

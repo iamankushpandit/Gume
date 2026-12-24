@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& coinFlipAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Best of one, three or five coin spins.
  *

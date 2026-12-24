@@ -9,7 +9,9 @@
 
 #include "ProfileApp.h"
 #include "hal/Board.h"
+#include "hal/PhoneLink.h"
 #include "ui/Lang.h"
+#include "ui/NoticePlace.h"
 
 using Lang::tr;
 
@@ -72,7 +74,7 @@ Rect ProfileApp::pinConfirmRect(int16_t screenW, int16_t screenH) const {
 /* Top-left, clear of the pad. Without this a player who taps the admin row is
  * stuck on the PIN screen with no way back to the picker. */
 Rect ProfileApp::pinCancelRect(int16_t, int16_t) const {
-    return Rect{6, 6, 52, 22};
+    return NoticePlace::pinBack();
 }
 
 void ProfileApp::beginPinEntry(uint8_t profile, PinPurpose purpose) {
@@ -145,6 +147,7 @@ void ProfileApp::confirmPin(GameHost& host) {
         return;
     }
     const bool ok = (adminPinAttempt_ == board.adminPin());
+    PhoneLink::pinJudged(ok);   // counted when a phone typed it
     adminPinAttempt_ = 0;
     adminPinDigitCount_ = 0;
 
@@ -219,11 +222,9 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
     const int16_t H = static_cast<int16_t>(tft.height());
 
     Ui::drawButton(tft, pinCancelRect(W, H), tr("Back"), Ui::panel(), Ui::outline(),
-                   Ui::text(), false, 1);
+                   Ui::text(), false, Ui::Type::Caption);
 
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.setTextDatum(TC_DATUM);
-    tft.drawString(tr("Enter Admin PIN"), W / 2, 6, 2);
+    drawTitle(host);
 
     if (keypad_.hidden()) {
         /* The keypad's twelve keys are the keyboard's now. The dots move to
@@ -258,7 +259,7 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
                 fill  = Ui::goFill();
             }
 
-            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::inkFor(fill), false, 2);
+            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::inkFor(fill), false, Ui::Type::Text);
         }
     }
 

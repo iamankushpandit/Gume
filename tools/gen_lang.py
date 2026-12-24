@@ -12,17 +12,33 @@
     python3 tools/gen_lang.py --sync    # add new strings to the .po files
     python3 tools/gen_lang.py           # write the tables and the glyphs
 
---sync needs only Python. Writing the tables needs libharfbuzz and
-libfreetype, which every Linux desktop has (Ubuntu: libharfbuzz0b,
-libfreetype6) and Windows reaches through WSL; they are called directly, so
+--sync needs only Python. Writing the tables needs HarfBuzz and FreeType.
+On Linux they are the system's (Ubuntu: libharfbuzz0b, libfreetype6). Where
+the system has none -- Windows, macOS -- tools/game_maker supplies both, and
+the tables come out byte for byte the same:
+
+  * HarfBuzz through the uharfbuzz wheel's Python API (WheelShaper), since
+    it links HarfBuzz in and exports none of its C functions. Its shaping of
+    every translated string was compared with Ubuntu's and is identical.
+  * FreeType as tools/game_maker/ftraster: 2.13.2 built from source, without
+    HarfBuzz, to WebAssembly, named by $GEN_LANG_FTRASTER ("<node>|<js>").
+    Not a FreeType wheel: freetype-py's is built with HarfBuzz, which changes
+    how the auto-hinter fits Devanagari, and a third of the glyphs came out a
+    pixel different from Ubuntu's -- tables CI would then reject.
+
+They are called directly, so
 there is nothing to install with pip.
 
-It writes three files, all committed:
+It writes five files, all committed:
 
-    src/ui/LangStrings.cpp     the translations, encoded (ui/LangTable.h)
+    src/ui/LangStrings.cpp     the boards' translations, encoded
+                               (ui/LangTable.h): the system screens only
     src/ui/LangGlyphs.cpp      the letters the panel's fonts lack, as bits
+    host/src/HostLangStrings.cpp  the same for Linux and Android, with every
+    host/src/HostLangGlyphs.cpp   game's words as well, compiled there in
+                                  place of the two above
     host/src/HostLangGlyphs.h  which shape of the PC build's typeface each
-                               private code is
+                               of the host's private codes is
 
 HOW HINDI GETS DRAWN. Devanagari cannot be drawn letter by letter: consonants
 fuse, and the short i is written after its consonant and drawn before it.
@@ -51,7 +67,7 @@ from check_licenses import header_for
 ROOT = catalog.ROOT
 FONT = os.path.join(ROOT, "host", "fonts", "FreeSans-Braino.ttf")
 BLOCK = 8                        # LANG_BLOCK
-PAGE = 64                        # LangText::PAGE_SIZE
+PAGE = 64                        # LangText::PAGE_CODES
 PRIVATE = 0xE000
 PRIVATE_MAX = 512
 
@@ -91,14 +107,51 @@ DEVANAGARI = re.compile(r"[ऀ-ॿ‌‍]+")
 P = C.c_void_p
 
 
-def load_library(*names):
+def load_library(*names, required=True):
     for name in names:
+        if not name:
+            continue
         try:
             return C.CDLL(name)
         except OSError:
             pass
-    sys.exit("gen_lang: %s is not installed -- run this in Linux or WSL, where it comes with "
-             "the desktop (Ubuntu: apt install libharfbuzz0b libfreetype6)" % names[0])
+    if not required:
+        return None
+    sys.exit("gen_lang: %s is not installed -- on Linux, apt install libharfbuzz0b "
+             "libfreetype6; on Windows or macOS, run it from tools/game_maker, which "
+             "supplies both" % names[0])
+
+
+class ProcessRaster:
+    """FreeType in another process ($GEN_LANG_FTRASTER: tools/game_maker's
+    ftraster), asked exactly what Raster asks its library."""
+
+    def __init__(self, spec, path):
+        import subprocess
+        node, js = spec.split("|", 1)
+        self.proc = subprocess.Popen([node, js, path], stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, text=True, bufsize=1)
+        self.indices = {}
+
+    def _ask(self, line):
+        self.proc.stdin.write(line + "\n")
+        self.proc.stdin.flush()
+        answer = self.proc.stdout.readline().strip()
+        if not answer or answer == "err":
+            sys.exit("gen_lang: the rasteriser could not answer %r" % line)
+        return answer
+
+    def index(self, code):
+        if code not in self.indices:
+            self.indices[code] = int(self._ask("i %d" % code))
+        return self.indices[code]
+
+    def glyph(self, index, pixels):
+        w, h, left, top, advance, *bits = self._ask("g %d %r" % (index, pixels)).split(" ")
+        w, h = int(w), int(h)
+        bits = bits[0] if bits else ""
+        rows = [[int(bits[y * w + x]) for x in range(w)] for y in range(h)]
+        return rows, int(left), int(top), int(advance)
 
 
 class GlyphInfo(C.Structure):
@@ -110,11 +163,46 @@ class GlyphPosition(C.Structure):
         ("var", C.c_uint32)]
 
 
+class WheelShaper:
+    """The same shaping through uharfbuzz, HarfBuzz's own Python binding, for
+    a system with no libharfbuzz to load. Same calls, same order, same
+    answer as Shaper."""
+
+    def __init__(self, path):
+        import uharfbuzz as hb
+        self.hb = hb
+        with open(path, "rb") as f:
+            face = hb.Face(f.read())
+        self.units = face.upem
+        self.font = hb.Font(face)
+
+    def shape(self, text):
+        hb = self.hb
+        buffer = hb.Buffer()
+        buffer.add_utf8(text.encode("utf-8"))   # clusters in bytes, as Shaper's are
+        buffer.guess_segment_properties()
+        buffer.language = "hi"
+        hb.shape(self.font, buffer)
+        return [(i.codepoint, i.cluster, p.x_advance, p.x_offset, p.y_offset)
+                for i, p in zip(buffer.glyph_infos, buffer.glyph_positions)]
+
+
 class Shaper:
     """HarfBuzz on one font: text in, (glyph, cluster, advance, dx, dy) out."""
 
+    @staticmethod
+    def pick(path):
+        """The system's HarfBuzz where there is one, else the wheel's."""
+        if load_library("libharfbuzz.so.0", "libharfbuzz.0.dylib", required=False):
+            return Shaper(path)
+        try:
+            return WheelShaper(path)
+        except ImportError:
+            load_library("libharfbuzz.so.0")   # says what to install
+            raise
+
     def __init__(self, path):
-        hb = self.hb = load_library("libharfbuzz.so.0")
+        hb = self.hb = load_library("libharfbuzz.so.0", "libharfbuzz.0.dylib")
         for name in ("blob_create_from_file", "face_create", "font_create", "buffer_create",
                      "language_from_string", "buffer_get_glyph_infos",
                      "buffer_get_glyph_positions"):
@@ -181,8 +269,16 @@ class Raster:
 
     FLAGS = 4 | 8 | 0x20 | 2 << 16   # RENDER, NO_BITMAP, FORCE_AUTOHINT, TARGET_MONO
 
+    @staticmethod
+    def pick(path):
+        """The system's FreeType where there is one, else $GEN_LANG_FTRASTER."""
+        spec = os.environ.get("GEN_LANG_FTRASTER")
+        if load_library("libfreetype.so.6", "libfreetype.6.dylib", required=False) or not spec:
+            return Raster(path)
+        return ProcessRaster(spec, path)
+
     def __init__(self, path):
-        ft = self.ft = load_library("libfreetype.so.6")
+        ft = self.ft = load_library("libfreetype.so.6", "libfreetype.6.dylib")
         library = P()
         ft.FT_Init_FreeType(C.byref(library))
         self.face = C.POINTER(FtFace)()
@@ -218,6 +314,7 @@ class Codes:
     def __init__(self, shaper, raster):
         self.shaper, self.raster = shaper, raster
         self.shapes = {}             # (glyph, dx, dy, advance) -> private number
+        self.words = {}              # (private numbers) -> the Hindi word they spell
         self.pairs = set()           # neighbours inside one syllable
         self.before = set()          # glyphs drawn with the one before them
         for code in (*range(0x900, 0x904), *range(0x93A, 0x950), 0x951, 0x952, 0x962, 0x963):
@@ -241,6 +338,7 @@ class Codes:
                 self.pairs.add((last[0], glyph))
             last = (glyph, cluster)
             out.append(PRIVATE + number)
+        self.words.setdefault(tuple(c - PRIVATE for c in out), text)
         return out
 
     def text(self, text):
@@ -326,7 +424,10 @@ def sort_entries(code, translated):
         # Russian titles that stay in Latin letters come last, and '#' after
         # them.
         latin = code == "ru" and "A" <= letter <= "Z"
-        return (2 if letter == "#" else (1 if latin else 0), letter, order(text_of[t]))
+        # Two titles can share a translation; the English title settles them,
+        # or the order would be the set's, which changes with Python's hash
+        # seed from one run to the next.
+        return (2 if letter == "#" else (1 if latin else 0), letter, order(text_of[t]), t)
 
     ranked = sorted(set(all_titles), key=key)
     return {t: "%03d%s" % (i, filed_under(code, text_of[t])) for i, t in enumerate(ranked)}
@@ -364,9 +465,29 @@ def write(path, text):
         handle.write(text)
 
 
+# Two sets of tables from the same .po files. The boards carry the system
+# screens' strings alone: every game's words in four languages is about 150 KB
+# more, and the app partition had 49 KB left (docs/LANGUAGES.md). Linux and
+# Android carry every string; host/cmake/BrainoSources.cmake compiles their
+# pair in place of the boards' (tools/check_platforms.py, REPLACED_OUTRIGHT).
+SETS = [
+    dict(name="the boards", keys=lambda keys: catalog.device_keys(keys),
+         strings="src/ui/LangStrings.cpp", glyphs="src/ui/LangGlyphs.cpp", host_glyphs=None),
+    dict(name="Linux and Android", keys=lambda keys: keys,
+         strings="host/src/HostLangStrings.cpp", glyphs="host/src/HostLangGlyphs.cpp",
+         host_glyphs="host/src/HostLangGlyphs.h"),
+]
+
+
 def generate():
-    keys = catalog.wanted()
-    shaper, raster = Shaper(FONT), Raster(FONT)
+    every = catalog.wanted()
+    for one in SETS:
+        print("%s:" % one["name"])
+        write_set(one["keys"](every), one)
+
+
+def write_set(keys, one):
+    shaper, raster = Shaper.pick(FONT), Raster.pick(FONT)
     codes = Codes(shaper, raster)
 
     per_language = {}
@@ -424,7 +545,7 @@ def generate():
             pool.append("    %s // %s" % (c_string(data + b"\0"), english))
         sizes[code] = at + 4 * len(blocks) + 2 * PAGE
         out += ["/* %s */" % name,
-                "constexpr uint16_t PAGE_%s[LangText::PAGE_SIZE] = {" % code.upper(),
+                "constexpr uint16_t PAGE_%s[LangText::PAGE_CODES] = {" % code.upper(),
                 numbers(table + [0] * (PAGE - len(table)), 12, "0x%04x"), "};",
                 "constexpr uint32_t BLOCKS_%s[] = {" % code.upper(), numbers(blocks, 12), "};",
                 "constexpr char POOL_%s[] =" % code.upper(), "\n".join(pool), "    ;\n"]
@@ -434,7 +555,7 @@ def generate():
         out.append("    {POOL_%s, BLOCKS_%s, PAGE_%s, %s},"
                    % (u, u, u, "true" if code == "hi" else "false"))
     out.append("};")
-    write("src/ui/LangStrings.cpp", "\n".join(out) + "\n")
+    write(one["strings"], "\n".join(out) + "\n")
 
     # ---- glyphs
     used = {c for strings in per_language.values() for text in strings.values()
@@ -525,7 +646,10 @@ def generate():
     out += ["}  // namespace\n",
             "const LangGlyph* const LANG_GLYPHS[LANG_FONTS] = {FONT_1, FONT_2, FONT_4};\n",
             "const uint8_t LANG_GLYPH_BITS[] = {", numbers(bits, 20, "0x%02x"), "};"]
-    write("src/ui/LangGlyphs.cpp", "\n".join(out) + "\n")
+    write(one["glyphs"], "\n".join(out) + "\n")
+    if one["host_glyphs"] is None:
+        report(keys, per_language, order, sizes, tables, bits, glue, unicode_codes, codes, above, below)
+        return
 
     # ---- the PC build's
     out = [header_for(".h"), BANNER % ("host/fonts/FreeSans-Braino.ttf", digest),
@@ -543,8 +667,41 @@ def generate():
         out.append("    " + " ".join("{%d,%d,%d,%d}," % (g, dx, dy, adv)
                                      for g, dx, dy, adv in shapes[i:i + 6]))
     out.append("};")
-    write("host/src/HostLangGlyphs.h", "\n".join(out) + "\n")
+    write(one["host_glyphs"], "\n".join(out) + "\n")
+    write_words(one["glyphs"], codes.words)
+    report(keys, per_language, order, sizes, tables, bits, glue, unicode_codes, codes, above, below)
 
+
+def write_words(glyphs, words):
+    """HostLangUtf8's table: every Hindi word the strings use, as the run of
+    private codes it is drawn as and the UTF-8 it was shaped from. A phone is
+    sent UTF-8 and shapes it itself; the codes are what tr() hands back.
+    Sorted by the codes, for a binary search, and appended to the host's
+    glyphs file: the boards have no phones to send it to."""
+    ordered = sorted(words.items())
+    shapes, shapes_at, text_at, size = [], [], [], 0
+    for codes_of, word in ordered:
+        shapes_at.append(len(shapes))
+        shapes.extend(codes_of)
+        text_at.append(size)
+        size += len(word.encode("utf-8"))
+    shapes_at.append(len(shapes))
+    text_at.append(size)
+    pool = ["    %s" % c_string(word.encode("utf-8")) for _, word in ordered]
+    out = ["", "/* HostLangUtf8.h: each Hindi word, as the private codes it is drawn as and as UTF-8. */",
+           '#include "HostLangUtf8.h"\n',
+           "const uint32_t HOST_LANG_WORD_COUNT = %d;" % len(ordered),
+           "const uint32_t HOST_LANG_WORD_SHAPES_AT[] = {", numbers(shapes_at, 12), "};",
+           "const uint16_t HOST_LANG_WORD_SHAPES[] = {", numbers(shapes or [0], 16), "};",
+           "const uint32_t HOST_LANG_WORD_TEXT_AT[] = {", numbers(text_at, 12), "};",
+           "const char HOST_LANG_WORD_TEXT[] =", "\n".join(pool or ['    ""']), "    ;"]
+    with open(os.path.join(ROOT, glyphs), "a", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n".join(out) + "\n")
+    print("Hindi words for the phones: %d, %d bytes of UTF-8" % (len(ordered), size))
+
+
+def report(keys, per_language, order, sizes, tables, bits, glue, unicode_codes, codes, above, below):
+    shapes = codes.shapes
     shared = 4 * len(order)
     glyph_bytes = len(bits) + 8 * sum(len(t) for t in tables) + len(glue) + 2 * len(unicode_codes)
     print("strings: %d, %d bytes of keys" % (len(order), shared))

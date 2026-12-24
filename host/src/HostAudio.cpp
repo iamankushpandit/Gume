@@ -51,7 +51,7 @@ void esWrite(uint8_t, uint8_t) {}
 /* On the codec this is a logarithmic register driven from a percentage of
  * amplitude, 100 being unity. The host applies the same percentage to the
  * samples as they leave, which is that amplitude without the register. */
-void applyCodecVolume(uint8_t percent) { HostI2s::setVolume(percent); }
+void applyCodecVolume(uint8_t percent) { HostI2s::setVolume(percent, Board::AUDIO_VOLUME_MAX); }
 
 }   // namespace audio
 
@@ -102,6 +102,19 @@ uint8_t Board::volume() {
         if (stored > AUDIO_VOLUME_MAX) stored = AUDIO_VOLUME_MAX;
         cachedVolume_ = stored;
         volumeCached_ = true;
+    }
+    /* A volume set outside Braino -- Android's volume keys -- becomes the
+     * setting, so Settings shows the level the speaker is at. Not handed
+     * back to the platform: it came from there. Asked on every call: it
+     * never waits on the platform. */
+    uint8_t outside = 0;
+    if (HostI2s::takeOutsideVolume(outside)) {
+        if (outside > AUDIO_VOLUME_MAX) outside = AUDIO_VOLUME_MAX;
+        if (outside != cachedVolume_) {
+            cachedVolume_ = outside;
+            prefs_.putUChar("sndVol", outside);
+            Serial.printf("[audio] volume %u%%, set on the device\n", (unsigned)outside);
+        }
     }
     return cachedVolume_;
 }

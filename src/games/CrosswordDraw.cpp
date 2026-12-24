@@ -8,6 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "CrosswordGame.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 #include <stdio.h>
 
@@ -27,7 +30,8 @@ constexpr int16_t GAP = 4;
 
 constexpr Rect LEVEL_RECT{PANEL_X, TOP, PANEL_W, 18};
 constexpr Rect NAME_RECT{PANEL_X, TOP + 18, PANEL_W, 12};
-constexpr Rect CLUE_RECT{PANEL_X, TOP + 34, PANEL_W, 80};
+constexpr Rect GOAL_RECT{PANEL_X + 2, TOP + 30, PANEL_W - 2, 8};   // the dots, under the level's name
+constexpr Rect CLUE_RECT{PANEL_X, TOP + 40, PANEL_W, 74};
 constexpr Rect HINT_RECT{PANEL_X, CLUE_RECT.y + CLUE_RECT.h + GAP, PANEL_W, 28};
 
 constexpr int16_t STRIP_Y = HINT_RECT.y + HINT_RECT.h + GAP + 4;
@@ -174,7 +178,7 @@ void CrosswordGame::drawTiles(Ui::Renderer& tft) const {
  * nothing: blanking them left their drop shadows behind, and the next
  * puzzle is under two seconds away. */
 void CrosswordGame::drawBack(Ui::Renderer& tft) const {
-    Ui::drawButton(tft, BACK_RECT, "Back", Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawButton(tft, BACK_RECT, tr("Erase"), Ui::panel(), Ui::outline(), Ui::text());
 }
 
 /* Which way the chosen word runs, then its clue. Done,
@@ -186,15 +190,15 @@ void CrosswordGame::drawClue(Ui::Renderer& tft) const {
     tft.drawRect(r.x, r.y, r.w, r.h, Ui::outline());
     const int16_t x = static_cast<int16_t>(r.x + CLUE_PAD);
     if (phase_ == Phase::Done) {
-        tft.setTextColor(Ui::success(), Ui::surface());
-        tft.drawString(announce_ ? "Level up!" : "All done!", x, static_cast<int16_t>(r.y + CLUE_PAD), 2);
+        tft.setTextColor(Ui::readOn(Ui::success(), Ui::surface()), Ui::surface());
+        tft.drawString(announce_ ? tr("Level up!") : tr("All done!"), x, static_cast<int16_t>(r.y + CLUE_PAD), Ui::Type::Text);
         return;
     }
     const XW::Placed& w = puzzle_.words[sel_];
     /* Which way only: how long it is, the lit squares already say. */
     tft.setTextColor(Ui::muted(), Ui::surface());
-    tft.drawString(w.dir == XW::Across ? "Across word" : "Down word", x,
-                   static_cast<int16_t>(r.y + CLUE_PAD), 1);
+    tft.drawString(w.dir == XW::Across ? tr("Across word") : tr("Down word"), x,
+                   static_cast<int16_t>(r.y + CLUE_PAD), Ui::Type::Caption);
 
     char lines[CLUE_LINES][Ui::WRAP_LINE_MAX];
     const int16_t maxW = static_cast<int16_t>(r.w - 2 * CLUE_PAD);
@@ -213,19 +217,23 @@ void CrosswordGame::drawClue(Ui::Renderer& tft) const {
 
 /* The level, and under it its name. */
 void CrosswordGame::drawLevel(Ui::Renderer& tft) const {
-    char buf[16];
+    char buf[48];
     tft.fillRect(LEVEL_RECT.x, LEVEL_RECT.y, LEVEL_RECT.w, LEVEL_RECT.h, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(puzzle_.level));
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(puzzle_.level));
     tft.drawString(buf, static_cast<int16_t>(LEVEL_RECT.x + 2), LEVEL_RECT.y, 2);
     tft.fillRect(NAME_RECT.x, NAME_RECT.y, NAME_RECT.w, NAME_RECT.h, Ui::bg());
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString(XW::levelOf(puzzle_.level).name, static_cast<int16_t>(NAME_RECT.x + 2),
-                   static_cast<int16_t>(NAME_RECT.y + 2), 1);
+    /* Eleven letters in English; a translation is fitted to the room. */
+    char name[48];
+    Ui::fitInto(tft, tr(XW::levelOf(puzzle_.level).name), name, sizeof(name),
+                static_cast<int16_t>(NAME_RECT.w - 4), Ui::Type::Caption);
+    tft.drawString(name, static_cast<int16_t>(NAME_RECT.x + 2),
+                   static_cast<int16_t>(NAME_RECT.y + 2), Ui::Type::Caption);
 }
 
 void CrosswordGame::drawHint(Ui::Renderer& tft) const {
-    Ui::drawButton(tft, HINT_RECT, "Hint", Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawButton(tft, HINT_RECT, tr("Hint"), Ui::panel(), Ui::outline(), Ui::text());
 }
 
 void CrosswordGame::renderStatic(AppContext& host) {
@@ -266,6 +274,9 @@ void CrosswordGame::renderDynamic(AppContext& host) {
         drawBack(tft);
     }
     if (all || drawnLevel_ != puzzle_.level) drawLevel(tft);
+    /* A step is a whole puzzle, with no more slips than are allowed. */
+    if (all) goal_.forget();
+    goal_.draw(tft, ladder_, announce_, GOAL_RECT);
     drawnSel_ = sel_;
     drawnPhase_ = phase;
     drawnLevel_ = puzzle_.level;

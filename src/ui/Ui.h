@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include "BoardConfig.h"
 #include "ui/Renderer.h"
+#include "ui/Type.h"
 
 struct Rect {
     int16_t x = 0;
@@ -76,7 +77,8 @@ void drawTopBar(Board& board, const String& title);
  * changed, or the bar has not been drawn at this size -- and the caller
  * repaints the bar instead. */
 bool drawTopBarClock(Board& board);
-void drawHomeIcon(Ui::Renderer& tft, const Rect& r);
+/* Home, a sign in the middle of `r` (SIGN_H, below). */
+void drawHomeIcon(Ui::Renderer& tft, const Rect& r, uint16_t bg);
 
 /* Padlock, drawn to fill `r`. `bg` is whatever is behind it: the keyhole is
  * punched back out in that colour, which is what makes the glyph read as a
@@ -85,7 +87,7 @@ void drawHomeIcon(Ui::Renderer& tft, const Rect& r);
  * its proportions from the rect rather than from constants. */
 void drawLockIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
 /* The gear: a wheel, eight teeth and a bore. `bg` is what is behind it, which
- * the bore is punched back out in. Sized by the rect -- CONTROL_H in a
+ * the bore is punched back out in. Sized by the rect -- signBox() in a
  * header, larger on the Settings tile. */
 void drawGearIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
 
@@ -132,32 +134,48 @@ int16_t logoCentre(Logo which = Logo::Badge);
 int16_t copyrightWidth(Ui::Renderer& tft);
 void drawCopyright(Ui::Renderer& tft, int16_t x, int16_t y, uint16_t ink, uint16_t bg);
 
-/* ONE HEIGHT FOR EVERY STATUS GLYPH IN A HEADER ROW. The sync dot, the Wi-Fi
- * fan and the Bluetooth rune are all drawn inside a box this tall, centred on
- * the `cy` they are given. They were 13, 13 and 17 once, chosen separately,
- * and a row of icons that do not share a height reads as a mistake however
- * good each one is on its own.
+/* THE HEADER'S SIGNS ARE ONE FAMILY, as in a phone's status bar. This is the
+ * whole rule, and ui/HeaderSigns.cpp draws every one of them by it:
  *
- * The battery badge is the deliberate exception: it is a shell containing a
- * number rather than a glyph, and it needs two more pixels for the digits to
- * be legible. Everything else in that row matches this. */
-constexpr int16_t BADGE_H = 13;
+ *   - One box. Home, the padlock, the speaker, the phone, the rotation lock,
+ *     the gear, the SD card and the sync check are drawn SIGN_H tall and no
+ *     wider, all of it: the drawing itself reaches the first row and the
+ *     last, so no sign looks bigger than the next. Bluetooth, Wi-Fi and the
+ *     battery have shapes of their own and the same height.
+ *   - One line: SIGN_LINE pixels. The battery's shell alone has one, for the
+ *     digits' sake.
+ *   - One ink: the ground's own, inkFor(). A state is a shape -- arcs lit or
+ *     not, a tick or an exclamation mark, a full card or an empty one, and
+ *     one slash for everything that is off -- and never a colour. The one
+ *     colour is the battery's red when it is low, and that is a shape too.
+ *
+ * They were 13, 15, 18 and 20 rows, in green, amber, red, grey and two inks.
+ * 15 is the least at which each still reads at 320x240, and odd, so a sign
+ * has a middle column to be even about. test/host/header_signs_test.cpp
+ * measures the drawn pixels and fails on a sign that breaks any of it. */
+constexpr int16_t SIGN_H = 15;
+constexpr int16_t SIGN_LINE = 2;
 
-/* And ONE SIZE FOR EVERY TAPPABLE GLYPH IN THE BAR -- the padlock, the
- * speaker and the gear. The gear was 26x24 beside an 18px padlock, so the two
- * controls sitting four pixels apart were different sizes for no reason a
- * user could see; shrinking it also paid for eight of the pixels the speaker
- * costs. TOUCH_HIT_SLOP widens all three targets equally, so a smaller glyph
- * is not a smaller thing to hit. */
+/* What a finger presses, which is not what is drawn: every control in a
+ * header has a slot this size (LauncherLayout), widened by TOUCH_HIT_SLOP,
+ * and its sign in the middle of it. The slots stay where they are however
+ * small the sign: closer together, a press on the speaker would reach the
+ * padlock's slop, which is asked first. */
 constexpr int16_t CONTROL_H = 18;
+inline Rect signBox(const Rect& slot) {
+    return slot.w <= 0 || slot.h <= 0
+               ? Rect{0, 0, 0, 0}
+               : Rect{static_cast<int16_t>(slot.x + slot.w / 2 - SIGN_H / 2),
+                      static_cast<int16_t>(slot.y + slot.h / 2 - SIGN_H / 2), SIGN_H, SIGN_H};
+}
 
-/* Small badge shown beside the clock: a tick when the time came from NTP, a
- * warning dot when it is still the free-running build-time estimate. Drawn at
- * (cx, cy) as a centre point; BADGE_H across. */
+/* Small badge shown beside the clock: a disc with a tick when the time came
+ * from NTP, an open ring with an exclamation mark while it is still the
+ * free-running build-time estimate. (cx, cy) is its centre. */
 void drawSyncBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, bool synced, uint16_t bg);
 
-/* Wi-Fi state beside the clock: signal arcs when associated, greyed with a red
- * slash when not. Centred on (cx, cy), BADGE_H tall. */
+/* Wi-Fi state beside the clock: an arc lit for each step of signal, and all
+ * of it unlit under the slash when there is no network. Centred on (cx, cy). */
 void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
 
 /* Battery beside Wi-Fi: a battery shell holding the percentage as numerals,
@@ -169,10 +187,11 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
  * shows one: a verdict inferred from the cell voltage was shown as a fact
  * once, and a guess shown as a fact is worse than a plain percentage.
  *
- * At or below Board::BATTERY_LOW_PERCENT the *shell and the digits* go red.
- * The outline changing colour is what makes "charge me" visible across the
- * room, and it only works while it is rare, so every other level leaves the
- * shell neutral and lets the gauge carry green/amber.
+ * It is in the header's one ink, and red -- shell, digits and gauge -- at or
+ * below Board::BATTERY_LOW_PERCENT and never otherwise: that is what makes
+ * "charge me" visible across the room, and it only works while it is rare.
+ * Red is not enough on every theme's bar, or for every eye, so a low battery
+ * also has an exclamation mark beside its number in place of the gauge.
  *
  * The badge is one width at every level -- the width "100" needs -- with the
  * digits centred, so it never resizes as the number changes. Lay out from
@@ -189,8 +208,18 @@ int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent);
  * actually advertising. There is no "off" variant on purpose -- an icon that is
  * always present but sometimes greyed makes "is it transmitting?" a question of
  * shade, and that is the one question this icon exists to answer at a glance.
- * Centred on (cx, cy), 10x16. */
+ * Its upright stands on (cx, cy), SIGN_H tall and ten columns wide. */
 void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
+
+/* THIS CONSOLE'S TAG, AS A BADGE: the Bluetooth sign and, beside it, the four
+ * characters other consoles see this one as, cut out of a solid pill in the
+ * sign's ink and of its height. From `x`, centred on `cy`, on the launcher
+ * header's ground, which is the one place it stands. It is there to be
+ * read out, not pressed, and it says so twice: solid where the player's name
+ * is an outlined button, and a fill with no outline, which neither console's
+ * selector takes for a control (ui/FocusRecorder.h). */
+void drawConsoleTag(Ui::Renderer& tft, int16_t x, int16_t cy, const char* tag);
+int16_t consoleTagWidth(Ui::Renderer& tft, const char* tag);
 
 /* Sound, as a CONTROL rather than an indicator: one tap mutes or unmutes the
  * console from wherever the player is, which before this meant leaving the
@@ -199,15 +228,24 @@ void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
  * It always shows the state it is in -- waves when sound is on, a slash when
  * it is muted -- because a toggle that looks the same either way makes the
  * question "is it muted?" answerable only by making a noise, which is the one
- * thing you cannot do in the room where somebody muted it. Drawn to
- * CONTROL_H, ink from `bg` like every other glyph up there. */
-void drawSpeakerIcon(Ui::Renderer& tft, const Rect& r, bool muted, uint16_t colour);
+ * thing you cannot do in the room where somebody muted it. A sign in the
+ * middle of its slot `r`, as the two below are. */
+void drawSpeakerIcon(Ui::Renderer& tft, const Rect& r, bool muted, uint16_t bg);
+/* A phone, upright: the control beside the speaker where phones can join
+ * (hal/PhoneLink.h). An empty rect draws nothing. */
+void drawPhoneIcon(Ui::Renderer& tft, const Rect& r, uint16_t bg);
+/* The rotation lock: two arrows chasing round a ring while the screen turns
+ * with the device, and the muted speaker's slash through them while it is
+ * held still (Board::autoRotate() off). Only where hal/DevicePose.h has a
+ * sensor; an empty rect draws nothing. */
+void drawRotateIcon(Ui::Renderer& tft, const Rect& r, bool locked, uint16_t bg);
 
-/* Transient notification strip, along the bottom edge of the panel. Nearby
- * play raises these when another console arrives or beats a record, and the
- * runtime raises one for a low battery and for a newer firmware. It is up for
- * a few seconds and then taken away, so the strip is genuinely removed rather
- * than accumulating into a list nobody clears.
+/* A notice as a transient strip, along the bottom edge of the panel, for a
+ * screen with no top bar that names no place of its own. There is none today:
+ * the notice is a box (drawNoticeBox()) in the top bar, where the title was,
+ * or where Game::noticeRect() says. Either way it is up for a few seconds
+ * and then taken away, so it is genuinely removed rather than accumulating
+ * into a list nobody clears.
  *
  * It is at the bottom because the top is the header. Painted over the top bar
  * it hid Home, the padlock, the clock and the battery for as long as it was
@@ -319,6 +357,10 @@ uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t fon
  * start. Allocates nothing. */
 int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
                   int16_t step, uint8_t font = 1);
+/* How many lines drawLines() would draw `text` in, drawing nothing: what a
+ * screen that lays itself out measures before it decides where a paragraph
+ * goes, or whether it goes on this page at all. */
+uint8_t countLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t font = 1);
 /* Smooth semicircular hop from x1 to x2, peaking `height` above baseY.
  * Plotted as short chords around a half ellipse -- drawing two straight lines
  * to a midpoint (as the number line game did) renders a triangle, not an arc. */
@@ -449,6 +491,17 @@ uint16_t onFillSoft(uint16_t fill);
  * coloured key -- so that Pocket stays four greens. onFill() is still right
  * for a launcher tile, whose label is nobody's. */
 uint16_t inkFor(uint16_t ground);
+/* WORDS IN A COLOUR THAT MEANS SOMETHING -- "Correct" in green, "Waiting" in
+ * amber -- on `ground`: the colour itself where it can be read there, else the
+ * nearest shade towards inkFor() that can. success(), error() and warning()
+ * are chosen to be SEEN on the theme's grounds, not read on every one, so no
+ * text takes one bare: tools/check_contrast.py refuses it. drawLabel(),
+ * drawWrappedText() and RowList already ask. */
+uint16_t readOn(uint16_t colour, uint16_t ground);
+/* The same for a MARK, which has to be found rather than read: 3:1. */
+uint16_t seenOn(uint16_t colour, uint16_t ground);
+/* The unlit part of a sign on `ground` (SIGN_H): its ink, most of the way back. */
+uint16_t signUnlit(uint16_t ground);
 /* `pct` of the way from `from` towards `to`, per channel. */
 uint16_t mix(uint16_t from, uint16_t to, uint8_t pct);
 /* THE FILL OF A KEY THAT MEANS SOMETHING: OK, Add, Sync on one side, DEL and

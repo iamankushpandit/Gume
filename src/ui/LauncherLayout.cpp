@@ -10,9 +10,14 @@
 #include "ui/LauncherLayout.h"
 
 #include "BoardConfig.h"
-#include "hal/BleBeacon.h"
 #include "hal/Board.h"
+#include "hal/DevicePose.h"
+#include "hal/PhoneLink.h"
 #include "ui/LetterRail.h"
+#if GUME_CARD_GAMES
+#include "ui/HeaderSigns.h"
+#include "wasm/WasmFiles.h"
+#endif
 
 namespace {
 
@@ -46,6 +51,22 @@ Rect topBarSpeakerRect(int16_t screenW) {
                 Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
+Rect topBarPhoneRect(int16_t screenW) {
+    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
+    const Rect speaker = topBarSpeakerRect(screenW);
+    return Rect{static_cast<int16_t>(speaker.x + speaker.w + 6), speaker.y,
+                Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+/* The rotation lock: the last of the controls, after the phone where there is
+ * one, and only on a device whose pose turns the screen. */
+Rect topBarRotateRect(int16_t screenW) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
+    const Rect phone = topBarPhoneRect(screenW);
+    const Rect last = phone.w > 0 ? phone : topBarSpeakerRect(screenW);
+    return Rect{static_cast<int16_t>(last.x + last.w + 6), last.y, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
 Rect topBarHomeRect() {
     return Rect{0, 0, 32, TOP_BAR_HEIGHT};
 }
@@ -76,8 +97,10 @@ Rect topBarLockRect(int16_t screenW) {
  * over it when the lock moves. At 320px this is 40 + 18 + 4 = 62, which is
  * exactly where the title has always started. */
 int16_t topBarTitleLeft(int16_t screenW) {
-    const Rect speaker = topBarSpeakerRect(screenW);
-    return static_cast<int16_t>(speaker.x + speaker.w + 4);
+    const Rect rotate = topBarRotateRect(screenW);
+    const Rect phone = topBarPhoneRect(screenW);
+    const Rect last = rotate.w > 0 ? rotate : phone.w > 0 ? phone : topBarSpeakerRect(screenW);
+    return static_cast<int16_t>(last.x + last.w + 4);
 }
 
 /* THE LAUNCHER HEADER'S STATUS GROUP, both orientations -- see the header
@@ -91,9 +114,9 @@ int16_t topBarTitleLeft(int16_t screenW) {
  *
  * Badge row, from the right: the battery (a slot as wide as its widest
  * reading, "100" on the charger, and only on a board that can sense one),
- * Wi-Fi, then the two controls -- speaker and padlock -- and the Bluetooth
- * rune outermost while the beacon is on. The beacon never moves the controls:
- * the rune is outside them.
+ * Wi-Fi, then the two controls -- speaker and padlock. The Bluetooth rune is
+ * not among them: it stands with this console's tag, left of the hairline, so
+ * the beacon coming on or going off moves nothing here.
  *
  * While the gear is drawn, the controls stay clear of its corner. The runtime
  * takes padlock and speaker presses before the launcher sees the gear's, all
@@ -107,9 +130,9 @@ int16_t topBarTitleLeft(int16_t screenW) {
 namespace {
 constexpr int16_t EDGE = 8;                   // in from the right edge, like the gear everywhere
 constexpr int16_t GAP = 6;                    // between badges
-constexpr int16_t WIFI_HALF = 8;              // the fan is 16px across
+constexpr int16_t WIFI_HALF = 8;              // the fan is 17px across
 constexpr int16_t BATTERY_SLOT = 36;          // the widest badge: "100" with the bolt
-constexpr int16_t SYNC_HALF = Ui::BADGE_H / 2 + 1;
+constexpr int16_t SYNC_HALF = Ui::SIGN_H / 2;
 /* The clock grows leftwards from clockRight(); the hairline is placed clear
  * of the widest time font 2 draws ("12:59P"), so a minute never moves it. */
 constexpr int16_t CLOCK_RESERVE = 50;
@@ -165,10 +188,32 @@ int16_t clockRight(Board::LayoutMode mode, int16_t screenW) {
     return static_cast<int16_t>(syncCx(mode, screenW) - SYNC_HALF - 5);
 }
 
-/* Mute, on the launcher's own header, which draws no top bar: at the right of
- * the two controls, the padlock before it, as in the top bar. */
-Rect speakerRect(Board::LayoutMode mode, int16_t screenW) {
+/* The rotation lock: the last of the controls, as in the top bar. */
+Rect rotateRect(Board::LayoutMode mode, int16_t screenW) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
     return Rect{static_cast<int16_t>(controlsRight(screenW) - Ui::CONTROL_H), badgeY(mode),
+                Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+/* The phone control: left of the rotation lock, or the last of the controls. */
+Rect phoneRect(Board::LayoutMode mode, int16_t screenW) {
+    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
+    const int16_t right = DevicePose::available()
+        ? static_cast<int16_t>(rotateRect(mode, screenW).x - 4)
+        : controlsRight(screenW);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), badgeY(mode),
+                Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+/* Mute, on the launcher's own header, which draws no top bar: at the right of
+ * the controls (or left of the phone and the rotation lock), the padlock
+ * before it, as in the top bar. */
+Rect speakerRect(Board::LayoutMode mode, int16_t screenW) {
+    const int16_t right = PhoneLink::offered()
+        ? static_cast<int16_t>(phoneRect(mode, screenW).x - 4)
+        : DevicePose::available() ? static_cast<int16_t>(rotateRect(mode, screenW).x - 4)
+                                  : controlsRight(screenW);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), badgeY(mode),
                 Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
@@ -184,48 +229,38 @@ int16_t wifiCx(Board::LayoutMode, int16_t screenW) { return wifiCentre(screenW);
 
 int16_t batteryLeft(Board::LayoutMode, int16_t screenW) { return batterySlotLeft(screenW); }
 
-/* The rune's 9px box, a badge gap before the padlock. */
-int16_t bleCx(Board::LayoutMode mode, int16_t screenW) {
-    return static_cast<int16_t>(lockRect(mode, screenW).x - GAP - 5);
-}
-
-/* Three pixels clear of the rune's 9px box, on its left. */
-int16_t beaconIdRight(Board::LayoutMode mode, int16_t screenW) {
-    return static_cast<int16_t>(bleCx(mode, screenW) - 5 - 3);
-}
-
 namespace {
+/* The name's button, and the tag under it, start here: at the panel's edge, or
+ * five columns after the mark, which ends in its trade mark sign. */
 int16_t nameLeft(Board::LayoutMode mode) {
     return tallMode(mode) ? static_cast<int16_t>(8)
-                          : static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word) + 10);
+                          : static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word) + 5);
 }
 /* The status group's top row's left edge: the clock at its widest. */
 int16_t topRowLeft(Board::LayoutMode mode, int16_t screenW) {
     return static_cast<int16_t>(clockRight(mode, screenW) - CLOCK_RESERVE);
 }
-int16_t dividerFor(Board::LayoutMode mode, int16_t screenW, int16_t badgeLeft) {
-    const int16_t topLeft = topRowLeft(mode, screenW);
-    return static_cast<int16_t>((topLeft < badgeLeft ? topLeft : badgeLeft) - GAP);
-}
 }   // namespace
 
-bool beaconIdShown(Board::LayoutMode mode, int16_t screenW) {
-    if (!BleBeacon::active() || BleBeacon::configured().deviceId[0] == '\0') return false;
-    /* Measured, not assumed: with the tag in the badge row, does the name
-     * beside the hairline still hold a whole name at font 1 (6px a
-     * character, as drawProfileName() falls back to)? */
-    const int16_t divider = dividerFor(mode, screenW,
-                                       static_cast<int16_t>(beaconIdRight(mode, screenW) - BEACON_ID_W));
-    const int16_t nameW = static_cast<int16_t>(divider - 4 - nameLeft(mode));
-    return nameW >= static_cast<int16_t>(Board::PROFILE_NAME_MAX * 6);
+int16_t tagLeft(Board::LayoutMode mode) { return nameLeft(mode); }
+
+#if GUME_CARD_GAMES
+int16_t sdLeft(Board::LayoutMode mode, int16_t screenW) {
+    const int16_t right = tallMode(mode) ? lockRect(mode, screenW).x : topRowLeft(mode, screenW);
+    return static_cast<int16_t>(right - GAP - Ui::SD_W);
 }
+
+int16_t statusSpikeCy(Board::LayoutMode mode) {
+    return tallMode(mode) ? statusBadgeCy(mode) : statusTopCy(mode);
+}
+#endif
 
 /* Speaker against the right edge, 8px in like the gear everywhere else, and
  * the padlock 4px before it. Vertically on the prompt row (32..48 at font 2):
  * the header above holds the mark and the copyright and has no room for two
- * more glyphs at 240px, and the guest hint underneath starts at y=50. The
- * prompt is centred, so at 240px it ends near x=175 and the padlock starts at
- * 192. The Edit buttons below begin at y=60 or 62, 11px under the speaker. */
+ * more glyphs at 240px, and the bubbles begin under it, at
+ * PlayerBubbles::GRID_TOP. The heading is on the left, cut short of the
+ * padlock. */
 Rect pagerPrevRect(int16_t screenW, int16_t screenH) {
     (void)screenW;
     return Rect{8, static_cast<int16_t>(screenH - 28), 74, 24};
@@ -235,8 +270,25 @@ Rect pagerNextRect(int16_t screenW, int16_t screenH) {
     return Rect{static_cast<int16_t>(screenW - 82), static_cast<int16_t>(screenH - 28), 74, 24};
 }
 
-Rect pickerSpeakerRect(int16_t screenW) {
+Rect pickerRotateRect(int16_t screenW) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
     return Rect{static_cast<int16_t>(screenW - 8 - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect pickerPhoneRect(int16_t screenW) {
+    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
+    const int16_t right = DevicePose::available()
+        ? static_cast<int16_t>(pickerRotateRect(screenW).x - 4)
+        : static_cast<int16_t>(screenW - 8);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect pickerSpeakerRect(int16_t screenW) {
+    const int16_t right = PhoneLink::offered()
+        ? static_cast<int16_t>(pickerPhoneRect(screenW).x - 4)
+        : DevicePose::available() ? static_cast<int16_t>(pickerRotateRect(screenW).x - 4)
+                                  : static_cast<int16_t>(screenW - 8);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
 Rect pickerLockRect(int16_t screenW) {
@@ -245,8 +297,25 @@ Rect pickerLockRect(int16_t screenW) {
                 Ui::CONTROL_H};
 }
 
-Rect setupSpeakerRect(int16_t screenW) {
+Rect setupRotateRect(int16_t screenW) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
     return Rect{static_cast<int16_t>(screenW - 8 - Ui::CONTROL_H), 6, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect setupPhoneRect(int16_t screenW) {
+    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
+    const int16_t right = DevicePose::available()
+        ? static_cast<int16_t>(setupRotateRect(screenW).x - 8)
+        : static_cast<int16_t>(screenW - 8);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 6, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect setupSpeakerRect(int16_t screenW) {
+    const int16_t right = PhoneLink::offered()
+        ? static_cast<int16_t>(setupPhoneRect(screenW).x - 8)
+        : DevicePose::available() ? static_cast<int16_t>(setupRotateRect(screenW).x - 8)
+                                  : static_cast<int16_t>(screenW - 8);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 6, Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
 Rect setupLockRect(int16_t screenW) {
@@ -260,35 +329,59 @@ int16_t headerHeight(Board::LayoutMode mode) {
                                                : LAUNCHER_HEADER_H_WIDE;
 }
 
-/* The player's name: plain text, and the touch target that opens the picker.
- * It runs from its start up to the hairline, 4px short of it -- in landscape
- * beside the mark on the top row, in portrait on the second row from the left
- * edge. The hairline is the status group's left edge, so the name gets back
- * whatever the group does not need: a player who is not the admin has no gear,
- * and a board with no battery has no battery badge.
+/* The room for the player's name, which is drawn as a button in it. It runs
+ * from its start up to the hairline, 4px short of it -- in landscape beside
+ * the mark on the top row, in portrait on the second row from the left edge.
+ * The hairline is the status group's left edge, so the name gets back whatever
+ * the group does not need: a player who is not the admin has no gear, and a
+ * board with no battery has no battery badge.
  *
  * LANDSCAPE it is beside the mark, not after the copyright: after it, every
  * control added to the badge row took pixels from the name, until it was 24px
  * on a 320px panel. Beside the mark it holds a full PROFILE_NAME_MAX name at
  * font 1 (54px for nine characters) and a shorter one at font 2, which the
- * launcher uses when it fits. */
+ * button uses when it fits. */
 Rect profileRect(Board::LayoutMode mode, int16_t screenW) {
     const int16_t rightLimit = static_cast<int16_t>(headerDividerX(mode, screenW) - 4);
     const int16_t x = nameLeft(mode);
-    return Rect{x, static_cast<int16_t>(topY(mode) - 1), static_cast<int16_t>(rightLimit - x), 20};
+    return Rect{x, topY(mode), static_cast<int16_t>(rightLimit - x), Ui::CONTROL_H};
+}
+
+NameButton nameButton(Board::LayoutMode mode, int16_t screenW, int16_t textW, int16_t captionW) {
+    constexpr int16_t AIR = 5;     // the outline and four columns, either side of the name
+    constexpr int16_t TIGHT = 2;   // the outline and one: what is left where there is no room
+    /* A letter's cell ends in a blank column, so at the very least the right
+     * side does with the outline alone. */
+    constexpr int16_t LEAST = TIGHT + 1;
+    constexpr int16_t ARROW = 4 + NAME_ARROW_W;
+    const Rect room = profileRect(mode, screenW);
+    const bool textFits = textW + LEAST <= room.w;
+    const int16_t nameW = textFits ? textW : captionW;
+    const bool airy = nameW + 2 * AIR <= room.w;
+    const bool arrow = nameW + 2 * AIR + ARROW <= room.w;
+    const int16_t pad = airy ? AIR : TIGHT;
+
+    NameButton b{room, textFits ? Ui::Type::Text : Ui::Type::Caption,
+                 static_cast<int16_t>(room.x + pad), static_cast<int16_t>(room.w - LEAST), -1};
+    const int16_t wanted = static_cast<int16_t>(nameW + 2 * pad + (arrow ? ARROW : 0));
+    if (wanted < room.w) b.box.w = wanted;
+    if (arrow) b.arrowX = static_cast<int16_t>(b.textX + nameW + ARROW - NAME_ARROW_W);
+    return b;
 }
 
 /* The hairline that sets the mark, the name and the copyright apart from
  * everything the header reports, in both orientations. Its x is the status
- * group's own left edge, a gap before whichever reaches further left: the
- * clock (at its widest) on the top row, or the badge row's outermost glyph --
- * the rune while the beacon is on, else the padlock. */
+ * group's own left edge, a gap before whichever reaches furthest left: the
+ * clock (at its widest), the padlock, or the card's mark on a console that
+ * takes cards. */
 int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t badgeLeft = beaconIdShown(mode, screenW)
-        ? static_cast<int16_t>(beaconIdRight(mode, screenW) - BEACON_ID_W)
-        : BleBeacon::active() ? static_cast<int16_t>(bleCx(mode, screenW) - 5)
-                              : lockRect(mode, screenW).x;
-    return dividerFor(mode, screenW, badgeLeft);
+    const int16_t clockX = topRowLeft(mode, screenW);
+    const int16_t lockX = lockRect(mode, screenW).x;
+    int16_t left = clockX < lockX ? clockX : lockX;
+#if GUME_CARD_GAMES
+    if (WasmFiles::takesCards() && sdLeft(mode, screenW) < left) left = sdLeft(mode, screenW);
+#endif
+    return static_cast<int16_t>(left - GAP);
 }
 
 /* From the top of the status group's top row to the foot of its badge row. */
@@ -336,8 +429,9 @@ constexpr Grid GRID_WIDE{2, 3};
 
 /* Landscape is 2x3 on every panel. Portrait is square: 3x3 where three
  * columns still carry a title of the launcher's smallest size whole
- * (MIN_DENSE_TILE_W) -- the 4-inch board and the Android frames, on the
- * Portal+ and the Galaxy Tab A -- and 2x2 on a 240px panel. */
+ * (MIN_DENSE_TILE_W) -- the 4-inch board, and the Portal+ and the Galaxy
+ * Tab A, which the Android build lays out 360 and 384 wide for it
+ * (host/android/src/AndroidWindowFit.h) -- and 2x2 on a 240px panel. */
 Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH) {
     (void)screenH;
     if (mode != Board::LayoutMode::Vertical) {
@@ -349,11 +443,7 @@ Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH) {
 }
 
 int16_t railCellW(int16_t screenW, int16_t screenH) {
-    const int16_t shortSide = screenW < screenH ? screenW : screenH;
-    int16_t w = static_cast<int16_t>(shortSide / 18);
-    if (w < 15) w = 15;
-    if (w > 28) w = 28;
-    return w;
+    return LetterRail::columnWidth(screenW < screenH ? screenW : screenH);
 }
 
 Rect railArea(Board::LayoutMode mode, int16_t screenW, int16_t screenH, int16_t railW) {

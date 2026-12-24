@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 /* Sea Battle geometry and drawing, against the fixed 320x240 canvas. */
 
 namespace {
@@ -254,7 +258,7 @@ void SeaBattleGame::drawMini(AppContext& host) const {
 
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString("Your sea", m.x, static_cast<int16_t>(m.y - LABEL_H), 1);
+    tft.drawString(tr("Your sea"), m.x, static_cast<int16_t>(m.y - LABEL_H), Ui::Type::Caption);
 
     for (uint8_t c = 0; c < CELLS; ++c) {
         const Rect r = miniCellRect(c, w, h);
@@ -277,51 +281,51 @@ void SeaBattleGame::drawStatus(AppContext& host) const {
     const Rect r = statusRect(tft.width(), tft.height());
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
 
-    char top[24];
-    char bot[24];
+    char top[96];
+    char bot[96];
     top[0] = 0;
     bot[0] = 0;
     uint16_t colour = Ui::text();
 
     if (mode_ == Mode::Waiting) {
-        snprintf(top, sizeof(top), "Asking %s", opponentLabel());
-        snprintf(bot, sizeof(bot), "waiting...");
+        snprintf(top, sizeof(top), tr("Asking %s"), opponentLabel());
+        snprintf(bot, sizeof(bot), "%s", tr("waiting..."));
         colour = Ui::muted();
     } else if (mode_ == Mode::Remote && watch_.paused() && !gameOver()) {
         /* Still here after Keep waiting has taken the card away. */
         snprintf(top, sizeof(top), "%s", opponentLabel());
         /* Away is heard but saying nothing in this game: quiet would be the
          * wrong word for a console that is plainly still there. */
-        snprintf(bot, sizeof(bot),
-                 watch_.state() == NearbyWatch::State::Gone   ? "out of range"
-                 : watch_.state() == NearbyWatch::State::Away ? "not in this game"
-                                                              : "gone quiet");
+        snprintf(bot, sizeof(bot), "%s",
+                 watch_.state() == NearbyWatch::State::Gone   ? tr("out of range")
+                 : watch_.state() == NearbyWatch::State::Away ? tr("not in this game")
+                                                              : tr("gone quiet"));
         colour = Ui::warning();
     } else if (won_) {
-        snprintf(top, sizeof(top), "You win!");
-        snprintf(bot, sizeof(bot), "fleet sunk");
+        snprintf(top, sizeof(top), "%s", tr("You win!"));
+        snprintf(bot, sizeof(bot), "%s", tr("fleet sunk"));
         colour = Ui::success();
     } else if (lost_) {
-        snprintf(top, sizeof(top), "Fleet lost");
-        snprintf(bot, sizeof(bot), "%s wins", opponentLabel());
+        snprintf(top, sizeof(top), "%s", tr("Fleet lost"));
+        snprintf(bot, sizeof(bot), tr("%s wins"), opponentLabel());
         colour = Ui::warning();
     } else if (ended_) {
-        snprintf(top, sizeof(top), "Game ended");
-        snprintf(bot, sizeof(bot),
+        snprintf(top, sizeof(top), "%s", tr("Game ended"));
+        snprintf(bot, sizeof(bot), "%s",
                  mode_ == Mode::Remote
-                     ? (endedByUs_ ? "you stopped it" : "they stopped it")
-                     : "no winner");
+                     ? (endedByUs_ ? tr("you stopped it") : tr("they stopped it"))
+                     : tr("no winner"));
         colour = Ui::muted();
     } else if (phase_ == Phase::Placing) {
-        snprintf(top, sizeof(top), "Your fleet");
-        snprintf(bot, sizeof(bot), "shuffle or ready");
+        snprintf(top, sizeof(top), "%s", tr("Your fleet"));
+        snprintf(bot, sizeof(bot), "%s", tr("shuffle or ready"));
     } else if (mode_ == Mode::Remote && pendingCell_ != NO_CELL) {
-        snprintf(top, sizeof(top), "Fired");
-        snprintf(bot, sizeof(bot), "waiting...");
+        snprintf(top, sizeof(top), "%s", tr("Fired"));
+        snprintf(bot, sizeof(bot), "%s", tr("waiting..."));
         colour = Ui::muted();
     } else if (mode_ == Mode::Remote && !ourTurn()) {
         snprintf(top, sizeof(top), "%s", opponentLabel());
-        snprintf(bot, sizeof(bot), "is aiming");
+        snprintf(bot, sizeof(bot), "%s", tr("is aiming"));
         colour = Ui::muted();
     } else {
         /* What just happened beats whose turn it is: a young player who has just
@@ -329,18 +333,18 @@ void SeaBattleGame::drawStatus(AppContext& host) const {
          * board being tappable. */
         switch (lastShot_) {
             case Shot::Sunk:
-                snprintf(top, sizeof(top), "Sunk!");
-                snprintf(bot, sizeof(bot), "fire again");
+                snprintf(top, sizeof(top), "%s", tr("Sunk!"));
+                snprintf(bot, sizeof(bot), "%s", tr("fire again"));
                 colour = Ui::success();
                 break;
             case Shot::Hit:
-                snprintf(top, sizeof(top), "Hit!");
-                snprintf(bot, sizeof(bot), "fire again");
+                snprintf(top, sizeof(top), "%s", tr("Hit!"));
+                snprintf(bot, sizeof(bot), "%s", tr("fire again"));
                 colour = Ui::success();
                 break;
             case Shot::Miss:
-                snprintf(top, sizeof(top), "Miss");
-                snprintf(bot, sizeof(bot), "fire again");
+                snprintf(top, sizeof(top), "%s", tr("Miss"));
+                snprintf(bot, sizeof(bot), "%s", tr("fire again"));
                 break;
             default:
                 /* One branch, one call. It used to pick the format string with
@@ -351,21 +355,25 @@ void SeaBattleGame::drawStatus(AppContext& host) const {
                  * because the answer was thrown away. `-Wformat=` had been
                  * saying so on every board. */
                 if (mode_ == Mode::Remote) {
-                    snprintf(top, sizeof(top), "Your shot");
+                    snprintf(top, sizeof(top), "%s", tr("Your shot"));
                 } else {
-                    snprintf(top, sizeof(top), "Player %u",
+                    snprintf(top, sizeof(top), tr("Player %u"),
                              static_cast<unsigned>(turnPlayer_ + 1));
                 }
-                snprintf(bot, sizeof(bot), "tap the sea");
+                snprintf(bot, sizeof(bot), "%s", tr("tap the sea"));
                 break;
         }
     }
 
+    /* Cut to the column, which a translation may be longer than. */
+    char fit[96];
     tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(colour, Ui::bg());
-    tft.drawString(top, r.x, r.y, 2);
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
+    Ui::fitInto(tft, top, fit, sizeof(fit), r.w, Ui::Type::Text);
+    tft.drawString(fit, r.x, r.y, Ui::Type::Text);
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString(bot, r.x, static_cast<int16_t>(r.y + 14), 1);
+    Ui::fitInto(tft, bot, fit, sizeof(fit), r.w, Ui::Type::Caption);
+    tft.drawString(fit, r.x, static_cast<int16_t>(r.y + 14), Ui::Type::Caption);
 }
 
 void SeaBattleGame::drawTally(AppContext& host) const {
@@ -374,8 +382,8 @@ void SeaBattleGame::drawTally(AppContext& host) const {
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     if (phase_ == Phase::Placing) return;
 
-    char line[24];
-    snprintf(line, sizeof(line), "Hits %u/%u  lost %u",
+    char line[72];
+    snprintf(line, sizeof(line), tr("Hits %u/%u  lost %u"),
              static_cast<unsigned>(side_[viewer()].hitsScored),
              static_cast<unsigned>(FLEET_CELLS),
              static_cast<unsigned>(side_[viewer()].hitsTaken));
@@ -390,23 +398,23 @@ void SeaBattleGame::drawButtons(AppContext& host) const {
     if (mode_ == Mode::Waiting) {
         /* No Ready and no Shuffle until they answer: there is no game yet,
          * and a button drawn is a button a finger or the d-pad lands on. */
-        Ui::drawButton(tft, actionRect(w, h), "Cancel", Ui::panel(), Ui::outline(),
-                       Ui::text(), false, 2);
+        Ui::drawButton(tft, actionRect(w, h), tr("Cancel"), Ui::panel(), Ui::outline(),
+                       Ui::text(), false, Ui::Type::Text);
         return;
     }
     if (phase_ == Phase::Placing) {
-        Ui::drawButton(tft, readyRect(w, h), "Ready", Ui::success(), Ui::outline(),
-                       Ui::bg(), false, 2);
-        Ui::drawButton(tft, actionRect(w, h), "Shuffle", Ui::panel(), Ui::outline(),
-                       Ui::text(), false, 2);
+        Ui::drawButton(tft, readyRect(w, h), tr("Ready"), Ui::success(), Ui::outline(),
+                       Ui::inkFor(Ui::success()), false, Ui::Type::Text);
+        Ui::drawButton(tft, actionRect(w, h), tr("Shuffle"), Ui::panel(), Ui::outline(),
+                       Ui::text(), false, Ui::Type::Text);
         return;
     }
     const bool over = gameOver();
     const bool confirming = !over && confirmUntilMs_ != 0;
     Ui::drawButton(tft, actionRect(w, h),
-                   over ? "New game" : (confirming ? "Sure?" : "End game"),
+                   over ? tr("New game") : (confirming ? tr("Sure?") : tr("End game")),
                    confirming ? Ui::warning() : Ui::panel(), Ui::outline(),
-                   confirming ? Ui::bg() : Ui::text(), false, 2);
+                   confirming ? Ui::inkFor(Ui::warning()) : Ui::text(), false, 2);
 }
 
 /* A fill and an outline of one rectangle in the background's own colour,
@@ -431,7 +439,7 @@ static void drawReadyLine(Ui::Renderer& tft) {
     tft.drawRect(r.x, r.y, r.w, r.h, Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString("Tap when ready", tft.width() / 2, r.y + r.h / 2, 2);
+    tft.drawString(tr("Tap when ready"), tft.width() / 2, r.y + r.h / 2, Ui::Type::Text);
 }
 
 /* The curtain. Nothing of either sea on it, which is the entire point: this
@@ -442,8 +450,8 @@ void SeaBattleGame::renderPass(AppContext& host) const {
     Ui::clear(tft);
     host.drawTopBar(title());
 
-    char line[32];
-    snprintf(line, sizeof(line), "Pass to Player %u",
+    char line[96];
+    snprintf(line, sizeof(line), tr("Pass to Player %u"),
              static_cast<unsigned>(turnPlayer_ + 1));
 
     tft.setTextDatum(MC_DATUM);
@@ -451,11 +459,11 @@ void SeaBattleGame::renderPass(AppContext& host) const {
     const int16_t cy = curtainY(tft);
     tft.drawString(line, static_cast<int16_t>(tft.width() / 2), cy, 4);
 
-    const char* sub = !placed_[turnPlayer_] ? "then place your fleet"
-                      : lastShot_ == Shot::Sunk ? "a ship went down!"
-                      : lastShot_ == Shot::Hit  ? "that was a hit"
-                      : lastShot_ == Shot::Miss ? "that was a miss"
-                                                : "then take your shot";
+    const char* sub = !placed_[turnPlayer_] ? tr("then place your fleet")
+                      : lastShot_ == Shot::Sunk ? tr("a ship went down!")
+                      : lastShot_ == Shot::Hit  ? tr("that was a hit")
+                      : lastShot_ == Shot::Miss ? tr("that was a miss")
+                                                : tr("then take your shot");
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.drawString(sub, static_cast<int16_t>(tft.width() / 2), static_cast<int16_t>(cy + 32), 2);
     drawReadyLine(tft);

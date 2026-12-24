@@ -9,6 +9,9 @@
 
 #include "AnimalsGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t BLUE = 0x24BD;
@@ -16,30 +19,9 @@ constexpr uint16_t GREEN = 0x05D1;
 constexpr uint16_t RED = 0xE8E4;
 constexpr uint16_t YELLOW = 0xFEC0;
 
-constexpr AppScoreInfo ANIMALS_SCORE = {
-    "animals", "Animals", "animalsBest", "pts", false
-};
-
-constexpr AppMetadata ANIMALS_METADATA = {
-    "animals",
-    "Animals",
-    nullptr,
-    "How they live.",
-    "Animals",
-    "Groups, babies, food, homes and life cycles.",
-    &ANIMALS_SCORE,
-    LauncherIcon::Animals,
-    52,
-    true,
-};
-
 /* The questions, their levels and the four generators are in AnimalsCourse.h,
  * where test/host/animals_course_test.cpp checks every one fits the screen
  * and that no wrong option is also right. */
-}
-
-const AppMetadata& animalsAppMetadata() {
-    return ANIMALS_METADATA;
 }
 
 const char* AnimalsGame::title() const {
@@ -155,7 +137,9 @@ Rect AnimalsGame::noteRect(int16_t w, int16_t h) const {
 
 void AnimalsGame::newQuestion() {
     item_ = deck_.next(esp_random());
-    AnC::make(level(), item_, esp_random(), q_);
+    madeLevel_ = level();
+    madeSeed_ = esp_random();
+    makeQuestion();
 
     for (uint8_t i = 0; i < 4; ++i) {
         order_[i] = i;
@@ -248,8 +232,19 @@ void AnimalsGame::update(AppContext& host, const TouchPoint& touch) {
     }
 }
 
+void AnimalsGame::makeQuestion() {
+    AnC::make(madeLevel_, item_, madeSeed_, q_, Lang::tr);
+    madeIn_ = Lang::current();
+}
+
 void AnimalsGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    /* The question was written in the language that was current when it
+     * was made. A change of language reaches a game as a full repaint --
+     * kept and come back to, or changed from the serial console while it
+     * is up -- so the same question is written again here, from the same
+     * level, item and seed, before anything of it is drawn. */
+    if (madeIn_ != Lang::current()) makeQuestion();
     Ui::clear(tft);
     host.drawTopBar(title());
 
@@ -283,7 +278,7 @@ void AnimalsGame::drawQuestion(Ui::Renderer& tft) {
         needed = Ui::wrapLines(tft, q_.text, textW, font, lines, 3);
     }
     const uint8_t shown = min<uint8_t>(needed, 3);
-    const int16_t lineH = font == 2 ? 18 : 11;
+    const int16_t lineH = max<int16_t>(font == 2 ? 18 : 11, Lang::lineHeight(font));
     int16_t y = static_cast<int16_t>(r.y + (r.h - shown * lineH) / 2);
 
     tft.setTextColor(Ui::text(), Ui::panel());
@@ -308,13 +303,13 @@ void AnimalsGame::drawNote(Ui::Renderer& tft) {
 
     if (!answered_) {
         /* A step up names the new level over its first question. */
-        char prompt[AnC::LEVEL_LINE_MAX + 1];
+        char prompt[AnC::LEVEL_LINE_ROOM + 1];
         if (announce_) {
-            AnC::levelLine(level(), prompt, sizeof(prompt));
-        } else {
-            snprintf(prompt, sizeof(prompt), "Tap the answer");
+            AnC::levelLine(level(), prompt, sizeof(prompt), Lang::tr);
+        } else if (!LevelGoal::words(tft, ladder_, r.w, prompt, sizeof(prompt))) {
+            snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
         }
-        tft.setTextColor(YELLOW, Ui::bg());
+        tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
         tft.drawString(prompt, cx,
                        static_cast<int16_t>(l.centreNote ? r.y + (r.h - 16) / 2 : r.y + 1), 2);
         tft.setTextDatum(TL_DATUM);
@@ -322,12 +317,13 @@ void AnimalsGame::drawNote(Ui::Renderer& tft) {
     }
 
     char lines[3][Ui::WRAP_LINE_MAX];
-    const uint8_t needed = Ui::wrapLines(tft, q_.fact, r.w, 1, lines, l.factLines);
+    const uint8_t needed = Ui::wrapLines(tft, tr(q_.fact), r.w, Ui::Type::Caption, lines, l.factLines);
+    const int16_t step = max<int16_t>(10, Lang::lineHeight(Ui::Type::Caption));
     const uint8_t shown = min<uint8_t>(needed, l.factLines);
-    tft.setTextColor(selected_ == correctButton_ ? GREEN : RED, Ui::bg());
+    tft.setTextColor(Ui::readOn(selected_ == correctButton_ ? GREEN : RED, Ui::bg()), Ui::bg());
     for (uint8_t i = 0; i < shown; ++i) {
-        const int16_t top = l.centreNote ? static_cast<int16_t>(r.y + (r.h - (shown - 1) * 10 - 8) / 2) : r.y;
-        tft.drawString(lines[i], cx, static_cast<int16_t>(top + i * 10), 1);
+        const int16_t top = l.centreNote ? static_cast<int16_t>(r.y + (r.h - (shown - 1) * step - 8) / 2) : r.y;
+        tft.drawString(lines[i], cx, static_cast<int16_t>(top + i * step), Ui::Type::Caption);
     }
     tft.setTextDatum(TL_DATUM);
 }
@@ -349,26 +345,35 @@ void AnimalsGame::renderDynamic(AppContext& host) {
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_) {
         tft.fillRect(10, HEADER_Y, l.headerW, headerH(l), Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - 10 - l.headerW), HEADER_Y, l.headerW, headerH(l), Ui::bg());
-        char buf[32];
+        char buf[96];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(level()));
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level()));
         tft.drawString(buf, 10, 35, 2);
-        snprintf(buf, sizeof(buf), "Correct %u", static_cast<unsigned>(score_));
+        snprintf(buf, sizeof(buf), tr("Correct %u"), static_cast<unsigned>(score_));
         tft.drawString(buf, 10, 52, 1);
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
+        snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
         tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
         if (best_ > 0) {
-            snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(best_));
+            snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(best_));
         } else {
-            snprintf(buf, sizeof(buf), "Best --");
+            snprintf(buf, sizeof(buf), "%s", tr("Best --"));
         }
         tft.drawString(buf, static_cast<int16_t>(w - 10), 52, 1);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* The dots move with every answer: a miss with no streak to lose changes
+     * nothing else up here. */
+    {
+        char streak[48];
+        snprintf(streak, sizeof(streak), tr("Streak %u"), static_cast<unsigned>(streak_));
+        goal_.beside(tft, ladder_, answered_ && announce_, 10, level(), static_cast<int16_t>(w - 10), streak, 35);
     }
 
     /* Only the buttons whose colour changed. Ui::drawButton fills its rect
@@ -385,7 +390,7 @@ void AnimalsGame::renderDynamic(AppContext& host) {
         const uint16_t fill = state == 1 ? GREEN : (state == 2 ? RED : BLUE);
         const uint16_t ink = state == 0 ? TFT_WHITE : TFT_BLACK;
         const Rect r = answerRect(i, w, h);
-        const char* label = q_.options[order_[i]];
+        const char* label = tr(q_.options[order_[i]]);
         /* An option like "Eucalyptus leaves" is wider than the button at font 2.
          * Measured rather than guessed: TFT_eSPI cuts a string at the viewport
          * edge with no mark, mid-word, and gen_screens.py cannot reproduce

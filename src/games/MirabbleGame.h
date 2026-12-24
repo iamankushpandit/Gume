@@ -12,11 +12,9 @@
 #include "engine/Game.h"
 #include "games/MirabbleRules.h"
 #include "games/NearbyWatch.h"
+#include "ui/Lang.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& mirabbleAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Mirabble: a crossword game with letter tiles, for two -- passing one
  * console, against the computer, or against another console in the room.
@@ -201,11 +199,15 @@ private:
     Mb::Result preview_{};
     uint8_t lastCells_[Mb::RACK] = {};
     uint8_t lastCount_ = 0;
-    char message_[28] = {0};
+    /* An English literal, translated as it is drawn, or a line composed in
+     * the language of messageIn_ -- room for a translation. A game kept
+     * across a change of language says its phase again (resume()). */
+    char message_[96] = {0};
+    Lang::Id messageIn_ = Lang::Id::English;
     uint8_t tone_ = 0;            // 0 plain, 1 good, 2 warning, 3 a Mirabble
     uint32_t confirmUntilMs_ = 0;
     uint32_t sureUntilMs_ = 0;    // Play pressed on a word the list does not know
-    char lobbyNote_[32] = {0};
+    char lobbyNote_[96] = {0};
     Mode savedBehind_ = Mode::Lobby;
 
     Mb::Search search_{};

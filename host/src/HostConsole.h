@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
+#include "../../src/hal/PlayAbilities.h"
+
 /* Which console this is, and what is on its case.
  *
  * One card image serves a family of consoles that share a processor and
@@ -32,10 +34,55 @@
  * what makes it fit to print in a log that may be pasted into an issue. */
 namespace HostConsole {
 
+/* Where the picture goes. A handheld has a panel of its own and a
+ * television on HDMI borrows the picture; a box like the Raspberry Pi Zero 2 W
+ * has nothing but HDMI, so the television IS the panel, and the firmware is
+ * laid out on its mode. */
+enum class Display { Panel, Hdmi };
+
+/* Whether the Wi-Fi station stays joined. Always: the ESP32 boards' and the
+ * handheld's behaviour. OnDemand: the station is started for the firmware's
+ * own network work -- the time at start-up, the resync, the daily update
+ * check -- and stopped again once that is done (src/hal/RadioDuty.h). */
+enum class Wifi { Always, OnDemand };
+
+/* `cards`: when games on a card are looked for (the owner's decisions of
+ * 2026-12-21). Watch: while the launcher is up, so a card put in or taken
+ * out is seen -- a handheld with a slot of its own for them. Start: once,
+ * as Braino starts -- a console whose one card is the system's, which is
+ * never taken out while it runs. None: never; this console takes no games
+ * from outside. */
+enum class Cards { Watch, Start, None };
+
 struct Profile {
     std::string name;                   // "Anbernic RG40XX V"
     std::vector<std::string> match;     // device-tree compatible strings
     uint32_t controls = 0;              // HostControls::maskOf() of each control on the case
+    /* `controls = attached`: nothing on the case. What is plugged in -- a USB
+     * or Bluetooth gamepad, a keyboard, a TV remote -- brings the controls,
+     * so every control a gamepad can have is given a job, as on a PC. */
+    bool attached = false;
+    Display display = Display::Panel;
+    /* The largest mode used on HDMI. 1920x1080 by default -- the RG40XX V's
+     * reason is two buffers of contiguous memory -- and a device's own
+     * hardware limit where it has one. A box that can drive 3840x2160 says so
+     * here and draws native 4K; nothing else changes. */
+    uint16_t displayMaxW = 1920;
+    uint16_t displayMaxH = 1080;
+    Wifi wifi = Wifi::Always;
+    /* Whether the radio can be an access point, for party mode's hotspot.
+     * Said by the profile rather than probed, because probing means taking
+     * the station down. */
+    bool hotspot = false;
+    /* `plays`: what the console's own controls do comfortably, for the games
+     * that need it (PlayAbilities.h): drawing, dragging, quick-taps, typing,
+     * or nothing after the `=`. Unsaid means all of them, as on a PC. A
+     * console claims only what is practical: a handheld whose stick could
+     * trace a letter does not claim drawing. */
+    uint8_t plays = PlayAbilities::ALL;
+    /* Unsaid means Watch, as on a PC, where the folder standing in for the
+     * card is written to while Braino runs. */
+    Cards cards = Cards::Watch;
 };
 
 enum class Source {

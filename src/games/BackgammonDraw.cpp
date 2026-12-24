@@ -8,6 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "BackgammonGame.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Board geometry and every pixel of Backgammon.
  *
@@ -339,8 +342,9 @@ void BackgammonGame::drawTurnLine(Ui::Renderer& tft) const {
                    side == Bg::WHITE ? whiteFill() : blackFill());
     tft.drawCircle(g.turn.x + 6, g.turn.y + 8, 6,
                    side == Bg::WHITE ? whiteEdge() : blackEdge());
-    char name[8];
-    snprintf(name, sizeof(name), "%.7s", sideName(side));   // seven characters fit
+    /* Cut to the line by measuring, never at a byte: a letter may be two. */
+    char name[48];
+    Ui::shortenInto(tft, sideName(side), name, sizeof(name), static_cast<int16_t>(g.turn.w - 16), Ui::Type::Text);
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.drawString(name, g.turn.x + 16, g.turn.y, 2);
 }
@@ -387,8 +391,8 @@ void BackgammonGame::drawDice(Ui::Renderer& tft) const {
         }
     }
     if (doubles) {
-        char line[20];
-        snprintf(line, sizeof(line), "double, %u left", static_cast<unsigned>(dice_.count));
+        char line[64];
+        snprintf(line, sizeof(line), tr("double, %u left"), static_cast<unsigned>(dice_.count));
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.drawString(line, g.dice.x + 2, g.diceY + DIE + 3, 1);
     }
@@ -399,14 +403,14 @@ void BackgammonGame::drawNews(Ui::Renderer& tft) const {
     tft.fillRect(g.news.x, g.news.y, g.news.w, g.news.h, Ui::bg());
     /* The pip count: how far each side still has to go. Watching it fall is
      * most of what a young player learns about racing. */
-    char pips[20];
-    snprintf(pips, sizeof(pips), "W%u B%u", static_cast<unsigned>(Bg::pipCount(pos_, Bg::WHITE)),
+    char pips[48];
+    snprintf(pips, sizeof(pips), tr("W%u B%u"), static_cast<unsigned>(Bg::pipCount(pos_, Bg::WHITE)),
              static_cast<unsigned>(Bg::pipCount(pos_, Bg::BLACK)));
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.drawString(pips, g.news.x + 2, g.news.y, 1);
-    Ui::drawWrappedText(tft, message_,
+    Ui::drawWrappedText(tft, tr(message_),
                         Rect{g.news.x, static_cast<int16_t>(g.news.y + 12), g.news.w, 38},
-                        Ui::text(), 2, Align::Left);
+                        Ui::text(), Ui::Type::Text, Align::Left);
 }
 
 void BackgammonGame::drawButtons(Ui::Renderer& tft, bool sure) const {
@@ -416,20 +420,22 @@ void BackgammonGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     }
     const uint8_t roll = rollButtonState();
     if (roll == 2) {
-        Ui::drawButton(tft, g.roll, "Done", Ui::success(), Ui::outline(), TFT_BLACK);
+        Ui::drawButton(tft, g.roll, tr("Done"), Ui::success(), Ui::outline(),
+                       Ui::inkFor(Ui::success()));
     } else {
-        Ui::drawPagerButton(tft, g.roll, "Roll", roll == 1);
+        Ui::drawPagerButton(tft, g.roll, tr("Roll"), roll == 1);
     }
-    Ui::drawPagerButton(tft, g.undo, "Undo", undoEnabled());
+    Ui::drawPagerButton(tft, g.undo, tr("Undo"), undoEnabled());
     if (mode_ == Mode::Waiting) {
         /* Takes the invitation back, at one press: nothing is lost by it. */
-        Ui::drawButton(tft, g.action, "Cancel", Ui::panel(), Ui::outline(), Ui::text());
+        Ui::drawButton(tft, g.action, tr("Cancel"), Ui::panel(), Ui::outline(), Ui::text());
     } else if (phase_ == Phase::Over) {
-        Ui::drawButton(tft, g.action, "New game", Ui::success(), Ui::outline(), TFT_BLACK);
+        Ui::drawButton(tft, g.action, tr("New game"), Ui::success(), Ui::outline(),
+                       Ui::inkFor(Ui::success()));
     } else if (sure) {
-        Ui::drawButton(tft, g.action, "Sure?", Ui::warning(), Ui::outline(), TFT_BLACK);
+        Ui::drawButton(tft, g.action, tr("Sure?"), Ui::warning(), Ui::outline(), Ui::inkFor(Ui::warning()));
     } else {
-        Ui::drawButton(tft, g.action, "End", Ui::panel(), Ui::outline(), Ui::text());
+        Ui::drawButton(tft, g.action, tr("End"), Ui::panel(), Ui::outline(), Ui::text());
     }
 }
 
@@ -474,20 +480,20 @@ void BackgammonGame::drawPanel(Ui::Renderer& tft) {
  * whether the row is a button. See RowKind. */
 void BackgammonGame::drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbySeat& seat) {
     const RowKind kind = rowKind(seat);
-    char label[40] = {0};
+    char label[128] = {0};
     auto phrase = [&](const char* who, const char* partner) {
         switch (kind) {
-            case RowKind::Invites: snprintf(label, sizeof(label), "%s invites you", who); break;
+            case RowKind::Invites: snprintf(label, sizeof(label), tr("%s invites you"), who); break;
             case RowKind::Asking:
-                snprintf(label, sizeof(label), "%s is asking %s", who, partner);
+                snprintf(label, sizeof(label), tr("%s is asking %s"), who, partner);
                 break;
             case RowKind::Playing:
-                snprintf(label, sizeof(label), "%s is playing %s", who, partner);
+                snprintf(label, sizeof(label), tr("%s is playing %s"), who, partner);
                 break;
             case RowKind::PlayBusy:
-                snprintf(label, sizeof(label), "Play %s (in a game)", who);
+                snprintf(label, sizeof(label), tr("Play %s (in a game)"), who);
                 break;
-            case RowKind::Play: snprintf(label, sizeof(label), "Play %s", who); break;
+            case RowKind::Play: snprintf(label, sizeof(label), tr("Play %s"), who); break;
         }
     };
     /* The owner's names for the two consoles when they fit the row, and the
@@ -510,7 +516,7 @@ void BackgammonGame::drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbyS
     }
     const bool invites = kind == RowKind::Invites;
     Ui::drawButton(tft, r, label, invites ? Ui::success() : Ui::surface(), Ui::outline(),
-                   invites ? static_cast<uint16_t>(TFT_BLACK) : Ui::text());
+                   invites ? Ui::inkFor(Ui::success()) : Ui::text());
 }
 
 void BackgammonGame::renderLobby(AppContext& host) {
@@ -520,10 +526,11 @@ void BackgammonGame::renderLobby(AppContext& host) {
     /* A game of the player's own that this lobby came up in front of is
      * carried on from its row, and the row says so. */
     Ui::drawButton(tft, lobbyRowRect(0),
-                   savedBehind_ == Mode::Local ? "Carry on: two players" : "Two players",
+                   savedBehind_ == Mode::Local ? tr("Carry on: two players") : tr("Two players"),
                    Ui::panel(), Ui::outline(), Ui::text());
     Ui::drawButton(tft, lobbyRowRect(1),
-                   savedBehind_ == Mode::Computer ? "Carry on: the computer" : "Play the computer",
+                   savedBehind_ == Mode::Computer ? tr("Carry on: the computer")
+                                                  : tr("Play the computer"),
                    Ui::panel(), Ui::outline(), Ui::text());
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(static_cast<uint8_t>(i + 2)), seats_[i]);
@@ -533,12 +540,14 @@ void BackgammonGame::renderLobby(AppContext& host) {
     /* A low battery outranks the usual note, below a note about a game that
      * just ended: a console that dies mid-game cannot tell anyone. */
     const bool low = lobbyNote_[0] == 0 && seatCount_ > 0 && host.batteryLow();
-    const char* note = lobbyNote_[0] != 0 ? lobbyNote_
-                       : low              ? "Battery low: a nearby game may not finish."
-                       : seatCount_ > 0   ? "Moves travel by Bluetooth. Anyone near hears them."
-                                          : "An administrator can switch Beacon and Nearby on.";
+    /* The note is an English literal, translated here, or a line already
+     * composed. */
+    const char* note = lobbyNote_[0] != 0 ? tr(lobbyNote_)
+                       : low              ? tr("Battery low: a nearby game may not finish.")
+                       : seatCount_ > 0   ? tr("Moves travel by Bluetooth. Anyone near hears them.")
+                                          : tr("An administrator can switch Beacon and Nearby on.");
     tft.setTextDatum(BC_DATUM);
-    tft.setTextColor(lobbyNote_[0] != 0 || low ? Ui::warning() : Ui::muted(), Ui::bg());
+    tft.setTextColor(Ui::readOn(lobbyNote_[0] != 0 || low ? Ui::warning() : Ui::muted(), Ui::bg()), Ui::bg());
     const uint8_t font = lobbyNote_[0] != 0 ? 2 : 1;
     /* One line where it fits, which is landscape; two on portrait's
      * narrower canvas, the second on the line the one would have used. */
@@ -547,7 +556,7 @@ void BackgammonGame::renderLobby(AppContext& host) {
     } else {
         char lines[2][Ui::WRAP_LINE_MAX];
         const uint8_t n = Ui::wrapLines(tft, note, static_cast<int16_t>(w - 16), font, lines, 2);
-        const int16_t lineH = font == 1 ? 11 : 17;
+        const int16_t lineH = max<int16_t>(font == 1 ? 11 : 17, Lang::lineHeight(font));
         for (uint8_t i = 0; i < n && i < 2; ++i) {
             tft.drawString(lines[i], w / 2, static_cast<int16_t>(h - 4 - (n - 1 - i) * lineH), font);
         }

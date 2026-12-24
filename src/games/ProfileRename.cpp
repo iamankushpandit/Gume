@@ -12,6 +12,7 @@
 #include "hal/Board.h"
 #include "ui/Keypad.h"
 #include "ui/Lang.h"
+#include "ui/NoticePlace.h"
 
 using Lang::tr;
 
@@ -106,23 +107,23 @@ void ProfileApp::renderRename(GameHost& host) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
 
-    tft.drawString(editing_ == 0xFF ? tr("New player") : tr("Name"), W / 2, 8, 2);
+    drawTitle(host);
     const int16_t fieldW = static_cast<int16_t>(min<int16_t>(240, W - 40));
     /* With the keypad off the field takes its space: wider, taller, and in
      * the middle of the panel with the hint under it. */
     const Rect field = keypad_.hidden()
-        ? Ui::Typing::fieldRect(W, H, 28)
-        : Rect{static_cast<int16_t>((W - fieldW) / 2), 28, fieldW, 30};
+        ? Ui::Typing::fieldRect(W, H, NoticePlace::NAME_FIELD_Y)
+        : Rect{static_cast<int16_t>((W - fieldW) / 2), NoticePlace::NAME_FIELD_Y, fieldW, 30};
     tft.fillRoundRect(field.x, field.y, field.w, field.h, 4, Ui::surface());
     tft.drawRoundRect(field.x, field.y, field.w, field.h, 4, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::surface());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(draft_.length() ? draft_.c_str() : "...",
-                   W / 2, static_cast<int16_t>(field.y + field.h / 2), 4);
+                   W / 2, static_cast<int16_t>(field.y + field.h / 2), Ui::Type::Display);
 
     /* Cancel button, centred horizontally at the bottom of the screen. */
     Ui::drawButton(tft, renameCancelRect(W, H), tr("Cancel"), Ui::panel(), Ui::outline(),
-                   Ui::text(), false, 1);
+                   Ui::text(), false, Ui::Type::Caption);
 
     if (keypad_.hidden()) {
         Ui::Typing::drawHint(tft, W, static_cast<int16_t>(field.y + field.h + 10));

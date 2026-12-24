@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: crossword
+
 // Host-side test of src/games/CrosswordCourse.h: every level builds a fair
 // crossword. The header is pure C++, and this file is what proves it.
 //

@@ -10,14 +10,12 @@
 #pragma once
 
 #include "FingersCourse.h"
+#include "LevelGoal.h"
 #include "PracticeFront.h"
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& fingerCountAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * Finger Counting, as a course (FingersCourse.h).
@@ -68,6 +66,7 @@ private:
     bool answered() const { return selected_ >= 0; }
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     /* Play or Practice, on the way in (games/PracticeFront.h). */
     PracticeFront front_;

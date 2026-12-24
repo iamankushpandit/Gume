@@ -7,10 +7,13 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: profiles
+
 // Host-side test of a player's own theme and screen saver
 // (src/hal/PlayerLook.h): how the pair is stored in one number, what is
 // used when the player has none or has one that no longer exists, the order
-// the Profiles screen steps through, and who may carry one.
+// the Profiles screen steps through, who may carry one, and that the screen
+// that asks who is playing is in the console's theme whoever played last.
 //
 // From the repository root:
 //   g++ -std=c++17 -Wall -Wextra -Isrc test/host/player_look_test.cpp -o /tmp/player_look && /tmp/player_look
@@ -60,6 +63,16 @@ int main() {
     CHECK(effective(7, 4, 25) == 7);
     CHECK(effective(0, 4, 25) == 0);
     CHECK(effective(25, 4, 25) == 4);
+
+    // The screen that asks who is playing is the console's, whoever played
+    // last. Only while the administrator is giving a player a theme does it
+    // show the one being picked, and the console's again where that is none.
+    CHECK(onPicker(false, NONE, 4, 25) == 4);
+    CHECK(onPicker(false, 7, 4, 25) == 4);
+    CHECK(onPicker(true, 7, 4, 25) == 7);
+    CHECK(onPicker(true, 0, 4, 25) == 0);
+    CHECK(onPicker(true, NONE, 4, 25) == 4);
+    CHECK(onPicker(true, 25, 4, 25) == 4);
 
     // Stepping goes the console's, 0 .. count-1, and round, both ways.
     const uint8_t n = 7;

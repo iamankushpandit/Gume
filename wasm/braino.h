@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+//
+// Part of Braino! -- https://github.com/iamankushpandit/Gume
+// Free software under GPL-3.0-or-later. Reusing any part of this file, in
+// any work, must keep this notice, credit iamankushpandit as the
+// author, and stay under the same licence with corresponding source
+// offered. See LICENSE and NOTICE.md.
+
+/* The guest side of Braino's WebAssembly host API: everything a game from a
+ * card may call. It is API 1 (`api = 1` in a game's game.txt, checked
+ * against src/wasm/CardGame.h), and it is what every console that plays
+ * card games offers: every ESP32 product image, the Linux card images and
+ * the Android build. A call is added under a new API number; none is
+ * taken away or changed. wasm/tapsquare/ is a whole game written against
+ * it, and docs/WASM_SPIKE.md is the record of how it was arrived at.
+ *
+ * An app is a .wasm module that imports these functions from the module
+ * "braino" and exports two of its own:
+ *
+ *   void init(void);            once, after the module is loaded
+ *   void frame(int32_t now);    once per console frame, now = millis()
+ *
+ * and may export a third, which a console that does not know it ignores:
+ *
+ *   void redraw(void);          the game's area has been cleared
+ *
+ * The screen saver, sleep and the lock screen draw over a game, and what it
+ * had drawn is gone when it comes back. The console clears the area, calls
+ * redraw() and then frame() as before: draw everything there, or note that
+ * the next frame() must. A game that draws everything every frame needs no
+ * redraw(). One that has none and does not draw its picture again within a
+ * second is started from the beginning, so a game that draws its menu once,
+ * or its board once and then only what moves, should export it. What it had
+ * left black need not be drawn: the console clears to black. Draw nothing in
+ * init(): the area is cleared before the first frame().
+ *
+ * Every drawing call runs as native code on the console: the app decides
+ * WHAT to draw, the console's renderer does the pixels. Coordinates are in
+ * the app's own area -- the panel below the top bar -- whose size
+ * screen_w()/screen_h() answer; anything outside it is clipped natively, so
+ * an app cannot draw over the top bar and Home stays reachable. A position,
+ * a size or a radius outside -32768..32767 is not clipped: that call draws
+ * nothing at all, so fill the area with screen_w() and screen_h(), never
+ * with a huge number.
+ *
+ * init() and each frame() must return within three seconds, or the console
+ * ends the app and goes home. Up to five seconds of waiting for the card in
+ * one of them, loading and saving, are not counted.
+ *
+ * Colours are RGB565. Pixel buffers (blit, sprite) are RGB565 in the app's
+ * linear memory, little-endian, 2-byte aligned; the console reads them in
+ * place, never copies them, and checks every pointer against the memory.
+ *
+ * The console's pacing is its own: frame() is called at most every 20 ms
+ * (50 Hz), from the same loop that runs every other screen. */
+
+#pragma once
+
+#include <stdint.h>
+
+#if defined(__wasm__)
+#define BRAINO_IMPORT(name) __attribute__((import_module("braino"), import_name(name)))
+#define BRAINO_EXPORT(name) __attribute__((export_name(name)))
+#else
+/* The console's own compiler reads this file too, to hold the numbers below
+ * to the firmware's (src/wasm/WasmPlay.cpp); there the calls are only
+ * names, declared and never called. */
+#define BRAINO_IMPORT(name)
+#define BRAINO_EXPORT(name)
+#endif
+
+/* One rectangle of a batch for fill_rects(): 12 bytes, packed as declared. */
+typedef struct {
+    int16_t x, y, w, h;
+    uint16_t colour;
+    uint16_t pad;
+} braino_rect;
+
+typedef struct {
+    int32_t down;   /* 1 while the panel is pressed */
+    int32_t x, y;   /* in the app's area; meaningful only while down */
+} braino_touch;
+
+BRAINO_IMPORT("screen_w")   int32_t braino_screen_w(void);
+BRAINO_IMPORT("screen_h")   int32_t braino_screen_h(void);
+BRAINO_IMPORT("millis")     int32_t braino_millis(void);
+
+BRAINO_IMPORT("fill_rect")  void braino_fill_rect(int32_t x, int32_t y, int32_t w, int32_t h,
+                                                  int32_t colour);
+/* `count` rectangles in one call: the same pixels as `count` fill_rect()
+ * calls, minus the interpreter's cost of making them. At most 4096, or the
+ * app is stopped; and one call paints at most four times the app's area: the
+ * first rectangle that would pass that, and every one after it, is not
+ * drawn. */
+BRAINO_IMPORT("fill_rects") void braino_fill_rects(const braino_rect* rects, int32_t count);
+/* Something the player presses: a filled rectangle with an outline. Draw
+ * every button, answer and square that can be pressed with this, and a
+ * console with keys, a remote or a phone can select it and press it; the
+ * game still reads the press as a touch at its middle. */
+BRAINO_IMPORT("button")     void braino_button(int32_t x, int32_t y, int32_t w, int32_t h,
+                                               int32_t fill, int32_t edge);
+BRAINO_IMPORT("line")       void braino_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
+                                             int32_t colour);
+BRAINO_IMPORT("fill_circle") void braino_fill_circle(int32_t x, int32_t y, int32_t r,
+                                                     int32_t colour);
+/* w*h RGB565 pixels, row after row. */
+BRAINO_IMPORT("blit")       void braino_blit(int32_t x, int32_t y, int32_t w, int32_t h,
+                                             const uint16_t* pixels);
+/* As blit, but pixels equal to `key` are not drawn. */
+BRAINO_IMPORT("sprite")     void braino_sprite(int32_t x, int32_t y, int32_t w, int32_t h,
+                                               const uint16_t* pixels, int32_t key);
+/* `len` bytes of ASCII at (x, y), top left; font 1 (small) or 2. `bg` < 0
+ * draws no background. */
+BRAINO_IMPORT("text")       void braino_text(int32_t x, int32_t y, const char* s, int32_t len,
+                                             int32_t font, int32_t fg, int32_t bg);
+
+BRAINO_IMPORT("touch")      int32_t braino_touch_read(braino_touch* out);
+/* Not given to games yet: always 0. Draw what is pressed with
+ * braino_button() and read braino_touch_read(). */
+BRAINO_IMPORT("keys")       int32_t braino_keys(void);
+
+/* A line on the console's log: the first 64 bytes, anything but printable
+ * ASCII shown as a full stop. Heard four times a second at most; the rest
+ * are counted, and the count is logged when the app closes. */
+BRAINO_IMPORT("log")        void braino_log(const char* s, int32_t len);
+/* Names the phase the app is in now ("sprites", "plasma"): the console keeps
+ * frame-rate and timing figures per mark, so a benchmark can say which
+ * workload cost what. */
+BRAINO_IMPORT("mark")       void braino_mark(const char* s, int32_t len);
+
+/* ---- what a game keeps, plays and lights (src/wasm/WasmPlay.cpp) ------
+ *
+ * Everything below is what the console's own games are given beside the
+ * panel, in the same shapes. Storage is the active player's and this app's
+ * alone: an app cannot name another app's data or another player's, and
+ * nothing Guest saves is kept (the console slot excepted, as for every game
+ * across consoles). No name of anybody's is ever given to an app. */
+
+/* Four slots of at most 512 bytes. A load fills `len` bytes only if that
+ * many were saved: give it the same size the save did. */
+BRAINO_IMPORT("store_load")   int32_t braino_store_load(int32_t slot, void* dst, int32_t len);
+BRAINO_IMPORT("store_save")   void braino_store_save(int32_t slot, const void* src, int32_t len);
+/* The console's slot: a game being played against another console, which
+ * belongs to the console whoever is holding it. */
+BRAINO_IMPORT("console_load") int32_t braino_console_load(void* dst, int32_t len);
+BRAINO_IMPORT("console_save") void braino_console_save(const void* src, int32_t len);
+BRAINO_IMPORT("console_clear") void braino_console_clear(void);
+/* The player's best score at this app; score_best() keeps `value` if it
+ * beats it and says whether it did. */
+BRAINO_IMPORT("score_get")    int32_t braino_score_get(void);
+BRAINO_IMPORT("score_best")   int32_t braino_score_best(int32_t value, int32_t lower_is_better);
+
+/* A cue from the console's sound vocabulary (hal/Sound.h, in its order:
+ * 0 Tap, 1 Select, 2 Correct, 3 Wrong, ... up to the held note). Mute holds.
+ * The firmware will not build if a number below stops naming the same cue
+ * there (static_asserts in src/wasm/WasmPlay.cpp). */
+BRAINO_IMPORT("sound")        void braino_sound(int32_t cue);
+enum { BRAINO_TAP = 0, BRAINO_SELECT = 1, BRAINO_CORRECT = 2, BRAINO_WRONG = 3,
+       BRAINO_COIN = 5, BRAINO_LEVEL_UP = 6, BRAINO_VICTORY = 7, BRAINO_GAME_OVER = 8,
+       BRAINO_YOUR_TURN = 14 };
+/* The case light, 0xRRGGBB, for at most two seconds. */
+BRAINO_IMPORT("light")        void braino_light(int32_t rgb, int32_t ms);
+/* 0 .. below-1, from the console's generator. */
+BRAINO_IMPORT("random")       int32_t braino_random(int32_t below);
+BRAINO_IMPORT("battery_low")  int32_t braino_battery_low(void);
+/* Leave for the launcher, after this frame. */
+BRAINO_IMPORT("go_home")      void braino_go_home(void);
+
+/* ---- two consoles: AppContext's nearby calls, one for one -------------
+ *
+ * The beacon and Nearby must both be on; otherwise there are no seats and
+ * nothing goes out. A console is known by the four-character tag it already
+ * broadcasts -- never by a name. A move is five small numbers, exactly what
+ * every built-in game sends: session 0-63, ply 0-127, from and to 0-63 but
+ * never both 63 (that is near_end()), ack 0-127. 0 to 0 at ply 0 is the
+ * presence that answers an invitation, as every built-in game sends it. A number out of range stops the app. Every console
+ * in range hears every move: it is a broadcast, not a private line. */
+typedef struct {
+    char id[4];        /* the console's tag */
+    char partner[4];   /* who it is playing, when that console is here too */
+    uint32_t silent_ms;
+    uint8_t session;
+    uint8_t flags;     /* BRAINO_SEAT_* */
+    uint8_t pad[2];
+} braino_seat;
+
+enum {
+    BRAINO_SEAT_INVITING = 1,        /* offering us a game */
+    BRAINO_SEAT_FOR_THIS_GAME = 2,   /* ... of this app */
+    BRAINO_SEAT_WE_MOVE_FIRST = 4,   /* if we accept */
+    BRAINO_SEAT_IN_GAME = 8,
+    BRAINO_SEAT_WITH_US = 16,
+    BRAINO_SEAT_ASKING = 32,         /* asking somebody else */
+    BRAINO_SEAT_SAME_APP = 64        /* has this app open too */
+};
+
+typedef struct {
+    uint8_t session, ply, from, to, ack;
+    uint8_t ended;   /* they stopped: from and to mean nothing */
+    uint8_t pad[2];
+} braino_turn;
+
+BRAINO_IMPORT("near_count")   int32_t braino_near_count(void);
+BRAINO_IMPORT("near_seat")    int32_t braino_near_seat(int32_t index, braino_seat* out);
+/* -1 if it could not go out; else 1 when this console moves first. */
+BRAINO_IMPORT("near_invite")  int32_t braino_near_invite(const char* id, int32_t session);
+BRAINO_IMPORT("near_invite_for_us") int32_t braino_near_invite_for_us(braino_seat* out);
+/* A Join pressed on the console's own invitation notice, taken once. */
+BRAINO_IMPORT("near_take_join") int32_t braino_near_take_join(braino_seat* out);
+BRAINO_IMPORT("near_publish") void braino_near_publish(int32_t session, int32_t ply, int32_t from,
+                                                       int32_t to, int32_t ack);
+BRAINO_IMPORT("near_end")     void braino_near_end(int32_t session, int32_t ply, int32_t ack);
+BRAINO_IMPORT("near_stop")    void braino_near_stop(void);
+BRAINO_IMPORT("near_stop_later") void braino_near_stop_later(void);
+BRAINO_IMPORT("near_turn_from") int32_t braino_near_turn_from(const char* id, int32_t session,
+                                                              braino_turn* out);
+BRAINO_IMPORT("near_silent_ms") int32_t braino_near_silent_ms(const char* id);
+BRAINO_IMPORT("near_away_ms") int32_t braino_near_away_ms(const char* id);
+/* This console's own tag, into 4 chars. 0 while the beacon is off. */
+BRAINO_IMPORT("near_self")    int32_t braino_near_self(char* out);
+BRAINO_IMPORT("near_fresh_session") int32_t braino_near_fresh_session(int32_t low_bits,
+                                                                      int32_t low_bit_count);
+
+static inline int32_t braino_strlen(const char* s) {
+    int32_t n = 0;
+    while (s[n]) ++n;
+    return n;
+}
+
+static inline uint16_t braino_rgb(uint8_t r, uint8_t g, uint8_t b) {
+    return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+}

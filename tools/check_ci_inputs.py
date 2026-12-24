@@ -1,0 +1,307 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""Hold every job a pull request may skip to being started by what it runs.
+
+ci.yml builds, walks and packs only what a change reaches: tools/envs.py says
+what that is, from the list of changed files, and the two card workflows
+start by their own `paths:`. A script such a job runs that no list names is a
+hole. A change that breaks only that script leaves the job skipped, `verify`
+takes a skip for a pass, and the break is first seen on the push to dev, after
+the merge (issue 88: the emulator's walk, the test of About's words and the
+patch every card game's runtime is given were all outside).
+
+So this takes every job that may be skipped and follows what its steps name:
+the scripts, what they import and the files their code names, the scripts
+platformio.ini runs before a build, what the PC build's CMake files run, and
+the headers src/ takes from outside itself. Each file found, changed alone,
+must start the job -- asked of tools/envs.py and tools/card_inputs.py, as CI
+asks them. The one list kept here is EXCEPT: the few files that need not, each
+with the reason.
+
+What it cannot see is a file a script reaches without naming it: one it finds
+by listing a folder, or whose name it puts together as it runs. Two kinds it
+sees and leaves alone: a checker (tools/check_*.py) that a script imports,
+because the plan job runs every one of them on every pull request, and
+Markdown, because no job runs it.
+
+    python tools/check_ci_inputs.py
+    python tools/check_ci_inputs.py --list     # what each job runs, and why
+"""
+
+import ast
+import functools
+import glob
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import card_inputs                                    # noqa: E402
+import envs                                           # noqa: E402
+import repo_files                                     # noqa: E402
+from check_release_gate import jobs, strip_comments   # noqa: E402
+
+ROOT = envs.ROOT
+CI = ".github/workflows/ci.yml"
+
+# What a job runs and need not be started by: (the job's switch, the file).
+# A switch is one of plan's outputs, or a card workflow.
+EXCEPT = {
+    ("host", "tools/run_host_tests.py"):
+        "the host job runs every host test on every pull request",
+    ("host", "tools/game_libs.py"):
+        "run by a PC build that leaves games out, and no job makes one",
+    ("card-image", "tools/game_libs.py"):
+        "run by a build that leaves games out, and no card image does",
+    ("pi-image", "tools/game_libs.py"):
+        "run by a build that leaves games out, and no card image does",
+    ("card-image", "tools/card_notes.py"):
+        "words a release's notes, once the image is built",
+    ("pi-image", "tools/card_notes.py"):
+        "words a release's notes, once the images are built and booted",
+    ("pi-image", ".github/workflows/card-update.yml"):
+        "ci.yml's card-update job runs it on every pull request",
+}
+
+# Tools whose code names files to say something about them, not to read them.
+LISTS = ("tools/envs.py", "tools/card_inputs.py", "tools/third_party.py")
+
+FILES = set(repo_files.tracked(ROOT))
+# The files at the top of the repository that a build reads: platformio.ini,
+# the partition tables, LICENSE.
+AT_THE_TOP = [path for path in FILES if re.fullmatch(r"[A-Za-z]\w*(\.(?!md$)\w+)?", path)]
+NAMED = re.compile(r"(?<![\w.-])(?:\.github|tools|wasm|host|include|src|test)/[\w./+-]*\w"
+                   r"|(?<![\w./-])(?:%s)(?![\w./-])" % "|".join(map(re.escape, AT_THE_TOP)))
+BARE = re.compile(r"(?<![\w./+-])[\w-]+\.(?:py|sh)\b")
+# Words a step prints: a file named in them is not run.
+PRINTED = re.compile(r'\becho "(?:[^"\\$]|\\.|\$(?!\())*"')
+SCRIPTS = {}              # a script's bare name: where it is
+for _path in FILES:
+    if _path.startswith(("tools/", "wasm/")):
+        SCRIPTS.setdefault(_path.rsplit("/", 1)[1], []).append(_path)
+
+
+@functools.lru_cache(maxsize=None)
+def read(path):
+    with open(os.path.join(ROOT, path), encoding="utf-8", errors="replace") as handle:
+        return handle.read().replace("\r\n", "\n")
+
+
+def is_checker(path):
+    return re.fullmatch(r"tools/check_\w+\.py", path) is not None
+
+
+def in_text(text):
+    """The files a workflow, a shell script or a CMake file names: by their
+    path, or a script by its name alone where only one is called that."""
+    text = PRINTED.sub("echo", strip_comments(text)).replace("\\", "/")
+    found = {name for name in NAMED.findall(text) if name in FILES}
+    return found | {SCRIPTS[name][0] for name in BARE.findall(text)
+                    if len(SCRIPTS.get(name, ())) == 1}
+
+
+def strings(tree):
+    """The paths a Python file spells: whole strings, and strings put
+    together with os.path.join() or a Path's `/`."""
+    def text(node):
+        return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+    for node in ast.walk(tree):
+        parts = []
+        if text(node):
+            parts = [text(node)]
+        elif isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "join":
+            parts = [text(arg) for arg in node.args]
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            while isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+                parts.insert(0, text(node.right))
+                node = node.left
+        yield "/".join(part for part in parts if part and part != "..")
+
+
+@functools.lru_cache(maxsize=None)
+def in_python(path):
+    here, tree, found = os.path.dirname(path), ast.parse(read(path)), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules = [name.name for name in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            modules = [node.module]
+        else:
+            continue
+        for module in modules:
+            # Beside it, in tools/, or wherever the one script of that name is.
+            places = ["%s/%s.py" % (here, module), "tools/%s.py" % module]
+            named = SCRIPTS.get(module + ".py", ())
+            places = [p for p in places if p in FILES] or (named if len(named) == 1 else [])
+            found |= {p for p in places[:1] if not is_checker(p)}
+    if path not in LISTS and not is_checker(path):
+        for name in strings(tree):
+            found |= {c for c in (name, here + "/" + name)
+                      if c in FILES and ("/" in c or c in AT_THE_TOP)}
+    return found - {path}
+
+
+def follow(start, switch):
+    """{file: what names it}, from the files a job's steps name. What a file
+    in EXCEPT names is excepted with it, and Markdown is left out."""
+    found, todo = {}, [(path, "its steps") for path in sorted(start)]
+    while todo:
+        path, by = todo.pop()
+        if path in found:
+            continue
+        if path.endswith(".md"):
+            continue
+        found[path] = by
+        if (switch, path) in EXCEPT:
+            names = ()
+        elif path.endswith(".py"):
+            names = in_python(path)
+        elif path.endswith((".sh", ".ps1", ".cmake", "/CMakeLists.txt")):
+            names = in_text(read(path))
+        else:
+            names = ()
+        todo += [(name, path) for name in sorted(names) if name not in found]
+    return found
+
+
+@functools.lru_cache(maxsize=None)
+def outside_headers():
+    """The headers src/, include/ and host/src/ take from anywhere else."""
+    found = set()
+    for path in FILES:
+        if path.startswith(("src/", "include/", "host/src/")) and path.endswith((".h", ".cpp")):
+            for name in re.findall(r'^\s*#\s*include\s+"(\.\./[^"]+)"', read(path), re.M):
+                target = os.path.normpath(os.path.join(os.path.dirname(path), name)).replace(os.sep, "/")
+                if target in FILES and not target.startswith(("src/", "include/", "host/")):
+                    found.add(target)
+    return found
+
+
+def runs(text, switch):
+    """What these steps run, with what a build brings along. A card image
+    runs the PC build's CMake files through Buildroot."""
+    start = in_text(text)
+    if re.search(r"\bpio run\b", text):
+        start |= set(re.findall(r"^\s+(?:pre|post):(\S+)", read("platformio.ini"), re.M))
+    if switch in CARDS or re.search(r"\bcmake -S host\b", text):
+        start |= {"host/CMakeLists.txt"} | outside_headers()
+        start |= {os.path.relpath(p, ROOT).replace(os.sep, "/")
+                  for p in glob.glob(os.path.join(ROOT, "host", "cmake", "*.cmake"))}
+    return follow(start, switch)
+
+
+def matches(patterns, path):
+    """GitHub's `paths:`: the last pattern that matches decides, `!` is no."""
+    verdict = False
+    for pattern in patterns:
+        wanted = not pattern.startswith("!")
+        parts = re.split(r"(\*\*/|\*\*|\*)", pattern.lstrip("!"))
+        glob_re = "".join({"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*"}.get(p, re.escape(p)) for p in parts)
+        if re.fullmatch(glob_re, path):
+            verdict = wanted
+    return verdict
+
+
+@functools.lru_cache(maxsize=None)
+def environments(path):
+    return tuple(envs.for_changes([path]))
+
+
+KINDS = envs.classify()
+# Each of plan's outputs a job may wait on, and what makes it say yes.
+SWITCHES = {
+    "envs": lambda path: bool(environments(path)),
+    "qemu": lambda path: any(KINDS[env] in envs.FIRMWARE_KINDS for env in environments(path)),
+    "host": lambda path: envs.reaches_host([path]),
+    "gamemaker": lambda path: envs.reaches_game_maker([path]),
+}
+CARDS = {
+    "card-image": lambda path: matches(card_inputs.TRIGGER_PATHS, path),
+    "pi-image": lambda path: matches(card_inputs.PI_TRIGGER_PATHS, path),
+}
+
+
+def skippable():
+    """[(job, its switch, what it runs)] for every job of ci.yml that plan may
+    leave out, whole or some of its steps, and the two card workflows; and
+    what of the workflows this cannot read, in words."""
+    found, unread = [], []
+    for name, block in jobs(strip_comments(read(CI))).items():
+        steps = re.split(r"(?m)^(?=      - )", block)
+        head = steps[0]                    # the job itself; its steps follow
+        whole = re.search(r"^    if:.*\bneeds\.plan\.outputs\.(\w+)", head, re.M)
+        by_switch = {}
+        if whole:
+            by_switch[whole.group(1)] = block
+        else:
+            for step in steps[1:]:
+                one = re.search(r"\bif:.*\bneeds\.plan\.outputs\.(\w+)", step)
+                if one:
+                    by_switch[one.group(1)] = by_switch.get(one.group(1), "") + step
+        for switch in sorted(set(re.findall(r"\bneeds\.plan\.outputs\.(\w+)", block)) - set(by_switch)):
+            unread.append("ci.yml's %s uses plan's output %s, but not in an if: of one line, so what "
+                          "it is skipped by is not known" % (name, switch))
+        called = re.search(r"^    uses: \./(\S+)", head, re.M)
+        for switch, text in by_switch.items():
+            found.append((name, switch, dict(
+                runs(read(called.group(1)) if called else text, switch),
+                **{called.group(1) if called else CI: "it is written there"})))
+    for name in CARDS:
+        path = ".github/workflows/%s.yml" % name
+        text = re.sub(r"(?ms)^on:\n.*?(?=^\S)", "", read(path))
+        found.append((name, name, dict(runs(text, name), **{path: "it is written there"})))
+    for path in sorted(FILES):
+        if (path.startswith(".github/workflows/") and os.path.basename(path)[:-4] not in CARDS
+                and re.search(r"^\s+paths(-ignore)?:", strip_comments(read(path)), re.M)):
+            unread.append("%s starts by paths of its own, which CARDS here does not know" % path)
+    return found, unread
+
+
+def main():
+    used, count = set(), 0
+    table, problems = skippable()
+    for job, switch, files in table:
+        starts = SWITCHES.get(switch) or CARDS.get(switch)
+        if starts is None:
+            problems.append("ci.yml's %s waits on plan's output %s, which SWITCHES here does not know"
+                            % (job, switch))
+            continue
+        for path, by in sorted(files.items()):
+            count += 1
+            if starts(path):
+                continue
+            if (switch, path) in EXCEPT:
+                used.add((switch, path))
+                continue
+            problems.append("%s runs %s (%s), and a change to that file alone does not start it"
+                            % (job, path, by if by.startswith("it is") else "named by " + by))
+    for switch, path in sorted(set(EXCEPT) - used):
+        problems.append("EXCEPT says %s need not start %s, which it is not asked to" % (path, switch))
+
+    if "--list" in sys.argv[1:]:
+        for job, switch, files in table:
+            print("%s (%s)" % (job, switch))
+            for path, by in sorted(files.items()):
+                print("  %-46s %s" % (path, EXCEPT.get((switch, path)) or by))
+    if problems:
+        print("check_ci_inputs: %d problem(s)" % len(problems))
+        for problem in problems:
+            print("  - " + problem)
+        print("  The lists are BOARD_JOBS, HOST_BUILD, WALK_INPUTS, HOST_JOBS and GAME_MAKER in "
+              "tools/envs.py,\n  and TRIGGER_PATHS and PI_TRIGGER_PATHS in tools/card_inputs.py.")
+        return 1
+    print("check_ci_inputs: each of the %d files %d jobs run starts its job, or says why it need not."
+          % (count, len(table)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

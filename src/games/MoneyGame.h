@@ -14,11 +14,9 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "MoneyCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& moneyAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Money: a course in counting coins and notes and making change, in the
  * money the player uses -- picked the first time the game is opened, and
@@ -67,7 +65,7 @@ private:
     void drawMore(Ui::Renderer& tft) const;
     void drawChange(Ui::Renderer& tft) const;
     void drawPicker(Ui::Renderer& tft) const;
-    void drawHeader(Ui::Renderer& tft) const;
+    void drawHeader(Ui::Renderer& tft);
 
     uint8_t currency_ = 0;
     /* The picker is up: the first visit, or the chip was pressed. */
@@ -76,6 +74,7 @@ private:
      * every Guest write, and asking again each visit would be a nuisance. */
     bool chosen_ = false;
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     RecentQuestions recent_;
     MoneyCourse::Round round_;

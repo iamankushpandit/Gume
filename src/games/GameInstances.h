@@ -69,66 +69,61 @@
 #include "games/TraceGame.h"
 #include "games/WifiApp.h"
 #include "games/WhackAMoleGame.h"
+#include "engine/ScreenArena.h"
+
+/* The system screens that live in the SystemScreens arena while open, and only
+ * then: see engine/ScreenArena.h. The launcher, the player picker (ProfileApp)
+ * and the lock screen stay resident. */
+namespace SystemScreens {
+template <class T> constexpr size_t biggest() { return sizeof(T); }
+/* The rest is worked out once and kept: asked for twice a level, 53 games
+ * are 2^53 calls, which GCC remembers its way out of and Clang -- the
+ * Android build -- gives up on. */
+template <class T, class U, class... R> constexpr size_t biggest() {
+    const size_t rest = biggest<U, R...>();
+    return sizeof(T) > rest ? sizeof(T) : rest;
+}
+template <class T> constexpr size_t strictest() { return alignof(T); }
+template <class T, class U, class... R> constexpr size_t strictest() {
+    const size_t rest = strictest<U, R...>();
+    return alignof(T) > rest ? alignof(T) : rest;
+}
+#define BRAINO_SYSTEM_SCREENS SettingsApp, WifiApp, ScoresApp, AboutApp, SystemInfoApp, NearbyApp
+constexpr size_t SIZE = biggest<BRAINO_SYSTEM_SCREENS>();
+constexpr size_t ALIGN = strictest<BRAINO_SYSTEM_SCREENS>();
+#undef BRAINO_SYSTEM_SCREENS
+using Arena = ScreenArena<Game, SIZE, ALIGN>;
+}  // namespace SystemScreens
+
+/* Every playable game, in an arena of its own: only the game open, or the
+ * last one left, takes RAM. See engine/ScreenArena.h. */
+namespace PlayableGames {
+#define BRAINO_PLAYABLE_GAMES \
+    TicTacToeGame, MemoryGame, MathGame, MultiplicationGame, \
+    TimeGame, WhackAMoleGame, CinnamonGame, MicrokuGame, \
+    ShapeColorGame, CountingGame, MoneyGame, FractionGame, \
+    MazeGame, SortGame, ColorMixGame, SlidingPuzzleGame, \
+    OddOneOutGame, ObjectAddGame, FingerCountGame, SequenceGame, \
+    NumberLineGame, FlagGame, StatesGame, TraceGame, \
+    StateFlagGame, StateMapGame, PercentCircleGame, GreWordsGame, \
+    DiceGame, CoinFlipGame, ElementsGame, PianoGame, \
+    ChessGame, SeaBattleGame, CursiveGame, LudoGame, \
+    BackgammonGame, GoGame, SpaceGame, RomanGame, \
+    PencilMathGame, SignGame, CircuitsGame, WordSearchGame, \
+    MancalaGame, MosaicGame, MirabbleGame, MicroPolyGame, \
+    SpanishGame, CrosswordGame, BotanyGame, HumanBodyGame, \
+    AnimalsGame
+constexpr size_t SIZE = SystemScreens::biggest<BRAINO_PLAYABLE_GAMES>();
+constexpr size_t ALIGN = SystemScreens::strictest<BRAINO_PLAYABLE_GAMES>();
+#undef BRAINO_PLAYABLE_GAMES
+using Arena = ScreenArena<Game, SIZE, ALIGN>;
+}  // namespace PlayableGames
 
 struct GameInstances {
-    TicTacToeGame ticTacToe;
-    MemoryGame memory;
-    MathGame math;
-    MultiplicationGame multiplication;
-    TimeGame time;
-    WhackAMoleGame whackAMole;
-    CinnamonGame cinnamon;
-    MicrokuGame microku;
-    ShapeColorGame shapeColor;
-    CountingGame counting;
-    MoneyGame money;
-    FractionGame fractions;
-    MazeGame maze;
-    SortGame sort;
-    ColorMixGame colorMix;
-    SlidingPuzzleGame slidingPuzzle;
-    OddOneOutGame oddOneOut;
-    SettingsApp settings;
-    WifiApp wifi;
-    ObjectAddGame objectAdd;
-    FingerCountGame fingerCount;
-    SequenceGame sequence;
-    NumberLineGame numberLine;
-    FlagGame flag;
-    StatesGame states;
-    TraceGame trace;
-    StateFlagGame stateFlag;
-    StateMapGame stateMap;
-    PercentCircleGame percent;
-    GreWordsGame greWords;
-    DiceGame dice;
-    CoinFlipGame coinFlip;
-    ElementsGame elements;
-    PianoGame piano;
-    ChessGame chess;
-    SeaBattleGame seaBattle;
-    CursiveGame cursive;
-    LudoGame ludo;
-    BackgammonGame backgammon;
-    GoGame go;
-    SpaceGame space;
-    RomanGame roman;
-    PencilMathGame pencilMath;
-    SignGame signs;
-    CircuitsGame circuits;
-    WordSearchGame wordSearch;
-    MancalaGame mancala;
-    MosaicGame mosaic;
-    MirabbleGame mirabble;
-    MicroPolyGame microPoly;
-    SpanishGame spanish;
-    CrosswordGame crossword;
-    BotanyGame botany;
-    HumanBodyGame humanBody;
-    AnimalsGame animals;
+    /* The game open, or the last one left; see AppRuntimeKeep.cpp. */
+    PlayableGames::Arena playable;
     ProfileApp profile;
-    ScoresApp scores;
-    AboutApp about;
-    SystemInfoApp systemInfo;
-    NearbyApp nearby;
+    /* Settings, Wi-Fi, Scores, About, System Info or Nearby -- whichever is
+     * open, or nothing. */
+    SystemScreens::Arena systemScreens;
 };

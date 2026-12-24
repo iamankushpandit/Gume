@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: chess
+
 // Host-side test of the chess rules and computer player, compiled against the
 // real src/games/ChessRules.cpp and ChessAi.cpp. Both are pure C++ with no
 // Arduino in them; this file is what proves it, since it will not compile

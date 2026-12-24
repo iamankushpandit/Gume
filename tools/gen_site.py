@@ -55,6 +55,7 @@ import shutil
 import sys
 
 from app_registry_parser import playable_apps
+import console_games
 import doc_pages
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -142,7 +143,7 @@ VARIANTS = (
         "env": "app",
         "label": "Braino! (the games)",
         "name": "Braino!",
-        "note": "The full console: every game, profiles, scores, settings, "
+        "note": "The full console: {games}, profiles, scores, settings, "
                 "Wi-Fi clock and the BLE beacon.",
     },
     {
@@ -150,7 +151,7 @@ VARIANTS = (
         "label": "Braino! (the games) -- ESP32-2432S028 dual-USB, inverted panel",
         "name": "Braino!",
         "note": "For a dual-USB 2.8 inch CYD whose colours look wrong under the "
-                "other builds: every game, profiles, scores, settings, Wi-Fi "
+                "other builds: {games}, profiles, scores, settings, Wi-Fi "
                 "clock and the BLE beacon. No sound -- its touch clock is a DAC pad.",
     },
     {
@@ -165,7 +166,7 @@ VARIANTS = (
         "env": "app_e32r32p",
         "label": "Braino! (the games) -- E32R32P (3.2 inch ST7789P3)",
         "name": "Braino!",
-        "note": "The full console on the 3.2 inch LCDWIKI board: every game, profiles, "
+        "note": "The full console on the 3.2 inch LCDWIKI board: {games}, profiles, "
                 "scores, settings, Wi-Fi clock and the BLE beacon. Touch shares the display "
                 "bus on this board, and the panel is BGR -- flashing it with a 2.8 inch "
                 "firmware gives wrong colours and dead touch.",
@@ -174,7 +175,7 @@ VARIANTS = (
         "env": "app_e32r40t",
         "label": "Braino! (the games) -- E32R40T (4 inch ST7796)",
         "name": "Braino!",
-        "note": "The full console on a 4 inch screen: every game, profiles, scores, settings, "
+        "note": "The full console on a 4 inch screen: {games}, profiles, scores, settings, "
                 "Wi-Fi clock and the BLE beacon. The bigger panel is the point -- games are "
                 "scaled up with larger text, for players who want a plainer, easier screen to "
                 "read. This board has no SD, status LED, sound or battery gauge yet.",
@@ -183,7 +184,7 @@ VARIANTS = (
         "env": "app_fnk0104b",
         "label": "Braino! (the games) -- Freenove FNK0104B (ESP32-S3, capacitive touch)",
         "name": "Braino!",
-        "note": "The full console for the Freenove 2.8 inch ESP32-S3 display: every game, profiles, scores, settings, "
+        "note": "The full console for the Freenove 2.8 inch ESP32-S3 display: {games}, profiles, scores, settings, "
                 "Wi-Fi clock and the BLE beacon. Sound works; the SD slot and the status LED do not yet -- "
                 "everything else works. See the README for what is missing and why.",
     },
@@ -191,7 +192,7 @@ VARIANTS = (
         "env": "app_attaky_core",
         "label": "Braino! (the games) -- Attaky Core (ESP32-S3, capacitive touch)",
         "name": "Braino!",
-        "note": "The full console for the Attaky Core, as built into the Cyber Deck Plus: every game, "
+        "note": "The full console for the Attaky Core, as built into the Cyber Deck Plus: {games}, "
                 "profiles, scores, settings, Wi-Fi clock and the BLE beacon. Touch, the gamepad on every "
                 "screen, and the keyboard in every text field; the battery badge reads the Power module. "
                 "The same image runs on Attaky's other Core builds; the SD slot and the speaker need "
@@ -323,6 +324,13 @@ SCREEN_CAPTIONS = {
     "circuits": "Circuits: two bulbs, a path each, powered",
     "wordsearch": "Word Search: two words found, one line being dragged",
     "wordsearch-tall": "Word Search, Tall layout",
+    "wordsearch-picture": "Word Search: ROBIN is found, and its picture drawn",
+    "wordsearch-choose": "Word Search: with the list, without it, or two players",
+    "wordsearch-no-list": "Word Search with no list: three words found so far",
+    "wordsearch-no-list-over": "Word Search with no list: the missed words are lit",
+    "wordsearch-two": "Word Search, two players: a line waiting for Check",
+    "wordsearch-two-miss": "Word Search, two players: a letter too many",
+    "wordsearch-two-result": "Word Search, two players: the result",
     "spanish": "Spanish: what does the word mean?",
     "spanish-say": "Spanish: say it in Spanish",
     "botany": "Botany: what is the arrow pointing at?",
@@ -356,12 +364,12 @@ SCREEN_CAPTIONS = {
     "grewords": "GRE Words: quiz",
     "grewords-study": "GRE Words: study",
     "launcher-tall": "Launcher: Tall layout",
-    "launcher-tall-dense": "Launcher: Tall layout on a tablet",
+    "launcher-tall-dense": "Launcher: Tall layout on the 4-inch board",
     "launcher-wide": "Launcher: Wide layout",
     "math": "Math",
     "math-words": "Math: a word problem",
     "carry-on": "Carry on? A game left by mistake is still there",
-    "notice": "A notice along the bottom of the screen",
+    "notice": "A notice takes the title's place, and covers nothing else",
     "launcher-nearby": "Launcher: this console's tag, and consoles nearby",
     "maze": "Maze",
     "memory": "Memory",
@@ -423,6 +431,13 @@ HERO_STILLS = (
     "elements", "chess", "cinnamon",
 )
 
+# Stills a Home chapter shows in its figure, named in the template itself as
+# screens/<name>.png. They are copied like the others, and
+# validate_site_screens() holds the template and this list to each other: a
+# figure naming a still that is not copied is a broken image on the page.
+# tv/ and phone/ are the PC build's pictures (tools/gen_tv_screens.py).
+CHAPTER_STILLS = ("search", "tv/race", "phone/race")
+
 # The Games tab shows every playable game with one still and what it builds.
 # A catalog id names its still in docs/screens/ except for these; check_docs.py
 # reads the same table, so "does every game have a screenshot" and "which one
@@ -469,6 +484,13 @@ def card_tag(version):
     for the version it offers rather than to whatever release is newest.
     """
     return "card-rg40xxv-v" + version
+
+
+def pi_card_tag(version):
+    """The tag of the Raspberry Pi card release for this version: both boards'
+    images, published by pi-image.yml on a card-rpi-* tag that release.yml
+    pushes beside the v* tag, as it does the RG40XX V's."""
+    return "card-rpi-v" + version
 
 
 def boards():
@@ -557,12 +579,21 @@ def screen_file(name):
 
 
 def available_screen_names():
+    """The stills in docs/screens/, and the PC build's pictures in its tv/
+    and phone/ folders (tools/gen_tv_screens.py) named with their folder:
+    tv/race."""
     directory = os.path.join(ROOT, "docs", "screens")
-    return {
-        name[:-4]
-        for name in os.listdir(directory)
-        if name.endswith(".png") and os.path.isfile(os.path.join(directory, name))
-    }
+    names = set()
+    for folder in ("", "tv", "phone"):
+        where = os.path.join(directory, folder)
+        if not os.path.isdir(where):
+            continue
+        names |= {
+            (folder + "/" if folder else "") + name[:-4]
+            for name in os.listdir(where)
+            if name.endswith(".png") and os.path.isfile(os.path.join(where, name))
+        }
+    return names
 
 
 GAMEPLAY_DIR = os.path.join(ROOT, "docs", "gameplay")
@@ -602,6 +633,56 @@ def render_game_wall(apps):
     return "\n".join(
         '    <a href="#game-%s">%s</a>' % (escape(app.id), escape(app.title))
         for app in apps)
+
+
+def render_not_played(kinds):
+    """Which games each kind of console does not play, and why, from
+    tools/console_games.py: the image leaving a game out, or the console not
+    giving what the game needs. The Games tab carries it, so that tab never
+    again says the same games are on every device."""
+    everything = [k for k in kinds if not k["left_out"] and not k["dimmed"]]
+    rest = [k for k in kinds if k["left_out"] or k["dimmed"]]
+    total = kinds[0]["total"]
+    names = console_games.spoken(k["name"] for k in everything)
+    lines = ['  <div class="where" id="not-played">',
+             '    <h3>Where a game is not played</h3>']
+    if everything:
+        plural = len(everything) > 1 or everything[0]["plural"]
+        lines.append("    <p>%s %s all %d.</p>" % (escape(names[0].upper() + names[1:]),
+                                                  "play" if plural else "plays", total))
+    lines.append('    <ul>')
+    for k in rest:
+        parts = []
+        if k["left_out"]:
+            parts.append("%s %s left out of the image, for room"
+                         % (escape(console_games.spoken(k["left_out"])),
+                            "is" if len(k["left_out"]) == 1 else "are"))
+        if k["dimmed"]:
+            one = len(k["dimmed"]) == 1
+            parts.append("%s %s shown dimmed, because %s %s %s"
+                         % (escape(console_games.spoken(k["dimmed"])),
+                            "is" if one else "are", "it" if one else "they",
+                            "needs" if one else "need",
+                            escape(console_games.spoken(k["lacks"], "or"))))
+        lines.append('      <li><b>%s</b> %s %d: %s.</li>'
+                     % (escape(k["name"][0].upper() + k["name"][1:]),
+                        "play" if k["plural"] else "plays", k["played"], "; ".join(parts)))
+    lines += ['    </ul>',
+              '    <p>A game a device does not play keeps its tile, dimmed, and pressing it says why.</p>',
+              '  </div>']
+    return "\n".join(lines)
+
+
+def console_tokens(kinds):
+    """{{PLAYED_<KEY>}}, {{DIMMED_<KEY>}} and {{LEFT_OUT_<KEY>}} for each kind
+    of console, so no count or list of games on the page is typed."""
+    tokens = []
+    for k in kinds:
+        key = k["key"].upper()
+        tokens.append(("{{PLAYED_%s}}" % key, str(k["played"])))
+        tokens.append(("{{DIMMED_%s}}" % key, escape(console_games.spoken(k["dimmed"]))))
+        tokens.append(("{{LEFT_OUT_%s}}" % key, escape(console_games.spoken(k["left_out"]))))
+    return tokens
 
 
 def inline_markdown(text):
@@ -790,12 +871,19 @@ def validate_site_screens():
     that the page does not show is fine: the alternate screens of a game, the
     system screens and the Tall layouts live in the README gallery.
     """
-    missing = (set(HERO_STILLS) | set(game_card_stills())) - available_screen_names()
+    missing = (set(HERO_STILLS) | set(CHAPTER_STILLS) | set(game_card_stills())) - available_screen_names()
     if missing:
         die("site references missing screen still(s): %s" % ", ".join(sorted(missing)))
 
+    # The template names its chapter stills literally; the rest are filled in.
+    named = set(re.findall(r"screens/((?:tv/|phone/)?[A-Za-z0-9_-]+)\.png", read("site", "index.template.html")))
+    if named != set(CHAPTER_STILLS):
+        die("index.template.html names screens/ still(s) %s but CHAPTER_STILLS is %s -- "
+            "keep the two the same, or the page shows an image that is not published"
+            % (", ".join(sorted(named)) or "none", ", ".join(sorted(CHAPTER_STILLS)) or "empty"))
+
     # Every game card plays, and nothing in docs/gameplay goes unshown. A game
-    # added without a sequence would sit still among forty that move.
+    # added without a sequence would sit still among the rest, which move.
     shown = set(HERO_STILLS) | set(game_card_stills())
     played = available_gameplay_names()
     silent = set(game_card_stills()) - played
@@ -832,6 +920,135 @@ def goatcounter_code():
     return code
 
 
+# The header every page shares. Its rules live once, in site/nav.css, and each
+# template says {{NAV_CSS}} where they go. They were copied into seven pages
+# once, the copies drifted to three different breakpoints, and at 1024px the
+# nine links pushed Star on GitHub 98px past the edge of the page.
+NAV_TEMPLATES = ("index", "featured", "doc", "experimental", "android", "gamemaker")
+# Nothing in the header may be fixed wider than the narrowest phone the site
+# is checked at; the media query conditions themselves are not lengths of
+# anything, and a pill's border-radius is not a width.
+NAV_MAX_PX = 320
+# What keeps the one-row layout from pushing anything off the page: the mark
+# and Star never shrink, and the links may shrink and wrap between them.
+NAV_REQUIRED = ((".nav .mark", "flex:none"), (".nav a.star", "flex:none"),
+                (".nav ul", "min-width:0"), (".nav ul", "flex-wrap:wrap"))
+
+
+def nav_css_rules():
+    """site/nav.css without its comments, the licence notice included."""
+    return re.sub(r"/\*.*?\*/", "", read("site", "nav.css"), flags=re.S).strip()
+
+
+def validate_nav_css():
+    """One copy of the header's rules, and none of them able to overflow."""
+    for name in NAV_TEMPLATES:
+        path = "site/%s.template.html" % name
+        text = read("site", "%s.template.html" % name)
+        if text.count("{{NAV_CSS}}") != 1:
+            die("%s must say {{NAV_CSS}} exactly once, inside its <style>, so "
+                "it gets the header every other page has" % path)
+        for style in re.findall(r"<style[^>]*>(.*?)</style>", text, flags=re.S):
+            style = re.sub(r"/\*.*?\*/", "", style, flags=re.S)
+            match = re.search(r"(?:^|[\s,}])(\.nav(?![\w-])[^{}]*)\{", style)
+            if match:
+                die("%s styles the header itself (%s) -- put it in site/nav.css, "
+                    "which every page shares" % (path, match.group(1).strip()))
+    rules = nav_css_rules()
+    flat = re.sub(r"@media[^{]*\{", "{", rules)
+    for prop, value in re.findall(r"([\w-]+)\s*:\s*([^;{}]+)", flat):
+        if prop == "border-radius":
+            continue
+        for number in re.findall(r"(\d+(?:\.\d+)?)px", value):
+            if float(number) > NAV_MAX_PX:
+                die("site/nav.css sets %s:%s -- nothing in the header may be "
+                    "fixed wider than %dpx, the narrowest phone"
+                    % (prop, value.strip(), NAV_MAX_PX))
+    base = rules.split("@media", 1)[0]
+    for selector, declaration in NAV_REQUIRED:
+        match = re.search(r"(?:^|\})\s*%s\s*\{([^}]*)\}" % re.escape(selector), base)
+        if not match or declaration not in match.group(1).replace(" ", ""):
+            die("site/nav.css: %s needs %s, or the one-row header can push "
+                "Star on GitHub off the page" % (selector, declaration))
+
+
+# The header's links, once, for every page: (label, page, section). A link to
+# a section of the home page names it; on the home page itself that section is
+# a tab, and the link is written as one (id tab-<tab>, aria-controls
+# panel-<tab>), because the tab script finds its tabs by those. The links were
+# typed into each template once, and the copies drifted: the Android page had
+# no Learning design, sent Privacy to the home page's tab and marked
+# Experimental as the page it was on.
+NAV_LINKS = (
+    ("Home", "index.html", "top", "home"),
+    ("Get started", "index.html", "start", "start"),
+    ("Install", "index.html", "flash", "install"),
+    ("Games", "index.html", "games", "games"),
+    ("Game maker", "gamemaker.html", None, None),
+    ("Privacy", "privacy.html", None, None),
+    ("Learning design", "learning.html", None, None),
+    ("Community", "index.html", "community", "community"),
+    ("Featured", "featured.html", None, None),
+    ("Experimental", "experimental.html", None, None),
+)
+# Every page the header is written into, as its file name. A page whose name
+# is not a link's (android.html) marks no link as the current one.
+NAV_PAGES = ("index.html", "featured.html", "experimental.html", "android.html",
+             "gamemaker.html", "privacy.html", "learning.html")
+
+
+def render_nav(page):
+    """The <nav> for one page, from NAV_LINKS. The home page's Privacy is its
+    tab, which says what the website itself loads; every other page links to
+    the policy."""
+    if page not in NAV_PAGES:
+        die("render_nav: %r is not one of the site's pages (NAV_PAGES)" % page)
+    home = page == "index.html"
+    items = []
+    for label, target, section, tab in NAV_LINKS:
+        if home and label == "Privacy":
+            target, section, tab = "index.html", "privacy", "privacy"
+        if home and section:
+            items.append('    <li><a id="tab-%s" href="#%s" aria-controls="panel-%s">%s</a></li>'
+                         % (tab, section, tab, label))
+            continue
+        href = "%s#%s" % (target, section) if section else target
+        current = ' aria-current="page"' if target == page and not section else ""
+        items.append('    <li><a href="%s"%s>%s</a></li>' % (href, current, label))
+    mark = "#top" if home else "index.html"
+    sections = ' aria-label="Sections"' if home else ""
+    return ('<nav class="nav" aria-label="Page">\n'
+            '  <a class="mark" href="%s"><img src="assets/braino-mark.svg" alt="" '
+            'aria-hidden="true">Braino!</a>\n'
+            '  <ul%s>\n%s\n  </ul>\n'
+            '  <a class="star" href="{{REPO}}">Star on GitHub</a>\n'
+            '</nav>' % (mark, sections, "\n".join(items)))
+
+
+def validate_nav_markup():
+    """Every template says {{NAV}} where its header goes and writes none of
+    its own, and every template carries the visit counter: the header and the
+    counter are the same on every page, or a page can drift again."""
+    for name in NAV_TEMPLATES:
+        path = "site/%s.template.html" % name
+        text = read("site", "%s.template.html" % name)
+        if text.count("{{NAV}}") != 1:
+            die("%s must say {{NAV}} exactly once, where its header goes, so "
+                "its links are the ones every other page has (NAV_LINKS)" % path)
+        if re.search(r"""<nav\b[^>]*\bclass=["']nav["']""", text):
+            die("%s writes a header <nav> of its own -- the header comes from "
+                "render_nav(), for {{NAV}}" % path)
+        head = text.split("</head>", 1)[0]
+        if text.count("{{COUNTER_SCRIPT}}") != 1 or "{{COUNTER_SCRIPT}}" not in head:
+            die("%s must say {{COUNTER_SCRIPT}} exactly once, in its <head>: "
+                "GOATCOUNTER_CODE counts every page or none" % path)
+    links = {target for _label, target, section, _tab in NAV_LINKS if not section}
+    for page in NAV_PAGES:
+        if page != "index.html" and page != "android.html" and page not in links:
+            die("%s is one of NAV_PAGES and has no link of its own in NAV_LINKS"
+                % page)
+
+
 def counter_script():
     """The GoatCounter tag for <head>, or nothing while no code is set."""
     code = goatcounter_code()
@@ -861,13 +1078,204 @@ def counter_page_requests():
             "trackers, no cookies, no fonts from anybody else.")
 
 
+# What a click on a download or install link is counted as. One scheme on
+# every page and for every platform, so the counts read side by side:
+#
+#     <install|download>-<channel>-<target>[-<file>]
+#
+#   channel  how it reaches a console: `firmware` (an ESP32 board, from the
+#            installer), `card` (a whole card: the RG40XX V, the Raspberry
+#            Pi), `cardgames` (the card games' zip), `experimental` (a build
+#            on the Experimental page), `poster`, `gamemaker` (the game
+#            maker, for a computer rather than a console).
+#   target   the board, spelt as its release asset is: rg40xxv, rpizerow,
+#            rpizero2w; an ESP32 board's id and environment; an Experimental
+#            build's id; `rpi` for the Pi release both boards share; `all`
+#            for the one zip every console takes; for the game maker, the
+#            computer it installs on (windows, fydeos -- which is ChromeOS
+#            too). A Pi board is also its
+#            architecture -- rpizerow is the 32-bit (armhf) image, rpizero2w
+#            the 64-bit (arm64) one -- so per board is per architecture. Were
+#            one board ever offered both, the architecture goes after the
+#            board (rpizero2w-armhf), never instead of it.
+#   file     what the link fetches: img, sha256, update, writecard, release,
+#            zip, pdf, exe, sh, or a firmware part's file name.
+#
+# The version is the event's title (data-goatcounter-title), never part of
+# its name, so a link keeps one count across releases and an older release
+# installed from the picker is the same event with an older title.
+#
+# validate_counted_links() refuses a page with a download or install link
+# that carries no such name, and check_docs.py runs it over the templates.
+COUNT_CHANNELS = ("firmware", "card", "cardgames", "experimental", "poster", "gamemaker")
+COUNT_NAME = re.compile(r"(install|download)-(%s)(-[a-z0-9][a-z0-9_.]*)*"
+                        % "|".join(COUNT_CHANNELS))
+
+# The Raspberry Pi boards with an image of their own, and what each image is
+# built for (host/<board>/configs/braino_<board>_defconfig).
+PI_BOARDS = (("rpizerow", "armhf"), ("rpizero2w", "arm64"))
+
+
 def count_click(name, title=None):
     """The attributes that make GoatCounter count a click on a link or a
     button as the event `name`. Inert while no counter is set."""
+    if not COUNT_NAME.fullmatch(name):
+        die("%r is not a count name: <install|download>-<channel>-<target>"
+            "[-<file>], channel one of %s" % (name, ", ".join(COUNT_CHANNELS)))
     attrs = ' data-goatcounter-click="%s"' % escape(name)
     if title:
         attrs += ' data-goatcounter-title="%s"' % escape(title)
     return attrs
+
+
+def download_links(repo, release):
+    """Every download link the pages' own text carries, by the key a
+    template names it with: `<a {{DOWNLOAD:card-rg40xxv-img}}>`. The key is
+    the event name without its `download-`, so the name, the address and the
+    title are written once, here, and a template says only where the link
+    goes in a sentence. Each value is (href, title)."""
+    card, pi, tag = card_tag(release), pi_card_tag(release), "v" + release
+
+    def asset(release_tag, name):
+        return "%s/releases/download/%s/%s" % (repo, release_tag, name)
+
+    links = {
+        "card-rg40xxv-img": (asset(card, "braino-rg40xxv.img.gz"), card),
+        "card-rg40xxv-sha256": (asset(card, "braino-rg40xxv.sha256"), card),
+        "card-rg40xxv-writecard": (asset(card, "write-card.ps1"), card),
+        "card-rg40xxv-release": ("%s/releases/tag/%s" % (repo, card), card),
+        "card-rpi-release": ("%s/releases/tag/%s" % (repo, pi), pi),
+        "cardgames-all-zip": (asset(tag, "braino-%s-card-games.zip" % release), tag),
+        "poster-devices-pdf": ("assets/braino-poster-A2-devices.pdf", None),
+        "poster-makers-pdf": ("assets/braino-poster-A2-makers.pdf", None),
+        # The game maker's installers, on the release (game-maker-installer.yml).
+        "gamemaker-windows-exe": (
+            asset(tag, "braino-%s-game-maker-windows-x64.exe" % release), tag),
+        "gamemaker-windows-sha256": (
+            asset(tag, "braino-%s-game-maker-windows-x64.exe.sha256" % release), tag),
+        "gamemaker-fydeos-sh": (
+            asset(tag, "braino-%s-game-maker-fydeos.sh" % release), tag),
+        "gamemaker-fydeos-sha256": (
+            asset(tag, "braino-%s-game-maker-fydeos.sh.sha256" % release), tag),
+    }
+    for board, _arch in PI_BOARDS:
+        links["card-%s-img" % board] = (asset(pi, "braino-%s.img.gz" % board), pi)
+        links["card-%s-sha256" % board] = (asset(pi, "braino-%s.sha256" % board), pi)
+        links["card-%s-update" % board] = (asset(pi, "braino-%s-update.zip" % board), pi)
+    return links
+
+
+DOWNLOAD_PLACEHOLDER = re.compile(r"\{\{DOWNLOAD:([a-z0-9_.-]+)\}\}")
+
+
+def expand_downloads(page, links):
+    """Fill every {{DOWNLOAD:<key>}} with its href and count attributes."""
+    def fill(match):
+        key = match.group(1)
+        if key not in links:
+            die("a template asks for download link %r, which download_links() "
+                "does not define" % key)
+        href, title = links[key]
+        return 'href="%s"%s' % (escape(href), count_click("download-" + key, title))
+    page = DOWNLOAD_PLACEHOLDER.sub(fill, page)
+    if "{{DOWNLOAD" in page:
+        die("a {{DOWNLOAD:...}} placeholder is malformed: the key is lower-case "
+            "letters, digits, dots, underscores and hyphens")
+    return page
+
+
+def validate_download_keys(templates, links):
+    """Both directions, as for the assets: a key no template uses is a link
+    nobody can click, and one a template uses that is not defined fails in
+    expand_downloads()."""
+    used = set()
+    for text in templates:
+        used |= set(DOWNLOAD_PLACEHOLDER.findall(text))
+    unused = set(links) - used
+    if unused:
+        die("download_links() defines link(s) no template uses: %s -- use them "
+            "or remove them" % ", ".join(sorted(unused)))
+
+
+# What makes a link a download link: it fetches a release's asset or opens a
+# release, it carries the `download` attribute, or it names a file of a kind
+# a visitor takes away. An install link is esp-web-tools' activate button.
+DOWNLOAD_HREF = re.compile(r"/releases/(download|tag)/|/releases/latest\b")
+DOWNLOAD_SUFFIXES = (".bin", ".gz", ".zip", ".sha256", ".ps1", ".pdf",
+                     ".img", ".wasm", ".xz", ".tar", ".elf", ".exe", ".sh")
+
+
+def uncounted_links(html):
+    """Every download or install link in `html` without a count name in the
+    scheme above, as one line each. It reads rendered pages and templates
+    alike, and the links a page's script builds: those carry data-count,
+    because GoatCounter binds data-goatcounter-click once, on load."""
+    problems = []
+    for match in re.finditer(r"<(a|button)\b([^>]*)>", html):
+        kind, attrs = match.group(1), match.group(2)
+        href = re.search(r'\bhref="([^"]*)"', attrs)
+        href = href.group(1) if href else ""
+        path = href.split("#", 1)[0].split("?", 1)[0].lower()
+        if kind == "button":
+            wanted = "install" if 'slot="activate"' in attrs else None
+        elif (re.search(r"\sdownload(?=[\s>='\"]|$)", attrs)
+              or DOWNLOAD_HREF.search(href) or path.endswith(DOWNLOAD_SUFFIXES)):
+            wanted = "download"
+        else:
+            wanted = None
+        if not wanted:
+            continue
+        name = re.search(r'\bdata-(?:goatcounter-click|count)="([^"]*)"', attrs)
+        line = html.count("\n", 0, match.start()) + 1
+        where = "line %d, <%s %s>" % (line, kind, " ".join(attrs.split())[:90])
+        if not name:
+            problems.append("%s link with no count name: %s" % (wanted, where))
+            continue
+        value = name.group(1)
+        if "'" in value:
+            # Built by a script: only the part before the first join is
+            # fixed text, and it must already say the action and channel.
+            fixed = value.split("'", 1)[0]
+            ok = re.fullmatch(r"(install|download)-(%s)-" % "|".join(COUNT_CHANNELS), fixed)
+        else:
+            ok = COUNT_NAME.fullmatch(value)
+        if not ok or not value.startswith(wanted + "-"):
+            problems.append("%s link counted as %r, which is not a %s-<channel>-"
+                            "<target>[-<file>] name: %s" % (wanted, value, wanted, where))
+    return problems
+
+
+def refuse_uncounted(page_name, html):
+    problems = uncounted_links(html)
+    if problems:
+        die("%s has download or install links GoatCounter cannot tell apart "
+            "(see count_click()):\n  %s" % (page_name, "\n  ".join(problems)))
+
+
+def validate_counted_links(repo="https://github.com/iamankushpandit/Gume"):
+    """What check_docs.py runs: every template, with its download links
+    expanded, one Experimental card as the Pages build writes it, and the
+    pages rendered from documents, all through uncounted_links()."""
+    release = version()
+    links = download_links(repo, release)
+    names = ("index", "featured", "experimental", "android", "doc", "gamemaker")
+    templates = {name: read("site", "%s.template.html" % name) for name in names}
+    validate_download_keys(templates.values(), links)
+    for name, text in templates.items():
+        refuse_uncounted("site/%s.template.html" % name, expand_downloads(text, links))
+    sample = {"id": "sample", "run": 1, "issue": 1, "branch": "fix/sample",
+              "added": "2026-01-01", "title": "A sample", "test": "Nothing."}
+    for chip in sorted({detail["chip"] for detail in BOARD_DETAILS.values()}):
+        card = experimental_card(sample, {"chip": chip, "label": "A board"},
+                                 ("experimental/sample", release), repo)
+        refuse_uncounted("an Experimental card (%s)" % chip, card)
+    for name, source, _title, _description in doc_pages.PAGES:
+        source = source.replace(os.sep, "/")
+        try:
+            _, body = doc_pages.render(doc_pages.read(source), source, repo)
+        except doc_pages.DocError:
+            continue                    # gen_site.py reports that one itself
+        refuse_uncounted(name, body)
 
 
 def referenced_assets(template):
@@ -1083,6 +1491,22 @@ EXPERIMENTAL_INDEX = os.path.join(ROOT, "site", "experimental.json")
 EXPERIMENTAL_CACHE = os.path.join(ROOT, "site", "_experimental")
 EXPERIMENTAL_REQUIRED = ("id", "title", "board", "env", "chip", "label",
                          "issue", "branch", "run", "artifact", "added", "test")
+# How long CI keeps an attached image: `retention-days` on ci.yml's "Attach
+# ... to the run" step, which check_docs.py holds this to. Past it `gh run
+# download` fails, and with it every Pages deploy, by design. So an entry is
+# aged: check_docs.py warns from EXPERIMENTAL_WARN_DAYS and fails from the
+# retention on. The age counts from `run_created`, the day the run was
+# created (`gh api repos/<repo>/actions/runs/<run> --jq .created_at`), which
+# an entry should carry; without it, from `added` less a margin, because an
+# entry is written after its run -- the first one, two days after.
+EXPERIMENTAL_RETENTION_DAYS = 30
+EXPERIMENTAL_WARN_DAYS = 25
+EXPERIMENTAL_ADDED_MARGIN_DAYS = 5
+
+
+def utc_today():
+    """Today in UTC, the calendar GitHub dates a run in."""
+    return datetime.datetime.now(datetime.timezone.utc).date()
 # pack_release.py names every part braino-<version>-<board>-<env>-<part>.bin.
 # The version is read back out of the name so the manifest can say which
 # source the image was built from; the merged image is not a part.
@@ -1151,11 +1575,17 @@ def experimental_builds(supported):
             if not isinstance(build[key], int) or build[key] <= 0:
                 die("experimental build %r: %s must be a positive integer"
                     % (build["id"], key))
-        try:
-            datetime.date.fromisoformat(build["added"])
-        except ValueError:
-            die("experimental build %r: added %r is not an ISO date"
-                % (build["id"], build["added"]))
+        for key in ("added", "run_created"):
+            if key not in build:
+                continue
+            try:
+                datetime.date.fromisoformat(build[key])
+            except (TypeError, ValueError):
+                die("experimental build %r: %s %r is not an ISO date (YYYY-MM-DD)"
+                    % (build["id"], key, build[key]))
+            if datetime.date.fromisoformat(build[key]) > utc_today():
+                die("experimental build %r: %s %s is in the future"
+                    % (build["id"], key, build[key]))
         if not build["artifact"].startswith("braino-"):
             die("experimental build %r: artifact %r is not one CI attaches "
                 "(braino-<env>)" % (build["id"], build["artifact"]))
@@ -1166,7 +1596,21 @@ def experimental_builds(supported):
 
 
 def validate_experimental():
-    experimental_builds(boards())
+    return experimental_builds(boards())
+
+
+def experimental_age(build):
+    """(days, what they count from) for one validated entry: how old its CI
+    run's image is, or at least is, as far as the entry can say."""
+    today = utc_today()
+    if "run_created" in build:
+        return (today - datetime.date.fromisoformat(build["run_created"])).days, \
+            "run %d was created %s" % (build["run"], build["run_created"])
+    start = datetime.date.fromisoformat(build["added"]) - \
+        datetime.timedelta(days=EXPERIMENTAL_ADDED_MARGIN_DAYS)
+    return (today - start).days, \
+        "the entry has no run_created; added %s less %d days" % (
+            build["added"], EXPERIMENTAL_ADDED_MARGIN_DAYS)
 
 
 def publish_experimental(out, build, target):
@@ -1406,7 +1850,12 @@ def main():
     release = version()
     supported = boards()
     catalog = playable_apps()
+    kinds = console_games.kinds()
+    esp32 = console_games.by_key()["esp32"]
     validate_site_screens()
+    validate_nav_css()
+    validate_nav_markup()
+    nav_css = nav_css_rules()
     flash, ram = build_figures()
 
     out = args.out
@@ -1492,7 +1941,9 @@ def main():
                 "chip": target["chip"].lower().replace("-", ""),
                 "dir": directory,
                 "manifest": directory + "/manifest.json",
-                "note": variant["note"].format(count=len(catalog)),
+                "note": variant["note"].format(
+                    count=len(catalog),
+                    games="%d of the %d games" % (esp32["played"], esp32["total"])),
                 "parts": [name for name, _ in PARTS],
             })
 
@@ -1513,21 +1964,37 @@ def main():
     featured = featured_entries()
 
     page = read("site", "index.template.html")
+    # Every download link's address and count name come from one table, so
+    # they are filled in before anything else reads the page -- the poster
+    # links among them are assets the check below must see.
+    links = download_links(args.repo, release)
+    validate_download_keys([page] + [read("site", "%s.template.html" % name)
+                                     for name in ("featured", "experimental",
+                                                  "android", "doc", "gamemaker")], links)
+    page = expand_downloads(page, links)
     # Every page's pictures come out of one folder, so they are checked
     # against every page at once: one only the Android guide shows is not
     # an orphan.
     validate_assets(page + read("site", "experimental.template.html")
-                    + read("site", "android.template.html"))
+                    + read("site", "android.template.html")
+                    + read("site", "gamemaker.template.html"))
     raw_assets = referenced_assets(page)
     page = apply_anbernic(page, args.anbernic)
     hidden_assets = raw_assets - referenced_assets(page)
     for key, value in (
+        # The header first: it carries {{REPO}}, filled in below.
+        ("{{NAV}}", render_nav("index.html")),
         ("{{VERSION}}", release),
         # How many games: counted from the registry, never typed into the page.
         ("{{GAME_COUNT}}", str(len(catalog))),
+        # And which of them each kind of console plays: tools/console_games.py.
+        ("{{NOT_PLAYED}}", render_not_played(kinds)),
+        *console_tokens(kinds),
         # The RG40XX V card is its own release, tagged beside every v* tag
         # (CLAUDE.md, "Cutting a release"); the page links straight to it.
         ("{{CARD_TAG}}", card_tag(release)),
+        # And the Raspberry Pi's, which pi-image.yml publishes the same way.
+        ("{{PI_CARD_TAG}}", pi_card_tag(release)),
         ("{{COUNTER_SCRIPT}}", counter_script()),
         ("{{COUNTER_PRIVACY}}", counter_privacy_intro()),
         ("{{PAGE_REQUESTS}}", counter_page_requests()),
@@ -1546,6 +2013,7 @@ def main():
             [e for e in featured if e["id"] in HOME_FEATURED])),
         ("{{BUILT}}", datetime.date.today().isoformat()),
         ("{{REPO}}", args.repo),
+        ("{{NAV_CSS}}", nav_css),
     ):
         page = page.replace(key, value)
 
@@ -1553,6 +2021,7 @@ def main():
     if leftover:
         die("template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
 
+    refuse_uncounted("index.html", page)
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as handle:
         handle.write(page)
 
@@ -1561,16 +2030,19 @@ def main():
     # evidence is served from this origin and outlives the outlet.
     featured_page = read("site", "featured.template.html")
     for key, value in (
+        ("{{NAV}}", render_nav("featured.html")),
         ("{{VERSION}}", release),
         ("{{FEATURED_CARDS}}", render_featured_cards(featured)),
         ("{{COUNTER_SCRIPT}}", counter_script()),
         ("{{BUILT}}", datetime.date.today().isoformat()),
         ("{{REPO}}", args.repo),
+        ("{{NAV_CSS}}", nav_css),
     ):
         featured_page = featured_page.replace(key, value)
     leftover = re.findall(r"\{\{[A-Z_]+\}\}", featured_page)
     if leftover:
         die("featured template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
+    refuse_uncounted("featured.html", featured_page)
     with open(os.path.join(out, "featured.html"), "w", encoding="utf-8") as handle:
         handle.write(featured_page)
     shutil.copytree(FEATURED_DIR, os.path.join(out, "featured"))
@@ -1587,20 +2059,22 @@ def main():
             die("%s cannot be published as %s:\n%s" % (source, name, error))
         doc_page = doc_template
         for key, value in (
+            ("{{NAV}}", render_nav(name)),
             ("{{VERSION}}", release),
             ("{{DOC_TITLE}}", escape(title)),
+            ("{{COUNTER_SCRIPT}}", counter_script()),
             ("{{DOC_DESCRIPTION}}", escape(description)),
             ("{{DOC_SOURCE}}", source),
             ("{{DOC_BODY}}", body),
             ("{{BUILT}}", datetime.date.today().isoformat()),
             ("{{REPO}}", args.repo),
+            ("{{NAV_CSS}}", nav_css),
         ):
             doc_page = doc_page.replace(key, value)
         leftover = re.findall(r"\{\{[A-Z_]+\}\}", doc_page)
         if leftover:
             die("doc template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
-        doc_page = doc_page.replace('<li><a href="%s">' % name,
-                                    '<li><a href="%s" aria-current="page">' % name, 1)
+        refuse_uncounted(name, doc_page)
         with open(os.path.join(out, name), "w", encoding="utf-8") as handle:
             handle.write(doc_page)
 
@@ -1611,6 +2085,7 @@ def main():
     experimental = experimental_builds(supported)
     experimental_page = read("site", "experimental.template.html")
     for key, value in (
+        ("{{NAV}}", render_nav("experimental.html")),
         ("{{VERSION}}", release),
         ("{{INSTALLER_SCRIPT}}", escape(INSTALLER_SCRIPT)),
         ("{{EXPERIMENTAL_CARDS}}", render_experimental_cards(out, experimental, supported, args.repo)),
@@ -1618,11 +2093,13 @@ def main():
         ("{{COUNTER_SCRIPT}}", counter_script()),
         ("{{BUILT}}", datetime.date.today().isoformat()),
         ("{{REPO}}", args.repo),
+        ("{{NAV_CSS}}", nav_css),
     ):
         experimental_page = experimental_page.replace(key, value)
     leftover = re.findall(r"\{\{[A-Z_]+\}\}", experimental_page)
     if leftover:
         die("experimental template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
+    refuse_uncounted("experimental.html", experimental_page)
     with open(os.path.join(out, "experimental.html"), "w", encoding="utf-8") as handle:
         handle.write(experimental_page)
 
@@ -1630,23 +2107,49 @@ def main():
     # what runs there, not how it is put there.
     android_page = read("site", "android.template.html")
     for key, value in (
+        ("{{NAV}}", render_nav("android.html")),
         ("{{VERSION}}", release),
+        ("{{COUNTER_SCRIPT}}", counter_script()),
+        ("{{COUNTER_PRIVACY}}", counter_privacy_intro()),
         ("{{BUILT}}", datetime.date.today().isoformat()),
         ("{{REPO}}", args.repo),
+        ("{{NAV_CSS}}", nav_css),
     ):
         android_page = android_page.replace(key, value)
     leftover = re.findall(r"\{\{[A-Z_]+\}\}", android_page)
     if leftover:
         die("android template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
+    refuse_uncounted("android.html", android_page)
     with open(os.path.join(out, "android.html"), "w", encoding="utf-8") as handle:
         handle.write(android_page)
 
-    # Only the stills the page shows: the six on Home and one per game on the
-    # Games tab. Publishing the rest of docs/screens would be shipping images
-    # nothing links to.
+    # The game maker's page: what it is and is not, how to install it on
+    # Windows and how to use it, with pictures of its own page. The installer
+    # it links to is the release's, built by game-maker-installer.yml.
+    maker_page = expand_downloads(read("site", "gamemaker.template.html"), links)
+    for key, value in (
+        ("{{NAV}}", render_nav("gamemaker.html")),
+        ("{{VERSION}}", release),
+        ("{{COUNTER_SCRIPT}}", counter_script()),
+        ("{{BUILT}}", datetime.date.today().isoformat()),
+        ("{{REPO}}", args.repo),
+        ("{{NAV_CSS}}", nav_css),
+    ):
+        maker_page = maker_page.replace(key, value)
+    leftover = re.findall(r"\{\{[A-Z_]+\}\}", maker_page)
+    if leftover:
+        die("game maker template placeholder(s) not filled: %s" % ", ".join(sorted(set(leftover))))
+    refuse_uncounted("gamemaker.html", maker_page)
+    with open(os.path.join(out, "gamemaker.html"), "w", encoding="utf-8") as handle:
+        handle.write(maker_page)
+
+    # Only the stills the page shows: the six on Home, the chapters' and one
+    # per game on the Games tab. Publishing the rest of docs/screens would be
+    # shipping images nothing links to.
     os.makedirs(os.path.join(out, "screens"))
     os.makedirs(os.path.join(out, "gameplay"))
-    for name in sorted(set(HERO_STILLS) | set(game_card_stills(catalog))):
+    for name in sorted(set(HERO_STILLS) | set(CHAPTER_STILLS) | set(game_card_stills(catalog))):
+        os.makedirs(os.path.dirname(os.path.join(out, "screens", "%s.png" % name)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, "docs", "screens", "%s.png" % name),
                     os.path.join(out, "screens", "%s.png" % name))
         if name in available_gameplay_names():

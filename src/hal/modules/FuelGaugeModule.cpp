@@ -229,7 +229,7 @@ bool readBattery(float& volts, uint8_t& percent) {
             Serial.printf("[battery] gauge %s at 0x%02X, %lu mV\n", nameOf(s_gauge),
                           static_cast<unsigned>(s_address), static_cast<unsigned long>(mv));
         } else {
-            Serial.println("[battery] no gauge answering (MAX17048, INA226, INA219 tried)");
+            Serial.printf("[battery] no gauge answering (MAX17048, INA226, INA219 tried)\n");
         }
     }
     if (!answered) {

@@ -67,12 +67,31 @@ std::string joinTarget();
 
 /* Ask the manager to join `ssid`. Returns at once; the work runs on its own
  * thread and joinState()/link() report how it went. A join to the network
- * already up is a no-op rather than a reconnect. */
+ * already up is a no-op rather than a reconnect. While the radio is the
+ * console's own network, that thread takes the network down first, and
+ * joinState() says Joining from the start; one the firmware makes by itself
+ * waits while phones are on it (HotspotPolicy::turn()). */
 void join(const std::string& ssid, const std::string& password);
 
 /* A fresh scan, blocking -- the firmware's own scan blocks for ~4 s on a
- * board and shows a "Scanning..." screen first for that reason. */
+ * board and shows a "Scanning..." screen first for that reason. While the
+ * radio is the console's own network and phones are on it, the networks
+ * read just before it went up (rememberNetworks()); with nobody on it the
+ * network goes, and the radio scans. */
 int scan(ScanEntry* out, int capacity);
+
+/* Reads what is around into the list scan() gives while the console's own
+ * network holds the radio. Asked for by HostHotspot, not by the owner, so
+ * it does not count as the station being in use. The station has to be
+ * awake for it (sleepRadio(false)). Blocks. */
+void rememberNetworks();
+
+/* The radio's own start-up is done (a manager found, or none). */
+bool radioReady();
+
+/* The radio is the console's own network for phones (the image's
+ * braino-hotspot leaves /run/braino/hotspot while it is). */
+bool hotspotUp();
 
 /* Which manager is in charge, for System Info and the boot log. */
 const char* backendName();
@@ -83,7 +102,41 @@ const char* backendName();
  * since waking rejoins the network wpa_supplicant already holds. Waking
  * brings the interface up, rejoins with power saving off as at start, and
  * puts power saving back on once there is an address. Returns at once.
+ * While the radio is the console's own network there is no interface to take
+ * down or to bring up, and waking still ends the sleep: the station is awake
+ * once the network goes, and a join is not dropped.
  * wpa_supplicant only: NetworkManager is a desktop's, and left alone. */
 void sleepRadio(bool asleep);
+
+/* The firmware is using the station: a join or a forget() in progress, or a
+ * scan or join asked for within STATION_BUSY_MS. The console's hotspot waits
+ * while it is (HostHotspot::start()), so it does not take the radio from the
+ * Wi-Fi screen while the owner types a password. */
+constexpr int64_t STATION_BUSY_MS = 120000;
+bool stationBusy();
+
+/* sleepRadio(true) leaves the station up while this is set: phones reach the
+ * console over the network it is on, or the console's own network is just
+ * being made (HostHotspot::start()). */
+void keepStationUp(bool on);
+
+/* The console leaves the network it is on, or is joining, and nothing of it
+ * stays: what Wi-Fi's Forget, Settings' Reset device and a join the Wi-Fi
+ * screen gave up on ask of the radio (WiFi.disconnect(false, true)).
+ * wpa_supplicant outlives this program -- a reset starts the program again,
+ * not the computer -- so it kept the network and its password, and the console
+ * was back on it with nothing saved (issue 136). Its networks go, and the
+ * address and the name servers the last one gave. link() says so at once; the
+ * rest is a thread's, and a join, a scan or the console's own network asked
+ * for behind it waits for that. While the radio is the console's own network
+ * there is nothing to leave, and phones keep it.
+ *
+ * Only where the radio is Braino's alone, on a card image. A computer's Wi-Fi,
+ * and a tablet's, is the system's: there a join under way is given up on, and
+ * the network the system is on stays, one Braino had it join included. */
+void forget();
+/* Waits until that is done, five seconds at the most: for the restart behind
+ * Reset device, and never on the frame loop but there. */
+void waitForgotten();
 
 }   // namespace HostWifiOs

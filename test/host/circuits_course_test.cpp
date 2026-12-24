@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: circuits
+
 // Host-side test of src/games/CircuitSim.h and CircuitsCourse.h: the circuit
 // arithmetic under Circuits, and every puzzle of its twelve levels. Both
 // headers are pure C++, and this file is what proves it, since it will not

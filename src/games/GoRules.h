@@ -63,6 +63,8 @@ constexpr uint16_t NO_POINT = 0xFFFE;
 
 enum class Rules : uint8_t { Capture1 = 0, Capture3 = 1, Capture5 = 2, Area = 3, Territory = 4 };
 constexpr uint8_t RULES_COUNT = 5;
+/** The rule set's name in English, marked for translation: the screen
+ *  draws tr() of it. */
 const char* rulesName(Rules r);
 /** Stones to capture under a Capture rule set; 0 for Area and Territory. */
 uint8_t captureTarget(Rules r);

@@ -12,25 +12,17 @@
 #include "engine/AppRegistry.h"
 #include "engine/Entropy.h"
 #include "games/MancalaLayout.h"
+#include "ui/Lang.h"
 #include "ui/Stops.h"
+
+#include <string.h>
+
+using Lang::tr;
 
 using namespace Mancala;
 using namespace MancalaArt;
 
 namespace {
-
-constexpr AppMetadata MANCALA_METADATA = {
-    "mancala",
-    "Mancala",
-    nullptr,
-    "Sow & capture.",
-    "Mancala",
-    "Sow seeds round the board; fill your store.",
-    nullptr,
-    LauncherIcon::Mancala,
-    44,
-    true,
-};
 
 constexpr uint32_t STEP_MS = 240;        // one seed dropped
 constexpr uint32_t FAST_STEP_MS = 120;   // ...while more than a dozen are in hand
@@ -39,10 +31,6 @@ constexpr uint8_t HARD_DEPTH = 5;
 constexpr uint8_t FAST_ABOVE = 12;
 
 }  // namespace
-
-const AppMetadata& mancalaAppMetadata() {
-    return MANCALA_METADATA;
-}
 
 const char* MancalaGame::title() const {
     return mancalaAppMetadata().title;
@@ -132,21 +120,76 @@ void MancalaGame::newGame(Mode mode) {
     seatCount_ = 0;
     seatsAtMs_ = 0;
     sayTurn();
-    snprintf(eventText_, sizeof(eventText_), "Tap a pit on your row to sow its seeds.");
+    setLine(event_, Lang::key("Tap a pit on your row to sow its seeds."));
     markFullDirty();
 }
 
 const char* MancalaGame::sideName(uint8_t player) const {
     if (mode_ == Mode::Local) {
-        return player == 0 ? "Player 1" : "Player 2";
+        return player == 0 ? tr("Player 1") : tr("Player 2");
     }
     if (player == 0) {
-        return "You";
+        return tr("You");
     }
     if (mode_ == Mode::Remote || mode_ == Mode::Waiting) {
         return opponentName_[0] != 0 ? opponentName_ : opponent_;
     }
-    return "Computer";
+    return tr("Computer");
+}
+
+bool MancalaGame::Line::operator==(const Line& o) const {
+    return english == o.english && who == o.who && a == o.a && b == o.b &&
+           strcmp(name, o.name) == 0;
+}
+
+void MancalaGame::setLine(Line& line, const char* english, uint8_t who, unsigned a, unsigned b) {
+    line = Line{};
+    line.english = english;
+    line.who = who;
+    line.a = static_cast<uint16_t>(a);
+    line.b = static_cast<uint16_t>(b);
+}
+
+void MancalaGame::setNamed(Line& line, const char* english, const char* name) {
+    line = Line{};
+    line.english = english;
+    line.who = Line::NAMED;
+    strncpy(line.name, name, sizeof(line.name) - 1);
+}
+
+/* The English says which arguments it takes -- a %s first if any, then
+ * numbers -- and a translation takes the same ones in the same order
+ * (tools/check_lang.py), so the English is read for the shape and the
+ * translation printed with it. */
+void MancalaGame::compose(const Line& line, char* out, size_t size) const {
+    char shape[4] = {};
+    uint8_t n = 0;
+    for (const char* p = line.english; *p != 0; ++p) {
+        if (*p != '%') continue;
+        ++p;
+        if (*p == '%') continue;
+        if (*p == 0) break;
+        if (n < 3) shape[n++] = *p == 's' ? 's' : 'u';
+    }
+    const char* s = line.who == Line::NAMED ? line.name
+                    : line.who < 2         ? sideName(line.who)
+                                           : "";
+    const char* f = tr(line.english);
+    const unsigned a = line.a;
+    const unsigned b = line.b;
+    if (strcmp(shape, "s") == 0) {
+        snprintf(out, size, f, s);
+    } else if (strcmp(shape, "su") == 0) {
+        snprintf(out, size, f, s, a);
+    } else if (strcmp(shape, "suu") == 0) {
+        snprintf(out, size, f, s, a, b);
+    } else if (strcmp(shape, "u") == 0) {
+        snprintf(out, size, f, a);
+    } else if (strcmp(shape, "uu") == 0) {
+        snprintf(out, size, f, a, b);
+    } else {
+        snprintf(out, size, "%s", f);
+    }
 }
 
 bool MancalaGame::humanToMove() const {
@@ -166,23 +209,24 @@ bool MancalaGame::boardLive() const {
 
 void MancalaGame::sayTurn() {
     if (mode_ == Mode::Local) {
-        snprintf(turnText_, sizeof(turnText_), "%s's turn", sideName(board_.turn));
+        setLine(turn_, Lang::key("%s's turn"), board_.turn);
     } else if (board_.turn == 0) {
-        snprintf(turnText_, sizeof(turnText_), "Your turn");
+        setLine(turn_, Lang::key("Your turn"));
     } else {
-        snprintf(turnText_, sizeof(turnText_), "%s's turn", sideName(1));
+        setLine(turn_, Lang::key("%s's turn"), 1);
     }
 }
 
 /* While a move is sown, the top line counts the seeds still in hand. */
 void MancalaGame::sayHand() {
     const unsigned left = sow_.left;
-    const char* who = sideName(sow_.player);
+    const uint8_t who = sow_.player;
     if (left == 0) {
-        snprintf(turnText_, sizeof(turnText_), "%s: all sown", who);
+        setLine(turn_, Lang::key("%s: all sown"), who);
+    } else if (left == 1) {
+        setLine(turn_, Lang::key("%s: 1 seed in hand"), who);
     } else {
-        snprintf(turnText_, sizeof(turnText_), "%s: %u %s in hand", who, left,
-                 left == 1 ? "seed" : "seeds");
+        setLine(turn_, Lang::key("%s: %u seeds in hand"), who, left);
     }
 }
 
@@ -191,12 +235,11 @@ void MancalaGame::sayResult() {
     const unsigned b = board_.seeds[STORE1];
     const uint8_t w = winner(board_);
     if (w == DRAW) {
-        snprintf(turnText_, sizeof(turnText_), "A draw, %u-%u", a, b);
+        setLine(turn_, Lang::key("A draw, %u-%u"), Line::NOBODY, a, b);
     } else if (mode_ != Mode::Local && w == 0) {
-        snprintf(turnText_, sizeof(turnText_), "You win %u-%u!", a, b);
+        setLine(turn_, Lang::key("You win %u-%u!"), Line::NOBODY, a, b);
     } else {
-        snprintf(turnText_, sizeof(turnText_), "%s wins %u-%u", sideName(w),
-                 w == 0 ? a : b, w == 0 ? b : a);
+        setLine(turn_, Lang::key("%s wins %u-%u"), w, w == 0 ? a : b, w == 0 ? b : a);
     }
 }
 
@@ -230,7 +273,7 @@ void MancalaGame::playOurs(AppContext& host, uint8_t pit, uint32_t now) {
         lastAcked_ = false;
         republish(host);
     }
-    eventText_[0] = '\0';
+    event_ = Line{};
     startMove(pit, now);
 }
 
@@ -247,19 +290,26 @@ void MancalaGame::finishNow(AppContext& host) {
 void MancalaGame::afterMove(AppContext& host, const Outcome& outcome, uint8_t mover,
                             uint32_t now) {
     if (outcome.captured > 0) {
-        snprintf(eventText_, sizeof(eventText_), "%s captured %u seeds!",
-                 mover == 1 && mode_ == Mode::Computer ? "The computer" : sideName(mover),
-                 static_cast<unsigned>(outcome.captured));
+        /* Whole sentences where the subject is the computer or the person
+         * holding the console: a verb agrees with its subject. */
+        const unsigned seeds = outcome.captured;
+        if (mover == 1 && mode_ == Mode::Computer) {
+            setLine(event_, Lang::key("The computer captured %u seeds!"), Line::NOBODY, seeds);
+        } else if (mover == 0 && mode_ != Mode::Local) {
+            setLine(event_, Lang::key("You captured %u seeds!"), Line::NOBODY, seeds);
+        } else {
+            setLine(event_, Lang::key("%s captured %u seeds!"), mover, seeds);
+        }
         host.playSound(Sound::Coin);
     } else if (outcome.extraTurn) {
-        snprintf(eventText_, sizeof(eventText_), "Last seed in the store: go again!");
+        setLine(event_, Lang::key("Last seed in the store: go again!"));
     } else {
-        eventText_[0] = '\0';
+        event_ = Line{};
     }
 
     if (outcome.ended) {
         sayResult();
-        snprintf(eventText_, sizeof(eventText_), "A row is empty: game over. Tap New.");
+        setLine(event_, Lang::key("A row is empty: game over. Tap New."));
         const uint8_t w = winner(board_);
         if (mode_ == Mode::Computer) {
             if (w == 0) {
@@ -390,7 +440,7 @@ void MancalaGame::pressMode(AppContext& host) {
                 host.playSound(Sound::Select);
                 newGame(Mode::Computer);
             } else {
-                snprintf(eventText_, sizeof(eventText_), "Press End to stop a nearby game.");
+                setLine(event_, Lang::key("Press End to stop a nearby game."));
                 host.playSound(Sound::Wrong);
                 markDirty();
             }
@@ -404,8 +454,7 @@ void MancalaGame::tapBoard(AppContext& host, int16_t x, int16_t y, uint32_t now)
         return;
     }
     if (remote() && humanToMove() && !sowing_ && !lastAcked_) {
-        snprintf(eventText_, sizeof(eventText_), "Wait: %s has not seen your move yet.",
-                 sideName(1));
+        setLine(event_, Lang::key("Wait: %s has not seen your move yet."), 1);
         markDirty();
         return;
     }
@@ -415,13 +464,19 @@ void MancalaGame::tapBoard(AppContext& host, int16_t x, int16_t y, uint32_t now)
     if (legal(board_, slot)) {
         playOurs(host, slot, now);
     } else if (ownsPit(board_.turn, slot)) {
-        snprintf(eventText_, sizeof(eventText_), "That pit is empty: pick another.");
+        setLine(event_, Lang::key("That pit is empty: pick another."));
         host.playSound(Sound::Wrong);
         markDirty();
     } else {
-        snprintf(eventText_, sizeof(eventText_), "%s sow from the %s row.",
-                 mode_ == Mode::Local ? sideName(board_.turn) : "You",
-                 board_.turn == 0 ? "bottom" : "top");
+        if (mode_ != Mode::Local) {
+            setLine(event_, board_.turn == 0 ? Lang::key("You sow from the bottom row.")
+                                             : Lang::key("You sow from the top row."));
+        } else {
+            setLine(event_,
+                    board_.turn == 0 ? Lang::key("%s sow from the bottom row.")
+                                     : Lang::key("%s sow from the top row."),
+                    board_.turn);
+        }
         host.playSound(Sound::Wrong);
         markDirty();
     }

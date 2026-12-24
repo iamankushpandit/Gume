@@ -14,10 +14,8 @@
 #include "CountryData.h"
 #include "engine/Course.h"
 #include "FlagCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& flagAppMetadata();
+#include "LevelGoal.h"
+#include "catalog/GameListings.h"
 
 /*
  * Guess the Flag.
@@ -90,6 +88,8 @@ private:
 
     static constexpr uint16_t MAX_POOL = 200;
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level button
+    uint8_t drawnToGo_ = 0xFF;      // the same in words, beside the flag
     Course::QuestionDeck deck_;
     uint8_t pool_[MAX_POOL] = {};   // COUNTRY_FACTS rows of the level
     uint16_t poolSize_ = 0;
@@ -102,7 +102,6 @@ private:
     uint8_t correctBtn_ = 0;
     int8_t  selected_   = -1;
     bool    lastCorrect_ = false;
-
 
     uint32_t feedbackUntil_ = 0;
     uint16_t score_    = 0;

@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& whackAMoleAppMetadata();
+#include "catalog/GameListings.h"
 
 class WhackAMoleGame : public AppGame {
 public:

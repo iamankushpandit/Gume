@@ -16,6 +16,11 @@
 #include "ui/LauncherIconArt.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
+#include "ui/TileText.h"
+#if GUME_CARD_GAMES
+#include "wasm/SdMark.h"
+#include "wasm/WasmShelf.h"
+#endif
 
 /* What goes inside one launcher tile: its icon, title and subtitle, in either
  * orientation. Split out of AppRuntimeLauncher.cpp, which keeps the grid, the
@@ -64,7 +69,8 @@ bool LauncherApp::subtitleFits(Ui::Renderer& tft, const char* text, int16_t text
 
 void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry,
                                    const Rect& r, uint16_t fill, bool tall,
-                                   TextStyle title, TextStyle sub, bool wrapSubtitles) {
+                                   TextStyle title, TextStyle sub, bool wrapSubtitles,
+                                   uint8_t wideLines) {
     /* Place the contents as fractions of the tile, and scale them with it.
      *
      * These offsets used to be constants -- icon at r.x + 24, title at
@@ -130,25 +136,19 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
          * implies its cells are alike -- titles at two heights on one page
          * would read as a fault, and would jump as pages turn. */
         const int16_t textW = static_cast<int16_t>(r.w - 6);   // chooseStyles() measures against the same
-        /* A Hindi line already carries room above and below it for its vowel
-         * signs; two pixels more a line is two the title needs. */
-        const int16_t subPitch = static_cast<int16_t>(
-            sub.height() + (Lang::tall() ? 0 : 2 * sub.size));
-        int16_t subY = static_cast<int16_t>(r.y + r.h * 0.906f);
-        if (Lang::tall()) {
-            // Its lowest signs stay two rows clear of the frame.
-            subY = min<int16_t>(subY, static_cast<int16_t>(r.y + r.h - 3 - sub.height() / 2));
-        }
-        const int16_t titleY = static_cast<int16_t>(
-            r.y + r.h * 0.708f - (wrapSubtitles ? subPitch : 0));
-        /* The icon gives way to the title. Hindi's two lines of subtitle are
-         * six pixels more a tile than anybody else's, and on a 240px panel
-         * that put the title over the bottom of every icon. */
-        int16_t iconY = static_cast<int16_t>(r.y + r.h * 0.3125f);
-        if (Lang::tall()) {
-            iconY = min<int16_t>(iconY, static_cast<int16_t>(
-                titleY - (title.height() + 1) / 2 - LauncherIconArt::ICON_HALF * iconScale));
-        }
+        /* The rows are TileText's, which the host test holds to every panel
+         * and every language. A Hindi line already carries room above and
+         * below it for its vowel signs; two pixels more a line is two the
+         * title needs. */
+        const TileText::Line titleLine = title.line();
+        const TileText::Line subLine = sub.line();
+        const int16_t subPitch = TileText::pitch(subLine, sub.size);
+        const TileText::UprightRows rows = TileText::uprightRows(
+            titleLine, subLine, sub.size, r.y, r.h,
+            static_cast<int16_t>(LauncherIconArt::ICON_HALF * iconScale));
+        const int16_t subY = rows.sub2;
+        const int16_t titleY = static_cast<int16_t>(rows.title + (wrapSubtitles ? 0 : subPitch));
+        const int16_t iconY = rows.icon;
         drawLauncherIcon(icon, entry.icon(), r, fill,
                          static_cast<int16_t>(cxT / iconScale),
                          static_cast<int16_t>(iconY / iconScale));
@@ -200,12 +200,32 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
                          static_cast<int16_t>(iconX / iconScale),
                          static_cast<int16_t>(midY / iconScale));
 
-        /* Title above the line and subtitle below it, each by half its own
-         * height, so the gap between them does not grow with the tile. */
-        const int16_t titleH = title.height();
-        const int16_t subH = sub.height();
+        /* The title, 4px, then the subtitle's two lines, as one block
+         * centred on the tile's middle, so the gap between them does not
+         * grow with the tile. Like portrait, the block is laid out for two
+         * lines on EVERY tile -- titles at two heights on one page would
+         * read as a fault -- and a one-line subtitle sits in the middle of
+         * its two. */
+        /* Where a tall language's block of two is taller than the tile --
+         * Hindi on a 240px panel -- the whole launcher takes one line of
+         * subtitle, and where even that is, the title alone
+         * (TileText::wideLines(), asked once by chooseStyles()). */
+        const TileText::Line titleLine = title.line();
+        const TileText::Line subLine = sub.line();
+        const int16_t subPitch = TileText::pitch(subLine, sub.size);
+        const TileText::WideRows rows = TileText::wideRows(titleLine, subLine, sub.size, wideLines, r.h);
+        const int16_t titleY = static_cast<int16_t>(r.y + rows.title);
+        const int16_t firstY = static_cast<int16_t>(r.y + rows.sub1);
         const int16_t textX = static_cast<int16_t>(r.x + r.w * 0.34f);
-        const int16_t textW = static_cast<int16_t>(r.w - (r.x + r.w * 0.34f - r.x) - 8);
+        const int16_t textW = static_cast<int16_t>(r.w - (r.x + r.w * 0.34f - r.x) - 4);
+#if GUME_CARD_GAMES
+        /* The card mark sits in the top right corner, at the title's height:
+         * a title from the card stops short of it. */
+        const int16_t titleW = WasmShelf::onCard(entry)
+            ? static_cast<int16_t>(textW - SdMark::W - 6) : textW;
+#else
+        const int16_t titleW = textW;
+#endif
 
         /* THE INK FOLLOWS THE FILL, which the theme chose. A fixed
          * white here is how Classic drew white labels on light grey tiles
@@ -214,12 +234,36 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
         tft.setTextColor(Ui::onFill(fill), fill);
         tft.setTextDatum(ML_DATUM);
         tft.setTextSize(title.size);
-        Ui::shortenInto(tft, titleText, label, sizeof(label), textW, title.font);
-        tft.drawString(label, textX, static_cast<int16_t>(midY - subH / 2 - 2), title.font);
+        Ui::shortenInto(tft, titleText, label, sizeof(label), titleW, title.font);
+        tft.drawString(label, textX, titleY, title.font);
         tft.setTextSize(sub.size);
         tft.setTextColor(Ui::onFillSoft(fill), fill);
-        Ui::shortenInto(tft, subtitle, label, sizeof(label), textW, sub.font);
-        tft.drawString(label, textX, static_cast<int16_t>(midY + titleH / 2 + 2), sub.font);
+        char second[sizeof(label)];
+        if (wideLines == 0) {
+            // The title alone: nothing of the subtitle fits.
+        } else if (wideLines == 2 && wrapSubtitles && tft.textWidth(subtitle, sub.font) > textW &&
+                   splitIntoTwoLines(tft, subtitle, label, second, sizeof(label), textW, sub.font)) {
+            tft.drawString(label, textX, firstY, sub.font);
+            tft.drawString(second, textX, static_cast<int16_t>(firstY + subPitch), sub.font);
+        } else {
+            Ui::shortenInto(tft, subtitle, label, sizeof(label), textW, sub.font);
+            const size_t kept = strlen(label);
+            if (kept > 1 && kept < strlen(subtitle)) {
+                strcpy(label + LangText::safeLength(label, kept - 1), ".");
+            }
+            /* In a block laid out for two, a line of one sits in the middle
+             * of the two; in a block of one it is that line. */
+            tft.drawString(label, textX,
+                           static_cast<int16_t>(wideLines == 2 ? firstY + subPitch / 2 : firstY),
+                           sub.font);
+        }
         tft.setTextSize(1);
     }
+#if GUME_CARD_GAMES
+    /* SPIKE: what this tile opens comes from the card, not the firmware. */
+    if (WasmShelf::onCard(entry)) {
+        SdMark::draw(tft, static_cast<int16_t>(r.x + r.w - SdMark::W - 5), static_cast<int16_t>(r.y + 5),
+                     Ui::onFill(fill), fill);
+    }
+#endif
 }

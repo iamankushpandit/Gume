@@ -50,6 +50,7 @@ private:
      * one time it is on the panel at all. */
     bool showPassword_ = false;
     uint32_t connectStart_ = 0;
+    uint32_t connectLimitMs_ = 0;   // how long this join is waited for
     uint32_t scanStart_ = 0;
     bool scanPending_ = false;    // draw "Scanning..." first, then block
     /* Whether the key grid is on the panel. Typing repaints the password
@@ -67,9 +68,16 @@ private:
     uint8_t zonePage_ = 0;
     bool lastUpShown_ = false;
     bool lastSyncShown_ = false;
+    bool lastSavedShown_ = false;
     int16_t lastScanCode_ = 0;    // raw scan result, shown on screen
     static constexpr uint8_t MAX_NETS = 20;
     int8_t netIdx_[MAX_NETS] = {}; // indices into the scan result, deduped
+    /* The scan result of the network the console is on as the list is
+     * shown, or -1. A board's scan restarts its station, so it is -1 there;
+     * a platform whose radio belongs to an operating system (Linux,
+     * Android) stays on its network through the scan, and that row says
+     * Connected rather than asking for a password it does not need. */
+    int8_t connectedNet_ = -1;
 
     void startScan(GameHost& host);
     void checkScan();

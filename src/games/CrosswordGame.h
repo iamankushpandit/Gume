@@ -11,13 +11,11 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "CrosswordCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& crosswordAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A small crossword for young players. A word is chosen by pressing one of
  * its squares, or the clue panel for the next word still to do; its clue
@@ -94,6 +92,7 @@ private:
     void drawHint(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Crossword::Puzzle puzzle_;
     Phase phase_ = Phase::Play;
     uint8_t solved_ = 0;                  // a bit per word in puzzle_.words

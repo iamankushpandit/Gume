@@ -1,6 +1,6 @@
 # src/hal
 
-The only place that talks to hardware. Ordinary games should not reach this directly; system screens use `GameHost::board()` and should prefer the narrow access facets when they only need one concern.
+The only place that talks to hardware, but for the card slot and the card-game interpreter's task (`src/wasm/*Esp32.cpp`) and the panel art (`src/ui/PanelArtEsp32.cpp`). Ordinary games should not reach this directly; system screens use `GameHost::board()` and should prefer the narrow access facets when they only need one concern.
 
 ## Which board, and how this code knows
 
@@ -35,6 +35,13 @@ A peripheral the board does not wire is `PIN_NONE`, and the caller guards: `BOAR
   shows a version shows `FIRMWARE_VERSION`, which adds `+<device>`. An
   experimental image (`GUME_EXPERIMENTAL`) takes only its own board's line of
   the manifest, never the `*` fallback
+- `UpdateGate.h` - when that check may run, pure and host-tested
+  (`test/host/update_gate_test.cpp`): once a day, half an hour after a try,
+  never while a game from a card is open (and then no radio is wanted for
+  it), only once the launcher's card watcher has stopped, only with 60 KB
+  free and a 20 KB block, and with the handshake bounded to eight seconds --
+  WiFiClientSecure's own default of 120 was the screen frozen for two
+  minutes. The same rules in every image, card games or not
 - `BoardFeedback.cpp` - RGB LED, BLE and Nearby enable switches
 - `AudioSynth.cpp` - the per-sample synthesiser: script, oscillator,
   resonators, gain. Pure C++, rendered off the device by
@@ -71,7 +78,7 @@ Deleting a player is a storage operation, not a name-list edit. `removePlayer()`
 
 `storageTelemetry()` reports default-partition NVS entries plus the application and watchdog namespace entry counts. System Info -> Memory shows that data with 80% warning and 92% critical soft quota thresholds. Do not call it from per-frame render paths; it enumerates flash-backed metadata.
 
-`factoryReset()` wipes everything in the application namespace and reboots. The watchdog crash namespace is deliberately separate.
+`factoryReset()` leaves the Wi-Fi network, removes the practice files, clears the application namespace, has the platform erase what it keeps besides (`SecretStore::eraseAll()`: on a board the whole NVS partition, because a cleared key's bytes stay readable in the flash until something is written over them) and reboots. The watchdog's crash record is put back round that (`Watchdog::keepRecordThrough()`).
 
 ### Touch
 
@@ -92,7 +99,7 @@ The calibration wizard draws through a `Ui::TftRenderer` of its own over the raw
 
 ### Display
 
-Owns the `TFT_eSPI` instance. Calibration is captured in rotation 1 and derived for other rotations by transform, so `setDisplayRotation()` is safe at runtime. All four rotations are reachable: the profile supplies landscape and portrait, and `screenFlipped()` -- an owner's setting, for an enclosure that holds the board the other way up -- adds half a turn to either. That sum is done by the runtime, in `BrainoApp::effectiveRotation()`; nothing in this directory picks a rotation except the calibration wizard, which borrows rotation 1 and puts back what it found. Brightness is PWM on the backlight pin with a floor of `BRIGHTNESS_MIN = 25` — below that the panel is unreadable and a player could not find the slider to undo it.
+Owns the `TFT_eSPI` instance. Calibration is captured in rotation 1 and derived for other rotations by transform, so `setDisplayRotation()` is safe at runtime. All four rotations are reachable: the profile supplies landscape and portrait, and `screenFlipped()` -- an owner's setting, for an enclosure that holds the board the other way up -- adds half a turn to either. That sum is done by the runtime, in `BrainoApp::effectiveRotation()`; nothing in this directory picks a rotation except the calibration wizard, which borrows rotation 1 and puts back what it found. `layoutMode()` and `screenFlipped()` answer how the screen is read, not what was stored: the pose while Auto decides, and unflipped landscape where `ScreenTurns::possible()` is false, whatever is stored (`ScreenOrientation.h`, pure, `test/host/screen_orientation_test.cpp`). The stored pair is read only by the private `storedPortrait()` / `storedFlipped()`, and nothing rewrites it for either override. Brightness is PWM on the backlight pin with a floor of `BRIGHTNESS_MIN = 25` — below that the panel is unreadable and a player could not find the slider to undo it.
 
 **Waking a panel is Sleep Out AND Display ON.** `displayWake()` sends `0x11`
 and then `0x29`, unconditionally. Sleep Out alone is enough on the ILI9341 --
@@ -292,6 +299,30 @@ Sine wave at a configurable frequency, frequency sweep, volume steps and tone
 bursts approximating each cue. The three questions it answers: does GPIO26
 reach the speaker? Is output level audible? Where does distortion begin?
 
+### SD card
+
+Nobody keeps the card mounted. `Board::sdHold()` mounts it for one piece of
+work and `Board::sdLetGo()` gives it back; the pair nests and is safe from
+the loop and a task at once (one recursive lock, held for as long as the
+card is). `mountSd()` at boot is a hold and a let-go, and `sdReady()` is
+what the last look found, not a mount.
+
+- **Why:** a mounted card holds heap from the mount to the unmount whether
+  a file is open or not -- about 26 KB with five open-file slots, measured
+  -- and that was a card game's working memory. Mounted per look, a card
+  costs nothing while it sits in the slot, and a card put in or taken out
+  is seen with no reboot.
+- **A hold blocks**, tens of milliseconds for a mount, so it belongs in a
+  screen's `begin()` or on a task (`WasmFiles`' look, every ten seconds
+  while the launcher is up or the setup gives players their games, on a
+  board that has a slot), never in `update()` or `render()`.
+- **Balance every hold**, on every return. `drawBmp()` and
+  `ContentLoader` do it with a small struct whose destructor lets go.
+- **`SD.begin()` and `SD.end()` appear in `Board.cpp` and nowhere else.**
+- The pins are the profile's `SdProfile`. The two `wasmspike*` bench
+  images alone may name others (`WASM_SPIKE_SD_*`), for the 4-inch board
+  whose slot is not in its profile.
+
 ### RGB LED
 
 LEDC PWM, common anode (inverted drive). `setRgbColor()` holds a colour, `pulseRgb()` shows one briefly, `tickRgb()` fades it and must be called every frame from the main loop. `beepOk()`/`beepError()` live in `BoardAudioCues.cpp` now and are the two cues that also pulse the LED; a screen wanting any other sound calls `playSound()` and pulses the LED itself if the moment deserves a colour. On a board with no audio path the pulse is the whole of the feedback, which is why the ones that replace a `beepOk()` keep it by hand. Whether the drive is inverted comes from `BOARD.rgb.commonAnode`, not from an assumption in the driver.
@@ -325,6 +356,8 @@ router can only be read off that router's client list or a packet capture.
 **These, the opt-in BLE beacon and the update check in `BoardUpdate.cpp` are the only outbound flows the firmware has, and that list is closed.** No analytics, no usage or crash reporting, no other HTTP/UDP/DNS request, and nothing transmitted that carries a player's name, profile name, score, progress or typing. `BoardNetwork.cpp` and `BoardUpdate.cpp` are where such a thing would be added, so they are where it gets refused: a fifth flow needs agreement in an issue before the code exists. See [CONTRIBUTING.md](../../CONTRIBUTING.md#no-data-collection).
 
 The update check is the worked example of how that agreement is supposed to go. It was argued as a change to what the product promises, not reviewed as a feature, and it was then built so the promise is checked rather than asserted: the request carries nothing about the device, and the address shown to the owner is compiled in rather than read out of the response. `tools/check_privacy.py` fails on either being lost.
+
+**Nothing is asked without a saved network and the time switched on, and the code that asks is what checks.** `Board::mayAskInternet()` is that one question. `detectTimezone()`, `ntpUdpProbe()`, `applyTimeConfig()` and `tickUpdateCheck()` each ask it themselves, so a new caller cannot forget; a new request asks it too. Switching the time off, or forgetting the network, also stops lwIP's client (`stopTimeSync()`), which otherwise goes on polling by itself. `test/host/internet_requests_test.cpp` compiles these files over a network that is always up and counts what leaves.
 
 Credentials and the NTP hot-path settings are cached in RAM because the state machine polls them at ~27 Hz and hitting NVS that often wasted cycles and flooded the log with `nvs_get_str NOT_FOUND`.
 
@@ -408,8 +441,8 @@ board itself.*
   brings either up. Nothing it touches is driven, and it must stay ahead of
   `beginAudio()`: on Media I/O, IO17 is the amplifier's bit clock.
 - **A power key's short press is the Lock button.** `KeysProfile::keyPower`
-  names its port (P0_7 on the Attaky Core) and `pollNavKey()` reports it as
-  `NavKey::Power`, which the runtime consumes above the active screen --
+  names its port (P0_7 on the Attaky Core) and `Board::pollControls()`
+  reports it as `HeldControls::power`, which the runtime consumes above the active screen --
   on the launcher too -- and turns into `lockAndSleepNow()`; no screen ever
   sees it. It follows BOOT's rules: it counts as activity, wakes a sleeping
   panel and dismisses the saver like any key, does nothing on the lock
@@ -424,9 +457,10 @@ board itself.*
   register a half per frame while nobody types -- the rows are held low,
   so any key shows on the columns -- and walks the rows only while a key
   is down. The runtime hands the character to the active screen through
-  `GameHost::typedChar()`, beside `navKey()`. Five fields take it: a
+  `GameHost::typedChar()`, which screens read with `hostTypedChar()`. Five fields take it: a
   player's name and a Nearby peer's (through `Ui::Keypad::fromTyped()`,
-  so they accept exactly the keypad's capitals, digits and space), both
+  so they accept exactly the keypad's letters, small and capital, digits and
+  space), both
   admin PIN pads (digits, Delete, Enter), and the Wi-Fi password (what was
   typed, case and punctuation included). The keyboard's one Shift is
   printed as a phone's up arrow and is pressed like one: tapped alone it
@@ -513,7 +547,7 @@ What a capability does:
 - `NavKeys` -- `heldControls()` adds what the module holds to `pollControls()`'s set every frame, beside the board's own keys and **before** `turnForScreen()`. So a gamepad and the Core's keys are one held set above the HAL, turned for the rotation the same way, and nothing upstream can tell them apart.
 - `Typing` -- `typedChar()` is `pollTypedChar()`'s answer.
 - `Battery` -- `readBattery()` is what `Board::sampleModuleBattery()` publishes, from the battery task.
-- `Storage`, `Sound` -- `mountSd()` and the I2S branch of `beginAudio()` ask `Modules::allows()`, which is a constant true on a board without a table.
+- `Storage`, `Sound` -- `sdHold()` (every mount of the card, `mountSd()`'s look at boot included) and the I2S branch of `beginAudio()` ask `Modules::allows()`, which is a constant true on a board without a table.
 
 **Slots are for modules that share lines.** In a slot the first driver by `order` whose probe answers is the module there, and the rest are not asked; a probe that could not run (`Probe::Unknown`) decides the slot as unknown and nothing in it is used, because a guess about who owns a line is how a line gets driven into somebody else's chip. A `byElimination` driver -- Media I/O, which has no identity a host can read -- is present only when nothing else in its slot was found. Each slot logs one line, `[expand] module=<tag> sd=allowed|skipped audio=allowed|skipped`, which is the line the Expand check always printed.
 
@@ -546,6 +580,26 @@ The keys, on the boards that have them -- today the Attaky Core, whose own keys 
 `BoardExpander.cpp` holds the Core's own AW9523 writes -- the status LED's (see RGB LED above), and at boot the touch reset (`driveTouchReset()`, which also leaves every other port an input -- so the Core's keys need nothing more), `allInputs()` for a key expander that is not the reset's, and `park()` for an expander the firmware drives no port of. `GUME_HAS_IO_EXPANDER` only.
 
 **An expander nobody drives still has to be written once.** An AW9523 does not power up as inputs: strapped to 0x58 it comes up with all sixteen ports outputs driving LOW (datasheet Table 1), and the Core's 0x58 is where the other chips' interrupt lines arrive -- touch on P0_4, the gauge's alert on P0_2, the IMU on P1_5 and P1_6, the 0x59 expander's own interrupt on P1_7, the gamepad's halves on P1_4 and P0_7, the keyboard's left half on P0_1. The firmware used to leave that part alone, which meant holding every one of those lines low against its owner's output or pull-up for as long as it ran. `BoardProfile::parked.parkedExpander` names such a part (0 on every other board; `BoardConfig.h` refuses the address of an expander the firmware does drive), and `Board::begin()` calls `BoardExpander::park()` on it as soon as the bus is up and **before the touch reset is released**, since one of those lines is the touch controller's interrupt. `park()` is `allInputs()` plus the part's interrupt enables switched off (0x06 and 0x07 to 0xFF): interrupts fire only for inputs, so parking is what would start them, and a latched INTN is a line held low until its input registers are read, which nothing here does. It then logs `[expander] 0x58 inputs P0=0x.. P1=0x..`, both input registers, which is where the levels of those lines can be read on a bench (`not answering` if the part did not). **Leaving a part alone is not leaving its lines alone**: a new expander in a profile is either driven or parked.
+
+## AppImage.h -- how long the running app is
+
+System Info's Sketch row is the length of the app image this board is
+running, and it is read from the image's own headers: the 24-byte image
+header, each segment's header and data, the checksum byte, padding to 16 and
+the appended SHA-256 -- the sum ESP-IDF's `image_load()` does, and so
+`firmware.bin`'s size. `AppImage.h` is that sum, pure and tested by
+`test/host/app_image_test.cpp`; `SystemFactsEsp32.cpp` gives it the flash,
+finds the partition that holds its own code from the partition table, and
+works it out once. Free app is that partition's size less the image.
+
+**Never `ESP.getSketchSize()`.** The core answers it with
+`esp_image_verify()`, which outside the bootloader hashes the whole 3.4 MB
+image every call, and System Info builds its Board tab on opening and on
+every telemetry tick (issue 64). The bootloader already verified the image.
+Nor `ESP.getFreeSketchSpace()`, which is the size of the next OTA partition:
+with one app partition, the size of the one running. `check_frame_rules.py`
+refuses both anywhere under `src/`. And the partition is found without the
+OTA API, which no image carries (`check_privacy.py`).
 
 ## Clock.{h,cpp}
 
@@ -639,7 +693,13 @@ pieces, and only the first differs between platforms.
   load, and books the time to the state `BrainoApp::tickPowerMonitor()` last
   published. System Info's Batt tab, the console's `power` command and the
   `[power]` log lines (one a minute, the whole table every ten) read the same
-  ledger.
+  ledger. **Each line goes to the port in one write**: `PowerLogLine.h`
+  composes the minute's line in a fixed buffer, details and line end
+  included, and `test/host/power_log_line_test.cpp` counts the writes. It
+  went out a write per detail once, and a console reply on the loop landed
+  in the middle of it; a log line this task, or any task but the loop,
+  prints must be one `printf` with its `\n` or one `write()`, never a run
+  of `print`s ending in `println` (two writes, even for one string).
 - **`PowerLedger` is the analysis**, and it is pure: no Arduino, no clock, tested
   by `test/host/power_ledger_test.cpp`. Time is divided between states (awake,
   saver, lock, asleep; the lamp's band; Wi-Fi, Bluetooth, case lights) and each
@@ -692,9 +752,17 @@ The runtime owns when (`BrainoApp::tickDeepSleep()`,
 processor to 80 MHz (`lowerClock()` / `restoreClock()`) and stops and starts
 the Wi-Fi station (`stopStation()` / `startStation()`); the host's answers
 no, since `HostSleep` does the Linux equivalent. The runtime decides when
-(`enterSleep()`, `tickStationRest()`, `wakeFromSleep()`), and `Board::
+(`enterSleep()`, `tickStationRest()`, `wakeFromSleep()`), and so does a
+game from a card, which stops the station for as long as it is open and
+starts it again in its `end()` (`WasmApp::restWifi()` / `wakeWifi()`;
+see "Games from a card" in the root CLAUDE.md), and `Board::
 restWifiForSleep()` / `wakeWifiFromSleep()` keep the time sync state machine
-still while the station is down and set it going again after.
+still while the station is down and set it going again after. The two share
+one switch, `Board::wifiResting()`, which does not say who stopped it. The
+game keeps that itself until it closes (`wasm/WifiRest.h`, pure,
+`test/host/wifi_rest_test.cpp`): a wake from sleep starts the station and the
+game stops it again, but the screen saver leaves it stopped, and a game that
+took that for "nothing to start" left Wi-Fi off after it closed.
 
 **Stop, never `WiFi.mode(WIFI_OFF)`.** The core's `mode(WIFI_OFF)` follows
 `esp_wifi_stop()` with `esp_wifi_deinit()`, and a de-init beside a live
@@ -706,6 +774,32 @@ deferred, which is the safe direction, and the next `WiFi.mode(WIFI_STA)`
 returns early as it always did. `esp_wifi_start()` raises STA_START, where
 the core re-applies its stored modem-sleep choice -- which is why
 `WifiApp::end()` must put that choice back to on.
+
+## SecretStore: how the Wi-Fi password is kept, and forgotten
+
+`SecretStore::wifiPassword()` answers `Readable`, `Sealed` or `MemoryOnly`,
+one `.cpp` per platform: a board says Readable (plain flash, no encryption
+turned on), the host says what `HostNvs` does with it. About's page on the
+password has words for each and shows this platform's; it told every Linux
+and Android console that the password was plain text readable over USB until
+issue 86. **Change how a platform keeps the password and this answer changes
+in the same commit.**
+
+`forgetWifi()` and `eraseAll()` clear what the platform keeps of a network, or
+of anything, outside Braino's own settings. On a board the first is the Wi-Fi
+driver's own NVS namespace, where releases up to 5.10.0 let it store the name
+and the password in the clear, and the second is the whole partition; the host
+keeps nothing of the kind. **A network that is forgotten is also left**
+(`Board::leaveWifi()`): forgetting used to clear the settings alone, and the
+station stayed joined until a restart -- on the Linux consoles until they were
+switched off (issue 136).
+
+**A join outlives the Wi-Fi screen.** Only that screen saved a network once it
+had connected, so Home pressed straight after JOIN left the console on a
+network it did not know it had. `WifiApp::end()` hands a join still under way
+to `Board::finishJoin()`, which saves it if it connects in time and leaves it
+if not. `Board::wifiChosen()` is true from the choice on, and is what the
+first-time setup goes by.
 
 ## No charge detection
 
@@ -897,11 +991,25 @@ Two contracts worth respecting:
 - The hardware watchdog is armed lazily on the **first `feed()`**, not in `begin()`, because boot can legitimately block for minutes inside the touch-calibration wizard waiting for a finger.
 - Anything that blocks for a long time on purpose must sit between `pause()` and `resume()` — calibration and factory reset already do.
 
+`noteScreenLeft()` is the screen heap comparison, and its baseline is
+`screenHeap()`, not `ESP.getFreeHeap()`: free heap plus what
+`heldOutsideScreens()` has been told is held on purpose outside any screen.
+Three things tell it, each with the bytes its allocation took: the card
+watcher's task (`WasmFilesEsp32.cpp`, taken when the launcher starts it and
+given back when the loop deletes it, which frees it in that call because the
+task waits suspended on the loop's core), the watcher's list and the data
+partition's mount (`DataFilesEsp32.cpp`), the last two once for the
+console's life. Anything else a screen leaves behind is still logged --
+but not while `borrowedOutsideScreens(true)` stands, which the card
+watcher says round each look: the look mounts the card on its own task,
+across several frames, and the launcher can be left in the middle of it with
+the mount's heap still out.
+
 Use `setContext()` to label the current screen so a post-crash report says where it happened. The runtime sets it on every screen change from the active app definition, or to `Launcher` for the home screen.
 
 `pause()`/`resume()` are reference counted and `Watchdog::Pause` is the RAII form — prefer it, because several of these call sites have early returns. It is used wherever the loop blocks on purpose -- for example `runTouchCalibration()` (waits for a finger), `ntpUdpProbe()` (DNS plus a 4s reply wait), `detectTimezone()` (DNS plus a 5s HTTP round trip), the update-manifest fetch, the BLE beacon and scanner start-up and the screen saver's entry. On Linux the watchdog is `host/src/HostWatchdog.cpp`, which `host/CMakeLists.txt` puts in place of `Watchdog.cpp`. Add the guard to anything new that blocks the loop task for seconds.
 
-The crash record uses its **own** NVS namespace, separate from the application data, and `factoryReset()` deliberately leaves it alone — an administrator resetting a device that keeps crashing is exactly when that history matters. It is written only after an unclean reset, so flash wear is a non-issue; the per-second breadcrumb goes to RTC memory, which costs nothing.
+The crash record uses its **own** NVS namespace, separate from the application data, and `factoryReset()` deliberately keeps it, read before the flash is erased and written back after (`keepRecordThrough()`) — an administrator resetting a device that keeps crashing is exactly when that history matters. It is written only after an unclean reset, so flash wear is a non-issue; the per-second breadcrumb goes to RTC memory, which costs nothing.
 
 `begin()` is called from `BrainoApp::begin()` right after `Board::begin()` (so the crash report is the first thing in the log) and `feed()` is the first statement in `BrainoApp::loop()`. The bringup env is wired the same way.
 
@@ -931,8 +1039,9 @@ ESP32-2432S028R. `docs/PORTING.md` is the checklist for adding a board.
   board took three builds for that reason: the first report in words was
   fitted to the wrong fault, and the photographs that followed fitted every
   colour on the screen to inversion plus a red/blue swap at once. Ask for a
-  photograph of the launcher -- its three tile fills and two themes are
-  known values -- and read the mapping off it before changing a flag.
+  photograph of the launcher -- its three tile fills and the theme's bar
+  and text are known values -- and read the mapping off it before changing
+  a flag.
 - **The boot log states what the board IS.** `[boot] device=...` is the
   firmware's own id (`Board::deviceId()`), never the MAC -- see "No identifiers
   in this repository". `board=` and `panel=` are compiled in and therefore

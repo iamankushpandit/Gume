@@ -24,9 +24,9 @@
  * E32R28T-1's red and green were once declared the wrong way round on
  * exactly that kind of reading. So: one step for each thing the firmware can
  * do to a light, held for a few seconds, blinking so that it stands out from
- * a light that is simply on, with the step's name on the serial log and
- * along the bottom of the screen as it starts. The last step is every light at rest. That is the one the test was
- * written for: whatever is still lit then is not the firmware's to put out.
+ * a light that is simply on, with the step's name on the serial log and in
+ * a notice as it starts. The last step is every light at rest. That is the
+ * one the test was written for: whatever is still lit then is not the firmware's to put out.
  *
  * Nothing here blocks. tickLightTest() runs every frame and reaches the bus
  * only on the frames a light changes, which is a few times a second. */

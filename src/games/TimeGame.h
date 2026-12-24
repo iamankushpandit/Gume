@@ -14,11 +14,9 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "TimeCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& timeGameAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course in reading the clock: what each level asks, and the wrong
  * options each question offers, are in TimeCourse.h; this is the screen. */
@@ -43,6 +41,7 @@ private:
     void drawPrompt(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     /* Levels 6 and 9 are too many to number, and draw at random. */
     RecentQuestions recent_;

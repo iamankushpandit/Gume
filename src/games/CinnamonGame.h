@@ -11,12 +11,10 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "CinnamonCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& cinnamonAppMetadata();
+#include "catalog/GameListings.h"
 
 class CinnamonGame : public AppGame {
 public:
@@ -70,6 +68,7 @@ private:
     uint16_t score_ = 0;
     uint16_t bestScore_ = 0;
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     /* The level the run on screen is playing; the ladder may have moved on
      * since, and the next run takes it up. */
     uint8_t runLevel_ = 1;

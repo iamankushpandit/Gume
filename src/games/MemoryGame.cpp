@@ -10,6 +10,9 @@
 #include "MemoryGame.h"
 #include "engine/AppRegistry.h"
 #include "engine/ContentLoader.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t CARD_BACK = 0x24BD;
@@ -62,26 +65,6 @@ static_assert(LAND.gridTop >= TOP_BAR_HEIGHT + 28 && PORT.gridTop >= TOP_BAR_HEI
               "the grid would reach the counters");
 static_assert(8 + 160 <= GAME_CANVAS_HEIGHT, "the counters' strip is wider than the portrait canvas");
 
-constexpr AppScoreInfo MEMORY_SCORE = {
-    "memory", "Memory", "memBest", "moves", true
-};
-
-constexpr AppMetadata MEMORY_METADATA = {
-    "memory",
-    "Memory",
-    "Memory Match",
-    "Match pairs.",
-    "Memory",
-    "Flip cards to find matching pairs.",
-    &MEMORY_SCORE,
-    LauncherIcon::Memory,
-    0,
-    true,
-};
-}
-
-const AppMetadata& memoryAppMetadata() {
-    return MEMORY_METADATA;
 }
 
 const char* MemoryGame::title() const {
@@ -356,24 +339,34 @@ void MemoryGame::renderDynamic(AppContext& host) {
      * is 30px below the bar, so this rect cannot reach a card. */
     if (moves_ != drawnMoves_ || bestMoves_ != drawnBest_) {
         tft.fillRect(8, TOP_BAR_HEIGHT + 2, 160, 26, Ui::bg());
-        char line[24];
+        char line[72];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(line, sizeof(line), "Moves %u", static_cast<unsigned>(moves_));
+        snprintf(line, sizeof(line), tr("Moves %u"), static_cast<unsigned>(moves_));
         tft.drawString(line, 8, TOP_BAR_HEIGHT + 2, 2);
         /* Below the full board the level is what is worth reading; the best
          * is kept for the full board only. */
         char wide[MemoryCourse::LEVEL_LINE_MAX + 1];
         if (!fromCard_ && !MemoryCourse::keepsBest(board_.level)) {
-            MemoryCourse::levelLine(board_.level, wide, sizeof(wide));
+            MemoryCourse::levelLine(board_.level, wide, sizeof(wide), Lang::tr);
         } else if (bestMoves_ > 0) {
-            snprintf(wide, sizeof(wide), "Best %u", static_cast<unsigned>(bestMoves_));
+            snprintf(wide, sizeof(wide), tr("Best %u"), static_cast<unsigned>(bestMoves_));
         } else {
-            snprintf(wide, sizeof(wide), "Best --");
+            snprintf(wide, sizeof(wide), "%s", tr("Best --"));
         }
         tft.drawString(wide, 8, TOP_BAR_HEIGHT + 18, 1);
         drawnMoves_ = moves_;
         drawnBest_ = bestMoves_;
+        goal_.forget();
+    }
+
+    /* Beside the level's line, right of all it can clear. A step is a board
+     * cleared in few moves, so the dots move with the last pair; a board
+     * from the card moves no level and has none. */
+    if (!fromCard_) {
+        constexpr int16_t GOAL_W = 60;
+        goal_.draw(tft, ladder_, climbed_ && allMatched(),
+                   Rect{static_cast<int16_t>(tft.width() - 6 - GOAL_W), TOP_BAR_HEIGHT + 5, GOAL_W, 10});
     }
 
     /* Painted once when the board comes out. It never has to be erased here:
@@ -384,17 +377,17 @@ void MemoryGame::renderDynamic(AppContext& host) {
         const Layout l = layoutFor(w, tft.height());
         tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
         tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::success());
-        tft.setTextColor(Ui::success(), Ui::panel());
+        tft.setTextColor(Ui::readOn(Ui::success(), Ui::panel()), Ui::panel());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("You matched all!", static_cast<int16_t>(w / 2), l.titleY, 4);
+        tft.drawString(tr("You matched all!"), static_cast<int16_t>(w / 2), l.titleY, 4);
         if (climbed_) {
             /* A step up names the level the next board is from. */
             char next[MemoryCourse::LEVEL_LINE_MAX + 1];
-            MemoryCourse::levelLine(ladder_.level(), next, sizeof(next));
-            tft.setTextColor(YELLOW, Ui::panel());
+            MemoryCourse::levelLine(ladder_.level(), next, sizeof(next), Lang::tr);
+            tft.setTextColor(Ui::readOn(YELLOW, Ui::panel()), Ui::panel());
             tft.drawString(next, static_cast<int16_t>(w / 2), l.lineY, 2);
         } else {
-            tft.drawString("Tap to play again", static_cast<int16_t>(w / 2), l.lineY, 2);
+            tft.drawString(tr("Tap to play again"), static_cast<int16_t>(w / 2), l.lineY, 2);
         }
         tft.setTextDatum(TL_DATUM);
         drawnPanel_ = true;

@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: humanbody
+
 // Host-side test of src/games/HumanBodyCourse.h: every question Human Body
 // can ask.
 //

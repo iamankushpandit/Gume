@@ -12,11 +12,9 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "NumberLineCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& numberLineAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course in the number line: what each level asks, and the wrong options,
  * are in NumberLineCourse.h; this is the screen. */
@@ -53,6 +51,7 @@ private:
     void drawLine(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     NumberLineCourse::Question q_;
     uint16_t item_ = 0;

@@ -15,30 +15,10 @@
 using namespace MoneyLayout;
 
 namespace {
-constexpr AppScoreInfo MONEY_SCORE = {
-    "money", "Money", "moneyBest", "pts", false
-};
-
-constexpr AppMetadata MONEY_METADATA = {
-    "money",
-    "Money",
-    nullptr,
-    "Coins and notes.",
-    "Money",
-    "Coins, notes and change in six currencies.",
-    &MONEY_SCORE,
-    LauncherIcon::Money,
-    1,
-    true,
-};
 
 /* The player's money, stored as its index plus one: 0 is "not chosen yet",
  * which is what a player who has never opened the game reads back. */
 constexpr const char* CURRENCY_KEY = "moneyCur";
-}
-
-const AppMetadata& moneyAppMetadata() {
-    return MONEY_METADATA;
 }
 
 const char* MoneyGame::title() const {

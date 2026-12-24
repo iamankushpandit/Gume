@@ -43,7 +43,8 @@ inline uint8_t clampLevel(Op op, uint8_t level) {
 inline bool taught(uint8_t level) { return level <= DEMO_LEVELS; }
 
 inline const char* opName(Op op) {
-    static const char* const NAMES[OP_COUNT] = {"Add", "Take away", "Times", "Divide"};
+    static const char* const NAMES[OP_COUNT] = {Lang::key("Add"), Lang::key("Take away"),
+                                                 Lang::key("Times"), Lang::key("Divide")};
     return NAMES[static_cast<uint8_t>(op)];
 }
 inline char opSymbol(Op op) {
@@ -53,22 +54,26 @@ inline char opSymbol(Op op) {
 
 inline const char* levelName(Op op, uint8_t level) {
     static const char* const NAMES[OP_COUNT][MAX_LEVELS] = {
-        {"One digit", "Make ten or more", "Two digits", "Carry the 1", "Three digits",
-         "Four digits", ""},
-        {"One digit", "Two take one", "Two digits", "Borrow a ten", "Three digits",
-         "Borrow across a 0", "Four digits"},
-        {"Small tables", "Tables to 81", "Two digits", "Carry the tens", "Three digits",
-         "Two by two", "Three by two"},
-        {"Small tables", "Share each digit", "Carry the first", "Carry a remainder",
-         "Three digits", "Left over", "Four digits"},
+        {Lang::key("One digit"), Lang::key("Make ten or more"), Lang::key("Two digits"),
+         Lang::key("Carry the 1"), Lang::key("Three digits"), Lang::key("Four digits"), ""},
+        {Lang::key("One digit"), Lang::key("Two take one"), Lang::key("Two digits"),
+         Lang::key("Borrow a ten"), Lang::key("Three digits"), Lang::key("Borrow across a 0"), Lang::key("Four digits")},
+        {Lang::key("Small tables"), Lang::key("Tables to 81"), Lang::key("Two digits"),
+         Lang::key("Carry the tens"), Lang::key("Three digits"), Lang::key("Two by two"), Lang::key("Three by two")},
+        {Lang::key("Small tables"), Lang::key("Share each digit"), Lang::key("Carry the first"),
+         Lang::key("Carry a remainder"), Lang::key("Three digits"), Lang::key("Left over"), Lang::key("Four digits")},
     };
     return NAMES[static_cast<uint8_t>(op)][clampLevel(op, level) - 1];
 }
 
+/* The longest English line and the longest English hint; a buffer for a
+ * translation is TEXT_ROOM times either, since a letter may be two bytes and
+ * a language's words longer. The game draws `tr` = Lang::tr into them. */
+constexpr uint8_t TEXT_ROOM = 3;
 constexpr uint8_t LEVEL_LINE_MAX = 34;
-inline int levelLine(Op op, uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(op, level)),
-                    levelName(op, level));
+inline int levelLine(Op op, uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(op, level)),
+                    tr(levelName(op, level)));
 }
 
 /* ----------------------------------------------------------------- building */
@@ -259,131 +264,130 @@ inline bool isCarry(const Step& s) {
  * across the screen, which the course test holds them to. */
 constexpr uint8_t HINT_MAX = 88;
 
-inline void prompt(const Step& s, char* out, size_t len) {
+inline void prompt(const Step& s, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     const unsigned x = s.x, y = s.y, z = s.z, v = s.v;
     switch (s.kind) {
         case Kind::AddDigit:
             if (s.u) {
-                if (z) snprintf(out, len, "%s: %u + the carried 1", columnName(s.v), x);
-                else snprintf(out, len, "%s: only the %u. What goes below it?", columnName(s.v), x);
+                if (z) snprintf(out, len, tr("%s: %u + the carried 1"), tr(columnName(s.v)), x);
+                else snprintf(out, len, tr("%s: only the %u. What goes below it?"), tr(columnName(s.v)), x);
             } else if (z) {
-                snprintf(out, len, "%s: %u + %u + the carried 1", columnName(s.v), x, y);
+                snprintf(out, len, tr("%s: %u + %u + the carried 1"), tr(columnName(s.v)), x, y);
             } else {
-                snprintf(out, len, "%s: %u + %u", columnName(s.v), x, y);
+                snprintf(out, len, tr("%s: %u + %u"), tr(columnName(s.v)), x, y);
             }
             return;
         case Kind::Carry:
-            snprintf(out, len, "%u is ten or more. What do you carry to the %s?", x,
-                     columnNameLower(s.v));
+            snprintf(out, len, tr("%u is ten or more. What do you carry to the %s?"), x,
+                     tr(columnNameLower(s.v)));
             return;
         case Kind::CarryOut:
-            snprintf(out, len, "%u is ten or more, and no column is left. Write the carry.", x);
+            snprintf(out, len, tr("%u is ten or more, and no column is left. Write the carry."), x);
             return;
         case Kind::SubDigit:
-            if (s.u) snprintf(out, len, "%s: nothing to take from the %u. What goes below?", columnName(s.v), x);
-            else snprintf(out, len, "%s: %u - %u", columnName(s.v), x, y);
+            if (s.u) snprintf(out, len, tr("%s: nothing to take from the %u. What goes below?"), tr(columnName(s.v)), x);
+            else snprintf(out, len, tr("%s: %u - %u"), tr(columnName(s.v)), x, y);
             return;
         case Kind::Borrow:
             if (s.u > s.y + 1) {
-                snprintf(out, len, "%u is less than %u and the %s are 0. Borrow from the %s: "
-                         "the %u becomes?", z, v, columnNameLower(static_cast<uint8_t>(s.y + 1)),
-                         columnNameLower(s.u), x);
+                snprintf(out, len, tr("%u is less than %u and the %s are 0. Borrow from the %s: the %u becomes?"), z, v, tr(columnNameLower(static_cast<uint8_t>(s.y + 1))),
+                         tr(columnNameLower(s.u)), x);
             } else {
-                snprintf(out, len, "%u is less than %u: borrow from the %s. What does the %u become?",
-                         z, v, columnNameLower(s.u), x);
+                snprintf(out, len, tr("%u is less than %u: borrow from the %s. What does the %u become?"),
+                         z, v, tr(columnNameLower(s.u)), x);
             }
             return;
         case Kind::BorrowZero:
-            snprintf(out, len, "The 0 took a ten and lends one on. What does it become?");
+            snprintf(out, len, "%s", tr("The 0 took a ten and lends one on. What does it become?"));
             return;
         case Kind::MulDigit:
-            if (z) snprintf(out, len, "%s: %u x %u + the carried %u", columnName(s.v), x, y, z);
-            else snprintf(out, len, "%s: %u x %u", columnName(s.v), x, y);
+            if (z) snprintf(out, len, tr("%s: %u x %u + the carried %u"), tr(columnName(s.v)), x, y, z);
+            else snprintf(out, len, tr("%s: %u x %u"), tr(columnName(s.v)), x, y);
             return;
         case Kind::MulCarry:
-            snprintf(out, len, "%u: how many tens do you carry to the %s?", x, columnNameLower(s.v));
+            snprintf(out, len, tr("%u: how many tens do you carry to the %s?"), x, tr(columnNameLower(s.v)));
             return;
         case Kind::MulCarryOut:
-            snprintf(out, len, "%u, and nothing left to multiply. Write its tens in front.", x);
+            snprintf(out, len, tr("%u, and nothing left to multiply. Write its tens in front."), x);
             return;
         case Kind::Placeholder:
-            snprintf(out, len, "Now times the tens digit. What goes in the ones first?");
+            snprintf(out, len, "%s", tr("Now times the tens digit. What goes in the ones first?"));
             return;
         case Kind::DivDigit:
-            snprintf(out, len, "How many %us make %u, or nearly?", y, x);
+            snprintf(out, len, tr("How many %us make %u, or nearly?"), y, x);
             return;
         case Kind::DivSkip:
-            snprintf(out, len, "No %us fit in %u. What do you carry in front of the %u?", y, x, z);
+            snprintf(out, len, tr("No %us fit in %u. What do you carry in front of the %u?"), y, x, z);
             return;
         case Kind::DivCarry:
-            snprintf(out, len, "%u x %u = %u. What is left of %u? Carry it in front of the %u.", z, y,
+            snprintf(out, len, tr("%u x %u = %u. What is left of %u? Carry it in front of the %u."), z, y,
                      z * y, x, v);
             return;
         case Kind::DivRemainder:
-            snprintf(out, len, "%u x %u = %u. What is left of %u at the end?", z, y, z * y, x);
+            snprintf(out, len, tr("%u x %u = %u. What is left of %u at the end?"), z, y, z * y, x);
             return;
     }
 }
 
-inline void working(const Step& s, char* out, size_t len) {
+inline void working(const Step& s, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     const unsigned x = s.x, y = s.y, z = s.z, v = s.v, d = s.digit;
     switch (s.kind) {
         case Kind::AddDigit:
             if (s.u) {
-                if (z) snprintf(out, len, "%u + 1 = %u. Write %u.", x, x + 1, d);
-                else snprintf(out, len, "Only the %u here. Write %u.", x, d);
+                if (z) snprintf(out, len, tr("%u + 1 = %u. Write %u."), x, x + 1, d);
+                else snprintf(out, len, tr("Only the %u here. Write %u."), x, d);
             } else if (z) {
-                snprintf(out, len, "%u + %u + 1 = %u. Write %u.", x, y, x + y + 1, d);
+                snprintf(out, len, tr("%u + %u + 1 = %u. Write %u."), x, y, x + y + 1, d);
             } else {
-                snprintf(out, len, "%u + %u = %u. Write %u.", x, y, x + y, d);
+                snprintf(out, len, tr("%u + %u = %u. Write %u."), x, y, x + y, d);
             }
             return;
         case Kind::Carry:
-            snprintf(out, len, "%u is 1 ten and %u. Carry the 1 to the %s.", x, x % 10,
-                     columnNameLower(s.v));
+            snprintf(out, len, tr("%u is 1 ten and %u. Carry the 1 to the %s."), x, x % 10,
+                     tr(columnNameLower(s.v)));
             return;
         case Kind::CarryOut:
-            snprintf(out, len, "%u is 1 ten and %u. The carried 1 is the answer's first digit.", x,
+            snprintf(out, len, tr("%u is 1 ten and %u. The carried 1 is the answer's first digit."), x,
                      x % 10);
             return;
         case Kind::SubDigit:
-            if (s.u) snprintf(out, len, "Nothing to take away: write %u.", d);
-            else snprintf(out, len, "%u - %u = %u. Write %u.", x, y, d, d);
+            if (s.u) snprintf(out, len, tr("Nothing to take away: write %u."), d);
+            else snprintf(out, len, tr("%u - %u = %u. Write %u."), x, y, d, d);
             return;
         case Kind::Borrow:
-            snprintf(out, len, "Lend 1 ten to the %s: %u becomes %u.",
-                     columnNameLower(static_cast<uint8_t>(s.u - 1)), x, d);
+            snprintf(out, len, tr("Lend 1 ten to the %s: %u becomes %u."),
+                     tr(columnNameLower(static_cast<uint8_t>(s.u - 1))), x, d);
             return;
         case Kind::BorrowZero:
-            snprintf(out, len, "The 0 became 10, then lent 1: write 9.");
+            snprintf(out, len, "%s", tr("The 0 became 10, then lent 1: write 9."));
             return;
         case Kind::MulDigit:
-            if (z) snprintf(out, len, "%u x %u + %u = %u. Write %u.", x, y, z, x * y + z, d);
-            else snprintf(out, len, "%u x %u = %u. Write %u.", x, y, x * y, d);
+            if (z) snprintf(out, len, tr("%u x %u + %u = %u. Write %u."), x, y, z, x * y + z, d);
+            else snprintf(out, len, tr("%u x %u = %u. Write %u."), x, y, x * y, d);
             return;
         case Kind::MulCarry:
-            snprintf(out, len, "%u is %u tens and %u. Carry the %u to the %s.", x, x / 10, x % 10,
-                     d, columnNameLower(s.v));
+            snprintf(out, len, tr("%u is %u tens and %u. Carry the %u to the %s."), x, x / 10, x % 10,
+                     d, tr(columnNameLower(s.v)));
             return;
         case Kind::MulCarryOut:
-            snprintf(out, len, "%u is %u tens and %u: write the %u in front.", x, x / 10, x % 10, d);
+            snprintf(out, len, tr("%u is %u tens and %u: write the %u in front."), x, x / 10, x % 10, d);
             return;
         case Kind::Placeholder:
-            snprintf(out, len, "Times tens makes tens: write 0 in the ones first.");
+            snprintf(out, len, "%s", tr("Times tens makes tens: write 0 in the ones first."));
             return;
         case Kind::DivDigit:
-            if (d == 0) snprintf(out, len, "%u is less than %u: no %us fit. Write 0.", x, y, y);
-            else if (x == d * y) snprintf(out, len, "%u x %u = %u. Write %u.", d, y, x, d);
-            else snprintf(out, len, "%u x %u = %u, and %u over. Write %u.", d, y, d * y, x - d * y, d);
+            if (d == 0) snprintf(out, len, tr("%u is less than %u: no %us fit. Write 0."), x, y, y);
+            else if (x == d * y) snprintf(out, len, tr("%u x %u = %u. Write %u."), d, y, x, d);
+            else snprintf(out, len, tr("%u x %u = %u, and %u over. Write %u."), d, y, d * y, x - d * y, d);
             return;
         case Kind::DivSkip:
-            snprintf(out, len, "No %us in %u: carry the %u to make %u%u.", y, x, x, x, z);
+            snprintf(out, len, tr("No %us in %u: carry the %u to make %u%u."), y, x, x, x, z);
             return;
         case Kind::DivCarry:
-            snprintf(out, len, "%u - %u = %u. Carry %u to make %u%u.", x, z * y, d, d, d, v);
+            snprintf(out, len, tr("%u - %u = %u. Carry %u to make %u%u."), x, z * y, d, d, d, v);
             return;
         case Kind::DivRemainder:
-            snprintf(out, len, "%u - %u = %u. That is the remainder.", x, z * y, d);
+            snprintf(out, len, tr("%u - %u = %u. That is the remainder."), x, z * y, d);
             return;
     }
 }

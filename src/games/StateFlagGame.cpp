@@ -10,30 +10,13 @@
 #include "StateFlagGame.h"
 #include "map_n_flag.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t FLAG_BG = 0xFFFF;
 
-constexpr AppScoreInfo STATE_FLAG_SCORE = {
-    "stateflags", "State Flags", "sflagBest", "pts", false
-};
-
-constexpr AppMetadata STATE_FLAG_METADATA = {
-    "stateflags",
-    "State Flags",
-    nullptr,
-    "Name the flag.",
-    "State Flags",
-    "Name the state flag, then capital.",
-    &STATE_FLAG_SCORE,
-    LauncherIcon::StateFlag,
-    25,
-    true,
-};
-}
-
-const AppMetadata& stateFlagAppMetadata() {
-    return STATE_FLAG_METADATA;
 }
 
 const char* StateFlagGame::title() const {
@@ -60,6 +43,9 @@ struct Layout {
 
 constexpr int16_t IMAGE_W = 160;
 constexpr int16_t IMAGE_H = 120;
+
+/* The capitals' counter, right of the dots: "+99" in Text. */
+constexpr int16_t BONUS_W = 27;
 
 constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
@@ -151,7 +137,6 @@ void StateFlagGame::makeOptions() {
 /* A plain shuffle. State Flags used to force the capital off the button
  * that had just been right, which gave one of the four away; State Maps did
  * not shuffle at all, so the capital was always on that button. */
-
 
 void StateFlagGame::shuffleOptionsForBonus() {
     const uint8_t oldCorrect = correctBtn_;
@@ -283,18 +268,17 @@ void StateFlagGame::update(AppContext& host, const TouchPoint& touch) {
             announce_ = false;   // the level's name has stood over its first picture
             ++rounds_;
             if (lastCorrect_) ++score_;
-            /* On the last level the picture alone does not move the ladder
-             * up: the capital that follows does. A wrong picture counts. */
-            const bool counts = !SIC::capitalCounts(ladder_.level()) || !lastCorrect_;
-            const bool up = counts && climb(host, lastCorrect_);
+            /* The picture is the question, on every level: it alone moves
+             * the ladder. The capital after a right picture is a bonus and
+             * can only add (to capBonus_). */
+            const bool up = climb(host, lastCorrect_);
             if (!up) lastCorrect_ ? host.beepOk() : host.beepError();
             host.saveBestScore(stateFlagAppMetadata().score->bestKey, score_, false);
             feedbackUntil_ = now + 1500UL;
             phase_ = Phase::FeedbackState;
         } else {
-            if (lastCorrect_) ++capBonus_;
-            const bool up = SIC::capitalCounts(ladder_.level()) && climb(host, lastCorrect_);
-            if (!up) lastCorrect_ ? host.beepOk() : host.beepError();
+            if (lastCorrect_) ++capBonus_;    // a bonus: never the ladder, never the score
+            lastCorrect_ ? host.beepOk() : host.beepError();
             feedbackUntil_ = now + 1600UL;
             phase_ = Phase::FeedbackCapital;
         }
@@ -317,17 +301,24 @@ void StateFlagGame::render(AppContext& host) {
     tft.drawString(scoreBuf, 8, 33, 2);
 
     tft.setTextDatum(TR_DATUM);
-    tft.setTextColor(Ui::rgb(255, 200, 0), Ui::bg());
+    tft.setTextColor(Ui::readOn(Ui::rgb(255, 200, 0), Ui::bg()), Ui::bg());
     char bonusBuf[8];
     snprintf(bonusBuf, sizeof(bonusBuf), "+%u", capBonus_);
-    tft.drawString(bonusBuf, static_cast<int16_t>(w - 8), 33, 2);
+    /* The dots stand between the level and this, which is small from "+100". */
+    const bool narrow = tft.textWidth(bonusBuf, Ui::Type::Text) > BONUS_W;
+    tft.drawString(bonusBuf, static_cast<int16_t>(w - 8), narrow ? 37 : 33,
+                   narrow ? Ui::Type::Caption : Ui::Type::Text);
 
-    char lv[12];
-    snprintf(lv, sizeof(lv), "Level %u", static_cast<unsigned>(ladder_.level()));
+    char lv[48];
+    snprintf(lv, sizeof(lv), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
     Ui::drawButton(tft, tierRect(w), lv, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
+    /* A step up keeps the row full until the next state, through the capital. */
+    const bool justUp = announce_ && phase_ != Phase::State;
+    goal_.forget();
+    goal_.draw(tft, ladder_, justUp, LevelGoal::besideButton(tierRect(w), static_cast<int16_t>(w - 8 - BONUS_W)));
 
     if (current_ == nullptr) {
-        Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, "No states available",
+        Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, tr("No states available"),
                       Ui::error(), 2, Align::Center);
         return;
     }
@@ -339,18 +330,23 @@ void StateFlagGame::render(AppContext& host) {
 
     const bool capitalRound = (phase_ == Phase::CapitalBonus || phase_ == Phase::FeedbackCapital);
     tft.setTextDatum(MC_DATUM);
-    char prompt[48];
+    char prompt[144];
     if (capitalRound) {
-        snprintf(prompt, sizeof(prompt), "%s%s?",
-                 SIC::capitalCounts(ladder_.level()) ? "Capital of " : "Bonus! Capital of ",
-                 current_->name);
+        snprintf(prompt, sizeof(prompt), tr("Bonus! Capital of %s?"), current_->name);
     } else if (announce_) {
-        SIC::levelLine(ladder_.level(), prompt, sizeof(prompt));   // a step up
+        SIC::levelLine(ladder_.level(), prompt, sizeof(prompt), Lang::tr);   // a step up
     } else {
-        snprintf(prompt, sizeof(prompt), "Which state?");
+        snprintf(prompt, sizeof(prompt), "%s", tr("Which state?"));
     }
-    tft.setTextColor((capitalRound || announce_) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg());
+    tft.setTextColor(Ui::readOn((capitalRound || announce_) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg()), Ui::bg());
     tft.drawString(prompt, static_cast<int16_t>(w / 2), l.promptY, 2);
+
+    /* And in words, in the empty column right of the picture; upright there
+     * is none, and the dots say it alone. */
+    if (w > h) {
+        const int16_t x = static_cast<int16_t>(l.imageX + IMAGE_W + 2 + 5);
+        LevelGoal::column(tft, ladder_, justUp, Rect{x, 56, static_cast<int16_t>(w - 4 - x), 72});
+    }
 
     const bool showingFeedback =
         (phase_ == Phase::FeedbackState || phase_ == Phase::FeedbackCapital);
@@ -362,8 +358,8 @@ void StateFlagGame::render(AppContext& host) {
         uint16_t fill = Ui::panel();
         uint16_t tc   = Ui::text();
         if (showingFeedback) {
-            if (i == correctBtn_) { fill = Ui::success(); tc = TFT_BLACK; }
-            else if (i == static_cast<uint8_t>(selected_)) { fill = Ui::error(); tc = TFT_BLACK; }
+            if (i == correctBtn_) { fill = Ui::success(); tc = Ui::inkFor(fill); }
+            else if (i == static_cast<uint8_t>(selected_)) { fill = Ui::error(); tc = Ui::inkFor(fill); }
         }
 
         const char* label = capitalRound ? opt->capital : opt->name;

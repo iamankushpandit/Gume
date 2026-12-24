@@ -14,6 +14,8 @@
 #include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 #include "ui/FocusRecorder.h"
+#include "ui/GreyRenderer.h"
+#include "ui/HeaderSigns.h"
 #include "ui/LogoMask.h"
 #include "AppVersion.h"
 #include <string.h>
@@ -30,7 +32,10 @@ namespace {
 constexpr uint16_t DARK_SUCCESS  = 0x37F0;   // bright green on dark
 constexpr uint16_t DARK_ERROR    = 0xF9EA;
 constexpr uint16_t DARK_WARNING  = 0xFFE6;   // pale yellow on dark
-constexpr uint16_t LIGHT_SUCCESS = 0x04A0;   // deep green on white
+/* Deep enough to be READ on a light theme's panel, not only seen on its
+ * ground: it is the words under a solved maze and Expansions' "Plays
+ * here". 0x04A0 was 2.5:1 on Paper's panel; this is 4.65. */
+constexpr uint16_t LIGHT_SUCCESS = 0x0320;   // deep green on white
 constexpr uint16_t LIGHT_ERROR   = 0xC0C3;   // deep red on white
 constexpr uint16_t LIGHT_WARNING = 0xBB40;   // amber on white
 
@@ -136,9 +141,16 @@ constexpr Palette PALETTES[static_cast<uint8_t>(Ui::Theme::Count)] = {
      * and the LED is deliberately not gated by Mute -- so the feedback still
      * arrives through two other channels. The tiles have to be palette entries
      * for this theme to work at all; three bright RGB rectangles on green is
-     * the first thing anyone would see. */
+     * the first thing anyone would see.
+     *
+     * Success is words on a control as well as a mark, so it has to be
+     * read on the panel at 4.5:1 -- and on the second-lightest green that
+     * leaves no room above the text green. So right is a deep green just
+     * lighter than the text, and wrong is a near-black green below it:
+     * the two stay 1.66:1 apart by lightness, where they were 1.70 when
+     * right was a mid green that could not be read on a control. */
     {0x9DE1, 0x09C1, 0x9DE1, 0x8D61, 0x8D61, 0x09C1, 0x21E4, 0x3306,
-     0x2AE5, 0x09C1, 0x4AC0, 0x09C1,
+     0x1202, 0x0080, 0x4AC0, 0x09C1,
      {0x8D61, 0x3306, 0x09C1}, 0},
     /* Ocean -- deep teal-navy, sea-blue controls, a teal accent. A dark
      * theme that is not grey: the one a player asked for by colour. */
@@ -215,10 +227,16 @@ constexpr Palette PALETTES[static_cast<uint8_t>(Ui::Theme::Count)] = {
      * ladder runs upward from it: protanopia darkens the vermillion, and on a
      * dark ground that only moves it further from the green.
      *
+     * The wrong answer's vermillion reads as WORDS on the panel as it is
+     * (4.5:1), so readOn() never lightens it towards the green: when it had
+     * to, right and wrong came out 1.29:1 apart for a deuteranope. The five
+     * colours are balanced on that and on the 1.2 between the green and the
+     * yellow, so move one and run the check.
+     *
      * "Green is correct" in a quiz's own words stays true here -- the right
      * answer is still a green, just one a red-green player can tell apart. */
-    {0x1083, 0x0041, 0xFFFF, 0x1905, 0x2988, 0xF79E, 0xB5B8, 0x634F,
-     0x2EB5, 0xE2C2, 0xFF4A, 0x7D5E,
+    {0x1083, 0x0041, 0xFFFF, 0x1905, 0x2968, 0xF79E, 0xB5B8, 0x634F,
+     0x2F34, 0xF342, 0xFF8A, 0x7DDF,
      {0x0396, 0xCBD4, 0xF5A5}, 6},
     /* Coast -- dusk over a tropical coast: a violet sky going dark, a hot
      * pink accent, warm white type, and launcher tiles in the three colours
@@ -429,6 +447,12 @@ uint16_t accent() {
 }
 
 uint16_t shade(uint16_t color, uint8_t percent) {
+    /* A grey stays one: worked out a channel at a time, a dimmed tile's bevel
+     * came out a shade green (GreyRenderer.h). */
+    if (Grey::isGrey(color)) {
+        const int level = (color & 0x1F) * percent / 100;
+        return Grey::at(level > 31 ? 31 : level);
+    }
     uint16_t r = (color >> 11) & 0x1F;
     uint16_t g = (color >> 5) & 0x3F;
     uint16_t b = color & 0x1F;
@@ -443,60 +467,6 @@ uint16_t shade(uint16_t color, uint8_t percent) {
 
 void clear(Ui::Renderer& tft) {
     tft.fillScreen(COLOR_BG);
-}
-
-/* Proportional to the rect since the top-bar slot narrowed to 32px to make
- * room for the lock: the roof, the body and the door were all fixed insets off
- * a 42px slot, and at 32px the door was as wide as the house. */
-/* THE HOUSE TAKES THE BAR'S OWN INK, not white.
- *
- * It was TFT_WHITE, which is right on every dark bar and invisible on
- * Classic's white one -- the Home button was simply not there, on the one
- * theme built around a white title bar. The doorway is still punched in the
- * bar's colour, because that is what makes it read as a doorway. */
-void drawHomeIcon(Ui::Renderer& tft, const Rect& r) {
-    const int16_t cx = r.x + r.w / 2;
-    const int16_t inset = max<int16_t>(3, static_cast<int16_t>(r.w / 6));
-    const int16_t roofY = r.y + 6;
-    tft.fillTriangle(cx, roofY, static_cast<int16_t>(r.x + inset), r.y + 16,
-                     static_cast<int16_t>(r.x + r.w - inset), r.y + 16, COLOR_BAR_TEXT);
-    const int16_t bodyW = max<int16_t>(8, static_cast<int16_t>(r.w - 2 * inset - 6));
-    tft.fillRoundRect(static_cast<int16_t>(cx - bodyW / 2), r.y + 15, bodyW,
-                      static_cast<int16_t>(r.h - 20), 2, COLOR_BAR_TEXT);
-    const int16_t doorW = max<int16_t>(4, static_cast<int16_t>(bodyW / 3));
-    tft.fillRect(static_cast<int16_t>(cx - doorW / 2),
-                 static_cast<int16_t>(r.y + r.h - 12), doorW, 7, COLOR_BAR);
-}
-
-void drawLockIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg) {
-    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
-    const int16_t bodyW = max<int16_t>(8, static_cast<int16_t>(r.w - r.w / 4));
-    const int16_t bodyH = max<int16_t>(7, static_cast<int16_t>(r.h * 5 / 11));
-    const int16_t bodyX = static_cast<int16_t>(cx - bodyW / 2);
-    const int16_t bodyY = static_cast<int16_t>(r.y + r.h - bodyH - r.h / 10);
-    const int16_t shackleW = max<int16_t>(6, static_cast<int16_t>(bodyW - bodyW / 3));
-    const int16_t shackleH = static_cast<int16_t>(bodyY - r.y + bodyH / 2);
-    const int16_t shackleX = static_cast<int16_t>(cx - shackleW / 2);
-    const int16_t stroke = max<int16_t>(1, static_cast<int16_t>(r.w / 12));
-
-    /* The shackle is the top half of a rounded rect; the body is painted over
-     * its lower half afterwards, which is what turns a ring into a hoop. */
-    for (int16_t i = 0; i < stroke; ++i) {
-        tft.drawRoundRect(static_cast<int16_t>(shackleX + i),
-                          static_cast<int16_t>(r.y + i),
-                          static_cast<int16_t>(shackleW - 2 * i),
-                          static_cast<int16_t>(shackleH - 2 * i),
-                          max<int16_t>(2, static_cast<int16_t>(shackleW / 2 - i)),
-                          color);
-    }
-    tft.fillRoundRect(bodyX, bodyY, bodyW, bodyH,
-                      max<int16_t>(2, static_cast<int16_t>(bodyW / 6)), color);
-
-    const int16_t keyR = max<int16_t>(1, static_cast<int16_t>(bodyW / 8));
-    const int16_t keyCy = static_cast<int16_t>(bodyY + bodyH / 2 - keyR / 2);
-    tft.fillCircle(cx, keyCy, keyR, bg);
-    tft.fillRect(static_cast<int16_t>(cx - max<int16_t>(1, keyR / 2)), keyCy,
-                 max<int16_t>(1, keyR), static_cast<int16_t>(bodyH / 3), bg);
 }
 
 /* Black or white, whichever can be read on `fill`.
@@ -543,10 +513,19 @@ uint16_t onFill(uint16_t fill) {
  * text colours and only falls back to black or white when neither can be
  * read on `ground`. */
 uint16_t inkFor(uint16_t ground) {
+    /* On the bar, the ink of the title beside the sign. */
+    if (ground == COLOR_BAR && ground != COLOR_SURFACE && ground != COLOR_BG &&
+        contrast(COLOR_BAR_TEXT, ground) >= 4.5f) {
+        return COLOR_BAR_TEXT;
+    }
     if (contrast(COLOR_TEXT, ground) >= 4.5f) return COLOR_TEXT;
     if (contrast(COLOR_BAR_TEXT, ground) >= 4.5f) return COLOR_BAR_TEXT;
     return onFill(ground);
 }
+
+/* The part of a sign that is not lit: the ground's ink part of the way back
+ * to the ground -- seen on every ground, and never taken for lit. */
+uint16_t signUnlit(uint16_t ground) { return mix(ground, inkFor(ground), 38); }
 
 /* `colour`, if it can be SEEN on `ground`; otherwise the ink that can.
  *
@@ -557,6 +536,21 @@ uint16_t inkFor(uint16_t ground) {
  * seen. 3:1 is the floor for a graphic that has to be found, not read. */
 uint16_t seenOn(uint16_t colour, uint16_t ground) {
     return contrast(colour, ground) >= 3.0f ? colour : inkFor(ground);
+}
+
+/* `colour` as WORDS on `ground`. seenOn() is for a mark that has to be found;
+ * a word has to be read, and "Waiting" in Paper's amber on its own panel was
+ * 2.6:1. A colour that reads is returned as it is; one that does not is taken
+ * towards the ink that does, a quarter at a time, so it keeps as much of its
+ * hue as can be read. */
+uint16_t readOn(uint16_t colour, uint16_t ground) {
+    if (contrast(colour, ground) >= 4.5f) return colour;
+    const uint16_t ink = inkFor(ground);
+    for (uint8_t pct = 25; pct < 100; pct = static_cast<uint8_t>(pct + 25)) {
+        const uint16_t c = mix(colour, ink, pct);
+        if (contrast(c, ground) >= 4.5f) return c;
+    }
+    return ink;
 }
 
 /* `pct` of the way from `from` towards `to`, per channel. */
@@ -722,7 +716,7 @@ const char* copyrightHolder() {
 }   // namespace
 
 int16_t copyrightWidth(Ui::Renderer& tft) {
-    return static_cast<int16_t>(COPY_W + COPY_GAP + tft.textWidth(copyrightHolder(), 1));
+    return static_cast<int16_t>(COPY_W + COPY_GAP + tft.textWidth(copyrightHolder(), Ui::Type::Caption));
 }
 
 void drawCopyright(Ui::Renderer& tft, int16_t x, int16_t y, uint16_t ink, uint16_t bg) {
@@ -732,60 +726,7 @@ void drawCopyright(Ui::Renderer& tft, int16_t x, int16_t y, uint16_t ink, uint16
     /* Leaves the datum top-left, as it draws. */
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(ink, bg);
-    tft.drawString(copyrightHolder(), static_cast<int16_t>(x + COPY_W + COPY_GAP), y, 1);
-}
-
-/* THE GEAR: a wheel, eight teeth and a bore, built from fills.
- *
- * It was eight outlined quadrilaterals round three concentric outlines, placed
- * with float trigonometry and truncated to pixels. Truncation rounds towards
- * the origin of the PANEL, not of the gear, so the teeth on the left and top
- * came out a pixel longer than the ones opposite; and at 18px an outline of a
- * tooth is three or four stray pixels. Read off the device it was a dotted
- * ring -- a cookie, or a film reel -- and it was a different cookie at every
- * size it was drawn at.
- *
- * So: no trigonometry and no outlines. Four teeth on the axes are rectangles,
- * and the four between them are the same tooth turned an eighth of a turn,
- * which on a pixel grid is a diamond. Everything is an integer offset from the
- * centre pixel, mirrored, so the glyph is symmetric by construction; and every
- * part is a filled shape, which is what a platform that smooths shapes
- * (ui/PanelArt.h) can smooth. `bg` is what the bore is punched back out in --
- * the padlock's keyhole is done the same way, for the same reason.
- *
- * Proportions come off the rect: it is 18px in a header and 34px on the
- * Settings tile. */
-void drawGearIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg) {
-    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
-    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
-    const int16_t outer = static_cast<int16_t>((min<int16_t>(r.w, r.h) - 1) / 2);   // 18 -> 8
-    const int16_t wheel = static_cast<int16_t>(outer * 3 / 4);                      // 6
-    const int16_t bore = max<int16_t>(2, static_cast<int16_t>(outer * 3 / 8));      // 3
-    const int16_t half = max<int16_t>(1, static_cast<int16_t>((outer + 2) / 6));    // 1: a 3px tooth
-    const int16_t wide = static_cast<int16_t>(2 * half + 1);
-    const int16_t len = static_cast<int16_t>(outer - wheel + 1);   // one row into the wheel
-
-    tft.fillRect(static_cast<int16_t>(cx - half), static_cast<int16_t>(cy - outer), wide, len, color);
-    tft.fillRect(static_cast<int16_t>(cx - half), static_cast<int16_t>(cy + outer - len + 1), wide, len, color);
-    tft.fillRect(static_cast<int16_t>(cx - outer), static_cast<int16_t>(cy - half), len, wide, color);
-    tft.fillRect(static_cast<int16_t>(cx + outer - len + 1), static_cast<int16_t>(cy - half), len, wide, color);
-
-    /* Halfway up a tooth, along the diagonal: (wheel + outer) / 2 * cos 45. */
-    const int16_t d = static_cast<int16_t>(((wheel + outer) * 181 + 256) / 512);
-    const int16_t tip = static_cast<int16_t>(half + 1);
-    for (int8_t sy = -1; sy <= 1; sy += 2) {
-        for (int8_t sx = -1; sx <= 1; sx += 2) {
-            const int16_t tx = static_cast<int16_t>(cx + sx * d);
-            const int16_t ty = static_cast<int16_t>(cy + sy * d);
-            tft.fillTriangle(static_cast<int16_t>(tx - tip), ty, static_cast<int16_t>(tx + tip), ty,
-                             tx, static_cast<int16_t>(ty - tip), color);
-            tft.fillTriangle(static_cast<int16_t>(tx - tip), ty, static_cast<int16_t>(tx + tip), ty,
-                             tx, static_cast<int16_t>(ty + tip), color);
-        }
-    }
-
-    tft.fillCircle(cx, cy, wheel, color);
-    tft.fillCircle(cx, cy, bore, bg);
+    tft.drawString(copyrightHolder(), static_cast<int16_t>(x + COPY_W + COPY_GAP), y, Ui::Type::Caption);
 }
 
 /* The narrowest title worth drawing: about four characters at font 2. Below
@@ -827,20 +768,24 @@ void drawTopBar(Board& board, const String& english) {
     // Raised edge: highlight along the top, shadow along the bottom seam.
     tft.drawFastHLine(0, 0, w, shade(COLOR_BAR, 145));
     tft.drawFastHLine(0, TOP_BAR_HEIGHT - 1, w, shade(COLOR_BAR, 60));
-    drawHomeIcon(tft, LauncherLayout::topBarHomeRect());
+    drawHomeIcon(tft, LauncherLayout::topBarHomeRect(), COLOR_BAR);
     /* Lock beside Home: one tap blanks the panel and the next wake asks for a
      * hold. The 18px it occupies come out of the title, which is why the
      * title's start and its budget below both moved. */
-    drawLockIcon(tft, LauncherLayout::topBarLockRect(w), COLOR_BAR_TEXT, COLOR_BAR);
+    drawLockIcon(tft, signBox(LauncherLayout::topBarLockRect(w)), inkFor(COLOR_BAR), COLOR_BAR);
     /* Mute, beside the padlock. The two together are what a parent reaches
      * for without wanting to leave the game -- quiet, or put it down. */
     drawSpeakerIcon(tft, LauncherLayout::topBarSpeakerRect(w),
-                    !board.soundEnabled(), COLOR_BAR_TEXT);
+                    !board.soundEnabled(), COLOR_BAR);
+    drawPhoneIcon(tft, LauncherLayout::topBarPhoneRect(w), COLOR_BAR);
+    drawRotateIcon(tft, LauncherLayout::topBarRotateRect(w), !board.autoRotate(), COLOR_BAR);
     /* Settings is the admin's. For anyone else there is no gear, and the
      * cluster below closes up to the edge rather than leaving its place empty.
      * Nothing in the cluster is a control, so nothing moves under a finger. */
     const bool gear = settingsShown();
-    if (gear) drawGearIcon(tft, LauncherLayout::topBarSettingsRect(w), COLOR_BAR_TEXT, COLOR_BAR);
+    if (gear) {
+        drawGearIcon(tft, signBox(LauncherLayout::topBarSettingsRect(w)), inkFor(COLOR_BAR), COLOR_BAR);
+    }
     tft.setTextColor(COLOR_BAR_TEXT, COLOR_BAR);
     tft.setTextDatum(ML_DATUM);
     /* The right-hand cluster is laid out from the gear leftwards off MEASURED
@@ -857,8 +802,8 @@ void drawTopBar(Board& board, const String& english) {
     const int16_t battCx = static_cast<int16_t>(battRight - battW / 2);
     /* Wi-Fi a badge gap before the battery, or against the edge without one. */
     const int16_t wifiCx = static_cast<int16_t>(battRight - (battW > 0 ? battW + 6 : 0) - 8);
-    const int16_t syncCx = static_cast<int16_t>(wifiCx - 8 - 6 - 6);
-    const int16_t clockRight = static_cast<int16_t>(syncCx - 6 - 6);
+    const int16_t syncCx = static_cast<int16_t>(wifiCx - 8 - 6 - SIGN_H / 2);
+    const int16_t clockRight = static_cast<int16_t>(syncCx - SIGN_H / 2 - 4);
 
     ++s_topBarDraws;
     /* A NOTICE TAKES THE TITLE'S PLACE, and only the title's: Home, the
@@ -871,7 +816,7 @@ void drawTopBar(Board& board, const String& english) {
         s_topBarNoticeRect = Rect{left, 3, static_cast<int16_t>(clockRight - left - 2),
                                   static_cast<int16_t>(TOP_BAR_HEIGHT - 6)};
         drawNoticeBox(tft, s_topBarNoticeRect, notice);
-        s_topBarClock = TopBarClock{w, clockRight, tft.textWidth(Clock::timeText(), 2), false};
+        s_topBarClock = TopBarClock{w, clockRight, tft.textWidth(Clock::timeText(), Ui::Type::Text), false};
         tft.setTextColor(COLOR_BAR_TEXT, COLOR_BAR);
         Ui::drawWifiBadge(tft, wifiCx, TOP_BAR_HEIGHT / 2, COLOR_BAR);
         Ui::drawBatteryBadge(tft, battCx, TOP_BAR_HEIGHT / 2, battPct, COLOR_BAR,
@@ -882,7 +827,7 @@ void drawTopBar(Board& board, const String& english) {
     s_topBarNoticeRect = Rect{0, 0, 0, 0};
 
     const int16_t statusLeft =
-        static_cast<int16_t>(clockRight - tft.textWidth(Clock::timeText(), 2));
+        static_cast<int16_t>(clockRight - tft.textWidth(Clock::timeText(), Ui::Type::Text));
     const int16_t titleLeft = LauncherLayout::topBarTitleLeft(w);
 
     /* The title is truncated to the gap before the clock, and that gap is the
@@ -906,21 +851,21 @@ void drawTopBar(Board& board, const String& english) {
      * usual mark, rather than losing letters silently. */
     const int16_t titleGap = static_cast<int16_t>(statusLeft - titleLeft - 4);
     const int16_t wideGap = static_cast<int16_t>(clockRight - titleLeft - 4);
-    const int16_t titleW = tft.textWidth(title, 2);
+    const int16_t titleW = tft.textWidth(title, Ui::Type::Text);
     const bool showClock = titleGap >= TOP_BAR_MIN_TITLE_W &&
                            (titleW <= titleGap || titleW > wideGap);
     const int16_t titleMax = showClock ? titleGap : wideGap;
     char shown[96];
-    fitInto(tft, title, shown, sizeof(shown), titleMax, 2);
-    tft.drawString(shown, titleLeft, TOP_BAR_HEIGHT / 2, 2);
+    fitInto(tft, title, shown, sizeof(shown), titleMax, Ui::Type::Text);
+    tft.drawString(shown, titleLeft, TOP_BAR_HEIGHT / 2, Ui::Type::Text);
     tft.setTextDatum(MR_DATUM);
     /* Right side: clock and its sync badge kept together (the badge describes
      * the clock), then the wifi badge, then the gear. The sync badge goes with
      * the clock when the clock goes -- a tick or an exclamation mark with
      * nothing to qualify says nothing. */
-    s_topBarClock = TopBarClock{w, clockRight, tft.textWidth(Clock::timeText(), 2), showClock};
+    s_topBarClock = TopBarClock{w, clockRight, tft.textWidth(Clock::timeText(), Ui::Type::Text), showClock};
     if (showClock) {
-        tft.drawString(Clock::timeText(), clockRight, TOP_BAR_HEIGHT / 2, 2);
+        tft.drawString(Clock::timeText(), clockRight, TOP_BAR_HEIGHT / 2, Ui::Type::Text);
         Ui::drawSyncBadge(tft, syncCx, TOP_BAR_HEIGHT / 2, Clock::synced(), COLOR_BAR);
     }
     Ui::drawWifiBadge(tft, wifiCx, TOP_BAR_HEIGHT / 2, COLOR_BAR);
@@ -929,8 +874,26 @@ void drawTopBar(Board& board, const String& english) {
     tft.setTextDatum(TL_DATUM);
 }
 
-/* A notice drawn into a box of its own -- the launcher header's empty space,
- * the pager row, or the top bar's title slot: the strip's amber and its bell, the
+namespace {
+/* A notice's first line into `first`, cut at the last space that leaves it
+ * whole, and where the second begins; nullptr if one line holds the words, or
+ * no space does. */
+const char* breakNotice(Ui::Renderer& tft, const char* text, char* first, size_t cap, int16_t tw,
+                        uint8_t font) {
+    LangText::copy(first, cap, text);
+    if (tft.textWidth(first, font) <= tw) return nullptr;
+    for (size_t i = strlen(first); i-- > 1;) {
+        if (first[i] != ' ') continue;
+        first[i] = '\0';
+        if (tft.textWidth(first, font) <= tw) return text + i + 1;
+        first[i] = ' ';
+    }
+    return nullptr;
+}
+}   // namespace
+
+/* A notice drawn into a box of its own -- a screen's place for one
+ * (ui/NoticePlace.h) or the top bar's title slot: the strip's amber and its bell, the
  * words on up to two lines, the second cut with a dot if even two cannot
  * hold them. It paints its whole box, so it needs no erase. */
 void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
@@ -941,12 +904,8 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, fill);
     const int16_t bx = static_cast<int16_t>(r.x + 12);
     const int16_t by = static_cast<int16_t>(r.y + r.h / 2);
-    tft.fillCircle(bx, static_cast<int16_t>(by - 1), 5, ink);
-    tft.fillRect(static_cast<int16_t>(bx - 6), static_cast<int16_t>(by + 2), 13, 2, ink);
-    tft.fillRect(static_cast<int16_t>(bx - 1), static_cast<int16_t>(by + 5), 3, 2, ink);
-
-    const int16_t tx = static_cast<int16_t>(r.x + 24);
-    const int16_t tw = static_cast<int16_t>(r.w - 30);
+    int16_t tx = static_cast<int16_t>(r.x + 24);
+    int16_t tw = static_cast<int16_t>(r.w - 30);
     /* Font 2 in the header's two rows; font 1 in the pager row, which is one
      * button high and holds two lines of it. */
     const uint8_t font = r.h >= 34 ? 2 : 1;
@@ -954,19 +913,17 @@ void drawNoticeBox(Ui::Renderer& tft, const Rect& r, const char* text) {
     tft.setTextColor(ink, fill);
     tft.setTextDatum(ML_DATUM);
     char first[64];
-    LangText::copy(first, sizeof(first), text);
-    const char* rest = nullptr;
-    if (tft.textWidth(first, font) > tw) {
-        /* Break at the last space that leaves the first line whole. */
-        for (size_t i = strlen(first); i-- > 1;) {
-            if (first[i] != ' ') continue;
-            first[i] = '\0';
-            if (tft.textWidth(first, font) <= tw) {
-                rest = text + i + 1;
-                break;
-            }
-            first[i] = ' ';
-        }
+    const char* rest = breakNotice(tft, text, first, sizeof(first), tw, font);
+    if (tft.textWidth(rest != nullptr ? rest : first, font) > tw) {
+        /* The words before the bell: two lines beside it cannot hold them, so
+         * it is left out and they have its room. */
+        tx = static_cast<int16_t>(r.x + 5);
+        tw = static_cast<int16_t>(r.w - 9);
+        rest = breakNotice(tft, text, first, sizeof(first), tw, font);
+    } else {
+        tft.fillCircle(bx, static_cast<int16_t>(by - 1), 5, ink);
+        tft.fillRect(static_cast<int16_t>(bx - 6), static_cast<int16_t>(by + 2), 13, 2, ink);
+        tft.fillRect(static_cast<int16_t>(bx - 1), static_cast<int16_t>(by + 5), 3, 2, ink);
     }
     if (rest == nullptr) {
         tft.drawString(fitted(tft, text, tw, font), tx, by, font);
@@ -991,7 +948,7 @@ bool drawTopBarClock(Board& board) {
     /* Only the same width can be redrawn alone. A wider or narrower time
      * moves the title's budget, and with it whether the clock shows at all,
      * so that minute takes the whole bar (false). */
-    if (w != s_topBarClock.screenW || tft.textWidth(Clock::timeText(), 2) != s_topBarClock.width) {
+    if (w != s_topBarClock.screenW || tft.textWidth(Clock::timeText(), Ui::Type::Text) != s_topBarClock.width) {
         return false;
     }
     if (!s_topBarClock.shown) {
@@ -1002,7 +959,7 @@ bool drawTopBarClock(Board& board) {
      * cleared first, so there is nothing to see but the digits changing. */
     tft.setTextColor(COLOR_BAR_TEXT, COLOR_BAR);
     tft.setTextDatum(MR_DATUM);
-    tft.drawString(Clock::timeText(), s_topBarClock.right, TOP_BAR_HEIGHT / 2, 2);
+    tft.drawString(Clock::timeText(), s_topBarClock.right, TOP_BAR_HEIGHT / 2, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
     return true;
 }
@@ -1034,99 +991,24 @@ void drawNotification(Ui::Renderer& tft, const char* text) {
 
     tft.setTextColor(ink, fill);
     tft.setTextDatum(ML_DATUM);
-    tft.drawString(fitted(tft, text, static_cast<int16_t>(w - 40), 2), 30, cy, 2);
+    tft.drawString(fitted(tft, text, static_cast<int16_t>(w - 40), Ui::Type::Text), 30, cy, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
-}
-
-void drawSyncBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, bool synced, uint16_t bg) {
-    /* A disc that can be seen on `bg`, and a tick that can be seen on the
-     * disc. Both were fixed: the theme's green whatever it was drawn on, and
-     * a tick that was black unless the theme was Light -- so Classic and
-     * Silver showed a black tick on a dark green disc, which is a dot, and
-     * on Pocket's bar the disc itself was dark green on dark green. The tick
-     * is the ground showing through where that reads; otherwise it is the ink
-     * the disc can carry. */
-    const uint16_t col = seenOn(synced ? COLOR_SUCCESS : COLOR_WARNING, bg);
-    const uint16_t glyph = contrast(bg, col) >= 4.5f ? bg : onFill(col);
-    tft.fillCircle(cx, cy, BADGE_H / 2, col);
-    tft.drawCircle(cx, cy, BADGE_H / 2, bg);
-    if (synced) {
-        drawTick(tft, cx, cy, glyph);
-    } else {
-        // exclamation
-        tft.drawFastVLine(cx, cy - 3, 4, glyph);
-        tft.drawFastVLine(cx + 1, cy - 3, 4, glyph);
-        tft.drawPixel(cx, cy + 3, glyph);
-        tft.drawPixel(cx + 1, cy + 3, glyph);
-    }
 }
 
 bool wifiUp() {
     return WiFi.status() == WL_CONNECTED;
 }
 
-namespace {
-/* Wi-Fi glyph: three arcs radiating from a dot, offsets relative to the dot.
- * Generated for radii 3/6/9 over a +/-38 degree fan; see drawWifiBadge. */
-struct WifiPixel { int8_t dx; int8_t dy; };
-constexpr WifiPixel WIFI_ARC1[] = {{-2,-3}, {-1,-3}, {0,-3}, {1,-3}, {2,-3}, {-2,-2}, {2,-2}};
-constexpr WifiPixel WIFI_ARC2[] = {{-2,-6}, {-1,-6}, {0,-6}, {1,-6}, {2,-6}, {-4,-5}, {-3,-5}, {-2,-5}, {2,-5}, {3,-5}, {4,-5}};
-constexpr WifiPixel WIFI_ARC3[] = {{-3,-9}, {-2,-9}, {-1,-9}, {0,-9}, {1,-9}, {2,-9}, {3,-9}, {-5,-8}, {-4,-8}, {-3,-8}, {3,-8}, {4,-8}, {5,-8}, {-6,-7}, {-5,-7}, {5,-7}, {6,-7}};
-constexpr const WifiPixel* WIFI_ARCS[] = {WIFI_ARC1, WIFI_ARC2, WIFI_ARC3};
-constexpr uint8_t WIFI_ARC_COUNTS[] = {
-    sizeof(WIFI_ARC1) / sizeof(WIFI_ARC1[0]),
-    sizeof(WIFI_ARC2) / sizeof(WIFI_ARC2[0]),
-    sizeof(WIFI_ARC3) / sizeof(WIFI_ARC3[0]),
-};
-}  // namespace
-
 void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg) {
-    const bool up = wifiUp();
-
-    /* Bars track the real RSSI rather than always showing full strength.
+    /* The arcs track the real RSSI rather than always showing full strength.
      * Thresholds follow the usual desktop convention. */
+    const bool up = wifiUp();
     uint8_t lit = 0;
     if (up) {
         const int32_t rssi = WiFi.RSSI();
         lit = rssi > -55 ? 4 : (rssi > -65 ? 3 : (rssi > -75 ? 2 : 1));
     }
-
-    /* Every colour here is taken against `bg`. They were two greys picked for
-     * Dark and Light and the theme's green and red as they came, so on a bar
-     * the theme's surfaces were never chosen for -- Classic's white one,
-     * Pocket's dark green -- the unlit arcs, the lit ones or the slash went
-     * missing. Unlit is the ground's own ink most of the way back to the
-     * ground; lit-but-down is the same ink half way. */
-    const uint16_t ink = inkFor(bg);
-    const uint16_t on  = up ? seenOn(COLOR_SUCCESS, bg) : mix(bg, ink, 55);
-    const uint16_t off = mix(bg, ink, 30);
-
-    /* A fan of arcs over a dot -- the Wi-Fi convention. This used to be four
-     * ascending bars, which is the mobile-signal convention and read as cell
-     * data on a device that has no cellular radio at all.
-     *
-     * The arcs are precomputed pixel offsets rather than trig at draw time:
-     * the top bar is on every screen, and Ui:: has no arc primitive to call.
-     * Origin is the dot; y is negative upwards. */
-    const int16_t dotY = static_cast<int16_t>(cy + 5);
-    tft.fillRect(static_cast<int16_t>(cx - 1), static_cast<int16_t>(dotY - 1),
-                 2, 2, lit >= 1 ? on : off);
-    for (uint8_t band = 0; band < 3; ++band) {
-        const WifiPixel* arc = WIFI_ARCS[band];
-        const uint8_t count = WIFI_ARC_COUNTS[band];
-        const uint16_t col = lit >= band + 2 ? on : off;
-        /* The same arc, drawn by a platform that can (ui/PanelArt.h). */
-        if (tft.drawArcArt(cx, dotY, static_cast<int16_t>(3 * (band + 1)), -132, -48, col)) continue;
-        for (uint8_t i = 0; i < count; ++i) {
-            tft.drawPixel(static_cast<int16_t>(cx + arc[i].dx),
-                          static_cast<int16_t>(dotY + arc[i].dy), col);
-        }
-    }
-    if (!up) {
-        const uint16_t slash = seenOn(COLOR_ERROR, bg);
-        tft.drawLine(cx - 7, cy - 5, cx + 7, cy + 7, slash);
-        tft.drawLine(cx - 7, cy - 6, cx + 7, cy + 6, slash);
-    }
+    drawWifiSign(tft, cx, cy, up, lit, bg);
 }
 
 void shortenInto(Ui::Renderer& tft, const char* text, char* out, size_t size, int16_t maxW,
@@ -1157,79 +1039,33 @@ String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font)
     return out;
 }
 
-void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg) {
-    /* The Bluetooth rune is one continuous stroke through six points on a
-     * 9x14 box -- (0,3) (8,9) (4,13) (4,0) (8,4) (0,10). Drawing it as a
-     * polyline rather than two triangles keeps the crossing stems aligned at
-     * any size. Stroked twice, offset by a pixel, so it reads at this size.
-     *
-     * THE BOX IS BADGE_H TALL, like the sync dot and the Wi-Fi fan beside it.
-     * It was a 10x16 rune among 13px badges, which is what made the header
-     * look like three icons and one sticker. */
-    const int16_t x0 = static_cast<int16_t>(cx - 4);
-    const int16_t y0 = static_cast<int16_t>(cy - BADGE_H / 2);
-    const int16_t px[6] = {0, 8, 4, 4, 8, 0};
-    const int16_t py[6] = {3, 9, 13, 0, 4, 10};
-    /* The ink of whatever it sits on, like every other glyph in the header.
-     * It was Bluetooth's own blue, which is a brand colour rather than a
-     * meaning: the rune already says Bluetooth, and no theme chose that blue,
-     * so it read as a foreign object on eight of the nine. */
-    const uint16_t col = inkFor(bg);
-
-    for (int8_t pass = 0; pass < 2; ++pass) {
-        for (uint8_t i = 0; i + 1 < 6; ++i) {
-            tft.drawLine(static_cast<int16_t>(x0 + px[i] + pass),
-                         static_cast<int16_t>(y0 + py[i]),
-                         static_cast<int16_t>(x0 + px[i + 1] + pass),
-                         static_cast<int16_t>(y0 + py[i + 1]), col);
-        }
-    }
-}
-
-/* ---- battery badge -------------------------------------------------------
- *
- * The shell carries the number, the way both iOS and Android status bars do it:
- * a percentage a parent can read beats eleven pixels of fill they cannot. The
- * fill did not go away -- it became a bordered two-pixel gauge along the
- * inside bottom, so the analogue cue and the digits are both there and neither
- * is guessing.
- *
- * The badge is ONE WIDTH, sized for "100", with the digits centred inside it.
- * It grew with its digits for a while, so it shrank on the way from 10 to 9 --
- * at the moment it also turned red, which made a status badge look like a
- * glitch. Callers still lay out from batteryBadgeWidth(), because a board with
- * no battery sense gets no badge at all. It used to be wider still while
- * charging, to fit a bolt beside the digits; where a charger is now shown,
- * the bolt shares the shell with them instead, so the width never changes. */
 namespace {
+constexpr int16_t TAG_SIGN_W = 10 + 3;  // the sign's ten columns, and the gap after them
+constexpr int16_t TAG_PAD = 4;          // of the pill, either side of the characters
 
-constexpr int16_t BATT_H        = 15;   // shell height, outline included
-constexpr int16_t BATT_PAD      = 3;    // inner padding, each side
-constexpr int16_t BATT_TERM_W   = 2;    // the positive terminal nub
-constexpr int16_t BATT_MIN_INNER = 11;  // the no-battery case still needs a shell
-constexpr int16_t BATT_TRACK_H  = 4;    // border plus the two-pixel gauge fill
+int16_t tagPillWidth(Ui::Renderer& tft, const char* tag) {
+    return static_cast<int16_t>(tft.textWidth(tag, Ui::Type::Caption) + 2 * TAG_PAD);
+}
+}   // namespace
 
-/* One place decides what the badge says, so the width helper and the draw
- * routine cannot disagree about it -- which is the only way a measured layout
- * stays honest. No '%' sign: iOS omits it inside the shell for the same
- * reason, and here it is four pixels the launcher header does not have. */
-void batteryText(char* out, size_t len, int8_t percent) {
-    if (percent < 0) {
-        out[0] = '\0';
-        return;
-    }
-    if (percent > 100) percent = 100;
-    snprintf(out, len, "%d", static_cast<int>(percent));
+int16_t consoleTagWidth(Ui::Renderer& tft, const char* tag) {
+    return static_cast<int16_t>(TAG_SIGN_W + tagPillWidth(tft, tag));
 }
 
-/* Measured on the widest thing the shell ever holds, whatever it holds now. */
-int16_t batteryShellWidth(Ui::Renderer& tft) {
-    int16_t inner = static_cast<int16_t>(BATT_PAD * 2 + tft.textWidth("100", 1));
-    if (inner < BATT_MIN_INNER) inner = BATT_MIN_INNER;
-    return static_cast<int16_t>(inner + 2);   // the two outline pixels
+void drawConsoleTag(Ui::Renderer& tft, int16_t x, int16_t cy, const char* tag) {
+    const uint16_t ground = surface();
+    const uint16_t ink = inkFor(ground);   // so the ground is as easy to read on the ink
+    drawBleBadge(tft, static_cast<int16_t>(x + 5), cy, ground);
+    const int16_t pillX = static_cast<int16_t>(x + TAG_SIGN_W);
+    /* As tall as the sign beside it. Round ends where the theme rounds its
+     * buttons, square where it squares them, as the selector's ring is. */
+    tft.fillRoundRect(pillX, static_cast<int16_t>(cy - SIGN_H / 2), tagPillWidth(tft, tag), SIGN_H,
+                      COLOR_RADIUS > 0 ? SIGN_H / 2 : 0, ink);
+    tft.setTextColor(ground, ink);
+    tft.setTextDatum(ML_DATUM);
+    tft.drawString(tag, static_cast<int16_t>(pillX + TAG_PAD), static_cast<int16_t>(cy + 1), Ui::Type::Caption);
+    tft.setTextDatum(TL_DATUM);
 }
-
-}  // namespace
 
 int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent) {
     /* NO BADGE AT ALL, in either of the two ways there is nothing to show,
@@ -1250,64 +1086,7 @@ int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent) {
     if (!Board::batterySensed() || percent < 0) {
         return 0;
     }
-    return static_cast<int16_t>(batteryShellWidth(tft) + BATT_TERM_W);
-}
-
-void drawSpeakerIcon(Ui::Renderer& tft, const Rect& r, bool muted, uint16_t colour) {
-    /* A speaker in an r.h box: a small square body, a cone opening right, and
-     * either two arcs of sound or a slash through the lot. Proportions come
-     * off the rect so the same glyph serves the bar and anywhere else it is
-     * wanted -- the padlock does the same, for the same reason. */
-    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
-    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
-    const int16_t unit = static_cast<int16_t>(r.h);
-    const int16_t bodyW = static_cast<int16_t>(unit * 3 / 16);
-    const int16_t bodyH = static_cast<int16_t>(unit * 6 / 16);
-    const int16_t coneW = static_cast<int16_t>(unit * 4 / 16);
-    const int16_t coneH = static_cast<int16_t>(unit * 12 / 16);
-    const int16_t left = static_cast<int16_t>(cx - unit * 6 / 16);
-
-    tft.fillRect(left, static_cast<int16_t>(cy - bodyH / 2), bodyW, bodyH, colour);
-    const int16_t coneX = static_cast<int16_t>(left + bodyW);
-    tft.fillTriangle(coneX, static_cast<int16_t>(cy - bodyH / 2),
-                     coneX, static_cast<int16_t>(cy + bodyH / 2),
-                     static_cast<int16_t>(coneX + coneW),
-                     static_cast<int16_t>(cy - coneH / 2), colour);
-    tft.fillTriangle(coneX, static_cast<int16_t>(cy + bodyH / 2),
-                     static_cast<int16_t>(coneX + coneW),
-                     static_cast<int16_t>(cy - coneH / 2),
-                     static_cast<int16_t>(coneX + coneW),
-                     static_cast<int16_t>(cy + coneH / 2), colour);
-
-    const int16_t waveX = static_cast<int16_t>(coneX + coneW + 1);
-    if (muted) {
-        /* A slash, corner to corner across the whole glyph. Not a small cross
-         * beside it: at this size anything subtler is a smudge, and "muted"
-         * has to survive being glanced at by a parent from across a room. */
-        for (int8_t i = 0; i < 2; ++i) {
-            tft.drawLine(static_cast<int16_t>(r.x + 1 + i), static_cast<int16_t>(r.y + 1),
-                         static_cast<int16_t>(r.x + r.w - 3 + i),
-                         static_cast<int16_t>(r.y + r.h - 1), colour);
-        }
-        return;
-    }
-    /* Two arcs, drawn as circle segments clipped to the right-hand side --
-     * there is no arc primitive, and at this size the right half of a circle
-     * plotted by hand is four pixels each. */
-    for (int8_t band = 0; band < 2; ++band) {
-        const int16_t rad = static_cast<int16_t>(2 + band * 3);
-        /* The same arc, drawn by a platform that can (ui/PanelArt.h). */
-        if (tft.drawArcArt(static_cast<int16_t>(waveX - 1), cy, rad, -60, 60, colour)) continue;
-        for (int16_t dy = static_cast<int16_t>(-rad); dy <= rad; ++dy) {
-            const int32_t dx2 = static_cast<int32_t>(rad) * rad - static_cast<int32_t>(dy) * dy;
-            if (dx2 < 0) continue;
-            int16_t dx = 0;
-            while ((dx + 1) * (dx + 1) <= dx2) ++dx;
-            if (dx <= 0) continue;
-            tft.drawPixel(static_cast<int16_t>(waveX + dx - 1),
-                          static_cast<int16_t>(cy + dy), colour);
-        }
-    }
+    return static_cast<int16_t>(batterySignWidth(tft));
 }
 
 void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, uint16_t bg,
@@ -1316,100 +1095,11 @@ void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent,
     if (!Board::batterySensed() || percent < 0) {
         return;
     }
-    char text[8];
-    batteryText(text, sizeof(text), percent);
-
-    const int16_t shellW = batteryShellWidth(tft);
-    const int16_t totalW = static_cast<int16_t>(shellW + BATT_TERM_W);
-    const int16_t bx = static_cast<int16_t>(cx - totalW / 2);
-    const int16_t by = static_cast<int16_t>(cy - BATT_H / 2);
-
-    /* THE SHELL AND DIGITS TAKE THE INK OF WHATEVER THEY SIT ON.
-     *
-     * This was one of two greys chosen for Dark and Light, used by all nine
-     * themes -- so the badge was grey on Classic's white bar, grey on Silver's
-     * silver one and grey on Pocket's green, while the gear and the padlock
-     * beside it were drawn in the bar's own text colour and were perfectly
-     * clear. Deriving it from `bg` puts the badge in the same ink as its
-     * neighbours on every theme, including the launcher header and the lock
-     * screen, which pass their own backgrounds in. */
-    const uint16_t neutralClr = inkFor(bg);
-    const bool low = percent >= 0 && percent <= Board::BATTERY_LOW_PERCENT;
-    /* Shell and digits stay neutral except when it is low. Red is the "charge
-     * me" signal and it only works while it is rare -- colouring the shell at
-     * every level is what would spend it. */
-    const uint16_t outClr = low ? seenOn(COLOR_ERROR, bg) : neutralClr;
-
-    /* The gauge carries the level instead. Three bands: red means charge it,
-     * amber means soon. */
-    uint16_t levelCol;
-    if (percent <= Board::BATTERY_LOW_PERCENT) {
-        levelCol = COLOR_ERROR;
-    } else if (percent <= 40) {
-        levelCol = COLOR_WARNING;
-    } else {
-        levelCol = COLOR_SUCCESS;
-    }
-    levelCol = seenOn(levelCol, bg);   // the gauge sits on the bar, not on a surface
-
-    // Shell and positive terminal.
-    tft.fillRect(static_cast<int16_t>(bx + 1), static_cast<int16_t>(by + 1),
-                 static_cast<int16_t>(shellW - 2), static_cast<int16_t>(BATT_H - 2), bg);
-    tft.drawRect(bx, by, shellW, BATT_H, outClr);
-    tft.drawFastVLine(static_cast<int16_t>(bx + shellW), static_cast<int16_t>(cy - 3), 7, outClr);
-    tft.drawFastVLine(static_cast<int16_t>(bx + shellW + 1), static_cast<int16_t>(cy - 2), 5, outClr);
-
-    const int16_t trackX = static_cast<int16_t>(bx + 2);
-    const int16_t trackY = static_cast<int16_t>(by + BATT_H - 1 - BATT_TRACK_H);
-    const int16_t trackW = static_cast<int16_t>(shellW - 4);
-    const uint16_t trackBorder = neutralClr;
-    if (trackW > 2) {
-        tft.drawRect(trackX, trackY, trackW, BATT_TRACK_H, trackBorder);
-    }
-
-    // Gauge first, so the digits sit over it rather than under.
-    if (percent > 0 && trackW > 2) {
-        const int16_t fillTrack = static_cast<int16_t>(trackW - 2);
-        int16_t gw = static_cast<int16_t>((static_cast<int32_t>(percent) * fillTrack) / 100);
-        if (gw == 0) gw = 1;
-        tft.fillRect(static_cast<int16_t>(trackX + 1), static_cast<int16_t>(trackY + 1),
-                     gw, static_cast<int16_t>(BATT_TRACK_H - 2), levelCol);
-    }
-
-    if (text[0] != '\0') {
-        /* On the charger, a small bolt beside the digits, the pair centred
-         * together -- the number stays, since how full it is is still the
-         * question. The shell is sized for "100" alone, so the bolt goes in
-         * only where it is measured to fit with a pixel either side: every
-         * reading but 100, which on the charger means full. */
-        constexpr int16_t BOLT_W = 5;
-        constexpr int16_t BOLT_H = 7;
-        const int16_t textW = tft.textWidth(text, 1);
-        const bool bolt =
-            charging && BOLT_W + 1 + textW <= static_cast<int16_t>(shellW - 4);
-        const int16_t groupW = static_cast<int16_t>(textW + (bolt ? BOLT_W + 1 : 0));
-        const int16_t left = static_cast<int16_t>(bx + (shellW - groupW + 1) / 2);
-        if (bolt) {
-            /* Two triangles: a zigzag down from the top right to the bottom
-             * left, in the digits' ink. */
-            const int16_t top = static_cast<int16_t>(cy - 1 - BOLT_H / 2);
-            const int16_t mid = static_cast<int16_t>(top + BOLT_H / 2);
-            tft.fillTriangle(static_cast<int16_t>(left + BOLT_W - 1), top, left,
-                             static_cast<int16_t>(mid + 1), static_cast<int16_t>(left + 2),
-                             static_cast<int16_t>(mid + 1), outClr);
-            tft.fillTriangle(static_cast<int16_t>(left + 2), static_cast<int16_t>(mid - 1),
-                             static_cast<int16_t>(left + BOLT_W - 1), static_cast<int16_t>(mid - 1),
-                             left, static_cast<int16_t>(top + BOLT_H - 1), outClr);
-        }
-        // Centred, so 9 and 100 sit in the same shell without either hugging an end.
-        const int16_t penX = static_cast<int16_t>(left + (bolt ? BOLT_W + 1 : 0));
-        /* Transparent text: the gauge runs under the glyph box and a filled
-         * background would punch a notch out of it. */
-        tft.setTextColor(outClr);
-        tft.setTextDatum(ML_DATUM);
-        tft.drawString(text, penX, static_cast<int16_t>(cy - 1), 1);
-        tft.setTextDatum(TL_DATUM);
-    }
+    /* The ink of its neighbours at every level but one. Red is the "charge
+     * me" signal, and it only works while it is rare: the gauge used to be
+     * green, then amber, and those two said nothing the number does not. */
+    const bool low = percent <= Board::BATTERY_LOW_PERCENT;
+    drawBatterySign(tft, cx, cy, percent, low, charging, low ? readOn(COLOR_ERROR, bg) : inkFor(bg), bg);
 }
 
 void drawSlider(Ui::Renderer& tft, const Rect& r, uint8_t pct, uint8_t minPct,
@@ -1468,14 +1158,14 @@ void drawChip(Ui::Renderer& tft, const Rect& r, const char* label, const char* v
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(COLOR_MUTED);
     tft.drawString(label != nullptr ? label : "", static_cast<int16_t>(r.x + PAD),
-                   static_cast<int16_t>(r.y + 4), 1);
+                   static_cast<int16_t>(r.y + 4), Ui::Type::Caption);
     /* The value's cell ends two rows above the foot's outline, wherever the
      * foot is, so a taller chip opens up between the lines rather than under
      * the value. */
     const int16_t valueMax = static_cast<int16_t>(r.w - 2 * PAD - ARROW_W - 6);
     tft.setTextColor(COLOR_TEXT);
-    tft.drawString(fitted(tft, value != nullptr ? value : "", valueMax, 2),
-                   static_cast<int16_t>(r.x + PAD), static_cast<int16_t>(r.y + r.h - 18), 2);
+    tft.drawString(fitted(tft, value != nullptr ? value : "", valueMax, Ui::Type::Text),
+                   static_cast<int16_t>(r.x + PAD), static_cast<int16_t>(r.y + r.h - 18), Ui::Type::Text);
 
     const int16_t ax = static_cast<int16_t>(r.x + r.w - PAD - ARROW_W);
     const int16_t ay = static_cast<int16_t>(r.y + r.h / 2 - 3);
@@ -1489,7 +1179,7 @@ void drawPagerButton(Ui::Renderer& tft, const Rect& r, const String& label, bool
                enabled ? COLOR_PANEL : COLOR_SURFACE,
                COLOR_OUTLINE,
                enabled ? COLOR_TEXT : COLOR_MUTED,
-               false, 2);
+               false, Ui::Type::Text);
     /* Where the page buttons (L1/R1) and walking off a row of tiles go. */
     Focus::notePager(r, label == Lang::tr("Next"), enabled);
 }
@@ -1614,7 +1304,7 @@ void drawTab(Ui::Renderer& tft, const Rect& r, const String& label, bool active,
     tft.setTextDatum(MC_DATUM);
     const int16_t room = static_cast<int16_t>(w - 8);
     uint8_t font = 2;
-    if (tft.textWidth(label, 2) > room) font = 1;
+    if (tft.textWidth(label, Ui::Type::Text) > room) font = 1;
     char shown[96];
     shortenInto(tft, label.c_str(), shown, sizeof(shown), room, font);
     inkOn(tft, shown, active ? COLOR_TEXT : COLOR_MUTED, fill);
@@ -1673,7 +1363,7 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
      * for, and small words whole are better than large ones cut short. English
      * is left as it is: each screen chose its own font for it. */
     const int16_t room = static_cast<int16_t>(r.w - 12);
-    if (font == 2 && Lang::current() != Lang::Id::English && tft.textWidth(label, 2) > room) font = 1;
+    if (font == 2 && Lang::current() != Lang::Id::English && tft.textWidth(label, Ui::Type::Text) > room) font = 1;
     char shown[96];
     fitInto(tft, label.c_str(), shown, sizeof(shown), room, font);
     inkOn(tft, shown, text, fill);
@@ -1682,7 +1372,7 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
 }
 
 void drawLabel(Ui::Renderer& tft, const Rect& r, const String& text, uint16_t color, uint8_t font, Align align) {
-    tft.setTextColor(color, COLOR_BG);
+    tft.setTextColor(readOn(color, COLOR_BG), COLOR_BG);
     if (align == Align::Center) {
         tft.setTextDatum(MC_DATUM);
         tft.drawString(text, r.x + r.w / 2, r.y + r.h / 2, font);
@@ -1694,7 +1384,7 @@ void drawLabel(Ui::Renderer& tft, const Rect& r, const String& text, uint16_t co
 }
 
 int16_t drawWrappedText(Ui::Renderer& tft, const String& text, const Rect& r, uint16_t color, uint8_t font, Align align) {
-    tft.setTextColor(color, COLOR_BG);
+    tft.setTextColor(readOn(color, COLOR_BG), COLOR_BG);
     const int16_t lineHeight = max<int16_t>(font == 4 ? 26 : 18, Lang::lineHeight(font));
     int16_t y = r.y;
     String line;
@@ -1806,11 +1496,12 @@ uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t fon
     return needed;
 }
 
-int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
-                  int16_t step, uint8_t font) {
-    const int16_t least = static_cast<int16_t>(Lang::lineHeight(font) + 1);
-    if (step < least) step = least;
-    tft.setTextDatum(TL_DATUM);
+namespace {
+/* drawLines() and countLines() are one loop, so the count is always the
+ * lines that would be drawn. */
+uint8_t eachLine(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
+                 int16_t step, uint8_t font, bool draw) {
+    uint8_t count = 0;
     char line[128];
     while (text != nullptr && *text != '\0') {
         /* The longest run of whole words that fits, or one word whatever it
@@ -1830,13 +1521,27 @@ int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int
         }
         memcpy(line, text, take);
         line[take] = '\0';
-        tft.drawString(line, x, y, font);
+        if (draw) tft.drawString(line, x, y, font);
         y = static_cast<int16_t>(y + step);
+        if (count < 255) ++count;
         text += take;
         while (*text == ' ') ++text;
         if (*text == '\n') ++text;
     }
-    return y;
+    return count;
+}
+}  // namespace
+
+int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
+                  int16_t step, uint8_t font) {
+    const int16_t least = static_cast<int16_t>(Lang::lineHeight(font) + 1);
+    if (step < least) step = least;
+    tft.setTextDatum(TL_DATUM);
+    return static_cast<int16_t>(y + eachLine(tft, text, x, y, maxW, step, font, true) * step);
+}
+
+uint8_t countLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t font) {
+    return eachLine(tft, text, 0, 0, maxW, 0, font, false);
 }
 
 void drawHopArc(Ui::Renderer& tft, int16_t x1, int16_t x2, int16_t baseY,

@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+/* Relative, so the host test finds it with only -I src/games: header-only,
+ * for Lang::key(). */
+#include "../ui/Lang.h"
+
 /* The rules. See GoRules.h for the rules as played; this file only makes
  * them true. Nothing here allocates: every flood fill works in a stack
  * array sized for the largest board, which is 361 bytes of marks and 722
@@ -107,11 +111,11 @@ void finishByScore(State& s) {
 
 const char* rulesName(Rules r) {
     switch (r) {
-        case Rules::Capture1: return "Capture 1";
-        case Rules::Capture3: return "Capture 3";
-        case Rules::Capture5: return "Capture 5";
-        case Rules::Area: return "Area";
-        default: return "Territory";
+        case Rules::Capture1: return Lang::key("Capture 1");
+        case Rules::Capture3: return Lang::key("Capture 3");
+        case Rules::Capture5: return Lang::key("Capture 5");
+        case Rules::Area: return Lang::key("Area");
+        default: return Lang::key("Territory");
     }
 }
 

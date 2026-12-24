@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "ElementData.h"
+#include "ui/Lang.h"
 
 /* WHAT ELEMENTS TEACHES, LEVEL BY LEVEL.
  *
@@ -66,19 +67,19 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Names", 1, kindBit(Kind::SymbolToName) | kindBit(Kind::FactToElement)},
-    {"Symbols", 1, kindBit(Kind::NameToSymbol) | kindBit(Kind::StateOf)},
-    {"The chart", 1, kindBit(Kind::FindIt) | kindBit(Kind::ProtonCount) | kindBit(Kind::ZToElement)},
-    {"More elements", 2,
+    {Lang::key("Names"), 1, kindBit(Kind::SymbolToName) | kindBit(Kind::FactToElement)},
+    {Lang::key("Symbols"), 1, kindBit(Kind::NameToSymbol) | kindBit(Kind::StateOf)},
+    {Lang::key("The chart"), 1, kindBit(Kind::FindIt) | kindBit(Kind::ProtonCount) | kindBit(Kind::ZToElement)},
+    {Lang::key("More elements"), 2,
      kindBit(Kind::SymbolToName) | kindBit(Kind::NameToSymbol) | kindBit(Kind::FactToElement)},
-    {"Families", 2, kindBit(Kind::FamilyOf) | kindBit(Kind::WhichIsFamily) | kindBit(Kind::StateOf)},
-    {"Numbers", 2,
+    {Lang::key("Families"), 2, kindBit(Kind::FamilyOf) | kindBit(Kind::WhichIsFamily) | kindBit(Kind::StateOf)},
+    {Lang::key("Numbers"), 2,
      kindBit(Kind::ProtonCount) | kindBit(Kind::ZToElement) | kindBit(Kind::FindIt) | kindBit(Kind::NextAfter)},
-    {"All 118: names", 3,
+    {Lang::key("All 118: names"), 3,
      kindBit(Kind::SymbolToName) | kindBit(Kind::NameToSymbol) | kindBit(Kind::FactToElement)},
-    {"All 118: places", 3,
+    {Lang::key("All 118: places"), 3,
      kindBit(Kind::FindIt) | kindBit(Kind::RowOf) | kindBit(Kind::SameColumn) | kindBit(Kind::FamilyOf)},
-    {"Mastery", 3, 0x0FFF},
+    {Lang::key("Mastery"), 3, 0x0FFF},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -88,10 +89,11 @@ inline const Level& levelOf(uint8_t level) { return LEVELS[clampLevel(level) - 1
 inline const char* levelName(uint8_t level) { return levelOf(level).name; }
 inline uint8_t tierFor(uint8_t level) { return levelOf(level).tier; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 30 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 90;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* The row a player counts: the two f-block strips belong to rows 6 and 7. */
@@ -330,39 +332,49 @@ inline void make(uint8_t level, uint8_t e, uint8_t turn, uint32_t seed, Question
     }
 }
 
-/* The question line. */
-inline void prompt(const Question& q, char* out, size_t len) {
+/* The question line. The English is at most 49 characters (the test holds
+ * it); a translation may take three times the bytes. An element's name and
+ * fact come from the generated table in English and are translated here;
+ * its symbol never is. */
+constexpr size_t PROMPT_MAX = 160;
+inline void prompt(const Question& q, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     const ElementFact& x = ELEMENTS[q.element];
-    static constexpr const char* FAMILY_A[ELEMENT_CATEGORY_COUNT] = {
-        "an alkali metal", "an alkaline earth", "", "", "", "", "a halogen", "a noble gas", "", ""};
+    /* "Which one is a halogen?": each family whole, article and all, so a
+     * translation can make the article agree. */
+    static constexpr const char* WHICH_IS[ELEMENT_CATEGORY_COUNT] = {
+        Lang::key("Which one is an alkali metal?"), Lang::key("Which one is an alkaline earth?"),
+        "", "", "", "", Lang::key("Which one is a halogen?"), Lang::key("Which one is a noble gas?"),
+        "", ""};
+    const char* name = tr(x.name);
     switch (q.kind) {
-        case Kind::SymbolToName: snprintf(out, len, "Which element is %s?", x.symbol); break;
-        case Kind::NameToSymbol: snprintf(out, len, "What is the symbol for %s?", x.name); break;
-        case Kind::FindIt: snprintf(out, len, "Find %s in the table", x.name); break;
-        case Kind::ProtonCount: snprintf(out, len, "How many protons does %s have?", x.name); break;
-        case Kind::FactToElement: snprintf(out, len, "%s", x.fact); break;
-        case Kind::StateOf: snprintf(out, len, "%s at room temperature is a...", x.name); break;
+        case Kind::SymbolToName: snprintf(out, len, tr("Which element is %s?"), x.symbol); break;
+        case Kind::NameToSymbol: snprintf(out, len, tr("What is the symbol for %s?"), name); break;
+        case Kind::FindIt: snprintf(out, len, tr("Find %s in the table"), name); break;
+        case Kind::ProtonCount: snprintf(out, len, tr("How many protons does %s have?"), name); break;
+        case Kind::FactToElement: snprintf(out, len, "%s", tr(x.fact)); break;
+        case Kind::StateOf: snprintf(out, len, tr("%s at room temperature is a..."), name); break;
         case Kind::ZToElement:
-            snprintf(out, len, "Which element has %u protons?", static_cast<unsigned>(x.z));
+            snprintf(out, len, tr("Which element has %u protons?"), static_cast<unsigned>(x.z));
             break;
-        case Kind::FamilyOf: snprintf(out, len, "Which family is %s in?", x.name); break;
-        case Kind::WhichIsFamily: snprintf(out, len, "Which one is %s?", FAMILY_A[x.category]); break;
-        case Kind::NextAfter: snprintf(out, len, "Which element comes right after %s?", x.name); break;
-        case Kind::RowOf: snprintf(out, len, "Which row of the table is %s in?", x.name); break;
-        case Kind::SameColumn: snprintf(out, len, "Which is in the same column as %s?", x.name); break;
+        case Kind::FamilyOf: snprintf(out, len, tr("Which family is %s in?"), name); break;
+        case Kind::WhichIsFamily: snprintf(out, len, "%s", tr(WHICH_IS[x.category])); break;
+        case Kind::NextAfter: snprintf(out, len, tr("Which element comes right after %s?"), name); break;
+        case Kind::RowOf: snprintf(out, len, tr("Which row of the table is %s in?"), name); break;
+        case Kind::SameColumn: snprintf(out, len, tr("Which is in the same column as %s?"), name); break;
         default: out[0] = '\0'; break;
     }
 }
 
-/* A button's label. */
-inline void label(const Question& q, uint8_t value, char* out, size_t len) {
+/* A button's label. A symbol and a number stay as they are; a name, a
+ * state and a family are words, translated. */
+inline void label(const Question& q, uint8_t value, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     switch (q.kind) {
         case Kind::NameToSymbol: snprintf(out, len, "%s", ELEMENTS[value].symbol); break;
         case Kind::ProtonCount: snprintf(out, len, "%u", static_cast<unsigned>(ELEMENTS[value].z)); break;
-        case Kind::StateOf: snprintf(out, len, "%s", elementStateName(value)); break;
-        case Kind::FamilyOf: snprintf(out, len, "%s", elementCategoryName(value)); break;
-        case Kind::RowOf: snprintf(out, len, "Row %u", static_cast<unsigned>(value)); break;
-        default: snprintf(out, len, "%s", ELEMENTS[value].name); break;
+        case Kind::StateOf: snprintf(out, len, "%s", tr(elementStateName(value))); break;
+        case Kind::FamilyOf: snprintf(out, len, "%s", tr(elementCategoryName(value))); break;
+        case Kind::RowOf: snprintf(out, len, tr("Row %u"), static_cast<unsigned>(value)); break;
+        default: snprintf(out, len, "%s", tr(ELEMENTS[value].name)); break;
     }
 }
 

@@ -21,6 +21,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 namespace Crossword {
 
 constexpr uint8_t MAX_ROWS = 7;
@@ -45,14 +47,14 @@ struct Level {
  * player who can read the clue only has to put them in order; extra letters
  * arrive once the crossing itself is familiar. */
 constexpr Level LEVELS[] = {
-    {"Two words",   2, 3, 4, 0},
-    {"Three words", 3, 3, 4, 0},
-    {"Four words",  4, 3, 4, 0},
-    {"Extra tiles", 4, 3, 5, 2},
-    {"Five words",  5, 3, 5, 2},
-    {"Longer",      5, 4, 6, 3},
-    {"Six words",   6, 3, 6, 3},
-    {"Big puzzle",  7, 3, 6, 4},
+    {Lang::key("Two words"),   2, 3, 4, 0},
+    {Lang::key("Three words"), 3, 3, 4, 0},
+    {Lang::key("Four words"),  4, 3, 4, 0},
+    {Lang::key("Extra tiles"), 4, 3, 5, 2},
+    {Lang::key("Five words"),  5, 3, 5, 2},
+    {Lang::key("Longer"),      5, 4, 6, 3},
+    {Lang::key("Six words"),   6, 3, 6, 3},
+    {Lang::key("Big puzzle"),  7, 3, 6, 4},
 };
 constexpr uint8_t LEVEL_COUNT = sizeof(LEVELS) / sizeof(LEVELS[0]);
 

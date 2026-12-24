@@ -9,37 +9,17 @@
 
 #include "StatesGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 String fitLabel(Ui::Renderer& tft, const String& in, int16_t maxW, uint8_t font) {
-    if (tft.textWidth(in, font) <= maxW) return in;
-    String s = in;
-    while (s.length() > 1 && tft.textWidth(s + ".", font) > maxW) {
-        s.remove(s.length() - 1);
-    }
-    return s + ".";
+    /* Ui::fitted() ends between characters, which a translated line needs:
+     * cutting a byte at a time split a two-byte letter in half. */
+    return Ui::fitted(tft, in, maxW, font);
 }
 
-constexpr AppScoreInfo STATES_SCORE = {
-    "states", "US States", "stateBest", "pts", false
-};
-
-constexpr AppMetadata STATES_METADATA = {
-    "states",
-    "US States",
-    nullptr,
-    "States & capitals.",
-    "US States",
-    "US states and their capitals.",
-    &STATES_SCORE,
-    LauncherIcon::States,
-    24,
-    true,
-};
-}
-
-const AppMetadata& statesAppMetadata() {
-    return STATES_METADATA;
 }
 
 const char* StatesGame::title() const {
@@ -174,8 +154,6 @@ void StatesGame::begin(AppContext& host) {
     newQuestion();
 }
 
-
-
 /* The feedback pause is the only clock: moved on, so the right answer is
  * still on show when the player comes back. */
 void StatesGame::resume(AppContext& host, uint32_t awayMs) {
@@ -258,40 +236,51 @@ void StatesGame::render(AppContext& host) {
 
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
-    char buf[40];
+    char buf[48];
     snprintf(buf, sizeof(buf), "%u/%u", score_, rounds_);
     tft.drawString(buf, 8, 33, 2);
 
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(ladder_.level()));
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
     Ui::drawButton(tft, tierRect(w), buf, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
+    const bool justUp = announce_ && phase_ == Phase::Feedback;
+    goal_.forget();
+    goal_.draw(tft, ladder_, justUp, LevelGoal::besideButton(tierRect(w), static_cast<int16_t>(w - 8)));
 
     if (current_ == nullptr) {
-        Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, "No states available",
+        Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, tr("No states available"),
                       Ui::error(), 2, Align::Center);
         return;
     }
 
     // Subject first and large, question underneath.
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(Ui::rgb(90, 170, 255), Ui::bg());
+    tft.setTextColor(Ui::readOn(Ui::rgb(90, 170, 255), Ui::bg()), Ui::bg());
     tft.drawString(SC::subject(mode_, current_->name, current_->capital, current_->code),
                    static_cast<int16_t>(w / 2), l.subjectY, 4);
 
     const bool done = (phase_ == Phase::Feedback);
-    tft.setTextColor(done ? (lastCorrect_ ? Ui::success() : Ui::error()) : Ui::text(), Ui::bg());
+    tft.setTextColor(Ui::readOn(done ? (lastCorrect_ ? Ui::success() : Ui::error()) : Ui::text(), Ui::bg()), Ui::bg());
 
-    char prompt[48];
+    char prompt[144];
     if (done) {
-        snprintf(prompt, sizeof(prompt), "%s%s", lastCorrect_ ? "Yes! " : "It is ",
+        /* A state's name, capital and code are proper names and stay as
+         * they are; the sentence round them is translated whole. */
+        snprintf(prompt, sizeof(prompt), lastCorrect_ ? tr("Yes! %s") : tr("It is %s"),
                  SC::label(mode_, current_->name, current_->capital, current_->code));
     } else if (announce_) {
-        SC::levelLine(ladder_.level(), prompt, sizeof(prompt));   // a step up
-        tft.setTextColor(Ui::rgb(255, 200, 0), Ui::bg());
+        SC::levelLine(ladder_.level(), prompt, sizeof(prompt), Lang::tr);   // a step up
+        tft.setTextColor(Ui::readOn(Ui::rgb(255, 200, 0), Ui::bg()), Ui::bg());
     } else {
-        snprintf(prompt, sizeof(prompt), "%s", SC::question(mode_));
+        snprintf(prompt, sizeof(prompt), "%s", SC::question(mode_, Lang::tr));
     }
     tft.drawString(fitLabel(tft, prompt, static_cast<int16_t>(w - 16), 2), static_cast<int16_t>(w / 2),
                    l.promptY, 2);
+    /* Under the question, in the rows left before the answers. */
+    if (!justUp) {
+        const int16_t top = static_cast<int16_t>(l.promptY + 11);
+        LevelGoal::line(tft, ladder_, Rect{8, top, static_cast<int16_t>(w - 16),
+                                           static_cast<int16_t>(l.buttonTop - 3 - top)}, Ui::Type::Text);
+    }
 
     for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
         const StateFact* opt = options_[i];
@@ -300,8 +289,8 @@ void StatesGame::render(AppContext& host) {
         uint16_t fill = Ui::panel();
         uint16_t tc   = Ui::text();
         if (done) {
-            if (i == correctBtn_) { fill = Ui::success(); tc = TFT_BLACK; }
-            else if (i == static_cast<uint8_t>(selected_)) { fill = Ui::error(); tc = TFT_BLACK; }
+            if (i == correctBtn_) { fill = Ui::success(); tc = Ui::inkFor(fill); }
+            else if (i == static_cast<uint8_t>(selected_)) { fill = Ui::error(); tc = Ui::inkFor(fill); }
         }
         const Rect r = answerRect(i, w, h);
         const char* label = SC::label(mode_, opt->name, opt->capital, opt->code);

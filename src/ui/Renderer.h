@@ -72,6 +72,18 @@ public:
      * relying on it staying set, since the same driver instance is shared
      * across screens that want different scales. */
     virtual void setTextSize(uint8_t size) = 0;
+    /* Text drawn larger than its whole size, in thousandths: 1500 is half as
+     * big again. A bitmap font cannot be drawn at a fraction of a size, so
+     * only a platform that draws its letters from a typeface does this, and
+     * zoomsText() says whether this one does; everywhere else the call is
+     * ignored and text stays at its whole size. ScaledRenderer is the one
+     * caller: a game canvas stretched by a fraction gets its text stretched
+     * by the same, rather than left at 1x in a bigger picture. */
+    virtual bool zoomsText() { return false; }
+    virtual void setTextZoom(uint16_t permille) { (void)permille; }
+    /* How much of that zoom text of one type role takes, in thousandths: the
+     * platform's answer, ui/TypeZoom.h. ScaledRenderer asks it per role. */
+    virtual uint16_t typeZoom(uint8_t role) { (void)role; return 1000; }
     virtual int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) = 0;
     template <typename Text>
     auto drawString(const Text& text, int32_t x, int32_t y, uint8_t font = 2)
@@ -96,18 +108,22 @@ public:
     virtual void setSwapBytes(bool swap) = 0;
     virtual void pushPixels(uint16_t* data, uint32_t len) = 0;
 
-    /* Average scale factor relative to the fixed game canvas. Returns 1.0
-     * when the panel is exactly the canvas size, so nothing changes there.
-     * ScaledRenderer overrides this so image-blitting helpers can choose an
-     * appropriate integer scale rather than drawing at native size on a
-     * physically larger panel. */
+    /* What a radius is scaled by, relative to the fixed game canvas: 1.0
+     * when the panel is exactly the canvas size, and the smaller of the two
+     * axes' scales on a stretched one (ScaledRenderer::sr()). */
     virtual float imageScale() const { return 1.0f; }
 
-    /* Per-axis scale factors. Used by trig-based pie/wedge drawing to
-     * pre-correct radii so wedge points land on the same circle that
-     * fillCircle draws (which uses the averaged radius). */
+    /* Per-axis scale factors. */
     virtual float imageScaleX() const { return 1.0f; }
     virtual float imageScaleY() const { return 1.0f; }
+
+    /* How far across, and down, a point worked out with cos and sin has to be
+     * to land on the circle fillCircle() draws with this radius. Points are
+     * scaled by each axis and a radius by one number, so at 480x320 a pie's
+     * wedges and spokes worked out with the radius itself ended past the rim
+     * at the sides. On a canvas-sized panel both are the radius. */
+    float rimX(float radius) const { return radius * imageScale() / imageScaleX(); }
+    float rimY(float radius) const { return radius * imageScale() / imageScaleY(); }
 
     /* Draw the product mark itself, if this renderer's platform can do better
      * than the one-bit mask Ui::drawLogo() would paint (ui/PanelArt.h). False
@@ -121,6 +137,13 @@ public:
         (void)pieces;
         (void)count;
         (void)colour;
+        return false;
+    }
+    /* A generated picture from its outline (PanelArt::drawPicture), in the
+     * box its mask fills; false to have the caller draw the mask. */
+    virtual bool drawPictureArt(uint8_t picture, float x, float y, float w, float h, float grow,
+                                uint16_t colour) {
+        (void)picture; (void)x; (void)y; (void)w; (void)h; (void)grow; (void)colour;
         return false;
     }
     virtual bool drawArcArt(int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg,
@@ -148,9 +171,24 @@ public:
         return false;
     }
 
+    /* Part of a FILLED picture: a run of its rows or columns, `w` by `h` of
+     * this renderer's pixels. ScaledRenderer covers from edge to edge, so runs
+     * that touch here touch on the panel; a picture filled with one-pixel
+     * drawFastHLine()s has gaps at a fractional scale, and Human Body's
+     * figure was striped on the 4-inch board. A line that is meant to be a
+     * line stays drawFastHLine() or drawFastVLine(). Drawn as lines, never
+     * as a fill, so the d-pad's selector does not take it for a control. */
+    virtual void fillCells(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color) {
+        if (w <= 0 || h <= 0) return;
+        if (h <= w) {
+            for (int32_t i = 0; i < h; ++i) drawFastHLine(x, y + i, w, color);
+        } else {
+            for (int32_t i = 0; i < w; ++i) drawFastVLine(x + i, y, h, color);
+        }
+    }
+
     /* A one-bit picture (bit 7 of each byte leftmost) in `colour`, as its
-     * runs. ScaledRenderer overrides it so a run covers every panel row its
-     * logical row reaches: one-pixel lines at a fractional scale leave gaps. */
+     * runs. */
     virtual void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,
                           int16_t height, int16_t stride, uint16_t colour) {
         for (int16_t y = 0; y < height; ++y) {
@@ -161,7 +199,7 @@ public:
                 if (on && start < 0) {
                     start = x;
                 } else if (!on && start >= 0) {
-                    drawFastHLine(x0 + start, y0 + y, x - start, colour);
+                    fillCells(x0 + start, y0 + y, x - start, 1, colour);
                     start = -1;
                 }
             }

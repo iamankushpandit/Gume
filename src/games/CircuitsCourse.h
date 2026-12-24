@@ -36,6 +36,7 @@
 #include <string.h>
 
 #include "CircuitSim.h"
+#include "ui/Lang.h"
 
 namespace CircuitsCourse {
 
@@ -77,159 +78,159 @@ struct Level {
 /* 1. A loop with one gap in it. */
 constexpr Puzzle LOOP[] = {
     {{"o-o?o.o", "B . L .", "o-o-o.o", ". . . .", "o.o.o.o"}, "w", "w",
-     {1, 0, ANY, 0}, 3, "Close the gap to light the bulb."},
+     {1, 0, ANY, 0}, 3, Lang::key("Close the gap to light the bulb.")},
     {{"o-o-o-o", "B . . L", "o.o.o.o", "| . . ?", "o-o-o-o"}, "w", "w",
-     {1, 0, ANY, 0}, 3, "Close the gap to light the bulb."},
+     {1, 0, ANY, 0}, 3, Lang::key("Close the gap to light the bulb.")},
     {{"o-oLo-o", "| . . |", "o.o.o.o", "B . . ?", "o-o-o-o"}, "w", "w",
-     {1, 0, ANY, 0}, 3, "Close the gap to light the bulb."},
+     {1, 0, ANY, 0}, 3, Lang::key("Close the gap to light the bulb.")},
 };
 
 /* 2. More gaps than are needed: one leads nowhere, one is a short cut round
  *    the bulb. */
 constexpr Puzzle GAPS[] = {
     {{"o?o-o-o", "B . . L", "o.o.o.o", "| . . |", "o-o?o-o"}, "ww", "w",
-     {1, 0, ANY, 0}, 3, "Close every gap to light the bulb."},
+     {1, 0, ANY, 0}, 3, Lang::key("Close every gap to light the bulb.")},
     {{"o-o?o-o", "B ? . L", "o-o-o-o", ". . . .", "o.o.o.o"}, "w_", "w",
-     {1, 0, ANY, 0}, 3, "Light the bulb. One gap is a trap!"},
+     {1, 0, ANY, 0}, 3, Lang::key("Light the bulb. One gap is a trap!")},
     {{"o?o-o?o", "B . L .", "o-o-o.o", ". . . .", "o.o.o.o"}, "w_", "w",
-     {1, 0, ANY, 0}, 3, "Light the bulb. Which gap matters?"},
+     {1, 0, ANY, 0}, 3, Lang::key("Light the bulb. Which gap matters?")},
 };
 
 /* 3. Conductors and insulators. */
 constexpr Puzzle CONDUCT[] = {
     {{"o-o?o.o", "B . L .", "o-o-o.o", ". . . .", "o.o.o.o"}, "k", "ket",
-     {1, 0, ANY, 0}, 3, "Which one lets the current through?"},
+     {1, 0, ANY, 0}, 3, Lang::key("Which one lets the current through?")},
     {{"o-o-o-o", "B . . L", "o.o.o.o", "| . . ?", "o-o-o-o"}, "n", "ent",
-     {1, 0, ANY, 0}, 3, "Which one lets the current through?"},
+     {1, 0, ANY, 0}, 3, Lang::key("Which one lets the current through?")},
     {{"o-oLo-o", "| . . |", "o.o.o.o", "B . . ?", "o-o-o-o"}, "k", "tek",
-     {1, 0, ANY, 0}, 3, "Which one lets the current through?"},
+     {1, 0, ANY, 0}, 3, Lang::key("Which one lets the current through?")},
     {{"o-o-o?o", "B . . |", "o.o.o.o", "| . . L", "o-o-o-o"}, "n", "netk",
-     {1, 0, ANY, 0}, 3, "Which one lets the current through?"},
+     {1, 0, ANY, 0}, 3, Lang::key("Which one lets the current through?")},
 };
 
 /* 4. A switch has to sit in the loop it controls. */
 constexpr Puzzle SWITCH[] = {
     {{"o-o?o-o", "B . . L", "o.o.o.o", "| . . |", "o-o?o-o"}, "sw", "ws",
-     {1, 0, 0, 0}, 3, "Add a switch that turns the bulb off."},
+     {1, 0, 0, 0}, 3, Lang::key("Add a switch that turns the bulb off.")},
     {{"o?o-o?o", "B . L .", "o-o-o.o", ". . . .", "o.o.o.o"}, "s_", "ws",
-     {1, 0, 0, 0}, 3, "Add a switch that turns the bulb off."},
+     {1, 0, 0, 0}, 3, Lang::key("Add a switch that turns the bulb off.")},
     {{"o-o?o-o", "B ? . L", "o-o-o-o", ". . . .", "o.o.o.o"}, "s_", "ws",
-     {1, 0, 0, 0}, 3, "Add a switch that turns the bulb off."},
+     {1, 0, 0, 0}, 3, Lang::key("Add a switch that turns the bulb off.")},
 };
 
 /* 5. The loop needs something to light, and wire alone is a short. */
 constexpr Puzzle BULB[] = {
     {{"o-o?o-o", "B . . ?", "o.o.o.o", "| . . |", "o-o-o-o"}, "lw", "wl",
-     {1, 0, ANY, 0}, 3, "No bulb yet! Light one, bright."},
+     {1, 0, ANY, 0}, 3, Lang::key("No bulb yet! Light one, bright.")},
     {{"o-oSo-o", "B . . ?", "o-o?o-o", ". . . .", "o.o.o.o"}, "lw", "wl",
-     {1, 0, ANY, 0}, 3, "No bulb yet! Light one, bright."},
+     {1, 0, ANY, 0}, 3, Lang::key("No bulb yet! Light one, bright.")},
     {{"o-o-o.o", "B ? ? .", "o-o-o.o", ". . . .", "o.o.o.o"}, "l_", "wl",
-     {1, 0, ANY, 0}, 3, "No bulb yet! Light one, bright."},
+     {1, 0, ANY, 0}, 3, Lang::key("No bulb yet! Light one, bright.")},
 };
 
 /* 6. Series: two bulbs on one path share the voltage. */
 constexpr Puzzle SERIES[] = {
     {{"o-o?o-o", "B . . L", "o.o.o.o", "| . . |", "o-o?o-o"}, "lw", "wl",
-     {0, 2, ANY, 0}, 3, "Put two bulbs on one path."},
+     {0, 2, ANY, 0}, 3, Lang::key("Put two bulbs on one path.")},
     {{"o?o-o?o", "B . . |", "o.o.o.o", "| . . |", "o-o?o-o"}, "llw", "wl",
-     {0, 2, ANY, 0}, 3, "Put two bulbs on one path."},
+     {0, 2, ANY, 0}, 3, Lang::key("Put two bulbs on one path.")},
     {{"o-o?o-o", "B . . ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "ll", "wl",
-     {0, 2, ANY, 0}, 3, "Put two bulbs on one path."},
+     {0, 2, ANY, 0}, 3, Lang::key("Put two bulbs on one path.")},
 };
 
 /* 7. Parallel: a path each, and each gets the whole voltage. */
 constexpr Puzzle PARALLEL[] = {
     {{"o-o-o.o", "B ? ? .", "o-o-o.o", ". . . .", "o.o.o.o"}, "ll", "wl",
-     {2, 0, ANY, 0}, 3, "Light two bulbs, both bright."},
+     {2, 0, ANY, 0}, 3, Lang::key("Light two bulbs, both bright.")},
     {{"o-o-o?o", "B . L ?", "o-o-o?o", ". . . .", "o.o.o.o"}, "wlw", "wl",
-     {2, 0, ANY, 0}, 3, "Light two bulbs, both bright."},
+     {2, 0, ANY, 0}, 3, Lang::key("Light two bulbs, both bright.")},
     {{"o-o-o-o", "B . ? ?", "o.o.o.o", "| . | |", "o-o-o-o"}, "ll", "wl",
-     {2, 0, ANY, 0}, 3, "Light two bulbs, both bright."},
+     {2, 0, ANY, 0}, 3, Lang::key("Light two bulbs, both bright.")},
 };
 
 /* 8. Cells in a row add their voltage, the right way round -- and too much
  *    of it burns a bulb out. */
 constexpr Puzzle CELLS[] = {
     {{"o-oLo-o", "B . . L", "o.o.o.o", "| . . |", "o-o?o-o"}, "c", "wc",
-     {2, 0, ANY, 0}, 3, "Too dim! Add a cell to help."},
+     {2, 0, ANY, 0}, 3, Lang::key("Too dim! Add a cell to help.")},
     {{"o?o-o-o", "B . . L", "o.o.o.o", "| . . |", "o-o?o-o"}, "lc", "wlc",
-     {2, 0, ANY, 0}, 3, "Two bright bulbs on one path."},
+     {2, 0, ANY, 0}, 3, Lang::key("Two bright bulbs on one path.")},
     {{"o-o?o-o", "B . . L", "o-o-o-o", ". . . .", "o.o.o.o"}, "w", "wc",
-     {1, 0, ANY, 0}, 3, "Light the bulb. Do not burn it out."},
+     {1, 0, ANY, 0}, 3, Lang::key("Light the bulb. Do not burn it out.")},
     {{"o?oLo-o", "B . . L", "o.o.o.o", "? . . |", "o-o?o-o"}, "lcc", "wlc",
-     {3, 0, ANY, 0}, 3, "Three bright bulbs on one path."},
+     {3, 0, ANY, 0}, 3, Lang::key("Three bright bulbs on one path.")},
 };
 
 /* 9. A switch controls its own path and nothing else. */
 constexpr Puzzle CONTROL[] = {
     {{"o-o-o-o", "B . ? ?", "o.o.o.o", "| . ? ?", "o-o-o-o"}, "llws", "wls",
-     {2, 0, 1, 0}, 3, "One bulb stays on. One switches off."},
+     {2, 0, 1, 0}, 3, Lang::key("One bulb stays on. One switches off.")},
     {{"o-o-o-o", "B ? ? ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "lll", "wl",
-     {3, 0, ANY, 0}, 3, "Light three bulbs, all bright."},
+     {3, 0, ANY, 0}, 3, Lang::key("Light three bulbs, all bright.")},
     {{"o?o-o-o", "B . ? ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "sll", "wls",
-     {2, 0, 0, 0}, 3, "One switch for two bright bulbs."},
+     {2, 0, 0, 0}, 3, Lang::key("One switch for two bright bulbs.")},
     {{"o?o?o-o", "B . . ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "sll", "wls",
-     {0, 2, 0, 0}, 3, "Two dim bulbs and one switch."},
+     {0, 2, 0, 0}, 3, Lang::key("Two dim bulbs and one switch.")},
 };
 
 /* 10. A resistor takes its share of the voltage. */
 constexpr Puzzle RESIST[] = {
     {{"o-o?o-o", "B . . L", "o-o-o-o", ". . . .", "o.o.o.o"}, "3", "w3",
-     {0, 1, ANY, 0}, 3, "Make the bulb glow dim."},
+     {0, 1, ANY, 0}, 3, Lang::key("Make the bulb glow dim.")},
     {{"o-o-o-o", "B . . L", "o.o.o.o", "| . . ?", "o-o-o-o"}, "3", "w36",
-     {1, 0, ANY, 0}, 6, "6 V is too much. Protect the bulb."},
+     {1, 0, ANY, 0}, 6, Lang::key("6 V is too much. Protect the bulb.")},
     {{"o-oLo-o", "| . . |", "o.o.o.o", "B . . ?", "o-o-o-o"}, "6", "w36",
-     {1, 0, ANY, 0}, 9, "9 V is too much. Protect the bulb."},
+     {1, 0, ANY, 0}, 9, Lang::key("9 V is too much. Protect the bulb.")},
     {{"o?o-o?o", "B . . L", "o-o-o-o", ". . . .", "o.o.o.o"}, "33", "w3",
-     {1, 0, ANY, 0}, 9, "9 V is too much. Protect the bulb."},
+     {1, 0, ANY, 0}, 9, Lang::key("9 V is too much. Protect the bulb.")},
     {{"o-oLo-o", "B . . L", "o.o.o.o", "| . . |", "o-o?o-o"}, "6", "w36",
-     {2, 0, ANY, 0}, 12, "12 V. Light both bulbs, bright."},
+     {2, 0, ANY, 0}, 12, Lang::key("12 V. Light both bulbs, bright.")},
 };
 
 /* 11. Ohm's law: amps = volts / ohms, and ohms in a row add. */
 constexpr Puzzle OHM[] = {
     {{"o-oAo-o", "B . . ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "3", "236",
-     {0, 0, ANY, 2000}, 6, "Make the meter read 2 A."},
+     {0, 0, ANY, 2000}, 6, Lang::key("Make the meter read 2 A.")},
     {{"o-oAo-o", "B . . |", "o.o.o.o", "| . . ?", "o-o-o-o"}, "4", "2346",
-     {0, 0, ANY, 3000}, 12, "Make the meter read 3 A."},
+     {0, 0, ANY, 3000}, 12, Lang::key("Make the meter read 3 A.")},
     {{"o?oAo?o", "B . . |", "o-o-o-o", ". . . .", "o.o.o.o"}, "24", "w24",
-     {0, 0, ANY, 1000}, 6, "Make the meter read 1 A."},
+     {0, 0, ANY, 1000}, 6, Lang::key("Make the meter read 1 A.")},
     {{"o-oAo-o", "B . . 2", "o.o.o.o", "| . . ?", "o-o-o-o"}, "4", "246",
-     {0, 0, ANY, 2000}, 12, "Make the meter read 2 A."},
+     {0, 0, ANY, 2000}, 12, Lang::key("Make the meter read 2 A.")},
     {{"o-o?o-o", "B . . A", "o-o-o-o", ". . . .", "o.o.o.o"}, "6", "236",
-     {0, 0, ANY, 1500}, 9, "Make the meter read 1.5 A."},
+     {0, 0, ANY, 1500}, 9, Lang::key("Make the meter read 1.5 A.")},
 };
 
 /* 12. Resistors side by side: every path adds its own current. */
 constexpr Puzzle NETWORK[] = {
     {{"oAo-o-o", "B . ? ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "66", "6",
-     {0, 0, ANY, 2000}, 6, "Make the meter read 2 A."},
+     {0, 0, ANY, 2000}, 6, Lang::key("Make the meter read 2 A.")},
     {{"o-o-o-o", "B . ? ?", "o.o.o.o", "| . | |", "oAo-o-o"}, "6z", "6z",
-     {0, 0, ANY, 3000}, 12, "Make the meter read 3 A."},
+     {0, 0, ANY, 3000}, 12, Lang::key("Make the meter read 3 A.")},
     {{"oAo-o-o", "B ? ? ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "666", "6",
-     {0, 0, ANY, 3000}, 6, "Make the meter read 3 A."},
+     {0, 0, ANY, 3000}, 6, Lang::key("Make the meter read 3 A.")},
     {{"oAo2o-o", "B . ? ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "44", "46",
-     {0, 0, ANY, 3000}, 12, "Make the meter read 3 A."},
+     {0, 0, ANY, 3000}, 12, Lang::key("Make the meter read 3 A.")},
     {{"oAo?o-o", "B . ? ?", "o-o-o-o", ". . . .", "o.o.o.o"}, "366", "w36",
-     {0, 0, ANY, 2000}, 12, "Make the meter read 2 A."},
+     {0, 0, ANY, 2000}, 12, Lang::key("Make the meter read 2 A.")},
 };
 
 template <uint8_t N>
 constexpr uint8_t countOf(const Puzzle (&)[N]) { return N; }
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Close the loop", "Current needs a closed loop.", LOOP, countOf(LOOP)},
-    {"Mind the gaps", "One gap anywhere stops the current.", GAPS, countOf(GAPS)},
-    {"What conducts?", "Metal lets the current through.", CONDUCT, countOf(CONDUCT)},
-    {"Add a switch", "A switch opens and closes the loop.", SWITCH, countOf(SWITCH)},
-    {"Add the bulb", "The bulb slows the current down.", BULB, countOf(BULB)},
-    {"One path", "On one path, bulbs share the voltage.", SERIES, countOf(SERIES)},
-    {"Two paths", "Each path gets the whole voltage.", PARALLEL, countOf(PARALLEL)},
-    {"More cells", "Cells in a row add their voltage.", CELLS, countOf(CELLS)},
-    {"Switch it", "A switch controls its own path.", CONTROL, countOf(CONTROL)},
-    {"Resistors", "A resistor takes some of the voltage.", RESIST, countOf(RESIST)},
-    {"Ohm's law", "Amps = volts / ohms.", OHM, countOf(OHM)},
-    {"Side by side", "Every path adds its own current.", NETWORK, countOf(NETWORK)},
+    {Lang::key("Close the loop"), Lang::key("Current needs a closed loop."), LOOP, countOf(LOOP)},
+    {Lang::key("Mind the gaps"), Lang::key("One gap anywhere stops the current."), GAPS, countOf(GAPS)},
+    {Lang::key("What conducts?"), Lang::key("Metal lets the current through."), CONDUCT, countOf(CONDUCT)},
+    {Lang::key("Add a switch"), Lang::key("A switch opens and closes the loop."), SWITCH, countOf(SWITCH)},
+    {Lang::key("Add the bulb"), Lang::key("The bulb slows the current down."), BULB, countOf(BULB)},
+    {Lang::key("One path"), Lang::key("On one path, bulbs share the voltage."), SERIES, countOf(SERIES)},
+    {Lang::key("Two paths"), Lang::key("Each path gets the whole voltage."), PARALLEL, countOf(PARALLEL)},
+    {Lang::key("More cells"), Lang::key("Cells in a row add their voltage."), CELLS, countOf(CELLS)},
+    {Lang::key("Switch it"), Lang::key("A switch controls its own path."), CONTROL, countOf(CONTROL)},
+    {Lang::key("Resistors"), Lang::key("A resistor takes some of the voltage."), RESIST, countOf(RESIST)},
+    {Lang::key("Ohm's law"), Lang::key("Amps = volts / ohms."), OHM, countOf(OHM)},
+    {Lang::key("Side by side"), Lang::key("Every path adds its own current."), NETWORK, countOf(NETWORK)},
 };
 
 constexpr uint8_t clampLevel(uint8_t level) {
@@ -243,9 +244,9 @@ constexpr uint16_t poolSize(uint8_t level) {
  * question; before that it is a number in the way. */
 constexpr bool showsVolts(uint8_t level) { return level >= 8; }
 
-inline void levelLine(uint8_t level, char* out, size_t size) {
-    snprintf(out, size, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-             levelOf(level).name);
+inline void levelLine(uint8_t level, char* out, size_t size, Lang::Words tr = Lang::asIs) {
+    snprintf(out, size, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+             tr(levelOf(level).name));
 }
 
 /* What a level shows before its first puzzle: the parts it brings in, one
@@ -268,44 +269,44 @@ struct Lesson {
 };
 
 constexpr Lesson LESSONS[LEVEL_COUNT] = {
-    {3, {{Part::Cell, Circuit::GLOW_OFF, "Cell", "A cell pushes current round a loop.",
-          "The long plate is its + end."},
-         {Part::Wire, Circuit::GLOW_OFF, "Wire", "Wire carries the current.",
-          "It joins one part to the next."},
-         {Part::Bulb, Circuit::GLOW_OFF, "Bulb", "A bulb lights up when current",
-          "flows through it."}}},
-    {1, {{Part::Gap, Circuit::GLOW_OFF, "Gap", "A gap is a break in the loop.",
-          "Current cannot jump across it."}}},
-    {4, {{Part::Coin, Circuit::GLOW_OFF, "Coin", "A coin is metal.",
-          "Metal conducts: current gets through."},
-         {Part::Nail, Circuit::GLOW_OFF, "Nail", "A nail is metal too.",
-          "It conducts, just like wire."},
-         {Part::Eraser, Circuit::GLOW_OFF, "Eraser", "An eraser is rubber.",
-          "Rubber insulates: no current."},
-         {Part::Stick, Circuit::GLOW_OFF, "Stick", "A stick is wood.",
-          "Wood insulates as well."}}},
-    {1, {{Part::Switch, Circuit::GLOW_OFF, "Switch", "A switch opens and closes the loop.",
-          "Closed, current flows. Open, it stops."}}},
-    {2, {{Part::Bulb, Circuit::GLOW_BRIGHT, "Bulb", "A bulb holds the current back",
-          "and turns it into light."},
-         {Part::Wire, Circuit::GLOW_OFF, "Short circuit", "Wire alone holds nothing back.",
-          "Too much current flows: a short."}}},
-    {1, {{Part::Bulb, Circuit::GLOW_DIM, "One path", "Bulbs in a row share one path.",
-          "They share the push, so they are dim."}}},
-    {1, {{Part::Bulb, Circuit::GLOW_BRIGHT, "Two paths", "Bulbs side by side get a path each.",
-          "Each gets the whole push: bright."}}},
-    {2, {{Part::Cell, Circuit::GLOW_OFF, "Cells", "Each cell pushes with 3 volts.",
-          "In a row, facing one way, they add."},
-         {Part::CellRev, Circuit::GLOW_OFF, "Turned round", "A cell facing the other way",
-          "pushes back and takes 3 volts away."}}},
-    {1, {{Part::Switch, Circuit::GLOW_OFF, "Switch", "A switch stops only its own path.",
-          "Put it where the current must pass."}}},
-    {1, {{Part::R3, Circuit::GLOW_OFF, "Resistor", "A resistor holds current back.",
-          "More ohms, less current."}}},
-    {1, {{Part::Meter, Circuit::GLOW_OFF, "Ammeter", "An ammeter counts current, in amps.",
-          "Amps = volts / ohms."}}},
-    {1, {{Part::R6, Circuit::GLOW_OFF, "Side by side", "Each resistor carries its own current.",
-          "Add them up for the total."}}},
+    {3, {{Part::Cell, Circuit::GLOW_OFF, Lang::key("Cell"), Lang::key("A cell pushes current round a loop."),
+          Lang::key("The long plate is its + end.")},
+         {Part::Wire, Circuit::GLOW_OFF, Lang::key("Wire"), Lang::key("Wire carries the current."),
+          Lang::key("It joins one part to the next.")},
+         {Part::Bulb, Circuit::GLOW_OFF, Lang::key("Bulb"), Lang::key("A bulb lights up when current"),
+          Lang::key("flows through it.")}}},
+    {1, {{Part::Gap, Circuit::GLOW_OFF, Lang::key("Gap"), Lang::key("A gap is a break in the loop."),
+          Lang::key("Current cannot jump across it.")}}},
+    {4, {{Part::Coin, Circuit::GLOW_OFF, Lang::key("Coin"), Lang::key("A coin is metal."),
+          Lang::key("Metal conducts: current gets through.")},
+         {Part::Nail, Circuit::GLOW_OFF, Lang::key("Nail"), Lang::key("A nail is metal too."),
+          Lang::key("It conducts, just like wire.")},
+         {Part::Eraser, Circuit::GLOW_OFF, Lang::key("Eraser"), Lang::key("An eraser is rubber."),
+          Lang::key("Rubber insulates: no current.")},
+         {Part::Stick, Circuit::GLOW_OFF, Lang::key("Stick"), Lang::key("A stick is wood."),
+          Lang::key("Wood insulates as well.")}}},
+    {1, {{Part::Switch, Circuit::GLOW_OFF, Lang::key("Switch"), Lang::key("A switch opens and closes the loop."),
+          Lang::key("Closed, current flows. Open, it stops.")}}},
+    {2, {{Part::Bulb, Circuit::GLOW_BRIGHT, Lang::key("Bulb"), Lang::key("A bulb holds the current back"),
+          Lang::key("and turns it into light.")},
+         {Part::Wire, Circuit::GLOW_OFF, Lang::key("Short circuit"), Lang::key("Wire alone holds nothing back."),
+          Lang::key("Too much current flows: a short.")}}},
+    {1, {{Part::Bulb, Circuit::GLOW_DIM, Lang::key("One path"), Lang::key("Bulbs in a row share one path."),
+          Lang::key("They share the push, so they are dim.")}}},
+    {1, {{Part::Bulb, Circuit::GLOW_BRIGHT, Lang::key("Two paths"), Lang::key("Bulbs side by side get a path each."),
+          Lang::key("Each gets the whole push: bright.")}}},
+    {2, {{Part::Cell, Circuit::GLOW_OFF, Lang::key("Cells"), Lang::key("Each cell pushes with 3 volts."),
+          Lang::key("In a row, facing one way, they add.")},
+         {Part::CellRev, Circuit::GLOW_OFF, Lang::key("Turned round"), Lang::key("A cell facing the other way"),
+          Lang::key("pushes back and takes 3 volts away.")}}},
+    {1, {{Part::Switch, Circuit::GLOW_OFF, Lang::key("Switch"), Lang::key("A switch stops only its own path."),
+          Lang::key("Put it where the current must pass.")}}},
+    {1, {{Part::R3, Circuit::GLOW_OFF, Lang::key("Resistor"), Lang::key("A resistor holds current back."),
+          Lang::key("More ohms, less current.")}}},
+    {1, {{Part::Meter, Circuit::GLOW_OFF, Lang::key("Ammeter"), Lang::key("An ammeter counts current, in amps."),
+          Lang::key("Amps = volts / ohms.")}}},
+    {1, {{Part::R6, Circuit::GLOW_OFF, Lang::key("Side by side"), Lang::key("Each resistor carries its own current."),
+          Lang::key("Add them up for the total.")}}},
 };
 
 constexpr const Lesson& lessonOf(uint8_t level) { return LESSONS[clampLevel(level) - 1]; }
@@ -322,21 +323,21 @@ constexpr Part partFor(char c) {
 /* What a part is called on its button: six letters at most. */
 inline const char* partName(Part p) {
     switch (p) {
-        case Part::Wire: return "Wire";
-        case Part::Bulb: return "Bulb";
-        case Part::Switch: return "Switch";
+        case Part::Wire: return Lang::key("Wire");
+        case Part::Bulb: return Lang::key("Bulb");
+        case Part::Switch: return Lang::key("Switch");
         case Part::Cell:
-        case Part::CellRev: return "Cell";
-        case Part::Coin: return "Coin";
-        case Part::Nail: return "Nail";
-        case Part::Eraser: return "Eraser";
-        case Part::Stick: return "Stick";
-        case Part::R1: return "1 ohm";
-        case Part::R2: return "2 ohm";
-        case Part::R3: return "3 ohm";
-        case Part::R4: return "4 ohm";
-        case Part::R6: return "6 ohm";
-        case Part::R12: return "12 ohm";
+        case Part::CellRev: return Lang::key("Cell");
+        case Part::Coin: return Lang::key("Coin");
+        case Part::Nail: return Lang::key("Nail");
+        case Part::Eraser: return Lang::key("Eraser");
+        case Part::Stick: return Lang::key("Stick");
+        case Part::R1: return Lang::key("1 ohm");
+        case Part::R2: return Lang::key("2 ohm");
+        case Part::R3: return Lang::key("3 ohm");
+        case Part::R4: return Lang::key("4 ohm");
+        case Part::R6: return Lang::key("6 ohm");
+        case Part::R12: return Lang::key("12 ohm");
         default: return "";
     }
 }
@@ -497,7 +498,7 @@ inline void formatAmps(int32_t milliAmps, char* out, size_t size) {
 
 /* What the screen says about a circuit that was powered. */
 inline void verdictLine(uint8_t level, Verdict verdict, const Goal& goal, const Sim& on,
-                        char* out, size_t size) {
+                        char* out, size_t size, Lang::Words tr = Lang::asIs) {
     char read[16];
     char want[16];
     formatAmps(on.meterMilliAmps, read, sizeof(read));
@@ -507,30 +508,30 @@ inline void verdictLine(uint8_t level, Verdict verdict, const Goal& goal, const 
     switch (verdict) {
         case Verdict::Works:
             if (goal.milliAmps != 0) {
-                snprintf(out, size, "%s. %s", read, levelOf(level).fact);
+                snprintf(out, size, "%s. %s", read, tr(levelOf(level).fact));
             } else {
-                snprintf(out, size, "%s", levelOf(level).fact);
+                snprintf(out, size, "%s", tr(levelOf(level).fact));
             }
             break;
-        case Verdict::Short: snprintf(out, size, "Short circuit! Too much current."); break;
-        case Verdict::Blown: snprintf(out, size, "Too much voltage: a bulb burns out."); break;
-        case Verdict::NoLoop: snprintf(out, size, "No loop: the current cannot get round."); break;
-        case Verdict::Insulator: snprintf(out, size, "That does not let the current through."); break;
-        case Verdict::CellWrong: snprintf(out, size, "No current. Is a cell the wrong way?"); break;
-        case Verdict::TooFew: snprintf(out, size, "Not enough bulbs are lit."); break;
-        case Verdict::TooMany: snprintf(out, size, "Too many bulbs are lit."); break;
+        case Verdict::Short: snprintf(out, size, "%s", tr("Short circuit! Too much current.")); break;
+        case Verdict::Blown: snprintf(out, size, "%s", tr("Too much voltage: a bulb burns out.")); break;
+        case Verdict::NoLoop: snprintf(out, size, "%s", tr("No loop: the current cannot get round.")); break;
+        case Verdict::Insulator: snprintf(out, size, "%s", tr("That does not let the current through.")); break;
+        case Verdict::CellWrong: snprintf(out, size, "%s", tr("No current. Is a cell the wrong way?")); break;
+        case Verdict::TooFew: snprintf(out, size, "%s", tr("Not enough bulbs are lit.")); break;
+        case Verdict::TooMany: snprintf(out, size, "%s", tr("Too many bulbs are lit.")); break;
         case Verdict::TooDim:
-            snprintf(out, size, paths ? "Too dim: the bulbs share one path."
-                                      : "Too dim: it needs more current.");
+            snprintf(out, size, "%s", paths ? tr("Too dim: the bulbs share one path.")
+                                        : tr("Too dim: it needs more current."));
             break;
         case Verdict::TooBright:
-            snprintf(out, size, paths ? "Too bright: put them on one path."
-                                      : "Too bright: it needs less current.");
+            snprintf(out, size, "%s", paths ? tr("Too bright: put them on one path.")
+                                        : tr("Too bright: it needs less current."));
             break;
-        case Verdict::SwitchNeeded: snprintf(out, size, "The switch must turn the bulb off."); break;
-        case Verdict::MustStayOn: snprintf(out, size, "One bulb must stay on."); break;
-        case Verdict::CurrentHigh: snprintf(out, size, "%s is too much. Aim for %s.", read, want); break;
-        case Verdict::CurrentLow: snprintf(out, size, "%s is too little. Aim for %s.", read, want); break;
+        case Verdict::SwitchNeeded: snprintf(out, size, "%s", tr("The switch must turn the bulb off.")); break;
+        case Verdict::MustStayOn: snprintf(out, size, "%s", tr("One bulb must stay on.")); break;
+        case Verdict::CurrentHigh: snprintf(out, size, tr("%s is too much. Aim for %s."), read, want); break;
+        case Verdict::CurrentLow: snprintf(out, size, tr("%s is too little. Aim for %s."), read, want); break;
     }
 }
 

@@ -136,9 +136,11 @@ def main() -> None:
  * this table only adds what that library does not store.
  *
  * Capital/region data derived from https://github.com/mledoze/countries (ODbL),
- * ASCII-folded for the built-in TFT_eSPI fonts.
+ * ASCII-folded for the built-in TFT_eSPI fonts. Capitals are marked
+ * Lang::key(): Flags draws them through Lang::tr().
  */
 #include "CountryData.h"
+#include "ui/Lang.h"
 #include <string.h>
 #include <ctype.h>
 
@@ -151,7 +153,7 @@ const char* const CONTINENT_NAMES[CONTINENT_COUNT] = {
         f.write("/* Sorted by ISO code so lookup can binary-search. */\n")
         f.write("const CountryFact COUNTRY_FACTS[] = {\n")
         for code, capital, cont, tier in rows:
-            f.write(f'    {{ "{code}", "{capital}", {cont}, {tier} }},\n')
+            f.write(f'    {{ "{code}", Lang::key("{capital}"), {cont}, {tier} }},\n')
         f.write("};\n\n")
         f.write(f"const uint16_t COUNTRY_FACT_COUNT = {len(rows)};\n")
 

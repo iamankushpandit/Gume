@@ -76,6 +76,14 @@ constexpr float SOFT_FLOOR = 1.5f;
  * FLOOR: a soft colour only matters once it is nearly the ring's own. */
 constexpr float SOFT_WEIGHT = FLOOR / SOFT_FLOOR;
 
+/* How thick the ring is on a control: two rows and the keyline inside them,
+ * or, on one with a side under SMALL -- a stop of the launcher's rail -- one
+ * row and the keyline. A letter there starts on the third row in, so the
+ * thicker ring hid part of it, and a board, taking the ring off by painting
+ * the fill back, would have left the letter with a row missing. */
+constexpr int SMALL = 14;
+constexpr int rows(int w, int h) { return w < SMALL || h < SMALL ? 1 : 2; }
+
 /* The theme colours the ring and keyline may be. */
 struct Theme {
     uint16_t accent, warning, success, error;   // the hues, in preference order

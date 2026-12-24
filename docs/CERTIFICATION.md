@@ -179,18 +179,18 @@ Reviewer notes:
 
 - The mouse is a finger. Arrow keys move a selector; Enter presses; Escape
   goes Home.
-- The first start asks how the console is to be set up. **Skip setup**, then
-  **Skip**, goes straight to the player picker.
+- The first start asks how the console is to be set up. **Leave setup**, then
+  **Leave setup** again, goes straight to the player picker.
 - It then starts on the player picker. Choose Guest to try games without saving
   anything, or add a player to see levels kept between visits.
 - The administrator's PIN is `0000` unless one was chosen in the setup. It opens Settings and each
-  player's game list (Profiles, then Edit, then Games).
+  player's game list (Profiles, then the player's pencil, then Games).
 - Settings and scores are kept in `~/.local/share/braino`. Delete that folder
   to start again.
 - It goes online only if the computer is online and Wi-Fi is set up in
   Braino; see [PRIVACY.md](../PRIVACY.md).
 
-Full details: [README: The Linux build](../README.md#the-linux-build-the-rg40xx-v-and-a-test-bench)
+Full details: [README: The Linux build](../README.md#the-linux-build-the-card-images-and-a-test-bench)
 and [host/CLAUDE.md](../host/CLAUDE.md).
 
 ### On an Android tablet
@@ -210,10 +210,6 @@ Reviewer notes:
 - Uninstalling the app removes Braino and everything it stored.
 - `TODO(verify)`: confirm the steps above on a current build before sending
   one to a reviewer; the Android build changes faster than this page.
-
----
-
-*Part of [Braino!](https://github.com/iamankushpandit/Gume) by [iamankushpandit](https://github.com/iamankushpandit). Copyright © 2026 iamankushpandit, licensed [GPL-3.0-or-later](https://github.com/iamankushpandit/Gume/blob/main/LICENSE) alongside the code — reuse of this document, in whole or in part, must keep this attribution and stay under the same licence. See [NOTICE.md](https://github.com/iamankushpandit/Gume/blob/main/NOTICE.md).*
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

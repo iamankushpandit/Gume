@@ -8,68 +8,25 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "WordSearchGame.h"
+#include "WordSearchLayout.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 #include <stdio.h>
+#include <string.h>
 
 namespace {
 namespace WS = WordSearch;
-
-/* Two arrangements, one per canvas (Game::playsInPortrait()). Landscape: the
- * grid on the left, the level and the word list in a column on the right,
- * Hint at its foot. Portrait: the grid on top, the level under it, and the
- * words in two columns beside Hint. In both the grid's area is fixed and a
- * puzzle's cells are sized to fill it, so nothing else moves whatever the
- * level. Every rectangle on the screen comes from here, with the canvas the
- * frame has -- a device pivoted mid-puzzle redraws the same puzzle. */
-struct Layout {
-    Rect area;              // where the grid may go
-    Rect level;             // "Level 5"
-    Rect name;              // the level's name, or "All found!"
-    int16_t wordsX, wordsY; // the first word's row
-    int16_t wordW;          // one column of words
-    uint8_t perColumn;      // words before the list turns a column
-    Rect hint;
-};
-constexpr int16_t WORD_STEP = 17;
-constexpr int16_t MAX_CELL = 28;
-
-constexpr Layout layoutFor(int16_t w, int16_t h) {
-    return h > w
-        ? Layout{Rect{6, 36, static_cast<int16_t>(w - 12), 180},
-                 Rect{6, 218, 56, 18}, Rect{64, 222, static_cast<int16_t>(w - 70), 12},
-                 6, 238, 80, 4,
-                 Rect{static_cast<int16_t>(w - 6 - 68), 276, 68, 28}}
-        : Layout{Rect{6, 36, 232, 198},
-                 Rect{244, 34, static_cast<int16_t>(w - 250), 18},
-                 Rect{244, 52, static_cast<int16_t>(w - 250), 12},
-                 244, 66, static_cast<int16_t>(w - 250), WS::MAX_WORDS,
-                 Rect{244, 206, static_cast<int16_t>(w - 250), 28}};
 }
 
-/* Both arrangements against their canvases: a six-letter word at font 2
- * (about 50px) in its column, the list clear of Hint and of the canvas, the
- * grid on the canvas, and no cell under 12px -- too small to press, and
- * under the d-pad's smallest stop. */
-constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
-    const uint8_t columns = static_cast<uint8_t>((WS::MAX_WORDS + l.perColumn - 1) / l.perColumn);
-    const int16_t listBottom = static_cast<int16_t>(l.wordsY + l.perColumn * WORD_STEP);
-    const int16_t listRight = static_cast<int16_t>(l.wordsX + columns * l.wordW);
-    const bool clearOfHint = columns == 1 ? listBottom <= l.hint.y : listRight <= l.hint.x;
-    return l.wordW >= 64 && clearOfHint && listBottom <= h && l.hint.y + l.hint.h <= h &&
-           l.area.x + l.area.w <= w &&
-           (h > w ? l.area.y + l.area.h <= l.level.y : l.area.x + l.area.w <= l.level.x) &&
-           l.area.y + l.area.h <= h &&
-           l.area.w / WS::MAX_COLS >= 12 && l.area.h / WS::MAX_ROWS >= 12;
-}
-static_assert(fits(layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT),
-              "the landscape layout does not fit");
-static_assert(fits(layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
-              "the portrait layout does not fit");
+WS::Layout WordSearchGame::layout() const {
+    return two_ ? WS::layoutForTwo(canvasW_, canvasH_) : WS::layoutFor(canvasW_, canvasH_);
 }
 
 int16_t WordSearchGame::cellSize() const {
-    const Rect a = layoutFor(canvasW_, canvasH_).area;
-    int16_t s = MAX_CELL;
+    const Rect a = layout().area;
+    int16_t s = WS::MAX_CELL;
     if (puzzle_.rows > 0 && a.h / puzzle_.rows < s) s = static_cast<int16_t>(a.h / puzzle_.rows);
     if (puzzle_.cols > 0 && a.w / puzzle_.cols < s) s = static_cast<int16_t>(a.w / puzzle_.cols);
     return s;
@@ -78,7 +35,7 @@ int16_t WordSearchGame::cellSize() const {
 /* The cells, centred in the grid's area both ways, so a small early grid
  * does not leave a gap between itself and the word list. */
 Rect WordSearchGame::gridRect() const {
-    const Rect a = layoutFor(canvasW_, canvasH_).area;
+    const Rect a = layout().area;
     const int16_t s = cellSize();
     const int16_t w = static_cast<int16_t>(s * puzzle_.cols);
     const int16_t h = static_cast<int16_t>(s * puzzle_.rows);
@@ -105,15 +62,17 @@ uint8_t WordSearchGame::cellAt(int16_t x, int16_t y) const {
 }
 
 Rect WordSearchGame::wordRowRect(uint8_t index) const {
-    const Layout l = layoutFor(canvasW_, canvasH_);
+    const WS::Layout l = layout();
     const uint8_t col = static_cast<uint8_t>(index / l.perColumn);
     const uint8_t row = static_cast<uint8_t>(index % l.perColumn);
     return Rect{static_cast<int16_t>(l.wordsX + col * l.wordW),
-                static_cast<int16_t>(l.wordsY + row * WORD_STEP), l.wordW, WORD_STEP};
+                static_cast<int16_t>(l.wordsY + (hasGoal() && canvasW_ > canvasH_ ? WS::GOAL_H : 0) +
+                                     row * WS::WORD_STEP),
+                l.wordW, WS::WORD_STEP};
 }
 
 Rect WordSearchGame::hintRect() const {
-    return layoutFor(canvasW_, canvasH_).hint;
+    return layout().hint;
 }
 
 /* Is (row, col) on the straight line from one cell to another? */
@@ -137,10 +96,11 @@ bool WordSearchGame::onLine(uint8_t from, uint8_t to, uint8_t row, uint8_t col) 
 }
 
 WordSearchGame::Look WordSearchGame::lookOf(uint8_t row, uint8_t col) const {
+    if (two_) return lookOfTwo(row, col);
     if (wrongFrom_ != NONE && onLine(wrongFrom_, wrongTo_, row, col)) return Wrong;
     if (onLine(anchor_, dragTo_, row, col)) return Picked;
     if (hintCell_ != NONE && hintCell_ == row * WS::MAX_COLS + col) return Hinted;
-    if (sceneWord_ != NONE && WS::covers(puzzle_.words[sceneWord_], row, col)) return Playing;
+    if (noList_) return lookOfNoList(row, col);
     for (uint8_t i = 0; i < puzzle_.count; ++i) {
         if ((found_ & (1u << i)) != 0 && WS::covers(puzzle_.words[i], row, col)) return Found;
     }
@@ -151,18 +111,8 @@ WordSearchGame::Look WordSearchGame::lookOf(uint8_t row, uint8_t col) const {
  * cell a stop for the d-pad -- then the letter. Paints the whole box. */
 void WordSearchGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col, Look look) const {
     const Rect r = cellRect(row, col);
-    if (look == Playing) {
-        /* This cell's frame of the scene, in this cell's box alone. */
-        const WS::Placed& w = puzzle_.words[sceneWord_];
-        uint8_t k = 0;
-        while (k + 1 < w.len && (w.row + WS::DR[w.dir] * k != row || w.col + WS::DC[w.dir] * k != col)) ++k;
-        const Rect first = cellRect(w.row, w.col);
-        const int16_t s = cellSize();
-        const WordSearchArt::Path path{static_cast<int16_t>(first.x + first.w / 2),
-                                       static_cast<int16_t>(first.y + first.h / 2),
-                                       static_cast<int16_t>(WS::DC[w.dir] * s),
-                                       static_cast<int16_t>(WS::DR[w.dir] * s), w.len};
-        WordSearchArt::drawCell(tft, r, sceneArt_, path, k, sceneStep_);
+    if (two_) {
+        drawCellTwo(tft, row, col, look);
         return;
     }
     const uint16_t fill = look == Found  ? Ui::success()
@@ -182,6 +132,10 @@ void WordSearchGame::drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col, Look 
 
 /* One word of the list; a found one is muted and struck through. */
 void WordSearchGame::drawWordRow(Ui::Renderer& tft, uint8_t index) const {
+    if (two_) {
+        drawWordRowTwo(tft, index);
+        return;
+    }
     const Rect r = wordRowRect(index);
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     if (index >= puzzle_.count) return;
@@ -198,31 +152,68 @@ void WordSearchGame::drawWordRow(Ui::Renderer& tft, uint8_t index) const {
     }
 }
 
-/* The level, and under it its name -- or, for a finished puzzle, that it is. */
+/* The level, its name -- or, for a finished puzzle, that it is -- and how
+ * far the next level is. */
 void WordSearchGame::drawLevel(Ui::Renderer& tft) const {
-    char buf[16];
-    const Layout l = layoutFor(canvasW_, canvasH_);
+    char buf[48];
+    const WS::Layout l = layout();
     const Rect& LEVEL_RECT = l.level;
     const Rect& NAME_RECT = l.name;
     tft.fillRect(LEVEL_RECT.x, LEVEL_RECT.y, LEVEL_RECT.w, LEVEL_RECT.h, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(puzzle_.level));
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(puzzle_.level));
     tft.drawString(buf, static_cast<int16_t>(LEVEL_RECT.x + 2), LEVEL_RECT.y, 2);
 
     tft.fillRect(NAME_RECT.x, NAME_RECT.y, NAME_RECT.w, NAME_RECT.h, Ui::bg());
     if (phase_ == Phase::Done) {
-        tft.setTextColor(Ui::success(), Ui::bg());
-        tft.drawString(announce_ ? "Level up!" : "All found!", static_cast<int16_t>(NAME_RECT.x + 2),
-                       static_cast<int16_t>(NAME_RECT.y + 2), 1);
+        const bool all = found_ == (1u << puzzle_.count) - 1;
+        if (announce_ || all) {
+            snprintf(buf, sizeof(buf), "%s", announce_ ? tr("Level up!") : tr("All found!"));
+        } else {
+            snprintf(buf, sizeof(buf), tr("You found %u"), static_cast<unsigned>(finds_.count));
+        }
+        char fitted[48];
+        Ui::fitInto(tft, buf, fitted, sizeof(fitted), static_cast<int16_t>(NAME_RECT.w - 2), Ui::Type::Caption);
+        tft.setTextColor(announce_ || all ? Ui::readOn(Ui::success(), Ui::bg()) : Ui::text(), Ui::bg());
+        tft.drawString(fitted, static_cast<int16_t>(NAME_RECT.x + 2),
+                       static_cast<int16_t>(NAME_RECT.y + 2), Ui::Type::Caption);
     } else {
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(WS::levelOf(puzzle_.level).name, static_cast<int16_t>(NAME_RECT.x + 2),
-                       static_cast<int16_t>(NAME_RECT.y + 2), 1);
+        /* Eleven letters in English; a translation is fitted to the room. */
+        char name[48];
+        Ui::fitInto(tft, tr(WS::levelOf(puzzle_.level).name), name, sizeof(name),
+                    static_cast<int16_t>(NAME_RECT.w - 4), Ui::Type::Caption);
+        tft.drawString(name, static_cast<int16_t>(NAME_RECT.x + 2),
+                       static_cast<int16_t>(NAME_RECT.y + 2), Ui::Type::Caption);
     }
+    drawGoal(tft);
+}
+
+/* How many more right puzzles to the next level: a dot for each one it takes,
+ * full for each one in hand, and the number still to go. In landscape the
+ * number is under the dots, upright it is beside them. A puzzle with too many
+ * slips can owe more than a level takes: then every dot is empty and the
+ * number says how many. */
+void WordSearchGame::drawGoal(Ui::Renderer& tft) const {
+    if (!hasGoal()) return;
+    const Rect r = layout().goal;
+    tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
+    /* Just stepped up: the dots are all full, and the next puzzle starts a
+     * new row of them. */
+    const bool wide = canvasW_ > canvasH_;
+    const int16_t cy = static_cast<int16_t>(wide ? r.y + 5 : r.y + 6);
+    LevelGoal::drawDots(tft, static_cast<int16_t>(r.x + 2), cy, LevelGoal::full(ladder_, announce_));
+    if (announce_) return;
+    char text[48], fitted[48];
+    snprintf(text, sizeof(text), tr("%u to go"), static_cast<unsigned>(LevelGoal::toGo(ladder_)));
+    const int16_t x = static_cast<int16_t>(wide ? r.x + 2 : r.x + WS::GOAL_DOTS * WS::DOT_STEP + 4);
+    Ui::fitInto(tft, text, fitted, sizeof(fitted), static_cast<int16_t>(r.x + r.w - x), Ui::Type::Caption);
+    tft.setTextColor(Ui::text(), Ui::bg());
+    tft.drawString(fitted, x, static_cast<int16_t>(wide ? r.y + 11 : r.y + 3), Ui::Type::Caption);
 }
 
 void WordSearchGame::drawHint(Ui::Renderer& tft) const {
-    Ui::drawButton(tft, hintRect(), "Hint", Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawButton(tft, hintRect(), tr("Hint"), Ui::panel(), Ui::outline(), Ui::text());
 }
 
 void WordSearchGame::renderStatic(AppContext& host) {
@@ -230,6 +221,8 @@ void WordSearchGame::renderStatic(AppContext& host) {
     canvasH_ = static_cast<int16_t>(host.display().height());
     Ui::clear(host.display());
     host.drawTopBar(title());
+    if (phase_ == Phase::Choose) drawChoose(host.display());
+    if (phase_ == Phase::Result) drawResult(host.display());
     drawnGrid_ = false;
     drawnPanel_ = false;
 }
@@ -238,34 +231,50 @@ void WordSearchGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     canvasW_ = static_cast<int16_t>(tft.width());
     canvasH_ = static_cast<int16_t>(tft.height());
+    if (phase_ == Phase::Choose || phase_ == Phase::Result) return;   // drawn whole, above
 
     if (!drawnGrid_) {
-        const Rect a = layoutFor(canvasW_, canvasH_).area;
+        const Rect a = layout().area;
         tft.fillRect(a.x, a.y, a.w, a.h, Ui::bg());
-        for (uint8_t r = 0; r < puzzle_.rows; ++r) {
-            for (uint8_t c = 0; c < puzzle_.cols; ++c) {
-                const Look look = lookOf(r, c);
-                drawCell(tft, r, c, look);
-                drawnLook_[r][c] = look;
+        memset(drawnLook_, Stale, sizeof(drawnLook_));
+        drawnGrid_ = true;
+        drawnCard_ = false;
+        drawnParts_ = 0;
+        drawnBlink_ = false;
+    } else if (drawnCard_ && !cardUp()) {
+        /* The card has gone: its own box, and the cells it was over. */
+        const Rect r = cardRect();
+        tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
+        for (uint8_t row = 0; row < puzzle_.rows; ++row) {
+            for (uint8_t col = 0; col < puzzle_.cols; ++col) {
+                if (underCard(row, col)) drawnLook_[row][col] = Stale;
             }
         }
-        drawnGrid_ = true;
-    } else {
-        /* A cell repaints when its look changed, or when it is playing a
-         * scene that has moved on a frame. */
-        const bool nextFrame = sceneDrawn_ != sceneStep_;
-        for (uint8_t r = 0; r < puzzle_.rows; ++r) {
-            for (uint8_t c = 0; c < puzzle_.cols; ++c) {
-                const Look look = lookOf(r, c);
-                if (look == drawnLook_[r][c] && !(look == Playing && nextFrame)) continue;
-                drawCell(tft, r, c, look);
-                drawnLook_[r][c] = look;
-            }
+        drawnCard_ = false;
+    }
+    /* A cell repaints when its look changed; one under the card waits until
+     * the card has gone. */
+    for (uint8_t r = 0; r < puzzle_.rows; ++r) {
+        for (uint8_t c = 0; c < puzzle_.cols; ++c) {
+            const Look look = lookOf(r, c);
+            if (look == drawnLook_[r][c] || (drawnCard_ && underCard(r, c))) continue;
+            drawCell(tft, r, c, look);
+            drawnLook_[r][c] = look;
         }
     }
+    if (cardUp()) {
+        drawCard(tft);
+        drawnCard_ = true;
+    }
 
-    sceneDrawn_ = sceneStep_;
-
+    if (two_) {
+        renderPanelTwo(tft);
+        return;
+    }
+    if (noList_) {
+        renderPanelNoList(tft);
+        return;
+    }
     if (!drawnPanel_) {
         for (uint8_t i = 0; i < WS::MAX_WORDS; ++i) drawWordRow(tft, i);
         drawHint(tft);

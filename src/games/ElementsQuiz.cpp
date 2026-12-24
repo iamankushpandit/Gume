@@ -9,10 +9,13 @@
 
 #include "ElementsGame.h"
 #include "ElementData.h"
+#include "ui/Lang.h"
 #include "engine/AppRegistry.h"
 
 #include <cstdio>
 #include <cstring>
+
+using Lang::tr;
 
 /*
  * The quiz and the level tab. The other half of ElementsGame lives in
@@ -29,7 +32,8 @@ namespace {
 constexpr uint32_t REVEAL_MS = 1200;
 
 /* Level tab, in the order the buttons appear. */
-constexpr const char* LEVEL_LABELS[4] = { "Auto", "Easy", "Common", "All" };
+constexpr const char* LEVEL_LABELS[4] = {
+    Lang::key("Auto"), Lang::key("Easy"), Lang::key("Common"), Lang::key("All")};
 
 }  // namespace
 
@@ -64,7 +68,6 @@ void ElementsGame::nextQuestion() {
     pendingCell_   = 0xFF;
     revealUntilMs_ = 0;
     buildOptions();
-    writePrompt();
 
     if (wasTable != questionUsesTable()) {
         markFullDirty();      // the chart appeared or went away
@@ -93,13 +96,9 @@ void ElementsGame::buildOptions() {
     }
 }
 
-void ElementsGame::writePrompt() {
-    EC::prompt(q_, prompt_, sizeof(prompt_));
-}
-
 void ElementsGame::optionLabel(uint8_t index, char* out, size_t len) const {
     if (index >= optionCount_) { out[0] = '\0'; return; }
-    EC::label(q_, optionValue_[index], out, len);
+    EC::label(q_, optionValue_[index], out, len, Lang::tr);
 }
 
 // ---- answering -------------------------------------------------------------
@@ -181,7 +180,12 @@ void ElementsGame::renderQuiz(AppContext& host) {
         ink = (chosenOption_ >= 0 && static_cast<uint8_t>(chosenOption_) == correctOption_)
             ? Ui::success() : Ui::text();
     }
-    drawStrip(tft, prompt_, ink);
+    /* The question is told as it is drawn, so that it is in the language
+     * that is current then: a game kept across a change of language would
+     * otherwise come back with its question in the old one. */
+    char prompt[EC::PROMPT_MAX];
+    EC::prompt(q_, prompt, sizeof(prompt), Lang::tr);
+    drawStrip(tft, prompt, ink);
 
     if (questionUsesTable()) {
         if (needsFullRender()) {
@@ -210,24 +214,24 @@ void ElementsGame::renderQuiz(AppContext& host) {
         const int16_t hintY = hintLineY(w, h);
         tft.fillRect(8, hintY, static_cast<int16_t>(w - 16), 12, Ui::bg());
         if (pendingCell_ != 0xFF && revealUntilMs_ == 0) {
-            tft.setTextColor(Ui::warning(), Ui::bg());
+            tft.setTextColor(Ui::readOn(Ui::warning(), Ui::bg()), Ui::bg());
             tft.setTextDatum(TC_DATUM);
-            tft.drawString("tap it again to answer", w / 2, hintY, 1);
+            tft.drawString(tr("tap it again to answer"), w / 2, hintY, 1);
             tft.setTextDatum(TL_DATUM);
         }
         return;
     }
 
-    char label[24];
+    char label[72];
     for (uint8_t i = 0; i < optionCount_; ++i) {
         const Rect r = optionRect(w, h, i, optionCount_);
         uint16_t fill = Ui::panel();
         uint16_t text = Ui::text();
         if (revealUntilMs_ != 0) {
             if (i == correctOption_) {
-                fill = Ui::success(); text = TFT_BLACK;
+                fill = Ui::success(); text = Ui::inkFor(fill);
             } else if (i == static_cast<uint8_t>(chosenOption_)) {
-                fill = Ui::error();   text = TFT_WHITE;
+                fill = Ui::error();   text = Ui::inkFor(fill);
             }
         }
         tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, fill);
@@ -271,8 +275,8 @@ void ElementsGame::renderLevel(AppContext& host) {
     const bool tall = h > w;   // portrait: what a level means, on a line of its own
     const uint8_t tier = activeTier();
 
-    char buf[64];
-    snprintf(buf, sizeof(buf), "Quiz asks about %u of 118",
+    char buf[192];
+    snprintf(buf, sizeof(buf), tr("Quiz asks about %u of 118"),
              static_cast<unsigned>(elementPoolSize(tier)));
     drawStrip(tft, buf, Ui::text());
 
@@ -285,14 +289,14 @@ void ElementsGame::renderLevel(AppContext& host) {
         tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
         tft.setTextColor(ink, fill);
         tft.setTextDatum(ML_DATUM);
-        tft.drawString(LEVEL_LABELS[i], r.x + 12, tall ? r.y + 14 : r.y + r.h / 2, 2);
+        tft.drawString(tr(LEVEL_LABELS[i]), r.x + 12, tall ? r.y + 14 : r.y + r.h / 2, 2);
 
         /* Say what each one means in elements, not in words like "tier". */
         if (i == 0) {
-            snprintf(buf, sizeof(buf), "your level - %u of them",
+            snprintf(buf, sizeof(buf), tr("your level - %u of them"),
                      static_cast<unsigned>(elementPoolSize(EC::tierFor(ladder_.level()))));
         } else {
-            snprintf(buf, sizeof(buf), "%u elements",
+            snprintf(buf, sizeof(buf), tr("%u elements"),
                      static_cast<unsigned>(elementPoolSize(i)));
         }
         if (tall) {
@@ -304,7 +308,7 @@ void ElementsGame::renderLevel(AppContext& host) {
         tft.setTextDatum(TL_DATUM);
     }
 
-    EC::levelLine(ladder_.level(), buf, sizeof(buf));
+    EC::levelLine(ladder_.level(), buf, sizeof(buf), Lang::tr);
     const int16_t lineY = levelLineY(w, h);
     tft.fillRect(8, lineY, static_cast<int16_t>(w - 16), 12, Ui::bg());
     tft.setTextColor(Ui::muted(), Ui::bg());

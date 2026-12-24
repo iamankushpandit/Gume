@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: micropoly
+
 // Host-side test of src/games/MicroPolyDeal.h: haggling with the computer.
 //
 // Build and run it with any host C++17 compiler:

@@ -9,6 +9,9 @@
 
 #include "CinnamonGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t DARK_RED    = 0x6000;
@@ -19,23 +22,6 @@ constexpr uint16_t LIT_RED     = 0xF800;
 constexpr uint16_t LIT_BLUE    = 0x041F;
 constexpr uint16_t LIT_GREEN   = 0x07E0;
 constexpr uint16_t LIT_YELLOW  = 0xFFE0;
-
-constexpr AppScoreInfo CINNAMON_SCORE = {
-    "cinnamon", "Cinnamon", "cinnamonBest", "steps", false
-};
-
-constexpr AppMetadata CINNAMON_METADATA = {
-    "cinnamon",
-    "Cinnamon",
-    "Cinnamon Says",
-    "Repeat pattern.",
-    "Cinnamon",
-    "Watch the pattern, then repeat it.",
-    &CINNAMON_SCORE,
-    LauncherIcon::Cinnamon,
-    13,
-    true,
-};
 
 /* Each pad's note, in the same order as the colours: red, blue, green,
  * yellow, rising in pitch left-to-right and top-to-bottom. The mapping is
@@ -102,10 +88,6 @@ Sound padSound(uint8_t pad) {
     };
     return PAD_NOTE[pad % 4];
 }
-}
-
-const AppMetadata& cinnamonAppMetadata() {
-    return CINNAMON_METADATA;
 }
 
 const char* CinnamonGame::title() const {
@@ -419,41 +401,53 @@ void CinnamonGame::renderDynamic(AppContext& host) {
      * is written: they used to be drawn once at the start of a run and were
      * wrong for the rest of it. */
     if (score_ != scoreDrawn_ || bestScore_ != bestDrawn_) {
-        char buf[20];
+        char buf[64];
         tft.fillRect(10, 36, l.counterW, 16, Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - 10 - l.counterW), 36, l.counterW, 16, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Score %u", static_cast<unsigned>(score_));
+        snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
         tft.drawString(buf, 10, 36, 2);
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestScore_));
+        snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestScore_));
         tft.drawString(buf, static_cast<int16_t>(w - 10), 36, 2);
         tft.setTextDatum(TL_DATUM);
         scoreDrawn_ = score_;
         bestDrawn_ = bestScore_;
+        goal_.forget();
+    }
+
+    /* A step is a row of four or more repeated whole, so the dots move at the
+     * end of one, between the two counters. */
+    {
+        char buf[64];
+        snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
+        const int16_t from = static_cast<int16_t>(10 + tft.textWidth(buf, Ui::Type::Text) + 12);
+        snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestScore_));
+        goal_.between(tft, ladder_, climbed_ && phase_ == Phase::Good, from,
+                      static_cast<int16_t>(w - 10 - tft.textWidth(buf, Ui::Type::Text) - 4), 36);
     }
 
     char status[CC::STATUS_MAX];
     if (phase_ == Phase::Showing) {
         /* The first showing of a new level says which level it is. */
-        if (climbed_) CC::levelLine(runLevel_, status, sizeof(status));
-        else snprintf(status, sizeof(status), "Watch");
+        if (climbed_) CC::levelLine(runLevel_, status, sizeof(status), Lang::tr);
+        else snprintf(status, sizeof(status), "%s", tr("Watch"));
     } else if (phase_ == Phase::Waiting) {
-        CC::repeatLine(runLevel_, inputIndex_, length_, status, sizeof(status));
+        CC::repeatLine(runLevel_, inputIndex_, length_, status, sizeof(status), Lang::tr);
     } else if (phase_ == Phase::Good) {
-        snprintf(status, sizeof(status), "Nice");
+        snprintf(status, sizeof(status), "%s", tr("Nice"));
     } else if (won_) {
-        snprintf(status, sizeof(status), "All %u steps! Tap to play", static_cast<unsigned>(length_));
+        snprintf(status, sizeof(status), tr("All %u steps! Tap to play"), static_cast<unsigned>(length_));
     } else {
-        snprintf(status, sizeof(status), "Oops - tap to retry");
+        snprintf(status, sizeof(status), "%s", tr("Oops - tap to retry"));
     }
 
     if (strcmp(status, statusDrawn_) != 0) {
         // Repaint just the status strip, never the whole screen.
         tft.fillRect(l.statusX, 52, l.statusW, 18, Ui::bg());
         /* Drawn from the buffer: drawLabel() takes a String. */
-        tft.setTextColor((phase_ == Phase::Failed && !won_) ? Ui::error() : Ui::text(), Ui::bg());
+        tft.setTextColor(Ui::readOn((phase_ == Phase::Failed && !won_) ? Ui::error() : Ui::text(), Ui::bg()), Ui::bg());
         tft.setTextDatum(MC_DATUM);
         tft.drawString(status, static_cast<int16_t>(l.statusX + l.statusW / 2), 52 + 18 / 2, 2);
         tft.setTextDatum(TL_DATUM);
@@ -463,7 +457,7 @@ void CinnamonGame::renderDynamic(AppContext& host) {
     if (phase_ == Phase::Failed && !won_) {
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("Bright pad was next", static_cast<int16_t>(w / 2), l.footY, 2);
+        tft.drawString(tr("Bright pad was next"), static_cast<int16_t>(w / 2), l.footY, 2);
     }
     tft.setTextDatum(TL_DATUM);
 }

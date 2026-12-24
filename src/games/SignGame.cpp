@@ -11,22 +11,6 @@
 #include "engine/AppRegistry.h"
 
 namespace {
-constexpr AppScoreInfo SIGN_SCORE = {
-    "signs", "Sign ABC", "signBest", "in a row", false
-};
-
-constexpr AppMetadata SIGN_METADATA = {
-    "signs",
-    "Sign ABC",
-    nullptr,
-    "Hand alphabet A to Z.",
-    "Sign ABC",
-    "Learn the ASL hand alphabet, A to Z.",
-    &SIGN_SCORE,
-    LauncherIcon::Signs,
-    41,
-    true,
-};
 
 /* Hands that differ only in a detail: the six fists, the raised fingers where
  * crossing or spreading is the whole difference, the sideways pointers, and
@@ -48,10 +32,6 @@ constexpr uint32_t FEEDBACK_RIGHT_MS = 1200;
  * lesson. */
 constexpr uint32_t FEEDBACK_WRONG_MS = 2200;
 }  // namespace
-
-const AppMetadata& signAppMetadata() {
-    return SIGN_METADATA;
-}
 
 const char* SignGame::title() const {
     return signAppMetadata().screenTitle != nullptr
@@ -220,7 +200,7 @@ void SignGame::answer(AppContext& host, uint8_t choice) {
         else ++score_;
         ++streak_;
         host.beepOk();
-        host.saveBestScore(SIGN_SCORE.bestKey, streak_, false);
+        host.saveBestScore(signAppMetadata().score->bestKey, streak_, false);
     } else {
         streak_ = 0;
         host.beepError();

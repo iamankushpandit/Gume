@@ -9,25 +9,9 @@
 
 #include "NumberLineGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
 
-namespace {
-constexpr AppMetadata NUMBER_LINE_METADATA = {
-    "numberline",
-    "Number Line",
-    nullptr,
-    "Jump to number.",
-    "Number Line",
-    "Hop along a number line.",
-    nullptr,
-    LauncherIcon::NumberLine,
-    4,
-    true,
-};
-}
-
-const AppMetadata& numberLineAppMetadata() {
-    return NUMBER_LINE_METADATA;
-}
+using Lang::tr;
 
 const char* NumberLineGame::title() const {
     return numberLineAppMetadata().screenTitle != nullptr
@@ -345,14 +329,18 @@ void NumberLineGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
     const Layout l = layoutFor(w, h);
-    char buf[32];
+    /* Room for any line translated -- the level line, the question, the
+     * note -- at three times its English bytes. */
+    char buf[96];
+    static_assert(sizeof(buf) >= NLC::LEVEL_LINE_SIZE && sizeof(buf) >= NLC::QUESTION_SIZE,
+                  "a translated level line or question would be cut");
 
     if (!drawnHeader_ || score_ != drawnScore_ || rounds_ != drawnRounds_ ||
         questionLevel_ != drawnLevel_) {
         tft.fillRect(0, HEADER_Y, w, HEADER_H, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(questionLevel_));
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(questionLevel_));
         tft.drawString(buf, 8, HEADER_Y, 2);
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), "%u/%u", static_cast<unsigned>(score_),
@@ -363,23 +351,33 @@ void NumberLineGame::renderDynamic(AppContext& host) {
         drawnRounds_ = rounds_;
         drawnLevel_ = questionLevel_;
         drawnHeader_ = true;
+        goal_.forget();
     }
+
+    snprintf(buf, sizeof(buf), "%u/%u", static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+    goal_.beside(tft, ladder_, announce_, 8, questionLevel_, static_cast<int16_t>(w - 8), buf, HEADER_Y);
 
     /* The question, and once answered the same line solved. */
     const bool solved = phase_ == Phase::Feedback;
     if (!drawnQuestion_ || solved != drawnSolved_) {
         tft.fillRect(0, QUESTION_TOP, w, QUESTION_H, Ui::bg());
         if (solved) {
-            q_.solved(buf, sizeof(buf));
+            q_.solved(buf, sizeof(buf), Lang::tr);
         } else {
-            q_.text(buf, sizeof(buf));
+            q_.text(buf, sizeof(buf), Lang::tr);
         }
-        tft.setTextColor(solved && lastCorrect_ ? Ui::success() : Ui::text(), Ui::bg());
+        tft.setTextColor(Ui::readOn(solved && lastCorrect_ ? Ui::success() : Ui::text(), Ui::bg()), Ui::bg());
         tft.setTextDatum(MC_DATUM);
         /* Every question and answer fits font 4 on either canvas (the
          * widest, "95 is nearest to 100", is 214px against portrait's 224);
          * one that did not would drop to font 2 rather than be cut. */
         const uint8_t font = tft.textWidth(buf, 4) <= w - 16 ? 4 : 2;
+        if (font == 2) {
+            /* A translation too wide even at font 2 is cut between letters. */
+            char fit[sizeof(buf)];
+            Ui::fitInto(tft, buf, fit, sizeof(fit), static_cast<int16_t>(w - 16), Ui::Type::Text);
+            snprintf(buf, sizeof(buf), "%s", fit);
+        }
         tft.drawString(buf, static_cast<int16_t>(w / 2), QUESTION_CY, font);
         tft.setTextDatum(TL_DATUM);
         drawnQuestion_ = true;
@@ -400,42 +398,44 @@ void NumberLineGame::renderDynamic(AppContext& host) {
         uint16_t colour = Ui::muted();
         switch (phase_) {
             case Phase::Watch:
-                note = q_.add ? "Watch the frog hop right!" : "Watch the frog hop left!";
+                note = q_.add ? tr("Watch the frog hop right!") : tr("Watch the frog hop left!");
                 break;
             case Phase::Ask:
                 if (banner_) {
-                    NLC::levelLine(questionLevel_, buf, sizeof(buf));
+                    NLC::levelLine(questionLevel_, buf, sizeof(buf), Lang::tr);
                     note = buf;
                     colour = YELLOW;
                 } else if (q_.watchFirst) {
-                    note = "Where did the frog land?";
+                    note = tr("Where did the frog land?");
                 } else if (q_.ask == NLC::Ask::Hops) {
-                    note = "How many hops to the ring?";
+                    note = tr("How many hops to the ring?");
                 } else if (q_.ask == NLC::Ask::Nearest) {
-                    note = "Which ten is it nearest?";
+                    note = tr("Which ten is it nearest?");
                 } else if (q_.viaTen) {
-                    note = "Hop to 10 first, then the rest";
+                    note = tr("Hop to 10 first, then the rest");
                 } else {
-                    note = "Where will the frog land?";
+                    note = tr("Where will the frog land?");
                 }
                 break;
             case Phase::Show:
-                note = "Watch the frog check it";
+                note = tr("Watch the frog check it");
                 break;
             case Phase::Feedback:
                 if (lastCorrect_) {
-                    note = "Correct!";
+                    note = tr("Correct!");
                     colour = Ui::success();
                 } else {
-                    snprintf(buf, sizeof(buf), "Not quite - it is %d", q_.answer);
+                    snprintf(buf, sizeof(buf), tr("Not quite - it is %d"), q_.answer);
                     note = buf;
                     colour = Ui::error();
                 }
                 break;
         }
-        tft.setTextColor(colour, Ui::bg());
+        tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(note, static_cast<int16_t>(w / 2), NOTE_CY, 2);
+        char fitNote[sizeof(buf)];
+        Ui::fitInto(tft, note, fitNote, sizeof(fitNote), static_cast<int16_t>(w - 8), Ui::Type::Text);
+        tft.drawString(fitNote, static_cast<int16_t>(w / 2), NOTE_CY, Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         drawnPhase_ = phase_;
     }
@@ -453,10 +453,10 @@ void NumberLineGame::renderDynamic(AppContext& host) {
                 if (buttons == 1) {
                     if (i == q_.correct) {
                         fill = Ui::success();
-                        tc = TFT_BLACK;
+                        tc = Ui::inkFor(fill);
                     } else if (i == static_cast<uint8_t>(selected_)) {
                         fill = Ui::error();
-                        tc = TFT_BLACK;
+                        tc = Ui::inkFor(fill);
                     }
                 }
                 snprintf(buf, sizeof(buf), "%d", q_.options[i]);

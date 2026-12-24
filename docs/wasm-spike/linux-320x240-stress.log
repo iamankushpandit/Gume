@@ -1,0 +1,28 @@
+# PC build (Linux under WSL2, BRAINO_PANEL=320x240), the same stress.wasm the ESP32 ran
+# heap figures on the host are the shim's fixed picture, not the PC's
+
+ok app="stress" bytes="3724"
+ok apps="1" where="~/wasm-run/apps"
+[wasm] ---- stress.wasm from ~/wasm-run/apps, runtime wasm3 0.5.0, area 320x210
+[wasm] heap before load: free=200000 min=200000 largest=110000 stack_left=1024
+[wasm] native stack: 0 B of the heap (none: the caller's own)
+[wasm] heap after runtime: free=200000 largest=110000
+[wasm] heap after parse: free=200000 largest=110000
+[wasm] linear memory 8192 B (app's __heap_base 7376, cap 49152)
+[wasm] heap after load: free=200000 largest=110000
+[wasm] heap after compile: free=200000 largest=110000
+[wasm] app: stress: tables built
+[wasm] load: file=3724 B read=0.0ms runtime=0.0ms parse=0.0ms load=0.0ms link=0.0ms compile=0.1ms init=0.0ms total=0.2ms
+[wasm] memory: linear=8192 B (cap 49152, app uses 7376 to __heap_base) wasm_stack=1024 B runtime_heap=0 B largest_block 110000 -> 110000
+[wasm] heap after load: free=200000 min=200000 largest=110000 stack_left=1024
+ok running="stress"
+[wasm] mark rects-call   6011ms frames=279 fps_avg=46.3 fps_min=44.5 frame_ms_avg=0.43 frame_ms_max=1.07 native=93% calls/frame=300 free=200000 largest=110000 stack_deepest=0
+[wasm] mark rects-batch  6013ms frames=278 fps_avg=46.2 fps_min=43.2 frame_ms_avg=0.48 frame_ms_max=0.97 native=96% calls/frame=1 free=200000 largest=110000 stack_deepest=0
+[wasm] mark sprites      6016ms frames=280 fps_avg=46.5 fps_min=43.1 frame_ms_avg=0.29 frame_ms_max=0.90 native=96% calls/frame=96 free=200000 largest=110000 stack_deepest=0
+[wasm] mark plasma       6002ms frames=271 fps_avg=45.2 fps_min=42.1 frame_ms_avg=0.78 frame_ms_max=1.43 native=37% calls/frame=7 free=200000 largest=110000 stack_deepest=0
+[wasm] mark lines        6015ms frames=263 fps_avg=43.7 fps_min=41.3 frame_ms_avg=0.59 frame_ms_max=2.29 native=93% calls/frame=191 free=200000 largest=110000 stack_deepest=0
+[wasm] mark text         6003ms frames=264 fps_avg=44.0 fps_min=41.3 frame_ms_avg=1.03 frame_ms_max=2.07 native=96% calls/frame=16 free=200000 largest=110000 stack_deepest=0
+[wasm] mark fullscreen   6016ms frames=273 fps_avg=45.4 fps_min=42.0 frame_ms_avg=1.84 frame_ms_max=4.63 native=64% calls/frame=42 free=200000 largest=110000 stack_deepest=0
+[wasm] mark rects-call   6000ms frames=276 fps_avg=46.0 fps_min=42.7 frame_ms_avg=0.53 frame_ms_max=1.24 native=93% calls/frame=300 free=200000 largest=110000 stack_deepest=0
+ok log="stress"
+[wasm] mark rects-batch  6021ms frames=278 fps_avg=46.2 fps_min=44.2 frame_ms_avg=0.47 frame_ms_max=1.27 native=96% calls/frame=1 free=200000 largest=110000 stack_deepest=0

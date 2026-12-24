@@ -13,6 +13,9 @@
 
 #include "engine/Entropy.h"
 #include "games/MosaicArt.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 using namespace MosaicArt;
 
@@ -64,11 +67,11 @@ void centred(Ui::Renderer& tft, const char* text, int16_t cx, int16_t cy, uint16
 void paragraph(Ui::Renderer& tft, const char* text, const Rect& r, uint8_t maxLines) {
     char lines[4][Ui::WRAP_LINE_MAX];
     uint8_t font = 2;
-    int16_t pitch = 15;
+    int16_t pitch = max<int16_t>(15, Lang::lineHeight(Ui::Type::Text));
     uint8_t n = Ui::wrapLines(tft, text, r.w, 2, lines, 4);
     if (n > maxLines) {
         font = 1;
-        pitch = 10;
+        pitch = max<int16_t>(10, Lang::lineHeight(Ui::Type::Caption));
         n = Ui::wrapLines(tft, text, r.w, 1, lines, 4);
     }
     if (n > 4) n = 4;
@@ -94,19 +97,19 @@ void MosaicGame::drawLobby(AppContext& host) {
     Ui::Renderer& tft = host.display();
     drawHero(tft);
     const int16_t cx = static_cast<int16_t>(HERO_X + HERO_W / 2);
-    centred(tft, "Mosaic", cx, 174, Ui::text(), 4);
-    centred(tft, "Pick tiles. Build a wall.", cx, 194, Ui::muted(), 1);
-    char buf[28];
+    centred(tft, tr(title()), cx, 174, Ui::text(), 4);
+    centred(tft, tr("Pick tiles. Build a wall."), cx, 194, Ui::muted(), 1);
+    char buf[84];
     if (best_ > 0) {
-        snprintf(buf, sizeof(buf), "Your best: %u", static_cast<unsigned>(best_));
+        snprintf(buf, sizeof(buf), tr("Your best: %u"), static_cast<unsigned>(best_));
     } else {
-        snprintf(buf, sizeof(buf), "Can you beat it?");
+        snprintf(buf, sizeof(buf), "%s", tr("Can you beat it?"));
     }
-    centred(tft, buf, cx, 210, Ui::warning(), 2);
+    centred(tft, buf, cx, 210, Ui::readOn(Ui::warning(), Ui::bg()), 2);
 
-    drawButton(tft, LOBBY_CPU, "Play the computer", tileColour(0));
-    drawButton(tft, LOBBY_TWO, "Two players here", tileColour(3));
-    drawButton(tft, LOBBY_HELP, "How to play", Ui::surface());
+    drawButton(tft, LOBBY_CPU, tr("Play the computer"), tileColour(0));
+    drawButton(tft, LOBBY_TWO, tr("Two players here"), tileColour(3));
+    drawButton(tft, LOBBY_HELP, tr("How to play"), Ui::surface());
     drawBorder(tft, 226, 0);
     drawLobbyRows(tft);
     lobbyStale_ = false;
@@ -123,31 +126,31 @@ void MosaicGame::drawLobbyRows(Ui::Renderer& tft) {
         const NearbySeat& s = seats_[i];
         const char* who = s.name[0] ? s.name : s.deviceId;
         const char* partner = s.partnerName[0] ? s.partnerName : s.partner;
-        char text[40];
+        char text[128];
         uint16_t face = Ui::surface();
         bool button = true;
         switch (shownKind(s)) {
             case RowKind::Invites:
-                snprintf(text, sizeof(text), "%s invites you", who);
+                snprintf(text, sizeof(text), tr("%s invites you"), who);
                 face = Ui::success();
                 break;
             case RowKind::Asking:
-                snprintf(text, sizeof(text), "%s is asking %s", who, partner);
+                snprintf(text, sizeof(text), tr("%s is asking %s"), who, partner);
                 button = false;
                 break;
             case RowKind::Playing:
-                snprintf(text, sizeof(text), "%s is playing %s", who, partner);
+                snprintf(text, sizeof(text), tr("%s is playing %s"), who, partner);
                 button = false;
                 break;
             case RowKind::PlayBusy:
-                snprintf(text, sizeof(text), "Play %s (busy)", who);
+                snprintf(text, sizeof(text), tr("Play %s (busy)"), who);
                 break;
             case RowKind::Cancel:
-                snprintf(text, sizeof(text), "Asking %s: cancel", who);
+                snprintf(text, sizeof(text), tr("Asking %s: cancel"), who);
                 face = Ui::warning();
                 break;
             default:
-                snprintf(text, sizeof(text), "Play %s nearby", who);
+                snprintf(text, sizeof(text), tr("Play %s nearby"), who);
                 face = tileColour(4);
                 break;
         }
@@ -162,28 +165,30 @@ void MosaicGame::drawLobbyRows(Ui::Renderer& tft) {
                     Ui::muted(), font);
         }
     }
-    const char* note = lobbyNote_;
-    uint16_t colour = Ui::warning();
+    /* An English literal, translated here, or a line already composed. */
+    const char* note = tr(lobbyNote_);
+    uint16_t colour = Ui::readOn(Ui::warning(), Ui::bg());
     if (note[0] == 0) {
         if (!nearbyOn_) {
-            note = "Turn on Nearby in Settings to play another console";
+            note = tr("Turn on Nearby in Settings to play another console");
             colour = Ui::muted();
         } else if (lowBattery_) {
-            note = "Battery low: a nearby game may not finish";
+            note = tr("Battery low: a nearby game may not finish");
         } else if (seatCount_ == 0) {
-            note = "Looking for consoles nearby. Anyone near hears the moves.";
+            note = tr("Looking for consoles nearby. Anyone near hears the moves.");
             colour = Ui::muted();
         } else {
-            note = "Moves go by Bluetooth. Anyone near hears them.";
+            note = tr("Moves go by Bluetooth. Anyone near hears them.");
             colour = Ui::muted();
         }
     }
     char lines[2][Ui::WRAP_LINE_MAX];
     uint8_t n = Ui::wrapLines(tft, note, LOBBY_NOTE.w, 1, lines, 2);
     if (n > 2) n = 2;
+    const int16_t step = max<int16_t>(10, Lang::lineHeight(Ui::Type::Caption));
     for (uint8_t i = 0; i < n; ++i) {
         centred(tft, lines[i], static_cast<int16_t>(LOBBY_NOTE.x + LOBBY_NOTE.w / 2),
-                static_cast<int16_t>(LOBBY_NOTE.y + 5 + i * 10), colour, 1);
+                static_cast<int16_t>(LOBBY_NOTE.y + 5 + i * step), colour, 1);
     }
 }
 
@@ -219,12 +224,12 @@ void MosaicGame::tapLobby(AppContext& host, int16_t x, int16_t y) {
 
 void MosaicGame::drawHelp(AppContext& host) {
     Ui::Renderer& tft = host.display();
-    centred(tft, "How to play", 160, 41, Ui::text(), 2);
+    centred(tft, tr("How to play"), 160, 41, Ui::text(), 2);
     static const char* const STEPS[4] = {
-        "Tap a colour on a plate. You take every tile of that colour, and the rest slide to the middle.",
-        "Tap one of your rows to put them there. A row saves one colour until it is full.",
-        "Tiles that do not fit fall to the floor, and the floor costs points.",
-        "Full rows put a tile on your wall; touching tiles score more. A full wall row ends it.",
+        Lang::key("Tap a colour on a plate. You take every tile of that colour, and the rest slide to the middle."),
+        Lang::key("Tap one of your rows to put them there. A row saves one colour until it is full."),
+        Lang::key("Tiles that do not fit fall to the floor, and the floor costs points."),
+        Lang::key("Full rows put a tile on your wall; touching tiles score more. A full wall row ends it."),
     };
     for (uint8_t i = 0; i < 4; ++i) {
         const int16_t y = static_cast<int16_t>(HELP_TOP + i * HELP_PITCH);
@@ -262,7 +267,7 @@ void MosaicGame::drawHelp(AppContext& host) {
                         tft.fillRoundRect(tx, y + 6, 12, 12, 3, mix(Ui::panel(), Ui::error(), 20));
                     }
                 }
-                centred(tft, "-1 -1 -2", 34, y + 26, Ui::error(), 1);
+                centred(tft, "-1 -1 -2", 34, y + 26, Ui::readOn(Ui::error(), Ui::panel()), 1);
                 break;
             default:
                 for (uint8_t r = 0; r < 3; ++r) {
@@ -277,9 +282,9 @@ void MosaicGame::drawHelp(AppContext& host) {
                 tft.drawRect(28, y + 12, 11, 11, Ui::text());
                 break;
         }
-        paragraph(tft, STEPS[i], Rect{68, y, 246, static_cast<int16_t>(HELP_PITCH - 4)}, 2);
+        paragraph(tft, tr(STEPS[i]), Rect{68, y, 246, static_cast<int16_t>(HELP_PITCH - 4)}, 2);
     }
-    drawButton(tft, HELP_BACK, "Got it", Ui::accent());
+    drawButton(tft, HELP_BACK, tr("Got it"), Ui::accent());
 }
 
 void MosaicGame::tapHelp(AppContext& host, int16_t x, int16_t y) {
@@ -316,22 +321,23 @@ void MosaicGame::drawResult(AppContext& host) {
     }
 
     const uint8_t w = Mo::winner(state_);
-    char title[28];
+    char title[84];
+    const uint16_t good = Ui::readOn(Ui::success(), Ui::panel());   // on the card
     uint16_t titleColour = Ui::text();
     if (w == Mo::NONE) {
-        snprintf(title, sizeof(title), "A shared win!");
+        snprintf(title, sizeof(title), "%s", tr("A shared win!"));
     } else if (mode_ != Mode::Local) {
         if (w == ourSeat_) {
-            snprintf(title, sizeof(title), "You win!");
-            titleColour = Ui::success();
+            snprintf(title, sizeof(title), "%s", tr("You win!"));
+            titleColour = good;
         } else if (mode_ == Mode::Computer) {
-            snprintf(title, sizeof(title), "The computer wins");
+            snprintf(title, sizeof(title), "%s", tr("The computer wins"));
         } else {
-            snprintf(title, sizeof(title), "%s wins", opponentLabel());
+            snprintf(title, sizeof(title), tr("%s wins"), opponentLabel());
         }
     } else {
-        snprintf(title, sizeof(title), "%s wins!", seatName(w));
-        titleColour = Ui::success();
+        snprintf(title, sizeof(title), tr("%s wins!"), seatName(w));
+        titleColour = good;
     }
     centred(tft, title, static_cast<int16_t>(k.x + k.w / 2), k.y + 28, titleColour, 4);
 
@@ -339,14 +345,15 @@ void MosaicGame::drawResult(AppContext& host) {
     const int16_t colX[2] = {static_cast<int16_t>(k.x + 178), static_cast<int16_t>(k.x + 238)};
     int16_t y = static_cast<int16_t>(k.y + 48);
     for (uint8_t p = 0; p < Mo::PLAYERS; ++p) {
-        centred(tft, seatName(p), colX[p], y, w == p ? Ui::success() : Ui::muted(), 2);
+        centred(tft, seatName(p), colX[p], y, w == p ? good : Ui::muted(), 2);
     }
-    static const char* const LABELS[4] = {"Wall", "Full rows  x2", "Full columns  x7", "Every colour  x10"};
+    static const char* const LABELS[4] = {Lang::key("Wall"), Lang::key("Full rows  x2"),
+                                          Lang::key("Full columns  x7"), Lang::key("Every colour  x10")};
     for (uint8_t row = 0; row < 4; ++row) {
         y = static_cast<int16_t>(y + 15);
         tft.setTextColor(Ui::muted());
         tft.setTextDatum(ML_DATUM);
-        tft.drawString(LABELS[row], labelX, y, 2);
+        tft.drawString(tr(LABELS[row]), labelX, y, Ui::Type::Text);
         for (uint8_t p = 0; p < Mo::PLAYERS; ++p) {
             char v[10];
             const Mo::Bonus& b = bonus_[p];
@@ -365,24 +372,24 @@ void MosaicGame::drawResult(AppContext& host) {
     y = static_cast<int16_t>(y + 10);
     tft.setTextColor(Ui::text());
     tft.setTextDatum(ML_DATUM);
-    tft.drawString("Total", labelX, y, 2);
+    tft.drawString(tr("Total"), labelX, y, Ui::Type::Text);
     for (uint8_t p = 0; p < Mo::PLAYERS; ++p) {
         char v[10];
         snprintf(v, sizeof(v), "%d", static_cast<int>(state_.p[p].score));
-        centred(tft, v, colX[p], y, w == p ? Ui::success() : Ui::text(), 2);
+        centred(tft, v, colX[p], y, w == p ? good : Ui::text(), 2);
     }
     if (mode_ != Mode::Local) {
-        char buf[28];
+        char buf[84];
         if (newBest_) {
-            snprintf(buf, sizeof(buf), "New best score!");
+            snprintf(buf, sizeof(buf), "%s", tr("New best score!"));
         } else {
-            snprintf(buf, sizeof(buf), "Your best: %u", static_cast<unsigned>(best_));
+            snprintf(buf, sizeof(buf), tr("Your best: %u"), static_cast<unsigned>(best_));
         }
-        centred(tft, buf, static_cast<int16_t>(k.x + k.w / 2), static_cast<int16_t>(y + 17), newBest_ ? Ui::warning() : Ui::muted(), 1);
+        centred(tft, buf, static_cast<int16_t>(k.x + k.w / 2), static_cast<int16_t>(y + 17), newBest_ ? Ui::readOn(Ui::warning(), Ui::panel()) : Ui::muted(), 1);
     }
     /* Across consoles there is no "again" without asking again: the lobby. */
-    if (mode_ != Mode::Remote) drawButton(tft, RESULT_AGAIN, "Play again", Ui::success());
-    drawButton(tft, RESULT_MENU, "Menu", Ui::surface());
+    if (mode_ != Mode::Remote) drawButton(tft, RESULT_AGAIN, tr("Play again"), Ui::success());
+    drawButton(tft, RESULT_MENU, tr("Menu"), Ui::surface());
 }
 
 void MosaicGame::tapResult(AppContext& host, int16_t x, int16_t y) {

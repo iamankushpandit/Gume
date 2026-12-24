@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT ROMAN TEACHES, LEVEL BY LEVEL.
  *
  * The game was already a teacher -- the key on the screen, the numeral taken
@@ -109,14 +111,16 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"I, V and X", 1, 10},
-    {"Tens and ones", 11, 39},
+    /* The names in words are translated where they are drawn; a name that
+     * is a numeral is the numeral in every language. */
+    {Lang::key("I, V and X"), 1, 10},
+    {Lang::key("Tens and ones"), 11, 39},
     {"L", 40, 89},
     {"C", 90, 399},
     {"D", 400, 899},
     {"M", 900, 1999},
-    {"The whole notation", 2000, 3999},
-    {"Spot the mistake", 1, 3999},
+    {Lang::key("The whole notation"), 2000, 3999},
+    {Lang::key("Spot the mistake"), 1, 3999},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -133,10 +137,13 @@ inline uint16_t poolSize(uint8_t level) {
 }
 inline bool numbered(uint8_t level) { return poolSize(level) > 0; }
 
+/* The English line's length. A translation may take three times the bytes:
+ * LEVEL_LINE_SIZE is the buffer that holds one. */
 constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+constexpr size_t LEVEL_LINE_SIZE = 3 * (LEVEL_LINE_MAX + 1);
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 struct Question {

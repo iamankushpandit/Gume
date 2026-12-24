@@ -15,20 +15,30 @@
 //
 // Titles sort by letter regardless of case with anything else last; the
 // index holds each letter once, at its first title; a letter is lit on the
-// pages its titles reach; the rail takes a second column only when one would
-// make its letters too small for the selector; and a finger anywhere on a
-// letter, or past either end of a column, finds the right one.
+// pages its titles reach; every stop, for any number of them on any panel, is
+// a box the d-pad's selector takes for a control (SMALLEST_CONTROL in both
+// recorders), clear of its neighbours, and the rail takes another column only
+// when one fewer would not do; the arrows go from the tiles to the rail, over
+// all of it and back; and a finger anywhere on a letter, or past either end of
+// a column, finds the right one.
 
+#include "ui/FocusMath.h"
 #include "ui/LetterRail.h"
+#include "ui/RingColour.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include <vector>
 
 namespace R = LetterRail;
 
 static int failures = 0;
+static int SELECTOR_SEES = 0;   // the smallest control the selector stops on
 #define CHECK(cond, ...)                                         \
     do {                                                         \
         if (!(cond)) {                                           \
@@ -85,9 +95,6 @@ static void testGeometry() {
             CHECK(g.cols == R::Geometry::colsFor(h, n), "colsFor agrees with fit at %d/%u", h, n);
             CHECK(g.cols * g.rows >= n, "every letter has a cell at %d/%u", h, n);
             CHECK(g.height() <= h, "the rail fits its height at %d/%u", h, n);
-            if (h / ((n + 1) / 2) >= R::MIN_PITCH) {
-                CHECK(g.cellH >= R::MIN_PITCH, "pitch %d at %d/%u", g.cellH, h, n);
-            }
             for (uint8_t s = 0; s < n; ++s) {
                 int16_t x, y, w, hh;
                 g.cell(s, x, y, w, hh);
@@ -100,10 +107,109 @@ static void testGeometry() {
     }
 }
 
+/* The number after `name` in a source file: the layouts' own constants, so a
+ * change to one changes the test. */
+static int numberAfter(const char* path, const char* name) {
+    std::ifstream in(path);
+    std::stringstream all;
+    all << in.rdbuf();
+    const std::string source = all.str();
+    const size_t at = source.find(name);
+    CHECK(at != std::string::npos, "no %s in %s", name, path);
+    return at == std::string::npos ? 0 : std::atoi(source.c_str() + at + std::strlen(name));
+}
+
+/* Every stop of one rail as the selector sees it, beside a grid of tiles. */
+static void checkRail(int16_t areaH, int16_t cellW, uint8_t n, bool arrows) {
+    const R::Geometry g = R::Geometry::fit(300, 56, areaH, cellW, n);
+    CHECK(g.cols == 1 || areaH / ((n + g.cols - 2) / (g.cols - 1)) < R::MIN_PITCH,
+          "%u columns where %u would do at %d/%u", g.cols, g.cols - 1, areaH, n);
+    /* Two columns of three tiles left of it, and the stops after them. */
+    FocusMath::Box all[6 + R::MAX_LETTERS];
+    const int tileH = (areaH - 16) / 3;
+    for (int t = 0; t < 6; ++t) {
+        all[t].x0 = static_cast<int16_t>(t % 2 ? 154 : 8);
+        all[t].x1 = static_cast<int16_t>(all[t].x0 + 137);
+        all[t].y0 = static_cast<int16_t>(56 + t / 2 * (tileH + 8));
+        all[t].y1 = static_cast<int16_t>(all[t].y0 + tileH - 1);
+    }
+    for (int kind = 0; kind < 3; ++kind) {   // a glyph; a letter on a board; a letter elsewhere
+        for (uint8_t s = 0; s < n; ++s) {
+            const R::Geometry::Box b = g.box(s, kind > 0, kind == 1);
+            CHECK(b.w >= SELECTOR_SEES && b.h >= SELECTOR_SEES, "stop %u is %dx%d at %d/%u", s, b.w, b.h,
+                  areaH, n);
+            int16_t x, y, w, h;
+            g.cell(s, x, y, w, h);
+            CHECK(b.x > x && b.y > y && b.x + b.w <= x + w && b.y + b.h <= y + h,
+                  "stop %u touches the next at %d/%u", s, areaH, n);
+            /* Font 1's capitals are 7 rows, drawn where drawRail() puts them:
+             * the selector's ring and its keyline stay off them. */
+            const int ring = RingColour::rows(b.w, b.h) + 1;
+            const int ink = (b.h + 1) / 2 - 4;
+            CHECK(kind == 0 || b.font != 1 || (ink >= ring && ink + 7 <= b.h - ring),
+                  "the ring is on the letter in a %dx%d box", b.w, b.h);
+            FocusMath::Box& f = all[6 + s];
+            f.x0 = b.x;
+            f.y0 = b.y;
+            f.x1 = static_cast<int16_t>(b.x + b.w - 1);
+            f.y1 = static_cast<int16_t>(b.y + b.h - 1);
+        }
+        if (!arrows) continue;
+        const int count = 6 + n;
+        /* A rail of a few stops is a short one in the middle, level with the
+         * middle row alone. */
+        for (int row = 0; row < 3; ++row) {
+            const FocusMath::Box& tile = all[row * 2 + 1];
+            if (all[6].y0 > tile.y1 || all[6 + (n < g.rows ? n : g.rows) - 1].y1 < tile.y0) continue;
+            const int to = FocusMath::step(all, count, tile, 1, 0);
+            CHECK(to >= 6, "right from tile row %d is not the rail at %d/%u", row, areaH, n);
+            const int back = to >= 6 ? FocusMath::step(all, count, all[to], -1, 0) : -1;
+            CHECK(back >= 0 && back < 6, "left from the rail is not a tile at %d/%u", areaH, n);
+        }
+        /* From the first stop, the arrows reach every other. */
+        std::vector<bool> seen(count, false);
+        std::vector<int> todo{6};
+        seen[6] = true;
+        while (!todo.empty()) {
+            const int at = todo.back();
+            todo.pop_back();
+            for (const auto& d : {std::pair<int, int>{0, -1}, {0, 1}, {-1, 0}, {1, 0}}) {
+                const int to = FocusMath::step(all, count, all[at], d.first, d.second);
+                if (to >= 0 && !seen[to]) {
+                    seen[to] = true;
+                    todo.push_back(to);
+                }
+            }
+        }
+        for (int i = 0; i < count; ++i) CHECK(seen[i], "%d cannot be reached at %d/%u", i, areaH, n);
+    }
+}
+
+static void testStops() {
+    SELECTOR_SEES = numberAfter("src/ui/FocusRecorder.cpp", "SMALLEST_CONTROL = ");
+    CHECK(SELECTOR_SEES == numberAfter("host/src/HostTftFocus.cpp", "SMALLEST_CONTROL = "),
+          "the two recorders differ");
+    CHECK(SELECTOR_SEES > 0 && SELECTOR_SEES <= R::SMALLEST_STOP, "the selector wants %d", SELECTOR_SEES);
+    const char* const LAYOUT = "src/ui/LauncherLayout.cpp";
+    const int around = numberAfter(LAYOUT, "FOOTER_H = ") + 2 * numberAfter("src/ui/LauncherLayout.h", "TILE_GAP = ");
+    const int wide = numberAfter(LAYOUT, "LAUNCHER_HEADER_H_WIDE = ") + around;
+    const int tall = numberAfter(LAYOUT, "LAUNCHER_HEADER_H_TALL = ") + around;
+    /* From the smallest panel there is, 320x240, both ways up. The arrows are
+     * walked on every eighth, which has each real one in it. */
+    for (int side = 240; side <= 800; ++side) {
+        const int16_t cellW = R::columnWidth(static_cast<int16_t>(side));
+        for (uint8_t n = 1; n <= R::MAX_LETTERS; ++n) {
+            checkRail(static_cast<int16_t>(side - wide), cellW, n, side % 8 == 0);
+            checkRail(static_cast<int16_t>(side * 4 / 3 - tall), cellW, n, side % 8 == 0);
+        }
+    }
+}
+
 int main() {
     testSort();
     testIndex();
     testGeometry();
+    testStops();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

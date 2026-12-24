@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: animals
+
 // Host-side test of src/games/AnimalsCourse.h: every question Animals can ask.
 //
 //   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/animals_course_test.cpp -o animals_course_test && ./animals_course_test

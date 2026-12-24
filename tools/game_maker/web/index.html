@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braino! game maker</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1d1d1f; --muted:#5f6368; --line:#dcd8cf;
+          --accent:#1a6fd1; --ok:#1d7d3a; --bad:#b3261e; --warn:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); background:var(--card);
+           display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; }
+  header .status { color:var(--muted); font-size:14px; }
+  main { display:grid; grid-template-columns: 300px 1fr; gap:20px; padding:20px 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section, aside > div { background:var(--card); border:1px solid var(--line); border-radius:10px;
+                         padding:16px 18px; margin-bottom:18px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  h3 { margin:16px 0 6px; font-size:15px; }
+  label { display:block; font-size:14px; margin:10px 0 3px; color:var(--muted); }
+  input, textarea, select { width:100%; font:inherit; padding:7px 9px; border:1px solid var(--line);
+                            border-radius:6px; background:#fff; }
+  textarea { min-height:90px; resize:vertical; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--accent);
+           background:var(--accent); color:#fff; cursor:pointer; margin:8px 8px 0 0; }
+  button.quiet { background:#fff; color:var(--accent); }
+  button.danger { background:#fff; color:var(--bad); border-color:var(--bad); }
+  button:disabled { opacity:.45; cursor:default; }
+  .games button { display:block; width:100%; text-align:left; margin:6px 0 0; background:#fff; color:var(--ink);
+                  border-color:var(--line); }
+  .games button.on { border-color:var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .hint { color:var(--muted); font-size:14px; }
+  .problems { color:var(--bad); font-size:14px; white-space:pre-wrap; }
+  pre#log { background:#15171a; color:#d7dde4; padding:10px 12px; border-radius:8px; height:260px;
+            overflow:auto; font:12.5px/1.4 ui-monospace, Consolas, monospace; white-space:pre-wrap; margin:0; }
+  .steps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .steps button { margin:0; background:#fff; color:var(--ink); border-color:var(--line); }
+  .steps button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap:10px; }
+  figure { margin:0; } figure img { width:100%; image-rendering: pixelated; border:1px solid var(--line); border-radius:4px; }
+  figcaption { font-size:12px; color:var(--muted); }
+  ul.checks { list-style:none; padding:0; margin:0; }
+  ul.checks li { padding:7px 0; border-bottom:1px solid var(--line); }
+  .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
+  .terms { background:#faf8f3; border-left:4px solid var(--accent); padding:10px 14px; white-space:pre-wrap; font-size:14px; }
+  code, .cmd { font-family: ui-monospace, Consolas, monospace; font-size:13px; }
+  .cmd { display:block; background:#15171a; color:#d7dde4; padding:8px 10px; border-radius:6px; margin:6px 0; white-space:pre-wrap; }
+  .hidden { display:none; }
+  table.todo { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  table.todo td { padding:5px 8px 5px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.todo td.n { text-align:right; white-space:nowrap; }
+  .warn { background:#fff7e6; border-left:4px solid var(--warn); padding:10px 14px; font-size:14px; margin:10px 0; }
+  .bar { height:14px; background:#ebe7de; border-radius:7px; overflow:hidden; margin:4px 0 10px; }
+  .bar > div { height:100%; width:0; background:var(--accent); transition:width .4s; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Make a Braino! game</h1>
+  <span class="status" id="status">Looking at this computer...</span>
+</header>
+<main>
+  <aside>
+    <div>
+      <h2>Your games</h2>
+      <div class="games" id="games"><span class="hint">None yet.</span></div>
+      <button class="quiet" onclick="pick(null)">+ A new game</button>
+    </div>
+    <div>
+      <h2>What it is doing</h2>
+      <pre id="log"></pre>
+    </div>
+  </aside>
+
+  <div>
+    <!-- The first start: nothing is downloaded until the button is pressed -->
+    <section id="ready" class="hidden">
+      <h2>Get this computer ready</h2>
+      <p>The game maker writes games with a coding model that runs on this computer, and
+        compiles them with a compiler made for card games. Neither came with the installer:
+        they are downloaded once, now, and then the game maker works with no internet at all.</p>
+      <table class="todo" id="todo"></table>
+      <div class="warn" id="sizeWarn"></div>
+      <button id="readyBtn" onclick="getReady()">Download them</button>
+      <div id="readyProgress" class="hidden">
+        <p id="readyStep"></p>
+        <div class="bar"><div id="stepBar"></div></div>
+        <p class="hint" id="readyFile"></p>
+        <div class="bar"><div id="fileBar"></div></div>
+      </div>
+      <p class="problems" id="readyProblem"></p>
+    </section>
+
+    <!-- A new game -->
+    <section id="new" class="hidden">
+      <h2>A new game</h2>
+      <p class="hint">A game you make here is a game from a card: a small program in a folder
+        that you copy to a microSD card, and any console that takes card games plays it.</p>
+      <h3>1. What does your game need?</h3>
+      <p class="hint">Every console can press what a game draws, one press at a time. Tick only
+        what your game cannot be played without: a console lacking it shows the game dimmed
+        and does not open it.</p>
+      <div id="needs"></div>
+      <div id="who" class="who"></div>
+      <h3>2. The game</h3>
+      <p class="hint">Describe one simple game: a quiz, a tapping game, a small board.
+        The coding model on this computer writes it; this page compiles it, checks it and tries
+        it on every shape of console. Big games like Chess are too much for it.</p>
+      <label for="idea">Your idea: what is on the screen, what the player presses, how they score, when it ends</label>
+      <textarea id="idea" placeholder="A tree shows between 1 and 10 apples. Three number buttons below it; pressing the right count scores a point and shows a new tree."></textarea>
+      <label for="title" id="titleLabel">Title</label>
+      <input id="title" placeholder="Apple Count">
+      <label for="subtitle" id="subtitleLabel">Subtitle: a short sentence ending in a full stop</label>
+      <input id="subtitle" placeholder="Count the apples.">
+      <label for="blurb" id="blurbLabel">One line about it</label>
+      <input id="blurb" placeholder="Count the apples and press the number.">
+      <div class="problems" id="newProblems"></div>
+      <button id="makeBtn" onclick="makeGame()">Make it</button>
+    </section>
+
+    <!-- One game -->
+    <section id="game" class="hidden">
+      <h2 id="gameTitle"></h2>
+      <div class="steps">
+        <button data-step="make" class="on">1. Change it</button>
+        <button data-step="see">2. See it</button>
+        <button data-step="checks">3. Checks</button>
+        <button data-step="card">4. Put it on a card</button>
+        <button data-step="send">5. Send it</button>
+      </div>
+
+      <div data-pane="make">
+        <p class="hint" id="madeHow"></p>
+        <label for="change">Ask for a change (one at a time works best)</label>
+        <textarea id="change" placeholder="Make the apples bigger, and give the player 20 seconds."></textarea>
+        <button onclick="post('/api/change', {request: val('change')})">Change it</button>
+        <button class="danger" onclick="removeGame()">Throw this game away</button>
+      </div>
+
+      <div data-pane="see" class="hidden">
+        <p class="hint">The console's own code, running on this PC with your game in its apps
+          folder, once for every shape of console: each panel size the boards have, and each
+          console that takes card games, set up as that console is.</p>
+        <button onclick="post('/api/preview', {})">Try it on every console</button>
+        <div id="playButtons"></div>
+        <div class="problems" id="seeProblems"></div>
+        <div id="shots"></div>
+      </div>
+
+      <div data-pane="checks" class="hidden">
+        <p class="hint">Your game's own checks, then the checks every change offered to Braino!
+          has to pass. It takes a few minutes.</p>
+        <button onclick="post('/api/checks', {})">Run every check</button>
+        <ul class="checks" id="checkList"></ul>
+      </div>
+
+      <div data-pane="card" class="hidden">
+        <p>Your game is a folder. Copy the whole <code>apps</code> folder below to the top of a
+          microSD card, so the card holds <code>apps/<span class="gid"></span>/</code>, and put
+          the card in a console:</p>
+        <span class="cmd" id="cardPath"></span>
+        <p class="hint" id="cardNeeds"></p>
+        <p>A card's games are the administrator's until they are given to a player, in that
+          player's games list in Profiles. What your game saves stays in its own
+          <code>saves</code> folder on the card.</p>
+        <p>The PC runs the console's own code, so what you saw is honest about what is drawn and
+          where. Three things only a real console can show:</p>
+        <ul>
+          <li><b>Real colours.</b> A console's screen is smaller, brighter and less exact than a PC
+            monitor. Colours that look apart here can look alike there.</li>
+          <li><b>Speed.</b> A console sends every pixel down a thin wire and runs your game many
+            times slower than a PC does. A game that redraws everything every frame flickers
+            there and not here.</li>
+          <li><b>How pressing feels.</b> A mouse click is exact. A finger on a small screen, or a
+            pointer moved with a stick, is not: buttons need to be big and apart.</li>
+        </ul>
+        <p class="hint">The source of your game is <code id="sourcePath"></code>.</p>
+      </div>
+
+      <div data-pane="send" class="hidden">
+        <p class="hint">Sending a game means offering it to Braino! for everyone. Read the terms first.</p>
+        <p class="hint" id="termsSource"></p>
+        <div class="terms" id="terms">Loading the terms...</div>
+        <label style="color:var(--ink)"><input type="checkbox" id="accept" style="width:auto">
+          <span id="termsBox">I accept the contribution terms</span></label>
+        <button onclick="send()">Get it ready to send</button>
+        <div id="sendResult"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+let S = null, current = null, logNext = 0, wasBusy = false;
+const $ = id => document.getElementById(id);
+const val = id => $(id).value.trim();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return r.json();
+}
+async function post(path, body) {
+  const r = await api(path, Object.assign({id: current}, body));
+  if (r.error) alert(r.error);
+}
+
+function spec() {
+  return {idea: val("idea"), title: val("title"), subtitle: val("subtitle"), blurb: val("blurb"),
+          needs: chosenNeeds()};
+}
+async function makeGame() {
+  const p = (await api("/api/check-words", {spec: spec()})).problems;
+  $("newProblems").textContent = p.join("\n");
+  if (!p.length) { const r = await api("/api/new", {spec: spec()}); if (r.error) alert(r.error); }
+}
+function chosenNeeds() {
+  return [...document.querySelectorAll("#needs input:checked")].map(b => b.value);
+}
+async function showWho() {
+  const r = await api("/api/who-plays", {needs: chosenNeeds()});
+  if (r.error) return;
+  const row = k => "<li>" + (k.plays ? '<span class="ok">Plays it</span> ' :
+    '<span class="bad">Shows it dimmed</span> ') + esc(k.name) +
+    (k.plays ? "" : ' <span class="hint">(no ' + esc(k.lacks.join(", ").toLowerCase()) + ")</span>") + "</li>";
+  $("who").innerHTML = "<h3>Who will play it</h3><ul class=checks>" + r.kinds.map(row).join("") + "</ul>" +
+    (r.better_with.length ? '<p class="hint">Better with ' + esc(r.better_with.join(", ")) +
+      ": that never dims a game.</p>" : "");
+}
+let needsDrawn = false;
+function drawNeeds() {
+  if (needsDrawn) return;
+  needsDrawn = true;
+  $("needs").innerHTML = S.needs.map(n => '<label style="color:var(--ink)"><input type="checkbox" style="width:auto" value="' +
+    esc(n.word) + '" onchange="showWho()"> ' + esc(n.question) + ' <span class="hint">' + esc(n.example) +
+    (n.extra ? " (never dims a game)" : "") + "</span></label>").join("");
+  const L = S.limits;
+  $("title").maxLength = L.title_max; $("subtitle").maxLength = L.subtitle_max; $("blurb").maxLength = L.blurb_shown;
+  $("titleLabel").textContent = "Title (up to " + L.title_max + " letters)";
+  $("blurbLabel").textContent = "One line about it (up to " + L.blurb_shown + " letters)";
+  showWho();
+}
+async function removeGame() {
+  if (confirm("Throw this game away? Its source, its card folder and its pictures are deleted.")) post("/api/remove", {});
+}
+async function getReady() {
+  const r = await api("/api/setup", {});
+  if (r.error) alert(r.error);
+}
+function drawReady() {
+  const s = S.setup;
+  $("todo").innerHTML = s.todo.map(t => "<tr><td>" + esc(t.what) + '<br><span class="hint">from ' +
+    esc(t.from) + '</span></td><td class="n">' + esc(t.size) + "</td></tr>").join("") +
+    '<tr><td><b>In all</b></td><td class="n"><b>' + esc(s.total_size) + "</b></td></tr>";
+  $("sizeWarn").innerHTML = "<b>This downloads about " + esc(s.total_size) + "</b> and needs about " +
+    esc(s.needs_size) + " of free disk space once it is unpacked; there is " + esc(s.free_size) +
+    " free. On a fast connection it takes some minutes, on a slow one an hour or more. On a metered " +
+    "or mobile connection, wait for another one. A download that is cut off carries on where it " +
+    "stopped the next time you press the button.";
+  $("readyBtn").textContent = "Download them (" + s.total_size + ")";
+  $("readyBtn").disabled = !!S.busy || !s.room;
+  $("readyProblem").textContent = s.room ? "" : "There is not enough free disk space: this needs about " +
+    s.needs_size + " and there is " + s.free_size + ". Make room, then start the game maker again.";
+  const r = S.result;
+  if (r && r.step === "ready" && !r.ok) $("readyProblem").textContent = r.why +
+    " Press the button again to carry on; nothing already downloaded is lost.";
+}
+function drawProgress(p, busy) {
+  const on = busy === "Getting this computer ready" && p;
+  $("readyProgress").classList.toggle("hidden", !on);
+  if (!on) return;
+  $("readyStep").textContent = "Step " + p.step + " of " + p.steps + ": " + p.title;
+  $("stepBar").style.width = Math.round(100 * (p.step - 1) / p.steps) + "%";
+  const mbs = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " GB" : Math.round(n / 1e6) + " MB";
+  $("readyFile").textContent = p.file ? p.file + ": " + mbs(p.got) + " of " + mbs(p.total) +
+    (p.rate ? ", " + (p.rate / 1e6).toFixed(1) + " MB/s" : "") : "Unpacking and installing...";
+  $("fileBar").style.width = (p.file && p.total ? Math.round(100 * p.got / p.total) : 0) + "%";
+}
+
+async function send() {
+  const r = await api("/api/submit", {id: current, accepted: $("accept").checked});
+  if (r.error) alert(r.error);
+}
+
+function pick(id) {
+  current = id;
+  if (S && !S.setup.ready) id = null;
+  $("new").classList.toggle("hidden", !!id || (S && !S.setup.ready));
+  $("game").classList.toggle("hidden", !id);
+  render();
+}
+document.querySelectorAll(".steps button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".steps button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("[data-pane]").forEach(p => p.classList.toggle("hidden", p.dataset.pane !== b.dataset.step));
+  if (b.dataset.step === "send") loadTerms();
+});
+
+async function loadTerms() {
+  const t = await api("/api/terms");
+  $("terms").textContent = t.text;
+  $("termsBox").innerHTML = esc(t.box).replace("contribution terms",
+      '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">contribution terms</a>');
+  $("termsSource").innerHTML = "From " + esc(t.source) + ' &middot; <a href="' + esc(t.url) + '" target="_blank" rel="noopener">read it on GitHub</a>';
+}
+
+function render() {
+  if (!S) return;
+  const m = S.machine, mo = S.model;
+  $("status").textContent = (m.ram_gb ? m.ram_gb + " GB of memory, " : "") + m.cpus + " processors. Model: " +
+    mo.name + " (" + mo.licence + ")" + (mo.installed ? "" : " -- not downloaded yet: run setup again") +
+    (S.compiler ? "" : " | No compiler for card games: run setup again") +
+    (S.pc_build ? "" : S.can_build_pc ? " | The PC build is made the first time it is needed" :
+      " | No PC build with card games: games are compiled but not opened") +
+    (S.busy ? "  |  Working: " + S.busy : "");
+  if (!S.setup.ready) $("status").textContent = m.cpus + " processors" +
+    (m.ram_gb ? ", " + m.ram_gb + " GB of memory" : "") + ". Not ready yet: nothing is downloaded until you press the button." +
+    (S.busy ? "  |  Working: " + S.busy : "");
+  $("ready").classList.toggle("hidden", S.setup.ready);
+  if (!S.setup.ready) {
+    $("new").classList.add("hidden");
+    $("game").classList.add("hidden");
+  } else if (!current) $("new").classList.remove("hidden");
+  drawNeeds();
+  $("games").innerHTML = S.games.length ? S.games.map(g =>
+    '<button class="' + (g.id === current ? "on" : "") + '" onclick="pick(\'' + g.id + '\')"><b>' + esc(g.title) +
+    "</b><br><span class=hint>" + esc(g.subtitle) + "</span></button>").join("") : '<span class="hint">None yet.</span>';
+  document.querySelectorAll("button").forEach(b => {
+    if (!b.closest(".steps") && !b.closest(".games") && b.textContent !== "+ A new game") b.disabled = !!S.busy;
+  });
+  if (!S.setup.ready) drawReady();
+  if (!current) return;
+  const g = S.games.find(x => x.id === current);
+  if (!g) { pick(null); return; }
+  $("gameTitle").textContent = g.title + " -- " + g.subtitle;
+  $("playButtons").innerHTML = S.pc_build ? "<h3>Play it</h3>" + S.screens.map(s =>
+    '<button class="quiet" onclick="post(\'/api/play\', {size: \'' + s.size + '\'})">' + s.size +
+    " <span style='font-size:12px'>(" + esc(s.devices.join(", ")) + ")</span></button>").join("") +
+    '<p class="hint">It opens in a window of its own, as the console: click to touch. Close the window when you are done.</p>' : "";
+  document.querySelectorAll(".gid").forEach(e => e.textContent = current);
+  $("cardPath").textContent = g.card.replace(/\/apps\/[^/]+$/, "/apps");
+  $("sourcePath").textContent = g.source;
+  $("cardNeeds").textContent = g.needs.length ? "Its listing says it needs: " + g.needs.join(", ") +
+    ". A console without that shows it dimmed." : "Its listing asks nothing special of a console.";
+  const pv = S.saved["preview_" + current];
+  $("seeProblems").textContent = pv && pv.problems.length ? pv.problems.join("\n\n") : "";
+  if (pv) {
+    $("shots").innerHTML = pv.runs.map(r => "<h3>" + esc(r.name) + " &middot; " +
+      (r.result === "played" ? '<span class="ok">Played</span>' + (r.area ? " in an area of " + esc(r.area) : "") :
+       r.result === "dimmed" ? '<span class="ok">Shown dimmed, as its listing asks</span> <span class="hint">(no ' +
+         esc(r.lacks.join(", ").toLowerCase()) + ")</span>" : '<span class="bad">Failed</span>') +
+      "</h3>" + (r.drive || []).map(d => '<p class="hint">' + esc(d.line) + ": " +
+        d.presses.map(p => esc(p.what) + " (" + (p.answered === true ? "answered" :
+          p.answered === false ? "no change" : "cannot tell") + ")").join("; ") + "</p>").join("") +
+      "<div class=grid>" + r.shots.map(x => '<figure><img loading="lazy" src="/shots/' + x.slice(8) +
+        "?t=" + Date.now() + '" alt=""></figure>').join("") + "</div>").join("");
+  }
+  const ck = S.saved["checks_" + current];
+  $("checkList").innerHTML = (ck || S.checks).map(c => "<li>" +
+    (c.ok === undefined ? "" : c.ok ? '<span class="ok">Passed</span> ' : '<span class="bad">Not yet</span> ') +
+    "<b>" + esc(c.title) + "</b><br><span class=hint>" + esc(c.detail) + "</span>" +
+    (c.ok === false ? '<pre class="cmd">' + esc(c.output) + "</pre>" : "") + "</li>").join("");
+  const r = S.result;
+  if (r && r.id === current && r.step === "made" || r && r.id === current && r.step === "changed")
+    $("madeHow").textContent = r.ok ? "Done in " + Math.round(r.seconds) + " s by " + r.model + ", in " + r.rounds.length +
+      " round(s). Now see it, or ask for a change." : "The model did not get there this time (" + (r.problems || [r.error]).join(" ").slice(0, 300) +
+      "). The last version that built is kept. Try asking for something smaller.";
+  if (r && r.id === current && r.step === "submit" && r.ok && r.zip)
+    $("sendResult").innerHTML = "<p>Nothing has been sent. Your game and the text of its pull request are packed in</p>" +
+      '<span class="cmd">' + esc(r.zip) + "</span><p>This copy of the game maker has no git, so you send it from GitHub's own page:</p><ol>" +
+      r.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol>";
+  else if (r && r.id === current && r.step === "submit")
+    $("sendResult").innerHTML = r.ok ? "<p>Committed <code>" + esc(r.commit) + "</code> on <code>" + esc(r.branch) +
+      "</code>. Nothing has been sent yet. When you are ready, these two commands send it (the second needs the GitHub command <code>gh</code>):</p>" +
+      r.send.map(c => '<span class="cmd">' + esc(c) + "</span>").join("") +
+      "<p class=hint>The pull request's text is in " + esc(r.body_file) + ".</p>" : '<p class="problems">' + esc(r.why) + "</p>";
+}
+
+async function refresh() { S = await api("/api/state"); render(); }
+
+async function poll() {
+  try {
+    const r = await api("/api/log?since=" + logNext);
+    if (r.lines.length) {
+      const log = $("log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+      log.textContent += r.lines.join("\n") + "\n";
+      if (atEnd) log.scrollTop = log.scrollHeight;
+    }
+    logNext = r.next;
+    drawProgress(r.progress, r.busy);
+    if (wasBusy && !r.busy) {
+      await refresh();
+      if (r.result && r.result.step === "made" && r.result.id) pick(r.result.id);
+      if (r.result && r.result.step === "removed") pick(null);
+      if (r.result && r.result.step === "ready") pick(current);
+    } else if (!wasBusy && r.busy) refresh();
+    wasBusy = !!r.busy;
+  } catch (e) { $("status").textContent = "The game maker is not running. Start it again."; }
+  setTimeout(poll, 1000);
+}
+refresh().then(() => { if (S.saved.last_game && S.games.some(g => g.id === S.saved.last_game)) pick(S.saved.last_game); poll(); });
+</script>
+</body>
+</html>

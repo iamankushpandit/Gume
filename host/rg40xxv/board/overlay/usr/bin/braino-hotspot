@@ -1,0 +1,114 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+
+# braino-hotspot start <name> | stop       (the password on standard input)
+#
+# Turns the console's radio into its own Wi-Fi network for phones, and back.
+# Braino runs it (host/src/HostHotspot.cpp) when no Wi-Fi network is saved,
+# or the saved one has not been joined for a minute and a half, with a name
+# and a password drawn at random for this start alone. The password comes on
+# standard input, never as an argument, which every account could read; it
+# is written only to hostapd's configuration under /run (mode 0600, in RAM)
+# and deleted with it. Nothing here is kept after a reboot.
+#
+# The same file is in every image that makes a hotspot (the Raspberry Pis
+# share this overlay; the RG40XX V carries a copy, which
+# tools/check_linux_images.py holds identical).
+#
+# What the network is: WPA2, 2.4 GHz, channel 6; the console at 192.168.4.1;
+# DHCP for up to fifty phones, which may not see one another (ap_isolate);
+# every name resolving to the console, so a phone's captive-portal check
+# opens Braino's page; and no route anywhere else. The lease file is not
+# written. While it is up the station (wpa_supplicant) is stopped, and
+# /run/braino/hotspot tells Braino's Wi-Fi code to leave the radio alone.
+set -u
+ADDR=192.168.4.1
+RUN=/run/braino
+mkdir -p "$RUN"
+
+# The wireless interface, as Braino's Wi-Fi code finds it: the first one
+# with a wireless/ directory. wlan0 on every image today.
+wireless_if() {
+    for d in /sys/class/net/*; do
+        [ -d "$d/wireless" ] && { basename "$d"; return; }
+    done
+    echo wlan0
+}
+
+stop_ap() {
+    [ -f "$RUN/hostapd.pid" ] && kill "$(cat "$RUN/hostapd.pid")" 2>/dev/null
+    [ -f "$RUN/dnsmasq.pid" ] && kill "$(cat "$RUN/dnsmasq.pid")" 2>/dev/null
+    rm -f "$RUN/hostapd.pid" "$RUN/dnsmasq.pid" "$RUN/hostapd.conf" "$RUN/dnsmasq.conf"
+    ip addr flush dev "$IF" 2>/dev/null
+}
+
+case "${1:-}" in
+start)
+    [ $# -eq 2 ] || exit 2
+    IFS= read -r PASS || exit 2
+    # WPA2's passphrase is 8 to 63 characters.
+    [ ${#PASS} -ge 8 ] && [ ${#PASS} -le 63 ] || exit 2
+    # Braino asks at start-up, when the radio's driver may still be loading.
+    n=0
+    while [ -z "$(ls -d /sys/class/net/*/wireless 2>/dev/null)" ] && [ $n -lt 10 ]; do sleep 1; n=$((n + 1)); done
+    IF=$(wireless_if)
+    stop_ap
+    : >"$RUN/hotspot"
+    killall wpa_supplicant 2>/dev/null
+    sleep 1
+    ip link set "$IF" down
+    ip link set "$IF" up
+    ip addr add "$ADDR/24" dev "$IF"
+    umask 077
+    cat >"$RUN/hostapd.conf" <<CONF
+interface=$IF
+driver=nl80211
+ssid=$2
+hw_mode=g
+channel=6
+ieee80211n=1
+wmm_enabled=1
+auth_algs=1
+wpa=2
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+wpa_passphrase=$PASS
+ap_isolate=1
+CONF
+    cat >"$RUN/dnsmasq.conf" <<CONF
+interface=$IF
+bind-interfaces
+except-interface=lo
+no-resolv
+no-hosts
+no-poll
+leasefile-ro
+address=/#/$ADDR
+dhcp-range=192.168.4.10,192.168.4.60,255.255.255.0,2h
+dhcp-option=option:router,$ADDR
+dhcp-option=option:dns-server,$ADDR
+dhcp-option=114,http://$ADDR/captive
+dhcp-authoritative
+CONF
+    hostapd -B -P "$RUN/hostapd.pid" "$RUN/hostapd.conf" >/dev/null 2>&1 || { stop_ap; rm -f "$RUN/hotspot"; exit 1; }
+    dnsmasq -C "$RUN/dnsmasq.conf" -x "$RUN/dnsmasq.pid" || { stop_ap; rm -f "$RUN/hotspot"; exit 1; }
+    ;;
+stop)
+    IF=$(wireless_if)
+    stop_ap
+    rm -f "$RUN/hotspot"
+    # The station back as Braino's Wi-Fi code first started it.
+    ip link set "$IF" up
+    wpa_supplicant -B -i "$IF" -c /etc/wpa_supplicant.conf -D nl80211 >/dev/null 2>&1
+    ;;
+*)
+    echo "usage: $0 start <name> (password on standard input) | stop" >&2
+    exit 2
+    ;;
+esac

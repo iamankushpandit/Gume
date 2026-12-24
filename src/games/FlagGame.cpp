@@ -10,6 +10,9 @@
 #include "FlagGame.h"
 #include "map_n_flag.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t FLAG_BG = 0xFFFF;   // white card behind the flag
@@ -17,30 +20,11 @@ constexpr uint16_t FLAG_BG = 0xFFFF;   // white card behind the flag
 /* Shrink a label until it fits the given width, adding an ellipsis. Country
  * names like "United Arab Emirates" do not fit a half-width button at font 2. */
 String fitLabel(Ui::Renderer& tft, const String& in, int16_t maxW, uint8_t font) {
-    if (tft.textWidth(in, font) <= maxW) return in;
-    String s = in;
-    while (s.length() > 1 && tft.textWidth(s + ".", font) > maxW) {
-        s.remove(s.length() - 1);
-    }
-    return s + ".";
+    /* Ui::fitted() ends between characters, which a translated name needs:
+     * cutting a byte at a time split a two-byte letter in half. */
+    return Ui::fitted(tft, in, maxW, font);
 }
 
-constexpr AppMetadata FLAG_METADATA = {
-    "flags",
-    "Flags",
-    "Guess the Flag",
-    "Guess the flag.",
-    "Flags",
-    "Name the flag, then its capital.",
-    nullptr,
-    LauncherIcon::Flag,
-    2,
-    true,
-};
-}
-
-const AppMetadata& flagAppMetadata() {
-    return FLAG_METADATA;
 }
 
 const char* FlagGame::title() const {
@@ -71,7 +55,7 @@ struct Layout {
     int16_t buttonX, buttonTop, buttonW, buttonH;
     uint8_t cols;                  // answers per row
     int16_t colStep, rowStep;
-    int16_t tallyW;                // each end of the counters row
+    int16_t tallyW, tallyH;        // each end of the counters row, as cleared
 };
 
 constexpr int16_t FLAG_W = 160;
@@ -83,19 +67,38 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  176, 21, 186, 2,
                  12, 198, static_cast<int16_t>(w - 24), 28,
                  1, 0, 30,
-                 static_cast<int16_t>(w / 2 - 28 - 8 - 4)}
+                 static_cast<int16_t>(w / 2 - 28 - 8 - 4), 18}
         : Layout{80, 48,
                  166, 18, 176, 1,
                  6, 186, 150, 25,
                  2, 158, 27,
-                 90};
+                 static_cast<int16_t>(80 - 2 - 8 - 2), 20};
 }
+
+/* The capitals' counter, at the right end of the row: as wide as "+99" at
+ * Text. The dots stand between it and the level button. */
+constexpr int16_t BONUS_W = 27;
 
 /* The level button sits centred in the counters row in both; the counters'
  * clear rects must stop short of it, because the button is repainted only
  * when the level changes and a score change would otherwise wipe its ends. */
 constexpr Rect tierRectFor(int16_t w) {
     return Rect{static_cast<int16_t>(w / 2 - 28), 31, 56, 16};
+}
+
+/* The dots: right of the level button, clear of its shadow. */
+constexpr Rect goalRectFor(int16_t w) {
+    const Rect t = tierRectFor(w);
+    const int16_t x = static_cast<int16_t>(t.x + t.w + Ui::BUTTON_SHADOW_DX + 3);
+    return Rect{x, static_cast<int16_t>(t.y + 2), static_cast<int16_t>(w - 8 - BONUS_W - x), 12};
+}
+
+/* And in words, in the empty column right of the flag's card. The portrait
+ * canvas has no such column, so there the dots say it alone. */
+constexpr Rect goalWordsFor(int16_t w, int16_t h) {
+    const Layout l = layoutFor(w, h);
+    const int16_t x = static_cast<int16_t>(l.flagX + FLAG_W + 2 + 5);
+    return h > w ? Rect{} : Rect{x, 56, static_cast<int16_t>(w - 4 - x), 72};
 }
 
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
@@ -118,6 +121,20 @@ static_assert(PORT.flagY - 2 > 31 + 16 && PORT.flagX >= 10,
 static_assert(8 + LAND.tallyW <= tierRectFor(GAME_CANVAS_WIDTH).x &&
                   8 + PORT.tallyW <= tierRectFor(GAME_CANVAS_HEIGHT).x,
               "a counter's clear rect would erase the level button");
+static_assert(goalRectFor(GAME_CANVAS_WIDTH).w >= LevelGoal::ROW_W &&
+                  goalRectFor(GAME_CANVAS_HEIGHT).w >= LevelGoal::ROW_W,
+              "the dots would run into the capitals' counter");
+/* A counter repaints its own box when the score changes, and the flag card
+ * is not repainted with it: the box must stop short of the card, which sits
+ * 2px outside the flag. Landscape's was 90 wide and took a 20x5 notch out of
+ * each top corner of the card at every score; portrait's took its top row. */
+constexpr bool tallyClearsCard(const Layout& l, int16_t w) {
+    return 31 + l.tallyH <= l.flagY - 2 ||
+           (8 + l.tallyW <= l.flagX - 2 && w - 8 - l.tallyW >= l.flagX + FLAG_W + 2);
+}
+static_assert(tallyClearsCard(LAND, GAME_CANVAS_WIDTH) && tallyClearsCard(PORT, GAME_CANVAS_HEIGHT),
+              "a counter's clear rect would erase the flag card");
+static_assert(LAND.tallyH >= 18 && PORT.tallyH >= 18, "a counter's clear rect is shorter than its font 2 text");
 static_assert(PORT.buttonW - 10 >= 206, "a portrait answer is narrower than the widest country name");
 }  // namespace
 
@@ -136,7 +153,6 @@ Rect FlagGame::answerRect(uint8_t i, int16_t w, int16_t h) const {
     return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
                 static_cast<int16_t>(l.buttonTop + row * l.rowStep), l.buttonW, l.buttonH};
 }
-
 
 namespace FC = FlagCourse;
 static_assert(FC::AFRICA == CONT_AFRICA && FC::ASIA == CONT_ASIA && FC::EUROPE == CONT_EUROPE &&
@@ -342,17 +358,17 @@ void FlagGame::update(AppContext& host, const TouchPoint& touch) {
         announce_ = false;   // the level's name has stood over its first flag
         ++rounds_;
         if (lastCorrect_) ++score_;
-        /* On the last level the flag alone does not move the ladder up: the
-         * capital that follows does. A wrong flag still counts. */
-        const bool counts = !FC::capitalCounts(ladder_.level()) || !lastCorrect_;
-        const bool up = counts && climb(host, lastCorrect_);
+        /* The flag is the question, on every level: it alone moves the
+         * ladder. The capital after a right flag is a bonus and can only add
+         * (to capBonus_). On the last level a wrong capital used to count as
+         * a wrong answer, taking back the right flag's credit. */
+        const bool up = climb(host, lastCorrect_);
         if (!up) lastCorrect_ ? host.beepOk() : host.beepError();
         feedbackUntil_ = now + 1500UL;
         phase_ = Phase::FeedbackCountry;
     } else {
-        if (lastCorrect_) ++capBonus_;
-        const bool up = FC::capitalCounts(ladder_.level()) && climb(host, lastCorrect_);
-        if (!up) lastCorrect_ ? host.beepOk() : host.beepError();
+        if (lastCorrect_) ++capBonus_;    // a bonus: never the ladder, never the score
+        lastCorrect_ ? host.beepOk() : host.beepError();
         feedbackUntil_ = now + 1600UL;
         phase_ = Phase::FeedbackCapital;
     }
@@ -374,6 +390,8 @@ void FlagGame::renderStatic(AppContext& host) {
     drawnCapBonus_ = 0xFFFF;
     drawnFlag_ = false;
     drawnLevel_ = 0xFF;
+    goal_.forget();
+    drawnToGo_ = 0xFF;
 }
 
 void FlagGame::renderDynamic(AppContext& host) {
@@ -382,17 +400,18 @@ void FlagGame::renderDynamic(AppContext& host) {
     const Layout l = layoutFor(w, h);
 
     if (score_ != drawnScore_ || rounds_ != drawnRounds_ || capBonus_ != drawnCapBonus_) {
-        tft.fillRect(8, 31, l.tallyW, 20, Ui::bg());
-        tft.fillRect(static_cast<int16_t>(w - 8 - l.tallyW), 31, l.tallyW, 20, Ui::bg());
+        tft.fillRect(8, 31, l.tallyW, l.tallyH, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 8 - BONUS_W), 31, BONUS_W, l.tallyH, Ui::bg());
         char buf[16];
         tft.setTextDatum(TL_DATUM);
         tft.setTextColor(Ui::text(), Ui::bg());
         snprintf(buf, sizeof(buf), "%u/%u", score_, rounds_);
         tft.drawString(buf, 8, 33, 2);
         tft.setTextDatum(TR_DATUM);
-        tft.setTextColor(Ui::rgb(255, 200, 0), Ui::bg());
+        tft.setTextColor(Ui::readOn(Ui::rgb(255, 200, 0), Ui::bg()), Ui::bg());
         snprintf(buf, sizeof(buf), "+%u", capBonus_);
-        tft.drawString(buf, static_cast<int16_t>(w - 8), 33, 2);
+        const bool narrow = tft.textWidth(buf, Ui::Type::Text) > BONUS_W;   // from "+100"
+        tft.drawString(buf, static_cast<int16_t>(w - 8), narrow ? 37 : 33, narrow ? Ui::Type::Caption : Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
@@ -405,10 +424,23 @@ void FlagGame::renderDynamic(AppContext& host) {
      * repaint. drawButton fills its fixed rect opaquely, so "Medium" over
      * "Easy" leaves nothing behind. */
     if (drawnLevel_ != ladder_.level()) {
-        char lv[12];
-        snprintf(lv, sizeof(lv), "Level %u", static_cast<unsigned>(ladder_.level()));
+        char lv[48];
+        snprintf(lv, sizeof(lv), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
         Ui::drawButton(tft, tierRect(w), lv, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
         drawnLevel_ = ladder_.level();
+        drawnToGo_ = 0xFF;             // the words name the level after it
+    }
+
+    /* How far the next level is. A step up keeps the row full until the next
+     * flag, through the capital the right answer earned. */
+    const bool justUp = announce_ && phase_ != Phase::Country;
+    goal_.draw(tft, ladder_, justUp, goalRectFor(w));
+    const uint8_t toGo = justUp ? 0 : LevelGoal::toGo(ladder_);
+    const Rect words = goalWordsFor(w, h);
+    if (words.w > 0 && toGo != drawnToGo_) {
+        tft.fillRect(words.x, words.y, words.w, words.h, Ui::bg());
+        LevelGoal::column(tft, ladder_, justUp, words);
+        drawnToGo_ = toGo;
     }
 
     /* The flag card: drawCountryImageScaled at 2x paints 160x120 and is the
@@ -435,7 +467,7 @@ void FlagGame::renderDynamic(AppContext& host) {
     }
 
     if (current_ == nullptr) {
-        Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, "No countries available",
+        Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, tr("No countries available"),
                       Ui::error(), 2, Align::Center);
         return;
     }
@@ -448,18 +480,19 @@ void FlagGame::renderDynamic(AppContext& host) {
     if (!drawnPrompt_ || capitalRound != drawnCapital_) {
         tft.fillRect(6, l.promptTop, static_cast<int16_t>(w - 12), l.promptH, Ui::bg());
         const char* countryName = mnf_name(current_->iso2);
-        char prompt[64];
+        char prompt[192];
         bool named = false;
         if (capitalRound) {
-            snprintf(prompt, sizeof(prompt), "%s%s?",
-                     FC::capitalCounts(ladder_.level()) ? "Capital of " : "Bonus! Capital of ",
-                     countryName ? countryName : current_->iso2);
+            /* A country's name is the map-n-flag library's English, translated
+             * here as it is drawn; so is a capital's. */
+            snprintf(prompt, sizeof(prompt), tr("Bonus! Capital of %s?"),
+                     countryName ? tr(countryName) : current_->iso2);
         } else if (announce_) {
             /* A step up names the new level over its first flag. */
-            FC::levelLine(ladder_.level(), prompt, sizeof(prompt));
+            FC::levelLine(ladder_.level(), prompt, sizeof(prompt), Lang::tr);
             named = true;
         } else {
-            snprintf(prompt, sizeof(prompt), "Which country?");
+            snprintf(prompt, sizeof(prompt), "%s", tr("Which country?"));
         }
         /* Saint Vincent and the Grenadines is wider than the strip at font
          * 2, and was cut short in a 48-byte buffer. On the narrow portrait
@@ -469,7 +502,7 @@ void FlagGame::renderDynamic(AppContext& host) {
         const int16_t promptW = static_cast<int16_t>(w - 14);
         const uint8_t font = tft.textWidth(prompt, 2) <= promptW ? 2 : 1;
         tft.setTextDatum(MC_DATUM);
-        tft.setTextColor((capitalRound || named) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg());
+        tft.setTextColor(Ui::readOn((capitalRound || named) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg()), Ui::bg());
         char lines[2][Ui::WRAP_LINE_MAX];
         const uint8_t needed = (font == 1 && l.promptLines > 1 && tft.textWidth(prompt, 1) > promptW)
             ? Ui::wrapLines(tft, prompt, promptW, 1, lines, 2)
@@ -503,10 +536,10 @@ void FlagGame::renderDynamic(AppContext& host) {
         }
         const uint16_t fill = state == 1 ? Ui::success()
                             : (state == 2 ? Ui::error() : Ui::panel());
-        const uint16_t tc = state == 0 ? Ui::text() : TFT_BLACK;
+        const uint16_t tc = state == 0 ? Ui::text() : Ui::inkFor(fill);
         const char* raw = capitalRound ? opt->capital : mnf_name(opt->iso2);
         const Rect r = answerRect(i, w, h);
-        Ui::drawButton(tft, r, fitLabel(tft, raw ? raw : opt->iso2, r.w - 10, 2),
+        Ui::drawButton(tft, r, fitLabel(tft, raw ? tr(raw) : opt->iso2, r.w - 10, 2),
                        fill, Ui::outline(), tc, false, 2);
         drawnBtn_[i] = state;
     }

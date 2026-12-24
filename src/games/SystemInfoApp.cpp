@@ -125,7 +125,7 @@ namespace {
  * "Mem" to "Me" there -- plus the ten a tab keeps for its outline and margin
  * (Ui::drawTab: w - 2, then room = w - 8). */
 int16_t tabNeed(Ui::Renderer& tft, const char* label) {
-    return static_cast<int16_t>(tft.textWidth(tr(label), 1) + 10);
+    return static_cast<int16_t>(tft.textWidth(tr(label), Ui::Type::Caption) + 10);
 }
 }
 
@@ -709,7 +709,10 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
 
     rows_.clear();
     rows_.addSection("Device");
-    rows_.addRow("Theme", board.themeMode() == Board::ThemeMode::Light ? tr("Light") : tr("Dark"));
+    /* The theme on screen, by the name Settings gives it. System Info is the
+     * administrator's alone, and the administrator has no look of their own,
+     * so this is always the console's theme. */
+    rows_.addRow("Theme", tr(Ui::themeName(Ui::currentTheme())));
     rows_.addRow("Layout", tr(Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
                                                   board.screenFlipped())));
     char deviceText[16];

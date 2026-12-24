@@ -14,12 +14,10 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "OddOneCourse.h"
 #include "OddOneTimes.h"
-
-struct AppMetadata;
-
-const AppMetadata& oddOneOutAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Odd One Out: a course in seeing a difference. What each level deals, and
  * the guarantee that exactly one card is alone, are in OddOneCourse.h; this
@@ -103,6 +101,7 @@ private:
     uint32_t chartAt_ = 0;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     /* Rounds are generated, too many to number: no grid comes back within
      * ten. */
     RecentQuestions recent_;

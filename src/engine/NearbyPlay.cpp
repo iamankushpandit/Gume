@@ -17,6 +17,9 @@
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "ui/Lang.h"
+#if GUME_CARD_GAMES
+#include "wasm/WasmShelf.h"
+#endif
 
 namespace NearbyPlay {
 
@@ -497,7 +500,12 @@ void publish(Board& board) {
         score != nullptr ? board.getScore(score->bestKey) : 0);
 }
 
-void resetPeers() {
+/* Nearby has gone off: nobody is here any more, and nobody is looking for this
+ * console. Its ringing ends here too, because tick() no longer reaches the
+ * line that ends it in time: it would light the panel for ever, and leave a
+ * muted console unmuted. */
+void resetPeers(Board& board) {
+    dismissAlert(board);
     knownCount_ = 0;
     arrivalCount_ = 0;
     eventHead_ = 0;
@@ -531,7 +539,7 @@ void setEnabled(Board& board, bool on) {
     BleScan::setEnabled(enabled_);
     if (!enabled_) {
         BleScan::clear();
-        resetPeers();
+        resetPeers(board);
         dropTurnsForOff();
     }
     publish(board);
@@ -543,6 +551,20 @@ bool active() {
     return enabled_ && BleBeacon::active() && BleScan::scanning();
 }
 
+#if GUME_CARD_GAMES
+uint8_t spikeGameIndex_ = BleBeacon::GAME_NONE;
+Board* spikeBoard_ = nullptr;   // set while the wasm screen is the open app
+void setSpikeGameIndex(uint8_t index) {
+    spikeGameIndex_ = index;
+    /* Picked on the Apps screen, which is already open: the change is
+     * advertised now rather than at the next launch. */
+    if (spikeBoard_ != nullptr && activeGameIndex_ != index) {
+        activeGameIndex_ = index;
+        publish(*spikeBoard_);
+    }
+}
+#endif
+
 void setActiveApp(Board& board, const AppDefinition* app) {
     uint8_t index = BleBeacon::GAME_NONE;
     if (app != nullptr) {
@@ -552,7 +574,15 @@ void setActiveApp(Board& board, const AppDefinition* app) {
                 break;
             }
         }
+#if GUME_CARD_GAMES
+        if (index == BleBeacon::GAME_NONE && WasmShelf::runsWasm(*app)) {
+            index = spikeGameIndex_;
+        }
+#endif
     }
+#if GUME_CARD_GAMES
+    spikeBoard_ = (app != nullptr && WasmShelf::runsWasm(*app)) ? &board : nullptr;
+#endif
     if (index == activeGameIndex_) {
         return;
     }
@@ -644,7 +674,7 @@ void tick(Board& board) {
         enabled_ = want;
         BleScan::setEnabled(enabled_);
         if (!enabled_) {
-            resetPeers();
+            resetPeers(board);
             dropTurnsForOff();
         }
         publish(board);

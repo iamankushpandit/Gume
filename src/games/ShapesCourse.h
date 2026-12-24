@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "engine/Course.h"
+#include "ui/Lang.h"
 
 /* WHAT SHAPES TEACHES, LEVEL BY LEVEL.
  *
@@ -66,6 +67,9 @@ constexpr uint8_t SHAPE_COUNT = static_cast<uint8_t>(Shape::Count);
  * bit 2 a half turn, bit 3 three quarters. A parallelogram turned half way
  * round is the same parallelogram; a rectangle a quarter round is not. */
 struct Fact {
+    /* English. The game asks for it as a shape (ShapeColorGame.cpp,
+     * shapeWord()): "square", "star", "cross" and "kite" are other words
+     * too, and a translation has to know which. */
     const char* name;
     uint8_t sides;      // 0 for anything with a curve in it
     bool concave;
@@ -144,13 +148,13 @@ constexpr Shape ANY_SIDES[] = {Shape::Triangle, Shape::Square, Shape::Trapezium,
 
 #define SHAPES_POOL(a) a, static_cast<uint8_t>(sizeof(a) / sizeof(a[0]))
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Colour and shape", SHAPES_POOL(FIRST), Target::Outline, true, false, false},
-    {"Lookalikes", SHAPES_POOL(LOOKALIKES), Target::Outline, true, false, false},
-    {"Count the sides", SHAPES_POOL(POLYGONS), Target::Sides, true, false, false},
-    {"Shape names", SHAPES_POOL(EVERY), Target::Name, false, false, false},
-    {"Turned shapes", SHAPES_POOL(TURNABLE), Target::Outline, true, true, false},
-    {"Concave or convex", SHAPES_POOL(CONCAVE_CONVEX), Target::Outline, true, false, true},
-    {"Sides of any shape", SHAPES_POOL(ANY_SIDES), Target::Sides, true, false, false},
+    {Lang::key("Colour and shape"), SHAPES_POOL(FIRST), Target::Outline, true, false, false},
+    {Lang::key("Lookalikes"), SHAPES_POOL(LOOKALIKES), Target::Outline, true, false, false},
+    {Lang::key("Count the sides"), SHAPES_POOL(POLYGONS), Target::Sides, true, false, false},
+    {Lang::key("Shape names"), SHAPES_POOL(EVERY), Target::Name, false, false, false},
+    {Lang::key("Turned shapes"), SHAPES_POOL(TURNABLE), Target::Outline, true, true, false},
+    {Lang::key("Concave or convex"), SHAPES_POOL(CONCAVE_CONVEX), Target::Outline, true, false, true},
+    {Lang::key("Sides of any shape"), SHAPES_POOL(ANY_SIDES), Target::Sides, true, false, false},
 };
 #undef SHAPES_POOL
 
@@ -163,20 +167,27 @@ inline uint16_t poolSize(uint8_t level) { return levelOf(level).poolSize; }
 inline const char* levelName(uint8_t level) { return levelOf(level).name; }
 
 /* "Level 7: Sides of any shape". */
-constexpr uint8_t LEVEL_LINE_MAX = 28;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 28 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 84;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* The six round colours, by name: level 1 says the colour as well as the
- * shape. The game owns the RGB values, in the same order. */
+ * shape. The game owns the RGB values, in the same order. Each is the whole
+ * phrase with the shape's name as its one placeholder, so that a language
+ * that puts the colour after the noun can. */
 constexpr uint8_t COLOUR_COUNT = 6;
-constexpr const char* COLOUR_NAMES[COLOUR_COUNT] = {"red", "blue", "green", "yellow", "purple",
-                                                    "orange"};
+constexpr const char* COLOUR_PHRASES[COLOUR_COUNT] = {
+    Lang::key("red %s"), Lang::key("blue %s"), Lang::key("green %s"),
+    Lang::key("yellow %s"), Lang::key("purple %s"), Lang::key("orange %s"),
+};
 
-/* What a row says: "purple triangle" is the longest. */
+/* What a row says in English: "purple triangle" is the longest. A
+ * translation may take three times the bytes. */
 constexpr uint8_t ROW_NAME_MAX = 15;
+constexpr uint8_t ROW_NAME_BYTES = 3 * ROW_NAME_MAX;
 
 struct Round {
     uint8_t level = 1;
@@ -191,32 +202,35 @@ struct Round {
     uint8_t turns[4] = {};
 };
 
-/* What the left-hand row says for shape `i`, or nothing at Shape names. */
-inline int rowName(const Round& r, uint8_t i, char* out, size_t len) {
+/* What the left-hand row says for shape `i`, or nothing at Shape names.
+ * `shapeName` turns a shape's English name into the screen's. */
+inline int rowName(const Round& r, uint8_t i, char* out, size_t len, Lang::Words tr = Lang::asIs,
+                   Lang::Words shapeName = Lang::asIs) {
     const Level& l = levelOf(r.level);
     if (!l.named) return snprintf(out, len, "%s", "");
     if (r.level == 1) {
-        return snprintf(out, len, "%s %s", COLOUR_NAMES[r.colours[i]], fact(r.shapes[i]).name);
+        return snprintf(out, len, tr(COLOUR_PHRASES[r.colours[i]]), shapeName(fact(r.shapes[i]).name));
     }
-    return snprintf(out, len, "%s", fact(r.shapes[i]).name);
+    return snprintf(out, len, "%s", shapeName(fact(r.shapes[i]).name));
 }
 
 /* What a target row says when it is words: "6 sides", or the name. */
-inline int targetText(const Round& r, uint8_t shapeIndex, char* out, size_t len) {
+inline int targetText(const Round& r, uint8_t shapeIndex, char* out, size_t len,
+                      Lang::Words tr = Lang::asIs, Lang::Words shapeName = Lang::asIs) {
     const Level& l = levelOf(r.level);
     if (l.target == Target::Sides) {
-        return snprintf(out, len, "%u sides", static_cast<unsigned>(fact(r.shapes[shapeIndex]).sides));
+        return snprintf(out, len, tr("%u sides"), static_cast<unsigned>(fact(r.shapes[shapeIndex]).sides));
     }
-    return snprintf(out, len, "%s", fact(r.shapes[shapeIndex]).name);
+    return snprintf(out, len, "%s", shapeName(fact(r.shapes[shapeIndex]).name));
 }
 
 /* The line above the rows. */
-inline const char* instruction(uint8_t level) {
+inline const char* instruction(uint8_t level, Lang::Words tr = Lang::asIs) {
     const Level& l = levelOf(level);
-    if (l.target == Target::Sides) return "Tap a shape, then how many sides it has";
-    if (l.target == Target::Name) return "Tap a shape, then its name";
-    if (l.turned) return "Tap a shape, then its outline, turned";
-    return "Tap a shape, then its matching outline";
+    if (l.target == Target::Sides) return tr("Tap a shape, then how many sides it has");
+    if (l.target == Target::Name) return tr("Tap a shape, then its name");
+    if (l.turned) return tr("Tap a shape, then its outline, turned");
+    return tr("Tap a shape, then its matching outline");
 }
 
 namespace detail {

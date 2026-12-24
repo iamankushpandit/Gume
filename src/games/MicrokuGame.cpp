@@ -9,6 +9,11 @@
 
 #include "MicrokuGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+#include <string.h>
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t GIVEN_FILL = 0x294D;
@@ -144,26 +149,6 @@ constexpr int16_t FONT4_CELL = 30;
 static_assert(LAND.cell6 < FONT4_CELL && LAND.cell4 >= FONT4_CELL && LAND.cell2 >= FONT4_CELL,
               "landscape's digit fonts would change");
 
-constexpr AppScoreInfo MICROKU_SCORE = {
-    "microku", "Microku", "microkuBest", "size", false
-};
-
-constexpr AppMetadata MICROKU_METADATA = {
-    "microku",
-    "Microku",
-    nullptr,
-    "Mini sudoku.",
-    "Microku",
-    "Solve tiny Sudoku-style boards.",
-    &MICROKU_SCORE,
-    LauncherIcon::Microku,
-    3,
-    true,
-};
-}
-
-const AppMetadata& microkuAppMetadata() {
-    return MICROKU_METADATA;
 }
 
 const char* MicrokuGame::title() const {
@@ -205,7 +190,7 @@ void MicrokuGame::loadStage(uint8_t stageIndex) {
     boxCols_ = stage.boxCols;
     selected_ = -1;
     solved_ = false;
-    message_ = String(size_) + "x" + size_ + " puzzle";
+    message_ = Lang::key("%ux%u puzzle");
     messageUntil_ = millis() + 1600UL;
 
     const uint8_t total = size_ * size_;
@@ -296,7 +281,7 @@ void MicrokuGame::update(AppContext& host, const TouchPoint& touch) {
     if (cell >= 0) {
         if (!fixed_[cell]) {
             selected_ = cell;
-            message_ = "Pick a number";
+            message_ = Lang::key("Pick a number");
             messageUntil_ = millis() + 1200UL;
             markDirty();
         }
@@ -317,15 +302,15 @@ void MicrokuGame::update(AppContext& host, const TouchPoint& touch) {
             if (host.saveBestScore(microkuAppMetadata().score->bestKey, size_, false)) {
                 bestSize_ = size_;
             }
-            message_ = stageIndex_ + 1 < STAGE_COUNT ? "Solved - tap next" : "All solved - tap restart";
+            message_ = stageIndex_ + 1 < STAGE_COUNT ? Lang::key("Solved - tap next") : Lang::key("All solved - tap restart");
             messageUntil_ = 0;
         } else {
-            message_ = "Correct";
+            message_ = Lang::key("Correct");
             messageUntil_ = millis() + 800UL;
         }
         host.beepOk();
     } else {
-        message_ = "Try again";
+        message_ = Lang::key("Try again");
         messageUntil_ = millis() + 900UL;
         host.beepError();
     }
@@ -360,10 +345,23 @@ void MicrokuGame::renderDynamic(AppContext& host) {
 
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString(String("Board ") + size_ + "x" + size_, 8, 34, 2);
+    char line[96];
+    snprintf(line, sizeof(line), tr("Board %ux%u"), static_cast<unsigned>(size_), static_cast<unsigned>(size_));
+    tft.drawString(line, 8, 34, 2);
     tft.setTextDatum(TR_DATUM);
-    tft.drawString(bestSize_ > 0 ? String("Best ") + bestSize_ + "x" + bestSize_ : "Best --", static_cast<int16_t>(w - 8), 34, 2);
-    Ui::drawLabel(tft, Rect{l.messageX, 46, l.messageW, 16}, message_, message_ == "Try again" ? RED : Ui::text(), 1, Align::Center);
+    if (bestSize_ > 0) {
+        snprintf(line, sizeof(line), tr("Best %ux%u"), static_cast<unsigned>(bestSize_),
+                 static_cast<unsigned>(bestSize_));
+    } else {
+        snprintf(line, sizeof(line), "%s", tr("Best --"));
+    }
+    tft.drawString(line, static_cast<int16_t>(w - 8), 34, 2);
+    /* Every message but the puzzle's takes no number, and printf ignores the
+     * size it is given then. */
+    snprintf(line, sizeof(line), tr(message_), static_cast<unsigned>(size_), static_cast<unsigned>(size_));
+    const bool wrong = strcmp(message_, "Try again") == 0;   // the English, as stored
+    Ui::drawLabel(tft, Rect{l.messageX, 46, l.messageW, 16}, line, wrong ? RED : Ui::text(), 1,
+                  Align::Center);
 
     for (uint8_t row = 0; row < size_; ++row) {
         for (uint8_t col = 0; col < size_; ++col) {
@@ -374,7 +372,7 @@ void MicrokuGame::renderDynamic(AppContext& host) {
             tft.fillRect(r.x, r.y, r.w, r.h, fill);
             tft.drawRect(r.x, r.y, r.w, r.h, TFT_DARKGREY);
             if (board_[index] > 0) {
-                tft.setTextColor(fixed_[index] ? Ui::text() : Ui::warning(), fill);
+                tft.setTextColor(Ui::readOn(fixed_[index] ? Ui::text() : Ui::warning(), fill), fill);
                 tft.setTextDatum(MC_DATUM);
                 tft.drawString(String(board_[index]), r.x + r.w / 2, r.y + r.h / 2, r.w >= FONT4_CELL ? 4 : 2);
             }
@@ -389,13 +387,16 @@ void MicrokuGame::renderDynamic(AppContext& host) {
         const bool thickRow = i % boxRows_ == 0;
         const int16_t x = first.x + i * cell;
         const int16_t y = first.y + i * cell;
-        tft.drawFastVLine(x, first.y, gridSize, thickCol ? LINE : TFT_DARKGREY);
+        /* A box's line is two cells thick, and one line on every panel. */
         if (thickCol) {
-            tft.drawFastVLine(x + 1, first.y, gridSize, LINE);
+            tft.fillCells(x, first.y, 2, gridSize, LINE);
+        } else {
+            tft.drawFastVLine(x, first.y, gridSize, TFT_DARKGREY);
         }
-        tft.drawFastHLine(first.x, y, gridSize, thickRow ? LINE : TFT_DARKGREY);
         if (thickRow) {
-            tft.drawFastHLine(first.x, y + 1, gridSize, LINE);
+            tft.fillCells(first.x, y, gridSize, 2, LINE);
+        } else {
+            tft.drawFastHLine(first.x, y, gridSize, TFT_DARKGREY);
         }
     }
 
@@ -406,10 +407,10 @@ void MicrokuGame::renderDynamic(AppContext& host) {
     if (solved_) {
         tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
         tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::success());
-        tft.setTextColor(Ui::success(), Ui::panel());
+        tft.setTextColor(Ui::readOn(Ui::success(), Ui::panel()), Ui::panel());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("Microku solved", static_cast<int16_t>(w / 2), l.titleY, 4);
-        tft.drawString(stageIndex_ + 1 < STAGE_COUNT ? "Tap next" : "Tap restart", static_cast<int16_t>(w / 2), l.lineY, 2);
+        tft.drawString(tr("Microku solved"), static_cast<int16_t>(w / 2), l.titleY, 4);
+        tft.drawString(stageIndex_ + 1 < STAGE_COUNT ? tr("Tap next") : tr("Tap restart"), static_cast<int16_t>(w / 2), l.lineY, 2);
     }
     tft.setTextDatum(TL_DATUM);
 }

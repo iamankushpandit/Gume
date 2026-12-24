@@ -7,11 +7,13 @@ Android 9) and a **Samsung Galaxy Tab A 8.0** (SM-T350, 32-bit, Android 7.1).
 `src/` is compiled **unchanged**, exactly as `host/` compiles it for a
 desktop and for the RG40XX V, into `libbraino.so`. The system's own
 `android.app.NativeActivity` loads it, through a subclass that only passes on
-the Home key. An APK here is a manifest, one native library and **three small
+the Home key. An APK here is a manifest, one native library and **five small
 Java classes** -- `java/.../BrainoActivity.java`, that subclass;
 `java/.../BrainoBle.java`, the Bluetooth API's callbacks (see Radios below);
-and `java/.../BrainoScreen.java`, which hands the screen to Android while
-Braino sleeps (see Sleep below).
+`java/.../BrainoScreen.java`, which hands the screen to Android while
+Braino sleeps (see Sleep below); `java/.../BrainoHotspot.java`, a
+local-only hotspot for phones on a tablet with HDMI and no network (see Input below); and `java/.../BrainoCards.java`, the
+removable volumes a card's games are on (see Games from a card below).
 
 ```powershell
 powershell -File host/android/build.ps1            # build/android/braino.apk
@@ -66,26 +68,43 @@ these from `host/src/`:
 | `host/src/` | Here | Why |
 |---|---|---|
 | `HostPlatform.cpp` (SDL window, mouse, gamepad) | `src/HostPlatformAndroid.cpp` | The panel is the activity's window; the touch controller is the touchscreen |
-| `HostI2s.cpp` (SDL audio queue) | `src/HostI2sOpenSLES.cpp` | An OpenSL ES buffer queue, which every Android has, with the same ~96 ms of buffer as the codec board's DMA ring |
+| `HostI2s.cpp` (SDL audio queue) | `src/HostI2sOpenSLES.cpp` | An OpenSL ES buffer queue, which every Android has, with the same ~96 ms of buffer as the codec board's DMA ring; the volume is Android's media volume (`src/HostSystemVolumeAndroid.cpp`) |
 | `HostMain.cpp`'s `main()` | `src/AndroidMain.cpp`'s `android_main()` | A NativeActivity has no `main()`; it calls the same `hostMain()` |
 | `HostDrm.cpp` | not built | The window is the panel here |
 | `HostWifiOs.cpp` (NetworkManager / wpa_supplicant) | `src/HostWifiOsAndroid.cpp` | Android owns the radio: `WifiManager` over JNI |
 | `HostDevicePose.cpp` (no sensor, or `BRAINO_POSE`) | `src/HostDevicePoseAndroid.cpp` | The accelerometer says which way up the Portal is held |
 | `HostNimBLE.cpp` (raw HCI socket) | `src/HostNimBLEAndroid.cpp` | Android refuses an app a raw HCI socket; its own Bluetooth API, over JNI |
 | `HostScreenPower.cpp` (kernel backlight) | `src/HostScreenPowerAndroid.cpp` | An app may not touch the backlight; Android switches the screen off for it |
+| `HostHotspot.cpp` (the image's `braino-hotspot` script) | `src/HostHotspotAndroid.cpp` | An app may not make an access point; it asks Android for a local-only hotspot instead, when `HotspotPolicy` says so |
+| `HostConsoleDetect.cpp` (device tree, `/etc/braino/consoles`) | `src/HostConsoleDetectAndroid.cpp` | An app reads no device tree; the device's name is matched against `consoles/*.conf`, compiled in |
+| `HostCardFolders.cpp` (`$BRAINO_APPS`) | `src/HostCardFoldersAndroid.cpp` | Android mounts the cards; its removable volumes are where a card's games are |
+| `HostLauncherText.cpp` | `src/HostLauncherTextAndroid.cpp` | The launcher's titles are sized for the way up the tablet is now (`LauncherText::perOrientation()`) |
+| `HostTypeZoom.cpp` | `src/HostTypeZoomAndroid.cpp` | On a stretched game canvas the larger sizes of text grow less, so a quiz's help, question and answers are one family (`TypeZoom::onStretch()`), and grown text is centred on what is drawn (`placesGrownCell()`; card 131) |
+| `HostLevelReach.cpp` | `src/HostLevelReachAndroid.cpp` | The tablet has a brightness of its own; where Braino's slider does not reach it, Settings says so (`LevelReach`, issue 155) |
+| `HostDeviceIdentity.cpp` | `src/HostDeviceIdentityAndroid.cpp` | An app reads no processor serial; the identity comes from what Android gives it |
+| `HostEvdevKeys.cpp` | not built | An app reads no `/dev/input`; Android hands it the keys |
 
 Everything else in `host/src/` and `host/shim/` is the desktop's own file.
 
 ## The panel
 
-`HostPlatformAndroid.cpp` starts from `HostPlatform.cpp`'s `findPanel()` --
-the largest whole UI scale that still leaves the 320x240 game canvas -- and
-then lowers the scale until the short side is at least
-`LauncherLayout::DENSE_PORTRAIT_MIN_W` (320), so a big screen gets the 3x3
-portrait launcher the 4-inch board has. On the Portal+ that is **3**, a
-**640x360** layout (it was 4 and 480x270, which held portrait to 2x2); on the
-Galaxy Tab A **2**, **512x384**. A game is no smaller for it: its canvas is
-fitted to the panel's height at either scale.
+`HostPlatformAndroid.cpp` starts from `HostPlatform.cpp`'s `findPanel()`
+-- the largest whole UI scale that still leaves the 320x240 game canvas --
+and steps the scale down while the layout's short side is under
+`AndroidWindowFit::SHORT_SIDE_MIN`, 320, and a smaller scale is left. On the
+Portal+ that is **3**, a **640x360** layout; on the Galaxy Tab A **2**,
+**512x384**, and the portrait launcher is 3x3 there by `LauncherLayout`'s own
+measure. From 21 December 2026 the step was left out, for larger writing
+(480x270 and 341x256, a 2x2 portrait launcher); having seen that on the
+tablet, the owner asked for the earlier size back on both devices (card
+129). A game's canvas is fitted to the panel's height at either scale, and
+its text grows with it (`src/ui/CLAUDE.md`, "Type"), so a game is drawn the
+same size at both -- the larger sizes by less than the canvas
+(`HostTypeZoomAndroid.cpp`): on the Tab A a quiz's help, question and
+answers are 26, 46 and 58 of its pixels high, where growing all three alike
+made 26, 51 and 83 (card 131, chosen by the owner from a sheet of five
+quizzes). None grows more than the canvas: a game measures its words in
+canvas units, and a size grown more is drawn wider than it was measured.
 
 **The panel stays clear of what Android keeps.** A phone draws its three
 navigation buttons, its accessibility button and its camera cutout over a
@@ -97,10 +116,48 @@ panel is laid out in what is left and centred there (`OFF_X`, `OFF_Y`); the
 rest of the window is black and touches there are clamped to the panel's
 edge. A tablet with no on-screen buttons gets offsets of a few pixels.
 
-The window is given its own size and the frame's format (`RGB_565`), so a
-present is a row copy into the buffer `ANativeWindow_lock()` hands back, at
-the panel's offset -- the same shape as `HostDrm`'s back buffer. An
-unchanged frame is not presented again.
+**The window is measured again whenever it changes, and the panel is never
+drawn at a negative offset** (issue 128). A Tab A started while upright
+handed over its window as 768x1024 before it had turned; the panel, laid out
+landscape as it must be, came out 127 pixels left of the window's edge, and
+every row was written that far early -- the picture wrapped round, stretched
+over the turned window, until the app was started again. So:
+
+- `begin()` waits, a second at most, for a window wider than high as well
+  as for the insets, and says in the log if it is still not landscape.
+- The panel is laid out once and keeps its size. The window's size -- the
+  decor view's (`BrainoScreen.windowSize()`), which is the whole window and
+  the space a touch is reported in; before it is laid out, the surface's own
+  size while no buffer geometry is set -- is measured again on
+  `APP_CMD_INIT_WINDOW`, `WINDOW_RESIZED`, `CONFIG_CHANGED` and
+  `CONTENT_RECT_CHANGED`, and looked at twice a second besides, with the
+  insets; a change moves the buffer and the offsets and is logged
+  (`[host] window 1024x768 (measured again), ...`).
+- Where the panel does not fit the window, it is not cut: the buffer is made
+  larger than the window, in the window's shape, and the compositor shrinks
+  the whole picture -- smaller, never stretched or wrapped -- until the
+  window is measured again.
+- `present()` clamps the offsets to the buffer whatever they say.
+
+**Never the glue's content rect alone.** It is NativeActivity's content
+*view*, which a phone's navigation bar lays out short of the window under
+the full-screen theme, and the system's insets are measured from the whole
+window: taking it as the window took the bars off twice, and a phone with
+its buttons on the right was laid out 708 wide instead of 744. It is used
+only where nothing else is known, out to its right and bottom edges, and
+`begin()` logs all three answers once (`[host] window: decor ...`).
+
+The arithmetic -- panel, window and insets to the buffer, the offsets, a
+touch, and which of Android's answers is the window -- is
+`src/AndroidWindowFit.h`, pure and tested by
+`test/host/android_window_fit_test.cpp`: the Tab A turned and upright, the
+Portal+, phones with on-screen buttons and a cutout, a content view laid out
+short of the window, and every window size from 16 pixels to 4000.
+
+The window is given a buffer of its own size and the frame's format
+(`RGB_565`), so a present is a row copy into the buffer
+`ANativeWindow_lock()` hands back, at the panel's offset -- the same shape
+as `HostDrm`'s back buffer. An unchanged frame is not presented again.
 **The brightness setting is the screen's brightness.** The firmware's lamp
 becomes the window's `screenBrightness` (`BrainoScreen.brightness()`, from
 `HostAndroidScreen::setBrightness()`), which overrides Android's system
@@ -109,8 +166,75 @@ the picture instead, on top of whatever Android's own brightness had drifted
 to -- adaptive brightness, or the level left after the screen went off -- so
 on the Portal+ the screen came back dim with the slider at the top, and
 lowering the slider made it dimmer still. The picture is now darkened only
-for the lamp going out, which is black. The activity is locked to landscape: every game is authored
+for the lamp going out, which is black.
+
+**And it is the system's brightness too, where Android allows it.** The
+window alone left two numbers: Android's own slider, the keyguard and
+anything shown over Braino kept the system's level, so the owner saw the two
+disagree. `BrainoScreen.brightness()` therefore also writes
+`Settings.System.SCREEN_BRIGHTNESS` (0..255 from the same 0..1) and sets the
+mode to manual, so adaptive brightness cannot move it under the slider. That
+needs `WRITE_SETTINGS`, a special permission an app gets from the user in
+Android's Settings or from `adb shell appops set <package> WRITE_SETTINGS
+allow`, which `build.ps1 -Install` runs. Without it the window still follows
+the slider and the log says `brightness is the window's only`. **Braino's
+slider leads, never the system's**: on a device that is Braino's alone it is
+the only brightness control anybody can reach, and it keeps the firmware's
+floor (`BRIGHTNESS_MIN`, 25%), so no one can set a screen too dark to find the
+slider again. Following the system's slider back would need the firmware to
+be told of a brightness it did not set, which `src/` has no interface for;
+while Braino is in front its window wins anyway. Android 9's own slider is
+drawn on a curve, so the system slider's position need not equal Braino's
+percentage even though the light is the same.
+
+**Without the permission, Settings says so** (issue 155). The slider still
+dims Braino's own window, so it stays; its caption on the Device tab reads
+"Brightness: Braino's screen only. Allow Modify system settings" in place of
+"Brightness" -- Android's own name for the permission, so the owner can find
+it in Android's Settings -- and goes back to "Brightness" once it is given.
+`HostLevelReachAndroid.cpp` asks `BrainoScreen.systemBrightness()`
+(`Settings.System.canWrite`) at most every two seconds, because the owner can
+give it while Braino runs. The sentence is in `host/src/HostLevelNotes.h`,
+which `tools/lang_catalog.py` gives to the Linux and Android tables alone, so
+no board carries it; `src/hal/LevelReach.h` is the interface, and every
+other platform answers that the slider reaches the device.
+
+The activity is locked to landscape: every game is authored
 against the landscape canvas.
+
+## Volume
+
+**Braino's volume is Android's media volume.** OpenSL ES plays on the music
+stream, and Android scales that stream by its own volume after Braino had
+scaled the samples by its slider -- the two multiplied, so the slider at the
+top on a tablet at a third was quiet and neither screen said why.
+`HostI2s::setVolume(percent, ceiling)` now hands the level to
+`HostSystemVolumeAndroid.cpp`, which sets `AudioManager`'s
+`STREAM_MUSIC` so that the slider's whole travel (0 to the board's ceiling,
+`AUDIO_VOLUME_MAX`) is the stream's whole range, and the samples leave at full
+scale. No permission is needed. Three things hold it:
+
+- **The volume keys turn the media stream while Braino is in front**
+  (`setVolumeControlStream`), not the ringer a phone would otherwise give
+  them, and a change made outside Braino is read back -- the stream is polled
+  every 300 ms on the file's own thread -- and becomes Braino's setting
+  through `HostI2s::takeOutsideVolume()`, which `Board::volume()` in
+  `host/src/HostAudio.cpp` asks on every call (never waiting on Android). So the two
+  agree in both directions. Settings shows the new level the next time it is
+  drawn.
+- **At start the device's level stands.** Android keeps it across restarts;
+  Braino adopts it rather than setting its own, so nothing jumps when the app
+  opens. **A level set after that goes to the device, however soon it comes.**
+  A new console's medium (`src/hal/StartLevels.h`) is set a moment after the
+  start, mostly before the device's own level has been read, and that reading
+  used to throw it away. `AndroidVolumeLevel` (`src/AndroidVolumeLevel.h`,
+  pure, `test/host/android_volume_test.cpp`) decides which level counts.
+- **Where Android will not let an app set it** -- `isVolumeFixed()`, or no
+  `AudioManager` -- the samples are scaled by the slider as before, and the
+  log says so (`[audio] host: ...`).
+
+All of the JNI runs on that thread; `set()` only stores a number, so the
+slider never waits on a binder call.
 
 ## Sleep
 
@@ -196,15 +320,78 @@ reads.
 `adb logcat -b crash` names the call -- "seccomp prevented call to
 disallowed arm64 system call N" -- and the fix goes beside these two.
 
+## Android 7 cannot read a translated format
+
+A translated format holds the screens' private bytes (`src/ui/LangText.h`),
+which are not UTF-8 on purpose. Android 7's C library reads a printf format
+with `mbrtowc()`, so at the first such byte `snprintf()` returns -1 and
+writes an empty string. On the Galaxy Tab A every "Level %u" in Hindi was
+blank, and Math's header showed "Best --" alone: that one goes in through
+`%s`, and an argument is copied byte for byte (issue 158). glibc, newlib and
+today's bionic read a format a byte at a time, so only older Android lost
+the words.
+
+`src/HostFormatAndroid.cpp` answers `snprintf`, `vsnprintf` and FORTIFY's
+`__snprintf_chk` and `__vsnprintf_chk` through `-Wl,--wrap=`, like the
+sandbox's two. An ASCII format goes straight to the library. Any other format is
+read by `ByteFormat::format()` (`src/ByteFormat.h`, pure), which hands each
+conversion to the library on its own, so numbers come out exactly as
+before. `test/host/byte_format_test.cpp` holds it to glibc's `snprintf()`
+over every translated format in every language, whole and cut short. Do not
+mend this under `src/`: passing a translated format is correct, and the
+host adapts to `src/`.
+
 ## Input
 
 The first finger down is the FT6336U's one contact, followed until it lifts.
+On a screen with a Prev and a Next, it goes through `host/src/HostSwipe.h`
+first, as the desktop's mouse does: a quick swipe left or right presses Next
+or Prev instead, and a tap there lands on the lift (`host/CLAUDE.md`, "A
+swipe turns the page").
 Android's Back key is the BOOT key, so it goes Home; it is consumed, so the
 system never finishes the activity on it. A press lasts at least
 `BACK_PRESS_MS` (150ms): a phone's Back sends down and up together, often in
 one pump, and the firmware reads BOOT once a frame, so a quick press used to
 be missed. Should Back reach the activity instead,
 `BrainoActivity.onBackPressed()` treats it as the Home key.
+
+**Phones as buzzers in group games, only on a tablet with an HDMI socket**
+(`host/src/HostPhones.cpp`, the Linux build's own file, compiled here
+unchanged; it looks for the socket at start-up, and the Portal+ and the Tab
+A have none, so neither shows the phone control -- the owner's decision,
+2026-12-21). Where there is one: the same page and the same phone button
+in every game's top bar, and the group games behind it. Three things differ
+from a television device, all set in `HostPlatform::begin()`: no Remote
+tab, because the screen is touch and nothing needs a phone to reach it; no
+card at start; and **nothing listens until the phone button is pressed**
+(`onDemand`), and it stops again after ten minutes with no phone.
+
+**Phones join the network the tablet is on, and a tablet with HDMI and no
+network makes one of its own** (the owner's decision of 2026-12-22, as on
+the Raspberry Pis and the RG40XX V). `HostHotspotAndroid.cpp` asks
+`host/src/HotspotPolicy.h` the same questions the Linux build does, with one
+difference: Android keeps saved networks of its own that Braino cannot see
+and joins them by itself, so a tablet always waits out the grace (90 s)
+before asking for a hotspot. A join the owner makes from the Wi-Fi screen,
+or one Braino retries with no phone on the page, closes it first, on the
+join's own thread, which waits while Android is still being asked for it
+(`HostWifiOsAndroid.cpp`); a tablet that can be on Wi-Fi with it up closes
+it once it is (`joinedElsewhere()`). Not yet tried on a tablet with HDMI:
+neither tablet here has one. Android 8 and later let an
+app start a *local-only hotspot* (`WifiManager.startLocalOnlyHotspot`,
+`BrainoHotspot.java`): a network with a name and password Android chooses,
+new each time, with no way out to the internet. It needs the location
+permission `build.ps1 -Install` grants, and location switched on; targetSdk
+28 means Android 13's `NEARBY_WIFI_DEVICES` is not asked for. Android
+answers no on Android 7, with location off, while the tablet already shares
+its connection, or on a device that does not offer it; then phones join the
+network the tablet is on, at port 8080, as before. Android's hotspot
+answers no DNS of Braino's, so no phone is taken to the page by itself: the
+card shows two codes, the Wi-Fi and then the page. Its address is found
+with `getifaddrs()`, as the interface that came up with it.
+
+Where phones are offered, the button, badge, card and stage are blended into
+the window's RGB565 buffer in `present()`.
 
 ## Radios and the network
 
@@ -259,7 +446,7 @@ be missed. Should Back reach the activity instead,
   earlier build lent and lost, and is never recorded as the owner's. Any other AD type in the buffer is refused rather than
   sent differently from what System Info shows. The three fill exactly 31
   bytes, which Android accepts.
-- **The one Java class is mostly callbacks.** `AdvertiseCallback` and
+- **`BrainoBle` is mostly callbacks.** `AdvertiseCallback` and
   `ScanCallback` are abstract classes; native code cannot make an instance, no
   framework class implements them usefully, and the no-callback route
   (`startScan` with a `PendingIntent`) needs Android 8 and a receiver anyway.
@@ -292,6 +479,37 @@ be missed. Should Back reach the activity instead,
   a second on its own thread, a scan when the Wi-Fi app asks, and a join of
   the network the owner types there. Nothing is originated: Android already
   holds the link, and traffic still leaves only by the firmware's own flows.
+- **The device is usually already on a network, and that is the case the
+  Wi-Fi screen is built round here.** A board's scan restarts its station, so
+  nothing is connected while its list is up; Android stays connected. Four
+  things follow, all found on a phone and a kiosk tablet:
+  - **The name comes from the saved networks when `getSSID()` hides it.**
+    With location off -- a kiosk's usual state -- Android 8.1 and later
+    answer `<unknown ssid>`, but `getConfiguredNetworks()` still lists the
+    network whose id `getConnectionInfo()` gives. Read once per change of
+    network. Without it the screen said "No saved network" beside a
+    connected badge, and a join to the network the device was on was taken
+    for a join to another one.
+  - **The scan always lists the network the device is on.** With location
+    off Android hands an app no scan results; the connected network is added
+    from the link, and the log says how many Android listed. The Wi-Fi
+    screen marks that row *Connected* and a press on it goes back rather than
+    asking for a password it does not need (`src/games/WifiConnect.cpp`,
+    `connectedNet_` -- no platform test: on a board the row never matches).
+  - **A failed join is forgotten after five seconds.** `status()` answers for
+    the network the firmware asked for while it asks, so a failure that never
+    cleared left Braino reporting "failed" for as long as it ran, with
+    Android still connected -- no Wi-Fi in the top bar, no clock sync. The
+    join's watch is 14 s, so the answer is this file's and not the screen's
+    15 s timeout.
+  - **A failed join leaves the device as it was.** A configuration the join
+    added is removed (a mistyped password is not kept for Android to retry),
+    the network the device was on is enabled again and reconnected, and every
+    saved network is re-enabled, because Android 7 disables all the others
+    for `enableNetwork(id, true)`. An app may not enable a network another
+    app saved, on Android 6 and later, and joining one of those can fail
+    where Android's own Settings would succeed; the log says `Android would
+    not switch to the network`.
 - **The location permission, and why.** Android 9 shows an app the name of
   the network it is on, and what a scan found, only if it holds
   `ACCESS_FINE_LOCATION` and location is on. Braino never asks where the
@@ -308,6 +526,80 @@ be missed. Should Back reach the activity instead,
 
 The outbound flows are the firmware's, as on every host build: nothing in this
 directory originates a request.
+
+## Games from a card
+
+**A tablet with a card slot takes games from a card; one without takes
+none; the Portal+ takes none whatever is plugged in.** The Android build has
+the card-game runtime in every APK (`braino_card_games()`, the card images'
+own), and what decides is the device:
+
+- **Where:** `apps/` at the top of each removable volume Android has mounted
+  -- a microSD card in the tablet's slot, or a USB stick on its port -- the
+  same layout every console reads (`docs/WASM_SPIKE.md`). Android mounts it,
+  never Braino. `java/.../BrainoCards.java` lists the volumes
+  (`StorageManager.getStorageVolumes()`, removable and mounted, its path by
+  `getDirectory()` from Android 11 and by the hidden `getPathFile()` /
+  `getPath()` below), and `src/HostCardFoldersAndroid.cpp` turns each into a
+  folder for `host/src/HostWasmFiles.cpp`. **No removable volume, no
+  folder, no card games**: "this tablet has no slot" is the device's answer,
+  never a list of models.
+- **While running:** `BrainoCards` registers for Android's media broadcasts
+  (mounted, unmounted, eject, removed, bad removal) and sends the list again
+  on each, leaving out the volume an eject or a pull is about. The loop's
+  two-second look sees the folder come and go, as it does for the RG40XX V's
+  second slot: a card put in brings its games to the launcher, and a card
+  pulled while its game is open ends the game and goes home with a notice.
+- **The Portal+ takes none** (the owner's decision of 2026-12-22, "For right
+  now, Portal Plus don't let anything be added"). That is its console
+  profile, `consoles/meta-portal-plus.conf`, saying `cards = none`: an app
+  reads no device tree, so `src/HostConsoleDetectAndroid.cpp` matches
+  `android,<ro.product.device>` (then `android,<ro.product.manufacturer>`)
+  against the profiles in `consoles/`, compiled into the library by
+  `CMakeLists.txt`. The Portal+ is `aloha`. A device no profile names gets
+  what every Android device had before: every control, every kind of play,
+  cards watched. With `cards = none` nothing is looked for -- no receiver, no
+  look at storage -- and the launcher draws no card mark and Expansions no
+  tile (`WasmFiles::takesCards()`). A new profile here is a new exception;
+  `test/host/android_cards_test.cpp` reads every one.
+- **Reading needs `READ_EXTERNAL_STORAGE`**, which `build.ps1 -Install`
+  grants, like the location permission: Braino shows no dialogs. The log says
+  how many volumes there are, and how many have a folder for saves
+  (`[cards] android: 1 removable volume, 1 with a folder for saves`), never
+  their paths, which carry the card's file-system serial number.
+- **Saves go in Braino's own folder on the same card** (the owner's
+  decision of 2026-12-22). Every other console writes a game's saves beside
+  its code, `apps/<id>/saves/`. Since Android 4.4 an app may write on a
+  removable volume only inside its own folder there, so on a tablet they go
+  to `<volume>/Android/data/<package>/apps/<id>/saves/` -- still on the card
+  the game came on, so they leave with it. Two things follow, and the README
+  says both: **other consoles do not read those saves** (and a tablet does
+  not read the card's own `apps/<id>/saves/`, so progress made on a Pi starts
+  afresh on a tablet), and **Android deletes the folder if Braino is
+  uninstalled**. How it is wired:
+  - `BrainoCards.java` sends each volume's root, then a tab and
+    Braino's folder on it: the parent of that volume's entry in
+    `getExternalFilesDirs(null)` (which Android creates), checked to be
+    exactly `<root>/Android/data/<getPackageName()>`. Neither the package
+    nor the path is typed in anywhere.
+  - `HostCardFolders::savesRoot(folder)` is the platform's answer for
+    where a card's games save: the folder itself on Linux
+    (`host/src/HostCardFolders.cpp`), that volume's own folder plus `/apps`
+    here. `volumesIn()` (`host/src/HostCardFolders.h`, pure, tested by
+    `test/host/card_saves_test.cpp`) takes the folder only if it is a plain
+    path inside that volume's root, so a card's saves can never land on the
+    tablet's internal storage or another card.
+  - `HostWasmFiles.cpp` reads and writes `<savesRoot>/<id>/saves/<file>`,
+    making the folders below Braino's own as it first writes, and never
+    making Braino's own: if Android gave none on that card, or the card is
+    gone, `savesRoot()` is empty and the game plays and keeps nothing.
+  - The log says how many volumes have a folder for saves
+    (`[cards] android: 1 removable volume, 1 with a folder for saves`), never
+    where.
+  Not yet seen on a tablet.
+- **A game that holds a call past ten seconds ends the program**
+  (`host/src/HostWasmStack.cpp`), as on a card image; Braino is the home
+  activity, so Android starts it again.
 
 ## Data
 

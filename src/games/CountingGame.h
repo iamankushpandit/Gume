@@ -10,14 +10,12 @@
 #pragma once
 
 #include "CountingCourse.h"
+#include "LevelGoal.h"
 #include "PracticeFront.h"
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& countingAppMetadata();
+#include "catalog/GameListings.h"
 
 class CountingGame : public AppGame {
 public:
@@ -50,6 +48,7 @@ private:
     /* The player's place in the course, kept between visits, and the deck
      * that deals every question of that level before any comes back. */
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     /* Play or Practice, on the way in (games/PracticeFront.h). */
     PracticeFront front_;

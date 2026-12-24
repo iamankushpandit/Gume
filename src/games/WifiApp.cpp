@@ -44,6 +44,9 @@ const char* WifiApp::title() const { return "Wi-Fi"; }
 
 void WifiApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_NETWORK, "open wifi");
+    /* Where the station is on demand it may be stopped; this screen scans
+     * and joins, so it holds it up until end() (Board::holdWifi()). */
+    host.board().holdWifi(true);
     phase_ = Phase::Idle;
     password_ = "";
     capsLock_ = false;
@@ -95,12 +98,15 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
     syncPanel(host);
     if (phase_ == Phase::Idle) {
         // Repaint when the link or sync state changes, so the badges and the
-        // status line do not sit stale while the user watches them.
+        // status line do not sit stale while the user watches them. And when
+        // a join this screen was left in the middle of has been saved.
         const bool up = Ui::wifiUp();
         const bool sy = host.board().timeSynced();
-        if (up != lastUpShown_ || sy != lastSyncShown_) {
+        const bool saved = host.board().hasWifiCredentials();
+        if (up != lastUpShown_ || sy != lastSyncShown_ || saved != lastSavedShown_) {
             lastUpShown_ = up;
             lastSyncShown_ = sy;
+            lastSavedShown_ = saved;
             markFullDirty();
         }
     }
@@ -154,7 +160,7 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
             phase_ = Phase::TimeZone; markFullDirty(); return;
         }
         if (baseRect(14, 172, 140, 30).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            if (Ui::wifiUp()) { board.syncTimeNow(); markFullDirty(); }
+            if (Ui::wifiUp() && board.ntpEnabled()) { board.syncTimeNow(); markFullDirty(); }
             return;
         }
         if (baseRect(166, 172, 140, 30).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) { host.openSettings(); return; }
@@ -174,6 +180,11 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
             const uint8_t idx = listPage_ * 5 + slot;
             if (idx >= netCount_) break;
             if (netRect(slot).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+                /* Already on it: there is nothing to join, and a password
+                 * typed here would be saved unchecked against it. */
+                if (netIdx_[idx] == connectedNet_ && Ui::wifiUp()) {
+                    phase_ = Phase::Idle; markFullDirty(); return;
+                }
                 selectedNet_ = netIdx_[idx];
                 selectedSsid_ = WiFi.SSID(netIdx_[idx]);   // capture now, not at JOIN
                 Serial.printf("[wifi] selected network %d\n", (int)selectedNet_);
@@ -254,23 +265,28 @@ void WifiApp::renderDynamic(GameHost& host) {
     Ui::Renderer& tft = host.display();
 
     if (phase_ == Phase::Idle) {
-        const String ssid = board.wifiSsid();
+        /* With nothing saved here, the network the console is on is still
+         * worth naming: where the operating system owns the radio (Android,
+         * Linux) it joined one of its own, and "No saved network" beside a
+         * connected badge read as a fault. */
         const bool up = Ui::wifiUp();
-        const bool hasCreds = ssid.length() > 0;
+        const bool saved = board.hasWifiCredentials();
+        const String ssid = saved || !up ? board.wifiSsid() : WiFi.SSID();
+        const bool hasCreds = saved && ssid.length() > 0;   // what Forget forgets
 
         // ---------- Wi-Fi ----------
         tft.setTextDatum(TL_DATUM);
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(tr("WI-FI"), baseX(14), baseY(36), 1);
+        tft.drawString(tr("WI-FI"), baseX(14), baseY(36), Ui::Type::Caption);
         /* The rule starts where it was drawn to, or past a longer word. */
         const int16_t wifiRule = max<int16_t>(
-            baseX(52), static_cast<int16_t>(baseX(14) + tft.textWidth(tr("WI-FI"), 1) + 6));
+            baseX(52), static_cast<int16_t>(baseX(14) + tft.textWidth(tr("WI-FI"), Ui::Type::Caption) + 6));
         tft.drawFastHLine(wifiRule, baseY(41), static_cast<int16_t>(baseX(52 + 254) - wifiRule),
                           Ui::outline());
 
         tft.setTextColor(Ui::text(), Ui::bg());
         const String ssidText = hasCreds ? ssid : String(tr("No saved network"));
-        tft.drawString(ssidText, baseX(14), baseY(48), 2);
+        tft.drawString(ssidText, baseX(14), baseY(48), Ui::Type::Text);
         /* Measured off the text it belongs to, exactly like the sync badge on
          * the TIME row below -- the same fault, fixed the same way. Pinned at
          * baseX(296) it sat alone against the right-hand edge with the whole
@@ -285,26 +301,26 @@ void WifiApp::renderDynamic(GameHost& host) {
          * The badge is a fixed-size glyph, so it centres on the text's own
          * centre line rather than on a stretched y -- font 2 is 16px tall,
          * drawn here from a TL datum. Clamped at the right so a long SSID
-         * cannot push it off the panel; the not-connected slash reaches
-         * cx +/- 7. */
+         * cannot push it off the panel; the fan reaches cx +/- 8
+         * and the not-connected slash cx +/- 7. */
         const int16_t ssidMidY = static_cast<int16_t>(baseY(48) + 8);
         const int16_t wifiBadgeLimit = static_cast<int16_t>(panelW_ - 8 - 7);
         const int16_t wifiBadgeCx =
-            static_cast<int16_t>(baseX(14) + tft.textWidth(ssidText, 2) + 14);
+            static_cast<int16_t>(baseX(14) + tft.textWidth(ssidText, Ui::Type::Text) + 14);
         Ui::drawWifiBadge(tft,
                           wifiBadgeCx < wifiBadgeLimit ? wifiBadgeCx : wifiBadgeLimit,
                           ssidMidY, Ui::bg());
 
-        Ui::drawButton(tft, baseRect(14, 64, 140, 30), tr("Scan Wi-Fi"), Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
+        Ui::drawButton(tft, baseRect(14, 64, 140, 30), tr("Scan Wi-Fi"), Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
         Ui::drawButton(tft, baseRect(166, 64, 140, 30), hasCreds ? tr("Forget") : "---",
                        hasCreds ? Ui::panel() : Ui::surface(), Ui::outline(),
-                       hasCreds ? Ui::text() : Ui::muted(), false, 2);
+                       hasCreds ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
 
         // ---------- Time ----------
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(tr("TIME"), baseX(14), baseY(104), 1);
+        tft.drawString(tr("TIME"), baseX(14), baseY(104), Ui::Type::Caption);
         const int16_t timeRule = max<int16_t>(
-            baseX(48), static_cast<int16_t>(baseX(14) + tft.textWidth(tr("TIME"), 1) + 6));
+            baseX(48), static_cast<int16_t>(baseX(14) + tft.textWidth(tr("TIME"), Ui::Type::Caption) + 6));
         tft.drawFastHLine(timeRule, baseY(109), static_cast<int16_t>(baseX(48 + 258) - timeRule),
                           Ui::outline());
 
@@ -314,18 +330,18 @@ void WifiApp::renderDynamic(GameHost& host) {
         const String stamp = synced ? (Clock::dateText() + "  " + Clock::timeText())
                                     : Clock::timeText();
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString(stamp, baseX(14), baseY(116), 2);
+        tft.drawString(stamp, baseX(14), baseY(116), Ui::Type::Text);
 
         /* Measured, so it lives in panel pixels -- the 14 it starts from is a
          * design-space origin and has to be mapped before the two are added,
          * or the badge lands short of the text it belongs to and the caption
          * lands on top of it. */
         const int16_t badgeX =
-            static_cast<int16_t>(baseX(14) + tft.textWidth(stamp, 2) + 12);
+            static_cast<int16_t>(baseX(14) + tft.textWidth(stamp, Ui::Type::Text) + 12);
         Ui::drawSyncBadge(tft, badgeX, baseY(122), synced, Ui::bg());
-        tft.setTextColor(synced ? Ui::success() : Ui::warning(), Ui::bg());
+        tft.setTextColor(Ui::readOn(synced ? Ui::success() : Ui::warning(), Ui::bg()), Ui::bg());
         tft.drawString(synced ? "" : (up ? tr("not synced") : tr("needs Wi-Fi")),
-                       static_cast<int16_t>(badgeX + 12), baseY(116), 2);
+                       static_cast<int16_t>(badgeX + 12), baseY(116), Ui::Type::Text);
 
         char autoTime[64];
         snprintf(autoTime, sizeof(autoTime), tr("Auto time: %s"),
@@ -333,30 +349,31 @@ void WifiApp::renderDynamic(GameHost& host) {
         Ui::drawButton(tft, baseRect(14, 132, 140, 30), autoTime,
                        board.ntpEnabled() ? Ui::goFill() : Ui::panel(),
                        Ui::outline(),
-                       board.ntpEnabled() ? Ui::inkFor(Ui::goFill()) : Ui::text(), false, 2);
+                       board.ntpEnabled() ? Ui::inkFor(Ui::goFill()) : Ui::text(), false, Ui::Type::Text);
         // Say "Auto" until a zone is picked by hand, rather than showing the
         // index-0 default ("UTC") as though it were a deliberate choice.
         Ui::drawButton(tft, baseRect(166, 132, 140, 30),
                        board.tzZoneChosen() ? tr(Board::tzZoneName(board.tzZoneIndex()))
                                             : tr("Zone: Auto"),
-                       Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+                       Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
 
+        const bool canSync = up && board.ntpEnabled();   // with the time off, nothing is asked
         Ui::drawButton(tft, baseRect(14, 172, 140, 30), tr("Sync now"),
-                       up ? Ui::goFill() : Ui::surface(), Ui::outline(),
-                       up ? Ui::inkFor(Ui::goFill()) : Ui::muted(), false, 2);
-        Ui::drawButton(tft, baseRect(166, 172, 140, 30), tr("Back"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+                       canSync ? Ui::goFill() : Ui::surface(), Ui::outline(),
+                       canSync ? Ui::inkFor(Ui::goFill()) : Ui::muted(), false, Ui::Type::Text);
+        Ui::drawButton(tft, baseRect(166, 172, 140, 30), tr("Back"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
 
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
         tft.drawString(board.tzAutoDetected() ? tr("Zone detected automatically")
                                               : tr("Tap the zone to change it"),
-                       baseX(WIFI_BASE_W / 2), baseY(210), 1);
+                       baseX(WIFI_BASE_W / 2), baseY(210), Ui::Type::Caption);
         tft.setTextDatum(TL_DATUM);
 
     } else if (phase_ == Phase::TimeZone) {
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        tft.drawString(tr("Choose your time zone"), baseX(8), baseY(34), 2);
+        tft.drawString(tr("Choose your time zone"), baseX(8), baseY(34), Ui::Type::Text);
 
         const uint8_t n = Board::tzZoneCount();
         const uint8_t current = board.tzZoneChosen() ? board.tzZoneIndex() : 0xFF;
@@ -370,12 +387,12 @@ void WifiApp::renderDynamic(GameHost& host) {
             tft.setTextColor(sel ? Ui::onFill(Ui::accent()) : Ui::text(),
                              sel ? Ui::accent() : Ui::surface());
             tft.setTextDatum(ML_DATUM);
-            tft.drawString(tr(Board::tzZoneName(idx)), r.x + 10, r.y + r.h / 2, 2);
+            tft.drawString(tr(Board::tzZoneName(idx)), r.x + 10, r.y + r.h / 2, Ui::Type::Text);
         }
 
         const uint8_t pages = static_cast<uint8_t>((n + 4) / 5);
         Ui::drawPagerButton(tft, baseRect(8, 208, 90, 26), tr("Prev"), zonePage_ > 0);
-        Ui::drawButton(tft, baseRect(106, 208, 108, 26), tr("Cancel"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+        Ui::drawButton(tft, baseRect(106, 208, 108, 26), tr("Cancel"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
         Ui::drawPagerButton(tft, baseRect(222, 208, 90, 26), tr("Next"), zonePage_ + 1 < pages);
 
     } else if (phase_ == Phase::Scanning) {
@@ -385,11 +402,11 @@ void WifiApp::renderDynamic(GameHost& host) {
         const uint32_t dots = (millis() / 450) % 4;
         String s = tr("Scanning");
         for (uint32_t i = 0; i < dots; ++i) s += '.';
-        tft.drawString(s, baseX(WIFI_BASE_W / 2), baseY(90), 4);
+        tft.drawString(s, baseX(WIFI_BASE_W / 2), baseY(90), Ui::Type::Display);
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(tr("Looking for networks"), baseX(WIFI_BASE_W / 2), baseY(130), 2);
+        tft.drawString(tr("Looking for networks"), baseX(WIFI_BASE_W / 2), baseY(130), Ui::Type::Text);
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString(tr("Please wait..."), baseX(WIFI_BASE_W / 2), baseY(160), 2);
+        tft.drawString(tr("Please wait..."), baseX(WIFI_BASE_W / 2), baseY(160), Ui::Type::Text);
         markFullDirty(); // keep refreshing for animation
 
     } else if (phase_ == Phase::List) {
@@ -400,18 +417,18 @@ void WifiApp::renderDynamic(GameHost& host) {
         snprintf(found, sizeof(found), netCount_ == 0 ? tr("No networks found")
                                                       : tr("%d found - tap to connect"),
                  static_cast<int>(netCount_));
-        tft.drawString(found, baseX(8), baseY(34), 2);
+        tft.drawString(found, baseX(8), baseY(34), Ui::Type::Text);
         if (netCount_ == 0) {
             // -1 = still running, -2 = scan failed, 0 = radio saw nothing.
             tft.setTextColor(Ui::muted(), Ui::bg());
             tft.setTextDatum(TR_DATUM);
             snprintf(found, sizeof(found), tr("code %d"), static_cast<int>(lastScanCode_));
-            tft.drawString(found, baseX(WIFI_BASE_W - 8), baseY(34), 1);
+            tft.drawString(found, baseX(WIFI_BASE_W - 8), baseY(34), Ui::Type::Caption);
             tft.setTextDatum(TL_DATUM);
             tft.setTextColor(Ui::text(), Ui::bg());
             Ui::drawLabel(tft, baseRect(20, 96, 280, 20),
                           tr("2.4GHz only - a 5GHz-only network will not appear"),
-                          Ui::muted(), 2, Align::Center);
+                          Ui::muted(), Ui::Type::Text, Align::Center);
         }
         // Network rows starting below header
         for (uint8_t slot = 0; slot < 5; ++slot) {
@@ -422,9 +439,21 @@ void WifiApp::renderDynamic(GameHost& host) {
             tft.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
             tft.setTextColor(Ui::text(), Ui::surface());
             tft.setTextDatum(ML_DATUM);
+            /* The network the console is on says so, and the name gives way
+             * to the word rather than running under it. */
+            const bool onIt = netIdx_[idx] == connectedNet_;
+            const char* onItText = tr("Connected");
+            const int16_t onItW = onIt ? static_cast<int16_t>(tft.textWidth(onItText, Ui::Type::Caption) + 12) : 0;
             char name[33];
-            Ui::shortenInto(tft, WiFi.SSID(netIdx_[idx]).c_str(), name, sizeof(name), 220, 2);
-            tft.drawString(name, r.x + 8, r.y + r.h / 2, 2);
+            Ui::shortenInto(tft, WiFi.SSID(netIdx_[idx]).c_str(), name, sizeof(name),
+                            static_cast<int16_t>(220 - onItW), Ui::Type::Text);
+            tft.drawString(name, r.x + 8, r.y + r.h / 2, Ui::Type::Text);
+            if (onIt) {
+                tft.setTextColor(Ui::readOn(Ui::success(), Ui::surface()), Ui::surface());
+                tft.setTextDatum(MR_DATUM);
+                tft.drawString(onItText, static_cast<int16_t>(r.x + r.w - 54), r.y + r.h / 2, Ui::Type::Caption);
+                tft.setTextColor(Ui::text(), Ui::surface());
+            }
             const int32_t rssi = WiFi.RSSI(netIdx_[idx]);
             const uint8_t bars = rssi > -55 ? 4 : (rssi > -70 ? 3 : (rssi > -80 ? 2 : 1));
             for (uint8_t b = 0; b < 4; ++b) {
@@ -434,7 +463,7 @@ void WifiApp::renderDynamic(GameHost& host) {
             }
             if (WiFi.encryptionType(netIdx_[idx]) != WIFI_AUTH_OPEN) {
                 tft.setTextDatum(MR_DATUM);
-                tft.drawString("*", static_cast<int16_t>(r.x + r.w - 42), r.y + r.h / 2, 2);
+                tft.drawString("*", static_cast<int16_t>(r.x + r.w - 42), r.y + r.h / 2, Ui::Type::Text);
             }
         }
         const uint8_t pages = max<uint8_t>(1, (netCount_ + 4) / 5);
@@ -449,18 +478,18 @@ void WifiApp::renderDynamic(GameHost& host) {
         const String ssid = selectedSsid_.length() ? selectedSsid_ : board.wifiSsid();
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(tr("Connecting to"), baseX(WIFI_BASE_W / 2), baseY(88), 2);
-        tft.drawString(ssid, baseX(WIFI_BASE_W / 2), baseY(112), 4);
+        tft.drawString(tr("Connecting to"), baseX(WIFI_BASE_W / 2), baseY(88), Ui::Type::Text);
+        tft.drawString(ssid, baseX(WIFI_BASE_W / 2), baseY(112), Ui::Type::Display);
         const uint32_t dots = (millis() - connectStart_) / 500 % 4;
         String prog;
         for (uint32_t i = 0; i < dots + 1; ++i) prog += "...";
-        tft.drawString(prog, baseX(WIFI_BASE_W / 2), baseY(152), 2);
+        tft.drawString(prog, baseX(WIFI_BASE_W / 2), baseY(152), Ui::Type::Text);
         markFullDirty();
 
     } else if (phase_ == Phase::Done) {
-        tft.setTextColor(connectOk_ ? Ui::success() : Ui::error(), Ui::bg());
+        tft.setTextColor(Ui::readOn(connectOk_ ? Ui::success() : Ui::error(), Ui::bg()), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(connectOk_ ? tr("Connected!") : tr("Connection failed"), baseX(WIFI_BASE_W / 2), baseY(96), 4);
+        tft.drawString(connectOk_ ? tr("Connected!") : tr("Connection failed"), baseX(WIFI_BASE_W / 2), baseY(96), Ui::Type::Display);
         /* A stack buffer rather than String concatenation: this is a render
          * path, and the memory rule counts every allocation made on one. */
         const bool saved = saveReadback_.length() > 0;
@@ -470,14 +499,14 @@ void WifiApp::renderDynamic(GameHost& host) {
             snprintf(line, sizeof(line), tr("Saved: %s"), saveReadback_.c_str());
             msg = line;
         }
-        tft.setTextColor(saved ? Ui::success() : Ui::error(), Ui::bg());
-        tft.drawString(msg, baseX(WIFI_BASE_W / 2), baseY(122), 2);
+        tft.setTextColor(Ui::readOn(saved ? Ui::success() : Ui::error(), Ui::bg()), Ui::bg());
+        tft.drawString(msg, baseX(WIFI_BASE_W / 2), baseY(122), Ui::Type::Text);
         if (connectOk_ && board.ntpEnabled()) {
             tft.setTextColor(Ui::text(), Ui::bg());
-            tft.drawString(tr("Clock sync started"), baseX(WIFI_BASE_W / 2), baseY(136), 2);
+            tft.drawString(tr("Clock sync started"), baseX(WIFI_BASE_W / 2), baseY(136), Ui::Type::Text);
         }
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(tr("Tap to return"), baseX(WIFI_BASE_W / 2), baseY(200), 2);
+        tft.drawString(tr("Tap to return"), baseX(WIFI_BASE_W / 2), baseY(200), Ui::Type::Text);
     }
     tft.setTextDatum(TL_DATUM);
 }
