@@ -153,7 +153,7 @@ inline UprightRows uprightRows(const Line& title, const Line& sub, uint8_t size,
          * everything -- the PC build's Hindi on a 240px-wide panel -- the
          * icon's foot takes the room over the title's letters, which is
          * there for the signs over them, rather than the bevel. */
-        const int16_t lowest = static_cast<int16_t>(FRAME + iconHalf);
+        const int16_t lowest = static_cast<int16_t>(top + FRAME + iconHalf);
         if (iconY < lowest) iconY = lowest;
     }
     return UprightRows{iconY, titleY, static_cast<int16_t>(subY - subPitch), subY};

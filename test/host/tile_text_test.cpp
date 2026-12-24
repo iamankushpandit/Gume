@@ -36,6 +36,7 @@
 #include <sstream>
 #include <string>
 
+#include "ui/LetterRail.h"
 #include "ui/TileText.h"
 
 #define CHECK(cond, ...)                                             \
@@ -113,9 +114,6 @@ struct Numbers {
     int gap = numberAfter("src/ui/LauncherLayout.h", "TILE_GAP =");
     int wideRows = numberAfter(LAYOUT, "Grid GRID_WIDE{2,");
     int denseTile = numberAfter(LAYOUT, "MIN_DENSE_TILE_W =");
-    int railDivide = numberAfter(LAYOUT, "int16_t railCellW(", "shortSide /");
-    int railLeast = numberAfter(LAYOUT, "int16_t railCellW(", "if (w <");
-    int railMost = numberAfter(LAYOUT, "int16_t railCellW(", "if (w >");
     int iconHalf = numberAfter("src/ui/LauncherIconArt.h", "ICON_HALF =");
     int cell[3] = {};
     Numbers() { numbersAfter("src/ui/Lang.cpp", "CELL[LANG_FONTS] = {", "", cell, 3); }
@@ -150,9 +148,7 @@ static Line line(const Numbers& n, const Language& l, int font) {
 static int tileHeight(const Numbers& n, bool upright, int w, int h) {
     int rows = n.wideRows;
     if (upright) {
-        int rail = (w < h ? w : h) / n.railDivide;
-        if (rail < n.railLeast) rail = n.railLeast;
-        if (rail > n.railMost) rail = n.railMost;
+        const int rail = LetterRail::columnWidth(static_cast<int16_t>(w < h ? w : h));
         const int usable = w - rail - n.gap;
         rows = (usable - n.gap * 4) / 3 >= n.denseTile ? 3 : 2;
     }
@@ -163,9 +159,7 @@ static int tileHeight(const Numbers& n, bool upright, int w, int h) {
  * is -- one column of letters -- so the widest tile, and so every case where
  * drawTileContents() may double the icon. */
 static int uprightTileWidth(const Numbers& n, int w, int h) {
-    int rail = (w < h ? w : h) / n.railDivide;
-    if (rail < n.railLeast) rail = n.railLeast;
-    if (rail > n.railMost) rail = n.railMost;
+    const int rail = LetterRail::columnWidth(static_cast<int16_t>(w < h ? w : h));
     const int usable = w - rail - n.gap;
     const int cols = (usable - n.gap * 4) / 3 >= n.denseTile ? 3 : 2;
     return (w - (rail + n.gap / 2) - n.gap * (cols + 1)) / cols;
@@ -265,9 +259,16 @@ int main() {
                                  * times the 108x96 it was drawn for. */
                                 const float scale = std::min(uprightTileWidth(n, w, h) / 108.0f, tileH / 96.0f);
                                 if (iconHalf > n.iconHalf && (title.height() < 24 || scale < 1.6f)) continue;
-                                const TileText::UprightRows rows =
-                                    TileText::uprightRows(title, sub, 1, 0, static_cast<int16_t>(tileH),
+                                /* Asked for where the tile stands on the panel,
+                                 * as the launcher asks, and read from its own
+                                 * top: at 0 a rule that forgot the top passed. */
+                                const int16_t top = static_cast<int16_t>(n.header[1] + n.gap);
+                                TileText::UprightRows rows =
+                                    TileText::uprightRows(title, sub, 1, top, static_cast<int16_t>(tileH),
                                                           static_cast<int16_t>(iconHalf));
+                                for (int16_t* row : {&rows.icon, &rows.title, &rows.sub1, &rows.sub2}) {
+                                    *row = static_cast<int16_t>(*row - top);
+                                }
                                 const Span t = span(rows.title, title.height());
                                 const Span s2 = span(rows.sub2, sub.height());
                                 const Span s1 = span(rows.sub1, sub.height());
