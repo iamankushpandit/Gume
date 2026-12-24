@@ -516,20 +516,30 @@ void ShapeColorGame::renderStatic(AppContext& host) {
 
 void ShapeColorGame::drawStats(Ui::Renderer& tft) {
     const Rect r = statsRect(tft.width(), tft.height());
-    tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
+    const int16_t right = static_cast<int16_t>(r.x + r.w);
+    /* The dots stand left of the level, so the row is cleared from the margin. */
+    tft.fillRect(8, r.y, static_cast<int16_t>(right - 8), r.h, Ui::bg());
+    const int16_t room = static_cast<int16_t>(right - 8 - LevelGoal::ROW_W - 7);
     char stats[144];
     if (bestTaps_ > 0) {
         snprintf(stats, sizeof(stats), tr("Level %u   Taps %u   Best %u"),
                  static_cast<unsigned>(round_.level), static_cast<unsigned>(taps_),
                  static_cast<unsigned>(bestTaps_));
-    } else {
+    }
+    /* Where all three and the dots do not fit, the best is what goes. */
+    if (bestTaps_ == 0 || tft.textWidth(stats, Ui::Type::Caption) > room) {
         snprintf(stats, sizeof(stats), tr("Level %u   Taps %u"),
                  static_cast<unsigned>(round_.level), static_cast<unsigned>(taps_));
     }
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TR_DATUM);
-    tft.drawString(stats, static_cast<int16_t>(r.x + r.w), r.y, 1);
+    tft.drawString(stats, right, r.y, Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
+    const int16_t x = static_cast<int16_t>(right - tft.textWidth(stats, Ui::Type::Caption) - 7 - LevelGoal::ROW_W);
+    goal_.forget();
+    if (x >= 8) {
+        goal_.draw(tft, ladder_, climbed_ && allMatched(), Rect{x, r.y, LevelGoal::ROW_W, r.h});
+    }
 }
 
 /* Each row paints its own rect opaquely, so a state change erases what was

@@ -14,6 +14,7 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "SortCourse.h"
 #include "catalog/GameListings.h"
 
@@ -37,6 +38,7 @@ private:
     bool allLocked() const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     /* Boards are generated, too many to number: none comes back within ten. */
     RecentQuestions recent_;
     SortCourse::Round round_;

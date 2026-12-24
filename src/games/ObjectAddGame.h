@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "LevelGoal.h"
 #include "ShapeArithCourse.h"
 #include "engine/Course.h"
 #include "engine/Game.h"
@@ -49,6 +50,7 @@ private:
     uint8_t stripState() const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     ShapeArithCourse::Question q_;
     uint16_t item_ = 0;
@@ -74,4 +76,5 @@ private:
     uint16_t drawnScore_ = 0xFFFF;
     uint16_t drawnRounds_ = 0xFFFF;
     uint8_t drawnLevel_ = 0xFF;
+    uint8_t drawnGoal_ = 0xFF;      // the dots, as drawn
 };

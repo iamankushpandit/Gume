@@ -283,6 +283,13 @@ void SequenceGame::renderDynamic(AppContext& host) {
         }
         tft.setTextDatum(TL_DATUM);
         drawnQuestion_ = true;
+        goal_.forget();
+    }
+    /* The header's corner has no place for the dots, so the line under the
+     * box holds them and the words; a new level's name has it first. */
+    if (!banner_) {
+        goal_.row(tft, ladders_[track_], announce_,
+                  Rect{0, l.bannerTop(), w, l.bannerH});
     }
 
     const uint8_t tiles = answered_ ? 1 : 0;

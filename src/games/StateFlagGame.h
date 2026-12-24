@@ -11,6 +11,7 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "StateImageCourse.h"
 #include "ui/Ui.h"
 #include "StateData.h"
@@ -62,6 +63,7 @@ private:
     bool climb(AppContext& host, bool right);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     uint8_t pool_[64] = {};        // STATE_FACTS rows of the level
     uint8_t poolSize_ = 0;

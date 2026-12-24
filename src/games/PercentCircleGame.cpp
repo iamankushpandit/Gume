@@ -394,6 +394,8 @@ void PercentCircleGame::renderDynamic(AppContext& host) {
         Ui::fitInto(tft, buf, fit, sizeof(fit), note.w, Ui::Type::Caption);
         tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
         tft.drawString(fit, cx, note.y + 14, Ui::Type::Caption);
+    } else {
+        LevelGoal::line(tft, ladder_, note, Ui::Type::Text);
     }
 
     tft.setTextColor(Ui::text(), Ui::bg());
@@ -401,5 +403,15 @@ void PercentCircleGame::renderDynamic(AppContext& host) {
     tft.fillRect(0, l.statusY, w, l.statusH, Ui::bg());
     snprintf(buf, sizeof(buf), tr("Level %u  Score %u  Streak %u"), static_cast<unsigned>(q_.level),
              static_cast<unsigned>(score_), static_cast<unsigned>(streak_));
-    tft.drawString(buf, 8, l.statusTextY, 1);
+    const int16_t dots = static_cast<int16_t>(w - 10 - LevelGoal::ROW_W);
+    if (tft.textWidth(buf, Ui::Type::Caption) > dots - 16) {
+        /* No room for all three and the dots: the streak goes. */
+        const int n = snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(q_.level));
+        snprintf(buf + n, sizeof(buf) - n, "  ");
+        snprintf(buf + n + 2, sizeof(buf) - n - 2, tr("Score %u"), static_cast<unsigned>(score_));
+    }
+    tft.drawString(buf, 8, l.statusTextY, Ui::Type::Caption);
+    goal_.forget();
+    goal_.draw(tft, ladder_, announce_, Rect{dots, static_cast<int16_t>(l.statusTextY - 1),
+                                             static_cast<int16_t>(LevelGoal::ROW_W + 4), 10});
 }

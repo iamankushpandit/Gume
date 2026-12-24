@@ -242,6 +242,9 @@ void StatesGame::render(AppContext& host) {
 
     snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
     Ui::drawButton(tft, tierRect(w), buf, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
+    const bool justUp = announce_ && phase_ == Phase::Feedback;
+    goal_.forget();
+    goal_.draw(tft, ladder_, justUp, LevelGoal::besideButton(tierRect(w), static_cast<int16_t>(w - 8)));
 
     if (current_ == nullptr) {
         Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, tr("No states available"),
@@ -272,6 +275,12 @@ void StatesGame::render(AppContext& host) {
     }
     tft.drawString(fitLabel(tft, prompt, static_cast<int16_t>(w - 16), 2), static_cast<int16_t>(w / 2),
                    l.promptY, 2);
+    /* Under the question, in the rows left before the answers. */
+    if (!justUp) {
+        const int16_t top = static_cast<int16_t>(l.promptY + 11);
+        LevelGoal::line(tft, ladder_, Rect{8, top, static_cast<int16_t>(w - 16),
+                                           static_cast<int16_t>(l.buttonTop - 3 - top)}, Ui::Type::Text);
+    }
 
     for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
         const StateFact* opt = options_[i];
