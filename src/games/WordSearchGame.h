@@ -13,8 +13,9 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
-#include "WordSearchArt.h"
 #include "WordSearchCourse.h"
+#include "WordSearchNoList.h"
+#include "WordSearchTurns.h"
 #include "catalog/GameListings.h"
 
 /* Find every word hidden in a grid of letters. A word is marked by its two
@@ -26,7 +27,17 @@
  * and the input, WordSearchDraw.cpp every pixel.
  *
  * A puzzle is one answer to the course: found with at most one slip (a line
- * that is not a word, or a hint) it counts as right. */
+ * that is not a word, or a hint) it counts as right.
+ *
+ * Every visit opens on a choice of three. One player, with the list. No
+ * list: the same grids, and what is in them is for the player to say, by the
+ * rules in WordSearchNoList.h; WordSearchNoList.cpp is all that is its own.
+ * And two players, who pass the console
+ * and take turns over a puzzle of four words, by the rules in
+ * WordSearchTurns.h; WordSearchTwo.cpp is their flow and input,
+ * WordSearchTwoDraw.cpp what only they see. It never touches the course. */
+namespace WordSearch { struct Layout; }
+
 class WordSearchGame : public AppGame {
 public:
     const char* title() const override;
@@ -46,22 +57,55 @@ public:
 #endif
 
 private:
-    enum class Phase : uint8_t { Play, Done };
-    /* How a cell looks; the order is precedence, highest last. Playing is
-     * a word just found, its scene running across its cells
-     * (WordSearchArt.cpp) before they settle to Found. */
-    enum Look : uint8_t { Plain, Found, Playing, Hinted, Picked, Wrong };
+    /* Choose: which way to play. Play and Done: a puzzle, and one finished
+     * alone. Beat and Result are two players' alone: what a line was worth,
+     * before the turn passes, and how the puzzle ended. */
+    enum class Phase : uint8_t { Choose, Play, Done, Beat, Result };
+    /* How a cell looks; the order is precedence, highest last. Stale is
+     * none of them: painted next frame whatever it is. */
+    enum Look : uint8_t { Plain, Found, Hinted, Picked, Wrong,
+    /* Two players: a word of player 1's, of player 2's, a letter in one of
+     * each, and the line each is marking. */
+                          Mark1, Mark2, MarkBoth, Held1, Held2, Stale };
+    /* The line over two players' grid. */
+    enum class Say : uint8_t { Turn, Crooked, Check, Short, Already, Found, Extra, NoWord, Hint };
 
     static constexpr uint8_t NONE = 0xFF;
 
     void newPuzzle();
+    void updateChoose(AppContext& host, const TouchPoint& touch);
+    void startOne(AppContext& host);
+    void startTwo(AppContext& host);
+    void startNoList(AppContext& host);
+    /* A line made by a drag, or by taps and Check: two players, and no list. */
+    void updateLine(AppContext& host, const TouchPoint& touch, uint32_t now);
+    void pressLine(AppContext& host, const TouchPoint& touch, uint32_t now);
+    void judgeNoList(AppContext& host);
+    void finishNoList(AppContext& host);
+    void updateNoListDone(AppContext& host, const TouchPoint& touch);
+    Look lookOfNoList(uint8_t row, uint8_t col) const;
+    void drawFindRow(Ui::Renderer& tft, uint8_t row) const;
+    void renderPanelNoList(Ui::Renderer& tft);
+    void updateResult(AppContext& host, const TouchPoint& touch);
+    void judgeTwo(AppContext& host);
+    void hintTwo(AppContext& host);
+    void startBeat(Say say, uint32_t ms);
+    void endBeat(AppContext& host);
+    void letGo(Say say);
     void pick(AppContext& host, uint8_t from, uint8_t to);
     void puzzleDone(AppContext& host);
     void hint(AppContext& host);
-    void startScene(uint8_t word);
-    void tickScene(uint32_t now);
+    /* The found word's picture, on a card over the grid (WordSearchCard.cpp). */
+    bool cardUp() const { return cardPicture_ != nullptr; }
+    void openCard(uint16_t word);
+    bool tickCard(const TouchPoint& touch, uint32_t now);
+    void closeCard(uint32_t now);
+    Rect cardRect() const;
+    bool underCard(uint8_t row, uint8_t col) const;
+    void drawCard(Ui::Renderer& tft);
 
     /* Geometry, from the puzzle's shape; every rectangle derives from these. */
+    WordSearch::Layout layout() const;
     int16_t cellSize() const;
     Rect gridRect() const;
     Rect cellRect(uint8_t row, uint8_t col) const;
@@ -74,7 +118,27 @@ private:
     void drawCell(Ui::Renderer& tft, uint8_t row, uint8_t col, Look look) const;
     void drawWordRow(Ui::Renderer& tft, uint8_t index) const;
     void drawLevel(Ui::Renderer& tft) const;
+    /* Is there a level after this puzzle's, to say how far off it is? */
+    bool hasGoal() const { return !two_ && puzzle_.level < WordSearch::LEVEL_COUNT; }
+    void drawGoal(Ui::Renderer& tft) const;
     void drawHint(Ui::Renderer& tft) const;
+
+    Rect chooseRect(uint8_t index) const;
+    Rect resultButtonRect(uint8_t index) const;
+    Look lookOfTwo(uint8_t row, uint8_t col) const;
+    uint16_t playerColour(uint8_t player) const;
+    void drawCellTwo(Ui::Renderer& tft, uint8_t row, uint8_t col, Look look) const;
+    void drawWordRowTwo(Ui::Renderer& tft, uint8_t index) const;
+    /* A player's shape in a box: a disc for 1, a square for 2, with or
+     * without the number in it. */
+    void drawBadge(Ui::Renderer& tft, uint8_t player, const Rect& box, uint16_t colour,
+                   bool numbered) const;
+    void drawChip(Ui::Renderer& tft, uint8_t player) const;
+    void drawMessage(Ui::Renderer& tft) const;
+    void drawCheck(Ui::Renderer& tft) const;
+    void renderPanelTwo(Ui::Renderer& tft);
+    void drawChoose(Ui::Renderer& tft) const;
+    void drawResult(Ui::Renderer& tft) const;
 
     /* The canvas this frame has: 320x240, or 240x320 in portrait. Read from
      * the display at every entry point, since a pivot can turn it between
@@ -102,13 +166,28 @@ private:
     uint32_t hintUntil_ = 0;
     uint32_t until_ = 0;           // when a finished puzzle gives way
 
-    /* The scene playing over the word last found: which word, when it
-     * started, the frame it is on and the frame last drawn. */
-    uint8_t sceneWord_ = NONE;
-    WordSearch::WordArt sceneArt_ = {};
-    uint32_t sceneStart_ = 0;
-    uint8_t sceneStep_ = 0;
-    uint8_t sceneDrawn_ = NONE;
+    /* The card: the word on it, its picture's bytes (nullptr while there is
+     * no card), when it opened, and how much of it there should be and is. */
+    uint16_t cardWord_ = 0;
+    const uint8_t* cardPicture_ = nullptr;
+    uint32_t cardStart_ = 0;
+    uint8_t cardParts_ = 0;
+    bool cardBlink_ = false;
+    uint8_t drawnParts_ = 0;
+    bool drawnBlink_ = false;
+    bool drawnCard_ = false;
+
+    /* Two players. given_ is the words the line now shown red gave away,
+     * liftedAt_ when a drag's finger came up: its line is judged
+     * LIFT_GRACE_MS later, unless the finger is back. */
+    bool two_ = false;
+    bool noList_ = false;
+    WordSearch::Finds finds_;
+    WordSearch::Match match_;
+    Say say_ = Say::Turn;
+    uint8_t sayWord_ = 0;
+    uint8_t given_ = 0;
+    uint32_t liftedAt_ = 0;
 
     uint16_t score_ = 0;
     uint16_t streak_ = 0;
@@ -119,4 +198,8 @@ private:
     uint8_t drawnFound_ = 0;
     uint8_t drawnLevel_ = 0;
     uint8_t drawnPhase_ = NONE;
+    uint8_t drawnSay_ = NONE;
+    uint8_t drawnTurn_ = NONE;
+    bool drawnCheck_ = false;
+    uint8_t drawnFinds_ = 0;
 };

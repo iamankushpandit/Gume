@@ -35,6 +35,8 @@
  * Next: see setPageOn(). */
 namespace Ui {
 
+class ScaledRenderer;
+
 enum class StopRule : uint8_t { Unstated, Live, Quiet };
 
 /* `also` is a second rectangle under the same rule, for a board whose other
@@ -58,6 +60,13 @@ void setLockStops(const Rect& button);
 void setPageOn(const Rect& button);
 /** Where that button is, if the screen up has one. */
 bool pageOn(Rect& button);
+
+/* Which coordinates the board's and the overlay's rectangles are in: the
+ * canvas of the game that gives them, or, with none, the panel's own. The
+ * runtime says it before every update(); a game never does. Without it a
+ * canvas stretched over a wider panel left its right-hand squares outside
+ * their own rule. The lock screen's button is always the panel's. */
+void setStopsCanvas(const ScaledRenderer* canvas);
 
 /** The rule for a control whose middle is at (cx, cy), in screen coordinates. */
 StopRule stopRuleAt(int16_t cx, int16_t cy);

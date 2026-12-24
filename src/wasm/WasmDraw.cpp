@@ -37,6 +37,15 @@ bool clipRect(int32_t& x, int32_t& y, int32_t& w, int32_t& h) {
     return WasmClip::rect(x, y, w, h, run.aw, run.ah);
 }
 
+/* What the game painted, for run.picture: a box round it, in the game's own
+ * coordinates, cut to its area. In black it is what the console clears to
+ * (WasmPicture.h). */
+void drew(int32_t x, int32_t y, int32_t w, int32_t h, int32_t colour) {
+    if (!clipRect(x, y, w, h)) return;
+    if (static_cast<uint16_t>(colour) == 0) run.picture.blacked(x, y, w, h);
+    else run.picture.drew(x, y, w, h);
+}
+
 struct NativeTimer {
     uint32_t t0 = micros();
     ~NativeTimer() {
@@ -68,7 +77,10 @@ m3ApiRawFunction(h_fill_rect) {
     m3ApiGetArg(int32_t, colour);
     if (!WasmClip::sane(x, y, w, h)) m3ApiSuccess();
     NativeTimer t;
-    if (clipRect(x, y, w, h)) run.gfx->fillRect(run.ox + x, run.oy + y, w, h, static_cast<uint16_t>(colour));
+    if (clipRect(x, y, w, h)) {
+        run.gfx->fillRect(run.ox + x, run.oy + y, w, h, static_cast<uint16_t>(colour));
+        drew(x, y, w, h, colour);
+    }
     m3ApiSuccess();
 }
 
@@ -93,9 +105,11 @@ m3ApiRawFunction(h_button) {
         case WasmClip::Button::Framed:
             run.gfx->fillRect(run.ox + x, run.oy + y, w, h, static_cast<uint16_t>(fill));
             run.gfx->drawRect(run.ox + x, run.oy + y, w, h, static_cast<uint16_t>(edge));
+            drew(x, y, w, h, fill | edge);
             break;
         case WasmClip::Button::Clipped:
             run.gfx->fillRect(run.ox + x, run.oy + y, w, h, static_cast<uint16_t>(fill));
+            drew(x, y, w, h, fill);
             break;
     }
     m3ApiSuccess();
@@ -121,6 +135,7 @@ m3ApiRawFunction(h_fill_rects) {
         if (!clipRect(x, y, w, h)) continue;
         if (!batch.take(w, h)) break;
         run.gfx->fillRect(run.ox + x, run.oy + y, w, h, rects[i].colour);
+        drew(x, y, w, h, rects[i].colour);
     }
     run.gfx->endWrite();
     m3ApiSuccess();
@@ -140,6 +155,9 @@ m3ApiRawFunction(h_line) {
     run.gfx->setViewport(run.ox, run.oy, run.aw, run.ah, false);
     run.gfx->drawLine(run.ox + x0, run.oy + y0, run.ox + x1, run.oy + y1, static_cast<uint16_t>(colour));
     run.gfx->resetViewport();
+    /* Its two ends: a line's box would say it had painted everything in it. */
+    drew(x0, y0, 1, 1, colour);
+    drew(x1, y1, 1, 1, colour);
     m3ApiSuccess();
 }
 
@@ -150,6 +168,9 @@ m3ApiRawFunction(h_fill_circle) {
     m3ApiGetArg(int32_t, colour);
     if (!WasmClip::sane(x, y, r)) m3ApiSuccess();
     NativeTimer t;
+    /* A black disc blacks no corner of its box: the square inside it. */
+    const int32_t half = static_cast<uint16_t>(colour) == 0 ? r * 7 / 10 : r;
+    drew(x - half, y - half, 2 * half + 1, 2 * half + 1, colour);
     switch (WasmClip::disc(x, y, r, run.aw, run.ah)) {
         case WasmClip::Disc::Nothing:
             break;
@@ -179,6 +200,7 @@ void pushImage(int32_t x, int32_t y, int32_t w, int32_t h, const uint16_t* px, i
     WasmClip::Window win;
     if (!WasmClip::image(x, y, w, h, run.aw, run.ah, win)) return;
     const int32_t cw = win.w, ch = win.h;
+    run.picture.drew(win.x, win.y, cw, ch);
     Ui::Renderer* phys = run.gfx;
     const int32_t baseX = run.ox + win.x;
     const int32_t baseY = run.oy + win.y;
@@ -263,6 +285,8 @@ m3ApiRawFunction(h_text) {
     else run.gfx->setTextColor(static_cast<uint16_t>(fg), static_cast<uint16_t>(bg), true);
     run.gfx->drawString(buf, run.ox + x, run.oy + y, font == 1 ? 1 : 2);
     run.gfx->resetViewport();
+    /* Near enough: a letter is about 6 by 8 in font 1 and 8 by 16 in font 2. */
+    drew(x, y, n * (font == 1 ? 6 : 8), font == 1 ? 8 : 16, bg < 0 ? 1 : fg | bg);
     m3ApiSuccess();
 }
 

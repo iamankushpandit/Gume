@@ -51,7 +51,7 @@ struct Network {
 
 /* Whether phones are offered here because the device has HDMI
  * (HostPhones::begin()). Without it no console makes a network of its own,
- * whatever its profile says; BRAINO_PHONES=1 on a PC offers phones and
+ * whatever its profile says; BRAINO_PHONES=1 in a PC test build offers phones and
  * still makes none. */
 void offer(bool hdmi);
 

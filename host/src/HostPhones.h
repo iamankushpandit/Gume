@@ -19,9 +19,12 @@
  * the moment Braino starts there, it serves a controller page
  * (HostPhoneServer), makes a network for it where it can (HostHotspot), and
  * puts a card on the screen with a QR code to join and the address spelled
- * out. The card goes the moment anything is pressed -- a pad, a keyboard,
- * the TV's remote, or a phone -- and the page stays up for as long as the
- * device runs. On a PC, BRAINO_PHONES=1 does the same.
+ * out. That card stays until a phone uses the console or something on the
+ * console itself is pressed -- a pad, a keyboard, the TV's remote -- because
+ * until then a phone may be the only way in, and for half an hour at the most
+ * it keeps the console awake as well (PhoneJoinCard.h). The page stays
+ * up for as long as the device runs. On a PC, BRAINO_PHONES=listen does the
+ * same, in a test build (HostTestEnv.h).
  *
  * A phone's remote keys are handed to the same handler as a keyboard's, so
  * the selector, Home and the page keys behave exactly as on a pad -- once
@@ -42,10 +45,14 @@
  *
  * The header's phone control, beside the speaker, is the firmware's
  * (src/hal/PhoneLink.h). Pressing it puts the join card back up, so a phone
- * can be added at any time, in any game.
+ * can be added at any time, in any game. While the console is still looking
+ * for a network to meet phones on, the card says that, and its time starts
+ * once there is a code on it.
  */
 
 #include <cstdint>
+
+#include "hal/PhoneLink.h"
 
 class TFT_eSPI;
 
@@ -101,18 +108,28 @@ void newPairingCode();
  * not. */
 void pinJudged(bool right);
 
-/* Whether somebody used the console through the phones since the last
- * call, and forget it: a move in a group game from a phone seated in it, a
- * paired phone's remote, or a press a group game took from the console
- * (PhoneActivity.h). Opening the page or joining never counts. */
-bool takeUse();
+/* What phones have done with the console since the last call, and forget it:
+ * the room's moves and the hands on its controls apart (PhoneActivity.h), with
+ * the console's own presses, which the firmware does not hear all of
+ * (noteLocalUse()). Opening the page or joining is neither. The join card that
+ * waits for a first phone says `room` while it keeps the console awake
+ * (PhoneJoinCard::Card). */
+PhoneLink::Use takeUse();
 
 /* Once a frame: phones' messages, party rounds. */
 void tick(uint32_t now, TFT_eSPI* panel);
 
-/* A press the console made for a phone, in logical pixels: a finger on its
+/* A frame of the firmware's is about to begin (HostInput::frameBegins()): what
+ * phones typed, answered and touched goes down, stays down and comes up in
+ * whole frames, one press at a time. `consoleBusy` while a key of the
+ * console's, or of a phone's remote, is pressed or waiting to be: then no new
+ * one of these goes down. True while one is down or only just up, and no key
+ * may. */
+bool frameBegins(uint32_t now, bool consoleBusy);
+
+/* The press of those that is down, in logical pixels: a finger on a phone's
  * touch pad, a typed key, or a group's answer to a quiz. One it may not make
- * just now is not given (mayPress()). */
+ * just now is not given (mayPress()), nor kept for later. */
 bool tap(uint32_t now, int16_t& x, int16_t& y);
 
 /* A key that Setup::keys was given by a phone is about to press at (x, y),
@@ -120,9 +137,9 @@ bool tap(uint32_t now, int16_t& x, int16_t& y);
  * which can be frames after the key; tap() has asked already. */
 bool mayPress(uint32_t now, int16_t x, int16_t y);
 
-/* A finger is on a phone's touch pad, at x, y in logical pixels: the
- * television shows a pointer there, because the pad shows nothing of the
- * screen and the player has to see where the finger is. */
+/* The press that is down is a finger on a phone's touch pad, at x, y in
+ * logical pixels: the television shows a pointer there, because the pad shows
+ * nothing of the screen and the player has to see where the finger is. */
 bool padFinger(int16_t& x, int16_t& y);
 
 /* Shows the join card: the header's phone control was pressed
@@ -144,11 +161,25 @@ int stops(int16_t* x0, int16_t* y0, int16_t* x1, int16_t* y1, int max);
 bool covers();
 
 /* A contact at (x, y), down or not, before the firmware sees it: true when
- * the join card or a party game has the screen and takes it. */
+ * the join card or a party game has the screen and takes it. Never while the
+ * console is asleep: nobody can see what they would be pressing, so the
+ * firmware is given the touch, wakes for it, and it presses nothing. */
 bool claims(uint32_t now, bool down, int16_t x, int16_t y);
 
-/* Something on the device itself was pressed: the connect card can go. */
-void noteLocalInput();
+/* Somebody is at the console's own controls. The firmware hears of a touch and
+ * of BOOT and of nothing else: an arrow only moves the host's selector and a
+ * stick its crosshair, and a player who did nothing else for the idle time got
+ * the screen saver over what they were choosing. A platform says it for the
+ * stick; for a press noteLocalInput() does. */
+void noteLocalUse();
+
+/* Something on the console itself was pressed, not a phone. A card the
+ * console raised for a phone goes: there is something here to press with. One
+ * somebody asked for is worked with an arrow, the press or Back (`worksCard`),
+ * and goes for any other press. True when putting the card away was all the
+ * press did -- nobody can see what is under it -- and the caller does nothing
+ * else with it. */
+bool noteLocalInput(bool worksCard);
 
 /* What to draw over the picture, in real pixels of a panel physW x physH,
  * as premultiplied-free ARGB8888 rows of w. False when there is nothing. */

@@ -67,6 +67,16 @@ if grep -q '^CONFIG_IPV6=' "$KCONFIG"; then
     echo "  changed after the kernel was configured, run: build.sh linux-dirclean" >&2
     exit 1
 fi
+# The kernel in the image has the timer patch (board/patches/linux): without
+# it an alarm written too late stops everything that sleeps for up to 71
+# minutes, on a board or in QEMU. A kernel unpacked before the patch was
+# added keeps building without it, so the source that was built is read.
+TIMER=${KCONFIG%/.config}/drivers/clocksource/bcm2835_timer.c
+if ! grep -q 'return -ETIME;' "$TIMER"; then
+    echo "braino: this kernel's timer can be left with an alarm in the past" >&2
+    echo "  (board/patches/linux was not applied); run: build.sh linux-dirclean" >&2
+    exit 1
+fi
 if grep -q '^[[:space:]]*network=' "$TARGET/etc/wpa_supplicant.conf"; then
     echo "braino: /etc/wpa_supplicant.conf names a network; the overlay's must not" >&2
     exit 1

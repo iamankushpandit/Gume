@@ -24,6 +24,7 @@
 #include "hal/TouchTypes.h"
 #include "wasm/CardBench.h"
 #include "wasm/WasmLog.h"
+#include "wasm/WasmPicture.h"
 
 class AppContext;
 
@@ -59,6 +60,7 @@ struct Run {
     IM3Runtime rt = nullptr;
     IM3Module mod = nullptr;
     IM3Function fnFrame = nullptr;
+    IM3Function fnRedraw = nullptr;   // null when the game does not export it
     uint8_t* image = nullptr;
     /* The console, as any game is given it. */
     AppContext* host = nullptr;
@@ -80,6 +82,7 @@ struct Run {
     Ui::Renderer* gfx = nullptr;               // the physical renderer
     int16_t ox = 0, oy = 0, aw = 0, ah = 0;   // the app's area, in panel pixels
     float sx = 1, sy = 1, cx0 = 0, cy0 = 0;   // canvas -> panel, for the touch
+    WasmPicture::Watch picture;   // is it all there after a wake?
     TouchPoint touch;
     uint16_t keys = 0;
 
@@ -117,6 +120,10 @@ void logLine(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 void closeMark();
 /* Carry out what the last call into the app asked for (see Run::appLog). */
 void settleRequests();
+
+/* Work on the card for a host function: on the console's stack, and not
+ * charged to the game's three seconds (WasmGuard.h, CARD_WAIT_MS). */
+void cardWork(void (*fn)());
 
 /* One host function, as m3_LinkRawFunction() takes it. */
 struct Link {

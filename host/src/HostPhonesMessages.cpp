@@ -19,6 +19,7 @@
 
 #include <Arduino.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -170,8 +171,12 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
     if (e.kind == Event::Close) {
         releaseKeys(*p);
         touch(false, 0, 0);
-        if (p->seat >= 0) room.drop(p->seat, now);
+        const int seat = p->seat;
         phones.erase(phones.begin() + (p - phones.data()));
+        /* Not where the phone is back already, on a connection made before
+         * this one was found to be dead: its seat is not empty. */
+        const bool back = std::any_of(phones.begin(), phones.end(), [seat](const Phone& q) { return q.seat == seat; });
+        if (seat >= 0 && !back) room.drop(seat, now);
         sendState();
         return;
     }
@@ -184,23 +189,27 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
     if (asked.remote() && (!p->paired || asked.kind == PhoneGuard::Kind::Bad)) return;
     int answer = -1;
     {
-        /* Playing counts as using the console, so the idle time is not
-         * reached under a group game (PhoneActivity.h). Read before the
-         * message is acted on: an answer closes the round it counts in. */
+        /* Playing is using the console, so the idle time is not reached
+         * under a group game; a paired phone's remote is a hand on its
+         * controls (PhoneActivity.h). Read before the message is acted on: an
+         * answer closes the round it counts in. */
         PhoneActivity::State s;
         s.paired = p->paired;
         s.seated = p->seat >= 0;
         s.gameUp = HostParty::up();
         s.quizAsking = party && (phase == Phase::Buzz || phase == Phase::Answering);
-        if (PhoneActivity::counts(t.c_str(), s)) used = true;
+        const PhoneLink::Use u = PhoneActivity::useOf(t.c_str(), s);
+        used.room = used.room || u.room;
+        used.controls = used.controls || u.controls;
     }
-    if (!everUsed && (p->paired || t.rfind("pick ", 0) == 0 || t.rfind("name ", 0) == 0 || t == "party 1")) {
-        /* The first phone is using the console: the card the console raised
-         * for it has done its job. One somebody asked for stays its time.
-         * A phone that has only opened the page still needs the card's code. */
-        everUsed = true;
-        if (joinCard.self()) joinCard.hide();
-        changed();
+    /* A card that stays until a phone uses the console has done its job once
+     * one does: it typed the code, has a seat in a group game, or opens one.
+     * A phone that has only opened the page still needs the code on it. */
+    const auto phoneUses = [] {
+        if (joinCard.phoneUsed()) changed();
+    };
+    if (p->paired || p->seat >= 0 || t.rfind("pick ", 0) == 0 || t.rfind("name ", 0) == 0 || t == "party 1") {
+        phoneUses();
     }
     if (asked.remote()) {
         remote(*p, asked);
@@ -214,6 +223,7 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
         int seat = -1;
         if (p->token != 0 && room.join(p->token, 0, "", now, seat) == Party::Join::Rejoined) p->seat = seat;
         if (p->seat < 0) p->token = 0;
+        if (p->paired || p->seat >= 0) phoneUses();
         sendYou(*p);
         sendState();
     } else if (t.rfind("pair ", 0) == 0) {
@@ -228,10 +238,7 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
                 m += "\"}";
                 HostPhoneServer::send(p->conn, m);
                 std::printf("[phones] a phone typed the code: its remote is taken\n");
-                if (!everUsed) {
-                    everUsed = true;
-                    if (joinCard.self()) joinCard.hide();
-                }
+                phoneUses();
                 break;
             }
             case PhonePairing::Result::Wrong:
@@ -270,11 +277,11 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
         setParty(t == "party 1");
         if (!party) HostParty::close();
         if (party) {
-            joinCard.ask(now);
+            joinCard.ask(now, netReady);
             changed();
         }
     } else if (t == "show") {
-        joinCard.ask(now);
+        joinCard.ask(now, netReady);
         changed();
     } else if (t == "buzz") {
         /* Still ranked once somebody is answering: the order says who was
@@ -285,8 +292,7 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
          * asked again as the answer is pressed (tap()). */
         if (party && phase == Phase::Answering && p->seat >= 0 && p->seat == room.buzzSeat(answerer) &&
             answerMayLand(now)) {
-            tapAnswer = answer;
-            tapUntilMs = now + TAP_MS;
+            pressAnswer(answer);
             phase = Phase::Answered;
             room.closeRound();
             phaseUntilMs = now + BETWEEN_ROUNDS_MS;

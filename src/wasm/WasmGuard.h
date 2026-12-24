@@ -23,12 +23,22 @@
  * for each kilobyte moved (tools/wasm3_patch.py); every host function asks
  * hostCall(). Once a call has run past LIMIT_MS both answer "stop" and keep
  * answering it until the next begin(), so the trap that unwinds the
- * interpreter cannot be undone by a later question. */
+ * interpreter cannot be undone by a later question.
+ *
+ * Waiting for the card is not the game's time. A save returns when it is out
+ * on the card, and a worn card can take seconds over one, so the time
+ * between waitBegins() and waitEnds() is given back to the call -- up to
+ * CARD_WAIT_MS of it in one call. Past that the waiting counts, so a game
+ * that does nothing but save is stopped as well. */
 namespace WasmGuard {
 
 /* One call into a game may take this long, and no longer (the owner's
  * rule: the console must survive any card game). */
 constexpr uint32_t LIMIT_MS = 3000;
+
+/* The most waiting for the card that one call is not charged for. With
+ * LIMIT_MS it bounds a call at eight seconds and the save it is in. */
+constexpr uint32_t CARD_WAIT_MS = 5000;
 
 /* yield() reads the clock once in this many questions: it is asked at every
  * loop's back edge, the game's hottest path. A power of two.
@@ -46,10 +56,21 @@ public:
         startedMs_ = nowMs;
         stopped_ = false;
         asked_ = 0;
+        waitedMs_ = 0;
         inCall_ = true;
     }
     /* The call has returned, or been unwound. */
     void end() { inCall_ = false; }
+
+    /* A host function starts, and ends, a piece of work on the card. */
+    void waitBegins(uint32_t nowMs) { waitSinceMs_ = nowMs; }
+    void waitEnds(uint32_t nowMs) {
+        uint32_t waited = nowMs - waitSinceMs_;
+        const uint32_t left = CARD_WAIT_MS - waitedMs_;
+        if (waited > left) waited = left;
+        waitedMs_ += waited;
+        startedMs_ += waited;
+    }
 
     /* wasm3's question at a call, a loop's back edge or a copy. `clock` is read only
      * when it is time to look, so the common answer costs a counter. */
@@ -82,6 +103,8 @@ private:
     }
 
     uint32_t startedMs_ = 0;
+    uint32_t waitSinceMs_ = 0;
+    uint32_t waitedMs_ = 0;   // given back to this call so far
     uint16_t asked_ = 0;
     bool stopped_ = false;
     bool inCall_ = false;

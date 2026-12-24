@@ -11,7 +11,8 @@
 
 /* How long a press the host makes up lasts, counted in the firmware's frames
  * as well as the clock. Pure, header-only, tested by
- * test/host/host_frame_taps_test.cpp; HostInput.cpp is its one user.
+ * test/host/host_frame_taps_test.cpp. HostInput.cpp holds the console's keys
+ * with it, and HostPhonesPress.cpp what phones type, answer and touch.
  *
  * The firmware reads the touch once a frame, at the top of BrainoApp::loop(),
  * and the host reads its keys in HostPlatform::service(), which also runs
@@ -55,7 +56,13 @@
  *    the firmware, and the second was lost.
  *  - A press lands frames after its key, on whatever screen is up by then,
  *    so a tap remembers that a phone asked for it: what a phone may press is
- *    judged as it lands (PhoneGuard.h). */
+ *    judged as it lands (PhoneGuard.h).
+ *  - A finger on a phone's touch pad is messages too, and a quick tap's all
+ *    arrive between two frames. Each time it lands is a stroke (Finger): seen
+ *    where it landed, then where it went, and up once a frame has seen the
+ *    last place it was. It needs no time of its own.
+ *  - A press that is called off (drop()) comes up at once, and is up for a
+ *    whole frame like any other, so the next is not joined to it. */
 
 #include <cstdint>
 
@@ -105,10 +112,25 @@ public:
      * down until it is let go (A, held, is a finger held on the glass). */
     void hold(bool held) { held_ = held; }
 
+    /* Every press waiting is forgotten, and one that is down comes up now,
+     * part way through the frame that has seen it. */
+    void drop() {
+        head_ = count_ = 0;
+        held_ = false;
+        seen_ = pushed_;   // what waits for them (`after`) would wait for ever
+        if (phase_ == Phase::Down) phase_ = Phase::Dropped;
+    }
+
     /* A frame of the firmware's is about to begin. `arrowsTaken` is
      * Arrows::taken(), for presses pushed with an `after`; `myTurn` is false
      * while an earlier press in another queue is unfinished. */
     void frameBegins(uint32_t now, uint32_t arrowsTaken = 0, bool myTurn = true) {
+        if (phase_ == Phase::Dropped) {   // this frame is the first whole one it is up in
+            phase_ = Phase::Up;
+            since_ = now;
+            frames_ = 0;
+            return;
+        }
         if (phase_ == Phase::Down) {
             if (++frames_ == 1) ++seen_;
             if (count_ == 0 && held_) return;
@@ -144,8 +166,10 @@ public:
     /* The tap that is down was a phone's key. */
     bool fromPhone() const { return phase_ == Phase::Down && current_.phone; }
 
+    /* A press is down, or is not yet up again for its frame and its time. */
+    bool running() const { return phase_ != Phase::None; }
     /* Nothing running and nothing waiting. */
-    bool idle() const { return phase_ == Phase::None && count_ == 0; }
+    bool idle() const { return !running() && count_ == 0; }
     int waiting() const { return count_; }
     /* The number of the next press to go down; only while waiting(). */
     uint32_t nextOrder() const { return queue_[head_].order; }
@@ -170,7 +194,7 @@ private:
         uint32_t order = 0;
         bool phone = false;
     };
-    enum class Phase : uint8_t { None, Down, Up };
+    enum class Phase : uint8_t { None, Down, Dropped, Up };
     uint32_t downMs_, upMs_;
     bool held_ = false;
     Point queue_[QUEUE];
@@ -199,6 +223,95 @@ public:
 
 private:
     bool was_ = false;
+};
+
+/* A finger on a phone's touch pad. The phone says it landed at a place, then
+ * where it has got to, then that it lifted, and any number of those can come
+ * between two frames. A stroke is one landing to its lift, and the firmware
+ * sees each: down for a whole frame where it landed, because a tracing game
+ * begins there, then wherever the finger is by the next frame, and up once a
+ * frame has seen the last place it was. */
+class Finger {
+public:
+    static constexpr int STROKES = 8;
+
+    /* The finger is at (x, y). It landed there, or it was on the pad already
+     * and has moved. One whose stroke was called off, or that found STROKES
+     * waiting, does nothing until it has been lifted. */
+    void at(int16_t x, int16_t y) {
+        if (ignored_) return;
+        if (touching_) {
+            Stroke& s = strokes_[(head_ + count_ - 1) % STROKES];
+            s.x = x;
+            s.y = y;
+        } else if (count_ == STROKES) {
+            ignored_ = true;
+        } else {
+            strokes_[(head_ + count_) % STROKES] = Stroke{x, y, x, y};
+            ++count_;
+            touching_ = true;
+        }
+    }
+    void lift() { ignored_ = touching_ = false; }
+
+    /* Every stroke is forgotten, and one that is down comes up now. */
+    void drop() {
+        ignored_ = ignored_ || touching_;
+        touching_ = false;
+        head_ = count_ = 0;
+        if (phase_ == Phase::Down) phase_ = Phase::Dropped;
+    }
+
+    /* A frame of the firmware's is about to begin. `mayLand` is false while
+     * another press is down or only just up. */
+    void frameBegins(bool mayLand = true) {
+        if (phase_ == Phase::Dropped) {   // this frame is the whole one it is up in
+            phase_ = Phase::Up;
+            return;
+        }
+        if (phase_ == Phase::Down) {
+            const Stroke& s = strokes_[head_];
+            if (!held() && x_ == s.x && y_ == s.y) {
+                head_ = (head_ + 1) % STROKES;
+                --count_;
+                phase_ = Phase::Up;
+                return;
+            }
+            x_ = s.x;
+            y_ = s.y;
+            return;
+        }
+        phase_ = Phase::None;   // up for a whole frame, if it was up at all
+        if (count_ == 0 || !mayLand) return;
+        x_ = strokes_[head_].landX;
+        y_ = strokes_[head_].landY;
+        phase_ = Phase::Down;
+    }
+
+    /* Whether it is down for the firmware now, and where. */
+    bool down(int16_t& x, int16_t& y) const {
+        if (phase_ != Phase::Down) return false;
+        x = x_;
+        y = y_;
+        return true;
+    }
+    /* Down, and still on the pad: it stays down for as long as it likes. */
+    bool held() const { return phase_ == Phase::Down && touching_ && count_ == 1; }
+    /* Down, or not yet up again for a whole frame. */
+    bool running() const { return phase_ != Phase::None; }
+
+private:
+    struct Stroke {
+        int16_t landX = 0, landY = 0;
+        int16_t x = 0, y = 0;   // the last place it was
+    };
+    enum class Phase : uint8_t { None, Down, Dropped, Up };
+    Stroke strokes_[STROKES];   // the one that is down is the first
+    int head_ = 0, count_ = 0;
+    bool touching_ = false;     // the last of them has not lifted
+    bool ignored_ = false;
+    Phase phase_ = Phase::None;
+    int16_t x_ = 0, y_ = 0;     // where this frame sees it
 };
 
 /* A press held for at least `ms` and for the whole frame after it began; one

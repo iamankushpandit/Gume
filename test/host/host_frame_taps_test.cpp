@@ -15,7 +15,8 @@
  * each frame and, in a frame that waits, inside its delay(). Frames of 5 ms,
  * 20 ms (the budget) and 400 ms (a full repaint on a slow Pi, or any frame
  * under the sanitizers). HostInput.cpp's own use of it is
- * host_input_keys_test.cpp's.
+ * host_input_keys_test.cpp's, and what phones type, answer and touch is
+ * phone_press_test.cpp's.
  *
  *   g++ -std=c++17 -O2 -Wall -Wextra -Werror -Ihost/src test/host/host_frame_taps_test.cpp -o frame_taps_test && ./frame_taps_test
  */
@@ -479,6 +480,114 @@ static void twoButtonsKeepOneOrder() {
     CHECK(own.down());
 }
 
+/* drop(): what is waiting is forgotten, and the one that is down is up at
+ * once -- for a whole frame, so the next is a press of its own. */
+static void droppedPressIsOver() {
+    Taps t;
+    int16_t x = 0, y = 0;
+    for (int i = 0; i < 3; ++i) CHECK(t.push(10, 20));
+    t.hold(true);
+    t.frameBegins(1000);
+    CHECK(t.down(x, y) && t.running());
+    t.drop();                              // part way through the frame that has seen it
+    CHECK(!t.down() && t.running() && t.waiting() == 0);
+    CHECK(t.seen() == t.pushed());         // nothing is left waiting for one that never comes
+    CHECK(t.push(30, 40));
+    t.frameBegins(1400);
+    CHECK(!t.down() && t.running());       // up for this one
+    t.frameBegins(1400 + TAP_UP_MS - 1);
+    CHECK(!t.down());                      // and for its time
+    t.frameBegins(1400 + TAP_UP_MS);
+    CHECK(t.down(x, y) && x == 30 && y == 40);
+    t.frameBegins(1400 + TAP_UP_MS + TAP_DOWN_MS);
+    CHECK(!t.down());                      // the hold went with what was dropped
+    t.frameBegins(3000);
+    CHECK(t.idle() && !t.running());
+    t.drop();                              // with nothing down there is nothing to come up
+    CHECK(t.idle());
+    CHECK(t.push(1, 1));
+    t.frameBegins(3001);
+    CHECK(t.down());
+}
+
+/* A finger on a phone's touch pad: where it landed, where it went, and up
+ * once the last of it has been seen. */
+static void fingerIsSeenWhole() {
+    Finger f;
+    int16_t x = 0, y = 0;
+    f.frameBegins();
+    CHECK(!f.down(x, y) && !f.running());
+    /* A tap and a stroke, both over before anybody looked. */
+    f.at(10, 10);
+    f.at(10, 10);
+    f.lift();
+    f.at(20, 20);
+    f.at(25, 20);
+    f.at(30, 20);
+    f.lift();
+    CHECK(!f.down(x, y));                  // a frame begins it
+    f.frameBegins();
+    CHECK(f.down(x, y) && x == 10 && y == 10 && !f.held());
+    f.frameBegins();
+    CHECK(!f.down(x, y) && f.running());
+    f.frameBegins();
+    CHECK(f.down(x, y) && x == 20);
+    f.frameBegins();
+    CHECK(f.down(x, y) && x == 30);
+    f.frameBegins();
+    CHECK(!f.down(x, y) && f.running());
+    f.frameBegins();
+    CHECK(!f.down(x, y) && !f.running());
+    /* One that stays down stays down, and follows. */
+    f.at(50, 50);
+    for (int i = 0; i < 40; ++i) {
+        f.frameBegins();
+        CHECK(f.down(x, y) && f.held() && x == 50 + (i > 0 ? i - 1 : 0));
+        f.at(static_cast<int16_t>(50 + i), 50);
+    }
+    /* Called off: up at once and for a whole frame, and the rest of that
+     * stroke is nothing. The next is a press again. */
+    f.drop();
+    CHECK(!f.down(x, y) && f.running());
+    f.at(90, 90);
+    f.frameBegins();
+    CHECK(!f.down(x, y) && f.running());
+    f.frameBegins();
+    CHECK(!f.down(x, y) && !f.running());
+    f.at(95, 95);
+    f.lift();
+    f.frameBegins();
+    CHECK(!f.running());
+    f.at(60, 60);
+    f.lift();
+    f.frameBegins(false);                  // somebody else's press is down
+    CHECK(!f.running());
+    f.frameBegins();
+    CHECK(f.down(x, y) && x == 60);
+    f.frameBegins();
+    f.frameBegins();
+    CHECK(!f.running());
+    /* Called off with nobody on the pad, the next landing counts. */
+    f.drop();
+    f.at(70, 70);
+    f.frameBegins();
+    CHECK(f.down(x, y) && x == 70);
+    f.lift();
+    f.frameBegins();
+    f.frameBegins();
+    /* No more than STROKES wait, and one past them is no part of the last. */
+    for (int i = 0; i < Finger::STROKES + 2; ++i) {
+        f.at(static_cast<int16_t>(100 + i), 0);
+        f.lift();
+    }
+    int seen = 0;
+    for (int i = 0; i < 100; ++i) {
+        f.frameBegins();
+        if (f.down(x, y)) CHECK(x == 100 + seen++);
+    }
+    CHECK(seen == Finger::STROKES && !f.running());
+}
+
 int main() {
     tapTiming();
     tapsArriveOnce();
@@ -491,6 +600,8 @@ int main() {
     aPhonesTapIsKnown();
     aButtonIsHeld();
     twoButtonsKeepOneOrder();
+    droppedPressIsOver();
+    fingerIsSeenWhole();
     std::printf("host_frame_taps_test: all passed\n");
     return 0;
 }

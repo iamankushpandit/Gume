@@ -21,6 +21,11 @@
  * kernel: real FAT32 and exFAT mounts, and a real slot, are by hand
  * (docs/TESTS.md).
  *
+ * The console's S30slots hands none of those variables on, whatever it was
+ * handed itself: init's environment has every unknown word of the kernel's
+ * command line in it, and that is on a partition any computer can write
+ * (issue 69).
+ *
  *   g++ -std=c++17 -O2 -Wall -Wextra test/host/braino_slots_test.cpp -o braino_slots_test && ./braino_slots_test
  */
 
@@ -36,6 +41,7 @@
 namespace {
 
 const char* SCRIPT = "host/rg40xxv/board/overlay/usr/bin/braino-slots";
+const char* STARTER = "host/rg40xxv/board/overlay/etc/init.d/S30slots";
 
 int checks = 0;
 int failures = 0;
@@ -161,6 +167,38 @@ void stop() {
     waitpid(watcher, &status, 0);
     CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
     put(work + "/go", "1000000");   // lets the last stand-in sleep end
+}
+
+/* S30slots, started as init would with those words on the command line, and a
+ * stand-in for braino-slots that writes down how it was called. */
+void handsNothingOn() {
+    std::string script = get(STARTER);
+    CHECK(!script.empty());
+    for (size_t at; (at = script.find('\r')) != std::string::npos;) script.erase(at, 1);
+    const auto swap = [&script](const std::string& from, const std::string& to) {
+        int n = 0;
+        for (size_t at = 0; (at = script.find(from, at)) != std::string::npos; at += to.size()) {
+            script.replace(at, from.size(), to);
+            ++n;
+        }
+        return n;
+    };
+    CHECK(swap("/usr/bin/braino-slots", work + "/starter-slots") >= 3);
+    CHECK(swap("/run/braino-slots.pid", work + "/starter.pid") == 1);
+    put(work + "/S30slots", script);
+    put(work + "/starter-slots",
+        "#!/bin/sh\necho \"called${1:+ }$1\" >>'" + work + "/starter-calls'\n"
+        "env | grep '^BRAINO_' >>'" + work + "/starter-env'\nexit 0\n", 0755);
+    const std::string handed = "BRAINO_SLOT_DIR=/data BRAINO_SLOT_DEV=/tmp BRAINO_SLOT_SYS=/tmp BRAINO_SLOT_LOG=/tmp/x "
+                               "BRAINO_WALK_LOG=1 KEPT=1 sh ./S30slots ";
+    sh(handed + "start");
+    for (int i = 0; i < 500 && count(get(work + "/starter-calls"), "called") < 2; ++i) usleep(20000);
+    sh(handed + "stop");
+    const std::string called = get(work + "/starter-calls");
+    CHECK(count(called, "called") == 3);
+    CHECK(count(called, "called once") == 1);
+    CHECK(count(called, "called stop") == 1);
+    CHECK(get(work + "/starter-env").empty());
 }
 
 void atBoot() {
@@ -317,6 +355,7 @@ int main(int argc, char** argv) {
         "#!/bin/sh\necho look >>\"$T/looks\"\nn=$(grep -c look \"$T/looks\")\n"
         "while [ -d \"$T\" ] && [ \"$(cat \"$T/go\")\" -le \"$n\" ]; do /bin/sleep 0.02; done\n", 0755);
 
+    handsNothingOn();
     atBoot();
     inAndOut();
     putBackQuickly();

@@ -82,8 +82,9 @@ jobs:
 
       # The sanitizers are the point: the walk fails on a report from either,
       # and a Release build would walk past a read of freed memory. The test
-      # hooks are how the walk knows the pairing code it types
-      # (BRAINO_PHONE_CODE); no other build reads it (issue 57).
+      # hooks are how the walk knows the pairing code it types and reads the
+      # screen (BRAINO_PHONE_CODE, BRAINO_WALK_LOG); no other build reads those
+      # variables (issues 57 and 69).
       - name: Build Braino for a PC, with the sanitizers
         env:
           CARD_GAMES: ${{ inputs.card-games && 'ON' || 'OFF' }}
@@ -143,11 +144,26 @@ jobs:
           SDL_AUDIODRIVER: dummy
         run: python3 tools/about_fit_test.py build/walk/braino
 
+      # Every variable a test sets, set on this test build: each must do its
+      # job, or the same check on ci.yml's product build would pass because
+      # it looks for the wrong thing (issue 69).
+      - name: A test build honours the variables a test sets
+        if: ${{ !inputs.card-games && !cancelled() }}
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 tools/test_switches_test.py build/walk/braino --expect honoured
+
       # What a phone may do (issue 72): one that never typed the television's
       # code sends every message there is on every kind of screen and changes
       # nothing outside a game, and three wrong PINs from phones start a wait
-      # that nothing a phone sends gets round. The phones' code is the same
-      # with card games on, so it runs once.
+      # that nothing a phone sends gets round. And how one gets there (issue
+      # 82): the join card stays while it is needed, and comes back when the
+      # network it was for has gone. And what a room playing does to the idle
+      # time (issue 83): no saver comes over it, and the administrator's
+      # session ends all the same. And that what a phone types, taps or
+      # answers arrives whole on a slow console (issue 85). The phones' code
+      # is the same with card games on, so it runs once.
       - name: What a phone may do, with and without the code
         if: ${{ !inputs.card-games && !cancelled() }}
         env:
@@ -181,6 +197,16 @@ jobs:
           SDL_VIDEODRIVER: dummy
           SDL_AUDIODRIVER: dummy
         run: python3 wasm/sandbox/two_folders.py build/walk/braino "$RUNNER_TEMP/two-folders"
+
+      # A game's screen after the lock and the saver, told to draw it again or
+      # not, Tap Square's menu among them; and a card that takes four seconds
+      # over a save, which must not end the game (issue 107).
+      - name: A card game after the console wakes
+        if: inputs.card-games && !cancelled()
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 wasm/sandbox/wake.py build/walk/braino "$RUNNER_TEMP/wake" "$RUNNER_TEMP/apps/tapsquare"
 
       # Games that try to keep the console (wasm/stuck/make.py, by hand too):
       # loops at load, in init() and in a frame, a loop of big memory copies,

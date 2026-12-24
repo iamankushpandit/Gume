@@ -19,6 +19,10 @@
 #   emcmake cmake -S host/web -B build/web -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/web
 #
+# -DBRAINO_TEST_HOOKS=ON makes it a test build, which is what a driver needs:
+# only that one reads BRAINO_HOST_COMMANDS, BRAINO_SHOTS and BRAINO_TAPS
+# (host/src/HostTestEnv.h). It is published nowhere either way.
+#
 # Both run the firmware on a worker thread (PROXY_TO_PTHREAD), because its
 # loop paces itself with delay() and a browser's main thread may not block.
 # The firmware draws into the shim's frame buffer as on the PC build; the page
@@ -51,6 +55,10 @@ add_library(braino_objects OBJECT
 braino_firmware_target(braino_objects "Host-Web"
   "${CMAKE_CURRENT_SOURCE_DIR}/shim" "${BRAINO_HOST_DIR}/src")
 target_compile_definitions(braino_objects PRIVATE GUME_VERSION_TAG="web")
+option(BRAINO_TEST_HOOKS "Read the variables a test sets (BRAINO_HOST_COMMANDS, BRAINO_SHOTS, ...)" OFF)
+if(BRAINO_TEST_HOOKS)
+  target_compile_definitions(braino_objects PRIVATE GUME_HOST_TEST_HOOKS=1)
+endif()
 target_compile_options(braino_objects PRIVATE -pthread -Wall
   "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/shim/WebPrelude.h")
 

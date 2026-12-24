@@ -35,8 +35,19 @@
  * image directly, never through the SPI controller the operation drives, so
  * nothing is read half-written; a mapping (flash_mmap.c) still reaches it,
  * because spi_flash_mmap_pages() flushes the cache after changing the MMU
- * table and QEMU rereads the changed pages on a flush. Before the scheduler
- * starts the original runs, as the boot path expects.
+ * table and QEMU rereads the changed pages on a flush.
+ *
+ * Before the scheduler starts there is nothing to suspend, and the cache
+ * stays on there too. The original ran then until issue 112, and could stop
+ * the start: ESP-IDF lets core 1 go (call_start_cpu1) and then reads the
+ * flash on core 0, turning both caches off, while core 1 has still to fetch
+ * its start function's address from a table in the flash. That order is
+ * ESP-IDF's own, on a board as well as here, and not a fault of the emulator:
+ * nothing makes core 0 wait, and on the chip only timing keeps the two apart,
+ * core 1 being there about a tenth of a millisecond later. In QEMU each core
+ * is a thread of the host's, and on a busy one core 1 came later still, read
+ * 0xbaadbaad with the cache off, and panicked "Cache disabled but cached
+ * memory region accessed" before the app's first line.
  *
  * Linked into env:qemu alone, with -Wl,--wrap for each function this file
  * defines a __wrap_ of (platformio.ini); tools/check_platforms.py --elf fails
@@ -50,31 +61,24 @@ extern "C" {
 
 void spi_flash_op_lock(void);
 void spi_flash_op_unlock(void);
-void __real_spi_flash_disable_interrupts_caches_and_other_cpu(void);
-void __real_spi_flash_enable_interrupts_caches_and_other_cpu(void);
 
 namespace {
-// Whether the operation in progress went to the original, so its end does.
-bool realGuard = false;
+// Whether the operation in progress suspended the scheduler, so its end
+// resumes it. Written only with the flash-operation lock held.
+bool suspended = false;
 }
 
 void IRAM_ATTR __wrap_spi_flash_disable_interrupts_caches_and_other_cpu(void) {
-    if (xTaskGetSchedulerState() == taskSCHEDULER_NOT_STARTED) {
-        realGuard = true;
-        __real_spi_flash_disable_interrupts_caches_and_other_cpu();
-        return;
-    }
     spi_flash_op_lock();
-    vTaskSuspendAll();
+    suspended = xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED;
+    if (suspended) vTaskSuspendAll();
 }
 
 void IRAM_ATTR __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(void) {
-    if (realGuard) {
-        realGuard = false;
-        __real_spi_flash_enable_interrupts_caches_and_other_cpu();
-        return;
+    if (suspended) {
+        suspended = false;
+        xTaskResumeAll();
     }
-    xTaskResumeAll();
     spi_flash_op_unlock();
 }
 

@@ -389,7 +389,7 @@ void BrainoApp::updateLock(const TouchPoint& touch, uint32_t nowMs) {
     if (lockHolding_ && nowMs - lockHoldStartMs_ >= LOCK_HOLD_MS) {
         board_.beepOk();
         lockHolding_ = false;
-        lastActivityMs_ = nowMs;
+        idle_.start(nowMs);
         resumeUnderlyingScreen();
         return;
     }
@@ -397,8 +397,11 @@ void BrainoApp::updateLock(const TouchPoint& touch, uint32_t nowMs) {
     /* Nobody unlocked. Go back the way we came rather than sitting lit: a
      * lock screen burning the battery for the rest of the afternoon is the
      * failure the saver and sleep exist to prevent. SaverOnly says the panel
-     * must never blank, so that policy gets the saver back instead. */
-    if (nowMs - lockActivityMs_ > LOCK_TIMEOUT_MS) {
+     * must never blank, so that policy gets the saver back instead.
+     *
+     * Not while a room plays a group game drawn over this screen, which takes
+     * every press: nobody can hold the button, and the game would go dark. */
+    if (nowMs - lockActivityMs_ > LOCK_TIMEOUT_MS && !idle_.playing(nowMs, idleAfterMs())) {
         if (board_.idleAction() == Board::IdleAction::SaverOnly) {
             enterScreenSaver();
         } else {

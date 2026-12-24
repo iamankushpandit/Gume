@@ -245,6 +245,9 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
             markDirty();
             return;
         case Pane::GameList: {
+            /* A card's games came in this very frame: the press was for the
+             * list still on the panel. */
+            if (needsFullRender()) return;
             const uint8_t perPage = static_cast<uint8_t>(
                 listRows(static_cast<int16_t>(host.display().height()), true) *
                 listCols(static_cast<int16_t>(host.display().width())));

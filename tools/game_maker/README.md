@@ -97,7 +97,8 @@ by setup on every system:
 - **Opening the game on every shape of console** needs the PC build of
   Braino! with card games on and its test hooks
   (`cmake -S host -B <dir> -DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON`:
-  only a test build takes the pairing code the television shape types),
+  only a test build takes the commands that open and play a game, and the
+  pairing code the television shape types),
   which is a native program: cmake, a C++ compiler and SDL2. That is Linux,
   or WSL on Windows, today. The maker builds it where it can and uses the one
   named in `BRAINO_HOST_BIN` otherwise. Without it a game is still written,

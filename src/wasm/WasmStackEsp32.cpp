@@ -15,6 +15,8 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include "hal/Watchdog.h"
+
 /* A task of its own, rather than ESP-IDF's esp_execute_shared_stack_function()
  * on the loop task: with that, the overflow check named loopTask whichever
  * stack had run out, and nothing could say how deep the interpreter went.
@@ -34,6 +36,7 @@ TaskHandle_t task_ = nullptr;
 TaskHandle_t caller_ = nullptr;
 void (*job_)() = nullptr;
 void (*back_)() = nullptr;   // what onConsole() hands back to the loop
+void (*card_)() = nullptr;   // what onCard() runs between two looks at the watchdog
 
 /* What the interpreter's task tells the loop: the call is done, or it wants
  * something run on the loop's stack first. */
@@ -103,6 +106,17 @@ void onConsole(void (*fn)()) {
     back_ = fn;
     xTaskNotify(caller_, CALL_BACK, eSetValueWithOverwrite);
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+}
+
+/* Ending a pause starts the watchdog's twelve seconds again (Watchdog.h).
+ * On the loop's own task, which is the one it watches. */
+void onCard(void (*fn)()) {
+    card_ = fn;
+    onConsole([] {
+        { Watchdog::Pause again; }
+        card_();
+        { Watchdog::Pause again; }
+    });
 }
 
 uint32_t untouched() {

@@ -13,9 +13,10 @@
  * PhoneGuard.h's.
  *
  * Every press a phone makes asks here. Its touch pad, its typing and a
- * group's answer to a quiz come through HostPhones::tap(); its OK, Back,
- * Tab, Prev and Next, and the page an arrow turns, through
- * HostPhones::mayPress(). Home is the console's own Home and always goes. */
+ * group's answer to a quiz come through HostPhones::tap()
+ * (HostPhonesPress.cpp); its OK, Back, Tab, Prev and Next, and the page an
+ * arrow turns, through HostPhones::mayPress(). Home is the console's own Home
+ * and always goes. */
 #include "HostPhonesState.h"
 #include "HostRuntime.h"
 #include "PhoneGuard.h"
@@ -31,11 +32,11 @@
 namespace HostPhones {
 namespace detail {
 
+TFT_eSPI* screen = nullptr;
 bool buttonHeld = false;
 
 namespace {
 
-TFT_eSPI* screen = nullptr;   // as tick() was last given it
 bool pinPadWasUp = false;
 /* A phone has pressed on the PIN pad that is up, so what the pad judges next
  * is counted. */
@@ -62,8 +63,7 @@ bool pinWaiting() { return PinTries::shared().waiting(millis()); }
  * every key and finger they hold is let go. */
 void endPresses() {
     clearTyping();
-    touch(false, 0, 0);
-    tapUntilMs = 0;
+    dropPresses();
     for (Phone& p : phones) releaseKeys(p);
 }
 
@@ -78,6 +78,8 @@ void watchScreen(TFT_eSPI* panel) {
     phoneInPin = false;
     if (up) endPresses();
 }
+
+bool panelDark() { return screen && screen->asleep(); }
 
 bool mayType() { return judged(false) != PhoneGuard::Press::Refuse; }
 

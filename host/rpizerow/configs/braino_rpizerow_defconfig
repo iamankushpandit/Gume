@@ -32,7 +32,9 @@ BR2_TOOLCHAIN_BUILDROOT_CXX=y
 BR2_PACKAGE_BRAINO=y
 # --- end of the Braino program ----------------------------------------------
 
-BR2_GLOBAL_PATCH_DIR="board/raspberrypi/patches"
+# Buildroot's own patches for this kernel, then this tree's: the board's one
+# timer must never be left with an alarm in the past (board/patches/linux).
+BR2_GLOBAL_PATCH_DIR="board/raspberrypi/patches $(BR2_EXTERNAL_BRAINO_RPIZEROW_PATH)/board/patches"
 
 BR2_TARGET_GENERIC_HOSTNAME="braino"
 BR2_TARGET_GENERIC_ISSUE="Braino!"

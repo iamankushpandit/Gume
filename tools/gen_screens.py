@@ -5556,83 +5556,17 @@ _WS_WORDS = (("BEAR", (4, 3), (-1, 1)), ("CLOUD", (0, 0), (1, 0)),
              ("PLANT", (6, 1), (0, 1)), ("ROBIN", (0, 2), (1, 1)))
 
 
-# The found-word scenes of src/games/WordSearchArt.cpp, the two the gameplay
-# animation plays (ROBIN flies, BEAR walks), restated step for step. Each cell
-# is drawn on its own image and pasted, which is the device's viewport: the
-# scene never leaves the word's cells.
-_WS_STEPS = 24
-_WS_SIN16 = (0, 12, 24, 36, 45, 53, 59, 63, 64, 63, 59, 53, 45, 36, 24, 12)
-_WS_SKY, _WS_BLACK, _WS_FLAME = (130, 190, 240), (20, 20, 20), (250, 140, 30)
-_WS_ART = {"ROBIN": ("fly", (220, 50, 50)), "BEAR": ("trot", (140, 90, 50))}
-
-
-def _ws_isin(a):
-    a &= 31
-    return -_WS_SIN16[a & 15] if a & 16 else _WS_SIN16[a & 15]
-
-
-def _ws_div(a, b):
-    """C++ integer division, which truncates toward zero."""
-    return int(a / b)
-
-
-def _ws_dim(c):
-    return tuple((v >> 1) & 0xF8 for v in c)
-
-
-def _ws_scene_cell(box, word, k, step, x0, y0, sx, sy, n):
-    """One cell of a word's scene, as WordSearchArt::drawCell() paints it."""
-    kind, tint = _WS_ART[word]
-    bx, by, bw, bh = box
-    im = Image.new("RGB", (bw, bh), SUCCESS)
+def _ws_card(im, area, word, upto=None):
+    """The card a found word's picture is built on (WordSearchCard.cpp), over
+    the middle of the grid; the first `upto` parts of the picture."""
+    import word_pictures
     d = ImageDraw.Draw(im)
-    c = bw * 7 // 5             # a traveller is drawn at 1.4 cells' unit (big())
-    q = 1000 if step >= _WS_STEPS - 1 else _ws_div(step * 1000, _WS_STEPS - 1)
-    P = -700 + _ws_div(q * (1000 * (n - 1) + 1400), 1000)
-    near = -1400 < P - 1000 * k < 1400
-    f = -1 if sx < 0 else 1
-    X, Y = x0 + _ws_div(sx * P, 1000) - bx, y0 + _ws_div(sy * P, 1000) - by
-    cx, cy = bw // 2, bh // 2
-
-    def circ(x, y, r, col):
-        d.ellipse([x - r, y - r, x + r, y + r], fill=col)
-
-    def capsule(x, y, half, r, col):
-        circ(x - half, y, r, col); circ(x + half, y, r, col)
-        d.rectangle([x - half, y - r, x + half, y + r], fill=col)
-
-    if kind == "fly":
-        d.rectangle([0, 0, bw, bh], fill=_WS_SKY)
-        if near:
-            y = Y + _ws_div(_ws_isin(step * 3) * bw, 64 * 8)
-            tip = _ws_div(-c, 3) if step & 2 else c // 4
-            d.polygon([(X - c // 8, y), (X + c // 10, y), (X - f * (c // 20), y + tip)], fill=_ws_dim(tint))
-            capsule(X, y, c // 8, c // 8, tint)
-            hy = y - c // 12
-            circ(X + f * (c // 6), hy, c // 10, tint)
-            d.polygon([(X + f * (c // 4), hy - 1), (X + f * (c // 4), hy + 2),
-                       (X + f * (c // 4 + c // 8), hy + 1)], fill=_WS_FLAME)
-            d.point((X + f * (c // 5), hy - 1), fill=_WS_BLACK)
-    else:
-        g = bh * 3 // 4
-        d.rectangle([0, g, bw, bh], fill=_ws_dim(SUCCESS))
-        if near:
-            y = g - c // 4 - (1 if step & 2 else 0)
-            lean = c // 16 if step & 2 else -(c // 16)
-            leg = _ws_dim(tint)
-            for side in (-1, 1):
-                lx = X + side * (c // 8)
-                d.line([(lx, y), (lx + lean, g)], fill=leg)
-                d.line([(lx + 1, y), (lx + 1 - lean, g)], fill=leg)
-            d.line([(X - f * (c // 4), y - 1), (X - f * (c // 4 + c // 8), y - c // 6)], fill=leg)
-            capsule(X, y, c // 7, c // 8, tint)
-            hx, hy = X + f * (c // 4), y - c // 8
-            d.polygon([(hx - c // 12, hy - c // 12), (hx, hy - c // 5), (hx + c // 12, hy - c // 12)], fill=tint)
-            circ(hx, hy, c // 9, tint)
-            d.point((hx + f * (c // 20), hy - 1), fill=_WS_BLACK)
-    # the outer pixel of the box is the ground, as on the device's viewport
-    d.rectangle([0, 0, bw - 1, bh - 1], outline=SUCCESS)
-    return im
+    w, h, size = 124, 150, 116
+    x, y = area[0] + (area[2] - w) // 2, area[1] + (area[3] - h) // 2
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 8, fill=SURFACE, outline=TEXT)
+    d.text((x + w / 2, y + 5 + size + 14), word, font=F4, fill=TEXT, anchor="mm")
+    for part in word_pictures.parts(word_pictures.pictures()[word])[0][:upto]:
+        word_pictures.draw(d, (x + 4, y + 5, size), part, TEXT, SURFACE)
 
 
 def _ws_cells(word):
@@ -5641,7 +5575,7 @@ def _ws_cells(word):
 
 
 def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall=False,
-               scene=None):
+               card=None, to_go=4, finds=None, check=False):
     """Word Search, level 5: CLOUD and PLANT found, ROBIN being dragged.
 
     Geometry from WordSearchDraw.cpp's layoutFor(). Landscape: the grid's area
@@ -5652,8 +5586,13 @@ def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall
     Hint at (166, 276, 68, 28). A cell is min(28, area.h/rows, area.w/cols),
     the grid centred in its area, each cell a box a pixel in from its
     neighbours. `line` is the two ends held (None for none), which is how
-    tools/gen_gameplay.py plays it; `scene` is (word, step), a found word's
-    scene on that frame (WordSearchArt.cpp).
+    tools/gen_gameplay.py plays it; `card` is (word, parts), a found word's
+    picture built that far, None for all of it. `to_go` is how many right
+    puzzles the next level is off (drawGoal()): in landscape under the level's
+    name, with the list 21px lower; upright beside it. `finds` is Word Search
+    with no list: the words found, newest first, in place of the list, and
+    Check and Done in place of Hint (WordSearchNoList.cpp); with `done`, the
+    hidden words instead, the missed ones lit in the grid.
     """
     w, h = (PW, PH) if tall else (W, H)
     im, d = blank(w, h); topbar(d, "Word Search", w=w)
@@ -5662,7 +5601,7 @@ def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall
         words_x, words_y, word_w, per_col, hint = 6, 238, 80, 4, (w - 74, 276, 68, 28)
     else:
         area, level, name = (6, 36, 232, 198), (244, 34), (244, 52)
-        words_x, words_y, word_w, per_col, hint = 244, 66, w - 250, 8, (244, 206, w - 250, 28)
+        words_x, words_y, word_w, per_col, hint = 244, 66 + 21, w - 250, 8, (244, 206, w - 250, 28)
     rows, cols = len(_WS_GRID), len(_WS_GRID[0])
     s = min(28, area[3] // rows, area[2] // cols)
     gx, gy = area[0] + (area[2] - s * cols) // 2, area[1] + (area[3] - s * rows) // 2
@@ -5673,39 +5612,243 @@ def wordsearch(found=("CLOUD", "PLANT"), line=((0, 2), (2, 4)), done=False, tall
         dr, dc = (r2 > r1) - (r2 < r1), (c2 > c1) - (c2 < c1)
         lit = {(r1 + dr * k, c1 + dc * k) for k in range(n + 1)}
     green = {cell for wd in found for cell in _ws_cells(wd)}
+    missed = [wd for wd, _, _ in _WS_WORDS if wd not in found] if finds is not None and done else []
+    amber = {cell for wd in missed for cell in _ws_cells(wd)}
     for r in range(rows):
         for c in range(cols):
-            fill = ACCENT if (r, c) in lit else SUCCESS if (r, c) in green else SURFACE
+            fill = (ACCENT if (r, c) in lit else SUCCESS if (r, c) in green else
+                    WARN if (r, c) in amber else SURFACE)
             ink = TEXT if fill == SURFACE else on_fill(fill)
             x, y = gx + c * s + 1, gy + r * s + 1
             d.rectangle([x, y, x + s - 3, y + s - 3], fill=fill,
                         outline=OUTLINE if fill == SURFACE else fill)
             d.text((x + (s - 2) / 2, y + (s - 2) / 2 + 1), _WS_GRID[r][c], font=F2, fill=ink, anchor="mm")
-    if scene is not None:
-        word, step = scene
-        _, (r0, c0), (dr, dc) = next(x for x in _WS_WORDS if x[0] == word)
-        for k, (r, c) in enumerate(_ws_cells(word)):
-            box = (gx + c * s + 1, gy + r * s + 1, s - 2, s - 2)
-            im.paste(_ws_scene_cell(box, word, k, step, gx + c0 * s + 1 + (s - 2) // 2,
-                                    gy + r0 * s + 1 + (s - 2) // 2, dc * s, dr * s, len(word)),
-                     (box[0], box[1]))
+    if card is not None:
+        _ws_card(im, area, *card)
     d.text((level[0] + 2, level[1]), "Level 5", font=F2, fill=TEXT)
-    d.text((name[0] + 2, name[1] + 2), "All found!" if done else "Both slants", font=F1,
-           fill=SUCCESS if done else MUTED)
+    d.text((name[0] + 2, name[1] + 2), "You found %d" % len(finds) if missed else "All found!" if done
+           else "Both slants", font=F1, fill=TEXT if missed else SUCCESS if done else MUTED)
+    gx0, gy0 = (134, 221) if tall else (244, 66)
+    for i in range(6):
+        cx, cy = gx0 + 5 + i * 9, gy0 + (6 if tall else 5)
+        d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=SUCCESS if i < 6 - to_go else MUTED)
+        if i >= 6 - to_go:
+            d.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=BG)
+    d.text((gx0 + 58, gy0 + 3) if tall else (gx0 + 2, gy0 + 11), "%d to go" % to_go, font=F1, fill=TEXT)
+    if finds is not None and not done:
+        check_r = (166, 242, 68, 28) if tall else (244, 172, w - 250, 28)
+        for i, wd in enumerate((["Found: %d" % len(finds)] + list(finds))[:8 if tall else 5]):
+            d.text((words_x + (i // per_col) * word_w + 2, words_y + (i % per_col) * 17 + 8), wd, font=F2,
+                   fill=MUTED if i else TEXT, anchor="lm")
+        button(d, check_r, "Check", fill=ACCENT if check else SURFACE, tc=on_fill(ACCENT) if check else MUTED)
+        button(d, hint, "Done")
+        return im
     for i, (wd, _, _) in enumerate(_WS_WORDS):
         x = words_x + (i // per_col) * word_w
         y = words_y + (i % per_col) * 17
         got = wd in found
-        d.text((x + 2, y + 8), wd, font=F2, fill=MUTED if got else TEXT, anchor="lm")
+        if wd in missed:
+            d.rectangle([x, y, x + d.textlength(wd, font=F2) + 3, y + 15], fill=WARN)
+        d.text((x + 2, y + 8), wd, font=F2, fill=MUTED if got else on_fill(WARN) if wd in missed else TEXT,
+               anchor="lm")
         if got:
             d.rectangle([x + 1, y + 8, x + 1 + d.textlength(wd, font=F2) + 1, y + 9], fill=SUCCESS)
-    button(d, hint, "Hint")
+    button(d, hint, "Next" if missed else "Hint")
     return im
+
+
+def wordsearch_no_list(tall=False):
+    """No list: three words found, one of them (PLAN) one nobody hid."""
+    return wordsearch(found=("CLOUD", "PLANT"), line=None, finds=("PLAN", "PLANT", "CLOUD"), to_go=2, tall=tall)
+
+
+def wordsearch_no_list_over(tall=False):
+    """No list, after Done: what was missed is lit, and stays until Next."""
+    return wordsearch(found=("BEAR", "CLOUD", "PLANT", "ROBIN"), line=None, done=True, to_go=4,
+                      finds=("BEAR", "ROBIN", "PLAN", "PLANT", "CLOUD"), tall=tall)
 
 
 def wordsearch_tall():
     """Word Search, upright: the grid on top, the words in two columns below."""
     return wordsearch(tall=True)
+
+
+# Word Search for two players passing the console (WordSearchTwoDraw.cpp): the
+# same grid with four words in it. Player 1 is a disc in the accent, player 2
+# a square in WordSearchTurns.h's secondColour().
+_WS2_GRID = ("CGTOKSYA",
+             "LTUOAWRO",
+             "OFJKBAYE",
+             "UKZYEPQH",
+             "DXWBVTUS",
+             "GJLEMONF",
+             "ZPLANTKC")
+_WS2_WORDS = (("BEAR", (4, 3), (-1, 1)), ("CLOUD", (0, 0), (1, 0)),
+              ("LEMON", (5, 2), (0, 1)), ("PLANT", (6, 1), (0, 1)))
+_WS2_SHAPE = 21
+
+
+def _ws2_colour(player):
+    def gap(a, b):
+        return sum(abs((x >> n) - (y >> n)) * m for x, y, n, m in zip(a, b, (3, 2, 3), (8, 4, 8)))
+    if player == 0:
+        return ACCENT
+    if gap(ACCENT, WARN) >= 200 or gap(ACCENT, TEXT) <= gap(ACCENT, WARN):
+        return WARN
+    return TEXT
+
+
+def _ws2_shape(d, player, box, colour, ink=None):
+    """WordSearchGame::drawBadge(): a player's shape, with its number if ink."""
+    x, y, w = box
+    cx, cy = x + w // 2, y + w // 2
+    if player == 0:
+        d.ellipse([cx - w // 2, cy - w // 2, cx + w // 2, cy + w // 2], fill=colour)
+    else:
+        d.rectangle([x + 1, y + 1, x + w - 2, y + w - 2], fill=colour)
+    if ink is not None:
+        d.text((cx + 1, cy + 1), str(player + 1), font=F2, fill=ink, anchor="mm")
+
+
+def _ws2_line(a, b):
+    n = max(abs(b[0] - a[0]), abs(b[1] - a[1]))
+    dr, dc = (b[0] > a[0]) - (b[0] < a[0]), (b[1] > a[1]) - (b[1] < a[1])
+    return [(a[0] + dr * k, a[1] + dc * k) for k in range(n + 1)]
+
+
+def wordsearch_two(owner=None, turn=1, held=((4, 3), (1, 6)), wrong=None, given=(),
+                   say="Press Check, or change it", about=None, check=True, tall=False):
+    """Word Search for two: player 1 has CLOUD, player 2 is holding BEAR.
+
+    Geometry from WordSearchLayout.h's layoutForTwo(). `owner` is whose each
+    found word is, `held` the ends of the line being marked, `wrong` those of
+    a line just judged and `given` the words it gave away.
+    """
+    owner = {"CLOUD": 0} if owner is None else owner
+    about = turn if about is None else about
+    w, h = (PW, PH) if tall else (W, H)
+    im, d = blank(w, h); topbar(d, "Word Search", w=w)
+    if tall:
+        area, message = (6, 52, w - 12, 166), (6, 32, w - 12, 18)
+        chips = ((6, 222, 111, 27), (w - 117, 222, 111, 27))
+        words_x, words_y, word_w, per_col = 6, 254, 78, 2
+        hint, check_r = (w - 74, 254, 68, 26), (w - 74, 285, 68, 28)
+    else:
+        area, message = (6, 52, 232, 184), (6, 32, 232, 18)
+        chips = ((244, 34, w - 250, 27), (244, 65, w - 250, 27))
+        words_x, words_y, word_w, per_col = 244, 97, w - 250, 4
+        hint, check_r = (244, 169, w - 250, 28), (244, 203, w - 250, 28)
+    cells = {wd: [(r + dr * k, c + dc * k) for k in range(len(wd))] for wd, (r, c), (dr, dc) in _WS2_WORDS}
+    rows, cols = len(_WS2_GRID), len(_WS2_GRID[0])
+    s = min(28, area[3] // rows, area[2] // cols)
+    gx, gy = area[0] + (area[2] - s * cols) // 2, area[1] + (area[3] - s * rows) // 2
+    lit = set(_ws2_line(*held)) if held else set()
+    red = set(_ws2_line(*wrong)) - {c for wd in given for c in cells[wd]} if wrong else set()
+    n = s - 2
+    for r in range(rows):
+        for c in range(cols):
+            x, y = gx + c * s + 1, gy + r * s + 1
+            here = {owner[wd] for wd in owner if (r, c) in cells[wd]}
+            is_held = (r, c) in lit
+            if is_held:
+                here = {turn}
+            fill = ERROR if (r, c) in red else SURFACE
+            d.rectangle([x, y, x + n - 1, y + n - 1], fill=fill,
+                        outline=TEXT if is_held else OUTLINE if fill == SURFACE else fill)
+            ground = fill
+            if fill == SURFACE and 1 in here:
+                ground, i = _ws2_colour(1), 3 if is_held else 2
+                d.rectangle([x + i, y + i, x + n - 1 - i, y + n - 1 - i], fill=ground)
+            if fill == SURFACE and 0 in here:
+                ground, i = _ws2_colour(0), n // 2 - (2 if is_held or 1 in here else 1)
+                d.ellipse([x + n // 2 - i, y + n // 2 - i, x + n // 2 + i, y + n // 2 + i], fill=ground)
+            d.text((x + n / 2, y + n / 2 + 1), _WS2_GRID[r][c], font=F2, anchor="mm",
+                   fill=TEXT if ground == SURFACE else on_fill(ground))
+            if (r, c) in red and given:
+                d.line([(x + 2, y + 2), (x + n - 3, y + n - 3)], fill=on_fill(fill))
+                d.line([(x + 3, y + 2), (x + n - 2, y + n - 3)], fill=on_fill(fill))
+    _ws2_shape(d, about, (message[0] + 1, message[1] + 2, 13), _ws2_colour(about))
+    d.text((message[0] + 20, message[1] + 1), say, font=F2, fill=TEXT)
+    for p, (x, y, cw, ch) in enumerate(chips):
+        colour = _ws2_colour(p)
+        fill = colour if p == turn else PANEL
+        ink = on_fill(colour) if p == turn else TEXT
+        d.rectangle([x, y, x + cw - 1, y + ch - 1], fill=fill)
+        _ws2_shape(d, p, (x + 5, y + (ch - _WS2_SHAPE) // 2, _WS2_SHAPE), ink if p == turn else colour,
+                   on_fill(ink) if p == turn else on_fill(colour))
+        d.text((x + cw - 20, y + ch // 2 + 1), str(sum(o == p for o in owner.values())), font=F4,
+               fill=ink, anchor="mm")
+    for i, (wd, _, _) in enumerate(_WS2_WORDS):
+        x, cy = words_x + (i // per_col) * word_w, words_y + (i % per_col) * 17 + 8
+        d.text((x + 14, cy), wd, font=F2, fill=MUTED if wd in owner else TEXT, anchor="lm")
+        if wd in owner:
+            colour = _ws2_colour(owner[wd])
+            _ws2_shape(d, owner[wd], (x, cy - 4, 9), colour)
+            d.rectangle([x + 13, cy, x + 14 + d.textlength(wd, font=F2), cy + 1], fill=colour)
+    button(d, hint, "Hint")
+    colour = _ws2_colour(turn)
+    button(d, check_r, "Check", fill=colour if check else SURFACE, tc=on_fill(colour) if check else MUTED)
+    return im
+
+
+def wordsearch_two_miss(tall=False):
+    """Player 2 took PLANT and a letter too many: the word is player 1's."""
+    return wordsearch_two({"CLOUD": 0, "BEAR": 1, "PLANT": 0}, turn=1, held=None, wrong=((6, 1), (6, 6)),
+                          given=("PLANT",), say="Extra letters! Player 1 scores", about=0, check=False,
+                          tall=tall)
+
+
+def wordsearch_picture():
+    """ROBIN has just been found, and its picture is finished."""
+    return wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=None, card=("ROBIN", None))
+
+
+def wordsearch_choose(tall=False):
+    """How to play, asked as Word Search opens (drawChoose())."""
+    w, h = (PW, PH) if tall else (W, H)
+    im, d = blank(w, h); topbar(d, "Word Search", w=w)
+    y0, bh, step, head, foot = (70, 58, 64, 50, 266) if tall else (48, 48, 51, 39, 203)
+    d.text((w / 2, head), "How do you want to play?", font=F2, fill=TEXT, anchor="mm")
+    for i, (title, sub) in enumerate((("1 player", "At your level"), ("No list", "Find all you can"),
+                                      ("2 players", "Take turns"))):
+        x, y = 20, y0 + i * step
+        d.rounded_rectangle([x, y, x + w - 41, y + bh - 1], 8, fill=PANEL, outline=OUTLINE)
+        cy, ix = y + bh // 2, x + 34
+        if i == 1:
+            d.ellipse([ix - 10, cy - 10, ix + 10, cy + 10], fill=SUCCESS)
+            d.text((ix + 1, cy + 1), "?", font=F2, fill=on_fill(SUCCESS), anchor="mm")
+        for p in range(0 if i == 1 else i // 2 + 1):
+            _ws2_shape(d, p, (ix - 10 + (0 if i == 0 else -14 if p == 0 else 14), cy - 10, _WS2_SHAPE),
+                       _ws2_colour(p), on_fill(_ws2_colour(p)))
+        d.text((x + 68, cy - 8), title, font=F4, fill=TEXT, anchor="lm")
+        d.text((x + 68, cy + 12), sub, font=F2, fill=TEXT, anchor="lm")
+    lines = ("2 players: extra letters", "give the word away.")
+    for k, line in enumerate(lines):
+        d.text((20, foot + k * 18), line, font=F2, fill=TEXT)
+    return im
+
+
+def wordsearch_result(scores=(3, 1), won=(1, 0), tall=False):
+    """Two players' puzzle over (drawResult())."""
+    w, h = (PW, PH) if tall else (W, H)
+    im, d = blank(w, h); topbar(d, "Word Search", w=w)
+    boxes = ((20, 84, w - 40, 78), (20, 170, w - 40, 78)) if tall else ((20, 80, 136, 96), (164, 80, 136, 96))
+    winner = None if scores[0] == scores[1] else int(scores[1] > scores[0])
+    d.text((w / 2, 58 if tall else 56), "A draw!" if winner is None else "Player %d wins!" % (winner + 1),
+           font=F4, fill=TEXT, anchor="mm")
+    for i, (x, y, bw, bh) in enumerate(boxes):
+        colour = _ws2_colour(i)
+        fill, ink = (colour, on_fill(colour)) if winner == i else (PANEL, TEXT)
+        d.rounded_rectangle([x, y, x + bw - 1, y + bh - 1], 8, fill=fill)
+        cx, cy = x + bw // 2, y + bh * 2 // 5
+        _ws2_shape(d, i, (cx - 14 - _WS2_SHAPE, cy - _WS2_SHAPE // 2, _WS2_SHAPE),
+                   ink if winner == i else colour, on_fill(ink) if winner == i else on_fill(colour))
+        d.text((cx + 14, cy), str(scores[i]), font=F4, fill=ink, anchor="mm")
+        d.text((cx, y + bh - 16), "Puzzles won: %d" % won[i], font=F2, fill=ink, anchor="mm")
+    y, bw = (268 if tall else 192), (w - 48) // 2
+    button(d, (20, y, bw, 32), "Play again")
+    button(d, (w - 20 - bw, y, bw, 32), "Menu")
+    return im
 
 
 # Crossword, level 5 (Five words): a fixed 5x5 puzzle, as CrosswordCourse.h
@@ -9272,6 +9415,13 @@ EXTRA_SCREENS = [
     ("signs-result", signs_result, "Sign ABC: a lesson passed, the next one open"),
     ("circuits", circuits, "Circuits: two bulbs, a path each, powered"),
     ("wordsearch", wordsearch, "Word Search: two words found, one line being dragged"),
+    ("wordsearch-picture", wordsearch_picture, "Word Search: ROBIN is found, and its picture drawn"),
+    ("wordsearch-choose", wordsearch_choose, "Word Search: with the list, without it, or two players"),
+    ("wordsearch-no-list", wordsearch_no_list, "Word Search with no list: three words found so far"),
+    ("wordsearch-no-list-over", wordsearch_no_list_over, "Word Search with no list: the missed words are lit"),
+    ("wordsearch-two", wordsearch_two, "Word Search, two players: player 2 is marking BEAR"),
+    ("wordsearch-two-miss", wordsearch_two_miss, "Word Search, two players: a letter too many"),
+    ("wordsearch-two-result", wordsearch_result, "Word Search, two players: the result"),
     ("crossword", crossword, "Crossword: one word in, the next being spelled"),
     ("spanish", spanish, "Spanish: what does the word mean?"),
     ("spanish-say", spanish_say, "Spanish: say it in Spanish"),

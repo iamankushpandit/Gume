@@ -151,6 +151,12 @@ jobs:
             & $py "$dir\tools\$c"
             if ($LASTEXITCODE -ne 0) { throw "$c failed in the installed copy" }
           }
+          # Its licence file is there, and is the one check_credits.py reads.
+          python tools/third_party.py installer-notices --out licences.txt
+          if ($LASTEXITCODE -ne 0) { throw "third_party.py did not write the licence file" }
+          if ((Get-FileHash licences.txt).Hash -ne (Get-FileHash "$dir\THIRD-PARTY-LICENSES.txt").Hash) {
+            throw "The installed THIRD-PARTY-LICENSES.txt is not the one tools/third_party.py writes"
+          }
           $page = Start-Process $py -ArgumentList "`"$dir\tools\game_maker\maker.py`"", "--no-browser" -WorkingDirectory $dir -PassThru
           try {
             $state = $null
@@ -163,8 +169,18 @@ jobs:
             "First start offers $($state.setup.total_size) in $($state.setup.todo.Count) downloads"
           } finally { Stop-Process -Id $page.Id -Force }
           Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
-          Start-Sleep -Seconds 5      # the uninstaller finishes in a copy of itself
-          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 40 FullName; throw "$dir is still there after the uninstall" }
+          # -Wait covers the copy of itself the uninstaller finishes in. A busy
+          # runner gets a minute more; what is there after that was left behind.
+          foreach ($i in 1..60) { if (Test-Path $dir) { Start-Sleep -Seconds 1 } }
+          if (Test-Path $dir) {
+            # Printed as text: a table is lost when throw comes straight after it.
+            "Left in it:"
+            Get-ChildItem -Recurse -Force $dir -ErrorAction Continue | Select-Object -First 40 -ExpandProperty FullName
+            "Programs whose command names it:"
+            Get-CimInstance Win32_Process | Where-Object { "$($_.ExecutablePath) $($_.CommandLine)" -like "*$dir*" } |
+              ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
+            throw "$dir is still there after the uninstall"
+          }
           "Installed, started and uninstalled; nothing left in $dir"
 
       - name: Say what was built

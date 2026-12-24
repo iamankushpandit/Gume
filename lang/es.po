@@ -1045,7 +1045,7 @@ msgstr "Ahora no"
 msgid "Prev"
 msgstr "Ant."
 
-#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "Sig."
@@ -9131,7 +9131,7 @@ msgstr "dobles, quedan %u"
 msgid "W%u B%u"
 msgstr "B%u N%u"
 
-#: src/games/BackgammonDraw.cpp src/games/FingerCountGame.cpp src/games/GoDraw.cpp src/games/MoneyDraw.cpp src/games/ProfileDraw.cpp
+#: src/games/BackgammonDraw.cpp src/games/FingerCountGame.cpp src/games/GoDraw.cpp src/games/MoneyDraw.cpp src/games/ProfileDraw.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "Done"
 msgstr "Listo"
@@ -23136,7 +23136,7 @@ msgstr "Total"
 msgid "Lobby"
 msgstr "Sala"
 
-#: src/games/GoDraw.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp host/src/HostParty.cpp
+#: src/games/GoDraw.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Play again"
 msgstr "Otra vez"
@@ -27826,12 +27826,12 @@ msgstr "%s siguió jugando sin ti"
 msgid "New"
 msgstr "Nueva"
 
-#: src/games/MancalaDraw.cpp
+#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "1 player"
 msgstr "1 jugador"
 
-#: src/games/MancalaDraw.cpp
+#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "2 players"
 msgstr "2 jugadores"
@@ -29541,7 +29541,7 @@ msgstr "Jugar"
 msgid "Swap"
 msgstr "Cambiar"
 
-#: src/games/MirabbleDraw.cpp src/games/MirabbleGame.cpp
+#: src/games/MirabbleDraw.cpp src/games/MirabbleGame.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "A draw!"
 msgstr "¡Empate!"
@@ -30181,7 +30181,7 @@ msgstr "Todos los colores  x10"
 msgid "New best score!"
 msgstr "¡Nuevo récord!"
 
-#: src/games/MosaicScreens.cpp
+#: src/games/MosaicScreens.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "Menu"
 msgstr "Menú"
@@ -30852,7 +30852,7 @@ msgstr "Sin reloj"
 msgid "Next when ready"
 msgstr "Sig. cuando quieras"
 
-#: src/games/OddOneOutModes.cpp
+#: src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "How do you want to play?"
 msgstr "¿Cómo quieres jugar?"
@@ -36843,6 +36843,106 @@ msgstr "Cuadrícula grande"
 #, fuzzy
 msgid "All found!"
 msgstr "¡Todas encontradas!"
+
+#: src/games/WordSearchDraw.cpp
+#, fuzzy
+msgid "You found %u"
+msgstr "Hallaste %u"
+
+#: src/games/WordSearchDraw.cpp
+#, fuzzy
+msgid "%u to go"
+msgstr "Faltan %u"
+
+#: src/games/WordSearchNoList.cpp
+#, fuzzy
+msgid "Found: %u"
+msgstr "Van: %u"
+
+#: src/games/WordSearchNoList.cpp src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Check"
+msgstr "Revisar"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Player %u: find a word"
+msgstr "Jugador %u: busca una palabra"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Player %u found %s!"
+msgstr "¡Jugador %u halló %s!"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Extra letters! Player %u scores"
+msgstr "¡Sobran letras! Punto: jugador %u"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Go in a straight line"
+msgstr "Ve en línea recta"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Press Check, or change it"
+msgstr "Pulsa Revisar o cámbiala"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Too short. Go again"
+msgstr "Muy corta. Otra vez"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Already found. Go again"
+msgstr "Ya está. Otra vez"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "No word there. No point"
+msgstr "No hay palabra. Sin punto"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "A word starts at the light"
+msgstr "Una empieza en la luz"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "No list"
+msgstr "Sin lista"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "At your level"
+msgstr "A tu nivel"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Find all you can"
+msgstr "Halla las que puedas"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Take turns"
+msgstr "Por turnos"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "2 players: extra letters give the word away."
+msgstr "2 jugadores: con letras de más, la palabra es del otro."
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Player %u wins!"
+msgstr "¡Gana el jugador %u!"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Puzzles won: %u"
+msgstr "Sopas ganadas: %u"
 
 #: src/hal/BleBeacon.cpp
 #, fuzzy

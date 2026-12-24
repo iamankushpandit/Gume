@@ -1045,7 +1045,7 @@ msgstr "अभी नहीं"
 msgid "Prev"
 msgstr "पीछे"
 
-#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "आगे"
@@ -9131,7 +9131,7 @@ msgstr "जोड़ा, %u बाकी"
 msgid "W%u B%u"
 msgstr "स%u क%u"
 
-#: src/games/BackgammonDraw.cpp src/games/FingerCountGame.cpp src/games/GoDraw.cpp src/games/MoneyDraw.cpp src/games/ProfileDraw.cpp
+#: src/games/BackgammonDraw.cpp src/games/FingerCountGame.cpp src/games/GoDraw.cpp src/games/MoneyDraw.cpp src/games/ProfileDraw.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "Done"
 msgstr "हो गया"
@@ -23136,7 +23136,7 @@ msgstr "कुल"
 msgid "Lobby"
 msgstr "लॉबी"
 
-#: src/games/GoDraw.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp host/src/HostParty.cpp
+#: src/games/GoDraw.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Play again"
 msgstr "फिर खेलो"
@@ -27826,12 +27826,12 @@ msgstr "%s ने तुम्हारे बिना खेल जारी �
 msgid "New"
 msgstr "नया"
 
-#: src/games/MancalaDraw.cpp
+#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "1 player"
 msgstr "1 खिलाड़ी"
 
-#: src/games/MancalaDraw.cpp
+#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "2 players"
 msgstr "2 खिलाड़ी"
@@ -29541,7 +29541,7 @@ msgstr "खेलो"
 msgid "Swap"
 msgstr "बदलो"
 
-#: src/games/MirabbleDraw.cpp src/games/MirabbleGame.cpp
+#: src/games/MirabbleDraw.cpp src/games/MirabbleGame.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "A draw!"
 msgstr "बराबरी!"
@@ -30181,7 +30181,7 @@ msgstr "हर रंग  x10"
 msgid "New best score!"
 msgstr "नया सबसे अच्छा स्कोर!"
 
-#: src/games/MosaicScreens.cpp
+#: src/games/MosaicScreens.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "Menu"
 msgstr "मेनू"
@@ -30852,7 +30852,7 @@ msgstr "बिना घड़ी"
 msgid "Next when ready"
 msgstr "तैयार हो तो आगे"
 
-#: src/games/OddOneOutModes.cpp
+#: src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "How do you want to play?"
 msgstr "कैसे खेलना है?"
@@ -36843,6 +36843,106 @@ msgstr "बड़ा जाल"
 #, fuzzy
 msgid "All found!"
 msgstr "सब मिल गए!"
+
+#: src/games/WordSearchDraw.cpp
+#, fuzzy
+msgid "You found %u"
+msgstr "%u मिले"
+
+#: src/games/WordSearchDraw.cpp
+#, fuzzy
+msgid "%u to go"
+msgstr "%u बाकी"
+
+#: src/games/WordSearchNoList.cpp
+#, fuzzy
+msgid "Found: %u"
+msgstr "मिले: %u"
+
+#: src/games/WordSearchNoList.cpp src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Check"
+msgstr "जाँचो"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Player %u: find a word"
+msgstr "खिलाड़ी %u: शब्द ढूँढो"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Player %u found %s!"
+msgstr "खिलाड़ी %u को %s मिला!"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Extra letters! Player %u scores"
+msgstr "ज़्यादा अक्षर! अंक: खिलाड़ी %u"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Go in a straight line"
+msgstr "सीधी रेखा में चलो"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Press Check, or change it"
+msgstr "जाँचो दबाओ या बदलो"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Too short. Go again"
+msgstr "बहुत छोटा। फिर करो"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Already found. Go again"
+msgstr "मिल चुका है। फिर करो"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "No word there. No point"
+msgstr "वहाँ शब्द नहीं। अंक नहीं"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "A word starts at the light"
+msgstr "रोशनी से शब्द शुरू है"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "No list"
+msgstr "बिना सूची"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "At your level"
+msgstr "तुम्हारे स्तर पर"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Find all you can"
+msgstr "जितने हो सके ढूँढो"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Take turns"
+msgstr "बारी-बारी से"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "2 players: extra letters give the word away."
+msgstr "2 खिलाड़ी: ज़्यादा अक्षर तो शब्द दूसरे का।"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Player %u wins!"
+msgstr "खिलाड़ी %u जीता!"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Puzzles won: %u"
+msgstr "जीती पहेलियाँ: %u"
 
 #: src/hal/BleBeacon.cpp
 #, fuzzy

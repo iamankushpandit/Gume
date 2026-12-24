@@ -44,7 +44,7 @@ call, a limit, the listing's keys or what a game can need, and run
 `python tools/game_maker/test_needs.py` and `test_card.py`, then update
 those two files in the same commit -- otherwise the tool keeps teaching the
 old rule. It opens a game in the PC build with card games through
-`BRAINO_HOST_COMMANDS`, so a change to those commands changes the tool.
+`BRAINO_HOST_COMMANDS` (a test build's alone), so a change to those commands changes the tool.
 Its Windows and FydeOS installers (`tools/game_maker/installer/`) are
 built, installed, started and uninstalled in Actions by
 `game-maker-installer.yml` (FydeOS's in Debian containers, by

@@ -76,7 +76,7 @@ using namespace ConsoleText;
  *   - NOTHING PERSONAL COMES BACK UNASKED. `get` is settings only; a password
  *     is never echoed; the line buffer is wiped after every command. Serial
  *     logs get pasted into public issues.
- *   - NOT ACTIVITY. Nothing here touches lastActivityMs_, so configuring a
+ *   - NOT ACTIVITY. Nothing here is told to idle_ (IdleClock.h), so setting up a
  *     bench does not keep screens awake or disturb what another agent is
  *     testing, and a sleeping board stays asleep (Board::setBrightness()).
  *

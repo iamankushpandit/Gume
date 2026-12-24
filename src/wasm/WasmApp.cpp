@@ -252,6 +252,16 @@ M3Result runGuarded(void (*job)()) {
     return callResult_;
 }
 
+}  // namespace
+
+void WasmRun::cardWork(void (*fn)()) {
+    guard_.waitBegins(millis());
+    WasmStack::onCard(fn);
+    guard_.waitEnds(millis());
+}
+
+namespace {
+
 M3Result callOnStack(IM3Function fn) {
     callFn_ = fn;
     return runGuarded(&callNoArg);
@@ -284,6 +294,7 @@ void unload() {
     run.mod = nullptr;
     run.env = nullptr;
     run.fnFrame = nullptr;
+    run.fnRedraw = nullptr;
     if (run.image) m3_FreeImpl(run.image);
     run.image = nullptr;
     run.ok = false;
@@ -341,13 +352,14 @@ void WasmApp::choose(const char* name, uint32_t nativeStack) {
  * this screen is begun, and a begin() again -- a screen started over after
  * an idle -- runs the same game from the start or is not reached at all. */
 void WasmApp::begin(AppContext& host) {
+    /* From here to end() this run is this name's, whatever is chosen next:
+     * a game started over (update()) is loaded again by it. */
+    snprintf(open_, sizeof(open_), "%s", name_);
     load(host);
 }
 
 void WasmApp::load(AppContext& host) {
     unload();
-    /* From here to end() this run is this name's, whatever is chosen next. */
-    snprintf(open_, sizeof(open_), "%s", name_);
     appName = open_;
     /* The name its tile shows (WasmShelf): "ant_storm" -> "Ant storm". */
     snprintf(title_, sizeof(title_), "%s", open_);
@@ -356,6 +368,8 @@ void WasmApp::load(AppContext& host) {
     }
     if (title_[0] >= 'a' && title_[0] <= 'z') title_[0] = static_cast<char>(title_[0] - 'a' + 'A');
     shownError_ = false;
+    cleared_ = false;
+    startOver_ = false;
     run.stopped = false;
     run.error[0] = 0;
     run.haveMark = false;
@@ -526,6 +540,14 @@ void WasmApp::load(AppContext& host) {
         markFullDirty();
         return;
     }
+    /* redraw() is the game's to export or not; one of another shape is not
+     * it. The lookup runs none of the game's code: the start function ran
+     * with the first one. */
+    if (findGuarded(&run.fnRedraw, "redraw") || m3_GetArgCount(run.fnRedraw) != 0 ||
+        m3_GetRetCount(run.fnRedraw) != 0) {
+        run.fnRedraw = nullptr;
+        m3_ResetErrorInfo(run.rt);   // or a later error would name it
+    }
     uint32_t heapBase = 0;
     IM3Global g = m3_FindGlobal(run.mod, "__heap_base");
     M3TaggedValue v;
@@ -537,6 +559,7 @@ void WasmApp::load(AppContext& host) {
     settleRequests();
     const uint32_t initUs = micros() - t;
     if (r) { fail("init", r); markFullDirty(); return; }
+    run.picture.begin(run.aw, run.ah);
 
     run.heapAfterLoad = ESP.getFreeHeap();
     logLine("load: file=%ld B read=%.1fms runtime=%.1fms parse=%.1fms load=%.1fms link=%.1fms "
@@ -565,6 +588,16 @@ void WasmApp::update(AppContext& host, const TouchPoint& touch) {
         host.goHome();
         return;
     }
+    /* With its card out there is nothing to load it from, and the runtime is
+     * about to end it for that (tickWasmShelf()). */
+    if (startOver_ && run.ok) {
+        startOver_ = false;
+        if (WasmFiles::stillThere(open_)) {
+            logLine("'%s' did not draw its picture again: started from the beginning", open_);
+            load(host);
+            return;
+        }
+    }
     run.touch = touch;
     /* On a bench the log may be written here, between frames -- once in
      * WasmLog::WRITE_GAP_MS at most, never every frame -- and the frame
@@ -573,7 +606,15 @@ void WasmApp::update(AppContext& host, const TouchPoint& touch) {
     markDirty();
 }
 
+/* Entering the game, and every time the console gives the panel back: after
+ * the saver, sleep or the lock screen, and when the panel is turned or the
+ * theme or language changes under it. (A notice, the clock and the badges
+ * repaint the top bar alone and never come here.) The area is cleared, so a
+ * game already being played has lost its picture, and so has the reason one
+ * could not start. renderDynamic() sees that it is drawn again. */
 void WasmApp::renderStatic(AppContext& host) {
+    shownError_ = false;
+    if (run.ok && run.totalFrames > 0) cleared_ = true;
     Ui::clear(host.display());
     host.drawTopBar(title());
     run.gfx->fillRect(run.ox, run.oy, run.aw, run.ah, 0x0000);
@@ -606,13 +647,22 @@ void WasmApp::renderDynamic(AppContext& host) {
     run.nativeUs = 0;
     run.calls = 0;
 
-    const M3Result r = callOnStack(run.fnFrame, static_cast<int32_t>(millis()));
+    /* Told if it asked to be, before the frame it then draws; watched if it
+     * did not, or could not have (WasmPicture.h). */
+    M3Result r = m3Err_none;
+    if (cleared_) {
+        cleared_ = false;
+        if (run.fnRedraw) r = callOnStack(run.fnRedraw);
+        else run.picture.lost(millis());
+    }
+    if (!r) r = callOnStack(run.fnFrame, static_cast<int32_t>(millis()));
     const uint32_t frameUs = micros() - start;
     settleRequests();
     if (r) {
         fail("frame", r);
         return;
     }
+    if (run.picture.frameDone(millis())) startOver_ = true;
     Mark& m = run.mark;
     ++m.frames;
     m.sumFrameUs += frameUs;

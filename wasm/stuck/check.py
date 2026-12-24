@@ -10,7 +10,7 @@
 """Open every game make.py writes on the PC build, and check the console
 survives each one.
 
-    python3 wasm/stuck/check.py <braino built with -DBRAINO_CARD_GAMES=ON> [<work folder>]
+    python3 wasm/stuck/check.py <braino built with -DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON> [<work folder>]
 
 One program, all the games in turn, because surviving one is not the claim:
 the console has to come home, say why, and still be a console for the next.

@@ -79,6 +79,8 @@ private:
     uint32_t nativeStack_ = 0;
     char title_[40] = "Wasm";
     bool shownError_ = false;
+    bool cleared_ = false;      // its area was cleared while it was being played
+    bool startOver_ = false;    // it did not draw its picture again: load it afresh
     WifiRest wifi_;             // whether this screen stopped the Wi-Fi station
 };
 

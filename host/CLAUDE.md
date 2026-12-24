@@ -232,8 +232,8 @@ without a board. These hold it together:
   `src/` knows about it. There is no HDMI sound: the H700's audio hub has no
   mainline driver. See `host/CLAUDE.md` and `host/rg40xxv/README.md`.
 
-`BRAINO_SHOTS` and `BRAINO_TAPS` photograph the firmware's own frame and
-replay taps. Unlike `tools/gen_screens.py`, those pictures do show clipping,
+In a test build (`-DBRAINO_TEST_HOOKS=ON`) `BRAINO_SHOTS` and `BRAINO_TAPS`
+photograph the firmware's own frame and replay taps. Unlike `tools/gen_screens.py`, those pictures do show clipping,
 overdraw and partial-repaint mistakes.
 
 What only this platform draws -- the group games, the join card and the
@@ -421,7 +421,7 @@ default that is the RG40XX V's, so a handheld's profile says none of them:
 | `controls` | the list, or `attached` | `attached`: nothing on the case; whatever is plugged in is the controls, every job assumed |
 | `wifi` | `always` (default), `on-demand` | `on-demand`: the station runs only while there is a job for it (`RadioDuty`, below) |
 | `hotspot` | `no` (default), `yes` | `yes`, with HDMI: when no Wi-Fi network is saved, or the saved one has not been joined for 90 s, the console makes a WPA2 network of its own for phones with the image's `braino-hotspot`, and gives it up once it is on Wi-Fi (`HotspotPolicy.h`). Both Raspberry Pis and the RG40XX V say yes |
-| `cards` | `watch` (default), `start`, `none` | When games on a card are looked for: while the launcher is up, once as Braino starts, or never |
+| `cards` | `watch` (default), `start`, `none` | When games on a card are looked for: while the launcher is up or the setup gives players their games, once (the first of those after Braino starts, and again when who may read the card changes), or never |
 | `plays` | any of `drawing dragging quick-taps typing`, or nothing; unsaid is all four | What the console's own controls do comfortably (`src/hal/PlayAbilities.h`). A game that needs one it does not give (`src/engine/GameNeeds.cpp`) is not played here: its tile is dimmed and opens the Compatibility screen. The panel's two, a colour screen and a fast one, are not in the profile; `HostPlayAbilities.cpp` gives both. Claim what is practical, not what is possible: the RG40XX V's stick could trace a letter and the profile says nothing (owner, 2026-12-17) |
 
 **Games from a card.** The card images build Braino with
@@ -456,9 +456,13 @@ card comes out, and a Pi loses its power, with no warning. The second sync of
 the file is FAT32's: the kernel's rename there leaves the new entry with no
 size and no start until the file is next written out, and syncing the folder
 does not do that. The `flush` the images mount FAT32 with replaces none of
-it. The wait
-counts toward the three seconds a call may take, so bytes the file already
-holds are not written again.
+it. Up to five seconds of that waiting in one call are not charged to
+the game's three (`WasmGuard::CARD_WAIT_MS`), the ten-second last resort
+below starts again round each piece of card work (`WasmStack::onCard()`),
+and bytes the file already holds are not written again. In a test build
+`BRAINO_SLOW_CARD_MS=<ms>` makes every save that much slower.
+`wasm/sandbox/wake.py` uses it, and shows a game's screen is there again
+after the lock and the saver.
 `test/host/card_writes_test.cpp` holds all of this,
 `test/host/braino_slots_test.cpp` runs the image's `braino-slots` with
 stand-in cards, and `wasm/sandbox/two_folders.py` plays one game that two
@@ -487,14 +491,15 @@ when the daily update check is due, or while a screen holds it
 existing ones.
 
 **Phones as a remote and as buzzers in group games** (`src/HostPhones.cpp`;
-what each message from a phone does is `HostPhonesMessages.cpp`, and what
-the press it becomes may do `HostPhonesGuard.cpp`). **Only
+what each message from a phone does is `HostPhonesMessages.cpp`, what the
+press it becomes may do `HostPhonesGuard.cpp`, and how long one that is
+typed, answered or touched lasts `HostPhonesPress.cpp`). **Only
 on a device with an HDMI socket, whatever the platform** (the owner's
 decision, 2026-12-21: phones and group games are for a room looking at one
 big screen): the profile says `display = hdmi`, or `hasHdmiSocket()` finds
 an HDMI connector in `/sys/class/drm` at start-up, plugged in or not, so a Raspberry Pi and the RG40XX V
 offer them, a tablet or a PC only if it has the socket, and
-`BRAINO_PHONES=1` forces it on a PC for testing; never on an ESP32 board.
+`BRAINO_PHONES=1` forces it in a PC test build; never on an ESP32 board.
 Without one the log says `[phones] not offered` and no header has a phone
 control. A small web server (`HostPhoneServer`, HTTP and WebSocket,
 one thread) serves one self-contained page (`HostPhonePage.h`); a phone's
@@ -502,14 +507,41 @@ remote keys go to the same handler a keyboard's do, and a group game's
 answers are a press at the middle of the answer the screen drew. The header's phone
 control is the firmware's, beside the speaker (`src/hal/PhoneLink.h`,
 answered by `src/HostPhoneLink.cpp`); pressing it shows the QR card
-(`HostQr`, `HostPhonesCard`). A press while the card is up only puts it
-away. **The card is up for twenty seconds, however it came up**
-(`PhoneJoinCard.h`, tested by `test/host/party_screen_test.cpp`): asked
-for with the phone button, a phone's "show" or group games opened, or
-raised by the console itself at start or when the phones' network changed
--- that one used to stay until something was pressed. A raised card's
-twenty seconds start when it can be drawn, and no buzzer round opens while
-any card is up (`PhoneJoinCard::roundMayOpen()`). The players who have
+(`HostQr`, `HostPhonesCard`). **What takes the card down follows from who
+put it up** (issue 82; `PhoneJoinCard.h`, pure, tested by
+`test/host/party_screen_test.cpp`):
+- **Asked for** -- the phone control, a phone's "show", group games opened
+  -- it is up for twenty seconds from when it has a code. Finding a network
+  for phones can take a minute and a half, and until then the card says
+  "Looking for networks"; its time ran from the press once, and was over
+  before there was anything to see. The console's own arrows, OK and Back
+  work its buttons, and each starts its time again
+  (`HostInput::forTheCard()`). Any other press here puts it away.
+- **Raised by the console itself** -- as it starts, where the page listens
+  from start-up, and when the network phones use has changed
+  (`PhoneJoinCard::afterChange()`) -- it is not drawn until there is a code.
+  Where a phone may be all there is to press with, it then **stays until a
+  phone uses the console** (types the code, takes a seat, comes back with
+  its key) or something on the console is pressed. It went after twenty
+  seconds like the other once, and a Raspberry Pi with only a phone to hand
+  had nothing to bring it back with.
+  **And it keeps the console awake meanwhile, for half an hour at the most**
+  (`HOLD_AWAKE_MS`, asked by `HostPhones::takeUse()`): a sleeping console
+  draws nothing and wakes for no phone that has yet to type the code, so the
+  card that was to stay went with the picture, six minutes after the start.
+  The half hour runs from the first tick after it was raised, the search for
+  a network included, and another network found while the card stays does not
+  start it again. Then the console goes idle as any other does. What brings
+  the picture back is a press on the console, a phone that has the code
+  already, or turning the console off and on. **A document that says this
+  card stays says that too**: "until a phone uses it" alone was untrue from
+  the sixth minute on.
+
+A press that puts a card away does nothing else, because what is under it
+cannot be seen, and no buzzer round opens while a card is up or on its way
+(`PhoneJoinCard::roundMayOpen()`). What a phone types is not a press on the
+card: it is meant for the keyboard underneath, so the card goes and it is
+typed (`typeNext()`). The players who have
 joined are listed four names a line. With no network there is no address a phone could
 open, so the card says that instead of offering a code, and the next press
 of the control looks again. **Phones use the network the console is on,
@@ -517,8 +549,8 @@ and a console with HDMI makes one of its own only when it has none** (the
 owner's decision of 2026-12-22, which replaced "no console makes one of its
 own"). A console that rests its station between jobs (`wifi = on-demand`)
 wakes it for phones and keeps it up (`HostHotspot::managesNetwork()`,
-`HostWifiOs::keepStationUp()`), and `HostPhones::tick()` shows the code
-when an address appears.
+`HostWifiOs::keepStationUp()`), and `HostPhones::tick()` finds the address
+when one appears.
 
 **The console's own network is a fallback, and `HotspotPolicy.h` says
 when** (pure, `test/host/hotspot_policy_test.cpp`). Where the profile says
@@ -543,10 +575,18 @@ if it is the owner's -- the Wi-Fi screen scanned within
 on the page; a retry with phones playing waits
 (`HotspotPolicy::joinTakesRadio()`). A scan while phones are on it lists
 what was read just before the hotspot went up (`rememberNetworks()`); with
-nobody on it the scan takes the radio. `HostPhones::tick()` notices the
-network has changed under the phones and shows the new code: the owner's
-network once joined, or a new hotspot, with a new password, if the join
-failed.
+nobody on it the scan takes the radio. **`HostPhones::tick()` asks every
+three seconds whether the network phones were given is still there**
+(`networkGone()`): the console's own may have given the radio to a join, and
+the one the console was on has gone when its address is another, or when the
+station has been on no network for three looks running
+(`HotspotPolicy::StationWatch`). The station, because a lease outlives its
+router by hours: the console used to go on giving phones an address nobody
+could reach. Then it looks again, from the top -- the owner's network once
+joined, or a new hotspot with a new password -- and the card comes up with
+the new code where a phone was on the page or may be the only way in. The
+same address again brings no card, since open pages come back by
+themselves.
 
 What a rest, a wake, a join or a scan of the station does is one pure
 function, `HotspotPolicy::turn()`, asked through one door (`askRadio()` in
@@ -610,7 +650,8 @@ back and fails on one that does not come back as written. A change of
 language in Settings repaints the stage, the card and the badge and sends
 every phone a fresh state. The mark in the header is
 `/mark.svg`, the console's own badge cut to its wordmark (the top-left of
-the launcher), coloured by the theme. A page that loses the console says
+the launcher; `PhoneMark.h`, held by `test/host/phone_mark_test.cpp`),
+coloured by the theme. A page that loses the console says
 it may be joining a Wi-Fi network, and to join the phone to that network and
 scan the new code. (On the console's own network it answers RFC 8908 at
 `/captive`, which its DHCP names, option 114, so a phone that joins is
@@ -622,8 +663,10 @@ privacy text says so); names typed on a phone live in RAM while the group
 plays. "The room" is enforced, not assumed: `HostPhoneServer` listens on
 IPv4 and closes, as it accepts it, any connection from outside a private
 network, link-local or this machine (`HostPhoneServer::inRoom()`, tested by
-`test/host/phone_room_test.cpp`), so a console given a public address still
-answers nobody past its own network. `check_privacy.py` holds that, holds
+`test/host/phone_room_test.cpp`), so a console given a public address
+answers nobody -- and its card says there is no network for phones, and the
+log why, rather than give an address that would turn every phone away.
+`check_privacy.py` holds that, holds
 every file of the page, the group games and the hotspot to opening no
 connection and resolving no name, holds the page to loading nothing
 but the console's own address, and holds the console's own network to
@@ -680,8 +723,9 @@ judged were still waiting their turn for a frame after it. So:
   `HostInput::contact()`, where a tap still knows a phone's key asked for it
   (`HostFrameTaps::Taps::fromPhone()`). On a PIN pad a press is refused
   while the wait runs, and otherwise marks the entry as a phone's. The pad's
-  own Back stays open, and so does Home. A new way for a phone to press
-  asks there too.
+  own Back stays open, and so does Home. One that is refused is over: it does
+  not land a moment later on whatever has come up by then. A new way for a
+  phone to press asks there too.
 - **What phones have sent and not pressed is dropped** (`endPresses()`) as a
   PIN pad opens and after every PIN judged.
 - **None of it holds up the console's own controls.** A phone's OK is a
@@ -693,7 +737,19 @@ judged were still waiting their turn for a frame after it. So:
 
 `tools/phone_guard_test.py` tries all of it on the PC build, from a phone
 that never types the code and from one that has, and fails on the program
-as it was before (`walk.yml`, after the walk).
+as it was before (`walk.yml`, after the walk). Two of its scenarios are the
+join card's: `card`, how long the one at start stays, with the console kept
+awake for it, and the console's own keys on one asked for, and `moved`, the
+network phones use going while the console is on, over a radio that only
+pretends. Two are the idle time's: `session`, a room playing for longer than
+it over the administrator's Settings and then over a quiz, and `dark`, a
+console kept awake by its own arrows alone, one that goes idle with a group
+game up, and one woken by a finger on its glass. And `slow` is a console
+whose frames are 300ms longer, sent a PIN and a name typed, a PIN tapped on
+the touch pad and a group's answers, each all at once: all of it arrives.
+`seat` is a phone that slept: it is back on a new connection before the
+console finds the old one dead, and **a connection that closes empties a
+seat only when no other has it** (`handle()` in `HostPhonesMessages.cpp`).
 
 **No environment can fix the code on a console** (issue 57). A variable
 that fixes it in every build is one word away from every console having
@@ -707,39 +763,79 @@ any computer writes. So three things hold, and `check_privacy.py`
 device id's random bits too -- and `BRAINO_HOTSPOT_SCRIPT`, which chooses
 the program handed the hotspot's password, and `BRAINO_ANSWER_AS`, which
 changes what About says, are read only inside
-`#if GUME_HOST_TEST_HOOKS`, which only `-DBRAINO_TEST_HOOKS=ON` defines;
+`#if GUME_HOST_TEST_HOOKS`, which only `-DBRAINO_TEST_HOOKS=ON` defines,
+as is every other variable a test sets (issue 69, next paragraph);
 `host/CMakeLists.txt` refuses that option in a cross-compiled build, which
 every card image is, and nothing an image or a publishing workflow is
 built from turns it on; and every image's `braino-run` unsets the
-`BRAINO_` variables it was handed before it sets its own. The walk, the
+`BRAINO_` variables it was handed before it sets its own, as `S30slots` does
+before it starts `braino-slots`, which takes four for its test on a PC. The walk, the
 game maker's own build and `tools/gen_tv_screens.py` use a test build;
 the walk stops at once on any other, because the code it types is
 refused there.
 
-**Playing from a phone is using the console** (issue 50;
-`PhoneActivity.h`, pure, tested by `test/host/phone_activity_test.cpp`).
-The idle timer (`BrainoApp::loop()`) used to move only for a touch or a
-key, and a group game is played on the phones, so a room playing for
-longer than the idle time got the saver and then the lock screen over the
-game. Now `HostPhones::handle()` asks `PhoneActivity::counts()` about every
-message, and the runtime asks `PhoneLink::takeActivity()` once a loop and
-treats a yes as a touch. What counts: **a move in a group game that is up,
-from a phone seated in it** (every `g` message, and the leader's `pick`,
-`choose`, `start`, `next` and `end`), **a buzz or an answer while a quiz in
-groups is asking**, and **a paired phone's remote** (`key`, `text`, `del`,
-`enter`, `t`), which also covers the arrows the host keeps to itself for
-its selector. A press the group game takes from the console's own controls
-(`claims()`) counts too, because the firmware never sees it. What never
-counts: `hello`, `show`, `party`, `pair` and `name` -- opening the page,
-reloading it, asking for the card, typing a code and joining. Any phone on
-the network can send those, and if they counted a phone left on the page
-would keep the console awake for ever. Three things follow. **It only
-holds the idle time off**: read where touches are, it wakes no saver,
-sleep or lock screen. **While a room plays, an administrator's session
-stays open**, as it would for somebody at the controls: going idle is what
-ends it, and a room playing is not a console put down. **The serial
+**A variable a test sets is read through `HostTestEnv::get()`**
+(`src/HostTestEnv.h`), which answers nothing in any build but a test one:
+`BRAINO_HOST_COMMANDS`, `BRAINO_WALK_LOG`, `BRAINO_FIT_LOG`, `BRAINO_SHOTS`,
+`BRAINO_TAPS`, `BRAINO_PHONES`, `BRAINO_BLE_LOOPBACK` and
+`BRAINO_FAKE_SUSPEND`. Every build used to read them; the walk's and the fit
+log write the words on the screen, players' names among them, and on muOS the
+file that starts Braino is on a partition any computer can write (issue 69).
+`check_privacy.py` keeps two lists, the variables a test sets and the ones a
+product build may read, and fails on a `BRAINO_` variable in neither, so a new
+one is a decision and not an oversight. `tools/test_switches_test.py` sets
+them all on a built program: `ci.yml`'s `host` job runs it on a product build,
+where none may do anything, and `walk.yml` on a test build, where all must.
+
+**Playing from a phone is using the console, and is not the administrator
+at it** (issues 50 and 83; `PhoneActivity.h` here and
+`src/engine/IdleClock.h`, both pure, tested by
+`test/host/phone_activity_test.cpp` and `idle_clock_test.cpp`). The idle
+timer (`BrainoApp::loop()`) used to move only for a touch or a key, and a
+group game is played on the phones, so a room playing for longer than the
+idle time got the saver and then the lock screen over the game. Its moves
+then counted as a touch, and a seat in a group game needs no code, so a
+phone that had never typed one kept an administrator's session open for as
+long as it sent moves. Now `HostPhones::handle()` asks
+`PhoneActivity::useOf()` about every message, the runtime asks
+`PhoneLink::takeActivity()` once a loop, and the answer
+(`PhoneLink::Use`) keeps two kinds of use apart:
+- **The room is playing** (`room`): **a move in a group game that is up,
+  from a phone seated in it** (every `g` message, and the leader's `pick`,
+  `choose`, `start`, `next` and `end`), and **a buzz or an answer while a
+  quiz in groups is asking**. It keeps the picture up. The saver, sleep and
+  the lock screen stay away; and a console that had gone idle before the
+  room played on does not go from the saver to sleep, or from the lock
+  screen to a dark panel, while it plays. The join card that waits for a
+  first phone says `room` as well, for its half hour (above).
+- **Somebody is at the controls** (`controls`): **a paired phone's remote**
+  (`key`, `text`, `del`, `enter`, `t`), and **every press of the console's
+  own, with a stick pushed well over** (`noteLocalInput()`,
+  `noteLocalUse()`, `claims()`), because the firmware hears of a touch and
+  of BOOT and of nothing else. An arrow only moves the host's selector and
+  a stick its crosshair, and a group game or the join card takes a press
+  before the firmware could see it: somebody looking through the launcher
+  with the arrows for as long as the idle time used to get the saver over
+  it. A stick counts once a push, past half its travel, because it drifts.
+  Of all this it is the only thing that holds an administrator's session.
+
+What is neither: `hello`, `show`, `party`, `pair` and `name` -- opening the
+page, reloading it, asking for the card, typing a code and joining. Any
+phone on the network can send those, and if they counted a phone left on
+the page would keep the console awake for ever. Five things follow. **It
+only holds a time off**: read where touches are, it wakes no saver, sleep
+or lock screen. **An administrator's session ends on time under a game**
+(`BrainoApp::endAdminSessionUnderPlay()`), counted from the controls alone,
+with no saver or lock screen put in front of the room: under a group game
+the administrator's own screens go Home, and a quiz the room is buzzing in
+on goes on as Guest's. **A group's answer to a quiz is named**
+(`Use::answer`, set in `tap()`), because it reaches the firmware as a touch
+and would pass for the administrator's hand. **A press on a dark console
+only wakes it** (`panelDark()`, asked by `claims()`): neither the stage nor
+the card is drawn while the panel sleeps, so a finger where End was is not
+End, and nor is the same press once the picture is back. **The serial
 console is still not activity**; it never goes through `HostPhones`. A
-board has no phones and `PhoneLink::takeActivity()` answers no there.
+board has no phones and `PhoneLink::takeActivity()` answers nothing there.
 
 A platform says what it wants with `HostPhones::Setup`: where the
 remote's keys go (none hides the page's Remote tab), whether it is always
@@ -747,7 +843,7 @@ on, whether the card shows at start, and **whether it listens on demand**.
 A device with controls of its own (a PC, a tablet) sets `onDemand`: no
 port is open until the phone button is pressed, and it closes again after `IDLE_MS` (ten minutes) with no phone, card or game. A
 television device with nothing else to press with listens from start-up,
-because the phone is its remote. `BRAINO_PHONES=listen` makes a PC listen
+because the phone is its remote. `BRAINO_PHONES=listen` makes a PC test build listen
 from start-up for scripted phones.
 
 **Phones meet the console on the network it is on, or on its own.**
@@ -1055,7 +1151,7 @@ Everything else reads that one answer:
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
 | `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |
 | `src/HostInput.cpp` | What a press means, with no SDL in it: the d-pad's selector, the crosshair, each control's job, `BRAINO_TAPS`, and the one touch point all of it becomes. Every time is passed in. It was the middle of `HostPlatform.cpp`, split out unchanged (scripted d-pad walks photograph byte-identical before and after) so a platform without SDL can run the same selector rather than a copy. |
-| `src/HostFrameTaps.h` | How long a press the host makes up lasts -- a tap on Back, Tab, a page key or a slider, a BOOT press, A -- in the firmware's frames as well as milliseconds, whether a phone's key asked for it, and each arrow press one step; pure, header-only, host-tested. |
+| `src/HostFrameTaps.h` | How long a press the host makes up lasts -- a tap on Back, Tab, a page key or a slider, a BOOT press, A, a key typed on a phone, a finger on its touch pad -- in the firmware's frames as well as milliseconds, whether a phone's key asked for it, and each arrow press one step; pure, header-only, host-tested. |
 | `src/HostSwipe.h` | A swipe across a pager screen pressing its Prev or Next, for the mouse here and Android's touchscreen; pure, header-only, host-tested. |
 | `src/HostConsole.cpp`, `HostConsoleDetect.cpp` | Which handheld this is: reading a profile from `consoles/`, and finding this console's from the device tree. Nothing under `include/boards/` has a counterpart chosen at run time; this is it. |
 | `src/HostControls.h` | Which control does which job on that console: a forwarder to `src/hal/ControlJobs.h`, pure arithmetic, tested for every combination of controls. |
@@ -1196,7 +1292,7 @@ when statics are destroyed aborts the program: the handheld's log ended in
 
 ### The loopback radio: two consoles on one PC
 
-`BRAINO_BLE_LOOPBACK=<folder>` opens no controller at all. Every `braino`
+In a test build (`-DBRAINO_TEST_HOOKS=ON`) `BRAINO_BLE_LOOPBACK=<folder>` opens no controller at all. Every `braino`
 process on the machine that names the same folder hears every other one: each
 writes the exact advertisement bytes `BleBeacon` built to
 `<folder>/<radio id>.adv` while it advertises, rewriting it every 150ms, and
@@ -1433,7 +1529,7 @@ when that write returns -- the power button pressed -- stamps the file again,
 restarts the radio as it was and hands back to the firmware, which wakes the
 panel to the lock screen. It declines on the charger, and the runtime asks
 again a minute later. A desktop build never suspends the computer;
-`BRAINO_FAKE_SUSPEND=1` makes any build pretend for three seconds, which is how
+`BRAINO_FAKE_SUSPEND=1` makes a test build pretend for three seconds, which is how
 the flow is tested on a PC, and `BRAINO_SUSPEND=0` turns it off on a handheld.
 
 **The press that wakes it must not also turn it off.** Braino writes
@@ -1612,6 +1708,26 @@ new key goes through a queue here and gets a case there. The press that wakes a 
 merges with another inside it, on purpose: three buttons pressed in the
 dark must wake it, not wake it and go Home.
 
+**So is what a phone types, answers or touches** (`src/HostPhonesPress.cpp`,
+tested by `test/host/phone_press_test.cpp` over the real files). A typed key
+used to be down for 150ms and up for 120 by the clock, so on a console whose
+frames were longer two letters were one press and a PIN or a name came out
+short, and a quick tap on the touch pad or a group's answer could fall
+between two frames and be nothing at all. Three rules hold it:
+- **A typed key is looked for as the last one is over**, on the keyboard as it
+  is drawn then: a page key, or Shift going back after a letter, has moved
+  what the next one is pressed on.
+- **A finger on the touch pad is seen where it landed and where it was last
+  before it lifted**, a frame at least for each, however quickly the phone
+  sent them, and taps queue (`HostFrameTaps::Finger`). In between it is
+  wherever it is now. A finger called off -- a PIN pad opened under it, its
+  press was refused, or a key of the console's was pressed -- is nothing
+  until it lands again.
+- **One press at a time, and the console's keys come first.** What phones
+  sent waits while a key of the console's or the remote's is down or waiting;
+  that key waits only for the one press of a phone's that is down already,
+  and a finger resting on the pad is let go for it.
+
 `BRAINO_SLOW_FRAME_MS=<ms>` makes every frame that much slower, between the
 host's last look at the keys and the firmware's read of the touch -- the
 worst place for a press -- in a build configured with
@@ -1633,7 +1749,10 @@ lock screen.
 
 ## Seeing a screen without anyone at the window
 
-Two environment variables, both off by default:
+Environment variables, all off by default. **Configure with
+`-DBRAINO_TEST_HOOKS=ON`**: `BRAINO_SEED`, `BRAINO_SHOTS`, `BRAINO_TAPS`,
+`BRAINO_FIT_LOG` and `BRAINO_HOST_COMMANDS` are read in a test build alone
+(issues 57 and 69), and any other build ignores them without a word.
 
 - `BRAINO_POSE=landscape|landscape-180|portrait|portrait-180` gives the
   desktop build a device pose (`src/hal/DevicePose.h`; `src/HostDevicePose.cpp`),
@@ -1969,6 +2088,14 @@ which maps nothing at the ASB bridge the power driver reads, so the test's
 copy of the device tree leaves that range out.
 `rpizerow/README.md` has what differs and its first-boot checks.
 
+**The Zero W's kernel carries one patch**, Raspberry Pi's own
+(`rpizerow/board/patches/linux/`): its one timer matches only on equality,
+and an alarm written after its moment left everything that sleeps asleep for
+up to 71 minutes, which QEMU met on a busy computer and a board can. `post-build.sh` refuses a kernel without it. A start
+in QEMU that goes quiet is therefore read before it is blamed on Braino:
+the timer's registers are at `0x20003000` (counter at +4, alarm at +0x18),
+through QEMU's `-gdb`. Never give `pi_qemu_smoke.sh` a second try instead.
+
 **The QEMU boot ends when Braino answers, not when it is started.** QEMU
 has no HDMI for `HostDrm` to wait on, so the check adds `braino.selftest=1`
 to the kernel's command line; `braino-run` reads it from `/proc/cmdline`,
@@ -2071,6 +2198,7 @@ unchanged, and the few files that talk to a Linux system swapped for
 ```bash
 emcmake cmake -S host/web -B build/web -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/web
+# a driver needs the first line with -DBRAINO_TEST_HOOKS=ON:
 BRAINO_HOST_COMMANDS=1 BRAINO_PANEL=320x240 node build/web/braino-node.js
 ```
 
@@ -2082,7 +2210,9 @@ BRAINO_HOST_COMMANDS=1 BRAINO_PANEL=320x240 node build/web/braino-node.js
   `HostPlatform` interface: the shim's frame buffer is turned into RGBA that
   the page copies to a canvas (`braino_web_frame()`), the page's pointer comes
   back through `braino_web_pointer()`, and `@shot` writes a BMP as the PC build
-  does. Panel size, UI scale and `BRAINO_*` variables are read the same way,
+  does. Panel size, UI scale and `BRAINO_*` variables are read the same way
+  (the ones a test sets, `BRAINO_HOST_COMMANDS` among them, in a build with
+  `-DBRAINO_TEST_HOOKS=ON`, off by default here too),
   so a picture taken here is the PC build's picture.
 - **Standard input is never read by the firmware here** (`BRAINO_STDIN=0`):
   a pthread blocking on stdin under Node stalls every call proxied to the

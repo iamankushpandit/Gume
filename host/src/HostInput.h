@@ -68,6 +68,15 @@ bool scriptKey(const char* name, uint32_t holdMs, uint32_t now);
  * answers true when that is what this press is for. */
 bool wakeInstead(uint32_t now);
 
+/* A press on the console itself is the phones' join card's first, while one
+ * is up (HostPhones::noteLocalInput()). `worksCard`: an arrow, the press or
+ * Back, which the card's own buttons are worked with. True when putting the
+ * card away was all the press did, and the caller does nothing else with it.
+ * control(), dpad() and the scripted keys ask it themselves; a platform asks
+ * it for its keyboard, whose keys a phone's share. With the panel asleep the
+ * card goes and the press still wakes the panel. */
+bool forTheCard(bool worksCard);
+
 /* A control on the case went down or up: do the job this console gives it. */
 void control(HostControls::Control control, bool down, uint32_t now);
 
@@ -86,7 +95,8 @@ void fromPhone(bool phone);
 /* The pad or keyboard was used: show the crosshair for a while. */
 void showCursor(uint32_t now);
 
-/* A stick axis (0 left X, 1 left Y, 2 right X, 3 right Y) or a trigger. */
+/* A stick axis (0 left X, 1 left Y, 2 right X, 3 right Y) or a trigger. A
+ * stick pushed well over is use of the console (HostPhones::noteLocalUse()). */
 void stickAxis(uint8_t axis, int16_t value, uint32_t now);
 void trigger(bool left, int16_t value, uint32_t now);
 
@@ -105,7 +115,8 @@ void pressIcon(TFT_eSPI::Icon icon, uint32_t now);
  * loop(). The taps the host makes up (Back, Tab, a page key, a slider's
  * arrow), the BOOT press, a press of A and an arrow's repeat are all held for
  * whole frames, so a frame slower than their time cannot go past them
- * (HostFrameTaps.h). */
+ * (HostFrameTaps.h). So is what phones type, answer and touch, which takes its
+ * turn with them (HostPhones::frameBegins()). */
 void frameBegins(uint32_t now);
 
 /* Once per service: the cursor, the selector, a list being dragged, the

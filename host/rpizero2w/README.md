@@ -99,14 +99,19 @@ build checks that today (`BRAINO_PANEL=3840x2160`).
 - **TV remote, over HDMI-CEC.** The image names itself to the television as a
   playback device called Braino!, and the kernel turns the remote's keys into
   key events: arrows, OK, Back. Not every television passes them on.
-- **A phone.** Nothing to install. At first boot, and whenever the phone
-  button in the top bar (beside the speaker) is pressed, the television
-  shows a QR code. A phone on the same Wi-Fi network as the console opens
-  Braino's page with it: a remote (arrows, OK, Back, Home, next tab, pages)
-  and the buzzer for group games. The address is spelled out under the code.
-  With no Wi-Fi set up there is no code yet: the card says to join a network
-  in Settings first. This is the way in when the
-  television does not pass its remote's keys on.
+- **A phone.** Nothing to install. Each time it starts, and whenever the
+  phone button in the top bar (beside the speaker) is pressed, the television
+  shows a QR code. The one at start stays until a phone has used it or
+  something else is pressed, and keeps the console awake for up to half an
+  hour. Then the console goes to sleep like any console nobody is using: with
+  only a phone to press with, turn it off and on to see the code again. One
+  asked for is up for twenty seconds, longer while its buttons are being
+  used. A phone on the same Wi-Fi network as the console opens Braino's page
+  with it: a remote (arrows, OK, Back, Home, next tab, pages) and the buzzer
+  for group games. The address is spelled out under the code. With no Wi-Fi
+  set up the console makes a network of its own for phones (below), and the
+  code joins the phone to it. This is the way in when the television does not
+  pass its remote's keys on.
 - **Bluetooth gamepads are not supported yet.** The radio's Bluetooth is
   Braino's own beacon on a raw HCI socket; pairing a pad needs a Bluetooth
   host stack beside it, which is a decision still to make.
@@ -122,7 +127,7 @@ without a touch screen:
 | Games | With a finger | With a gamepad |
 |---|---|---|
 | Trace, Cursive | Draw the letter | Press the next dot, one at a time |
-| Word Search | Drag across a word | Press its first letter, then its last |
+| Word Search | Drag across a word | Press its first letter, then its last; with two players, then **Check** |
 | Mosaic, Mirabble, the board games | Tap a piece, tap a square | Select the piece, select the square |
 
 ## The network: off, except when there is a reason
@@ -155,10 +160,14 @@ is sent to the page. The network reaches nothing -- nothing is forwarded
 and its DNS answers every name with 192.168.4.1 -- and the password is
 handed to the script on its standard input and kept nowhere. Joining a
 network from the Wi-Fi screen takes the radio from it, and once the console
-is on Wi-Fi the hotspot stops and the card shows the new code. A failed
-join brings the hotspot back with a new password. Not yet tried on a
-board: that brcmfmac's access point starts, and that wpa_supplicant comes
-back after it, are for the next card on a Pi.
+is on Wi-Fi the hotspot stops. A failed join brings the hotspot back with a
+new password. A network lost while the console is on -- a router switched
+off -- is missed within ten seconds or so, and the same 90 seconds follow.
+Whichever way the network changed, the card comes up with the new code if a
+phone was on the page, or if nothing plugged into the Pi has been pressed
+since it started. Not yet tried on a board: that brcmfmac's access point
+starts, and that wpa_supplicant comes back after it, are for the next card
+on a Pi.
 
 ## Group games: phones as buzzers
 

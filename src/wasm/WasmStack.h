@@ -44,6 +44,13 @@ void run(void (*fn)());
  * interpreter leaves. Outside run(), or with nothing reserved, just fn(). */
 void onConsole(void (*fn)());
 
+/* onConsole() for work on the card, which can take seconds on a worn one.
+ * Whatever would end the program or restart the board for a call held too
+ * long starts its count again before the work and after it, so it measures
+ * the game or one piece of card work and never the two together. How much
+ * of it a call may do is WasmGuard's (CARD_WAIT_MS). */
+void onCard(void (*fn)());
+
 /* How much of the reserved stack has never been written since reserve():
  * its high-water mark. 0 when none is reserved or the
  * platform cannot tell. */

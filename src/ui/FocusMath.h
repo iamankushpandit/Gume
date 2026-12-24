@@ -30,6 +30,24 @@ struct Box {
     bool same(const Box& o) const { return x0 == o.x0 && y0 == o.y0 && x1 == o.x1 && y1 == o.y1; }
 };
 
+/* The box nearest to the point that is the screen's own, not the header's, or
+ * -1 when there are none. */
+inline int nearestOwn(const Box* boxes, int count, int x, int y) {
+    int best = -1;
+    int64_t bestScore = 0;
+    for (int i = 0; i < count; ++i) {
+        if (boxes[i].header) continue;
+        const int64_t dx = boxes[i].cx() - x;
+        const int64_t dy = boxes[i].cy() - y;
+        const int64_t score = dx * dx + dy * dy;
+        if (best < 0 || score < bestScore) {
+            best = i;
+            bestScore = score;
+        }
+    }
+    return best;
+}
+
 /* The box nearest to the point, or -1 when there are none. */
 inline int nearest(const Box* boxes, int count, int x, int y) {
     int best = -1;
@@ -44,6 +62,16 @@ inline int nearest(const Box* boxes, int count, int x, int y) {
         }
     }
     return best;
+}
+
+/* Where the selector goes when the control `gone` it was on is no longer
+ * there: from the screen's own control to the nearest of the screen's own,
+ * and to the header only when the screen has none. The nearest of any kind
+ * put it on a header icon when a card covered the top of a board, and the OK
+ * meant for the card pressed the icon. */
+inline int follow(const Box* boxes, int count, const Box& gone) {
+    const int own = gone.header ? -1 : nearestOwn(boxes, count, gone.cx(), gone.cy());
+    return own >= 0 ? own : nearest(boxes, count, gone.cx(), gone.cy());
 }
 
 /* The box the selector moves to from `from`, for one of (dx, dy) being +1 or

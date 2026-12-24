@@ -27,9 +27,10 @@ It produces, per environment:
     braino-<version>-<board>-<env>-merged.bin       all four, written at 0x0
 
 plus SHA256SUMS.txt, FLASHING.txt, NOTES.md and THIRD-PARTY-LICENSES.txt --
-every library the images compile in, and the Arduino core and ESP-IDF under
-them, with their licence texts in full as each project ships them, from the
-copies kept in tools/third_party/licences/ (tools/third_party.py). The
+every library the images compile in, the Arduino core and ESP-IDF under
+them, and what those bring, with their licence texts in full as each project
+ships them, from the copies kept in tools/third_party/licences/
+(tools/third_party.py). The
 images are other people's work as
 well as this project's, and MIT, BSD and Apache-2.0 each ask that a copy of
 the binary carry the notice.
@@ -501,8 +502,9 @@ def pack(version, out_dir, built, strict, only=None):
               encoding="utf-8", newline="\n") as handle:
         handle.write(changelog_section(version) + "\n")
 
-    # Refuses a library tools/third_party.py does not list, or one with no
-    # licence file, so an image cannot go out with terms it does not carry.
+    # Refuses a library tools/third_party.py does not list, one with no
+    # licence file, and anything the linker put in an image that is on no
+    # list, so an image cannot go out with terms it does not carry.
     with open(os.path.join(out_dir, "THIRD-PARTY-LICENSES.txt"), "w",
               encoding="utf-8", newline="\n") as handle:
         handle.write(third_party.notices(

@@ -372,7 +372,9 @@ void BrainoApp::settleCardGames() {
 
 /* DISCOVERY. The card is watched while the launcher is up and nothing is
  * loaded -- a mounted card holds heap an app needs, and the launcher is where
- * the apps are shown -- and what it finds comes onto the launcher here: the
+ * the apps are shown -- and while the administrator gives players their
+ * games in the setup, which on a new console is before any launcher. What it
+ * finds comes onto the launcher here: the
  * shelf takes the new list, the launcher is repainted with the apps in their
  * places, and a notice says what happened. A card arriving says "Reading the
  * card" first and what it found a moment later, so the player sees the
@@ -385,7 +387,10 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
     /* Before the watching: a look must never run for whoever played
      * before. */
     settleCardGames();
-    WasmFiles::watch(view_ == View::Game && activeGame_ == &launcher_ && !updateWantsCardsQuiet_);
+    const bool setupGives = view_ == View::Game && activeGame_ == &setup_ && setup_.givesGames() &&
+                            board_.isAdminProfile(board_.activeProfile());
+    WasmFiles::watch(((view_ == View::Game && activeGame_ == &launcher_) || setupGives) &&
+                     !updateWantsCardsQuiet_);
 
     /* A game that took longer than one call may -- loading, init() or a
      * frame() -- was stopped where it stood (WasmGuard.h, LIMIT_MS). It
@@ -422,6 +427,20 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
         }
     }
 
+    /* The setup's players and their sets of games hold no place in the
+     * shelf, so there it is taken as it is found. The list one by one holds
+     * a row a game, and a tick approves that game's file: it takes a card's
+     * games while it has none, which only adds rows at its end, and never
+     * others in their place. Nothing is said: the rows are the news. */
+    if (setupGives && (!setup_.listsGames() || WasmShelf::count() == 0) && WasmShelf::sync()) {
+        settleCardGames();
+        shelfFirst_ = false;
+        shelfOnCard_ = WasmShelf::onCardCount();
+        Serial.printf("[wasm] shelf: %u app(s), %u on the card, for the setup\n",
+                      static_cast<unsigned>(WasmShelf::count()), static_cast<unsigned>(shelfOnCard_));
+        if (setup_.listsGames()) setup_.requestRender();
+    }
+
     /* What a card brought is the administrator's news, on the launcher:
      * nobody else has a tile for a game from a card until it is given to
      * them, so a notice counting games they cannot see would only be a
@@ -438,7 +457,7 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
         shelfResult_[0] = 0;
     }
 
-    /* The list is taken only while the launcher is the screen that is up, or
+    /* Else the list is taken only while the launcher is the screen that is up, or
      * Expansions, which is that list and looks up every place in it afresh.
      * It is rewritten in place, and the other screens that show it -- search,
      * a player's games list, Scores, a card game behind its splash -- hold

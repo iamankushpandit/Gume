@@ -140,15 +140,17 @@ HOST_BUILD = ("src/", "include/", "lib/", "host/", "tools/braino-badge.svg",
               "tools/wasm3_patch.py", "platformio.ini")
 NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/")
 # What the walks (walk.yml) run with besides the PC build itself: the two
-# that walk, the two that turn About's pages and try what a phone may do,
-# the workflow that runs them, and the card game the card-games walk opens,
+# that walk, the three that turn About's pages, try what a phone may do and
+# set every variable a test sets, the workflow that runs them, and the card
+# game the card-games walk opens,
 # wasm/tapsquare/ against wasm/braino.h, and the checks run after it on games
 # made for them, wasm/sandbox/, which try the bench tool and the mask it puts
 # over its logs as well. A change to any of them walks again: otherwise a
 # broken walk is first seen on a release tag.
 WALK_INPUTS = ("tools/walk_test.py", "tools/walk_consoles_test.py",
                "tools/about_fit_test.py",
-               "tools/phone_guard_test.py", ".github/workflows/walk.yml",
+               "tools/phone_guard_test.py", "tools/test_switches_test.py",
+               ".github/workflows/walk.yml",
                "wasm/braino.h", "wasm/tapsquare/", "wasm/sandbox/",
                "tools/wasm_bench.py", "tools/check_identifiers.py")
 

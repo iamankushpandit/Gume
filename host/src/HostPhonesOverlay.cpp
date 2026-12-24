@@ -31,21 +31,24 @@ constexpr size_t NAMES_A_LINE = 4;   // names on one line of the card
 
 /* Nothing of the game is covered while a question is up: the party's state
  * is a strip in the top bar in the title's place, as a firmware notice
- * takes it: Home, the padlock, the speaker and the clock stay in view. The card with the QR code comes up
- * only on the first start, when the party starts, when a phone asks for it
- * ("show"), or with no quiz on screen; and no round opens while it is up. */
+ * takes it: Home, the padlock, the speaker and the clock stay in view. When
+ * the card with the QR code comes up, and when it goes, is PhoneJoinCard.h;
+ * no round opens while it is up. */
 bool overlay(Overlay& out, int physW, int physH, int uiScale) {
     if (!on) return false;
-    if (HostParty::up() && netReady) {
+    if (HostParty::up()) {   // with no code in its corner while a network is looked for
         std::lock_guard<std::mutex> g(netLock);
         return HostParty::overlay(out, physW, physH, uiScale, url, qr);
     }
-    const bool card = joinCardUp(lastNow) && netReady;
+    const bool card = joinCard.drawn(lastNow);
+    /* Asked for while a network is still being looked for. The thread that
+     * looks may be writing the codes, so nothing here reads them till then. */
+    const bool looking = card && joinCard.looking();
     /* A party's state goes in the top bar, in the title's place. A screen
      * with no top bar has no room for it, and the phones say it anyway. */
     const bool state = !card && party && headerLeftEnd > 0 && headerY1 > headerY0;
     if (!card && !state) return false;
-    const int sizeKey = physW * 7 + physH * 13 + uiScale + (card ? 1 : 0) + (party ? 2 : 0);
+    const int sizeKey = physW * 7 + physH * 13 + uiScale + (card ? 1 : 0) + (party ? 2 : 0) + (looking ? 4 : 0);
     if (builtGen != wantGen || builtFor != sizeKey) {
         if (card) {
             std::vector<std::string> lines;
@@ -57,8 +60,11 @@ bool overlay(Overlay& out, int physW, int physH, int uiScale) {
                  * its network name, password and address filled in. */
                 using HostParty::fmt;
                 title = Lang::tr(party ? "Join the group games" : "Use a phone as the controller");
-                reachable = !url.empty();
-                if (!reachable) {
+                reachable = !looking && !url.empty();
+                if (looking) {
+                    lines.push_back(Lang::tr("Looking for networks"));
+                    lines.push_back(Lang::tr("Please wait..."));
+                } else if (!reachable) {
                     title = Lang::tr("No network for phones");
                     lines.push_back(Lang::tr("Join a Wi-Fi network in Settings,"));
                     lines.push_back(Lang::tr("then press the phone button again"));
@@ -105,10 +111,12 @@ bool overlay(Overlay& out, int physW, int physH, int uiScale) {
                           : std::vector<std::string>{Lang::trc("button", "Close")};
             cardParty = reachable;
             std::vector<HostPhonesCard::Rect> rects;
-            const int used = HostPhonesCard::paint(cardPx, cardW, cardH, uiScale, title, &qr, lines, buttons, &rects, qrPage.size ? &qrPage : nullptr);
+            const HostQr::Code* code1 = reachable ? &qr : nullptr;
+            const HostQr::Code* code2 = reachable && qrPage.size ? &qrPage : nullptr;
+            const int used = HostPhonesCard::paint(cardPx, cardW, cardH, uiScale, title, code1, lines, buttons, &rects, code2);
             if (used < cardH) {   /* the card is as tall as what is on it */
                 cardH = used;
-                HostPhonesCard::paint(cardPx, cardW, cardH, uiScale, title, &qr, lines, buttons, &rects, qrPage.size ? &qrPage : nullptr);
+                HostPhonesCard::paint(cardPx, cardW, cardH, uiScale, title, code1, lines, buttons, &rects, code2);
             }
             cardX = (physW - cardW) / 2;
             cardY = (physH - cardH) / 2;

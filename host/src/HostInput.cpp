@@ -30,6 +30,7 @@
 #include "HostLed.h"
 #include "HostPhones.h"
 #include "HostSwipe.h"
+#include "HostTestEnv.h"
 #include "hal/Watchdog.h"
 #include "ui/RingColour.h"
 #include "ui/Ui.h"
@@ -215,12 +216,13 @@ HostControls::Assignment assigned = HostControls::assign(HostControls::ALL);
 bool keyUp = false, keyDown = false, keyLeft = false, keyRight = false;
 bool padUp = false, padDown = false, padLeft = false, padRight = false;
 int16_t stickX = 0, stickY = 0;
-/* Pushing a stick well over asks the light ring for the battery. Well past the
- * cursor's deadzone, and once per push with hysteresis, because a stick drifts
- * and a console in a bag must not keep lighting up. */
-constexpr int16_t STICK_ASK_ON = 16000;
-constexpr int16_t STICK_ASK_OFF = 8000;
-bool stickAsking[4] = {false, false, false, false};
+/* A stick pushed well over is somebody using the console, and asks the light
+ * ring for the battery. Well past the cursor's deadzone, and once per push with
+ * hysteresis, because a stick drifts and a console in a bag must not stay awake
+ * or keep lighting up. */
+constexpr int16_t STICK_OVER_ON = 16000;
+constexpr int16_t STICK_OVER_OFF = 8000;
+bool stickOver[4] = {false, false, false, false};
 /* L2 mutes, R2 locks. Hysteresis, so a trigger resting half in does not
  * fire twice. */
 constexpr int16_t TRIGGER_ON = 16000;
@@ -286,23 +288,27 @@ HostControls::Control stickOf(uint8_t axis) {
     return HostControls::ControlCount;
 }
 
-/* While the screen is on the crosshair's stick is the cursor, and showing the
+/* A push of a stick is use of the console, said here because nothing but the
+ * host knows of one: the crosshair is drawn over the screen, not on it.
+ *
+ * While the screen is on the crosshair's stick is the cursor, and showing the
  * battery every time it moved would take the ring away from everything else.
  * So that stick asks only in the dark, and a second stick, which does nothing
  * else, asks at any time. An axis this console has no stick on is not read at
  * all: with nothing wired to it, it reads whatever it likes. */
-void watchStickForBattery(uint8_t axis, int16_t value) {
+void watchStick(uint8_t axis, int16_t value) {
     const HostControls::Control stick = stickOf(axis);
     if (stick == HostControls::ControlCount) return;
     const bool isCursor = assigned.is(HostControls::Cursor, stick);
     const bool asksAnyTime = assigned.is(HostControls::AskBattery, stick);
     if (!isCursor && !asksAnyTime) return;
-    bool& asking = stickAsking[axis];
-    if (!asking && std::abs(value) > STICK_ASK_ON) {
-        asking = true;
+    bool& over = stickOver[axis];
+    if (!over && std::abs(value) > STICK_OVER_ON) {
+        over = true;
+        if (!panelAsleep()) HostPhones::noteLocalUse();
         if (asksAnyTime || panelAsleep()) HostLed::showBattery();
-    } else if (asking && std::abs(value) < STICK_ASK_OFF) {
-        asking = false;
+    } else if (over && std::abs(value) < STICK_OVER_OFF) {
+        over = false;
     }
 }
 
@@ -344,7 +350,8 @@ void stepDrag(int dir, const TFT_eSPI::ScrollArea& area, float dt, uint32_t now)
     }
 }
 
-/* BRAINO_WALK_LOG=1, for tools/walk_test.py: one line of JSON whenever the
+/* BRAINO_WALK_LOG=1, for tools/walk_test.py and only in a test build
+ * (HostTestEnv.h), because a name on the screen is in it: one line of JSON whenever the
  * screen's name, its controls or the selected one changes -- each control's
  * box, its words, and where each arrow goes from it (-1 for nowhere), worked
  * out by the arithmetic the selector moves by. `back` says whether the screen
@@ -402,22 +409,6 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
     if (line == last) return;
     last = line;
     std::printf("%s\n", line.c_str());
-}
-
-/* The control of the screen's own nearest to a point, or -1: not the header's. */
-int nearestOwn(const HostFocus::Box* boxes, int count, int x, int y) {
-    int best = -1;
-    int64_t bestScore = 0;
-    for (int i = 0; i < count; ++i) {
-        if (boxes[i].header) continue;
-        const int64_t ax = boxes[i].cx() - x, ay = boxes[i].cy() - y;
-        const int64_t score = ax * ax + ay * ay;
-        if (best < 0 || score < bestScore) {
-            best = i;
-            bestScore = score;
-        }
-    }
-    return best;
 }
 
 /* The first of the screen's own controls, reading as a page is read: the
@@ -590,7 +581,7 @@ int stepFocus(uint32_t now) {
     }
     const bool newPress = arrow.fresh;
     const bool repeat = arrow.repeat;
-    static const bool walkLog = std::getenv("BRAINO_WALK_LOG") != nullptr;
+    static const bool walkLog = HostTestEnv::get("BRAINO_WALK_LOG") != nullptr;
     if (!focusOn && dx == 0 && dy == 0 && !walkLog) return 0;
 
     TFT_eSPI::FocusBox raw[TFT_eSPI::MAX_FOCUS];
@@ -670,9 +661,9 @@ int stepFocus(uint32_t now) {
         for (int i = 0; i < count && at < 0; ++i) {
             if (boxes[i].same(focusBox)) at = i;
         }
-        if (at < 0) at = HostFocus::nearest(boxes, count, focusBox.cx(), focusBox.cy());
+        if (at < 0) at = HostFocus::follow(boxes, count, focusBox);
         if (!arrived && boxes[at].header) {
-            const int own = nearestOwn(boxes, count, focusBox.cx(), focusBox.cy());
+            const int own = HostFocus::nearestOwn(boxes, count, focusBox.cx(), focusBox.cy());
             if (own >= 0) at = own;
         }
     }
@@ -752,7 +743,7 @@ void stepCursor(uint32_t now) {
      * resting against an edge would turn pages and wake the panel. */
     if (panelAsleep()) {
         arrows.clear();   // an arrow pressed in the dark only woke it
-        static const bool walkLog = std::getenv("BRAINO_WALK_LOG") != nullptr;
+        static const bool walkLog = HostTestEnv::get("BRAINO_WALK_LOG") != nullptr;
         if (walkLog) logWalk(nullptr, nullptr, 0, false);
         drag.active = false;
         edgeSide = 0;
@@ -998,6 +989,8 @@ bool wakeInstead(uint32_t now) {
     return true;
 }
 
+bool forTheCard(bool worksCard) { return HostPhones::noteLocalInput(worksCard) && !panelAsleep(); }
+
 /* M, R2 and L2: the header's gear, padlock and speaker, wherever the screen
  * has drawn them -- top bar or launcher header -- and nothing where it has
  * not (TFT_eSPI::iconTarget()). */
@@ -1052,8 +1045,10 @@ static void holdArrow(Dir dir, bool down, bool& up, bool& downward, bool& left, 
 
 void control(HostControls::Control c, bool down, uint32_t now) {
     using namespace HostControls;
+    const Task task = assigned.taskOf(c);
+    if (down && forTheCard(task == Press || task == CursorPress)) return;
     if (down && wakeInstead(now)) return;
-    switch (assigned.taskOf(c)) {
+    switch (task) {
         case Tab: if (down) pressMenu(now); return;
         case PageNext: if (down) pressPager(true, now); return;
         case PagePrev: if (down) pressPager(false, now); return;
@@ -1079,6 +1074,7 @@ void control(HostControls::Control c, bool down, uint32_t now) {
 
 /* The d-pad is one control with four ways to push it. */
 void dpad(Dir dir, bool down, uint32_t now) {
+    if (down && forTheCard(true)) return;
     if (down && wakeInstead(now)) return;
     if (!assigned.is(HostControls::Move, HostControls::DPad)) return;
     holdArrow(dir, down, padUp, padDown, padLeft, padRight);
@@ -1104,7 +1100,7 @@ void keyHome(bool down) {
 void showCursor(uint32_t now) { cursorShownAtMs = now; }
 
 void stickAxis(uint8_t axis, int16_t value, uint32_t now) {
-    watchStickForBattery(axis, value);
+    watchStick(axis, value);
     /* Only the stick this console's crosshair is on moves it. */
     if (assigned.has(HostControls::Cursor) && assigned.is(HostControls::Cursor, stickOf(axis))) {
         const bool isX = axis == 0 || axis == 2;
@@ -1143,7 +1139,7 @@ void mouseMove(int x, int y) {
 }
 
 void parseScript() {
-    const char* script = std::getenv("BRAINO_TAPS");
+    const char* script = HostTestEnv::get("BRAINO_TAPS");
     if (!script) return;
     const char* p = script;
     while (*p && tapCount < MAX_SCRIPT) {
@@ -1243,8 +1239,15 @@ void frameBegins(uint32_t now) {
     ++frameNo;
     /* A tap, Home and A go down one at a time, in the order they were made. */
     const HostFrameTaps::Taps* const queues[] = {&controlTaps, &homeTaps, &aButton, &phoneOk};
-    const auto turn = [&queues](const HostFrameTaps::Taps& mine) {
+    /* What phones typed, answered or touched never goes down with one of
+     * them: it waits while there are any, and they wait for one that is down
+     * already. */
+    bool pressed = false;
+    for (const HostFrameTaps::Taps* q : queues) pressed = pressed || !q->idle();
+    const bool phonesPress = HostPhones::frameBegins(now, pressed);
+    const auto turn = [&queues, phonesPress](const HostFrameTaps::Taps& mine) {
         if (mine.waiting() == 0) return true;
+        if (phonesPress) return false;
         for (const HostFrameTaps::Taps* other : queues) {
             if (other != &mine && other->unfinishedBefore(mine.nextOrder())) return false;
         }
@@ -1258,18 +1261,14 @@ void frameBegins(uint32_t now) {
 
 bool step(uint32_t now) {
     stepCursor(now);
-    scriptUp = scriptDown = scriptLeft = scriptRight = scriptA = false;
-    for (int i = 0; i < scriptKeyCount; ++i) {
-        const ScriptKey& k = scriptKeys[i];
-        const bool held = now >= k.atMs && now < k.atMs + k.holdMs;
-        if (k.key == Key::Up && held) scriptUp = true;
-        if (k.key == Key::Down && held) scriptDown = true;
-        if (k.key == Key::Left && held) scriptLeft = true;
-        if (k.key == Key::Right && held) scriptRight = true;
-        if (k.key == Key::A && held) scriptA = true;
-    }
     while (scriptKeyNext < scriptKeyCount && now >= scriptKeys[scriptKeyNext].atMs) {
-        const Key k = scriptKeys[scriptKeyNext++].key;
+        ScriptKey& pressed = scriptKeys[scriptKeyNext++];
+        const Key k = pressed.key;
+        if (forTheCard(k == Key::Up || k == Key::Down || k == Key::Left || k == Key::Right || k == Key::A ||
+                       k == Key::Back)) {
+            pressed.holdMs = 0;   // nor is it held for anything below
+            continue;
+        }
         if (wakeInstead(now)) continue;
         /* An arrow and A are a press as their time comes, held or not by the
          * next step, and in the order the script has them. */
@@ -1287,6 +1286,16 @@ bool step(uint32_t now) {
         if (k == Key::Home) pressHome();
         if (k == Key::Mute) pressIcon(TFT_eSPI::Icon::Mute, now);
         if (k == Key::Lock) pressIcon(TFT_eSPI::Icon::Lock, now);
+    }
+    scriptUp = scriptDown = scriptLeft = scriptRight = scriptA = false;
+    for (int i = 0; i < scriptKeyCount; ++i) {
+        const ScriptKey& k = scriptKeys[i];
+        const bool held = now >= k.atMs && now < k.atMs + k.holdMs;
+        if (k.key == Key::Up && held) scriptUp = true;
+        if (k.key == Key::Down && held) scriptDown = true;
+        if (k.key == Key::Left && held) scriptLeft = true;
+        if (k.key == Key::Right && held) scriptRight = true;
+        if (k.key == Key::A && held) scriptA = true;
     }
     aChanged(aKeysHeld() || scriptA);
     return quitHeldSinceMs != 0 && now - quitHeldSinceMs >= QUIT_HOLD_MS;
@@ -1306,7 +1315,7 @@ HostPlatform::Contact contact(uint32_t now) {
         c.x = t->x;
         c.y = t->y;
     } else if (HostPhones::tap(now, c.x, c.y)) {
-        c.down = true;   // a party answer from a phone, pressed where the answer is
+        c.down = true;   // typed, answered or touched on a phone: HostPhonesPress.cpp
         int16_t fx = 0, fy = 0;
         if (HostPhones::padFinger(fx, fy)) {
             /* The phone's touch pad: show where the finger is, as the

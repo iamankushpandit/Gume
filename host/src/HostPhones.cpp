@@ -17,8 +17,11 @@
 #include "HostPhoneServer.h"
 #include "HostPhonesState.h"
 #include "HostRuntime.h"
+#include "HostTestEnv.h"
+#include "HostWifiOs.h"
 #include "HotspotPolicy.h"
 #include "PhoneActivity.h"
+#include "PhoneMark.h"
 #include "PhonePairing.h"
 #include "ui/Lang.h"
 
@@ -66,23 +69,18 @@ int16_t screenW = 0;
 int shownSecond = -1;
 Box grid[4];
 bool gridShown = false;
-int16_t tapX = 0, tapY = 0;
-int tapAnswer = -1;
-uint32_t tapUntilMs = 0;
 uint32_t wantGen = 1;
 Box cardStops[2];
 int cardStopCount = 0;
 bool cardParty = false;
-/* Somebody used the console from a phone, or pressed a group game, since
- * the runtime last asked (PhoneActivity.h, takeUse()). */
-bool used = false;
-bool everUsed = false;
+/* What phones have done with the console, and its own controls that the
+ * firmware does not hear of, since the runtime last asked (PhoneActivity.h,
+ * noteLocalUse(), takeUse()). */
+PhoneLink::Use used;
 
 void changed() { ++wantGen; }
 
-bool joinCardUp(uint32_t now) { return joinCard.up(now); }
-
-bool coveredAt(uint32_t now) { return HostParty::up() || (joinCardUp(now) && netReady); }
+bool coveredAt(uint32_t now) { return HostParty::up() || joinCard.drawn(now); }
 
 }   // namespace detail
 
@@ -97,37 +95,29 @@ bool onDemand = false;
 bool listening = false;
 int listenPort = 0;
 uint32_t busyMs = 0;                // the last time a phone, a card or a game was there
-bool netAnnounced = false;
-uint32_t netCheckMs = 0;            // see tick(): has the phones' network changed?
-constexpr uint32_t NET_CHECK_MS = 3000;
-bool cardWhenFound = false;         // show the card once the new network is found
 uint32_t gridReadMs = 0;
+
+/* The search for the network phones use, as the frame loop sees it. */
+bool netAnnounced = false;          // it is over, and networkFound() has said so
+bool netReachable = false;          // and a phone can open the page where it ended
+/* Whether that network is still there, asked every NET_CHECK_MS. */
+constexpr uint32_t NET_CHECK_MS = 3000;
+uint32_t netCheckMs = 0;
+HotspotPolicy::StationWatch stationWatch;
+/* It was not, so the console looked again; and what decides whether the card
+ * comes up by itself when it has an answer (PhoneJoinCard::afterChange()). */
+bool lookedAgain = false;
+bool phoneWasOn = false;            // a phone had the page open where phones were last met
+constexpr uint32_t PHONE_WAS_ON_MS = 60000;
+uint32_t phonesSeenMs = 0;          // the last time one had it open; 0, never
+std::string givenAddress;           // the address phones were last given; empty for the console's own network
+bool localPressed = false;          // something on the console itself has been pressed
+bool wakingPress = false;           // the contact that is down began on a dark panel (claims())
 
 /* A new code on the television: every phone has to type it. */
 void renewCode() {
     std::random_device rd;
     pairing.renew(rd());
-}
-
-/* The wordmark alone, as the launcher's corner shows it: the badge's own
- * artwork with its view cut to the letters (gen_logo_mask.py's
- * WORDMARK_TOP is 300; the letters' ink is x 24..361, y 328..429). */
-std::string wordmarkSvg() {
-    std::string s = BRAINO_MARK_SVG;
-    const size_t at = s.find("viewBox=\"");
-    if (at != std::string::npos) {
-        const size_t end = s.find('"', at + 9);
-        if (end != std::string::npos) s.replace(at, end + 1 - at, "viewBox=\"20 324 345 109\"");
-    }
-    for (const char* attr : {"width=\"", "height=\""}) {
-        const size_t a = s.find(attr);
-        const size_t svgEnd = s.find('>');
-        if (a != std::string::npos && a < svgEnd) {
-            const size_t e = s.find('"', a + std::strlen(attr));
-            if (e != std::string::npos) s.erase(a, e + 1 - a);
-        }
-    }
-    return s;
 }
 
 /* The network phones reach the page on: the console's own, or the one it is
@@ -138,17 +128,33 @@ void findNetwork() {
     starterCancel = false;
     netReady = false;
     netAnnounced = false;
+    stationWatch.reset();
+    {
+        /* Where phones were told to come is where they are not to go now. */
+        std::lock_guard<std::mutex> g(netLock);
+        net = HostHotspot::Network();
+        url.clear();
+        qr = HostQr::Code();
+        qrPage = HostQr::Code();
+    }
+    joinCard.lost();
+    changed();
     const int port = listenPort;
     /* The hotspot takes seconds to come up; the screen must not wait for it. */
     starter = std::thread([port] {
         HostHotspot::Network n = HostHotspot::start(starterCancel);
         if (starterCancel) return;
+        /* The page answers a private network alone. Sent to any other address,
+         * every phone would be turned away without a word. */
+        const bool reachable = HostPhoneServer::inRoom(n.address);
+        if (!n.address.empty() && !reachable) {
+            std::printf("[phones] this network gives the console a public address, and the page answers a "
+                        "private one alone: no phone can join on it\n");
+            std::fflush(stdout);
+        }
         std::lock_guard<std::mutex> g(netLock);
         net = n;
-        if (n.address.empty()) {
-            url.clear();
-            qr = HostQr::Code();
-            qrPage = HostQr::Code();
+        if (!reachable) {
             netReady = true;
             return;
         }
@@ -178,7 +184,7 @@ bool listen() {
     listening = true;
     listenPort = port;
     HostPhoneServer::addFile("/map.svg", "image/svg+xml", HostParty::mapSvg());
-    HostPhoneServer::addFile("/mark.svg", "image/svg+xml", wordmarkSvg());   // the header's wordmark
+    HostPhoneServer::addFile("/mark.svg", "image/svg+xml", PhoneMark::wordmark(BRAINO_MARK_SVG));
     findNetwork();
     return true;
 }
@@ -196,9 +202,56 @@ void unlisten() {
     listening = false;
     netReady = false;
     netAnnounced = false;
+    lookedAgain = phoneWasOn = false;
     party = false;
     std::printf("[phones] no phone for %u minutes: the page has stopped listening\n", IDLE_MS / 60000u);
     std::fflush(stdout);
+    changed();
+}
+
+/* The network phones use can go from under them: the hotspot gives the radio
+ * to the Wi-Fi screen, the console joins the owner's network, or it loses the
+ * one it was on, which its station says and its address does not
+ * (HotspotPolicy::StationWatch). Only where the network is this program's
+ * business (managesNetwork()): elsewhere it is the computer's. A console
+ * with no address and none to be had has lost nothing -- that would look
+ * again every few seconds. */
+bool networkGone() {
+    bool own = false;
+    std::string address;
+    {
+        std::lock_guard<std::mutex> g(netLock);
+        own = net.own;
+        address = net.address;
+    }
+    if (own) return !HostHotspot::up() || HostHotspot::joinedElsewhere();
+    const HostWifiOs::Link l = HostWifiOs::link();
+    return stationWatch.lost(l.associated && l.hasAddress) || HostHotspot::lanAddress() != address;
+}
+
+/* A search is over. The card can say what it found, and after a change it may
+ * come up by itself (PhoneJoinCard::afterChange()). */
+void networkFound(uint32_t now) {
+    netAnnounced = true;
+    bool same = false;
+    {
+        std::lock_guard<std::mutex> g(netLock);
+        netReachable = !url.empty();
+        if (netReachable) {
+            /* The console's own network never counts as the same: each one has
+             * a new name and password. */
+            same = !net.own && net.address == givenAddress;
+            givenAddress = net.own ? std::string() : net.address;
+        }
+    }
+    if (lookedAgain) {
+        using PhoneJoinCard::Raise;
+        const Raise raise = PhoneJoinCard::afterChange(same, !onDemand && !localPressed, phoneWasOn);
+        if (raise != Raise::No) joinCard.raise(raise == Raise::Stays);
+    }
+    lookedAgain = false;
+    if (netReachable) phoneWasOn = false;   // else its phone is still waiting for a code
+    joinCard.drawable(now, netReachable);
     changed();
 }
 
@@ -225,7 +278,7 @@ static bool hasHdmiSocket() {
 
 void begin(const Setup& setup) {
     keyFn = setup.keys;
-    const char* env = std::getenv("BRAINO_PHONES");
+    const char* env = HostTestEnv::get("BRAINO_PHONES");
     const bool hdmi = HostConsole::detect().display == HostConsole::Display::Hdmi || hasHdmiSocket();
     on = env ? std::strcmp(env, "0") != 0 : setup.always || hdmi;
     /* The console's own network is for a room round a television: HDMI or
@@ -252,13 +305,16 @@ void begin(const Setup& setup) {
     }
 #endif
     onDemand = setup.onDemand && !(env && std::strcmp(env, "listen") == 0);
-    if (setup.firstCard && !onDemand) joinCard.raise();
     HostParty::attach(&room, [](int seat, const std::string& json) {
         for (const Phone& ph : phones) {
             if (ph.seat == seat) HostPhoneServer::send(ph.conn, json);
         }
     });
     if (!onDemand && !listen()) on = false;
+    /* Up until a phone, or something here, is used (PhoneJoinCard.h). None
+     * without a page: nothing could be done with it, and it would keep the
+     * console awake. */
+    if (on && !onDemand && setup.firstCard) joinCard.raise(true);
     std::printf("[phones] %s\n", !on ? "the page could not listen" : onDemand ? "the page listens once the phone button is pressed" : "the page listens from start-up");
     std::fflush(stdout);
 }
@@ -287,24 +343,42 @@ void newPairingCode() {
     if (!on) return;
     renewCode();
     endPresses();
+    touch(false, 0, 0);   // nobody will say that a finger on the pad has lifted
     for (Phone& ph : phones) ph.paired = false;
     std::printf("[phones] a new pairing code: every phone has to type it\n");
     std::fflush(stdout);
     for (const Phone& ph : phones) sendYou(ph);
     sendState();
+    changed();   // a card that is up has the old one on it
 }
 
-bool takeUse() {
-    const bool u = used;
-    used = false;
+PhoneLink::Use takeUse() {
+    PhoneLink::Use u = used;
+    used = PhoneLink::Use{};
+    /* The card that waits for a first phone keeps the picture up, as a room
+     * that plays does: in the dark there is no card (PhoneJoinCard.h). */
+    if (joinCard.holdsAwake()) u.room = true;
     return u;
 }
 
-void noteLocalInput() {
-    if (joinCard.asked()) {
-        joinCard.hide();
-        changed();
+void noteLocalUse() {
+    localPressed = true;
+    /* A key pressed in the dark the firmware does see, as the press that
+     * wakes it. */
+    if (!panelDark()) used.controls = true;
+}
+
+bool noteLocalInput(bool worksCard) {
+    noteLocalUse();
+    if (!on) return false;
+    if (HostParty::up()) {   // the stage is over any card
+        if (!panelDark()) used.room = true;
+        return false;
     }
+    if (!joinCard.wanted()) return false;
+    const bool taken = joinCard.pressed(lastNow, worksCard);
+    if (!joinCard.wanted()) changed();
+    return taken;
 }
 
 void tick(uint32_t now, TFT_eSPI* panel) {
@@ -314,6 +388,7 @@ void tick(uint32_t now, TFT_eSPI* panel) {
     while (HostPhoneServer::next(e)) handle(e, now);
     if (room.expire(now) > 0) sendState();
     lastNow = now;
+    if (!phones.empty()) phonesSeenMs = now ? now : 1;
     HostHotspot::notePhones(phoneCount());
     /* A wait starting or ending is news to every phone, and so is a PIN pad
      * opening while one runs: the page counts its seconds down there. */
@@ -350,47 +425,27 @@ void tick(uint32_t now, TFT_eSPI* panel) {
     }
     HostParty::tick(now);
     if (HostParty::takeTell()) sendState();
-    if (!HostParty::up()) tickTyping(panel, now);
+    if (!HostParty::up()) tickTyping(now);
     if (party && !HostParty::up()) stepParty(now);
-    /* The network phones use can change under them: the hotspot gives the
-     * radio to the Wi-Fi screen, the console joins the owner's network, or
-     * loses it. Look again, and put the card up with the new code. Only
-     * where the network is this program's business (managesNetwork()):
-     * elsewhere it is the computer's. A console with no address and none
-     * to be had is not stale -- that would look again every few seconds. */
+    if (netReady && !netAnnounced) networkFound(now);
     if (listening && netReady && now - netCheckMs >= NET_CHECK_MS && HostHotspot::managesNetwork()) {
         netCheckMs = now;
-        bool stale;
-        {
-            std::lock_guard<std::mutex> g(netLock);
-            stale = net.own ? !HostHotspot::up() || HostHotspot::joinedElsewhere()
-                            : HostHotspot::lanAddress() != net.address;
-        }
-        if (stale) {
+        if (networkGone()) {
             std::printf("[phones] the network changed: looking again\n");
             std::fflush(stdout);
+            lookedAgain = true;
+            if (phonesSeenMs != 0 && now - phonesSeenMs < PHONE_WAS_ON_MS) phoneWasOn = true;
             findNetwork();
-            cardWhenFound = true;
         }
     }
-    if (netReady && !netAnnounced) {   /* the card can be drawn now */
-        netAnnounced = true;
-        if (cardWhenFound) {
-            cardWhenFound = false;
-            joinCard.raise();
-        }
-        changed();
-    }
-    /* A card the console raised starts its time once it can be seen. */
-    if (netReady && joinCard.drawable(now)) changed();
-    if (listening && (!phones.empty() || joinCard.asked() || HostParty::up() || busyMs == 0)) busyMs = now;
+    if (listening && (!phones.empty() || joinCard.wanted() || HostParty::up() || busyMs == 0)) busyMs = now;
     if (onDemand && listening && now - busyMs >= IDLE_MS) unlisten();
 }
 
 int stops(int16_t* x0, int16_t* y0, int16_t* x1, int16_t* y1, int max) {
     if (!on) return 0;
     if (HostParty::up()) return HostParty::stops(x0, y0, x1, y1, max);
-    if (joinCardUp(lastNow) && netReady) {
+    if (joinCard.drawn(lastNow)) {
         int n = 0;
         for (int i = 0; i < cardStopCount && n < max; ++i, ++n) {
             x0[n] = cardStops[i].x0;
@@ -409,22 +464,37 @@ bool claims(uint32_t now, bool down, int16_t x, int16_t y) {
     if (!down) {
         const bool was = buttonHeld;
         buttonHeld = false;
+        wakingPress = false;
         return was;
     }
     if (buttonHeld) return true;
-    /* A party game owns the whole screen: every press is the stage's. */
+    /* A dark panel shows neither a party game nor a card, so a press on one
+     * is the firmware's: it wakes for it, as it does for any touch. The same
+     * press is still down once the picture is back, and presses nothing. */
+    if (panelDark()) {
+        wakingPress = true;
+        return false;
+    }
+    if (wakingPress) {
+        buttonHeld = coveredAt(now);
+        return buttonHeld;
+    }
+    /* A party game owns the whole screen: every press is the stage's. The
+     * firmware never sees it, so say here that it was use: every contact that
+     * gets this far over the stage is the console's own or a paired phone's,
+     * since a group's answer is not pressed under one (tap()). */
     if (HostParty::up()) {
         buttonHeld = true;
-        used = true;   // the firmware never sees this press, so say it was use
+        used.controls = used.room = true;
         HostParty::press(x, y, now);
         changed();
         return true;
     }
     /* A press while a card is up only puts the card away, what is under
      * it cannot be seen -- unless it is on Party games. */
-    if (joinCardUp(now) && netReady) {
-        if (cardParty && cardStopCount > 0 && x >= cardStops[0].x0 && x <= cardStops[0].x1 && y >= cardStops[0].y0 &&
-            y <= cardStops[0].y1) {
+    if (joinCard.drawn(now)) {
+        if (joinCard.up(now) && cardParty && cardStopCount > 0 && x >= cardStops[0].x0 && x <= cardStops[0].x1 &&
+            y >= cardStops[0].y0 && y <= cardStops[0].y1) {
             std::printf("[phones] party games from the join card\n");
             std::fflush(stdout);
             setParty(true);
@@ -432,6 +502,7 @@ bool claims(uint32_t now, bool down, int16_t x, int16_t y) {
         }
         joinCard.hide();
         buttonHeld = true;
+        used.controls = true;
         changed();
         return true;
     }
@@ -441,7 +512,7 @@ bool claims(uint32_t now, bool down, int16_t x, int16_t y) {
 bool back() {
     if (HostParty::up()) {
         HostParty::back();
-    } else if (joinCardUp(lastNow) && netReady) {
+    } else if (joinCard.drawn(lastNow)) {
         joinCard.hide();
     } else {
         return false;
@@ -453,38 +524,16 @@ bool back() {
 void openCard() {
     if (!on) return;
     std::printf("[phones] the phone button: showing the join card\n");
-    if (!listening) {
-        if (!listen()) std::printf("[phones] the page could not listen\n");
-    } else if (netReady) {
-        bool none = false;
-        {
-            std::lock_guard<std::mutex> g(netLock);
-            none = net.address.empty();
-        }
-        if (none) findNetwork();   // none last time: there may be one now
-    }
+    const bool pageUp = listen();   // which looks for a network too, if the page was not up
+    if (!pageUp) std::printf("[phones] the page could not listen\n");
     std::fflush(stdout);
+    if (!pageUp) return;            // so there is nothing for a card to say
+    if (netAnnounced && !netReachable) findNetwork();   // none last time: there may be one now
     busyMs = lastNow;
-    joinCard.ask(lastNow);
+    joinCard.ask(lastNow, netReady);
     /* The press that asked is still down, and must not put it away again. */
     buttonHeld = true;
     changed();
-}
-
-bool padFinger(int16_t& x, int16_t& y) { return touching(x, y); }
-
-bool tap(uint32_t now, int16_t& x, int16_t& y) {
-    if (!touching(x, y)) {   // no finger on the phone's touch pad
-        if (now >= tapUntilMs) return false;
-        x = tapX;
-        y = tapY;
-        if (tapAnswer >= 0) {
-            if (!answerMayLand(now)) return false;
-            x = static_cast<int16_t>((grid[tapAnswer].x0 + grid[tapAnswer].x1) / 2);
-            y = static_cast<int16_t>((grid[tapAnswer].y0 + grid[tapAnswer].y1) / 2);
-        }
-    }
-    return mayPress(now, x, y);
 }
 
 }   // namespace HostPhones

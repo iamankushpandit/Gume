@@ -137,7 +137,7 @@ void BrainoApp::begin() {
     NearbyPlay::begin(board_);
     lastBannerGeneration_ = NearbyPlay::bannerGeneration();
     lastClockMinute_ = Clock::minuteKey();
-    lastActivityMs_ = millis();
+    idle_.start(millis());
     lastBatteryPercent_ = board_.getBatteryPercent();
     lastBatteryCharger_ = board_.batteryCharger();
     /* The two enums are kept numerically identical (see the static_asserts in
@@ -255,43 +255,54 @@ void BrainoApp::loop() {
         wakeFromSleep();
     }
 
-    /* The BOOT key counts as activity exactly as a touch does. Leaving it out
-     * would mean pressing Home and watching the saver arrive a moment later,
-     * because as far as the idle timer was concerned nobody had touched the
-     * device since before the press.
+    /* Who has used the console since the last loop (engine/IdleClock.h):
+     * somebody at its controls, or, where there are phones, a room playing on
+     * them.
      *
-     * So does a phone's play, where there are phones: a group game is played
-     * on the phones, and a room playing one for longer than the idle time
-     * got the saver and then the lock screen over it. The platform decides
-     * what counts (hal/PhoneLink.h) and it is never a phone that has only
-     * opened the page or joined. It holds the idle time off and nothing
-     * more: it is read here, so it wakes no saver, sleep or lock screen. */
-    const bool phoneUse = PhoneLink::takeActivity();
-    if (rawTouch.down || rawTouch.justPressed || rawTouch.justReleased ||
-        boot.down || boot.justPressed || boot.justReleased || keyPress || phoneUse) {
-        lastActivityMs_ = nowMs;
-    }
+     * The BOOT key is a control exactly as a touch is. Leaving it out would
+     * mean pressing Home and watching the saver arrive a moment later, because
+     * as far as the idle timer was concerned nobody had touched the device
+     * since before the press.
+     *
+     * A group game is played on the phones, and a room playing one for longer
+     * than the idle time got the saver and then the lock screen over it. The
+     * platform decides what is play (hal/PhoneLink.h) and it is never a phone
+     * that has only opened the page or joined. A group's answer to a quiz
+     * comes to this loop as a touch, and is play all the same: the phone it
+     * came from typed no code, so it is nobody at the controls. All of it is
+     * read here, so play wakes no saver, sleep or lock screen. */
+    const PhoneLink::Use phones = PhoneLink::takeActivity();
+    if (rawTouch.down) roomsTouch_ = phones.answer;   // its release, a loop later, is the same touch
+    const bool touched = (rawTouch.down || rawTouch.justPressed || rawTouch.justReleased) && !roomsTouch_;
+    idle_.note(touched || boot.down || boot.justPressed || boot.justReleased || keyPress, phones, nowMs);
 
     const Board::IdleAction idlePolicy = board_.idleAction();
     /* View::Locked is excluded along with the two idle views. It runs its own
      * timeout in updateLock(); leaving it in here would re-arm the saver timer
-     * against a lastActivityMs_ that is already older than the timeout, and
-     * the two would fight over the same frame. */
+     * against a time that is already past, and the two would fight over the
+     * same frame. */
     if (view_ != View::ScreenSaver && view_ != View::Asleep &&
         view_ != View::Locked) {
-        const uint32_t idleMs = nowMs - lastActivityMs_;
-        const uint32_t timeoutMs = static_cast<uint32_t>(board_.screenSaverSeconds()) * 1000UL;
-        if (timeoutMs > 0 && idleMs > timeoutMs) {
+        if (idle_.idle(nowMs, idleAfterMs())) {
             if (idlePolicy == Board::IdleAction::SleepOnly) {
                 enterSleep();
             } else {
                 enterScreenSaver();
             }
+        } else if (idle_.sessionOver(nowMs, idleAfterMs()) &&
+                   board_.isAdminProfile(board_.activeProfile())) {
+            endAdminSessionUnderPlay(nowMs);
+            /* A game goes on as it stands. Any other screen has gone or starts
+             * over, and what touched it is not a touch on what is up now. */
+            if (!games_.playable.holds(activeGame_)) touch = TouchPoint{};
         }
     } else if (view_ == View::ScreenSaver &&
                idlePolicy == Board::IdleAction::SaverThenSleep) {
-        const uint32_t saverMs = nowMs - screenSaverStartMs_;
-        if (saverMs > static_cast<uint32_t>(board_.sleepSeconds()) * 1000UL) {
+        /* Not while a room plays on: a group game is drawn over the saver, and
+         * would go dark in front of them. */
+        const uint32_t sleepAfterMs = static_cast<uint32_t>(board_.sleepSeconds()) * 1000UL;
+        if (nowMs - screenSaverStartMs_ > sleepAfterMs &&
+            !idle_.playing(nowMs, idleAfterMs() + sleepAfterMs)) {
             enterSleep();
         }
     }
@@ -519,6 +530,7 @@ void BrainoApp::loop() {
              * flag as display(), or a game gets real pixels to draw on and
              * canvas coordinates to hit-test with, which is the bug this
              * comment describes, arrived at from the opposite direction. */
+            Ui::setStopsCanvas(&scaledRenderer_);
             TouchPoint gameTouch = touch;
             gameTouch.x = scaledRenderer_.toCanvasX(touch.x);
             gameTouch.y = scaledRenderer_.toCanvasY(touch.y);
@@ -529,6 +541,7 @@ void BrainoApp::loop() {
             activeGame_->update(*this, gameTouch);
             updating_ = nullptr;
         } else {
+            Ui::setStopsCanvas(nullptr);
             if (touch.justPressed) {
                 pressedInGame_ = true;
             }

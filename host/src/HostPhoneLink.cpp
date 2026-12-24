@@ -32,4 +32,4 @@ void PhoneLink::newPairingCode() { HostPhones::newPairingCode(); }
 
 void PhoneLink::pinJudged(bool right) { HostPhones::pinJudged(right); }
 
-bool PhoneLink::takeActivity() { return HostPhones::takeUse(); }
+PhoneLink::Use PhoneLink::takeActivity() { return HostPhones::takeUse(); }

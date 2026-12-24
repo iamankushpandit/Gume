@@ -45,6 +45,7 @@
 #include "HostPhones.h"
 #include "HostPlatform.h"
 #include "HostScreenPower.h"
+#include "HostTestEnv.h"
 #include "BoardConfig.h"
 
 #include <SDL.h>
@@ -99,7 +100,8 @@ float backlight = 1.0f;
 
 /* BRAINO_SHOTS="ms,ms,..." saves the panel frame as <data dir>/shot-<ms>.bmp
  * at those times since start, and F12 saves one on demand. BRAINO_TAPS, which
- * presses the panel and the keys, is HostInput's. */
+ * presses the panel and the keys, is HostInput's. Both, and the walk's
+ * SIGUSR1, are a test build's (HostTestEnv.h). */
 constexpr int MAX_SHOTS = 64;
 uint32_t shotTimes[MAX_SHOTS];
 int shotCount = 0;
@@ -166,7 +168,7 @@ void onButton(uint8_t button, bool down) {
         default:
             /* Said once per button, so a handheld whose buttons SDL names
              * differently can be mapped from its log. */
-            if (down && HostInput::wakeInstead(now)) return;
+            if (down && (HostInput::forTheCard(false) || HostInput::wakeInstead(now))) return;
             if (down && button < 32 && !(unmappedSeen & (1u << button))) {
                 unmappedSeen |= 1u << button;
                 std::printf("[host] button %u is not mapped\n", static_cast<unsigned>(button));
@@ -203,10 +205,24 @@ void onKey(SDL_Keycode key, bool down) {
     HostInput::showCursor(now);
 }
 
-/* A key on the device itself, not one a phone sent: the phone link's
- * connect card is not needed once something here has been pressed. */
+/* The keys the phones' join card is worked with: the arrows, OK and Back. */
+bool worksCard(SDL_Keycode key) {
+    switch (key) {
+        case SDLK_RETURN:
+        case SDLK_SPACE:
+        case SDLK_z:
+        case SDLK_UP:
+        case SDLK_DOWN:
+        case SDLK_LEFT:
+        case SDLK_RIGHT:
+        case SDLK_AC_BACK: return true;
+        default: return false;
+    }
+}
+
+/* A key on the device itself, not one a phone sent: the join card's first. */
 void onLocalKey(SDL_Keycode key, bool down) {
-    if (down) HostPhones::noteLocalInput();
+    if (down && key != SDLK_F10 && key != SDLK_F12 && HostInput::forTheCard(worksCard(key))) return;
     onKey(key, down);
 }
 
@@ -273,10 +289,7 @@ void pumpEvents() {
                 HostInput::mouseMove(e.motion.x / density, e.motion.y / density);
                 break;
             case SDL_CONTROLLERDEVICEADDED: openController(e.cdevice.which); break;
-            case SDL_CONTROLLERBUTTONDOWN:
-                HostPhones::noteLocalInput();
-                onButton(e.cbutton.button, true);
-                break;
+            case SDL_CONTROLLERBUTTONDOWN: onButton(e.cbutton.button, true); break;
             case SDL_CONTROLLERBUTTONUP: onButton(e.cbutton.button, false); break;
             case SDL_CONTROLLERAXISMOTION:
                 if (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ||
@@ -414,8 +427,8 @@ void saveShot(uint32_t now, const char* name = nullptr) {
 }
 
 void parseShots() {
-    if (std::getenv("BRAINO_WALK_LOG")) std::signal(SIGUSR1, [](int) { shotSignal = 1; });
-    const char* shots = std::getenv("BRAINO_SHOTS");
+    if (HostTestEnv::get("BRAINO_WALK_LOG")) std::signal(SIGUSR1, [](int) { shotSignal = 1; });
+    const char* shots = HostTestEnv::get("BRAINO_SHOTS");
     if (!shots) return;
     const char* p = shots;
     while (*p && shotCount < MAX_SHOTS) {

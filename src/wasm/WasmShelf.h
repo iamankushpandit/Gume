@@ -40,8 +40,9 @@ constexpr uint8_t MAX = WasmFiles::MAX_FOUND;
 /* Takes what discovery has found if it changed since the last call; true
  * when the shelf did. The entries are rewritten in place, so the runtime
  * calls it only while the launcher is the screen that is up, or Expansions,
- * which looks every place up afresh: search, a player's games list, Scores
- * and a splash hold places here from one frame to the next. */
+ * which looks every place up afresh, or the setup's steps that give games
+ * (tickWasmShelf() says when): search, a player's games list, Scores and a
+ * splash hold places here from one frame to the next. */
 bool sync();
 /* Moves on each time the shelf changes, so an order built over it knows to
  * build again. */

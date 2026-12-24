@@ -11,7 +11,7 @@
 
 #include <cstdint>
 
-/* BRAINO_FIT_LOG=1: says on the log every text that does not fit where it is
+/* BRAINO_FIT_LOG=1, in a test build (HostTestEnv.h): says on the log every text that does not fit where it is
  * drawn. A translation is usually longer than its English, and looking at a
  * thousand photographs does not find the one label whose last letter is off
  * the panel; this does. Seven kinds, each logged once a run:

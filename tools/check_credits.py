@@ -46,18 +46,35 @@ for its text to travel with the binary, and the release file is written from
 these copies. The platform's pin is the `platform =` line, so a platform
 bump fails here until the new core's texts are in.
 
+The platform is other people's work too: FreeRTOS, lwIP, littlefs and the
+rest of `ESP32_PARTS` come with it already compiled, and no file here names
+them. README's Credits and NOTICE.md must name each with its holders, and
+the platform with its own. What finds a new one is an image, so with --map
+this reads the linker's map of every product and experimental image built
+under BUILD_DIR/<env>/ and fails on anything in one that no entry accounts
+for. ci.yml runs it so on each board's image. An environment not built
+there is passed over, and so is a bench probe, which is never published.
+
+Last, the two licence files people are given -- a release's
+THIRD-PARTY-LICENSES.txt and the one in the game maker's installer -- are
+written here as tools/third_party.py writes them. Each must hold every
+licence text of what its build carries, whole and under its own title.
+
     python tools/check_credits.py
+    python tools/check_credits.py --map .pio/build
 
 Exit 0 = every library credited, 1 = something is not.
 """
 
+import argparse
 import glob
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import third_party  # noqa: E402  (path set immediately above)
+import envs as env_kinds  # noqa: E402  (path set immediately above)
+import third_party  # noqa: E402
 
 ROOT = third_party.ROOT
 
@@ -232,8 +249,124 @@ def section(text, heading):
     return match.group(1) if match else None
 
 
-def main():
+# A linker's map in small, tried on every run: the checks have no image to
+# read, and a reader that had stopped finding anything would pass them all.
+# In the image: an archive, one whose section's name has a line to itself, a
+# library linked as loose objects, and one nobody has listed. Not in it: what
+# was left out before the map starts, debug sections, and a member of no size.
+SAMPLE_MAP = """\
+ .text.gone     0x00000000400d0000       0x10 .pio/build/x/lib1a2/libGone.a(gone.cpp.o)
+Linker script and memory map
+ .text.setup    0x00000000400d0020       0x54 .pio/build/x/src/main.cpp.o
+ .iram1.1       0x0000000040080400       0x20 C:/sdk/lib\\libfreertos.a(port.c.obj)
+ .text._ZN8TFT_eSPI5beginEh
+                0x00000000400d1000      0x2a4 .pio/build/x/lib7a1/libTFT_eSPI.a(TFT_eSPI.cpp.o)
+ .rodata.flags  0x000000003f400120       0x40 .pio\\build\\x\\lib733\\map-n-flag\\src\\flags.c.o
+ .literal.new   0x00000000400d2000       0x10 /sdk/lib/libnobody_listed.a(new.c.obj)
+ .debug_info    0x0000000000001000      0x300 /sdk/lib/libdebug_only.a(x.c.obj)
+ .bss           0x000000003ffb0000        0x0 /sdk/lib/libempty.a(y.c.obj)
+"""
+
+
+def reader_problems():
+    """The map reader finds what is in the small map above, and the check
+    refuses the one archive in it that nobody has listed."""
+    read = third_party.linked_archives(SAMPLE_MAP.splitlines())
+    there = {"libfreertos.a", "libTFT_eSPI.a", "map-n-flag",
+             "libnobody_listed.a"}
     problems = []
+    if read != there:
+        problems.append("the reader of linker maps found %s in a small map "
+                        "that has %s" % (sorted(read), sorted(there)))
+    if read - third_party.accounted_for() != {"libnobody_listed.a"}:
+        problems.append("the check of an image would not refuse an archive "
+                        "nobody has listed, and only that")
+    return problems
+
+
+def credited_parts(readme_credits, notice):
+    """README's Credits and NOTICE.md name what the ESP32 images are built on
+    and each part of it, with its holders."""
+    problems = []
+    for where, text in (("README's Credits and licensing", readme_credits),
+                        ("NOTICE.md", notice)):
+        text = " ".join(text.split())  # a holder's name may wrap
+        for entry in third_party.PLATFORMS + third_party.ESP32_PARTS:
+            if not names(text, entry.name):
+                problems.append("%s does not name %s, which every ESP32 "
+                                "image contains" % (where, entry.name))
+                continue
+            problems += ["%s names %s but not its holder %s"
+                         % (where, entry.name, holder)
+                         for holder in entry.holders if holder not in text]
+    return problems
+
+
+# A licence kept as a web page is printed as words, so it cannot be compared
+# byte for byte. These are where its terms begin, what they allow and where
+# they end; a new version whose page says it otherwise is read, then put here.
+PAGE_TERMS = {
+    "SQLite": (
+        "All of the code and documentation in SQLite has been dedicated to "
+        "the public domain by the authors.",
+        "Anyone is free to copy, modify, publish, use, compile, sell, or "
+        "distribute the original SQLite code",
+        "clean and is uncontaminated with licensed code from other projects."),
+}
+
+
+def licence_files():
+    """What the licence files people are given leave out. What belongs in
+    each is taken from what its build carries, not from the lists
+    third_party.py prints from, so a library dropped from one is missed."""
+    libraries = third_party.LIBRARIES
+    release = (list(third_party.PLATFORMS) + list(third_party.ESP32_PARTS)
+               + [library for library in libraries if library.pio])
+    maker = ([library for library in libraries if library.installer]
+             + list(third_party.PY_PARTS))
+    rule = "=" * 72
+    problems = []
+    for what, text, entries in (
+            ("a release's THIRD-PARTY-LICENSES.txt",
+             third_party.notices("x"), release),
+            ("the game maker installer's THIRD-PARTY-LICENSES.txt",
+             third_party.installer_notices(), maker)):
+        for entry in entries:
+            for rel, _ in entry.texts:
+                title = "%s %s: %s" % (entry.name, entry.version, rel)
+                printed = text.partition(
+                    "\n".join((rule, title, rule, "", "")))[2]
+                if rel.endswith(".html"):
+                    words = " ".join(printed.partition(rule)[0].split())
+                    terms = PAGE_TERMS.get(entry.name, ())
+                    whole = (terms and "<" not in words
+                             and all(term in words for term in terms))
+                else:
+                    kept = os.path.join(third_party.text_dir(entry),
+                                        *rel.split("/"))
+                    whole = printed.startswith(
+                        third_party.read_text(kept) + "\n")
+                if not whole:
+                    problems.append("%s does not hold the whole text of %s"
+                                    % (what, title))
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--map", metavar="BUILD_DIR",
+                        help="also read the linker map of each product and "
+                             "experimental image under BUILD_DIR/<env>/")
+    args = parser.parse_args()
+
+    problems = reader_problems()
+    images = 0
+    if args.map:
+        published = [env for kind in env_kinds.FIRMWARE_KINDS
+                     for env in env_kinds.of_kind(kind)]
+        images, unlisted = third_party.linked_problems(published, args.map)
+        problems += unlisted
+
     libraries = third_party.LIBRARIES
     used = set()
 
@@ -303,7 +436,7 @@ def main():
                         "stops on any other text" % (installed, kept))
 
     for line in platform_lines(read("platformio.ini")):
-        for platform in third_party.PLATFORMS:
+        for platform in third_party.PLATFORMS + third_party.ESP32_PARTS:
             if line != platform.pio_platform:
                 problems.append("platformio.ini builds on %s; tools/"
                                 "third_party.py keeps %s %s's licence texts "
@@ -311,7 +444,8 @@ def main():
                                             platform.version,
                                             platform.pio_platform))
 
-    problems += third_party.text_problems()
+    texts = third_party.text_problems()
+    problems += texts or licence_files()
     problems += vendored_texts(libraries)
 
     for library in libraries:
@@ -350,8 +484,10 @@ def main():
                         "DBCLS, CC BY 4.0 and modified for Human Body's "
                         "drawings, which their licence asks for")
 
-    # The parts of the installer's Python are credited in CPython's row.
     credits = section(readme, "Credits and licensing") or ""
+    problems += credited_parts(credits, notice)
+
+    # The parts of the installer's Python are credited in CPython's row.
     for part in third_party.PY_PARTS:
         if not names(credits, part.name):
             problems.append("README's Credits and licensing does not name %s, "
@@ -365,9 +501,18 @@ def main():
               "README and NOTICE.md, and has its licence texts in "
               "tools/third_party/licences/." % len(problems))
         return 1
-    print("OK    %d libraries compiled in and %d platform parts under them, "
-          "each credited with its holders and its licence texts kept"
-          % (len(libraries), len(third_party.PLATFORMS)))
+    print("OK    %d libraries compiled in, the %d platforms under the ESP32 "
+          "images and the %d parts those bring, each credited with its "
+          "holders, and every licence text is whole in the files people "
+          "are given"
+          % (len(libraries), len(third_party.PLATFORMS),
+             len(third_party.ESP32_PARTS)))
+    if args.map and images:
+        print("      %d image(s) read under %s, with nothing in them that "
+              "is not on the list" % (images, args.map))
+    elif args.map:
+        print("      no image under %s is a published or an experimental "
+              "one, so none was read" % args.map)
     return 0
 
 

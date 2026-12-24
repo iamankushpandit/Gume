@@ -57,6 +57,14 @@ public:
     /* This console takes games from a card, so the tour speaks of them:
      * SetupFlow::Facts::cards. */
     static bool takesCards();
+    /* The players' games are being given, so a card is looked for, as on the
+     * launcher (BrainoApp::tickWasmShelf()): a new console has had no
+     * launcher yet. On the list itself a row is a game's file about to be
+     * approved, so there a card's games may arrive and never change. */
+    bool givesGames() const {
+        return onStep(Step::Games) || pane_ == Pane::PlayerGames || pane_ == Pane::GameList;
+    }
+    bool listsGames() const { return pane_ == Pane::GameList; }
 
     const char* title() const override { return "Setup"; }
     void begin(GameHost& host) override;

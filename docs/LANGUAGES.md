@@ -39,7 +39,7 @@ python3 tools/gen_lang.py      # Linux, or WSL on Windows
 python tools/check_lang.py
 ```
 
-To see it, build the PC program and run it with `BRAINO_TEXT=board`, which
+To see it, build the PC program with `-DBRAINO_TEST_HOOKS=ON` and run it with `BRAINO_TEXT=board`, which
 draws the letters a board draws. `BRAINO_FIT_LOG=1` prints every text that was
 cut. See [host/CLAUDE.md](../host/CLAUDE.md).
 
@@ -142,7 +142,7 @@ the app runs out of room, the same 448 KB of data partition can be handed to
 | Set | Files | Strings | All four languages |
 |---|---|---:|---:|
 | The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,106 | 102,955 bytes |
-| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,792 | 890,914 bytes |
+| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,812 | 892,584 bytes |
 
 A string belongs to the boards' set if anything but a game draws it
 (`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. The

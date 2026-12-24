@@ -11,7 +11,8 @@
 
 /* Host commands on standard input, for a tool driving the PC build.
  *
- * Off unless BRAINO_HOST_COMMANDS=1. With it on, a line read from standard
+ * Off unless this is a test build (HostTestEnv.h) and BRAINO_HOST_COMMANDS=1.
+ * With it on, a line read from standard
  * input that starts with '@' is taken by the host instead of being handed to
  * the firmware's serial console; every other line reaches the console exactly
  * as before. The two share one stream so a driver can interleave them in

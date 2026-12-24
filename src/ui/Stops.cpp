@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Stops.h"
+#include "ScaledRenderer.h"
 
 namespace Ui {
 namespace {
@@ -18,6 +19,7 @@ bool boardLive_ = false;
 Rect overlay_{0, 0, 0, 0};
 Rect lock_{0, 0, 0, 0};
 Rect pageOn_{0, 0, 0, 0};
+const ScaledRenderer* canvas_ = nullptr;
 
 bool empty(const Rect& r) { return r.w <= 0 || r.h <= 0; }
 
@@ -40,6 +42,8 @@ void clearOverlayStops() { overlay_ = Rect{0, 0, 0, 0}; }
 
 void setLockStops(const Rect& button) { lock_ = button; }
 
+void setStopsCanvas(const ScaledRenderer* canvas) { canvas_ = canvas; }
+
 void setPageOn(const Rect& button) { pageOn_ = button; }
 
 bool pageOn(Rect& button) {
@@ -50,6 +54,10 @@ bool pageOn(Rect& button) {
 StopRule stopRuleAt(int16_t cx, int16_t cy) {
     if (!empty(lock_)) {
         return lock_.contains(cx, cy) ? StopRule::Unstated : StopRule::Quiet;
+    }
+    if (canvas_ != nullptr) {
+        cx = canvas_->toCanvasX(cx);
+        cy = canvas_->toCanvasY(cy);
     }
     if (!empty(overlay_)) {
         return overlay_.contains(cx, cy) ? StopRule::Unstated : StopRule::Quiet;

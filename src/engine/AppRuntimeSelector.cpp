@@ -366,7 +366,7 @@ void BrainoApp::selectorMove(int dx, int dy) {
     for (int i = 0; i < n; ++i) {
         if (sameBox(targets[i].box, sel_.sel.box)) at = i;
     }
-    if (at < 0) at = FocusMath::nearest(boxes, n, centreX(sel_.sel.box), centreY(sel_.sel.box));
+    if (at < 0) at = FocusMath::follow(boxes, n, toBox(sel_.sel));
     const FocusMath::Box& from = boxes[at];
 
     int next = FocusMath::step(boxes, n, from, dx, dy);
@@ -664,7 +664,7 @@ void BrainoApp::paintSelector(bool repainted) {
     if (at < 0) {
         FocusMath::Box* boxes = s_boxes;
         for (int i = 0; i < n; ++i) boxes[i] = toBox(targets[i]);
-        at = FocusMath::nearest(boxes, n, centreX(sel_.sel.box), centreY(sel_.sel.box));
+        at = FocusMath::follow(boxes, n, toBox(sel_.sel));
     }
     sel_.sel = targets[at];
     selectorPaintRing(sel_.sel, true);

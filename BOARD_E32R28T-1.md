@@ -601,13 +601,10 @@ When adding support for a new board (e.g., ST7789 variant, 4-inch ST7796), verif
 
 ## 13. Key Dependencies and Libraries
 
-| Library | Version | Purpose | Flash Impact |
-|---|---|---|---|
-| `bodmer/TFT_eSPI` | ^2.5.43 | Display driver (ILI9341, etc.) | ~100 KB |
-| `h2zero/NimBLE-Arduino` | ^1.4.2 | BLE stack (advertiser + scanner) | ~192 KB |
-| `bblanchon/ArduinoJson` | ^7.0.4 | Optional JSON config (SD content) | ~50 KB |
-| `iamankushpandit/map-n-flag` | (git) | Flags and state outlines | ~763 KB (images) |
-| Arduino-ESP32 core | (implicit) | SDK, lwIP, SNTP, eFuse cal | ~1.5 MB |
+The libraries this board's image is built with, what each is for and which
+builds have it are the table under [Build and flash](README.md#build-and-flash)
+in the README; the versions, and what the Arduino core brings with it, are
+under its [Credits and licensing](README.md#credits-and-licensing).
 
 **NimBLE vs Bluedroid:** NimBLE is ~192 KB; Bluedroid is several times that. Flash is the binding constraint on the 3.5 MB app partition (`partitions.csv`). Do not switch to Bluedroid.
 

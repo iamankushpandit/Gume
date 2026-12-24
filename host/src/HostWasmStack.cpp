@@ -47,6 +47,13 @@ void run(void (*fn)()) {
     alarm(0);
 }
 void onConsole(void (*fn)()) { fn(); }
+
+/* alarm() replaces the one that was running. */
+void onCard(void (*fn)()) {
+    alarm(CALL_ENDS_PROGRAM_S);
+    fn();
+    alarm(CALL_ENDS_PROGRAM_S);
+}
 uint32_t untouched() { return 0; }
 
 }  // namespace WasmStack

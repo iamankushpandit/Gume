@@ -21,7 +21,8 @@ Hurd's photograph of one. Two commands, because the frame on its screen
 comes from the PC build and that needs Linux:
 
     python3 tools/gen_pi_tv.py frame build/host/braino
-        Linux or WSL, after building host/. Starts the program at 1280x720,
+        Linux or WSL, after building host/ as walk_test.py wants it
+        (-DBRAINO_TEST_HOOKS=ON). Starts the program at 1280x720,
         goes through the first-time setup as tools/gen_tv_screens.py does,
         goes home and writes the launcher to tools/lineup/tv-launcher.png.
         Retake it when the launcher changes.

@@ -484,14 +484,29 @@ _IMAGE_PACKAGES_DENIED = (
 # clients, remote shells, name lookups, and the daemons that would answer
 # from outside. The overlay is what runs at boot and around Braino; none of
 # these has a job there. Each counts bare or by its path, which is how the
-# images' own inittab starts everything. `host` alone counts only bare or in
-# a program folder, because "$i"/host*/ is also a pattern over /sys.
+# images' own inittab starts everything, and wherever it stands, because a
+# line that writes or pipes a command is as good as one that runs it.
 _OVERLAY_COMMANDS_DENIED = re.compile(
     r"(?<![\w.-])(ntpd|ntpdate|sntp|rdate|chronyd|htpdate|wget|curl|nc|netcat|"
     r"telnet|ssh|scp|sftp|rsync|ftpget|ftpput|tftp|nslookup|dig|whois|sendmail|"
     r"udhcpc6?|dhclient|dhcpcd|telnetd|sshd|dropbear|httpd|lighttpd|nginx|ftpd|"
-    r"tftpd|inetd|tcpsvd|udpsvd|dnsd|avahi-daemon|mdnsd)(?![\w.-])"
-    r"|(?<![\w./-])(?:/(?:usr/)?(?:local/)?s?bin/)?(host)(?![\w.*-])")
+    r"tftpd|inetd|tcpsvd|udpsvd|dnsd|avahi-daemon|mdnsd)(?![\w.-])")
+
+# `host` looks names up, and is an ordinary word too. It counts only bare or
+# in a program folder, because "$i"/host*/ is also a pattern over /sys, and
+# not where a script prints it: "no USB host" is something to read.
+_OVERLAY_HOST = re.compile(
+    r"(?<![\w./-])(?:/(?:usr/)?(?:local/)?s?bin/)?(host)(?![\w.*-])")
+
+# `echo` or `printf` with its words, where they end there or go to the
+# console or to a file of the kernel's. Words with a command inside them,
+# $(...) or `...`, and words piped on or written to any other file are not
+# taken for print, because a shell may be what reads them.
+_OVERLAY_PRINTED = re.compile(
+    r"""(?<![\w.-])(?:echo|printf)(?![\w.-])
+        (?: \s | '[^']*' | "(?:[^"`$\\]|\\.|\$(?!\())*"
+          | [^\s"'`$\\;&|<>()] | \\. | \$(?!\() )*
+        (?= $ | ; | && | \|\| | >&2 | >>?\s*/(?:dev|proc|sys)/ )""", re.X)
 
 # Tried on every run (check_linux_images_stay_quiet()): a line, and the
 # command it must be refused for, or None. An address here is a private one.
@@ -509,6 +524,16 @@ _OVERLAY_COMMAND_SAMPLES = (
     ('ls -d "$i"/host*/target*/*/block/*', None),
     ('dnsmasq -C "$RUN/dnsmasq.conf"', None),
     ("echo ssh-less nc.old", None),
+    ("echo wget 192.168.0.1/x", "wget"),
+    ("echo host names", None),
+    ('echo "== USB host"; ls /sys/bus/usb/devices', None),
+    ('/bin/echo "braino: $1 is no host" >/dev/console', None),
+    ("echo up; host braino", "host"),
+    ("echo up || host braino", "host"),
+    ('echo "up: $(host braino)"', "host"),
+    ("echo up `host braino`", "host"),
+    ("echo host braino | sh", "host"),
+    ("echo host braino >/tmp/look", "host"),
 )
 
 # Anything that would carry a phone's traffic out of the room: forwarding,
@@ -592,7 +617,7 @@ def check_linux_images_stay_quiet():
     found = []
     for sample, command in _OVERLAY_COMMAND_SAMPLES:
         if _overlay_command(sample) != command:
-            found.append("tools/check_privacy.py: _OVERLAY_COMMANDS_DENIED "
+            found.append("tools/check_privacy.py: _overlay_command() "
                          "reads %r as %s, not %s"
                          % (sample, _overlay_command(sample), command))
     externals = _image_externals()
@@ -678,8 +703,9 @@ def check_linux_images_stay_quiet():
 
 def _overlay_command(line: str):
     """The denied command this line of an overlay file runs, or None."""
-    m = _OVERLAY_COMMANDS_DENIED.search(line)
-    return next(g for g in m.groups() if g) if m else None
+    m = (_OVERLAY_COMMANDS_DENIED.search(line)
+         or _OVERLAY_HOST.search(_OVERLAY_PRINTED.sub("", line)))
+    return m.group(1) if m else None
 
 
 def _overlay_file_issues(path: Path) -> list:
@@ -1552,12 +1578,42 @@ def check_pairing_code_kept_in_memory() -> list:
 # test build, one word in an environment -- a start script, or the kernel
 # command line on a card's FAT boot partition, which init hands on -- gives
 # every console the same code (issue 57).
+#
+# The rest drive the program or make it say what it shows: three log the words on
+# the screen, players' names among them (issue 69).
 _TEST_ONLY_VARIABLES = ("BRAINO_PHONE_CODE", "BRAINO_SEED", "BRAINO_HOTSPOT_SCRIPT",
-                        "BRAINO_ANSWER_AS", "BRAINO_WORDS_LOG")
-_TEST_GUARD = re.compile(r"#\s*if(?:def)?\s+(?:defined\s*\(\s*)?GUME_HOST_TEST_HOOKS\b")
+                        "BRAINO_ANSWER_AS",
+                        "BRAINO_SLOW_FRAME_MS", "BRAINO_HOST_COMMANDS", "BRAINO_WALK_LOG",
+                        "BRAINO_FIT_LOG", "BRAINO_SHOTS", "BRAINO_TAPS", "BRAINO_PHONES",
+                        "BRAINO_BLE_LOOPBACK", "BRAINO_FAKE_SUSPEND",
+                        "BRAINO_WORDS_LOG", "BRAINO_SLOW_CARD_MS")
+# What a product build may read: which device it is on and how an image has set
+# it up, and measurements that log numbers alone. A variable in neither list
+# fails, so a new test switch cannot reach a console by being forgotten here.
+_PRODUCT_VARIABLES = ("BRAINO_APPS", "BRAINO_BOOT_SPLASH", "BRAINO_CONSOLE_DIR",
+                      "BRAINO_CONSOLE_PROFILE", "BRAINO_DATA_DIR", "BRAINO_DISPLAY",
+                      "BRAINO_DT_COMPATIBLE", "BRAINO_FOCUS_LOG", "BRAINO_FULLSCREEN",
+                      "BRAINO_HCI_DEV", "BRAINO_LAUNCHER_TEXT", "BRAINO_LED_RAINBOW",
+                      "BRAINO_LED_TTY", "BRAINO_PANEL", "BRAINO_PHONES_PORT", "BRAINO_POSE",
+                      "BRAINO_PRESENT_LOG", "BRAINO_SLEEP_CORES", "BRAINO_SLEEP_INPUT",
+                      "BRAINO_SLEEP_LCD", "BRAINO_SLEEP_WIFI", "BRAINO_STDIN", "BRAINO_SUSPEND",
+                      "BRAINO_TEXT", "BRAINO_UI_SCALE", "BRAINO_WIFI_IFACE")
+# However it is written: whole, as "BRAINO_X=" against environ, or as the first
+# of two pieces -- pieces on one line are joined first, and one cut short by the
+# end of a line is a name in neither list.
+_VARIABLE_LITERAL = re.compile(r'"(BRAINO_[A-Z0-9_]*)')
+_TWO_PIECES = re.compile(r'(?<!\\)"\s*"(?=[A-Z0-9_])')
+# The one reader of them outside a guard; its own getenv() is inside one.
+_TEST_READER = re.compile(r'\bHostTestEnv::get\(\s*"(BRAINO_[A-Z0-9_]+)"\s*\)')
+_TEST_READER_FILE = "host/src/HostTestEnv.h"
+# The whole condition: with an || in it, or a ! or a comparison, the branch is
+# not a test build's alone. A further && only narrows it.
+_TEST_GUARD = re.compile(r"#\s*(?:ifdef\s+GUME_HOST_TEST_HOOKS|if\s+(?:GUME_HOST_TEST_HOOKS|"
+                         r"defined\s*\(\s*GUME_HOST_TEST_HOOKS\s*\)|defined\s+GUME_HOST_TEST_HOOKS)"
+                         r"(?:\s*&&[^|]*)?)\s*$")
 # Where an image anybody is given is built from: none may turn the hooks on.
 _IMAGE_TREES = ("host/buildroot", "host/rg40xxv", "host/rpizero2w", "host/rpizerow",
-                "host/android", "host/muos", "host/web", "host/cmake")
+                "host/android", "host/muos", "host/cmake")
 _IMAGE_WORKFLOWS = ("release.yml", "pi-image.yml", "card-image.yml", "android.yml", "pages.yml")
 
 
@@ -1580,17 +1636,23 @@ def _guarded_code(path: Path):
 
 
 def check_test_variables_need_a_test_build() -> list:
-    """BRAINO_PHONE_CODE, BRAINO_SEED and BRAINO_HOTSPOT_SCRIPT are read only in a test build.
+    """The variables a test sets (_TEST_ONLY_VARIABLES) are read only in a test build.
 
-    - every mention of either in code under src/, include/ or host/ (comments
+    - every mention of one in code under src/, include/ or host/ (comments
       aside) sits inside `#if GUME_HOST_TEST_HOOKS`, which only
-      -DBRAINO_TEST_HOOKS=ON defines;
+      -DBRAINO_TEST_HOOKS=ON defines, or is HostTestEnv::get()'s argument,
+      whose own getenv() does;
+    - every other BRAINO_ variable the code names is in _PRODUCT_VARIABLES;
+    - no source file defines GUME_HOST_TEST_HOOKS itself;
     - host/CMakeLists.txt keeps that option off by default and refuses it in
-      a cross-compiled build, which every card image is;
+      a cross-compiled build, which every card image is; the web build, a
+      bench published nowhere, keeps it off by default;
     - nothing an image or a publishing workflow is built from turns it on;
     - every image's braino-run drops the BRAINO_ variables it was handed
       before it sets its own, because the kernel passes unknown words of its
-      command line to init as variables.
+      command line to init as variables; and so does every start script of a
+      program in the image that takes a BRAINO_ variable, or that takes one
+      itself.
     """
     issues = []
     for root in ("src", "include", "host"):
@@ -1601,10 +1663,29 @@ def check_test_variables_need_a_test_build() -> list:
             if path.suffix not in (".cpp", ".h", ".c", ".cc") or "third_party" in path.parts:
                 continue
             for number, line, guarded in _guarded_code(path):
-                for name in _TEST_ONLY_VARIABLES:
-                    if name in line and not guarded:
+                if re.match(r"\s*#\s*define\s+GUME_HOST_TEST_HOOKS\b", line):
+                    issues.append("%s:%d: turns the test hooks on; only -DBRAINO_TEST_HOOKS=ON may"
+                                  % (_rel(path), number))
+                if guarded:
+                    continue
+                line = _TWO_PIECES.sub("", line)
+                if _rel(path) == _TEST_READER_FILE and re.search(r"getenv|environ\b", line):
+                    issues.append("%s:%d: reads the environment outside #if GUME_HOST_TEST_HOOKS"
+                                  % (_rel(path), number))
+                read_by_reader = set(_TEST_READER.findall(line))
+                line = _TEST_READER.sub("", line)
+                for name in sorted(read_by_reader - set(_TEST_ONLY_VARIABLES)):
+                    issues.append("%s:%d: %s is read as a test's variable and is not in "
+                                  "_TEST_ONLY_VARIABLES (tools/check_privacy.py)" % (_rel(path), number, name))
+                for name in _VARIABLE_LITERAL.findall(line):
+                    if name in _TEST_ONLY_VARIABLES:
                         issues.append("%s:%d: reads %s outside #if GUME_HOST_TEST_HOOKS: a "
-                                      "product build must never take it from its environment"
+                                      "product build must never take it from its environment "
+                                      "(HostTestEnv::get())" % (_rel(path), number, name))
+                    elif name not in _PRODUCT_VARIABLES:
+                        issues.append("%s:%d: %s is in neither list: a test's variable is read with "
+                                      "HostTestEnv::get(), and one a console may take is named in "
+                                      "_PRODUCT_VARIABLES (tools/check_privacy.py)"
                                       % (_rel(path), number, name))
 
     cmake = REPO_ROOT / "host" / "CMakeLists.txt"
@@ -1616,6 +1697,14 @@ def check_test_variables_need_a_test_build() -> list:
         if not block or not re.search(r"if\(CMAKE_CROSSCOMPILING\)\s*\n\s*message\(FATAL_ERROR", block.group(1)):
             issues.append("host/CMakeLists.txt: a cross-compiled build no longer refuses "
                           "BRAINO_TEST_HOOKS -- every card image is cross-compiled")
+
+    web = REPO_ROOT / "host" / "web" / "CMakeLists.txt"
+    if web.exists():
+        text = web.read_text(encoding="utf-8", errors="replace")
+        block = re.search(r"\nif\(BRAINO_TEST_HOOKS\)\n(.*?)\nendif\(\)", text, re.S)
+        if (not re.search(r'option\(BRAINO_TEST_HOOKS\s+"[^"]*"\s+OFF\)', text) or not block
+                or "GUME_HOST_TEST_HOOKS" in text.replace(block.group(0), "")):
+            issues.append("host/web/CMakeLists.txt: the test hooks are no longer an option that is off by default")
 
     turns_on = re.compile(r"BRAINO_TEST_HOOKS\s*[=:]|GUME_HOST_TEST_HOOKS")
     image_files = [p for tree in _IMAGE_TREES for p in (REPO_ROOT / tree).rglob("*")
@@ -1638,6 +1727,29 @@ def check_test_variables_need_a_test_build() -> list:
         if not any(drop.search(l) for l in lines[:first_export]):
             issues.append("%s: does not drop the BRAINO_ variables it was handed before setting its "
                           "own (the kernel command line reaches init's environment)" % _rel(path))
+
+    # Any other program in an image that takes a BRAINO_ variable is started
+    # by an init script, which must have dropped what it was handed by then --
+    # and before it reads one itself.
+    for script in sorted(REPO_ROOT.glob("host/*/board/overlay/etc/init.d/*")):
+        for number, line in enumerate(script.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if drop.search(line):
+                break
+            if re.search(r"\$\{?BRAINO_", line) and not line.lstrip().startswith("#"):
+                issues.append("%s:%d: takes a BRAINO_ variable from the start-up line without dropping "
+                              "the ones it was handed" % (_rel(script), number))
+    for program in sorted(REPO_ROOT.glob("host/*/board/overlay/usr/bin/*")):
+        if program.name == "braino-run" or not re.search(
+                r"\$\{?BRAINO_", program.read_text(encoding="utf-8", errors="replace")):
+            continue
+        overlay = program.parents[2]
+        for script in sorted(overlay.glob("etc/init.d/*")):
+            lines = script.read_text(encoding="utf-8", errors="replace").splitlines()
+            started = next((i for i, l in enumerate(lines)
+                            if "/" + program.name in l and not l.lstrip().startswith("#")), None)
+            if started is not None and not any(drop.search(l) for l in lines[:started]):
+                issues.append("%s: starts %s, which takes BRAINO_ variables, without dropping the ones it "
+                              "was handed" % (_rel(script), program.name))
     return issues
 
 
@@ -1916,9 +2028,9 @@ def main():
         print("Beacon: built from the console's id and numbers; it reaches no name.")
         print("Logs: the Wi-Fi network's name and password only as lengths;")
         print("  the phones' pairing code never printed or stored.")
-        print("Test variables: the pairing code, the random seed and the hotspot")
-        print("  script are read only in a test build, and no image builds one")
-        print("  or passes them on.")
+        print("Test variables: %d, the pairing code's and the random seed's among" % len(_TEST_ONLY_VARIABLES))
+        print("  them, are read only in a test build, and no image builds one or")
+        print("  passes them on.")
         print("Location: nothing calls a location service.")
         print("Absent: no OTA and no GATT service anywhere; on the boards no web")
         print("  server, ESP-NOW, mDNS or access point. Time zone: the offset only.")

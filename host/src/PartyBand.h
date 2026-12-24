@@ -27,7 +27,7 @@
  *
  * Measured, not guessed: `measure(i, cap)` is the width of chip i's label
  * with capitals `cap` tall, from the canvas that will draw it. Pure; tested
- * by test/host/party_band_test.cpp.
+ * by test/host/party_screen_test.cpp.
  */
 
 #include <algorithm>

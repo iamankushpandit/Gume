@@ -104,6 +104,39 @@ struct Unjoined {
     void reset() { counting = false; }
 };
 
+/* Whether the network phones meet the console on has gone, where the console
+ * is a station on it. Its address says nothing: a router that is switched off
+ * leaves the station with the one it was given for as long as the lease runs,
+ * which is hours, and phones were sent there all that time (issue 82). So the
+ * station itself is looked at every few seconds while phones are served, and
+ * its network has gone once it has been seen on one and then not for
+ * LOST_AFTER looks running: one or two are a change of access point, or a
+ * router's own moment. Where no station was ever seen on a network -- a
+ * console on a cable -- nothing is ever said to be lost. */
+struct StationWatch {
+    static constexpr int LOST_AFTER = 3;
+    bool seen = false;
+    int missed = 0;
+
+    /* One look: whether the network has gone. `joined`, the station is on a
+     * network, with an address. */
+    bool lost(bool joined) {
+        if (joined) {
+            seen = true;
+            missed = 0;
+        } else if (seen && missed < LOST_AFTER) {
+            ++missed;
+        }
+        return missed >= LOST_AFTER;
+    }
+
+    /* Another network is being looked for: nothing has been seen of it. */
+    void reset() {
+        seen = false;
+        missed = 0;
+    }
+};
+
 /* A join asked for while the hotspot is up. The owner's, from the Wi-Fi
  * screen, always takes the radio: it is the way to put the console on a
  * network. One the firmware makes by itself takes it only while no phone

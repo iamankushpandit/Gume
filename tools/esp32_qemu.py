@@ -71,7 +71,13 @@ Compatibility screen, and their number must be what the image leaves out --
 then becomes the administrator through the PIN pad (0000, every new
 console's) and opens every system app. After each tile it looks once on the
 splash and once after it, and goes Home -- by the player picker's Done on
-Profiles, the one screen with no top bar -- each look a QMP screendump. It
+Profiles, the one screen with no top bar -- each look a QMP screendump. A
+tile is dimmed when the two looks are the same below the top bar, which is
+the one part of a screen that changes by itself (tools/check_emulator_walk.py
+walks a stand-in for the console to hold that). How long each tile took to
+open and each Home to bring the launcher back is in the log, with the shortest
+and the longest at the end: from the press being sent, and from the firmware
+having read it, which is what the limits count. It
 fails on a reset or a panic, on the watchdog's stall line (a frame past
 Watchdog::STALL_WARN_MS, 3 s), on a screen the runtime logs as leaving heap
 short (Watchdog::noteScreenLeft), on a panel of one colour, on a press of the
@@ -79,9 +85,18 @@ route that changed nothing, on a Home that did not come back to the page it
 left, and on a count of tiles that is not the catalogue's. With --shots it
 keeps every look as a PNG; CI keeps them with the run.
 
+The chip's own watchdogs are off in every run (WATCHDOG_TIMERS says why). A
+firmware that hangs is found by Braino's stall line, or by the time limit of
+whatever the run was waiting for.
+
 What it cannot see: the real panel's controller and SPI timing (TFT_eSPI's
 own drawing is what runs, its last step is the model), resistive touch and
 its calibration, sound, the radios, the SD card and the battery.
+
+A panic is read to its end before a run fails, and the backtrace of each core
+that gave one is said again with the failure. The addresses are read with the
+firmware.elf of the same build:
+`xtensa-esp32-elf-addr2line -pfiaC -e firmware.elf <addresses>`.
 
 The emulator is Espressif's release named in QEMU_RELEASE, fetched from
 GitHub with its SHA-256 checked. A new release is a change to those three
@@ -124,6 +139,16 @@ QEMU_RUNTIME_PACKAGES = ("libgcrypt20", "libglib2.0-0", "libpixman-1-0",
 # QEMU's machine for each chip pack_release.CHIP_IDS names. The C-series
 # would be qemu-system-riscv32, a different download; no board here has one.
 MACHINES = {"esp32": "esp32", "esp32s3": "esp32s3"}
+# The chip's timer-group watchdogs, switched off in every run here (QEMU's own
+# property; Espressif's QEMU notes give it). They count the host's time, and
+# ESP-IDF's interrupt watchdog bites after 300 ms without a tick. A host that
+# is busy elsewhere can keep QEMU from running that long, and then the
+# watchdog is overdue as well as the tick: it panicked consoles whose two
+# cores were both idle, or reset them without a word (issue 112). What they
+# would have caught is still caught: Braino's own watchdog says STALL for a
+# loop held past 3 s, and a chip that answers nothing fails on the time limit
+# of whatever the run is waiting for.
+WATCHDOG_TIMERS = {"esp32": "timer.esp32.timg", "esp32s3": "timer.esp32s3.timg"}
 # The flash size field of the bootloader's header (byte 3, high nibble).
 FLASH_MB = {0: 1, 1: 2, 2: 4, 3: 8, 4: 16}
 
@@ -136,6 +161,12 @@ APP_FIRST_LINE = re.compile(
 TROUBLE = re.compile(r"invalid header|flash read err|Guru Meditation|"
                      r"abort\(\) was called|Rebooting\.\.\.|"
                      r"No bootable app")
+# A panic's first line only names it. The registers and the backtrace of each
+# core that has one come after it, then the reset that ends QEMU, all within a
+# second; PANIC_SECONDS is for a chip that does not get that far.
+PANIC = re.compile(r"Guru Meditation|abort\(\) was called")
+PANIC_CORE = re.compile(r"\bcore +(\d)\b", re.IGNORECASE)
+PANIC_SECONDS = 10
 
 IDENTIFY = re.compile(r'^ok v="1" device="[^"]*" board="(?P<board>[^"]*)" '
                       r'version="(?P<version>[^"]*)" build="(?P<build>[^"]*)" '
@@ -345,6 +376,8 @@ class Qemu:
                             % self.taps_port,
                             "-qmp", "tcp:127.0.0.1:%d,server=on,wait=off"
                             % self.qmp_port]
+        self.command += ["-global", "driver=%s,property=wdt_disable,value=true"
+                         % WATCHDOG_TIMERS[self.chip]]
         say("%s, %d MB of flash: %s" % (self.chip, size_mb, " ".join(self.command)))
         self.started = time.time()
         self.proc = subprocess.Popen(self.command, stdin=subprocess.PIPE,
@@ -399,7 +432,7 @@ class Qemu:
                 fail("QEMU stopped: with -no-reboot that is the chip resetting")
             self._take(line)
             if fail_on is not None and fail_on.search(line):
-                fail("the firmware said %r" % line)
+                trouble(self, line, "the firmware said %r" % line)
 
     def note(self, kind, text):
         self.fold_done()
@@ -508,14 +541,16 @@ class Frame:
                 break
         return len(seen)
 
-    def differs(self, other, at_least=64):
-        """True when more than at_least pixels are not the same."""
+    def differs(self, other, at_least=64, below=0):
+        """True when more than at_least pixels are not the same, looking
+        only at the rows from `below` down."""
         if other is None or (self.width, self.height) != (other.width, other.height):
             return True
-        if self.rgb == other.rgb:
+        start = below * self.width * 3
+        if self.rgb[start:] == other.rgb[start:]:
             return False
         changed = 0
-        for at in range(0, len(self.rgb), 3):
+        for at in range(start, len(self.rgb), 3):
             if self.rgb[at:at + 3] != other.rgb[at:at + 3]:
                 changed += 1
                 if changed > at_least:
@@ -570,8 +605,8 @@ class Finger:
         while True:
             line = self._line(deadline)
             if line is None:
-                fail("the touch did not say %r (%s) within %d s"
-                     % (wanted, what, seconds))
+                no_answer("the touch did not say %r (%s) within %d s"
+                          % (wanted, what, seconds))
             if line == wanted or line.startswith(wanted + " "):
                 return line
             if line.startswith("err"):
@@ -604,8 +639,8 @@ def wait_for(run, pattern, seconds, what, fail_on=TROUBLE):
         if pattern.search(line):
             return line
         if fail_on is not None and fail_on.search(line):
-            fail("%r before %s" % (line, what))
-    fail("no %s within %d s" % (what, seconds))
+            trouble(run, line, "%r before %s" % (line, what))
+    no_answer("%s did not come within %d s" % (what, seconds))
 
 
 class Failed(Exception):
@@ -614,6 +649,33 @@ class Failed(Exception):
 
 def fail(message):
     raise Failed(message)
+
+
+def no_answer(message):
+    """A time limit ran out with the chip still running. No chip watchdog
+    ends such a run (WATCHDOG_TIMERS), so this is where a hang is found."""
+    fail(message + ": the firmware hangs, or this machine is too busy to run it")
+
+
+def backtraces(run, line):
+    """Read what a panic says after `line`, its first, until the reset ends
+    QEMU; the backtrace of each core that gave one."""
+    core, found = "?", []
+    deadline = time.time() + PANIC_SECONDS
+    while line is not None and time.time() < deadline:
+        named = PANIC_CORE.search(line)
+        if named:
+            core = named.group(1)
+        if line.startswith("Backtrace:"):
+            found.append("core %s: %s" % (core, line))
+        line = run.next_line(deadline)
+    return found
+
+
+def trouble(run, line, message):
+    """Fail for a line the firmware should not have said; for a panic, with
+    where each core was."""
+    fail("\n  ".join([message] + (backtraces(run, line) if PANIC.search(line) else [])))
 
 
 def check_load(binary, image):
@@ -652,18 +714,20 @@ def check_load(binary, image):
 
 def ask(run, command, pattern, what):
     """Type a command until a reply matches; the console reads a line only
-    once its loop is running, and a line typed before then is held."""
+    once its loop is running, and a line typed before then is held. What else
+    the firmware says meanwhile is judged as the rest of the run is."""
     deadline = time.time() + REPLY_SECONDS
+    bad = run.judge or TROUBLE
     run.type(command)
     while time.time() < deadline:
         line = run.next_line(deadline)
         if line is None:
             fail("QEMU stopped while waiting for the reply to `%s`" % command)
-        if line and TROUBLE.search(line):
-            fail("%r while waiting for the reply to `%s`" % (line, command))
+        if line and bad.search(line):
+            trouble(run, line, "%r while waiting for the reply to `%s`" % (line, command))
         if line and pattern.search(line):
             return line
-    fail("no reply to `%s` (%s) within %d s" % (command, what, REPLY_SECONDS))
+    no_answer("no reply to `%s` (%s) within %d s" % (command, what, REPLY_SECONDS))
 
 
 def check_console(binary, image, expect_commit):
@@ -686,13 +750,13 @@ def check_console(binary, image, expect_commit):
                 if line is None:
                     fail("QEMU stopped before Braino answered identify")
                 if line and TROUBLE.search(line):
-                    fail("%r before Braino answered identify" % line)
+                    trouble(run, line, "%r before Braino answered identify" % line)
                 if line and IDENTIFY.search(line):
                     answer = IDENTIFY.search(line)
                     break
         if answer is None:
-            fail("Braino did not answer identify within %d s"
-                 % CONSOLE_BOOT_SECONDS)
+            no_answer("Braino did not answer identify within %d s"
+                      % CONSOLE_BOOT_SECONDS)
         say("Braino answered: board=%s version=%s build=%s chip=%s"
             % (answer.group("board"), answer.group("version"),
                answer.group("build"), answer.group("chip")))
@@ -712,7 +776,7 @@ def check_console(binary, image, expect_commit):
             if line is None:
                 fail("QEMU stopped after the commands")
             if line and TROUBLE.search(line):
-                fail("%r after the commands" % line)
+                trouble(run, line, "%r after the commands" % line)
         say("PASS: Braino booted in QEMU and answered identify, %s"
             % ", ".join(command for command, _ in READS))
         return True
@@ -753,14 +817,16 @@ PIN_ZERO = (160, 209)           # the PIN pad's 0: 0000 is every new console's
 PIN_OK = (237, 209)
 
 # How long to give a screen. A tile opens on its splash, SplashScreen::SHOW_MS
-# (1.5 s), then the game; the walk looks once on the splash and once after.
-SPLASH_LOOK = 0.6
+# (1.5 s), then the game; the walk looks once as soon as the splash is drawn,
+# and once this long after that.
 GAME_LOOK = 2.8
 SETTLE = 1.0
 # How long a tile has to start opening, and Home to bring the launcher back,
 # before the walk says it did not. Looked at every POLL; QEMU runs as fast as
-# the host lets it, so a busy runner is given time rather than a failure.
-OPEN_WITHIN = 2.0
+# the host lets it, so a busy runner is given time rather than a failure. A
+# tile that has not opened by then is taken for an empty slot, which ends the
+# walk with tiles unopened.
+OPEN_WITHIN = 2.6
 HOME_WITHIN = 4.0
 # Home did nothing: how long the walk waits to say so. Only the player
 # picker (Profiles) has no top bar and so no Home; its Done goes home.
@@ -769,6 +835,14 @@ POLL = 0.25
 # Two pictures within this many pixels of each other are the same screen: the
 # header's clock may turn a minute between them.
 SAME_SCREEN_PIXELS = 1500
+# The top bar, include/BoardConfig.h's TOP_BAR_HEIGHT: the rows of a screen
+# that change by themselves. Its clock turns a minute whenever it likes, its
+# battery badge moves, and a notice takes the title's place.
+TOP_BAR_ROWS = 30
+# A console read that changes nothing, needs no PIN and is answered in one
+# line, and that answer, BrainoApp::cmdGet()'s: what Walk.turn() asks.
+TURN = "get sound"
+TURN_REPLY = re.compile(r'^ok key="sound" value="')
 
 
 def catalogue():
@@ -804,6 +878,7 @@ class Walk:
         self.scratch = os.path.join(tempfile.mkdtemp(prefix="esp32-qemu-shot-"), "s.ppm")
         self.screens = 0
         self.taken = []
+        self.times = {"opening": [], "Home": []}
         # Every line is judged, while a tap is waited on as well as between.
         run.judge = WALK_TROUBLE
 
@@ -815,7 +890,15 @@ class Walk:
             if line is None:
                 fail("QEMU stopped: with -no-reboot that is the chip resetting")
             if line and WALK_TROUBLE.search(line):
-                fail("the firmware said %r" % line)
+                trouble(self.run, line, "the firmware said %r" % line)
+
+    def turn(self):
+        """Wait for the frame the firmware is in to end, so that what it was
+        drawing is drawn. The loop reads the touch, then a line of the serial
+        console, then draws: a first answer may come from the frame that read
+        the touch, before it has drawn; the next comes after it has."""
+        for _ in range(2):
+            ask(self.run, TURN, TURN_REPLY, "a turn of the loop")
 
     def heap_short(self):
         """Each screen the runtime logged as leaving heap short, and by how
@@ -842,13 +925,38 @@ class Walk:
 
     def until(self, name, wanted, within):
         """Look every POLL until wanted(frame) or `within` seconds pass;
-        the last frame and whether it was wanted."""
+        the last frame, and when it was wanted or None."""
         deadline = time.time() + within
         while True:
             frame = self.look(name, keep=False)
-            if wanted(frame) or time.time() >= deadline:
-                return frame, wanted(frame)
+            seen = time.time()
+            if wanted(frame):
+                return frame, seen
+            if seen >= deadline:
+                return frame, None
             self.wait(POLL)
+
+    def timed(self, point):
+        """Tap there; when it was sent, and when the firmware had read it."""
+        sent = time.time()
+        self.finger.tap(*point)
+        return sent, time.time()
+
+    def took(self, what, name, press, shown):
+        """Log and keep how long a press took to show, up to the look that
+        shows it: in all, and after the firmware had read it."""
+        sent, read = press
+        self.times[what].append((shown - sent, shown - read))
+        self.run.note("-", "%s took %.2f s, %.2f of it after the press was read"
+                      % (name, shown - sent, shown - read))
+
+    def say_times(self):
+        for what, limit in (("opening", OPEN_WITHIN), ("Home", HOME_WITHIN)):
+            if self.times[what]:
+                whole, after = zip(*self.times[what])
+                say("%s, %d times: %.2f to %.2f s, %.2f to %.2f after the press was read "
+                    "(limit %.1f)" % (what, len(whole), min(whole), max(whole),
+                                      min(after), max(after), limit))
 
     def keep(self, frame, name):
         """Save a frame the walk is about to fail on, beside the others."""
@@ -886,8 +994,9 @@ class Walk:
 
     def walk_pages(self, who, first_page=0):
         """Every tile of every page from first_page: open it, look at it, go
-        Home. Returns how many opened, and how many were dimmed (they open
-        the Compatibility screen, which does not change after it is drawn)."""
+        Home. Returns how many opened, and how many were dimmed: those open
+        the Compatibility screen, which does not change after it is drawn but
+        for its top bar, where a game's splash gives way to the game."""
         opened = dimmed = 0
         self.first_page()
         page = 0
@@ -897,39 +1006,44 @@ class Walk:
         while True:
             home = self.look("%s-page%d" % (who, page))
             for slot, centre in enumerate(TILE_CENTRES):
-                self.finger.tap(*centre)
-                self.wait(SPLASH_LOOK)
-                first, opening = self.until(
-                    "%s-p%ds%d-open" % (who, page, slot),
-                    lambda f: f.differs(home, SAME_SCREEN_PIXELS), OPEN_WITHIN)
-                if not opening:
+                press = self.timed(centre)
+                name = "%s-p%ds%d-open" % (who, page, slot)
+                _, opening = self.until(
+                    name, lambda f: f.differs(home, SAME_SCREEN_PIXELS),
+                    OPEN_WITHIN)
+                if opening is None:
                     # An empty slot: the games' last page ends short.
                     self.run.note("-", "page %d slot %d is empty" % (page, slot))
                     break
-                self.wait(GAME_LOOK - SPLASH_LOOK)
+                self.took("opening", name, press, opening)
+                # That look may have caught it half drawn; this one does not.
+                self.turn()
+                first = self.look(name, keep=False)
+                self.wait(GAME_LOOK)
                 shown = self.look("%s-p%ds%d" % (who, page, slot))
-                if not shown.differs(first, 0):
+                if not shown.differs(first, 0, below=TOP_BAR_ROWS):
                     dimmed += 1
                 opened += 1
                 self.screens += 1
-                self.finger.tap(*TOP_BAR_HOME)
+                press = self.timed(TOP_BAR_HOME)
                 name = "%s-p%ds%d-home" % (who, page, slot)
-                back, home_again = self.until(
+                back, at_once = self.until(
                     name, lambda f: not f.differs(home, SAME_SCREEN_PIXELS),
                     NO_HOME_AFTER)
-                if not home_again and not back.differs(shown, SAME_SCREEN_PIXELS):
+                if at_once is None and not back.differs(shown, SAME_SCREEN_PIXELS):
                     # No top bar, so no Home: the player picker. Done.
                     self.run.note("-", "page %d slot %d has no Home; Done"
                                   % (page, slot))
-                    self.finger.tap(*PICKER_DONE)
+                    press = self.timed(PICKER_DONE)
                 back, home_again = self.until(
                     name, lambda f: not f.differs(home, SAME_SCREEN_PIXELS),
                     HOME_WITHIN)
-                if not home_again:
+                if home_again is None:
                     self.keep(back, name)
                     fail("Home from page %d slot %d did not come back to the "
                          "launcher's page %d in %.0f s" % (page, slot, page,
                                                           HOME_WITHIN))
+                self.took("Home", name, press, home_again if at_once is None else at_once)
             else:
                 self.tap(PAGER_NEXT)
                 after = self.look("%s-page%d-next" % (who, page), keep=False)
@@ -942,7 +1056,7 @@ class Walk:
 
 def check_walk(binary, image, expect_commit, shots):
     work = tempfile.mkdtemp(prefix="esp32-qemu-")
-    run = None
+    run = walk = None
     started = time.time()
     try:
         run = Qemu(binary, image, work, screen=True)
@@ -995,12 +1109,15 @@ def check_walk(binary, image, expect_commit, shots):
             fail("screens left heap short: %s"
                  % ", ".join("%s %d bytes x%d" % (name, size, times)
                              for (name, size), times in counted.items()))
+        walk.say_times()
         say("PASS: walked %d screens -- %d games as Guest (%d dimmed) and %d "
             "system apps as the administrator -- and kept %d pictures, in %.0f s"
             % (walk.screens, opened, dimmed, apps, len(walk.taken),
                time.time() - started))
         return True
     except Failed as why:
+        if walk is not None:
+            walk.say_times()
         say("FAIL: %s" % why)
         return False
     finally:

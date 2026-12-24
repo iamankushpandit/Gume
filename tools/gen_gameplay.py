@@ -465,17 +465,19 @@ def circuits():
 
 
 def wordsearch():
-    """Drag ROBIN down its slant and watch it fly along the word, then mark
-    BEAR by tapping its two ends and watch it walk up its slant."""
+    """Drag ROBIN down its slant and watch a robin drawn, then mark BEAR by
+    tapping its two ends and watch a bear drawn."""
+    import word_pictures
     def at(r, c):
         return (10 + c * 28 + 14, 37 + r * 28 + 14)
 
     def played(found, word, lift=None):
-        """A found word's scene, every other step of WordSearchArt's 24."""
+        """The found word's picture, built a part at a time, then looked at."""
+        n = len(word_pictures.parts(word_pictures.pictures()[word])[0])
         out = []
-        for step in range(0, 24, 2):
-            im = gs.wordsearch(found=found, line=None, scene=(word, step))
-            out.append((finger(im, lift, "lift") if step == 0 else im, 80))
+        for k in range(1, n + 1):
+            im = gs.wordsearch(found=found, line=None, card=(word, k))
+            out.append((finger(im, lift, "lift") if k == 1 else im, 300 if k < n else 1800))
         return out
 
     base = gs.wordsearch(line=None)

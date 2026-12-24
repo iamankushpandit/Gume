@@ -63,6 +63,9 @@ constexpr Level LEVELS[] = {
 };
 constexpr uint8_t LEVEL_COUNT = sizeof(LEVELS) / sizeof(LEVELS[0]);
 
+static_assert(LEVELS[LEVEL_COUNT - 2].words < MAX_WORDS,
+              "below the top level the list leaves room for how many puzzles are to go");
+
 inline const Level& levelOf(uint8_t level) {
     if (level < 1) level = 1;
     if (level > LEVEL_COUNT) level = LEVEL_COUNT;
@@ -222,9 +225,12 @@ inline bool fair(const Puzzle& p) {
 
 /* Builds a puzzle for `level` from `seed`. False only if every attempt
  * failed, which the host test shows does not happen; the game deals another
- * seed if it ever did. */
-inline bool make(uint8_t level, uint32_t seed, Puzzle& out) {
+ * seed if it ever did. `words` is how many to hide, or 0 for the level's own
+ * number: two players sharing a console get four at every level
+ * (WordSearchTurns.h). */
+inline bool make(uint8_t level, uint32_t seed, Puzzle& out, uint8_t words = 0) {
     const Level& L = levelOf(level);
+    const uint8_t want = words == 0 ? L.words : words > MAX_WORDS ? MAX_WORDS : words;
     Rng rng(seed);
     for (uint8_t attempt = 0; attempt < 40; ++attempt) {
         Puzzle p;
@@ -235,7 +241,7 @@ inline bool make(uint8_t level, uint32_t seed, Puzzle& out) {
         /* The words: distinct, the right lengths, none inside another. */
         uint16_t chosen[MAX_WORDS];
         uint8_t n = 0;
-        for (uint16_t tries = 0; tries < 2000 && n < L.words; ++tries) {
+        for (uint16_t tries = 0; tries < 2000 && n < want; ++tries) {
             const uint16_t w = static_cast<uint16_t>(rng.below(WORD_COUNT));
             const size_t len = strlen(WORDS[w]);
             if (len < L.minLen || len > L.maxLen) continue;
@@ -245,7 +251,7 @@ inline bool make(uint8_t level, uint32_t seed, Puzzle& out) {
             }
             if (ok) chosen[n++] = w;
         }
-        if (n < L.words) continue;
+        if (n < want) continue;
 
         /* Longest first: they are the hardest to fit. */
         for (uint8_t i = 1; i < n; ++i) {

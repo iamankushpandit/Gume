@@ -100,6 +100,47 @@ static void testGuard() {
     g.end();
 }
 
+/* Waiting for a slow card is not charged to the game, up to a bound. */
+static void testCardWait() {
+    using WasmGuard::CARD_WAIT_MS;
+    Guard g;
+    /* One slow save, and the game still has its three seconds. */
+    g.begin(1000);
+    g.waitBegins(1500);
+    g.waitEnds(1500 + 4000);
+    CHECK(!g.hostCall(1500 + 4000));
+    CHECK(!g.hostCall(1000 + 4000 + LIMIT_MS));
+    CHECK(g.hostCall(1000 + 4000 + LIMIT_MS + 1));
+    g.end();
+
+    /* Nothing but saves: stopped once the bound and the limit are spent. */
+    for (uint32_t each : {10u, 700u, 4000u}) {
+        g.begin(0);
+        uint32_t now = 0;
+        while (!g.hostCall(now) && now < 60000) {
+            g.waitBegins(now);
+            now += each;
+            g.waitEnds(now);
+        }
+        CHECK(now > LIMIT_MS + CARD_WAIT_MS && now <= LIMIT_MS + CARD_WAIT_MS + each);
+        g.end();
+    }
+
+    /* A wait longer than the bound is charged for the rest of it. */
+    g.begin(0);
+    g.waitBegins(0);
+    g.waitEnds(CARD_WAIT_MS + LIMIT_MS + 1);
+    CHECK(g.hostCall(CARD_WAIT_MS + LIMIT_MS + 1));
+    g.end();
+
+    /* The next call has the whole bound again, and millis() may wrap. */
+    g.begin(0xFFFFFF00u);
+    g.waitBegins(0xFFFFFF80u);
+    g.waitEnds(0xFFFFFF80u + CARD_WAIT_MS);
+    CHECK(!g.hostCall(0xFFFFFF00u + CARD_WAIT_MS + LIMIT_MS));
+    g.end();
+}
+
 /* The bytes to a question that tools/wasm3_patch.py puts into wasm3, read
  * from it, and 0 if a copy or a fill is no longer among its edits. That
  * wasm3 then asks is wasm/stuck/check.py's to show. */
@@ -244,6 +285,7 @@ static void testDisc() {
 
 int main() {
     testGuard();
+    testCardWait();
     testBigCopies();
     testBatch();
     testRect();

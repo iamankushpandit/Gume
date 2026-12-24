@@ -21,6 +21,20 @@
  *   void init(void);            once, after the module is loaded
  *   void frame(int32_t now);    once per console frame, now = millis()
  *
+ * and may export a third, which a console that does not know it ignores:
+ *
+ *   void redraw(void);          the game's area has been cleared
+ *
+ * The screen saver, sleep and the lock screen draw over a game, and what it
+ * had drawn is gone when it comes back. The console clears the area, calls
+ * redraw() and then frame() as before: draw everything there, or note that
+ * the next frame() must. A game that draws everything every frame needs no
+ * redraw(). One that has none and does not draw its picture again within a
+ * second is started from the beginning, so a game that draws its menu once,
+ * or its board once and then only what moves, should export it. What it had
+ * left black need not be drawn: the console clears to black. Draw nothing in
+ * init(): the area is cleared before the first frame().
+ *
  * Every drawing call runs as native code on the console: the app decides
  * WHAT to draw, the console's renderer does the pixels. Coordinates are in
  * the app's own area -- the panel below the top bar -- whose size
@@ -31,7 +45,8 @@
  * with a huge number.
  *
  * init() and each frame() must return within three seconds, or the console
- * ends the app and goes home.
+ * ends the app and goes home. Up to five seconds of waiting for the card in
+ * one of them, loading and saving, are not counted.
  *
  * Colours are RGB565. Pixel buffers (blit, sprite) are RGB565 in the app's
  * linear memory, little-endian, 2-byte aligned; the console reads them in

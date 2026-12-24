@@ -20,6 +20,7 @@
 #include "engine/TouchSwallow.h"
 #include "engine/ContentLoader.h"
 #include "engine/Game.h"
+#include "engine/IdleClock.h"
 #include "engine/KeptGames.h"
 #include "engine/LauncherApp.h"
 #include "engine/Savers.h"
@@ -375,6 +376,12 @@ private:
      * nothing, which is the right thing to be holding until somebody
      * chooses again. */
     void endAdminSessionForIdle();
+    /* The same end for a console nobody has been at the controls of while a
+     * room played on its phones (idle_): it has not gone idle, so there is no
+     * way in or out to do it on, and it is done where the console stands. */
+    void endAdminSessionUnderPlay(uint32_t nowMs);
+    /* Settings' "Idle after", in the unit idle_ counts in. */
+    uint32_t idleAfterMs() { return static_cast<uint32_t>(board_.screenSaverSeconds()) * 1000UL; }
 
     /* The lock screen -- an accidental-touch guard, nothing to do with the
      * admin PIN. Coming out of the saver or out of panel sleep, a single
@@ -709,7 +716,8 @@ private:
      * switched the wake lock off: they asked for this one. */
     bool lockOnWake_ = false;
     /* Set by endAdminSessionForIdle() when it actually demoted somebody,
-     * cleared by resumeUnderlyingScreen(). The screen that was up was drawn
+     * cleared by resumeUnderlyingScreen(), or by endAdminSessionUnderPlay()
+     * for a game that goes on. The screen that was up was drawn
      * for an admin and may be holding admin-only state mid-flight -- the
      * change-PIN pad on Settings is the sharp one: it sits ABOVE that
      * screen's own admin gate, because it is only reachable by an admin, so
@@ -814,7 +822,12 @@ private:
     uint8_t batteryWarnLevel_ = 0;   // 0 none, 1 low, 2 critical
     uint32_t lastClockMinute_ = 0;
     uint32_t lastPowerPublishMs_ = 0;
-    uint32_t lastActivityMs_ = 0;
+    /* When the console was last used, and by whom: what the saver, sleep and
+     * the end of an administrator's session are counted from. */
+    IdleClock idle_;
+    /* The touch that is down, or has just come up, is a group's answer to a
+     * quiz (PhoneLink::Use::answer). */
+    bool roomsTouch_ = false;
     uint32_t screenSaverStartMs_ = 0;
 
     /* The percentage last drawn, so the battery badge updates in real time

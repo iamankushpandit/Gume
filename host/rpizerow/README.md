@@ -43,7 +43,31 @@ from the device tree (`raspberrypi,model-zero-w`, profile
 |---|---|---|
 | Braino | `host/buildroot/`, built for ARMv6 at `-O2` (one core draws every frame) | — |
 | System | The Zero 2 W's overlay and BusyBox options (`host/rpizero2w/board/`), by path | — |
-| Boot layer | — | `config.txt` (32-bit `zImage`), `bcmrpi` kernel, `bcm2708-rpi-zero-w` device tree, CYW43430 firmware, card layout |
+| Boot layer | — | `config.txt` (32-bit `zImage`), `bcmrpi` kernel with one patch (below), `bcm2708-rpi-zero-w` device tree, CYW43430 firmware, card layout |
+
+## The kernel's one patch: an alarm set too late
+
+Everything that sleeps on this processor waits for one timer, which rings
+only when its counter equals the time it was set to. An alarm written just
+after its moment was therefore missed, and nothing that sleeps woke again
+until the counter came round, up to 71 minutes later: a still picture that
+answers nothing. In QEMU on a busy computer that stopped about a third of
+the starts. A board can meet it too, because the USB driver's interrupt can
+come between the two steps; nobody has reported it on one.
+
+**If the picture stops and nothing answers for a minute, unplug the Pi and
+plug it in again**; players and saved scores are kept. A card written before
+this fix can do it, and an update cures that; on a card with the fix, please
+report it.
+
+`board/patches/linux/` holds Raspberry Pi's own fix, commit `dcc3a57b713f`
+of [their kernel](https://github.com/raspberrypi/linux) (Phil Elwell,
+17 November 2026, GPL-2.0+ as the file it changes); this image's kernel is
+older than it. Take the patch away when `braino_rpizerow_defconfig` names a
+kernel that has it. `board/post-build.sh` refuses an image whose kernel was
+built without it: a build folder from before the patch needs
+`host/rpizerow/build.sh linux-dirclean` once. The Zero 2 W's and the
+RG40XX V's kernels use the processor's own timer and do not need it.
 
 ## The screen: 720p
 

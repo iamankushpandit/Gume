@@ -10,7 +10,7 @@
 """Open the games make.py writes on the PC build and check that none gets
 past the sandbox's edges, and that nobody gets one they were not given.
 
-    python3 wasm/sandbox/check.py <braino built with -DBRAINO_CARD_GAMES=ON> [<work folder>]
+    python3 wasm/sandbox/check.py <braino built with -DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON> [<work folder>]
     python3 wasm/sandbox/check.py --bench <braino also built with -DBRAINO_CARD_BENCH=ON> [<work folder>]
 
 A product build (the first form) must

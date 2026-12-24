@@ -9,7 +9,7 @@
 
 """One card game in two folders at once, as two cards that both hold it.
 
-    python3 wasm/sandbox/two_folders.py <braino built with -DBRAINO_CARD_GAMES=ON> [<work folder>]
+    python3 wasm/sandbox/two_folders.py <braino built with -DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON> [<work folder>]
 
 Starts the PC build with BRAINO_APPS naming two folders, "first" and
 "second", each with the same game -- one that stores something every frame --

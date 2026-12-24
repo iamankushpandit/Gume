@@ -113,6 +113,7 @@ Canvas canvas;
 uint32_t generation = 0;
 int builtW = 0, builtH = 0, builtUnit = 0;
 std::string builtUrl;
+HostQr::Code builtQr;   // as well as the address: a new hotspot has the last one's, under a new password
 
 /* Buttons on the television, in logical pixels, as last drawn. */
 struct Stop {
@@ -376,7 +377,7 @@ void paintBands(float W, float H, float top, float bottom, const std::string& ur
     const std::string title = Lang::tr(game && mode != Mode::Pick ? game->title() : Lang::key("Group games"));
     std::string sub;
     if (mode == Mode::Play && game) sub = lastStatus;
-    else if (mode == Mode::Lobby) sub = Lang::tr("Scan the code to join");
+    else if (mode == Mode::Lobby) sub = Lang::tr(qr.size > 0 ? "Scan the code to join" : "No network for phones");
     else if (mode == Mode::Scores) sub = Lang::tr("Final scores");
     else sub = Lang::tr("Pick a game on the leader's phone or here");
     /* The join code, right: big enough for a camera across a room. */
@@ -538,13 +539,15 @@ void paintScores(float x, float y, float w, float h) {
 bool overlay(HostPhones::Overlay& out, int physW, int physH, int unit, const std::string& url,
              const HostQr::Code& qr) {
     if (mode == Mode::Off || !room) return false;
-    const bool resized = physW != builtW || physH != builtH || unit != builtUnit || url != builtUrl;
+    const bool resized = physW != builtW || physH != builtH || unit != builtUnit || url != builtUrl ||
+                         qr.size != builtQr.size || qr.dark != builtQr.dark;
     if (resized) {
         canvas.resize(physW, physH, unit);
         builtW = physW;
         builtH = physH;
         builtUnit = unit;
         builtUrl = url;
+        builtQr = qr;
         repaint = true;
     }
     if (repaint) {

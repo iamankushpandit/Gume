@@ -468,7 +468,11 @@ microSD card of 1 GB or more, a television with HDMI and a power supply,
   and is the buzzer in group games, and a remote as well once the four digits
   beside that code are typed into it. With no Wi-Fi network saved, the
   console makes one of its own and the code joins the phone to it, so a phone
-  can set the console up too (not yet tried on a board).
+  can set the console up too (not yet tried on a board). The code is on the
+  television from the start, until a phone has used it or something else is
+  pressed, and the console stays awake for it for up to half an hour. Then
+  it goes to sleep like any console nobody is using: with only a phone to
+  press with, turn it off and on to see the code again.
 - Bluetooth gamepads are not supported yet.
 
 **Updating keeps the players.** Writing the card image again replaces
@@ -618,7 +622,7 @@ letter, so what a player misses comes back: see
 | **Trace** | Trace uppercase, lowercase, digits and fifty-four short printed words following dots. A numbered arrow beside each stroke, outside the letter, shows where it starts and which way it goes, with an extra arrow at a sharp turn like the top of an A. Words are spelled out of the same lowercase letters, so a young player writes 'cat' with the strokes they practised on c, a and t. Six stages: capitals, small letters, numbers and words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits | Letter formation and stroke order, with Again and Next controls so a player can repeat any character, then putting letters together into words |
 | **GRE Words** | **Study** flips a card to its meaning and an example; **Quiz** asks over six levels: pick the meaning, with the wrong ones another part of speech; pick it from four of the same part of speech; pick the word from its meaning; pick the word that fills the gap in its own sentence; tell a word from its look-alikes, the words beside it in the alphabet; and all of them mixed | 250 GRE-level words. Each player's level is kept between visits and moves up or down with their quiz answers, every word comes up before any repeats, and a word missed or marked *Didn't* comes back a few words later. Aimed at an older player, not a younger one |
 | **Crossword** | A small crossword made fresh each time from everyday words, each asked by a clue a parent would give ("A pet that barks."). Press a word's squares, or the clue to go to the next word; a row of letter tiles under the grid holds that word's letters, shuffled, and pressing one puts it in the next square. A right word turns green and stays, a wrong one shows red and its letters go back. Eight levels: two crossing words, then three and four; extra tiles that are not in the word; five words; longer words; six; and a grid of seven. **Hint** fills a square. A puzzle finished with no more than one slip counts towards the level | Reading a short clue and spelling the answer: choosing the right letters among a few and putting them in order, with the crossing letters as a check. Each player's level is kept |
-| **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found plays a second-long scene of what it names across its own letters -- waves rolling over SEA, a fish swimming along FISH, a star twinkling in STAR, a rock dropping into ROCK -- before its letters settle green. A puzzle cleared with no more than one slip counts towards the level. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
+| **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found ends on a picture of itself, drawn part by part in front of the player -- a crab gets its body, then its legs, its claws and its eyes -- and all 159 words have their own; a press finishes the picture and another goes back to the grid. A puzzle cleared with no more than one slip counts towards the level, and six dots and a number say how many more the next level takes. **No list** deals the same grids without saying what is in them: any real word of three letters or more counts, hidden there or not, and Done lights the ones that were missed; it has a level of its own. Two players can pass one console and take turns instead, over four words, each with a colour and a shape of their own: a word marked exactly is a point, one marked with extra letters goes to the other player, and two each is a draw. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
 | **Dice** | Pick one, two or three dice and throw them | A physical randomiser to play board games with when the real dice are lost. Keeps no score, because a best total would be luck |
 | **Coin Flip** | Spin a coin, best of one, three or five | Settling an argument fairly, and seeing that best-of-five is not the same as one toss. Keeps no score, for the same reason |
 | **Mosaic** | A tile-drafting game for two — against the computer, passing one console, or against another console in the room over Bluetooth. Five plates of bright tiles sit on the table: tap a colour and you take every tile of it, while the rest slide to the middle. Put them on one of your five rows; a full row sends one tile to its place on your wall at the end of the round, scoring more the more it touches. Tiles that do not fit fall to the floor and cost points. The rows that can take your tiles light up, with the tiles shown where they would land, and every colour has its own shape as well as its hue | Planning a turn ahead, weighing a sure point now against a bigger one later, and counting what a choice leaves for the other player. Bonuses for a full row, column or colour reward a plan over a whole game |
@@ -733,7 +737,12 @@ them:
 - **Press the phone control** in the header, beside the speaker. The screen
   shows a code to scan. A phone on the same Wi-Fi network as the console
   opens a page the console itself serves. A console with no network to be
-  on makes one of its own, and then the code joins the phone to it.
+  on makes one of its own, and then the code joins the phone to it. The card
+  with the code is up for twenty seconds, longer while its buttons are being
+  used, and says so while the console is still looking for a network. A
+  Raspberry Pi shows it as it starts too, and that one stays until a phone
+  has used it or something is pressed. A sleeping console shows no card, so
+  that one keeps the console awake as well, for up to half an hour.
 - **The phone is a remote.** It has the arrows, OK, Back and Home, a number
   pad when the screen asks for a PIN, the phone's own keyboard when the
   screen asks for a name, and a touch pad that draws for Trace and Cursive.
@@ -743,8 +752,10 @@ them:
   About's **Phones in the room** page show a four-digit code; until a phone
   has typed it, the console ignores that phone's arrows, keys, typing and
   touch pad. All it can do is ask for the join card, open and play the
-  group games, and answer a quiz the group is playing. So a phone that is
-  only on the same Wi-Fi cannot drive the console. The code is new each time
+  group games, and answer a quiz played in a group, which presses one of four
+  equal buttons in two rows while a game is on the screen, and nothing on any
+  other screen. So a phone that is only on the same Wi-Fi cannot drive the
+  console. The code is new each time
   the console starts, and the administrator can change it from About (**New
   code**), which makes every phone type the new one. After three wrong
   codes, or three wrong PINs typed on phones, no phone may try again for 30
@@ -760,7 +771,10 @@ them:
   come over a game the room is playing. A phone that only opens the page,
   joins or types a code does not count, so a phone left on the page cannot
   keep the console awake. Once the room stops for longer than the idle
-  time, the saver comes as usual.
+  time, the saver comes as usual. **It does not keep the administrator signed
+  in**: joining a group game needs no code, so when nobody has pressed
+  anything on the console, or on a phone that typed the code, for the idle
+  time, the administrator's session ends and the game goes on.
 
 <p>
   <img src="docs/screens/tv/join.png" width="420" alt="The join card over the home screen on a television: a code to scan, the page's address, and Group games and Close">
@@ -793,19 +807,24 @@ guess, Bluff quiz, Spelling bee and Name one are played with stays English
 -- the word to draw, Bluff quiz's questions and their real answers, the word
 to spell and the sentence read with it, and the lists Name one's answers are
 checked against -- because the answers are typed on a phone, in English, and
-the questions belong with them; the lobby says so in the other languages. The join card stays up for twenty seconds,
-and no buzzer round opens under it.
+the questions belong with them; the lobby says so in the other languages.
+No buzzer round opens while the join card is up.
 
 The console joins the network you already have. With none saved, or the
 saved one out of reach for a minute and a half, it makes a Wi-Fi network of
 its own for the phones and gives it up once it is on Wi-Fi again: WPA2, with
 a name and a password drawn afresh each time it starts, shown on the join
-card and in its code, and kept nowhere else. That network reaches nothing:
+card and in its code, and kept nowhere else. It does the same when the
+network goes while it is on -- a router switched off -- and the card comes
+back with the new code if a phone was in use. That network reaches nothing:
 the console routes nothing through it and its DNS answers every name with
-the console's own address. Everything stays in the room: the phones talk to the console and the
-console asks the internet for nothing. A name given to join a group game is
-kept in memory only and gone about a minute after its phone leaves, and the
-code for the remote is kept in memory only: never stored and never written to a log. The console
+the console's own address. On a network that gives its devices public
+addresses, as some campuses' do, no phone can join, and the card says there
+is no network for phones. Everything stays in the room: the phones talk to
+the console and the console asks the internet for nothing. A name given to
+join a group game is kept in memory only and gone about a minute after its
+phone leaves, and the code for the remote is kept in memory only: never
+stored and never written to a log. The console
 says the same in About, on a **Phones in the room** page after the radios,
 with whether the page is up, how many phones have it open, and the code. The ESP32 boards and the
 tablets do not offer this: it is for a room looking at one big screen.
@@ -894,6 +913,12 @@ player's name or the console's settings, it is given a fixed amount of
 memory, and a game that stops answering is stopped. The
 [Privacy](#privacy) section says the same in full; how a game is written is
 in [docs/WASM_SPIKE.md](docs/WASM_SPIKE.md).
+
+When the console wakes from its screen saver, sleep or the lock screen, the
+game's screen comes back with it. A game says how it draws its screen again
+(`redraw()` in `wasm/braino.h`) and carries on where it was; one that has no
+way to, and leaves its screen empty for a second, is started from the
+beginning.
 
 On an ESP32 board the card is read and let go each time, never kept open,
 so a card costs the console no memory while it sits in the slot. Each look
@@ -1211,6 +1236,13 @@ One screen per game, in launcher order.
   <img src="docs/screens/coinflip.png" width="300" alt="Coin Flip: best of five">
   <img src="docs/screens/wordsearch.png" width="300" alt="Word Search: two words found, one line being dragged">
   <img src="docs/screens/wordsearch-tall.png" width="225" alt="Word Search, Tall layout">
+  <img src="docs/screens/wordsearch-picture.png" width="300" alt="Word Search: ROBIN is found, and a robin is drawn part by part">
+  <img src="docs/screens/wordsearch-choose.png" width="300" alt="Word Search: with the list, without it, or two players">
+  <img src="docs/screens/wordsearch-no-list.png" width="300" alt="Word Search with no list: three words found so far">
+  <img src="docs/screens/wordsearch-no-list-over.png" width="300" alt="Word Search with no list: the words that were missed are lit">
+  <img src="docs/screens/wordsearch-two.png" width="300" alt="Word Search, two players: a line waiting for Check">
+  <img src="docs/screens/wordsearch-two-miss.png" width="300" alt="Word Search, two players: a letter too many gives the word away">
+  <img src="docs/screens/wordsearch-two-result.png" width="300" alt="Word Search, two players: the result">
   <img src="docs/screens/crossword.png" width="300" alt="Crossword: one word in, the next being spelled">
 </p>
 <p align="center">
@@ -1250,7 +1282,8 @@ A new console asks how it is to be set up, one question a screen, with
    science, Puzzles, Board games), or one by one. Scores, About, Nearby and
    Profiles can be given to a player there too. A game from a card is given
    one by one only, by its name, because giving it is also the
-   administrator's approval of that game;
+   administrator's approval of that game. With the card in, its games are in
+   that list from the first setup on;
 8. nearby play, which uses Bluetooth and stays off unless it is switched on.
    Switched on, the next question offers to name the consoles in the room
    there and then, on Nearby's own screen, with **Home** to come back. Until
@@ -1493,8 +1526,10 @@ player as a set of games, and the controls that change the device are not
 part of that set. Signing in as the admin — Profiles, then the PIN — brings
 all three back; leaving the admin profile takes them away again, and so does
 the device going idle, which ends an admin session — a screen that was open
-for the admin is not where the next player wakes up. Profiles stays visible to
-everyone, because it is how the admin gets back in.
+for the admin is not where the next player wakes up. A room playing on its
+phones keeps the picture on, and the session ends at the idle time all the
+same. Profiles stays visible to everyone, because it is how the admin gets
+back in.
 
 The device also refuses to **boot** into the admin profile: if admin was active
 at power-off, the next boot drops to Guest. The picker's *Done* button goes home
@@ -1696,8 +1731,8 @@ Three policies, set in **Settings → Power**:
 | **Saver only** | Pong runs and the screen never blanks |
 
 Both delays are configurable: **Idle after** (30s / 1m / 2m / 5m) is the wait
-from the last touch, and **Sleep after** (15s / 30s / 1m / 2m / 5m) is how long
-the saver runs before the screen goes dark.
+from the last touch, key or push of a stick, and **Sleep after** (15s / 30s /
+1m / 2m / 5m) is how long the saver runs before the screen goes dark.
 
 **Sleep is not `esp_deep_sleep`.** The CPU stays up so it can poll the touch
 panel — there is no wake source wired for a true deep sleep on this board. But
@@ -2020,8 +2055,10 @@ a television device with no other controls is the exception, and listens
 from start-up so a phone can be its remote. Being on the same network is not
 enough to drive the console: a phone becomes the remote only after typing the
 four-digit code the television shows, and until then the one thing it can
-press is an answer to a quiz the group is playing. The code is drawn afresh
-at each start, held in memory only and never stored or logged; the
+press is an answer to a quiz played in a group: one of four equal buttons in
+two rows while a game is on the screen, and nothing on any other screen. The
+code is drawn afresh at each start, held in memory only and never stored or
+logged; the
 administrator can draw a new one from About, and three wrong codes, or three
 wrong PINs typed on phones, make every phone wait 30 seconds. Such a console,
 with no Wi-Fi network to be on, makes one of its own for the phones: WPA2,
@@ -2359,7 +2396,8 @@ less than half of what Braino needs.
 
 Dependencies resolve automatically. These are all the libraries of other
 people's that any build compiles in; their licences and holders are under
-[Credits and licensing](#credits-and-licensing).
+[Credits and licensing](#credits-and-licensing), with what the ESP32's own
+platform brings into its images.
 [`tools/third_party.py`](tools/third_party.py) is the list, and
 `tools/check_credits.py` fails when a build starts compiling in a library
 the list does not have:
@@ -2612,10 +2650,13 @@ Nothing is built on a maintainer's machine and uploaded.
   second serial port, and every game is opened as Guest and every system
   app as the administrator, each screen photographed. A reset, a crash, a
   frame past the watchdog's stall line, a screen that leaves memory short, a
-  blank screen or a press that changed nothing fails it, and the pictures are kept with the run. **What
-  still needs a board:** the real panel's controller and its SPI timing,
-  resistive touch and its calibration, sound, the radios, the SD card and
-  the battery, none of which the emulator has (`tools/esp32_qemu.py`).
+  blank screen or a press that changed nothing fails it, and the pictures
+  are kept with the run. The chip's own watchdogs are switched off there,
+  because on a busy machine the emulator's clock runs late and they reset a
+  console that is well; a hang is found by Braino's stall line and by the
+  check's time limits instead. **What still needs a board:**
+  the real panel's controller and its SPI timing, resistive touch and its
+  calibration, sound, the radios, the SD card and the battery, none of which the emulator has (`tools/esp32_qemu.py`).
 - **Every host test.** The rules of the games, the courses, the audio
   synthesiser, the layouts and the wire encodings are plain C++ and are
   compiled and run as they are: each test in `test/host/` states its own
@@ -3083,14 +3124,44 @@ them; it licenses *this* work. The libraries, and who holds each:
 | [CPython](https://github.com/astral-sh/python-build-standalone) (the game maker's Windows installer, and the one its FydeOS installer downloads) | 3.12.16 | the Python Software Foundation; the parts its Windows build carries (OpenSSL, libffi, SQLite, zlib, xz, mpdecimal, Expat, bzip2), their own authors | PSF License Version 2, with its parts' own licences |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) (the game maker's Windows installer) | 6 | Jordan Russell, Martijn Laan | the Inno Setup licence, a permissive one |
 
+The ESP32 images are built on two more, Espressif's Arduino core and
+ESP-IDF, which arrive already compiled and bring other people's work into
+every one of those images:
+
+| In every ESP32 image | Version | Copyright | Licence |
+|---|---|---|---|
+| [arduino-esp32](https://github.com/espressif/arduino-esp32), Espressif's Arduino core | 2.0.17 | Espressif Systems | LGPL-2.1-or-later, with Apache-2.0 and MIT parts |
+| [ESP-IDF](https://github.com/espressif/esp-idf), Espressif's own framework under it | 4.4.7 | Espressif Systems | Apache-2.0 |
+| [FreeRTOS](https://www.freertos.org), which runs the tasks | 10.4.3 | Amazon.com, Inc. or its affiliates | MIT |
+| Xtensa HAL, the processor's own layer, with FreeRTOS's port to it | 12.0.9 | Cadence Design Systems, Inc. | MIT |
+| [lwIP](https://savannah.nongnu.org/projects/lwip/), the network stack | 2.1.2 | the Swedish Institute of Computer Science | BSD-3-Clause |
+| [Mbed TLS](https://www.trustedfirmware.org/projects/mbed-tls/), encryption | 2.28.7 | the Mbed TLS Contributors | Apache-2.0 or GPL-2.0-or-later, at your choice |
+| [wpa_supplicant](https://w1.fi/wpa_supplicant/), joining a Wi-Fi network | as in ESP-IDF 4.4.7 | Jouni Malinen and contributors | BSD-3-Clause |
+| [fastpbkdf2](https://github.com/ctz/fastpbkdf2), inside it | as in ESP-IDF 4.4.7 | Joseph Birr-Pixton | CC0-1.0 |
+| net80211, from FreeBSD, inside Espressif's Wi-Fi library | as in ESP-IDF 4.4.7 | Sam Leffler, Errno Consulting | BSD-2-Clause |
+| [littlefs](https://github.com/littlefs-project/littlefs), the file system the practice records are kept on | 2.9.0 | the littlefs authors, Arm Limited | BSD-3-Clause |
+| [esp_littlefs](https://github.com/joltwallet/esp_littlefs), which joins it to ESP-IDF | 1.14.1 | Brian Pugh | MIT |
+| [FatFs](http://elm-chan.org/fsw/ff/), reading an SD card | R0.13c | ChaN | its own, a BSD-style licence of one condition |
+| [cJSON](https://github.com/DaveGamble/cJSON) | 1.7.17 | Dave Gamble and cJSON contributors | MIT |
+| [TLSF](https://github.com/mattconte/tlsf), the memory allocator | 3.1 | Matthew Conte | BSD-3-Clause |
+| UBSAN runtime | as in ESP-IDF 4.4.7 | Linaro Limited, Jiří Zárevúcky | BSD-2-Clause |
+| [ESP Insights](https://github.com/espressif/esp-insights) | 203a87f6 | Espressif Systems | Apache-2.0 |
+| [newlib](https://sourceware.org/newlib/), the C library | 3.3.0 | Red Hat, Inc., the University of California, Berkeley, and the others its licence file names | BSD and other permissive licences, file by file |
+| [GCC runtime](https://gcc.gnu.org), libgcc and libstdc++ | 8.4.0 | the Free Software Foundation, Inc. | GPL-3.0-or-later with the GCC Runtime Library Exception |
+
 Their notices go with the binaries. Each release carries
 `THIRD-PARTY-LICENSES.txt` beside the ESP32 images, and the web installer
 serves the same file beside its firmware: every library the images contain,
-and the Arduino core and ESP-IDF they are built on, each followed by its
-licence texts in full, exactly as the project ships them, at the version the
-images were built from (`tools/third_party.py notices`). The texts are kept
+the Arduino core and ESP-IDF they are built on, and what those bring, each
+followed by its licence texts in full, exactly as the project ships them
+(`tools/third_party.py notices`). The texts are those of the versions the
+images were built from, but for two, and the file says so: the UBSAN
+runtime's is from ESP-IDF 6.1, and net80211's from FreeBSD 8.0.0. They are kept
 in this repository, in `tools/third_party/licences/`, each with its SHA-256
-recorded, rather than fetched when a release is made. Each
+recorded, rather than fetched when a release is made. What finds a part
+nobody listed is the image itself: `tools/check_credits.py --map` reads the
+linker's own record of each board's image, on every pull request that builds
+one, and fails on anything in it that the list does not have. Each
 card image's source bundle has every package's licence files in `licenses/`,
 put there by Buildroot's `make legal-info`; wasm3 is the `braino-wasm3`
 package there. The game maker's Windows installer puts its own
@@ -3101,6 +3172,8 @@ zlib, xz, mpdecimal and Expat -- whose files its archive leaves out. They are
 kept in `tools/third_party/licences/` like the rest
 (`tools/third_party.py installer-notices`), and the build refuses a Python
 or an Inno Setup that is not the one those texts are for.
+`tools/check_credits.py` writes both files as they are given out and fails
+if a licence text kept here is missing from one or cut short.
 Its FydeOS installer carries nobody else's software:
 the Python it downloads at install brings its own licence, in
 `.game-maker/runtime/python/` in the folder it installs.

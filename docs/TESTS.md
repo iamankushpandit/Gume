@@ -14,18 +14,18 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**160 promises: 122 proved by a test, 17 only by hand, 21 open.**
+**163 promises: 125 proved by a test, 17 only by hand, 21 open.**
 
 ## Where the checks run
 
 | CI job | Workflow | What runs there |
 |---|---|---|
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
-| host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states |
-| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then a short start as a Raspberry Pi with `walk_consoles_test.py`, then `about_fit_test.py` and `phone_guard_test.py` |
-| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py` and `wasm/stuck/check.py` |
-| build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` on each |
-| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in QEMU as far as its app, and `env:qemu` walked screen by screen, by `esp32_qemu.py` |
+| host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
+| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then a short start as a Raspberry Pi with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
+| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
+| build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
+| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py` |
 | android | `android.yml` | the Android build, compiled for both processors |
 | cardgames | `card-games.yml` | the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the Raspberry Pi card update run on made-up card images, on Windows |
@@ -97,7 +97,7 @@ the board images.
 | 43 | Switching to the administrator asks the PIN, and so does opening the administrator's Edit | README, PRIVACY | `walk_test.py` (the PIN pad on the way in, and on the administrator's own Edit) | PC | walk, walk-cards | test |
 | 44 | The PIN is asked every time, even of the administrator straight after typing it | README | `walk_test.py`: the administrator chooses the administrator again and is asked | PC | walk, walk-cards | test |
 | 45 | Settings, Wi-Fi and System Info are the administrator's alone: no gear and no tile for anybody else | README, site, PRIVACY, DATA-FLOWS | `walk_test.py`: the gear is in the header for the administrator and nobody else | PC | walk, walk-cards | test |
-| 46 | Going idle or locking ends the administrator's session | README | `walk_test.py`: after the lock screen, and after the screen saver has come up by itself, the launcher has no gear | PC | walk, walk-cards | test |
+| 46 | Going idle or locking ends the administrator's session, and a room playing on its phones does not keep it open | README | `walk_test.py`: after the lock screen, and after the screen saver has come up by itself, the launcher has no gear; `idle_clock_test.cpp` (what the session is counted from); `phone_guard_test.py`: phones that typed no code play for longer than the idle time over the administrator's Settings, then over a quiz | source, PC | host, walk, walk-cards | test |
 | 47 | Starting up never leaves the administrator active: a remembered administrator is Guest again | README | `walk_test.py`: the walk ends as the administrator, starts the program again on the same data and finds Guest, with no gear | PC | walk, walk-cards | test |
 | 48 | Only the administrator chooses which games a player sees; anybody may read the list | README, site, PRIVACY | none yet: a walk step pressing a game in a player's list as that player | — | — | open |
 | 49 | The administrator's profile cannot be removed | README | `walk_test.py`: the cable's console refuses to remove it, as the screen does | PC | walk, walk-cards | test |
@@ -116,7 +116,7 @@ the board images.
 | 57 | `identify` and `get` say what the console is and how it is set up, and name no player | README, PRIVACY, DATA-FLOWS | `walk_test.py`: neither reply holds a player's name | PC | walk, walk-cards | test |
 | 58 | Every change, and every read of a player's names or levels, needs the PIN | README, PRIVACY, DATA-FLOWS | `walk_test.py`: thirteen commands refused without `unlock`; `wasm/sandbox/check.py`: each card command, before `unlock` and after `lock` | PC | walk, walk-cards | test |
 | 59 | It refuses what the screens refuse | README | `walk_test.py`: the administrator's removal and Nearby without the beacon | PC | walk, walk-cards | test |
-| 60 | Three wrong PINs and the console waits 30 seconds, shared with the phones | README, SECURITY, PRIVACY | `phone_pairing_test.cpp` (the count, and a wait that ends once), `phone_guard_test.cpp` (a press is judged as it lands), `host_input_keys_test.cpp` (a phone's OKs still waiting their turn are refused one by one, and none of the console's own with them), `walk_test.py` (from the cable: the right PIN refused after three wrong), `phone_guard_test.py` (from phones: three wrong by keys, touch and typing start it for the cable too; in it no phone's PIN is taken, sent all at once, ahead of the pad, malformed or queued; the console's own controls are) | source, PC | host, walk | test |
+| 60 | Three wrong PINs and the console waits 30 seconds, shared with the phones; a phone's press is judged as it reaches the screen, and an answer to a quiz played in a group reaches no PIN pad | README, SECURITY, PRIVACY | `phone_pairing_test.cpp` (the count, and a wait that ends once), `phone_guard_test.cpp` (a press is judged as it lands, and an answer lands on a game and nowhere else), `host_input_keys_test.cpp` (a phone's OKs still waiting their turn are refused one by one, and none of the console's own with them), `walk_test.py` (from the cable: the right PIN refused after three wrong), `phone_guard_test.py` (from phones: three wrong by keys, touch and typing start it for the cable too; in it no phone's PIN is taken, sent all at once, ahead of the pad, malformed or queued; the console's own controls are) | source, PC | host, walk | test |
 | 61 | Every reply is one line, `ok` or `err` | README | `walk_test.py` reads every reply by that grammar, and fails when one never comes or comes inside a log line; `console_reply_test.cpp` (a reply reaches the port a line in one write) and `power_log_line_test.cpp` (the `[power]` log line is one write), so a log line from another task cannot land inside a reply | PC, source | walk, host | test |
 | 62 | The bench-only card commands exist only on a bench image; a product refuses `wasm-put` and keeps no log | README | `wasm_sandbox_test.cpp`, `wasm/sandbox/check.py` | source, PC | host, walk-cards | test |
 
@@ -136,7 +136,7 @@ the board images.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 70 | A card's games are the administrator's until given to a player, by name, and Guest is never given one | README, site, About, PRIVACY | `card_grant_test.cpp`, `game_sets_test.cpp` (no button of the setup that gives a set of games holds one), `walk_test.py --apps` (the administrator's launcher offers and opens it; Guest's and the player's do not, nor after Set up again's Scores and other apps), `walk_consoles_test.py --apps` (what About and Expansions tell a player before one is given and after), `wasm/sandbox/check.py` (the cable's `wasm <name>`, a splash, the lock and the look every ten seconds) | source, PC | host, walk-cards | test |
+| 70 | A card's games are the administrator's until given to a player, by name, and Guest is never given one | README, site, About, PRIVACY | `card_grant_test.cpp`, `game_sets_test.cpp` (no button of the setup that gives a set of games holds one), `walk_test.py --apps` (the administrator's launcher offers and opens it; Guest's and the player's do not, nor after Set up again's Scores and other apps), `walk_consoles_test.py --apps` (a game given one by one in a new console's first setup, on that player's launcher after it, and what About and Expansions tell the player then and once it is taken away), `wasm/sandbox/check.py` (the cable's `wasm <name>`, a splash, the lock and the look every ten seconds) | source, PC | host, walk-cards | test |
 | 71 | While anybody else plays, the folders of games not given to them are not opened | README | `card_grant_test.cpp` (which folders a look may open) | source | host | test |
 | 72 | A game's scores and saves are written in its own folder on the card, never on the console: they come and go with the card | README, site, About, PRIVACY, DATA-FLOWS | `wasm/sandbox/check.py`: a game's score and slot land in its folder's saves and no key of it in `nvs.txt`; `wasm/sandbox/two_folders.py`: with one game in two folders, it saves where it was opened, ends when that folder goes and writes nothing to the other; `card_writes_test.cpp`; `card_game_test.cpp` | source, PC | walk-cards, host | test |
 | 73 | A game's files are named by the console's id and a number, never a name | README, PRIVACY, DATA-FLOWS | `card_game_test.cpp` (the name of the file a player keeps on the card) | source | host | test |
@@ -144,7 +144,7 @@ the board images.
 | 75 | A card game cannot reach the internet | README, site, About, PRIVACY, DATA-FLOWS | `check_privacy.py` (card games reach no network: every linked call in `wasm/braino.h`) | source | plan | test |
 | 76 | A card game cannot read a player's name, the settings, the Wi-Fi details or another game's files | README, site, About, PRIVACY, DATA-FLOWS | `check_privacy.py` (`check_card_games_read_nothing_of_the_console`): the calls linked into a game may include, ask the console for and open only what is on a list, and no name, setting, Wi-Fi detail or other game's folder is on it | source | plan | test |
 | 77 | A card game draws only in its own part of the screen | README | `wasm_sandbox_test.cpp`, `wasm/sandbox/check.py` (nothing of its colour anywhere else, the top bar included) | source, PC | host, walk-cards | test |
-| 78 | A card game gets a fixed amount of memory, and one that stops answering is stopped after three seconds | README, DATA-FLOWS, SECURITY | `wasm/stuck/check.py` (games that loop at load, in `init()`, in a frame, copying, filling or growing memory, or drawing, are each stopped, and the console still answers), `wasm_guard_test.cpp` | PC, source | walk-cards, host | test |
+| 78 | A card game gets a fixed amount of memory, and one that stops answering is stopped after three seconds; its screen is there again when the console wakes | README, DATA-FLOWS, SECURITY | `wasm/stuck/check.py` (games that loop at load, in `init()`, in a frame, copying, filling or growing memory, or drawing, are each stopped, and the console still answers), `wasm_guard_test.cpp`; `wasm/sandbox/wake.py` (the screen after the lock and the saver, and a slow save that ends nothing), `wasm_picture_test.cpp` | PC, source | walk-cards, host | test |
 | 79 | A loose `.wasm` outside a game's folder is neither listed nor played | README | `wasm_sandbox_test.cpp`, `wasm/sandbox/check.py` | source, PC | host, walk-cards | test |
 | 80 | The SHA-256 a game's listing names is checked before the game runs | README, site, DATA-FLOWS | `card_game_test.cpp` (a listing with a bad hash is refused), `wasm/sandbox/check.py` (a card game whose listing names another file's checksum is refused, and cannot be given to a player) | source, PC | host, walk-cards | test |
 | 81 | A card's games arrive with no restart, and taking the card out takes them away; a card changed for another is read again; a card pulled mid-game ends it with a notice, but on an ESP32 board not while the game fills the memory | README, site | By hand: put a card in a running ESP32 board and an RG40XX V, change it for another while Settings is open, open a game, pull the card. `card_look_test.cpp` holds when a board lists its card again; `braino_slots_test.cpp` runs the RG40XX V's slot script with stand-in cards, not a real slot | ESP32, RG40XX V, Android | — | hand |
@@ -176,18 +176,18 @@ the board images.
 |---|---|---|---|---|---|---|
 | 98 | The phone page is served only by a console with an HDMI socket; no ESP32 board serves one | README, site, PRIVACY, DATA-FLOWS | `check_privacy.py` (`check_absent_services`: no web server under `src/`), `compatibility_test.cpp` | source | plan, host | test |
 | 99 | The page answers phones on a private network only and loads nothing from the internet | README, site, PRIVACY, DATA-FLOWS | `phone_room_test.cpp` (which addresses are answered), `check_privacy.py` (the phone page answers the room), `check_phone_page.py` | PC, RG40XX V, Pi | host, plan | test |
-| 100 | A phone must type the four-digit code before it is the remote; until then its keys, typing and touch pad are ignored, and all it can press is an answer to a quiz a group is playing | README, PRIVACY, DATA-FLOWS, SECURITY | `phone_guard_test.cpp` (which messages are the remote's, which screens take an answer), `phone_guard_test.py` (a phone without the code sends all of them, and answers, on the setup, the players' screens, Settings, every system app and launcher page, and nothing changes; in a quiz its answer does) | source, PC | host, walk | test |
+| 100 | A phone must type the four-digit code before it is the remote; until then its keys, typing and touch pad are ignored, and all it can press is an answer to a quiz played in a group: one of four equal buttons in two rows while a game is on the screen, and nothing on any other screen | README, PRIVACY, DATA-FLOWS, SECURITY | `phone_guard_test.cpp` (which messages are the remote's, which screens take an answer), `phone_guard_test.py` (a phone without the code sends all of them, and answers, on the setup, the players' screens, Settings, every system app and launcher page, and nothing changes; in a quiz its answer does) | source, PC | host, walk | test |
 | 101 | The code is new at each start, the administrator can make a new one, and every phone then types it again | README, PRIVACY, DATA-FLOWS, SECURITY | `phone_pairing_test.cpp` (a new code forgets every key) | source | host | test |
 | 102 | Three wrong codes and no phone may try for 30 seconds | README, PRIVACY, DATA-FLOWS, SECURITY | `phone_pairing_test.cpp` | source | host | test |
 | 103 | The code is never stored and never written to a log | README, About, PRIVACY, DATA-FLOWS, SECURITY | `check_privacy.py` (`check_pairing_code_kept_in_memory`) | source | plan | test |
 | 104 | A paired phone presses only what a remote can, so the PIN still guards what it guards | PRIVACY, DATA-FLOWS | `walk_test.py`: the whole walk is a phone's remote, and it types the PIN at every gate | PC | walk | test |
 | 105 | The page listens only once the phone button is pressed and stops after ten minutes with no phone; a television console listens from start-up | README, site, PRIVACY, DATA-FLOWS | none yet: a test of the listening policy pulled out of `host/src/HostPhones.cpp` | — | — | open |
-| 106 | A television console with no network makes its own, gives it up once on Wi-Fi, and a console without HDMI never makes one | README, PRIVACY, DATA-FLOWS | `hotspot_policy_test.cpp`, `own_network_join_test.cpp` (the files that share the radio, run over programs that pretend to be it) | source | host | test |
+| 106 | A television console with no network makes its own, as it starts or when the one it was on goes, gives it up once on Wi-Fi, and a console without HDMI never makes one | README, PRIVACY, DATA-FLOWS | `hotspot_policy_test.cpp` (and when a station has lost its network), `own_network_join_test.cpp` (the files that share the radio, run over programs that pretend to be it), `phone_guard_test.py` (the network gone while the console is on, over such a radio: its own is made and the card comes up) | source, PC | host, walk | test |
 | 107 | Its own network is WPA2, its name and password fresh at each start, shown on the television and kept nowhere; it forwards nothing and answers every name with the console | README, PRIVACY, DATA-FLOWS | `check_privacy.py` (the hotspot keeps its password; Linux images stay quiet), `hotspot_policy_test.cpp` | RG40XX V, Pi | plan, host | test |
-| 108 | A name given to join a group game is held in memory only, and gone about a minute after its phone leaves | README, site, PRIVACY, DATA-FLOWS | `party_room_test.cpp` (seats and names) | source | host | test |
+| 108 | A name given to join a group game is held in memory only, and gone about a minute after its phone leaves; a page opened again before that has the same seat | README, site, PRIVACY, DATA-FLOWS | `party_room_test.cpp` (seats and names), `phone_guard_test.py` (a phone back on a new connection keeps its seat and the lead when the console finds the old one dead) | source, PC | host, walk | test |
 | 109 | Group games: up to eight players, the first phone leads, all on the television | README, site | `party_room_test.cpp`, `party_rules_test.cpp`, `party_quiz_test.cpp`, `party_screen_test.cpp`, `party_stage_test.cpp` (every game's instructions whole in every language), `walk_test.py` (eight phones play every group game) | source, PC | host, walk | test |
 | 110 | About's phones page appears only where phones can join, and its page about games from a card only where cards are taken; its Wi-Fi and time-zone lines say what this console's Wi-Fi is used for | README, About | `about_pages_test.cpp` (every answer), `about_fit_test.py` (the page counts of three kinds of console) | source, PC | host, walk-cards | test |
-| 111 | The Raspberry Pi needs only a TV remote, a keyboard or a gamepad, and a phone with the console's code | README, site | `walk_test.py` (every screen reached by a remote's keys), `host_controls_test.cpp` | PC | walk, host | test |
+| 111 | The Raspberry Pi needs only a TV remote, a keyboard or a gamepad, and a phone with the console's code, which is on the television from the start until a phone has used it or something is pressed, with the console kept awake for it for up to half an hour | README, site, PRIVACY, DATA-FLOWS, SECURITY | `walk_test.py` (every screen reached by a remote's keys), `host_controls_test.cpp`, `party_screen_test.cpp` (how long each join card stays, and how long the one at start keeps the console awake), `phone_guard_test.py` (the one at start is still up, on a console still awake, once the idle time and the time to sleep have both passed; once a phone types the code it goes, and the console goes idle again; one asked for is worked with the console's own keys), `host_input_keys_test.cpp` (which of its keys are the card's) | source, PC | walk, host | test |
 
 ## Languages, themes and how it looks
 
@@ -209,7 +209,7 @@ the board images.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 123 | On a console with keys, or a phone's remote, every control on every screen can be reached and pressed | README | `walk_test.py`, `focus_math_test.cpp`, `host_controls_test.cpp`, `host_frame_taps_test.cpp` and `host_input_keys_test.cpp` (in a slow frame, no arrow steps twice, and OK, Home and a page key are each one press in the order they were made, OK among the arrows too) | PC, source | walk, host | test |
+| 123 | On a console with keys, or a phone's remote, every control on every screen can be reached and pressed | README | `walk_test.py`, `focus_math_test.cpp`, `stops_test.cpp` (a board's squares follow their game's own rule at every panel width), `host_controls_test.cpp`, `host_frame_taps_test.cpp` and `host_input_keys_test.cpp` (in a slow frame, no arrow steps twice, and OK, Home and a page key are each one press in the order they were made, OK among the arrows too), `phone_press_test.cpp` (nor is a letter, a tap or an answer from a phone lost or joined to the next), `phone_guard_test.py` (a PIN, a name, quick taps and answers sent to a slow console all at once) | PC, source | walk, host | test |
 | 124 | Swiping turns the launcher's pages on a touch screen | README | `host_swipe_test.cpp` | source | host | test |
 | 125 | A game a console does not play well keeps a dimmed tile that says why | README, site | `game_needs_test.cpp`, `compatibility_test.cpp`, `check_game_libs.py` | source | host, plan | test |
 | 126 | A notice covers nothing of a screen with a top bar: it takes the title's place there. Where it is a strip along the bottom, only the strip is redrawn when it goes | README | `paint_clip_test.cpp` for the strip; by hand, `notice "<words>"` over the cable in a game, on the home screen and on the player picker | source | host | test |
@@ -238,14 +238,14 @@ the board images.
 | 144 | Installing over a board keeps its players unless Erase device is ticked | README, site | By hand: install over a board with players, with and without Erase | ESP32 | — | hand |
 | 145 | Reset device erases every player, score and setting and restarts | README, PRIVACY, DATA-FLOWS | `walk_test.py`: Reset device pressed twice; the program starts again at the first-time setup, with no player, no player's file or setting, and the settings changed before it back as new | PC | walk, walk-cards | test |
 | 146 | About's version, game count, board and radio state come from the firmware, and the README's counts and figures are the build's | README, CLAUDE.md | `check_docs.py`, `check_catalog.py`, `check_about.py` | source | plan | test |
-| 147 | The credits name every library the images carry | README, NOTICE.md | `check_credits.py` | source | plan | test |
+| 147 | The credits name every library the images carry, and what the ESP32's platform brings into each image; the licence files that go with them hold every text kept for it in full | README, NOTICE.md | `check_credits.py`, and `check_credits.py --map` on each image | source, ESP32 | plan, build | test |
 | 148 | A new game or app is not released without its automated tests: a host test that names it and a play of it by keys and by touch; the ones from before the rule are a list that may only shrink | CLAUDE.md, AGENTS.md | `check_game_tests.py`, `check_release_gate.py` (the release's checks run it) | source | plan | test |
 
 ## Group games and the idle time
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 149 | Answering in a group game and a paired phone's keys keep the console awake; a phone that only opens the page, joins or types a code does not | README | `phone_activity_test.cpp` (which messages count) | source | host | test |
+| 149 | Answering in a group game, a paired phone's keys and any press of the console's own, an arrow or a push of a stick too, keep the console awake; a phone that only opens the page, joins or types a code does not | README | `phone_activity_test.cpp` (which messages count), `idle_clock_test.cpp` (what the idle time is counted from), `host_input_keys_test.cpp` (a stick pushed over counts, one that drifts does not), `phone_guard_test.py`: for longer than the idle time a room plays, and then only the console's arrows are pressed, and no saver, sleep or lock screen comes | source, PC | host, walk | test |
 
 ## Game cards in real slots
 
@@ -284,6 +284,14 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 160 | Every level of Odd One can be answered without colour: an odd card that differs only by colour has a hole in it too, on a screen without colour and in the Colour-safe theme | README | `odd_one_course_test.cpp` (every card dealt, seen as each screen and theme draws it) | source | host | test |
 
+## Word Search
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 161 | Word Search, two players: a word marked exactly is its finder's point, one with extra letters goes to the other player, a line with no word scores nobody, two each is a draw, and four words fit at every level | README | `word_search_turns_test.cpp` | source | host | test |
+| 162 | Word Search ends every word on a picture of its own: all 159 are drawn, and no two are the same | README | `word_search_pictures_test.cpp` | source | host | test |
+| 163 | Word Search with no list counts any real word of three letters or more a player marks, whichever way it reads, and each only once | README | `word_search_no_list_test.cpp` | source | host | test |
+
 ## Checks and tests that guard how it works
 
 These hold no promise of their own; they keep the pieces above from going
@@ -294,6 +302,13 @@ wrong underneath. Named here so this page lists every one.
   redraws, and the system screens' memory.
 - `launcher_icons_test.cpp`, `letter_rail_test.cpp`: the launcher's tiles.
 - `qr_test.cpp`: the phones' join codes read on a phone.
+- `test_switches_test.py`: the variables a test sets -- one makes the program
+  log the words on the screen, players' names among them -- do nothing in a
+  product build and work in a test build; `check_privacy.py` holds the source
+  to it, and `braino_slots_test.cpp` that the RG40XX V's start script passes
+  none on.
+- `phone_mark_test.cpp`: the wordmark on the phones' page is the badge cut to
+  its letters.
 - `pin_labels_test.cpp`: Pin drop's names and distances on the television
   never overlap, however close the pins land.
 - `tv_mode_test.cpp`: the RG40XX V's television mode.
@@ -306,11 +321,16 @@ wrong underneath. Named here so this page lists every one.
 - `touch_swallow_test.cpp`: the press that brought a screen up never presses
   anything on it, resistive dropouts included, and a press made while the
   screen was still drawing is not lost.
-- `element_atom_test.cpp`, `word_search_scenes_test.cpp`,
+- `element_atom_test.cpp`,
   `micropoly_deal_test.cpp`: pieces of single games.
 - `check_animations.py`: no animation on the site shows the number 13, the
   maintainer's rule.
 - `check_type.py`: one type scale on every screen.
+- `check_emulator_walk.py`: the walk of every screen in QEMU counts the dimmed
+  tiles as they are, tried on a stand-in for the console with its clock's
+  minute turning at any moment; it fails on a stall or a panic whenever one is
+  said, and says where each core was. The stand-in's answers are the
+  firmware's own printf lines, so the two cannot be wrong together.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
   a workflow runs can run, and the card image is rebuilt when its inputs move.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,

@@ -10,38 +10,46 @@
 #pragma once
 
 /*
- * Which of a phone's messages count as somebody using the console.
+ * Which of a phone's messages are somebody using the console, and how.
  *
- * The console goes idle -- the screen saver, then the lock screen, and the
- * end of an administrator's session -- when nobody has used it for the idle
- * time. A touch or a key is use. A group game is played on the phones, not
- * on the console, so until this rule a room could play one for longer than
- * the idle time and watch the saver come up over it.
+ * The console goes idle -- the screen saver, then sleep and the lock screen
+ * -- when nobody has used it for the idle time, and an administrator's
+ * session ends when nobody has been at its controls for as long. A touch or
+ * a key is both. A group game is played on the phones, not on the console,
+ * so until issue 50 a room could play one for longer than the idle time and
+ * watch the saver come up over it. Its moves counted as a touch then, and a
+ * seat in a group game needs no code: a phone that never typed one kept an
+ * administrator's session open for as long as it sent moves (issue 83).
  *
- * So two kinds of phone message are use, and nothing else is:
+ * So a message is use of one kind or the other (PhoneLink::Use), or none:
  *
- *   - a move in a group game that is up, from a phone seated in it: every
- *     answer, guess, stroke and pin, and the leader's pick, start, next and
- *     end; and in a quiz played in groups, a buzz or an answer while the
- *     quiz is asking;
- *   - a remote key, typing or the touch pad, from a phone that typed the
- *     television's code (PhonePairing.h). An unpaired phone's remote is not
- *     taken at all, so it cannot be use either.
+ *   - THE ROOM is playing: a move in a group game that is up, from a phone
+ *     seated in it -- every answer, guess, stroke and pin, and the leader's
+ *     pick, start, next and end; and in a quiz played in groups, a buzz or an
+ *     answer while the quiz is asking. It holds the saver, sleep and the lock
+ *     screen off, and nothing more. A phone that typed the code plays its
+ *     moves as everybody does, so they are the room's too;
+ *   - THE CONTROLS: a remote key, typing or the touch pad, from a phone that
+ *     typed the television's code (PhonePairing.h). It is a hand on the
+ *     console, so it holds an administrator's session as well, and while a
+ *     group game is up it works the game, so it is the room's use besides. An
+ *     unpaired phone's remote is not taken at all, so it is no use either.
  *
  * Opening the page, saying hello again after a reload, typing a code (right
  * or wrong), joining with a name, asking for the join card and switching
  * group games on or off are not use. Any phone on the network can send
  * those, so if they counted, a stranger's phone left on the page could keep
- * a console awake for ever, and keep an administrator's session open with
- * it.
+ * a console awake for ever.
  *
- * Use only holds the idle time off. It never wakes a console that has
- * already gone idle; what wakes one is what woke it before.
+ * Use only holds a time off (engine/IdleClock.h). It never wakes a console
+ * that has already gone idle; what wakes one is what woke it before.
  *
  * Pure, so it is tested as it is (test/host/phone_activity_test.cpp).
  */
 
 #include <cstring>
+
+#include "hal/PhoneLink.h"
 
 namespace PhoneActivity {
 
@@ -84,15 +92,20 @@ inline Kind kindOf(const char* m) {
     return Kind::Other;
 }
 
-inline bool counts(Kind k, const State& s) {
+inline PhoneLink::Use useOf(Kind k, const State& s) {
+    PhoneLink::Use u;
     switch (k) {
-        case Kind::Remote: return s.paired;
-        case Kind::Move: return s.seated && s.gameUp;
-        case Kind::Buzz: return s.seated && s.quizAsking;
-        default: return false;
+        case Kind::Remote:
+            u.controls = s.paired;
+            u.room = s.paired && s.gameUp;
+            break;
+        case Kind::Move: u.room = s.seated && s.gameUp; break;
+        case Kind::Buzz: u.room = s.seated && s.quizAsking; break;
+        default: break;
     }
+    return u;
 }
 
-inline bool counts(const char* message, const State& s) { return counts(kindOf(message), s); }
+inline PhoneLink::Use useOf(const char* message, const State& s) { return useOf(kindOf(message), s); }
 
 }   // namespace PhoneActivity

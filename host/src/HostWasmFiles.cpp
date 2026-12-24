@@ -444,9 +444,15 @@ bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* dat
      * a FAT32 mount covers what is written before a file is closed only,
      * and exFAT has no such option. */
     const std::string path = saves + "/" + file;
-    /* A game may store its state every frame. Each write now waits for the
-     * card, and the wait counts toward the three seconds a call may take
-     * (WasmGuard.h), so the same bytes again are not written again. */
+#if GUME_HOST_TEST_HOOKS
+    /* BRAINO_SLOW_CARD_MS (a BRAINO_TEST_HOOKS build only): every save takes
+     * that much longer, as on a worn card (wasm/sandbox/wake.py). */
+    const char* slow = getenv("BRAINO_SLOW_CARD_MS");
+    if (slow) usleep(static_cast<useconds_t>(atoi(slow)) * 1000u);
+#endif
+    /* A game may store its state every frame. Each write waits for the card,
+     * and only so much waiting is not charged to the game (WasmGuard.h,
+     * CARD_WAIT_MS), so the same bytes again are not written again. */
     static std::string unsure;   // renamed, and the card then refused it
     if (path != unsure && holds(path, data, len)) return true;
     const std::string part = path + ".part";

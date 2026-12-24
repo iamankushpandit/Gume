@@ -736,6 +736,23 @@ asked after` or `not asked after`, said each time a game is opened, which
 gives the largest free block; then, at the launcher, take `ESP.getMaxAllocHeap()` before `Board::sdHold()` and
 while the card is held. The difference, with a few KB over, is the figure.
 
+**A game's picture after the console wakes.** The saver, sleep and the lock
+screen draw over a game, and coming back clears its area
+(`WasmApp::renderStatic()`); so does turning the panel, or changing the theme
+or the language. A notice, the clock and the badges repaint the top bar alone. A
+board has no memory for a copy of the screen -- 134 KB on the smallest panel
+-- so the game draws it again, the same way on every console. A game may
+export `redraw()`, which the console calls before the next `frame()`; a
+console that does not know it ignores it, so it is still API 1. For a game
+made without it the console watches what is drawn in the second after the
+area was cleared (`src/wasm/WasmPicture.h`): a game that draws everything
+every frame is left alone, and one whose picture is not whole again is loaded
+afresh, which loses the round but not what it saved. Black counts as nothing
+to miss, because it is what the console clears to: a game that blacked its
+area once and then repaints only the field in the middle is left alone too. Starting a game is the
+only thing that makes one written with no thought of this draw its screen.
+`wasm/sandbox/wake.py` shows each of these on the PC build.
+
 **A game that will not give the turn back.** Loading a game -- reading the
 module, the values its memory and tables start with, its start function --
 and every call into it run under one limit of three seconds
@@ -755,6 +772,12 @@ what it adds, and the same patch keeps a game from giving memory back
 to the screen before it is drawn, and one `fill_rects` call paints at most
 four times the game's area (`src/wasm/WasmClip.h`), so no call to the
 console runs long either.
+Waiting for the card is not the game's time: `WasmRun::cardWork()` gives
+back to the call what a load or a save took, up to five seconds a call
+(`CARD_WAIT_MS`), so a worn card does not end a game that did nothing wrong
+and a game that does nothing but save is still stopped, at about eight
+seconds. The ESP32's watchdog and the Linux build's exit start again round
+each one (`WasmStack::onCard()`).
 The game is then ended: the console goes home and says "The game stopped
 answering." (`BrainoApp::tickWasmShelf()`). The Linux build's ten-second exit
 (`host/src/HostWasmStack.cpp`) stays as a last resort nothing should reach.
@@ -868,7 +891,7 @@ writes a log. One made any other way, as the PC consoles' below are, is masked
 before it is committed with `python tools/check_identifiers.py --mask <file>`,
 which also takes the home folder out; the same check refuses one that is not.
 
-Two PC consoles: build with `-DBRAINO_CARD_GAMES=ON`, start two with the
+Two PC consoles: build with `-DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON`, start two with the
 same `BRAINO_BLE_LOOPBACK=<folder>`, a `BRAINO_DATA_DIR` each and the same
 `BRAINO_APPS`, and type `unlock 0000`, `set setup done`, `set beacon on`,
 `set nearby on`, `wasm duel`, then `lock` into both, with the administrator

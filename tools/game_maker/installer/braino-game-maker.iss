@@ -84,7 +84,9 @@ Type: files; Name: "{app}\.game-maker\*.json"
 var
   KeptModel, KeptGames: Boolean;
 
-{ Python leaves a __pycache__ beside every module it imported. }
+{ Python leaves a __pycache__ beside every module it imported. They go before
+  anything else does: Windows removes only an empty folder, so the folders they
+  are in, and the game maker's own, would stay behind. }
 procedure DeletePycache(Dir: String);
 var
   Found: TFindRec;
@@ -125,6 +127,7 @@ begin
   Games := App + '\.game-maker\games';
   if CurUninstallStep = usUninstall then
   begin
+    DeletePycache(App);
     KeptModel := False;
     if DirExists(Models) then
     begin
@@ -139,7 +142,6 @@ begin
   end;
   if CurUninstallStep = usPostUninstall then
   begin
-    DeletePycache(App);
     KeptGames := False;
     { What is left in wasm\ after the uninstall is what the person made. }
     if DirExists(Games) then

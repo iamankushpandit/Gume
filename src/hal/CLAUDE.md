@@ -314,7 +314,8 @@ what the last look found, not a mount.
   is seen with no reboot.
 - **A hold blocks**, tens of milliseconds for a mount, so it belongs in a
   screen's `begin()` or on a task (`WasmFiles`' look, every ten seconds
-  while the launcher is up, on a board that has a slot), never in `update()` or `render()`.
+  while the launcher is up or the setup gives players their games, on a
+  board that has a slot), never in `update()` or `render()`.
 - **Balance every hold**, on every return. `drawBmp()` and
   `ContentLoader` do it with a small struct whose destructor lets go.
 - **`SD.begin()` and `SD.end()` appear in `Board.cpp` and nowhere else.**

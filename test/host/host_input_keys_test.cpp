@@ -21,6 +21,7 @@
  *   g++ -std=c++17 -O2 -Wall -Wextra -I src -I include -I host -I host/src -I host/shim -DGUME_BOARD_HEADER='"boards/host.h"' test/host/host_input_keys_test.cpp host/src/HostInput.cpp -o host_input_keys_test && ./host_input_keys_test
  */
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -31,6 +32,7 @@
 #include "HostInput.h"
 #include "HostLed.h"
 #include "HostPhones.h"
+#include "PhoneJoinCard.h"
 #include "hal/Watchdog.h"
 #include "ui/Ui.h"
 
@@ -63,6 +65,19 @@ TFT_eSPI glass;
  * starting the wait. */
 bool phoneMay = true;
 bool noMoreAfterOne = false;
+
+/* The phones' join card, which hears of every press on the console first: the
+ * real one's rules, with its buttons left out. */
+PhoneJoinCard::Card card;
+uint32_t cardNow = 0;
+
+/* A press a phone typed is down, or was a moment ago; how many frames one is
+ * said to last; and what HostInput said, a frame at a time, about whether the
+ * console has a press of its own (HostPhonesPress.cpp is phone_press_test's). */
+int phonesFramesLeft = 0;
+bool phonesWant = false;        // one is waiting to go down
+constexpr int PHONES_FRAMES = 3;
+std::vector<bool> consoleBusy;
 
 }   // namespace
 
@@ -105,10 +120,22 @@ namespace HostPhones {
 int stops(int16_t*, int16_t*, int16_t*, int16_t*, int) { return 0; }
 bool covers() { return false; }
 bool back() { return false; }
+bool frameBegins(uint32_t, bool busy) {
+    consoleBusy.push_back(busy);
+    if (phonesFramesLeft > 0) --phonesFramesLeft;
+    if (phonesFramesLeft == 0 && phonesWant && !busy) {
+        phonesWant = false;
+        phonesFramesLeft = PHONES_FRAMES;
+    }
+    return phonesFramesLeft > 0;
+}
 bool tap(uint32_t, int16_t&, int16_t&) { return false; }
 bool padFinger(int16_t&, int16_t&) { return false; }
 bool claims(uint32_t, bool, int16_t, int16_t) { return false; }
 bool mayPress(uint32_t, int16_t, int16_t) { return phoneMay; }
+int stickUses = 0;   // pushes of a stick told on as use of the console
+void noteLocalUse() { ++stickUses; }
+bool noteLocalInput(bool worksCard) { return card.pressed(cardNow, worksCard); }
 }   // namespace HostPhones
 namespace HostLed {
 void showBattery() {}
@@ -165,6 +192,7 @@ int frames = 0;               // since the start, and the ones the last edges ca
 int touchFrame = 0, homeFrame = 0, firstHomeFrame = 0;
 
 void service() {
+    cardNow = now;
     while (nextEvent < events.size() && events[nextEvent].at <= now) events[nextEvent++].act();
     HostInput::step(now);
     const HostInput::Overlay o = HostInput::overlay(now);
@@ -436,6 +464,148 @@ void phoneKeys() {
     noMoreAfterOne = false;
 }
 
+/* A press a phone typed is down when the console's own key is pressed: the
+ * console's waits for that one to be over, and for no more of them. Each is a
+ * press of its own, where two at once would be one touch to the firmware. */
+void aTypedPressIsWaitedFor() {
+    const auto next = [](uint32_t at) { return Event{at, [] { HostInput::pressPager(true, now); }}; };
+    const auto typed = [](uint32_t at) { return Event{at, [] { phonesWant = true; }}; };
+    struct One {
+        const char* what;
+        std::vector<Event> press;
+    };
+    const One ONES[] = {{"OK while a typed key is down", {ok(1, true), ok(2, false)}},
+                        {"Next while a typed key is down", {next(1)}},
+                        {"Home while a typed key is down", {home(1, true), home(2, false)}}};
+    for (const One& one : ONES) {
+        toMiddle();
+        running = one.what;
+        phonesWant = true;
+        frame();                                // the typed key goes down
+        CHECK(phonesFramesLeft == PHONES_FRAMES);
+        consoleBusy.clear();
+        const int before = frames;
+        std::vector<Event> press = one.press;
+        press.push_back(typed(3));              // and another is asked for after the console's
+        play(press);
+        CHECK(static_cast<int>(touches.size()) + homes == 1);
+        const int came = (homes ? firstHomeFrame : touchFrame) - before;
+        CHECK(came == PHONES_FRAMES);           // the frame the typed one is over in
+        /* The console's is said to be there from the frame after it was made
+         * until it is over, so the second typed key goes down after it. */
+        CHECK(consoleBusy[came - 1]);
+        CHECK(!phonesWant && phonesFramesLeft == 0);
+        CHECK(!consoleBusy.back());
+    }
+    running = "OK held, and a key typed meanwhile";
+    toMiddle();
+    consoleBusy.clear();
+    phonesWant = false;
+    std::vector<Event> held = {ok(1, true), typed(300 + frameLength), ok(2000 + 2 * frameLength, false)};
+    held.push_back(Event{1900 + 2 * frameLength, [] { CHECK(phonesWant); }});   // still waiting
+    std::sort(held.begin(), held.end(), [](const Event& a, const Event& b) { return a.at < b.at; });
+    play(held);
+    CHECK(touches.size() == 1 && !phonesWant);
+    /* An arrow is no press, and nothing waits for one. */
+    running = "an arrow while a typed key is down";
+    toMiddle();
+    consoleBusy.clear();
+    phonesWant = true;
+    play({key(1, Dir::Right, true), key(2, Dir::Right, false)});
+    CHECK(on(3, 1) && moves == 1 && !phonesWant);
+    for (const bool busy : consoleBusy) CHECK(!busy);
+}
+
+/* The phones' join card is up. A press on the console puts away one the
+ * console raised, and does nothing else: what is under it cannot be seen. One
+ * somebody asked for is worked with the arrows and OK, and goes for any other
+ * control. */
+void joinCard() {
+    const auto trigger = [](uint32_t at, int16_t value) {
+        return Event{at, [value] { HostInput::trigger(false, value, now); }};
+    };
+    const auto padA = [](uint32_t at, bool down) {
+        return Event{at, [down] { HostInput::control(HostControls::A, down, now); }};
+    };
+    const std::vector<std::vector<Event>> presses = {
+        {padA(1, true), padA(900, false)},
+        {pad(1, Dir::Right, true), pad(3000, Dir::Right, false)},   // held: no repeat either
+        {padHome(1, true), padHome(2, false)},
+        {trigger(1, 32000), trigger(2, 0)},                         // R2, an axis
+        {script(1, "right", 3000)},
+        {script(1, "a", 900)},
+        {script(1, "home", 5)},
+    };
+    for (const std::vector<Event>& press : presses) {
+        toMiddle();
+        running = "a press while the console's own card is up";
+        card.raise(true);
+        card.drawable(now, true);
+        play(press);
+        CHECK(!card.wanted());
+        CHECK(touches.empty() && homes == 0 && moves == 0);
+        CHECK(on(2, 1));
+        running = "the same press again, with the card gone";
+        play(press);
+        CHECK(touches.size() + static_cast<size_t>(homes) + static_cast<size_t>(moves) >= 1);
+    }
+    /* Asked for: an arrow and OK are its own. (Where OK lands is then for
+     * HostPhones::claims(), which this panel has no card to answer with.) */
+    const auto ask = [] { card.ask(now, true); };
+    toMiddle();
+    running = "an arrow, then OK, with a card somebody asked for";
+    ask();
+    play({pad(1, Dir::Right, true), pad(2, Dir::Right, false), padA(3, true), padA(4, false)});
+    CHECK(moves == 1 && touches.size() == 1 && pressedCell(touches[0], 3, 1));
+    CHECK(card.wanted());
+    card.hide();
+    for (const std::vector<Event>& press :
+         {std::vector<Event>{padHome(1, true), padHome(2, false)},
+          std::vector<Event>{trigger(1, 32000), trigger(2, 0)}, std::vector<Event>{script(1, "next", 5)}}) {
+        running = "any other control, with a card somebody asked for";
+        ask();
+        play(press);
+        CHECK(!card.wanted());
+        CHECK(touches.empty() && homes == 0);
+    }
+}
+
+/* The firmware never hears of a stick, so a push of one is told on as use of
+ * the console: once however far it goes and however long it is held, and never
+ * for one that only drifts, or a console in a bag would stay awake. */
+void aStickIsUse() {
+    using HostInput::stickAxis;
+    using HostPhones::stickUses;
+    for (uint8_t axis : {0, 1, 2, 3}) {   // a gamepad with everything has two
+        for (int way : {1, -1}) {
+            const auto to = [&](int value) { stickAxis(axis, static_cast<int16_t>(way * value), now); };
+            running = "a stick that drifts";
+            stickUses = 0;
+            for (int value : {900, 7900, 9000, 15900, 3000, 15999, 0}) to(value);
+            CHECK(stickUses == 0);
+            running = "a stick pushed over, held and let go";
+            for (int value : {9000, 17000, 32000, 20000, 9000, 32767, 8100, 30000}) to(value);
+            CHECK(stickUses == 1);
+            to(0);
+            CHECK(stickUses == 1);
+            running = "and pushed again";
+            to(32767);
+            to(0);
+            CHECK(stickUses == 2);
+        }
+    }
+    running = "a stick this console does not have";
+    stickUses = 0;
+    HostInput::useControls(HostControls::ALL & ~(HostControls::maskOf(HostControls::LStick) |
+                                                 HostControls::maskOf(HostControls::RStick)));
+    for (uint8_t axis : {0, 1, 2, 3}) {
+        stickAxis(axis, 32767, now);
+        stickAxis(axis, 0, now);
+    }
+    CHECK(stickUses == 0);
+    HostInput::useControls(HostControls::ALL);
+}
+
 }   // namespace
 
 int main() {
@@ -451,8 +621,11 @@ int main() {
             pressesInOrder();
             controlKeys();
             phoneKeys();
+            aTypedPressIsWaitedFor();
+            joinCard();
         }
     }
+    aStickIsUse();
     std::printf("host_input_keys_test: all passed\n");
     return 0;
 }

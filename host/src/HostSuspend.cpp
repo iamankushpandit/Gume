@@ -12,7 +12,7 @@
  *
  * Only a handheld build suspends (GUME_HOST_SCREEN_POWER, on whenever
  * cross-compiling): a desktop build that put the computer to sleep because a
- * window had been idle would be a bad surprise. BRAINO_FAKE_SUSPEND=1 makes
+ * window had been idle would be a bad surprise. In a test build BRAINO_FAKE_SUSPEND=1 makes
  * any build pretend, three seconds at a time, so the Settings row and the
  * runtime's flow can be seen without a handheld. BRAINO_SUSPEND=0 turns it off
  * on a handheld.
@@ -48,6 +48,7 @@
 #include <thread>
 
 #include "HostBattery.h"
+#include "HostTestEnv.h"
 #include "ui/Lang.h"
 
 namespace {
@@ -56,13 +57,18 @@ constexpr const char* POWER_STATE = "/sys/power/state";
 constexpr const char* RESUMED_STAMP = "/run/braino/resumed";
 constexpr int FAKE_SECONDS = 3;
 
+#if defined(GUME_HOST_SCREEN_POWER)
 bool envIs(const char* name, const char* value) {
     const char* v = std::getenv(name);
     return v && std::strcmp(v, value) == 0;
 }
+#endif
 
 bool fake() {
-    static const bool f = envIs("BRAINO_FAKE_SUSPEND", "1");
+    static const bool f = [] {
+        const char* v = HostTestEnv::get("BRAINO_FAKE_SUSPEND");
+        return v && std::strcmp(v, "1") == 0;
+    }();
     return f;
 }
 

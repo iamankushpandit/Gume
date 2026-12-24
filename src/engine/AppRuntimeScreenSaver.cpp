@@ -29,6 +29,35 @@ void BrainoApp::endAdminSessionForIdle() {
     adminEndedByIdle_ = true;
 }
 
+/* A room is playing on its phones, so the console is awake, and nobody has
+ * been at its controls for the idle time. The session ends as it would have
+ * with nobody there, but with no saver, no dark panel and no lock screen put
+ * in front of the room. A group game is drawn over all of this and goes on.
+ *
+ * What is under it, or on the screen by itself:
+ *
+ *   - A game goes on as it stands, as Guest's. There is nothing of the
+ *     administrator's in one to guard, and it may be the quiz the room is
+ *     buzzing in on. Its practice record is closed: what is answered from here
+ *     is not the administrator's.
+ *   - Anything else is what a wake from idle makes of it
+ *     (resumeUnderlyingScreen()): one of the administrator's own screens, or a
+ *     game from a card, goes Home; another screen is started over; a setup is
+ *     put away, or asks for the PIN. */
+void BrainoApp::endAdminSessionUnderPlay(uint32_t nowMs) {
+    idle_.sessionEnded(nowMs);
+    endAdminSessionForIdle();
+    if (games_.playable.holds(activeGame_)) {
+        adminEndedByIdle_ = false;   // answered here: nothing is started over later
+        if (practiceOn_) practiceBegin(practiceLog_.levels);
+        requestChromeRender();       // the gear goes with the session
+        return;
+    }
+    ssavPrevView_ = view_;
+    idleSinceMs_ = nowMs;
+    resumeUnderlyingScreen();
+}
+
 void BrainoApp::enterScreenSaver() {
     noticeOffPanel();
     endAdminSessionForIdle();
@@ -139,7 +168,7 @@ void BrainoApp::wakeFromSleep() {
         return;
     }
 
-    lastActivityMs_ = millis();
+    idle_.start(millis());
     resumeUnderlyingScreen();
 }
 
@@ -154,7 +183,7 @@ void BrainoApp::exitScreenSaver() {
         return;
     }
 
-    lastActivityMs_ = millis();
+    idle_.start(millis());
     resumeUnderlyingScreen();
 }
 

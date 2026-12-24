@@ -8,11 +8,12 @@
 // offered. See LICENSE and NOTICE.md.
 
 /* When the console makes a Wi-Fi network of its own for phones, when it gives
- * it up, and who has the one radio meanwhile: host/src/HotspotPolicy.h,
- * against the owner's decision of 2026-12-22 (a fallback; WPA2 with a fresh
- * password at each start; HDMI consoles only) and issue 73 (a join dropped
- * for good). own_network_join_test.cpp runs the same sequences through the
- * files that do it.
+ * it up, how it sees that the network it was on has gone, and who has the
+ * one radio meanwhile: host/src/HotspotPolicy.h, against the owner's decision
+ * of 2026-12-22 (a fallback; WPA2 with a fresh password at each start; HDMI
+ * consoles only), issue 73 (a join dropped for good) and issue 82 (a lost
+ * network never noticed). own_network_join_test.cpp runs the same sequences
+ * through the files that do it.
  *
  *   g++ -std=c++17 -O2 -Wall -Wextra -Werror -Ihost/src test/host/hotspot_policy_test.cpp -o hotspot_policy_test && ./hotspot_policy_test
  */
@@ -189,6 +190,48 @@ int main() {
         CHECK(decide(in, clock.update(1000 + 600000, false)) == Choice::Wait);
         CHECK(decide(in, clock.update(1000 + 600000 + JOIN_GRACE_MS - 1, false)) == Choice::Wait);
         CHECK(decide(in, clock.update(1000 + 600000 + JOIN_GRACE_MS, false)) == Choice::Hotspot);
+    }
+
+    // Issue 82. The router is switched off while phones are served: the
+    // station keeps its address, so only the station can say. Not at the first
+    // look that misses it, nor when it is back by the third.
+    {
+        StationWatch w;
+        CHECK(!w.lost(true));
+        CHECK(!w.lost(false));
+        CHECK(!w.lost(false));
+        CHECK(!w.lost(true));               // it was only changing access point
+        CHECK(!w.lost(false));
+        CHECK(!w.lost(false));
+        CHECK(w.lost(false));               // three running: gone
+        CHECK(w.lost(false));               // and it stays gone until it is back
+        CHECK(!w.lost(true));
+        CHECK(!w.lost(false) && !w.lost(false) && w.lost(false));
+        w.reset();                          // another network is looked for
+        for (int i = 0; i < 100; ++i) CHECK(!w.lost(false));
+        CHECK(!w.lost(true));
+        CHECK(!w.lost(false) && !w.lost(false) && w.lost(false));
+        // No station was ever on a network: a console on a cable loses nothing.
+        StationWatch cable;
+        for (int i = 0; i < 100; ++i) CHECK(!cable.lost(false));
+    }
+
+    // Lost, looked for again, and nothing comes: the console's own network,
+    // the grace after the loss was seen.
+    {
+        Inputs in = base();
+        in.saved = true;
+        StationWatch w;
+        Unjoined clock;
+        uint32_t now = 0;
+        CHECK(!w.lost(true));
+        clock.update(now, true);
+        while (!w.lost(false)) now += 3000;
+        CHECK(now <= 15000);
+        w.reset();
+        const uint32_t lostAt = now;
+        CHECK(run(in, JOIN_GRACE_MS * 2, clock, now) == Choice::Hotspot);
+        CHECK(now - lostAt <= JOIN_GRACE_MS + 1000);
     }
 
     // Busy does not reset the clock: once the Wi-Fi screen lets go after

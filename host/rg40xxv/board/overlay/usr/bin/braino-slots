@@ -28,8 +28,8 @@
 #   braino-slots stop    unmount the card, if one is mounted
 #
 # The four BRAINO_SLOT_* variables exist so the script can be tried on a PC
-# with stand-in cards, which test/host/braino_slots_test.cpp does; the console sets
-# none of them.
+# with stand-in cards, which test/host/braino_slots_test.cpp does; S30slots drops
+# any it is handed, so on the console none is ever set.
 
 SYS=${BRAINO_SLOT_SYS:-/sys/block}
 DEV=${BRAINO_SLOT_DEV:-/dev}

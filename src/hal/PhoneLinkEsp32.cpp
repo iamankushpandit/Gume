@@ -29,4 +29,4 @@ void PhoneLink::newPairingCode() {}
 
 void PhoneLink::pinJudged(bool) {}
 
-bool PhoneLink::takeActivity() { return false; }
+PhoneLink::Use PhoneLink::takeActivity() { return Use{}; }

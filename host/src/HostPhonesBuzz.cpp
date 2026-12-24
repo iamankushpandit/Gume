@@ -72,9 +72,8 @@ void stepParty(uint32_t now) {
     switch (phase) {
         case Phase::Wait:
             /* Not while the join card covers the question, whoever put it
-             * up: one waiting for the network to be drawn counts too. */
-            if (PhoneJoinCard::roundMayOpen(gridShown, now >= phaseUntilMs, room.connected(),
-                                            joinCard.asked() && (joinCardUp(now) || !netReady))) {
+             * up, nor while one is on its way. */
+            if (PhoneJoinCard::roundMayOpen(gridShown, now >= phaseUntilMs, room.connected(), joinCard.wanted())) {
                 room.openRound();
                 phase = Phase::Buzz;
                 sendState();
@@ -124,7 +123,13 @@ void stepParty(uint32_t now) {
 std::string partyLine() {
     std::lock_guard<std::mutex> g(netLock);
     const std::string join = net.own ? HostParty::fmt(Lang::tr("Wi-Fi %s"), net.ssid.c_str()) : url;
-    if (!gridShown) return HostParty::fmt(Lang::tr("Group games: open a quiz. Join at %s"), join.c_str());
+    /* Nowhere to join, or none found yet: that, rather than a line that stops
+     * where its address would be. */
+    const std::string nowhere = Lang::tr(netReady ? "No network for phones" : "Looking for networks");
+    if (!gridShown) {
+        if (url.empty()) return nowhere;
+        return HostParty::fmt(Lang::tr("Group games: open a quiz. Join at %s"), join.c_str());
+    }
     switch (phase) {
         case Phase::Buzz: return Lang::tr("Buzz now!");
         case Phase::Answering: {
@@ -139,6 +144,7 @@ std::string partyLine() {
         case Phase::Wait: break;
     }
     const int n = room.connected();
+    if (n == 0 && url.empty()) return nowhere;
     if (n == 0) return HostParty::fmt(Lang::tr("Group games: nobody yet. Join at %s"), join.c_str());
     if (n == 1) return Lang::tr("Group games: 1 player, get ready");
     return HostParty::fmt(Lang::tr("Group games: %d players, get ready"), n);

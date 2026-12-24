@@ -34,8 +34,10 @@ name: ESP32 in QEMU
 #             administrator's PIN typed and every system app opened, each
 #             screen photographed with QMP's screendump. It fails on a reset,
 #             a panic, the watchdog's stall line, a screen logged as leaving
-#             heap short, a blank screen, a press that changed nothing or a count that is not the catalogue's, and
-#             keeps the pictures with the run. The real panel's controller
+#             heap short, a blank screen, a press that changed nothing or a
+#             count that is not the catalogue's, and keeps the pictures with
+#             the run. The chip's own watchdogs are off in all three
+#             (WATCHDOG_TIMERS); a hang fails on a time limit. The real panel's controller
 #             and SPI timing, resistive touch, sound, the radios, the SD card
 #             and the battery still need a board.
 #

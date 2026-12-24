@@ -38,7 +38,7 @@ Five things, each of which compiles cleanly when it is wrong:
 What it cannot tell is whether a translation is any good. Entries still marked
 "fuzzy" are machine drafts nobody who speaks the language has read, and the
 last line counts them. For a text drawn somewhere no table knows, run the PC
-build with BRAINO_FIT_LOG=1 BRAINO_TEXT=board (host/CLAUDE.md).
+test build with BRAINO_FIT_LOG=1 BRAINO_TEXT=board (host/CLAUDE.md).
 """
 
 import json

@@ -8,20 +8,31 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
-"""What a phone may do to the console, tried on the PC build (issue 72).
+"""What a phone may do to the console, and how one gets there, tried on the
+PC build (issues 72, 82, 83 and 85), and that a player whose phone comes
+back has the place it left.
 
     python3 tools/phone_guard_test.py <braino>
     python3 tools/phone_guard_test.py <braino> --only batch
 
-A phone on the console's network can open its page. Two promises say how far
-that goes, and this is the run that proves them (docs/TESTS.md):
+A phone on the console's network can open its page. Three promises say how
+far that goes, and this is the run that proves them (docs/TESTS.md):
 
   * a phone that has not typed the code the television shows changes nothing
     outside a game: not with a key, a letter, a finger on the touch pad or an
     answer to a quiz, on any screen this visits;
   * three wrong PINs from phones start a 30-second wait in which no phone
     enters or judges a PIN, however the digits are sent. The console's own
-    controls are never held up by it.
+    controls are never held up by it;
+  * a room playing on its phones keeps the screen saver, sleep and the lock
+    screen away, and does not keep an administrator's session open: that ends
+    when nobody has been at the console's controls for the idle time.
+
+Another says that there is a way in at all: the card with the code a phone
+joins by is on the television for as long as somebody needs it, comes back
+when the network it was for has gone, and is worked with whatever the
+console has to press. And what a phone may do arrives whole, on a console
+too slow to have looked while it was sent: every letter, tap and answer.
 
 It starts the program as tools/walk_test.py does -- a test build
 (-DBRAINO_TEST_HOOKS=ON), which takes the pairing code it is given -- and
@@ -36,6 +47,7 @@ import json
 import random
 import re
 import shutil
+import socket
 import sys
 import tempfile
 import time
@@ -232,9 +244,16 @@ def open_pad(walk: wt.Walk) -> bool:
     return False
 
 
-def middle(walk: wt.Walk, name: str) -> tuple[int, int]:
-    b = walk.boxes[walk.find(name)]["b"]
+def centre(box: dict) -> tuple[int, int]:
+    b = box["b"]
     return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+
+
+def middle(walk: wt.Walk, name: str, header: bool = False) -> tuple[int, int]:
+    at = walk.find(name, header)
+    if at < 0:
+        raise RuntimeError(f"nothing on {walk.s['screen']!r} is called {name!r}")
+    return centre(walk.boxes[at])
 
 
 def laid_out(console: wt.Console) -> tuple[int, int]:
@@ -270,8 +289,8 @@ def on_the_glass(walk: wt.Walk, digits: str):
 
 def typed_out(walk: wt.Walk, keys: int):
     """Until the program has had time to press `keys` characters a phone
-    typed, or has left the pad: a key is pressed for 150 ms with a gap after
-    it, and the screen's keys are looked for every 300."""
+    typed, or has left the pad: a key is down for 150 ms and up for 120, and
+    for a whole frame of each where one is longer."""
     end = time.monotonic() + keys * 0.3
     turns = 0
     while (time.monotonic() < end or turns < keys * 12) and on_pad(walk):
@@ -295,6 +314,48 @@ def start(binary: str, folder: Path, extra: dict | None = None, kind=wt.Walk):
     phone.pair()
     console.remote = phone
     return console, kind(console, None), phone
+
+
+class Visitor(Phone):
+    """A phone that has opened the page and not typed the code."""
+
+    def pair(self):
+        pass
+
+
+def start_unjoined(binary: str, folder: Path):
+    """The program on `folder`, with one phone on its page that has not typed
+    the code. start()'s types it at once, and the card a console raises at
+    start goes with that."""
+    remote, wt.Remote = wt.Remote, Visitor
+    try:
+        console = wt.Console(binary, folder, PANEL, extra={"BRAINO_HOST_COMMANDS": "1"})
+    finally:
+        wt.Remote = remote
+    return console, wt.Walk(console, None), console.remote
+
+
+def stop(console: wt.Console, walk: wt.Walk):
+    """End the program. One that does not end cleanly shows its last lines,
+    and the sanitizer's word on where it stood if it had to be killed."""
+    failed = len(walk.failures)
+    tail = wt.stop(console, walk)
+    if len(walk.failures) > failed:
+        print("\n".join("    " + line[:200] for line in tail), flush=True)
+
+
+def said(console: wt.Console, words: str) -> bool:
+    """Whether the program's log has these words in it."""
+    return any(words in line for line in list(console.lines))
+
+
+def own_key(console: wt.Console, key: str, hold: int = 90):
+    """A key of the console's own, not a phone's: a TV remote's, a keyboard's
+    or a gamepad's."""
+    console.command(f"@key {key} {hold}")
+    time.sleep(hold / 1000)
+    console.turn(4)
+    console.settle()
 
 
 # ------------------------------------------------------------- the scenarios
@@ -350,7 +411,7 @@ def unpaired(binary: str, tmp: Path) -> list[str]:
     except Exception as error:      # said, and the rest still runs
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()
-    wt.stop(console, walk)
+    stop(console, walk)
     return walk.failures
 
 
@@ -464,7 +525,7 @@ def three(binary: str, tmp: Path) -> list[str]:
     except Exception as error:
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()
-    wt.stop(console, walk)
+    stop(console, walk)
     return walk.failures
 
 
@@ -499,7 +560,7 @@ def batch(binary: str, tmp: Path) -> list[str]:
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()
     finally:
-        wt.stop(console, walk)
+        stop(console, walk)
     return walk.failures
 
 
@@ -536,7 +597,7 @@ def early(binary: str, tmp: Path) -> list[str]:
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()
     finally:
-        wt.stop(console, walk)
+        stop(console, walk)
     return walk.failures
 
 
@@ -561,7 +622,7 @@ def gate(binary: str, tmp: Path) -> list[str]:
             walk.pin(chosen)
         if not walk.wait(lambda: walk.s["screen"] == "Setup" and not on_pad(walk), 5):
             walk.fail(f"the setup did not take a PIN and go on (on {walk.s['screen']!r}: {walk.names()[:12]})")
-        wt.stop(console, walk)
+        stop(console, walk)
         found = walk.failures
 
         console, walk, phone = start(binary, folder)
@@ -600,7 +661,7 @@ def gate(binary: str, tmp: Path) -> list[str]:
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()
     finally:
-        wt.stop(console, walk)
+        stop(console, walk)
     return walk.failures
 
 
@@ -655,7 +716,85 @@ def still_waiting(binary: str, folder: Path, at_once: bool) -> list[str]:
     except Exception as error:
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()
-    wt.stop(console, walk)
+    stop(console, walk)
+    return walk.failures
+
+
+def slow(binary: str, tmp: Path) -> list[str]:
+    """A console with frames 300 ms longer, so that 150 ms by the clock falls
+    between two of them. A PIN typed on a phone in one go, the same PIN tapped
+    on its touch pad in one go, a name typed with the join card over the
+    screen's keyboard, and a group's answers to a quiz all arrive whole."""
+    console, walk, phone = start(binary, tmp / "slow", extra={"BRAINO_SLOW_FRAME_MS": "300"})
+
+    def taken(how: str):
+        if not walk.wait(lambda: walk.s["screen"] == "Launcher", 25):
+            walk.fail(f"the right PIN did not come out right, {how} (on {walk.s['screen']!r})")
+        elif not is_admin(walk):
+            walk.fail(f"the right PIN, {how}, did not make it the administrator's")
+
+    try:
+        walk.at("A PIN typed on a phone")
+        if open_pad(walk):
+            for digit in RIGHT:
+                phone.send(f"text {digit}")
+            phone.send("enter")
+            taken("typed")
+
+        walk.be("Guest")
+        walk.at("A PIN tapped on the touch pad")
+        if open_pad(walk):
+            w, h = laid_out(console)
+            for name in (*RIGHT, "OK"):
+                x, y = middle(walk, name)
+                there = f"t d {round(x * 1000 / w)} {round(y * 1000 / h)}"
+                for line in (there, there, "t u"):      # as the page sends a quick tap
+                    phone.send(line)
+            taken("tapped")
+
+        walk.at("A name typed on a phone")
+        walk.home()
+        walk.picker()
+        edits = [b["b"] for b in walk.boxes if b["n"] == "Edit"]
+        walk.go(edits[1])
+        console.press("ok", 0.12)
+        if walk.find("Cancel") < 0:                      # the PIN is asked for every time
+            walk.pin(RIGHT)
+        walk.choose("Rename")
+        # Asked for by any phone, the card is over the keys: none of what is
+        # typed is a press on it.
+        for line in ("show", *["del"] * 3, *(f"text {letter}" for letter in "Balloon"), "enter"):
+            phone.send(line)
+        if not walk.wait(lambda: walk.find("Add Player") >= 0, 40):
+            walk.fail(f"the name was never entered (on {walk.names()[:12]})")
+        ask(walk, "unlock 0000")
+        if '"Balloon"' not in console.ask("profiles"):
+            walk.fail(f"'Balloon' came out as something else: {console.reply!r}")
+        ask(walk, "lock")
+
+        walk.at("A quiz a group plays")
+        walk.home()
+        player = seated(walk, 1)[0]
+        player.send("party 1")
+        walk.wait(lambda: player.state("party") and walk.s["stage"] == 1, 10)
+        own_key(console, "back")                         # the join card that comes with it
+        console.command("@open space")
+        walk.wait_screen("Space")
+        # An answer is marked, and the next moves on to another question: four
+        # that arrive show three of them, and one lost shows two.
+        questions: list[list[str]] = []
+        for _ in range(4):
+            if not buzz_and_answer(walk, player):
+                break
+            walk.wait(lambda: player.state("phase") != "answered", 10)
+            if walk.names(False) not in questions:
+                questions.append(walk.names(False))
+        if len(questions) != 3:
+            walk.fail(f"four answers in a quiz went through {len(questions)} questions, not 3")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    stop(console, walk)
     return walk.failures
 
 
@@ -688,12 +827,423 @@ def codes(binary: str, tmp: Path) -> list[str]:
     except Exception as error:
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()
-    wt.stop(console, walk)
+    stop(console, walk)
+    return walk.failures
+
+
+def seat(binary: str, tmp: Path) -> list[str]:
+    """A player whose phone is back on a new connection while the console
+    still holds the old one, as when the phone fell asleep or its Wi-Fi went:
+    the old one closing takes neither the seat nor the lead from it. Once the
+    new one closes too, the next player leads."""
+    console, walk, _ = start(binary, tmp / "seat")
+    try:
+        walk.at("A phone back before its old connection closes")
+        first, other = seated(walk, 2)
+        back = Phone(console.port)
+        back.sync()
+        back.send(f"hello {first.told['you']['token']} 0")      # its page kept the token
+        if not walk.wait(lambda: back.seat == first.seat >= 0, 10):
+            walk.fail(f"it came back on seat {back.seat}, and had {first.seat}")
+        back.send("pick map")
+        if not walk.wait(lambda: back.stage.get("mode") == "lobby" and back.stage.get("leader"), 10):
+            walk.fail(f"it does not lead the game it picked: {json.dumps(back.stage)[:200]}")
+        first.sock.shutdown(socket.SHUT_RDWR)       # close() leaves it open while it is read
+        if wt.until(lambda: not back.stage.get("leader"), 5):
+            walk.fail(f"the lead went to {back.stage.get('leaderName')} as the old connection closed")
+        back.sock.shutdown(socket.SHUT_RDWR)
+        if not walk.wait(lambda: other.stage.get("leader"), 10):
+            walk.fail(f"the lead stayed with {other.stage.get('leaderName')}, who has no phone here now")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
+    return walk.failures
+
+
+def card(binary: str, tmp: Path) -> list[str]:
+    """The join card. One the console raises at start, where a phone may be
+    all there is to press with, is up until a phone uses the console, and the
+    console stays awake for it: past the idle time and past the time to sleep
+    after that, since a console that sleeps shows no card. A phone that has not
+    typed the code does not end it. Once one has, the card goes and the console
+    goes idle as any other. One asked for is worked with the console's own
+    keys: an arrow leaves it up, OK on Group games opens them, and a key that
+    is not the card's puts it away and does nothing else."""
+    console, walk, phone = start_unjoined(binary, tmp / "card")
+    try:
+        walk.at("The card a console raises at start")
+        ask(walk, "unlock 0000", "set saver 30", "set sleep 15", "lock")
+        if not walk.wait(lambda: console.state["stage"] == 1, 15):
+            walk.fail("no card came up")
+        began = time.monotonic()
+        if wt.until(lambda: console.state["stage"] == 0 or console.state["screen"] in wt.IDLE_VIEWS, 60):
+            what = "the card went" if console.state["stage"] == 0 else f"the console went idle ({console.state['screen']})"
+            walk.fail(f"{what} after {time.monotonic() - began:.0f} s, before a phone had used the console")
+        else:
+            phone.send(f"pair {next(c for c in ('1111', '2222') if c != wt.PAIRING_CODE)}")
+            phone.sync()
+            console.turn(10)
+            if console.state["stage"] == 0:
+                walk.fail("a wrong code put it away")
+        wt.Remote.pair(phone)
+        if not walk.wait(lambda: console.state["stage"] == 0, 5):
+            walk.fail("it stayed once a phone had typed the code")
+        if not walk.wait(lambda: console.state["screen"] in wt.IDLE_VIEWS, 45):
+            walk.fail("the console was kept awake with no card to be awake for")
+        walk.unlock()
+        ask(walk, "unlock 0000", "set saver 300", "set sleep 60", "lock")
+
+        walk.at("A card asked for, and the console's own keys")
+        walk.home()
+        walk.go("phone", True)
+        own_key(console, "a", 120)
+        if not walk.wait(lambda: console.state["stage"] == 1, 5):
+            walk.fail("OK on the phone control brought up no card")
+            return walk.failures
+        for key in ("left", "right", "left", "left"):
+            own_key(console, key)
+            if console.state["stage"] == 0:
+                walk.fail(f"{key} put it away, so its own buttons cannot be reached")
+                return walk.failures
+        left = min(range(len(walk.boxes)), key=lambda i: walk.boxes[i]["b"][0])
+        if walk.s["sel"] != left:
+            walk.fail(f"the arrows did not reach its first button (on {walk.s['sel']} of {len(walk.boxes)})")
+        own_key(console, "a", 120)
+        if not walk.wait(lambda: phone.state("party") and console.state["stage"] == 1, 5):
+            walk.fail("OK on Group games did not open them")
+        for _ in range(3):
+            if console.state["stage"] == 0:
+                break
+            own_key(console, "back")
+
+        sound = console.ask("get sound")
+        walk.go("phone", True)
+        own_key(console, "a", 120)
+        walk.wait(lambda: console.state["stage"] == 1, 5)
+        own_key(console, "mute")
+        if not walk.wait(lambda: console.state["stage"] == 0, 5):
+            walk.fail("Mute left the card up")
+        if console.ask("get sound") != sound:
+            walk.fail("the key that put the card away also did its own job")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
+    return walk.failures
+
+
+# A console on a television that may make a network of its own, and a radio
+# that only pretends (as in test/host/own_network_join_test.cpp): its station
+# is on a network while the file `joined` is there, and what stands in for the
+# image's braino-hotspot takes the password it is handed and does nothing.
+TV_PROFILE = """name = Television console (phone_guard_test)
+match = braino,phone-guard-test
+display = hdmi
+controls = attached
+hotspot = yes
+"""
+PRETEND = {
+    "wpa_cli": """#!/bin/sh
+cd "${0%/*}" || exit 1
+case "$3" in
+ping) echo PONG ;;
+status) if [ -e joined ]; then echo wpa_state=COMPLETED; echo ssid=home; else echo wpa_state=DISCONNECTED; fi ;;
+*) echo OK ;;
+esac
+""",
+    "ip": "#!/bin/sh\nexit 0\n",
+    "iw": "#!/bin/sh\nexit 0\n",
+    "braino-hotspot": '#!/bin/sh\n[ "$1" = start ] && IFS= read -r PASS\nexit 0\n',
+}
+
+
+def pretend_radio(folder: Path) -> dict:
+    """The stand-ins in `folder`, the station on a network, and what the
+    program is told so that it uses them."""
+    folder.mkdir()
+    for name, text in PRETEND.items():
+        (folder / name).write_text(text, encoding="utf-8")
+        (folder / name).chmod(0o755)
+    (folder / "joined").touch()
+    (folder / "console.conf").write_text(TV_PROFILE, encoding="utf-8")
+    return {"PATH": str(folder), "BRAINO_WIFI_IFACE": "lo", "BRAINO_CONSOLE_PROFILE": str(folder / "console.conf"),
+            "BRAINO_HOTSPOT_SCRIPT": str(folder / "braino-hotspot")}
+
+
+def moved(binary: str, tmp: Path) -> list[str]:
+    """The network phones use goes while the console is on. The station is on
+    none, and its address stays, as a lease does when a router is switched
+    off: the console looks again, makes a network of its own and puts the card
+    up with the new code. A key of the console's own then only puts the card
+    away, though the selector is on a game under it."""
+    radio = tmp / "radio"
+    console, walk, _ = start(binary, tmp / "moved", extra=pretend_radio(radio))
+    try:
+        walk.at("The network phones use, gone")
+        if not wt.until(lambda: said(console, "[hotspot] none needed"), 30):
+            walk.fail("the console did not take the network it is on")
+            return walk.failures
+        walk.home()
+        tile = next(b["b"] for b in walk.boxes if not b["h"])
+        walk.go(tile)
+        console.turn(200)               # looked at while the station was on it
+        time.sleep(4)
+        (radio / "joined").unlink()
+        if not wt.until(lambda: said(console, "[phones] the network changed"), 40):
+            walk.fail("the console went on giving phones a network it is no longer on")
+            return walk.failures
+        if not wt.until(lambda: said(console, "[hotspot] up"), 20):
+            walk.fail("it made no network of its own")
+        if not walk.wait(lambda: console.state["stage"] == 1, 10):
+            walk.fail("no card came up with the new code")
+            return walk.failures
+        own_key(console, "a", 120)
+        if not walk.wait(lambda: console.state["stage"] == 0, 5):
+            walk.fail("OK on the console itself left the card up")
+        console.turn(20)
+        console.settle()
+        if walk.s["screen"] != "Launcher":
+            walk.fail(f"the OK that put the card away opened what was under it ({walk.s['screen']!r})")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
+    return walk.failures
+
+
+def seated(walk: wt.Walk, count: int) -> list[Phone]:
+    """Phones that never type the code, each in a seat, for which a name is
+    enough. The first one seated leads the group games."""
+    phones = []
+    for n in range(count):
+        phone = Phone(walk.c.port)
+        phone.sync()
+        phone.send(f"name Player{n + 1}")
+        if not wt.until(lambda: phone.seat >= 0, 10):
+            raise RuntimeError(f"Player{n + 1} was never seated (told {phone.told.get('you')})")
+        phones.append(phone)
+    return phones
+
+
+def lobby(walk: wt.Walk, lead: Phone):
+    """Number race, picked and not started."""
+    lead.send("pick race")
+    if not walk.wait(lambda: lead.stage.get("mode") == "lobby" and lead.stage.get("game") == "race", 10):
+        raise RuntimeError(f"picking a group game did not open its lobby (the phone says {lead.stage})")
+
+
+def end_button(walk: wt.Walk) -> tuple[int, int]:
+    """The middle of a group game's End. What a group game draws has no names in
+    the log; End is the button furthest right, whatever the game is at."""
+    if not walk.wait(lambda: walk.s["stage"] == 1 and walk.boxes, 5):
+        raise RuntimeError("no group game is on the screen")
+    return centre(max(walk.boxes, key=lambda box: box["b"][2]))
+
+
+def room_plays(walk: wt.Walk, phones: list[Phone], seconds: float, until: str = "") -> dict[str, float]:
+    """The phones play Number race from its lobby for `seconds`, round after
+    round, and nobody is at the console -- and on, a minute more at the most,
+    until the console is on the screen `until` names. What comes back is every
+    screen it was on under the game, and how long it took to get there."""
+    lead, acted, seen = phones[0], {}, {}
+    began = time.monotonic()
+    while True:
+        gone = time.monotonic() - began
+        if gone >= seconds and (not until or until in seen or gone >= seconds + 60):
+            return seen
+        seen.setdefault(walk.s["screen"], gone)
+        mode = lead.stage.get("mode")
+        if mode in ("lobby", "scores"):
+            lead.send("start")
+            wt.until(lambda: lead.stage.get("mode") == "play", 5)
+        elif mode != "play":
+            raise RuntimeError(f"the group game is gone (the phone says {lead.stage})")
+        for n, phone in enumerate(phones):
+            move = wt.Walk.party_move("race", phone.stage, phones, n)
+            asked = (phone.stage.get("q"), phone.stage.get("n"))
+            if move and acted.get(n) != asked:
+                acted[n] = asked
+                phone.send(move)
+        time.sleep(0.2)
+
+
+def went_idle(seen: dict[str, float]) -> str:
+    """The first of the idle screens in what room_plays() saw, or nothing."""
+    return next((f"{name} after {seen[name]:.0f} s" for name in wt.IDLE_VIEWS if name in seen), "")
+
+
+def is_admin(walk: wt.Walk) -> bool:
+    """Whether the console is the administrator's, as its cable says."""
+    ask(walk, "unlock 0000")
+    told = dict(re.findall(r'(\w+)="([^"]*)"', walk.c.ask("profiles")))
+    ask(walk, "lock")
+    if "active" not in told:
+        raise RuntimeError(f"the cable did not say who is playing ({walk.c.reply!r})")
+    return told["active"] == told["admin"]
+
+
+def buzzing(phone: Phone, seconds: float) -> int:
+    """One phone buzzes in on every question of the quiz that is up, for
+    `seconds`, and answers it. How many of its answers were taken."""
+    began, taken, was = time.monotonic(), 0, ""
+    while time.monotonic() - began < seconds:
+        phase = phone.state("phase")
+        if phase == "buzz":
+            phone.send("buzz")
+        elif phase == "answering" and phone.state("mine"):
+            phone.send("answer 1")
+        if phase == "answered" and was != phase:
+            taken += 1
+        was = phase
+        time.sleep(0.2)
+    return taken
+
+
+def session(binary: str, tmp: Path) -> list[str]:
+    """A room plays on phones that never typed the code, for longer than the
+    idle time, and nobody is at the console. No idle screen comes over it, and
+    the administrator's session ends on time all the same: under a group game
+    Settings gives way to the launcher as Guest sees it, and a quiz the room
+    is buzzing in on goes on, as Guest's."""
+    console, walk, _ = start(binary, tmp / "session")
+    try:
+        ask(walk, "unlock 0000", "set saver 30", "set sleep 15", "lock")
+        phones = seated(walk, 2)
+        walk.be("Admin", admin=True)
+        since = time.monotonic()             # the last key anybody pressed was before this
+        walk.at("A group game over the administrator's Settings")
+        console.command("@open settings")
+        walk.wait_screen("Settings")
+        lobby(walk, phones[0])
+        before = time.monotonic() - since
+        seen = room_plays(walk, phones, 40, until="Launcher")
+        if went_idle(seen):
+            walk.fail(f"the console went idle on a room playing: {went_idle(seen)}")
+        if "Launcher" not in seen:
+            walk.fail(f"the administrator's session never ended (on {walk.s['screen']!r})")
+        elif before + seen["Launcher"] < 20:
+            walk.fail(f"the administrator's session ended after {before + seen['Launcher']:.0f} s, before its 30")
+        phones[0].send("end")
+        walk.wait(lambda: walk.s["stage"] == 0, 5)
+        if is_admin(walk):
+            walk.fail("whoever picks the console up is the administrator")
+            walk.be("Guest")
+        else:
+            walk.admin = False
+            walk.check("The launcher after it", walk.launcher_header)
+
+        walk.be("Admin", admin=True)
+        walk.at("A quiz of the administrator's, and the room buzzing in")
+        if not phones[0].state("party"):
+            phones[0].send("party 1")
+            walk.wait(lambda: phones[0].state("party") and walk.s["stage"] == 1, 5)
+        if walk.s["stage"]:
+            own_key(console, "back")         # the join card that comes with it
+        console.command("@open space")
+        walk.wait_screen("Space")
+        taken = buzzing(phones[0], 40)
+        if taken < 3:
+            walk.fail(f"only {taken} of the room's answers were taken in 40 s, so this proves nothing")
+        for _ in range(4):                   # a busy machine may be late with it
+            if not is_admin(walk):
+                break
+            buzzing(phones[0], 15)
+        if walk.s["screen"] != "Space":
+            walk.fail(f"the quiz was taken from the room playing it (on {walk.s['screen']!r})")
+        elif is_admin(walk):
+            walk.fail("a phone's answers kept the administrator's session open")
+        elif walk.find("gear", True) >= 0:
+            walk.fail("the gear is still in the game's header")
+        elif not buzzing(phones[0], 15):
+            walk.fail("the quiz did not go on once the session had ended")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
+    return walk.failures
+
+
+def only_arrows(console: wt.Console, walk: wt.Walk, keys: tuple[str, str]):
+    """Somebody moving the selector there and back with the console's own
+    arrows, and pressing nothing else, for longer than an idle time of 30 s."""
+    began, key, at = time.monotonic(), 0, set()
+    while time.monotonic() - began < 34:
+        own_key(console, keys[key % 2])
+        key += 1
+        if walk.wait(lambda: walk.s["screen"] in wt.IDLE_VIEWS, 3):
+            walk.fail(f"the console went idle on somebody using it ({walk.s['screen']} after "
+                      f"{time.monotonic() - began:.0f} s)")
+            walk.unlock()
+            return
+        at.add(walk.s["sel"])
+    if len(at) < 2:
+        walk.fail(f"the arrows moved nothing (the selector was on {at}), so this proves nothing")
+
+
+def dark(binary: str, tmp: Path) -> list[str]:
+    """A console that goes idle, and one that must not. Somebody who only
+    moves the selector about with the console's own arrows is somebody there,
+    on the launcher and under a group game. Left alone in a lobby, the screen
+    saver starts under the game, and does not go on to sleep once the room
+    plays. A finger on the glass of a sleeping console wakes it and presses
+    nothing, though End is what it landed on; and the lock screen it wakes to
+    stays lit while the room plays over it."""
+    console, walk, _ = start(binary, tmp / "dark")
+    try:
+        ask(walk, "unlock 0000", "set saver 30", "set sleep 15", "lock")
+        walk.home()
+        walk.at("The launcher, and somebody at the console's own arrows")
+        only_arrows(console, walk, ("down", "up"))
+        phones = seated(walk, 2)
+        walk.at("A lobby, and somebody at the console's own keys")
+        lobby(walk, phones[0])
+        end = end_button(walk)
+        only_arrows(console, walk, ("left", "right"))
+
+        walk.at("A lobby nobody starts")
+        if not walk.wait(lambda: walk.s["screen"] == "ScreenSaver", 40):
+            walk.fail(f"no screen saver came (on {walk.s['screen']!r})")
+        seen = room_plays(walk, phones, 22)
+        if "Asleep" in seen:
+            walk.fail(f"it went dark on a room playing, {seen['Asleep']:.0f} s on")
+        phones[0].send("end")
+        walk.wait(lambda: walk.s["stage"] == 0, 5)
+        walk.unlock()
+
+        walk.at("A finger on a sleeping console")
+        own_key(console, "lock")
+        if not walk.wait(lambda: walk.s["screen"] == "Asleep", 10):
+            walk.fail(f"Lock did not put it to sleep (on {walk.s['screen']!r})")
+        lobby(walk, phones[0])
+        console.tap(*end, hold=0.8)          # still down once the picture is back
+        if not walk.wait(lambda: walk.s["screen"] == "Locked", 5):
+            walk.fail("it did not wake it")
+            own_key(console, "up")
+        if phones[0].stage.get("mode") != "lobby":
+            walk.fail("it pressed End, which nobody could see")
+            lobby(walk, phones[0])
+        seen = room_plays(walk, phones, 18)
+        if "Asleep" in seen:
+            walk.fail(f"the lock screen went dark on a room playing, {seen['Asleep']:.0f} s on")
+        console.tap(*end)
+        if not walk.wait(lambda: walk.s["stage"] == 0, 5):
+            walk.fail("End was not where the finger landed, so this proved nothing")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
     return walk.failures
 
 
 SCENARIOS = {"unpaired": unpaired, "three": three, "batch": batch, "early": early, "gate": gate, "queued": queued,
-             "late": late, "codes": codes}
+             "late": late, "slow": slow, "codes": codes, "seat": seat, "card": card, "moved": moved,
+             "session": session, "dark": dark}
 
 
 def prepare(binary: str, folder: Path) -> list[str]:
@@ -704,7 +1254,7 @@ def prepare(binary: str, folder: Path) -> list[str]:
     try:
         ask(walk, "unlock 0000", "set setup done", 'profile-add "Ben"', "lock")
     finally:
-        wt.stop(console, walk)
+        stop(console, walk)
     return walk.failures
 
 

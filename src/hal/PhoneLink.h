@@ -59,13 +59,30 @@ void newPairingCode();
  * glass did: whoever holds the console is not who the limit is for. */
 void pinJudged(bool right);
 
-/* Somebody has used the console from a phone since the last call: a move in
- * a group game from a phone seated in it, or a remote key from a phone that
- * typed the code. The runtime asks once a loop and counts it as activity,
- * as a touch, so the saver and the lock do not come over a group game the
- * room is playing on its phones. Opening the page and joining never count:
- * any phone on the network can do those. The rule is the platform's
- * (host/src/PhoneActivity.h); a board has no phones and answers false. */
-bool takeActivity();
+/* What phones have done with the console since the last call, and what its own
+ * controls have that the platform does not hand on. The runtime asks once a
+ * loop and gives it to engine/IdleClock.h, which keeps the two kinds of use
+ * apart. Opening the page, joining and typing the code are neither: any phone
+ * on the network can do those. The rule is the platform's
+ * (host/src/PhoneActivity.h); a board has no phones, hears every key itself
+ * and answers nothing. */
+struct Use {
+    /* The room is playing: a move in a group game, or a buzz or an answer in a
+     * quiz its group is playing, from any phone with a seat; or a press of the
+     * console's own controls that the group game took. It keeps the picture
+     * up. It is not the administrator at the console: a seat needs no code.
+     * The card that shows a first phone how to join says it too, for half an
+     * hour at the most: a panel that slept would take the card with it. */
+    bool room = false;
+    /* Somebody is at the controls: the remote of a phone that typed the code,
+     * or the console's own where the platform keeps them to itself -- a press
+     * that a group game or the join card took, an arrow that moves the
+     * selector, a stick that moves the crosshair. */
+    bool controls = false;
+    /* The touch the panel reports just now is a group's answer to a quiz,
+     * pressed for a phone that needed no code for it. */
+    bool answer = false;
+};
+Use takeActivity();
 
 }  // namespace PhoneLink

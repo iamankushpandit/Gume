@@ -25,6 +25,7 @@
 #include "HostInput.h"
 #include "HostMain.h"
 #include "HostPlatform.h"
+#include "HostTestEnv.h"
 #include "BoardConfig.h"
 
 #include <emscripten/emscripten.h>
@@ -171,7 +172,7 @@ void saveShot(uint32_t t, const char* name = nullptr) {
 }
 
 void parseShots() {
-    const char* shots = std::getenv("BRAINO_SHOTS");
+    const char* shots = HostTestEnv::get("BRAINO_SHOTS");
     if (!shots) return;
     const char* p = shots;
     while (*p && shotCount < MAX_SHOTS) {

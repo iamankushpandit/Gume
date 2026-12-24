@@ -157,17 +157,48 @@ licences:**
   Inno Setup licence. It makes the game maker's Windows installer, which
   carries its uninstaller.
 
-The ESP32 images are built on Espressif Systems' Arduino core for the ESP32
-(arduino-esp32 2.0.17, LGPL-2.1-or-later) and ESP-IDF 4.4.7 (Apache-2.0).
+**The ESP32 images are built on Espressif Systems' Arduino core for the
+ESP32** (arduino-esp32 2.0.17, LGPL-2.1-or-later, with Apache-2.0 and MIT
+parts) **and ESP-IDF** 4.4.7 (Apache-2.0), which bring other people's work
+into every one of those images:
 
-A copy of a binary has to carry these libraries' notices. A release carries
-them in `THIRD-PARTY-LICENSES.txt` beside the ESP32 images, each licence in
-full together with the Arduino core's and ESP-IDF's, the web installer
-beside its firmware, and a card image's source bundle in `licenses/`.
+- **FreeRTOS** 10.4.3, copyright Amazon.com, Inc. or its affiliates, MIT.
+- **Xtensa HAL** 12.0.9, with FreeRTOS's port to the processor, copyright
+  Cadence Design Systems, Inc., MIT.
+- **lwIP** 2.1.2, copyright the Swedish Institute of Computer Science,
+  BSD-3-Clause.
+- **Mbed TLS** 2.28.7, copyright the Mbed TLS Contributors, Apache-2.0 or
+  GPL-2.0-or-later at your choice.
+- **wpa_supplicant**, copyright Jouni Malinen and contributors,
+  BSD-3-Clause, and inside it **fastpbkdf2**, by Joseph Birr-Pixton,
+  CC0-1.0.
+- **net80211**, from FreeBSD, inside Espressif's Wi-Fi library, copyright
+  Sam Leffler, Errno Consulting, BSD-2-Clause.
+- **littlefs** 2.9.0, copyright the littlefs authors and Arm Limited,
+  BSD-3-Clause, and **esp_littlefs** 1.14.1, which joins it to ESP-IDF,
+  copyright Brian Pugh, MIT.
+- **FatFs** R0.13c, copyright ChaN, under its own BSD-style licence of one
+  condition.
+- **cJSON** 1.7.17, copyright Dave Gamble and cJSON contributors, MIT.
+- **TLSF** 3.1, copyright Matthew Conte, BSD-3-Clause.
+- **UBSAN runtime**, copyright Linaro Limited, modified by Jiří Zárevúcky
+  and by Espressif Systems, BSD-2-Clause.
+- **ESP Insights**, copyright Espressif Systems, Apache-2.0.
+- **newlib** 3.3.0, copyright Red Hat, Inc., the University of California,
+  Berkeley, and the others its licence file names, under BSD and other
+  permissive licences, file by file.
+- **GCC runtime** 8.4.0 (libgcc and libstdc++), copyright the Free Software
+  Foundation, Inc., GPL-3.0-or-later with the GCC Runtime Library Exception.
+
+A copy of a binary has to carry these notices. A release carries them in
+`THIRD-PARTY-LICENSES.txt` beside the ESP32 images, each licence in full,
+the web installer beside its firmware, and a card image's source bundle in
+`licenses/`.
 [`tools/third_party.py`](tools/third_party.py) is the list, the texts are
 kept in `tools/third_party/licences/`, and `tools/check_credits.py` fails if
-a build compiles in a library that this page and the README do not name, or
-one whose licence text is not kept.
+a build compiles in a library that this page and the README do not name, one
+whose licence text is not kept or is not whole in `THIRD-PARTY-LICENSES.txt`,
+or, reading each board's image, anything the list does not have.
 
 **The typeface is GNU FreeSans**, from GNU FreeFont 20120503, copyright the
 GNU FreeFont contributors, under the GNU GPL version 3 or any later version

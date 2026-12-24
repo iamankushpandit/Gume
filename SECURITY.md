@@ -53,8 +53,15 @@ before you weigh how serious something is.
   each start and on the administrator's **New code**, kept in RAM, and never
   stored or logged, and no console can be given a fixed one (the variable
   the walk uses, `BRAINO_PHONE_CODE`, is read only in a test build, which no
-  image is); a paired phone is given 64 bits from the system's random source
-  to reconnect with, forgotten when the code changes. Wrong codes are
+  image is, like every variable that drives the program or logs what is on
+  its screen: [host/src/HostTestEnv.h](host/src/HostTestEnv.h)). Where a phone may be all there is
+  to press with, the code, and
+  the password of the console's own network where it has made one, are on the
+  television from the start, and again when that network changes, until a
+  phone has used them or something is pressed; the console stays awake for
+  that for up to half an hour. Whoever can see the television can read them.
+  A paired phone is given 64 bits from the system's random source to
+  reconnect with, forgotten when the code changes. Wrong codes are
   counted for every phone together: three, then 30 seconds in which none is
   judged, so a guesser gets at most 360 tries an hour at 10,000 codes --
   even odds of finding it in about 14 hours of guessing, which the
@@ -63,14 +70,19 @@ before you weigh how serious something is.
   console's `unlock`, for 30 seconds
   ([src/engine/PinTries.h](src/engine/PinTries.h)); each press is judged as
   it reaches the screen, so nothing sent before the wait is taken in it. A
-  television console with no network to join also makes a Wi-Fi access point
-  for the phones, with DHCP and a DNS that answers every name with the
-  console: WPA2, its name and password drawn at each start and shown on the
-  television, and nothing forwarded through it
-  ([host/src/HostHotspot.cpp](host/src/HostHotspot.cpp)). A
-  way to drive the remote without the code, to press anything outside a game
-  from a phone without it, to try PINs from phones faster than that, or to
-  read the code off the network or a log, is in scope. See
+  room playing on its phones keeps the screen on and does not keep an
+  administrator's session open: that ends when nobody has been at the
+  console's own controls, or used a phone that typed the code, for the idle
+  time ([src/engine/IdleClock.h](src/engine/IdleClock.h)). A television
+  console with no network to join also makes a Wi-Fi access point for the
+  phones, with DHCP and a DNS that answers every name with the console: WPA2,
+  its name and password drawn at each start and shown on the television, and
+  nothing forwarded through it
+  ([host/src/HostHotspot.cpp](host/src/HostHotspot.cpp)). A way to drive the
+  remote without the code, to press anything outside a game or hold an
+  administrator's session open from a phone without it, to try PINs from
+  phones faster than that, or to read the code off the network or a log, is
+  in scope. See
   [docs/BLE_BEACON_SPEC.md](docs/BLE_BEACON_SPEC.md),
   [include/UpdateChannel.h](include/UpdateChannel.h) and
   [docs/DATA-FLOWS.md](docs/DATA-FLOWS.md).

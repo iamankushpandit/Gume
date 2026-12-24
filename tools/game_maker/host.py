@@ -44,9 +44,10 @@ controls, still running), or showed it dimmed with the Compatibility screen.
 Real consoles are not tried here.
 
 Which program: $BRAINO_HOST_BIN, a PC build made with -DBRAINO_CARD_GAMES=ON
-and -DBRAINO_TEST_HOOKS=ON (without the hooks the television shape cannot
-pair its remote); or the one build() makes in .game-maker/build/native where the computer has
-cmake, a C++ compiler and SDL2. The web build (host/web/, what the maker's
+and -DBRAINO_TEST_HOOKS=ON (no other build reads the '@' lines, logs what is
+on the screen or takes the television shape's pairing code, so every shape
+needs it); or the one build() makes in .game-maker/build/native where the
+computer has cmake, a C++ compiler and SDL2. The web build (host/web/, what the maker's
 setup can build on any computer) does not carry the card-game runtime yet:
 see README.md, "What is not done".
 """
@@ -106,8 +107,9 @@ def build(log):
                        "and the build the maker's setup makes (the web build) cannot run games "
                        "from a card yet. On Linux, or in WSL on Windows: install cmake, g++ and "
                        "libsdl2-dev and try again, or name a build in BRAINO_HOST_BIN.")
-    # The test hooks are how the maker's television shape knows the pairing
-    # code it types (BRAINO_PHONE_CODE); no other build reads it (issue 57).
+    # The test hooks are how the maker drives a console and sees its screen,
+    # and how the television shape knows the pairing code it types; no other
+    # build reads those variables (issues 57 and 69).
     # A build set up before they were asked for is set up again.
     cache = NATIVE / "CMakeCache.txt"
     if not cache.exists() or "BRAINO_TEST_HOOKS:BOOL=ON" not in cache.read_text(errors="replace"):

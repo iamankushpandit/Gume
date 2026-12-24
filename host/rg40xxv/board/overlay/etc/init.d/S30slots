@@ -13,6 +13,17 @@
 # in and unmounts it as it comes out; this starts it once /data is mounted
 # (its log is there) and before Braino, with one look first so a card already
 # in the slot is there when Braino starts. Stopping unmounts it cleanly.
+
+# braino-slots reads four BRAINO_SLOT_ variables, for its test on a PC. None
+# is passed on here: the kernel gives init every word of its command line it
+# does not know as an environment variable, init passes them to this script,
+# and the command line is on the card's FAT boot partition, which any computer
+# can write (issue 69; braino-run does the same for Braino).
+set -f
+for name in $(env | cut -d= -f1); do
+    case $name in BRAINO_*) unset "$name" ;; esac
+done
+set +f
 PIDFILE=/run/braino-slots.pid
 case "$1" in
 start)

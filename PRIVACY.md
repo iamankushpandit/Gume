@@ -153,7 +153,9 @@ four-digit code the screen shows.
   console's remote a phone must first type the four-digit code the
   television shows, on its phone card and in About; until then the console
   ignores that phone's buttons, typing and touch pad, and the one thing it
-  can press is an answer to a quiz the group is playing. The code is made when
+  can press is an answer to a quiz played in a group: one of four equal
+  buttons in two rows while a game is on the screen, and nothing on any
+  other screen. The code is made when
   the console starts, is kept in memory only and is never stored or written
   to a log; the administrator can make a new one from About, which every
   phone then has to type. After three wrong codes, or three wrong PINs typed
@@ -164,6 +166,16 @@ four-digit code the screen shows.
   start-up, because the phone is its remote. Every other console serves it
   only after the phone button is pressed, and stops after ten minutes with
   no phone.
+- **How long the code can be read off the television:** the phone card has
+  the four-digit code on it and, where the console has made its own network,
+  that network's password. It is up for twenty seconds when somebody asks for
+  it, or when the network changes while a phone has the page open, and longer
+  while its buttons are being used. On a Raspberry Pi that nothing has been
+  pressed on yet, it is up from the start, and again when the network changes,
+  until a phone has used it or something is pressed, and the console stays
+  awake for it for up to half an hour. While group games are on the screen,
+  the picture code in their corner holds that password too. About shows the
+  four-digit code for as long as its page on phones is open.
 - **The network:** the one the console is already on. A console on a
   television that has no network to be on -- none saved, or the saved one
   out of reach for a minute and a half -- makes a Wi-Fi network of its own

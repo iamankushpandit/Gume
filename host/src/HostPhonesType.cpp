@@ -7,23 +7,21 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* Typing and touching from the phone's remote page; see HostPhones.h.
+/* Typing from the phone's remote page; see HostPhones.h.
  *
- * TYPING. When the screen shows a keyboard -- a player's name, the Wi-Fi
+ * When the screen shows a keyboard -- a player's name, the Wi-Fi
  * password, a PIN -- the page offers a text field, so the phone's own
  * keyboard types. Each character it sends is a press of that key on the
  * screen's keyboard, found by what is written on it, exactly as a finger
  * would press it: nothing of the firmware's changed, and a character the
  * screen's keyboard does not have is not typed. Where a letter is on the
  * other case's page or a symbol on the symbol page, the page key is pressed
- * first. One press at a time, each after the screen has redrawn, because a
- * page key changes every key's label.
- *
- * TOUCHING. The page's touch pad is the television's screen, corner for
- * corner: a finger on it is a finger on the screen, held while it is held,
- * so the tracing games can be drawn from the sofa. */
+ * first. One press at a time, each looked for on the screen as it is then,
+ * because a page key changes every key's label. How long each is held, and
+ * whose turn it is, is HostPhonesPress.cpp's. */
 #include "HostPhonesState.h"
 
+#include "HostParty.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
 #include "ui/Ui.h"
@@ -39,20 +37,17 @@ namespace detail {
 namespace {
 
 constexpr uint32_t KEYBOARD_EVERY_MS = 300;   // how often the screen is read for a keyboard
-constexpr uint32_t TYPE_GAP_MS = 120;         // after a press, before the next: a frame or two to redraw
 constexpr size_t TYPE_QUEUE_MAX = 64;
 constexpr int PAGE_TRIES = 3;                 // page keys pressed looking for one character
 
 std::string queue;
-uint32_t nextTypeMs = 0;
 uint32_t keyboardReadMs = 0;
 int pageTries = 0;
 const char* modeNow = "pad";
 int lookNow = -1;   // the theme and language the phones were last told
 
-bool touchDown = false;
 int16_t panelW = 320, panelH = 240;   // the panel's logical size, read each tick
-int16_t touchX = 0, touchY = 0;
+TFT_eSPI::FocusBox boxes[TFT_eSPI::MAX_FOCUS];   // the controls readScreen() found
 
 const TFT_eSPI::FocusBox* findLabel(const TFT_eSPI::FocusBox* boxes, int n, const char* label) {
     if (!label || !label[0]) return nullptr;
@@ -62,16 +57,8 @@ const TFT_eSPI::FocusBox* findLabel(const TFT_eSPI::FocusBox* boxes, int n, cons
     return nullptr;
 }
 
-void press(const TFT_eSPI::FocusBox& b, uint32_t now) {
-    tapX = static_cast<int16_t>((b.x0 + b.x1) / 2);
-    tapY = static_cast<int16_t>((b.y0 + b.y1) / 2);
-    tapAnswer = -1;
-    tapUntilMs = now + TAP_MS;
-    nextTypeMs = now + TAP_MS + TYPE_GAP_MS;
-}
-
 /* The key that types `c` on the screen as it is now, if there is one. */
-const TFT_eSPI::FocusBox* keyFor(const TFT_eSPI::FocusBox* boxes, int n, char c) {
+const TFT_eSPI::FocusBox* keyFor(int n, char c) {
     switch (c) {
         case '\b': return findLabel(boxes, n, Lang::tr("DEL"));
         case ' ': return findLabel(boxes, n, Lang::tr("SPACE"));
@@ -87,7 +74,7 @@ const TFT_eSPI::FocusBox* keyFor(const TFT_eSPI::FocusBox* boxes, int n, char c)
 }
 
 /* A key that turns the keyboard's page: the other case, or the symbols. */
-const TFT_eSPI::FocusBox* pageKey(const TFT_eSPI::FocusBox* boxes, int n, char c, int attempt) {
+const TFT_eSPI::FocusBox* pageKey(int n, char c, int attempt) {
     const bool letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     const char* caseKeys[] = {"ABC", "abc", Lang::tr("CAPS")};
     const char* symbolKeys[] = {"!#$", "abc"};
@@ -104,6 +91,38 @@ const TFT_eSPI::FocusBox* pageKey(const TFT_eSPI::FocusBox* boxes, int n, char c
     return findLabel(boxes, n, symbolKeys[(attempt + 1) % 2]);
 }
 
+/* The controls on the screen as it is now, into `boxes`, and what the phones
+ * should offer for them: the screen's keyboard has DEL, and letters or only
+ * digits; the tracing games are drawn with a finger; everything else is the
+ * d-pad. Every phone is told when that changes, and when the console's look
+ * does. */
+int readScreen() {
+    const int n = screen->focusTargets(boxes, TFT_eSPI::MAX_FOCUS);
+    const char* mode = "pad";
+    if (findLabel(boxes, n, Lang::tr("DEL"))) {
+        mode = "digits";
+        for (int i = 0; i < n; ++i) {
+            const char* l = boxes[i].label;
+            if (!boxes[i].header && l && l[0] && !l[1] && ((l[0] >= 'a' && l[0] <= 'z') || (l[0] >= 'A' && l[0] <= 'Z'))) {
+                mode = "text";
+                break;
+            }
+        }
+    } else {
+        const char* app = Watchdog::context();
+        if (app && (std::strcmp(app, "Trace") == 0 || std::strcmp(app, "Cursive") == 0)) mode = "touch";
+    }
+    const int look = static_cast<int>(Ui::currentTheme()) << 8 | static_cast<int>(Lang::current());
+    if (std::strcmp(mode, modeNow) != 0 || look != lookNow) {
+        /* The keyboard has gone, and what was typed for it with it. */
+        if (std::strcmp(mode, modeNow) != 0 && std::strcmp(mode, "text") != 0 && std::strcmp(mode, "digits") != 0) clearTyping();
+        modeNow = mode;
+        lookNow = look;
+        sendState();
+    }
+    return n;
+}
+
 }   // namespace
 
 void typeText(const std::string& text) {
@@ -116,7 +135,10 @@ void typeText(const std::string& text) {
     }
 }
 
-void clearTyping() { queue.clear(); }
+void clearTyping() {
+    queue.clear();
+    pageTries = 0;
+}
 
 const char* remoteMode() { return modeNow; }
 
@@ -149,86 +171,50 @@ void panelSize(int& w, int& h) {
     h = panelH;
 }
 
-void tickTyping(TFT_eSPI* panel, uint32_t now) {
-    if (!panel) return;
-    panelW = static_cast<int16_t>(panel->width());
-    panelH = static_cast<int16_t>(panel->height());
-    static TFT_eSPI::FocusBox boxes[TFT_eSPI::MAX_FOCUS];
-    if (now - keyboardReadMs >= KEYBOARD_EVERY_MS || !queue.empty()) {
-        keyboardReadMs = now;
-        const int n = panel->focusTargets(boxes, TFT_eSPI::MAX_FOCUS);
-        /* What the phone should offer for the screen up now: the screen's
-         * keyboard has DEL, and letters or only digits; the tracing games
-         * are drawn with a finger; everything else is the d-pad. */
-        const char* mode = "pad";
-        if (findLabel(boxes, n, Lang::tr("DEL"))) {
-            mode = "digits";
-            for (int i = 0; i < n; ++i) {
-                const char* l = boxes[i].label;
-                if (!boxes[i].header && l && l[0] && !l[1] && ((l[0] >= 'a' && l[0] <= 'z') || (l[0] >= 'A' && l[0] <= 'Z'))) {
-                    mode = "text";
-                    break;
-                }
-            }
-        } else {
-            const char* screen = Watchdog::context();
-            if (screen && (std::strcmp(screen, "Trace") == 0 || std::strcmp(screen, "Cursive") == 0)) mode = "touch";
-        }
-        const int look = static_cast<int>(Ui::currentTheme()) << 8 | static_cast<int>(Lang::current());
-        if (std::strcmp(mode, modeNow) != 0 || look != lookNow) {
-            if (std::strcmp(mode, modeNow) != 0 && std::strcmp(mode, "text") != 0 && std::strcmp(mode, "digits") != 0) queue.clear();
-            modeNow = mode;
-            lookNow = look;
-            sendState();
-        }
-        if (queue.empty() || now < nextTypeMs || now < tapUntilMs || touchDown) return;
-        if (!mayType()) {   // a PIN pad, and three wrong PINs before it: nothing typed now is kept for later
-            queue.clear();
-            return;
-        }
+void tickTyping(uint32_t now) {
+    if (!screen) return;
+    panelW = static_cast<int16_t>(screen->width());
+    panelH = static_cast<int16_t>(screen->height());
+    if (now - keyboardReadMs < KEYBOARD_EVERY_MS) return;
+    keyboardReadMs = now;
+    readScreen();
+}
+
+void typeNext() {
+    if (queue.empty() || !screen) return;
+    if (HostParty::up()) {   // over the keyboard, and what was typed is not kept for when it goes
+        clearTyping();
+        return;
+    }
+    const int n = readScreen();
+    if (!mayType()) clearTyping();   // a PIN pad, and three wrong PINs before it: nor is this
+    while (!queue.empty()) {
         const char c = queue.front();
-        if (const TFT_eSPI::FocusBox* k = keyFor(boxes, n, c)) {
-            press(*k, now);
-            queue.erase(0, 1);
-            pageTries = 0;
+        const TFT_eSPI::FocusBox* key = keyFor(n, c);
+        const bool found = key != nullptr;
+        if (!found && pageTries < PAGE_TRIES) key = pageKey(n, c, pageTries);
+        if (key) {
+            /* The join card is over the keyboard, and the press would be the
+             * card's: it put the card away and typed nothing, or opened the
+             * group games from under a letter. What is typed is meant for the
+             * keyboard, so the card goes first. */
+            if (joinCard.drawn(lastNow)) {
+                joinCard.hide();
+                changed();
+            }
+            pressAt(static_cast<int16_t>((key->x0 + key->x1) / 2), static_cast<int16_t>((key->y0 + key->y1) / 2));
+        }
+        if (key && !found) {
+            ++pageTries;   // and `c` is looked for again on that page
             return;
         }
-        if (pageTries < PAGE_TRIES) {
-            if (const TFT_eSPI::FocusBox* p = pageKey(boxes, n, c, pageTries)) {
-                ++pageTries;
-                press(*p, now);
-                return;
-            }
-        }
+        queue.erase(0, 1);
+        pageTries = 0;
+        if (found) return;
         /* Not on this keyboard: dropped rather than guessed at. */
         std::printf("[phones] a typed character this keyboard does not have was dropped\n");
         std::fflush(stdout);
-        queue.erase(0, 1);
-        pageTries = 0;
     }
-}
-
-void touch(bool down, int x1000, int y1000) {
-    if (!down) {
-        touchDown = false;
-        return;
-    }
-    const int w = panelW;
-    const int h = panelH;
-    if (x1000 < 0) x1000 = 0;
-    if (x1000 > 1000) x1000 = 1000;
-    if (y1000 < 0) y1000 = 0;
-    if (y1000 > 1000) y1000 = 1000;
-    touchX = static_cast<int16_t>(x1000 * (w - 1) / 1000);
-    touchY = static_cast<int16_t>(y1000 * (h - 1) / 1000);
-    touchDown = true;
-}
-
-bool touching(int16_t& x, int16_t& y) {
-    if (!touchDown) return false;
-    x = touchX;
-    y = touchY;
-    return true;
 }
 
 }   // namespace detail

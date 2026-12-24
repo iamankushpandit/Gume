@@ -9,6 +9,8 @@
 
 #include "HostFit.h"
 
+#include "HostTestEnv.h"
+
 #include "ui/LangText.h"
 
 #include <algorithm>
@@ -22,12 +24,8 @@
 
 namespace HostFit {
 
-const bool on = std::getenv("BRAINO_FIT_LOG") != nullptr;
-#if GUME_HOST_TEST_HOOKS
-const bool words = std::getenv("BRAINO_WORDS_LOG") != nullptr;
-#else
-const bool words = false;
-#endif
+const bool on = HostTestEnv::get("BRAINO_FIT_LOG") != nullptr;
+const bool words = HostTestEnv::get("BRAINO_WORDS_LOG") != nullptr;
 
 namespace {
 

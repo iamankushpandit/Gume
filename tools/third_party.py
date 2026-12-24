@@ -24,9 +24,10 @@ ships named it, because nothing tied the list to the build. This is that tie:
     NOTICE.md does not name an entry and its holders, and when an entry's
     licence texts are not in the tree exactly as recorded here.
   - `notices()` writes THIRD-PARTY-LICENSES.txt for the ESP32 images:
-    every library they compile in and the platform under them, each with
-    its licence texts in full. `tools/pack_release.py` puts it beside a
-    release's binaries and the Pages workflow beside the installer's.
+    every library they compile in, the platform under them and what that is
+    made of, each with its licence texts in full. `tools/pack_release.py`
+    puts it beside a release's binaries and the Pages workflow beside the
+    installer's.
 
 THE TEXTS ARE KEPT HERE, NOT FETCHED. Each entry names its licence files by
 the path its own source tree gives them, and a copy of each, byte for byte,
@@ -39,7 +40,20 @@ and said whatever that build happened to fetch. A version moved here moves
 the folder name with it, so a bump cannot keep last version's text by
 accident: check_credits.py fails until the new text is in its folder.
 Where a build has fetched a library, `notices()` still compares that copy
-with the one kept here and refuses to write if they differ.
+with the one kept here and refuses to write if they differ. A project that
+states its terms at the top of a source file and nowhere else has that
+notice kept, whole, and `texts_from` says which file it is from.
+
+WHAT THE PLATFORM IS MADE OF IS LISTED TOO (`ESP32_PARTS`). arduino-esp32
+and ESP-IDF arrive as archives already compiled, and many are neither's own
+work: FreeRTOS, lwIP, Mbed TLS, newlib, littlefs. No `lib_deps` line names
+one. The release file used to say that their licences were in ESP-IDF's
+source, which is the pointer above again, one level down; and littlefs,
+which does not come from ESP-IDF, was named nowhere. What an image really
+has in it is in the linker's map of it, so that is what is read:
+`linked_problems()` fails on an archive that no entry accounts for. Each
+board's CI job runs it on the image it built (`check_credits.py --map`), and
+`notices()` runs it again before it writes a release's file.
 
 The game maker's Windows installer carries two things of other people's:
 the Python it runs on and Inno Setup's uninstaller. They are entries here too
@@ -100,6 +114,18 @@ Library = namedtuple("Library", (
 Platform = namedtuple("Platform", (
     "name", "version", "url", "licence", "holders",
     "pio_platform",  # every `platform =` line in platformio.ini says this
+    "archives",      # what an image links that is its own work
+    "texts", "texts_from",
+))
+
+# Other people's work that the platform brings into every ESP32 image. Its
+# archives may be shared -- TLSF is one file of ESP-IDF's libheap.a -- so an
+# archive can be under two entries. A part whose project gives it no version,
+# or whose version ESP-IDF does not say, is "as in ESP-IDF 4.4.7".
+Esp32Part = namedtuple("Esp32Part", (
+    "name", "version", "url", "licence", "holders",
+    "pio_platform",  # as in Platform: a platform bump asks for each again
+    "archives",      # where an image links it from
     "texts", "texts_from",
 ))
 
@@ -139,9 +165,9 @@ LIBRARIES = (
         pio_dir="map-n-flag",
         buildroot="braino-map-n-flag", fetch="map_n_flag", vendored=None,
         texts=(("LICENSE",
-                "47139ba13348a2be4756a97e2a26ef23198e9d9210537e5342318841f9e07c56"),
+                "f3d81022f262cf20910f402f4d070be2b6416afa0c7e4ea24edcf9974e999b11"),
                ("NOTICE.md",
-                "40c30e1e8fc00fc896e63a7188ace1ec1e5485d46fdaec878571f183abbd3a57")),
+                "4c02fd4efa21e0be91ecba86d95758789055fa60a76f99b99a0af21f5088b0c3")),
         texts_from="PlatformIO's checkout of the pinned commit"),
     Library(
         name="NimBLE-Arduino", version="1.4.3",
@@ -197,7 +223,7 @@ LIBRARIES = (
         pio=None, pio_dir=None,
         buildroot=None, fetch="curl", vendored=None,
         texts=(("COPYING",
-                "1b3254d53d27ef613e4e1b85789f7a441dc431e26c8bec6f4ba8e68f401d1eda"),),
+                "adb1fc06547fd136244179809f7b7c2d2ae6c4534f160aa513af9b6a12866a32"),),
         texts_from="the Android build's FetchContent checkout of curl-8_11_1"),
     Library(
         name="CPython", version="3.12.16",
@@ -232,29 +258,238 @@ PLATFORMS = (
     Platform(
         name="arduino-esp32", version="2.0.17",
         url="https://github.com/espressif/arduino-esp32",
-        licence="LGPL-2.1-or-later",
+        licence="LGPL-2.1-or-later, with Apache-2.0 and MIT parts",
         holders=("Espressif Systems",),
         pio_platform="platformio/espressif32@7.0.1",
+        archives=tuple("""
+            libFrameworkArduino.a libFS.a libHTTPClient.a libLittleFS.a
+            libPreferences.a libSD.a libSPI.a libWiFi.a libWiFiClientSecure.a
+            libWire.a""".split()),
         texts=(("LICENSE.md",
                 "994ce1902a23c74519b5d118c6bbb657edabce91dd6b7cc825d86bb8f5c9780f"),
                ("cores/esp32/libb64/LICENSE",
-                "834b7afa1b3c40289a3be775d3625016be1c0d7ea7a4a26c1eb207f53dc961d8")),
+                "834b7afa1b3c40289a3be775d3625016be1c0d7ea7a4a26c1eb207f53dc961d8"),
+               ("libraries/WiFi/src/WiFiUdp.h",
+                "401dc6e8eb2945a5d903e489179f0182d549715b868f68f06f8c5b060eb70aec")),
         texts_from="LICENSE.md from arduino-esp32's tag 2.0.17 on GitHub; "
                    "libb64's from PlatformIO's package "
                    "framework-arduinoespressif32 3.20017.241212, which "
-                   "carries no LICENSE.md"),
+                   "carries no LICENSE.md; WiFiUdp.h's is the notice at the "
+                   "top of that file in the same package, the one MIT part "
+                   "of the core that an image links"),
     Platform(
         name="ESP-IDF", version="4.4.7",
         url="https://github.com/espressif/esp-idf",
         licence="Apache-2.0",
         holders=("Espressif Systems",),
         pio_platform="platformio/espressif32@7.0.1",
+        # Espressif's closed Wi-Fi, Bluetooth and radio libraries are among
+        # these: their own README puts them under ESP-IDF's licence.
+        archives=tuple("""
+            libapp_update.a libbootloader_support.a libbt.a libbtbb.a
+            libbtdm_app.a libcoexist.a libcore.a libcxx.a libdriver.a
+            libefuse.a libesp_adc_cal.a libesp_common.a libesp_eth.a
+            libesp_event.a libesp_hw_support.a libesp_ipc.a libesp_netif.a
+            libesp_phy.a libesp_pm.a libesp_ringbuf.a libesp_rom.a
+            libesp_system.a libesp_timer.a libesp_wifi.a libespcoredump.a
+            libhal.a libheap.a liblog.a libnet80211.a libnewlib.a
+            libnvs_flash.a libphy.a libpp.a libprotocomm.a libpthread.a
+            librtc.a libsmartconfig.a libsoc.a libspi_flash.a
+            libtcpip_adapter.a libvfs.a libwifi_provisioning.a""".split()),
         texts=(("LICENSE",
                 "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"),),
         texts_from="ESP-IDF's tag v4.4.7 on GitHub, the version arduino-esp32 2.0.17 "
                    "is built from (its tools/sdk/versions.txt)"),
 )
 
+ESP32_PARTS = (
+    Esp32Part(
+        name="FreeRTOS", version="10.4.3",
+        url="https://www.freertos.org",
+        licence="MIT",
+        holders=("Amazon.com, Inc. or its affiliates",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libfreertos.a",),
+        texts=(("LICENSE.md",
+                "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"),),
+        texts_from="components/freertos/LICENSE.md at ESP-IDF's tag v4.4.7"),
+    Esp32Part(
+        name="Xtensa HAL", version="12.0.9",
+        url="https://github.com/espressif/esp-idf/tree/v4.4.7/components/xtensa",
+        licence="MIT",
+        holders=("Cadence Design Systems, Inc.",),
+        pio_platform="platformio/espressif32@7.0.1",
+        # The processor's own layer, and FreeRTOS's port to it.
+        archives=("libxt_hal.a", "libxtensa.a", "libfreertos.a"),
+        texts=(("hal.h",
+                "082caa3b03b0563e4e419897fa5f9edb0994b0004b209c6e3f88473569fe5e65"),
+               ("xtensa_rtos.h",
+                "e5823eb8e73d183700c2ba7c8cdd1e82bd069712cdcb951fb468f2a3617cd97e")),
+        texts_from="the notices at the top of xtensa/hal.h and of "
+                   "freertos/xtensa_rtos.h, as arduino-esp32 2.0.17 ships "
+                   "ESP-IDF's headers (tools/sdk/esp32/include/)"),
+    Esp32Part(
+        name="lwIP", version="2.1.2",
+        url="https://savannah.nongnu.org/projects/lwip/",
+        licence="BSD-3-Clause",
+        holders=("the Swedish Institute of Computer Science",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("liblwip.a",),
+        texts=(("COPYING",
+                "8fb15ebdb19eb669e1d37fcd8e57a44c477fcc0e93a9ab0d181760965f94d5ed"),),
+        texts_from="COPYING in the lwIP that ESP-IDF v4.4.7 pins"),
+    Esp32Part(
+        name="Mbed TLS", version="2.28.7",
+        url="https://www.trustedfirmware.org/projects/mbed-tls/",
+        licence="Apache-2.0 or GPL-2.0-or-later",
+        holders=("the Mbed TLS Contributors",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libmbedcrypto.a", "libmbedtls_2.a", "libmbedx509.a"),
+        texts=(("LICENSE",
+                "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b"),),
+        texts_from="LICENSE in the Mbed TLS that ESP-IDF v4.4.7 pins"),
+    Esp32Part(
+        name="wpa_supplicant", version="as in ESP-IDF 4.4.7",
+        url="https://w1.fi/wpa_supplicant/",
+        licence="BSD-3-Clause",
+        holders=("Jouni Malinen and contributors",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libwpa_supplicant.a",),
+        texts=(("COPYING",
+                "e9f84e02bb9ba965464e21604014f13d0f3c9299a1b5f7882574a9b4a261abe7"),
+               ("README",
+                "17ccbcf4b17a910795292fb4a95f4742d2ecda37d06fcf20d60ffbd70cfbc609")),
+        texts_from="COPYING and README in components/wpa_supplicant/ at "
+                   "ESP-IDF's tag v4.4.7"),
+    Esp32Part(
+        name="fastpbkdf2", version="as in ESP-IDF 4.4.7",
+        url="https://github.com/ctz/fastpbkdf2",
+        licence="CC0-1.0",
+        holders=("Joseph Birr-Pixton",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libwpa_supplicant.a",),
+        texts=(("LICENSE",
+                "7c7296f71ee0bfd706f943f7332dbbdead579516e30a716ed569f9ea1c3507fc"),),
+        texts_from="the notice at the top of components/wpa_supplicant/src/"
+                   "crypto/fastpbkdf2.h at ESP-IDF's tag v4.4.7"),
+    Esp32Part(
+        name="FatFs", version="R0.13c",
+        url="http://elm-chan.org/fsw/ff/",
+        licence="its own, a BSD-style licence of one condition",
+        holders=("ChaN",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libfatfs.a",),
+        texts=(("LICENSE",
+                "81560b2499d6bd3dccb5412b2a146256f1bae0f1f711bf7188f38a5ae4beac27"),),
+        texts_from="the notice at the top of fatfs/src/ff.h, as "
+                   "arduino-esp32 2.0.17 ships ESP-IDF's headers"),
+    Esp32Part(
+        name="littlefs", version="2.9.0",
+        url="https://github.com/littlefs-project/littlefs",
+        licence="BSD-3-Clause",
+        holders=("the littlefs authors", "Arm Limited"),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libesp_littlefs.a",),
+        texts=(("LICENSE.md",
+                "0cb4ff1daf5fdc1359c6a6ee3116092f08fc100c9d58b1b77ab17bfd801f856d"),),
+        texts_from="LICENSE.md in the littlefs that esp_littlefs 1.14.1 pins"),
+    Esp32Part(
+        name="esp_littlefs", version="1.14.1",
+        url="https://github.com/joltwallet/esp_littlefs",
+        licence="MIT",
+        holders=("Brian Pugh",),
+        pio_platform="platformio/espressif32@7.0.1",
+        # What joins littlefs to ESP-IDF, in the same archive.
+        archives=("libesp_littlefs.a",),
+        texts=(("LICENSE",
+                "b6bbf3bd17c2b5532bc25a7acf1760faac0b995d6e0ad8bec29435166727d4c5"),),
+        texts_from="LICENSE at esp_littlefs's tag v1.14.1 on GitHub"),
+    Esp32Part(
+        name="cJSON", version="1.7.17",
+        url="https://github.com/DaveGamble/cJSON",
+        licence="MIT",
+        holders=("Dave Gamble and cJSON contributors",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libjson.a",),
+        texts=(("LICENSE",
+                "3384d75264549cd04a5c00538a15871785f3f6ba60a779781df747d591655892"),),
+        texts_from="the notice at the top of json/cJSON/cJSON.h, as "
+                   "arduino-esp32 2.0.17 ships ESP-IDF's headers"),
+    Esp32Part(
+        name="TLSF", version="3.1",
+        url="https://github.com/mattconte/tlsf",
+        licence="BSD-3-Clause",
+        holders=("Matthew Conte",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libheap.a",),
+        texts=(("LICENSE",
+                "ed6fb03d1f60749069487729e2570f47042b1ec235375e0382f1a97757dc57f1"),),
+        texts_from="the notice at the top of components/heap/heap_tlsf.h at "
+                   "ESP-IDF's tag v4.4.7"),
+    Esp32Part(
+        name="net80211", version="as in ESP-IDF 4.4.7",
+        url="https://www.freebsd.org",
+        licence="BSD-2-Clause",
+        holders=("Sam Leffler, Errno Consulting",),
+        pio_platform="platformio/espressif32@7.0.1",
+        # FreeBSD's, inside Espressif's closed Wi-Fi library: ESP-IDF's own
+        # list of what it carries (docs/en/COPYRIGHT.rst) names it and gives
+        # its copyright line, 2004-2008, but no version. FreeBSD 8.0.0 has
+        # that line.
+        archives=("libnet80211.a",),
+        texts=(("LICENSE",
+                "c3a2a5f0a6872ed6c090f6fa35c88ec92fb4db98336c4aad2a4c7ea1e13d385b"),),
+        texts_from="the notice at the top of sys/net80211/ieee80211_acl.c at "
+                   "FreeBSD's tag release/8.0.0, which has the copyright "
+                   "line ESP-IDF gives for it"),
+    Esp32Part(
+        name="UBSAN runtime", version="as in ESP-IDF 4.4.7",
+        url="https://github.com/espressif/esp-idf/blob/v4.4.7/components/esp_system/ubsan.c",
+        licence="BSD-2-Clause",
+        holders=("Linaro Limited", "Jiří Zárevúcky"),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libesp_system.a",),
+        texts=(("LICENSE",
+                "2129f5aa2184656f084fbe304baca72ed43dc93bd213a70c6edb570bef683e45"),),
+        texts_from="the notice at the top of components/esp_system/ubsan.c, "
+                   "from ESP-IDF 6.1"),
+    Esp32Part(
+        name="ESP Insights", version="203a87f6",
+        url="https://github.com/espressif/esp-insights",
+        licence="Apache-2.0",
+        holders=("Espressif Systems",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libesp_diagnostics.a",),
+        texts=(("LICENSE",
+                "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"),),
+        texts_from="LICENSE at the commit the esp-rainmaker arduino-esp32 "
+                   "2.0.17 is built with pins"),
+    Esp32Part(
+        name="newlib", version="3.3.0",
+        url="https://sourceware.org/newlib/",
+        licence="BSD and other permissive licences, file by file",
+        holders=("Red Hat, Inc.", "the University of California, Berkeley",
+                 "the others its licence file names"),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libc.a", "libm.a"),
+        texts=(("COPYING.NEWLIB",
+                "dec5d419a7a4b27c064c8367a21e5d7b58aefc162719dc169bc4f82a88994859"),),
+        texts_from="share/licenses/newlib/ in PlatformIO's compiler for the "
+                   "ESP32, toolchain-xtensa-esp32 8.4.0+2021r2-patch5"),
+    Esp32Part(
+        name="GCC runtime", version="8.4.0",
+        url="https://gcc.gnu.org",
+        licence="GPL-3.0-or-later with the GCC Runtime Library Exception",
+        holders=("the Free Software Foundation, Inc.",),
+        pio_platform="platformio/espressif32@7.0.1",
+        archives=("libgcc.a", "libstdc++.a"),
+        texts=(("COPYING.RUNTIME",
+                "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"),
+               ("COPYING3",
+                "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903")),
+        texts_from="share/licenses/gcc/ in PlatformIO's compiler for the "
+                   "ESP32, toolchain-xtensa-esp32 8.4.0+2021r2-patch5"),
+)
 
 # What the bundled Python carries besides CPython. python-build-standalone
 # builds its Windows Python with these, linked into its DLLs, and its
@@ -362,8 +597,10 @@ def die(message):
 
 
 def text_dir(entry):
-    """Where an entry's licence texts are kept."""
-    return os.path.join(LICENCES, "%s-%s" % (entry.name, entry.version))
+    """Where an entry's licence texts are kept: <name>-<version>, and for a
+    part that is "as in ESP-IDF 4.4.7", <name>-ESP-IDF-4.4.7."""
+    version = entry.version.replace("as in ", "").replace(" ", "-")
+    return os.path.join(LICENCES, "%s-%s" % (entry.name, version))
 
 
 def read_text(path):
@@ -383,7 +620,8 @@ def text_problems(entries=None):
     missing, empty or not the bytes recorded, a file in a folder that no
     entry names, and a folder no entry owns."""
     whole = entries is None
-    entries = LIBRARIES + PLATFORMS + PY_PARTS if whole else entries
+    entries = (LIBRARIES + PLATFORMS + ESP32_PARTS + PY_PARTS if whole
+               else entries)
     problems = []
     owned = set()
     for entry in entries:
@@ -472,11 +710,86 @@ def esp32_entries():
     return [lib for lib in LIBRARIES if ESP32 in lib.reaches]
 
 
-def notices(version, envs=(), libdeps=None):
+# A line of the linker's map that puts something in the image: an address, a
+# size, and the file it came from. A long section name has a line to itself
+# and these three are on the next.
+MAP_LINE = re.compile(r"\s0x0*([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S.*)$")
+MAP_MEMBER = re.compile(r"([^/\\]+\.a)\([^)]+\)$")
+# A library PlatformIO links as loose objects, with no archive between, is
+# known by its folder: .pio/build/<env>/lib<hash>/<library>/....c.o
+MAP_OBJECT = re.compile(r"[/\\]lib[0-9a-f]{3}[/\\]([^/\\]+)[/\\].*\.o$")
+# Where the ESP32 and the ESP32-S3 have their flash and memory. A map lists
+# the debug sections as well, from address 0 up; those are in no image.
+CHIP_MEMORY = range(0x3C000000, 0x61000000)
+
+
+def linked_archives(lines):
+    """What a linker's map says the image was made from: every archive, and
+    every library linked as loose objects, with at least a byte in it."""
+    found = set()
+    mapped = False
+    for line in lines:
+        if not mapped:
+            mapped = line.startswith("Linker script and memory map")
+            continue
+        match = MAP_LINE.search(line.rstrip())
+        if (not match or int(match.group(1), 16) not in CHIP_MEMORY
+                or int(match.group(2), 16) == 0):
+            continue
+        source = (MAP_MEMBER.search(match.group(3))
+                  or MAP_OBJECT.search(match.group(3)))
+        if source:
+            found.add(source.group(1))
+    return found
+
+
+def accounted_for():
+    """Every archive and library folder an ESP32 image may be made from."""
+    known = set()
+    for entry in PLATFORMS + ESP32_PARTS:
+        known.update(entry.archives)
+    for library in esp32_entries():
+        known.update((library.pio_dir, "lib%s.a" % library.pio_dir))
+    return known
+
+
+def linked_problems(envs, build=None):
+    """(images read, problems): what is in the images built here that no
+    entry accounts for. An environment not built here is passed over; one
+    built with no map beside it is a problem, because nothing can say what
+    is in it."""
+    build = build or os.path.join(ROOT, ".pio", "build")
+    known = accounted_for()
+    images, problems = 0, []
+    for env in envs:
+        if not os.path.isfile(os.path.join(build, env, "firmware.elf")):
+            continue
+        images += 1
+        path = os.path.join(build, env, "firmware.map")
+        if not os.path.isfile(path):
+            problems.append("[env:%s] is built and has no firmware.map, so "
+                            "nothing says what is in its image" % env)
+            continue
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            linked = linked_archives(handle)
+        if not linked:
+            problems.append("no archive could be read from [env:%s]'s "
+                            "firmware.map" % env)
+        for name in sorted(linked - known):
+            problems.append("[env:%s]'s image has %s in it, which "
+                            "tools/third_party.py does not account for -- "
+                            "find out whose it is, and add it to the entry "
+                            "it belongs to or give it one, with its licence "
+                            "text" % (env, name))
+    return images, problems
+
+
+def notices(version, envs=(), libdeps=None, build=None):
     """THIRD-PARTY-LICENSES.txt for the ESP32 images."""
     libraries = sorted(esp32_entries(), key=lambda lib: lib.name.lower())
-    entries = list(PLATFORMS) + libraries
-    problems = text_problems(entries)
+    parts = sorted(ESP32_PARTS, key=lambda part: part.name.lower())
+    entries = list(PLATFORMS) + parts + libraries
+    problems = text_problems(entries) + linked_problems(envs, build)[1]
     if problems:
         die("; ".join(problems))
     check_fetched(envs, libdeps)
@@ -488,28 +801,25 @@ def notices(version, envs=(), libdeps=None):
         "iamankushpandit; its source is https://github.com/iamankushpandit/Gume.",
         "The images also contain the software below, each under its own",
         "licence. Each licence text follows in full, exactly as the project",
-        "ships it, at the version these images were built from.",
-        "",
-        "Built on:",
+        "ships it, at the version these images were built from unless the list",
+        "says otherwise. A project that states its terms only at the top of a",
+        "source file has that notice.",
     ]
-    for entry in PLATFORMS:
-        lines.append("  %s %s -- %s" % (entry.name, entry.version,
-                                        entry.licence))
-        lines.append("    copyright %s; %s" % (", ".join(entry.holders),
-                                              entry.url))
-    lines += ["", "Libraries:"]
-    for library in libraries:
-        lines.append("  %s %s -- %s" % (library.name, library.version,
-                                        library.licence))
-        lines.append("    copyright %s; %s" % (", ".join(library.holders),
-                                              library.url))
-    lines += [
-        "",
-        "ESP-IDF's components -- among them FreeRTOS, lwIP, mbedTLS and",
-        "newlib -- are under licences of their own, which ESP-IDF's source",
-        "at v4.4.7 carries beside each component.",
-        "",
-    ]
+    for heading, listed in (("Built on:", PLATFORMS),
+                            ("Which bring with them:", parts),
+                            ("Libraries:", libraries)):
+        lines += ["", heading]
+        for entry in listed:
+            lines.append("  %s %s -- %s" % (entry.name, entry.version,
+                                            entry.licence))
+            lines.append("    copyright %s; %s" % (", ".join(entry.holders),
+                                                  entry.url))
+            if listed is parts:
+                lines += textwrap.wrap("text from " + entry.texts_from, 72,
+                                       initial_indent="    ",
+                                       subsequent_indent="    ",
+                                       break_on_hyphens=False)
+    lines.append("")
     for entry in entries:
         for rel, _ in entry.texts:
             text = read_text(os.path.join(text_dir(entry), *rel.split("/")))

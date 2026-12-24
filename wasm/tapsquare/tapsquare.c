@@ -13,7 +13,7 @@
  *
  * One C file against wasm/braino.h, compiled to WebAssembly by build.sh
  * beside it. The console calls init() once and frame(now) up to fifty times
- * a second; everything here is drawn in the game's own area, below the
+ * a second, and redraw() after it has cleared the screen; everything here is drawn in the game's own area, below the
  * console's top bar, whose size screen_w() and screen_h() give.
  */
 #include "../braino.h"
@@ -192,6 +192,11 @@ BRAINO_EXPORT("init") void init(void) {
     H = braino_screen_h();
     best = braino_score_get();
     state = MENU;
+    repaint = 1;
+}
+
+/* The console has been asleep, or its saver was up: the area is empty. */
+BRAINO_EXPORT("redraw") void redraw(void) {
     repaint = 1;
 }
 

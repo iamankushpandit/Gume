@@ -110,7 +110,8 @@ bool saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t
  * A card has no detect pin on these boards, so the slot is looked at on a
  * cadence -- off the loop, because an empty slot takes about 0.7 s to say
  * so -- and only while watch(true): the runtime says so while the launcher
- * is up and no app is loaded, since a mounted card holds heap an app needs.
+ * is up and no app is loaded, since a mounted card holds heap an app needs,
+ * and while the setup gives players their games.
  * Each time what is found changes (a card in, a card out, another card, a
  * game copied over another; CardLook.h says how a board tells) changes()
  * moves on, and found() copies the list. reading() is true from

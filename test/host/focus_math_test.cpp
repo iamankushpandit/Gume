@@ -102,6 +102,18 @@ int main() {
     CHECK(FocusMath::step(quiz, 3, quiz[0], 0, -1) == 1);
     CHECK(FocusMath::step(quiz, 3, quiz[1], 0, 1) == 0);
 
+    /* A card covers the top of a board: the square the selector was on goes,
+     * and an icon of the header is nearer than the card's middle. The card is
+     * what it goes to. From the header it stays by the header, and with
+     * nothing of the screen's own left there is only the header. */
+    const Box gone = box(100, 36, 127, 63);
+    Box covered[3] = {box(104, 6, 125, 23, true), box(60, 60, 183, 209), box(210, 204, 233, 231)};
+    CHECK(FocusMath::nearest(covered, 3, gone.cx(), gone.cy()) == 0);
+    CHECK(FocusMath::follow(covered, 3, gone) == 1);
+    CHECK(FocusMath::follow(covered, 3, box(130, 6, 150, 23, true)) == 0);
+    CHECK(FocusMath::follow(covered, 1, gone) == 0);
+    CHECK(FocusMath::follow(covered, 0, gone) == -1);
+
     std::printf("focus_math_test: all checks passed\n");
     return 0;
 }

@@ -305,8 +305,8 @@ def take_own_network(binary: str, data: Path, taken: Path, tmp: Path) -> None:
         "BRAINO_CONSOLE_PROFILE": str(profile), "BRAINO_HOTSPOT_SCRIPT": str(script)})
     try:
         wt.until(lambda: any("[hotspot] up" in line for line in c.lines))
-        # The card the console raised itself is up for twenty seconds, which
-        # a slow start can outlast; a phone's "show" raises it as the phone
+        # The card the console raised itself goes once a phone has a seat, as
+        # this one takes; its "show" asks for the card again, as the phone
         # button does.
         phone = seat(c.port, PLAYERS[0])
         phone.send("show")

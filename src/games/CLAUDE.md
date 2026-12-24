@@ -812,11 +812,8 @@ Find every word hidden in a grid. `WordSearchCourse.h` holds the eight
 levels, the word list and the generator, and is pure: a puzzle is a function
 of (level, seed), and `test/host/word_search_course_test.cpp` builds 24,000
 of them. `WordSearchGame.cpp` is the flow and the input, `WordSearchDraw.cpp`
-every pixel but the found-word scenes: `WordSearchArt.cpp` (the scenes that
-stay in their cell, and `drawCell()`), `WordSearchArtLife.cpp` (the ones that
-travel along the word -- swimming, flying, walking, hopping, driving) over
-`WordSearchArtKit.h` (their shared colours, frame and shapes), with the
-word-to-scene table in `WordSearchScenes.h`.
+every pixel but the found words' pictures: `WordSearchCard.cpp` builds those on
+a card over the grid, from bytes in `WordPictures.h`'s format.
 
 - **A word is marked by its two ends, and either way of marking them works.**
   A drag from one end to the other, or taps. The second is not a
@@ -835,7 +832,53 @@ word-to-scene table in `WordSearchScenes.h`.
   filler letters never spell anything on `BLOCKED`, forwards or back. A word
   added to the list must not contain a blocked string either way round; the
   test says which, as it did for SHEEP.
-- **One answer per puzzle.** Found with at most `SLIPS_ALLOWED` slips -- a
+- **Two players are a mode, and the rules of it are `WordSearchTurns.h`'s.**
+  Every visit asks how to play. Two take turns over `WORDS_FOR_TWO`
+  (four) words on the opener's level grid; `WordSearchTwo.cpp` is the flow and
+  `WordSearchTwoDraw.cpp` what only they see, over the rectangles in
+  `WordSearchLayout.h` that both modes share. Six things are load-bearing:
+  - A line is judged by `WordSearch::judge()` alone. Exactly a word is its
+    finder's; a word with letters over on either end is the other player's;
+    no word is nobody's. The turn passes after each. Under three letters,
+    crooked or already found is a slip, and the turn stays.
+  - **Taps never find a word by themselves here** (`twoTap()`, not
+    `tapStep()`): finding it the moment the line is one would make a letter
+    too many impossible, and tell a player when to stop. The last letter
+    pressed again, or Check, judges it; a drag is judged `LIFT_GRACE_MS`
+    after the finger lifts, so a touch that drops out costs nobody a turn.
+  - A given word is finished, in the other player's mark. So every word ends
+    as somebody's, and Hint, which costs the turn, always lets a stuck pair
+    finish.
+  - A player is a shape as well as a colour everywhere -- a disc, a square --
+    and player 2's colour is `secondColour()`'s, because some themes' accent
+    and warning are nearly one colour (`word_search_turns_test.cpp` measures
+    every theme).
+  - Nothing in it moves the ladder, the kept level or the best score.
+  - Leaving mid-puzzle asks Carry on?, and a line half dragged is let go, not
+    judged. The choice and the result keep nothing.
+- **No list is a mode of its own, with a level of its own**
+  (`WordSearchNoList.h`, pure, `word_search_no_list_test.cpp`;
+  `WordSearchNoList.cpp` the rest). The grids are the levels' own; what is in
+  them is not said. Five things are load-bearing:
+  - **A real word is never refused.** Three letters or more, hidden there or
+    not, checked against Mirabble's list: a player who can see PLAN in PLANT
+    is right. A line reads the way it was marked, then the other way.
+  - A line is made as two players make one (`updateLine()`): taps are judged
+    by Check, because CAR found on the way to CARROT would stop the longer
+    word.
+  - The course asks about the hidden words alone -- all but
+    `MISSED_ALLOWED` is right -- and is track 1 (`NO_LIST_TRACK`), so
+    `level wordsearch:1` on the serial console. Done with nothing found is
+    not an answer.
+  - How many are hidden is not said until the end; then the missed ones
+    light, and stay lit until Next.
+  - It moves no best score.
+- **How far the next level is, is on the screen** (`drawGoal()`): a dot for
+  each right puzzle a level takes, full for each in hand, and the number to
+  go. The meter can be below nothing after bad puzzles, so the number can be
+  more than the dots. At the top level there is none, and its room is the
+  eighth word's.
+- **One answer per puzzle**, for one player. Found with at most `SLIPS_ALLOWED` slips -- a
   line that is not a word, or a Hint -- it moves the ladder up; otherwise
   down. Words found along the way are not answers.
 - **Every cell is a stop**, a fill and an outline of one box with the letter
@@ -843,32 +886,33 @@ word-to-scene table in `WordSearchScenes.h`.
   puzzle is live. `repaintUnderRing()` puts the letter back.
 - **Only a new puzzle clears the grid.** A found word, a line being dragged,
   a red line or a hint repaints the cells whose look changed (`drawnLook_`).
-- **A found word plays a scene of what it names, in its own cells only.**
-  Waves roll across SEA, a fish swims along FISH, a star twinkles in each
-  letter of STAR: 22 scenes in kinds (water and weather, falling and
-  settling, growing, walking, swimming, flying, things that go, sound and
-  shine), and Shine -- a light passing along the word -- for the few words
-  no scene draws well. It is the cells' `Playing` look, for `PLAY_MS` (a
-  second) in `STEPS` frames; then they settle to Found with their letters.
-  Three things hold it in its box:
-  - **Each cell is painted whole, then the scene through a viewport a pixel
-    inside it.** A traveller crossing from one letter to the next is drawn in
-    both, clipped to each, so a word in any of the eight directions --
-    diagonals and backwards included -- shows the scene in its own cells and
-    the gap between cells is never touched. The scene starts from the word's
-    first letter and travels the way the word reads (`Path`).
-  - **A frame repaints only the playing cells, and only when its step moves
-    on** (`sceneDrawn_`), about 24 a second: never a full repaint, never a
-    cell outside the word. One scene plays at a time; a word found while
-    another plays cuts it short and its cells settle.
-  - **Which scene is data, keyed by the word.** `WORD_ART` in
-    `WordSearchScenes.h` names each word, never its index, so a word inserted
-    in `WORDS` cannot slide its neighbours' scenes. A word added to the list
-    needs a row there: `test/host/word_search_scenes_test.cpp` fails until
-    it has one, and fails on a row for a word that is not in the list. The
-    subject's colour is fixed art (an orange fox in every theme, as the
-    launcher icons are); a scene with no sky or water of its own stands on
-    the theme's found colour.
+- **A found word ends on a picture of itself, built in front of the player.**
+  A crab's body, its legs, its claws, its eyes; EAR is an ear. Every word has
+  its own drawing and no two share one: `word_search_pictures_test.cpp` fails
+  on a word with none, so a word added to `WORDS` is drawn in the same
+  commit. Five things are load-bearing:
+  - **A picture is bytes, not code and not an image** (`WordPictures.h`): a
+    few shapes in a 100 x 100 box, `NEXT` between the parts, about 95 to 150
+    bytes each. The drawings are in `WordPicturesAnimals.h`, `...Food.h`,
+    `...Things.h` and `...Sky.h`, and `WordPictureTable.h` says which word
+    each is. All of them, and the code that draws them, are about 24 KB on a
+    board. `python tools/word_pictures.py` draws a sheet: **look at a new
+    one at a board's size, on a dark and a light theme.**
+  - **The thing keeps its own colours in every theme, and every shape has
+    the theme's ink round it**, which is what keeps a white swan on a white
+    theme and a black bat on a black one.
+  - **Nothing on the card is ever erased.** A part is painted over the last,
+    and a blink is taken off by painting the last part again, so it has to
+    lie inside what that part covers. When the card goes, its own box and
+    the cells it was over are painted, and nothing else.
+  - **One press finishes the picture, the next closes it**, and it closes by
+    itself after `ENJOY_MS`. Neither press reaches the grid. A finished puzzle, and a turn for two,
+    wait for it.
+  - **While it is up the card is the only stop**: a fill and an outline of
+    one box, with `Ui::setOverlayStops()` round it, so OK finishes or closes
+    the picture whatever square the selector was on. It has to stay under a
+    quarter of the canvas, or the selector takes it for a panel.
+
 ## Mancala
 
 `MancalaRules` (the rules and the computer, pure, host-tested by

@@ -28,6 +28,7 @@
  */
 
 #include <cstdint>
+#include <cstdio>
 #include <string>
 
 namespace HostPhoneServer {
@@ -51,6 +52,18 @@ struct Event {
 constexpr bool inRoom(uint32_t a) {
     return (a >> 24) == 10u || (a >> 20) == 0xAC1u || (a >> 16) == 0xC0A8u
         || (a >> 16) == 0xA9FEu || (a >> 24) == 127u;
+}
+
+/* The same of an address as it is written, "192.168.1.20": the console's own,
+ * before the join card sends phones to it. A console given a public address
+ * would answer none of them, so the card may not offer it. False for anything
+ * that is not an address. */
+inline bool inRoom(const std::string& dotted) {
+    unsigned a = 256, b = 256, c = 256, d = 256;
+    int end = 0;
+    if (std::sscanf(dotted.c_str(), "%3u.%3u.%3u.%3u%n", &a, &b, &c, &d, &end) != 4) return false;
+    if (static_cast<size_t>(end) != dotted.size() || a > 255 || b > 255 || c > 255 || d > 255) return false;
+    return inRoom(static_cast<uint32_t>(a << 24 | b << 16 | c << 8 | d));
 }
 
 /* Listen on `port` (every IPv4 address), answering only a phone inRoom().

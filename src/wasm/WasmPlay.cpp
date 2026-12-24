@@ -181,7 +181,7 @@ m3ApiRawFunction(h_store_load) {
     p.ptr = dst;
     p.a = len;
     if (cardFile(static_cast<char>('0' + slot))) {
-        WasmStack::onConsole([] { cardLoad(); });
+        cardWork([] { cardLoad(); });
     } else {
         memset(dst, 0, static_cast<size_t>(len));
     }
@@ -196,7 +196,7 @@ m3ApiRawFunction(h_store_save) {
     m3ApiCheckMem(src, static_cast<uint32_t>(len));
     p.ptr = const_cast<void*>(src);
     p.a = len;
-    if (cardFile(static_cast<char>('0' + slot))) WasmStack::onConsole([] { cardSave(); });
+    if (cardFile(static_cast<char>('0' + slot))) cardWork([] { cardSave(); });
     m3ApiSuccess();
 }
 
@@ -212,7 +212,7 @@ m3ApiRawFunction(h_console_load) {
     p.ptr = dst;
     p.a = len;
     if (cardFile('c')) {
-        WasmStack::onConsole([] { cardLoad(); });
+        cardWork([] { cardLoad(); });
     } else {
         memset(dst, 0, static_cast<size_t>(len));
     }
@@ -226,7 +226,7 @@ m3ApiRawFunction(h_console_save) {
     m3ApiCheckMem(src, static_cast<uint32_t>(len));
     p.ptr = const_cast<void*>(src);
     p.a = len;
-    if (cardFile('c')) WasmStack::onConsole([] { cardSave(); });
+    if (cardFile('c')) cardWork([] { cardSave(); });
     m3ApiSuccess();
 }
 
@@ -235,7 +235,7 @@ m3ApiRawFunction(h_console_clear) {
     static const uint8_t none = 0;
     p.ptr = const_cast<uint8_t*>(&none);
     p.a = 0;
-    if (cardFile('c')) WasmStack::onConsole([] { cardSave(); });
+    if (cardFile('c')) cardWork([] { cardSave(); });
     m3ApiSuccess();
 }
 
@@ -244,7 +244,7 @@ m3ApiRawFunction(h_score_get) {
     m3ApiReturnType(int32_t);
     p.result = 0;
     if (cardFile('s')) {
-        WasmStack::onConsole([] {
+        cardWork([] {
             bool have = false;
             p.result = static_cast<int32_t>(cardScore(have));
         });
@@ -261,7 +261,7 @@ m3ApiRawFunction(h_score_best) {
     p.b = lowerIsBetter;
     p.result = 0;
     if (cardFile('s')) {
-        WasmStack::onConsole([] {
+        cardWork([] {
             bool have = false;
             const uint32_t best = cardScore(have);
             const uint32_t now = static_cast<uint32_t>(p.a);

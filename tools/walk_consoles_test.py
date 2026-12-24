@@ -28,8 +28,11 @@ that turns and takes cards. This makes short starts of the others:
     speaks of them, Expansions is on no launcher and in no player's list, the
     card's game is nowhere and About has no page about them.
 
-With --apps the first start also gives a player the card's games and reads
-what About and Expansions tell that player before and after.
+With --apps the setups of the consoles that take a card give a player its
+games, one by one, before any launcher has been up, and that player has them
+after it; the first start's card goes in while that list is open. That
+start also reads what About and Expansions tell the
+player then, and once the games are taken away.
 
 And, with a stand-in for the program, the start of tools/walk_test.py's own
 Console: a program that dies is reported at once, and one that serves another
@@ -74,6 +77,7 @@ class Start(Walk):
     def __init__(self, console: Console, shots: Path | None, name: str, turns: bool, cards: bool, titles: dict[str, str]):
         super().__init__(console, shots)
         self.name, self.turns, self.cards, self.titles = name, turns, cards, titles
+        self.put_card_in = None   # called once the list of games is open: the card comes then
 
     def at(self, where: str):
         super().at(f"{self.name}: {where}")
@@ -133,9 +137,9 @@ class Start(Walk):
 
     def anns_games(self):
         """The list Ann's games are given from, one by one. About is ticked,
-        and Expansions where there is one, for tells(). The card's games are
-        not looked for here: a console reads its card once its launcher is up
-        (AppRuntimeWasm.cpp), which on a first run is after this."""
+        and Expansions where there is one, for tells(), and every game of the
+        card's: a new console has had no launcher yet, so the setup looks for
+        the card itself (issue 108)."""
         self.where = f"{self.name}: a player's list of games"
         rows = sorted((b["b"] for b in self.boxes if re.fullmatch(r"\d+ of \d+", b["n"])), key=lambda b: b[1])
         if len(rows) != 2:
@@ -143,17 +147,24 @@ class Start(Walk):
             return
         self.choose(rows[1])
         self.choose("One by one")
+        if self.put_card_in:
+            self.put_card_in()
+            if not self.wait(lambda: any(l.startswith("[wasm] shelf: ") and l.endswith("for the setup")
+                                         for l in self.c.lines), 15):
+                self.fail("a card put in while the list is open is not seen")
+            self.c.settle(0.5)
         listed: set[str] = set()
         for _ in range(30):
             page = self.names(False)
             listed.update(page)
-            for app in ("About", "Expansions"):
+            for app in ("About", "Expansions", *self.titles.values()):
                 if self.find(app) >= 0:
                     self.choose(app)
             if self.find(">") < 0 or not self.choose(">") or self.names(False) == page:
                 break
         self.expect("About" in listed, True, "About in a player's list")
-        self.expect("Expansions" in listed, self.cards, "Expansions in a player's list")
+        for title in ("Expansions", *self.titles.values()):
+            self.expect(title in listed, self.cards, f"{title} in a player's list")
         self.choose("Back")
         self.choose("Back")
 
@@ -274,8 +285,24 @@ class Start(Walk):
     # ------------------------------------------------------- what a player reads
     def tells(self, titles: dict[str, str]):
         """About's count of the games given, and what an empty Expansions
-        says, to a player with none and then with every one of the card's."""
+        says, to a player with every one of the card's, given in the setup,
+        and then with none."""
         self.be("Ann")
+        self.at("a player given the card's games in the setup")
+        words = self.about()
+        self.where = f"{self.name}: About, to a player given the card's games in the setup"
+        want = f"Now: {len(titles)} game{'' if len(titles) == 1 else 's'} given to players"
+        if want not in words:
+            self.fail(f"it does not say {want!r} ({self.about_line(words)!r})")
+        self.where = f"{self.name}: Expansions, to a player given the card's games in the setup"
+        if self.open_app("Expansions"):
+            words = self.said()
+            for title in titles.values():
+                self.expect(title in words, True, repr(title))
+            self.expect("No games to show here" in words, False, "'No games to show here'")
+        self.home()
+        self.at("taking the card's games from a player")
+        self.cable(*(f"game 1 {folder} off" for folder in titles))
         self.at("a player with no games from the card")
         words = self.about()
         self.where = f"{self.name}: About, to a player with no games from the card"
@@ -288,25 +315,19 @@ class Start(Walk):
             for want in ("No games to show here", "Is the card in? Ask the administrator."):
                 self.expect(want in words, True, repr(want))
             for title in titles.values():
-                self.expect(title in words, False, f"{title!r}, which nobody gave this player,")
+                self.expect(title in words, False, f"{title!r}, which was taken from this player,")
         self.be("Admin", admin=True)
-        self.at("giving a player the card's games")
+        self.at("the administrator, with the card's games given to nobody")
         words = self.about()
         if f"Now: {len(titles)} from a card, {len(titles)} waiting" not in words:
             self.fail(f"About does not tell the administrator how many wait ({self.about_line(words)!r})")
-        self.cable(*(f"game 1 {folder} on" for folder in titles))
+
+    def given(self):
+        """The card's games given in the setup are on that player's launcher."""
         self.be("Ann")
-        self.at("a player who has been given the card's games")
-        words = self.about()
-        want = f"Now: {len(titles)} game{'' if len(titles) == 1 else 's'} given to players"
-        if want not in words:
-            self.fail(f"About does not say {want!r} ({self.about_line(words)!r})")
-        if self.open_app("Expansions"):
-            words = self.said()
-            for title in titles.values():
-                self.expect(title in words, True, f"{title!r} in Expansions")
-            self.expect("No games to show here" in words, False, "'No games to show here'")
-        self.home()
+        said = self.launcher_says()
+        for title in self.titles.values():
+            self.expect(title in said, True, f"{title}, given in the setup, on the player's launcher")
 
     @staticmethod
     def about_line(words: str) -> str:
@@ -403,8 +424,12 @@ def main() -> int:
         for name, profile, turns, cards in starts:
             data = Path(tmp) / name.replace(" ", "-")
             data.mkdir()
-            for folder in titles:
-                shutil.copytree(args.apps / folder, data / "apps" / folder)
+            def put_card_in():
+                for folder in titles:
+                    shutil.copytree(args.apps / folder, data / "apps" / folder)
+            late = bool(titles) and name == "no profile"
+            if not late:
+                put_card_in()
             before = {}
             if not turns:
                 before = plain_stored
@@ -417,11 +442,14 @@ def main() -> int:
             try:
                 console = Console(args.binary, data, PANEL, extra=extra)
                 walk = Start(console, args.shots, name, turns, cards, titles)
+                walk.put_card_in = put_card_in if late else None
                 if profile and not any(l.startswith("[console] ") and str(profile) in l and "not used" not in l
                                        for l in console.lines):
                     walk.fail(f"it did not start from {profile.name}")
                 walk.setup()
                 walk.screens()
+                if cards and name != "no profile":
+                    walk.given()
                 if name == "no profile":
                     if titles:
                         walk.tells(titles)

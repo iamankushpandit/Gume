@@ -493,11 +493,11 @@ state, or that README and NOTICE.md do not credit. The README also no longer
 says every picture is MIT or public domain: Human Body's drawings are CC BY
 4.0, and the capitals are ODbL.
 
-**The phone page answers only phones on the console's own network, and the
+**The phone page answers only phones on a private network, and the
 checks reach what 5.16 added.** The page Group games serve now closes, as
 it accepts it, any connection from outside a private network, link-local or
-the machine itself, so a console given a public address still answers
-nobody past its own network. `tools/check_privacy.py` now holds the four
+the machine itself, so a console given a public address answers nobody.
+`tools/check_privacy.py` now holds the four
 outbound flows beyond the firmware: every whole-device Linux image under
 `host/` -- the RG40XX V's and both Raspberry Pi images -- may carry no
 package that reaches out on its own, start no DHCP client at boot, keep
@@ -574,8 +574,7 @@ included. The words that are played with -- the word drawn, a bluff, a word
 spelt, Name one's answers -- stay English, and the lobby says so. The
 page's help names all eight games, not four. With eight players the
 television shows all eight, made smaller or on two rows where it once left
-the last two off. The join card the console raises by itself now goes after
-twenty seconds like the one asked for, and no buzzer round opens under it.
+the last two off. No buzzer round opens while the join card is up.
 A ninth phone sees "The group is full." instead of having it wiped by the
 next update.
 

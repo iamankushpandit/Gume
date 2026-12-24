@@ -302,9 +302,10 @@ jobs:
       # that a copy of the binary carry their notices: the same file a
       # release attaches, with every licence text in full, from the copies
       # kept in tools/third_party/licences/. The page's footer links it. It
-      # refuses a text missing or changed, and a fetched library
-      # tools/third_party.py does not list, so it fails here rather than
-      # publishing an image whose terms it does not carry.
+      # refuses a text missing or changed, a fetched library
+      # tools/third_party.py does not list, and anything in an image built
+      # above that is on no list, so it fails here rather than publishing an
+      # image whose terms it does not carry.
       - name: Put the libraries' licences beside the firmware
         run: python tools/third_party.py notices --out _site/firmware/THIRD-PARTY-LICENSES.txt
 

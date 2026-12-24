@@ -11,6 +11,8 @@
 
 #include "HostCommands.h"
 
+#include "HostTestEnv.h"
+
 #include <cstdlib>
 #include <cstring>
 #include <deque>
@@ -36,7 +38,7 @@ bool take(std::deque<std::string>& queue, char* out, size_t cap) {
 
 bool enabled() {
     static const bool on = [] {
-        const char* v = std::getenv("BRAINO_HOST_COMMANDS");
+        const char* v = HostTestEnv::get("BRAINO_HOST_COMMANDS");
         return v && *v && std::strcmp(v, "0") != 0;
     }();
     return on;

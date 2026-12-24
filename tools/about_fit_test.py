@@ -46,10 +46,11 @@ The program says each page counter it draws, so this knows it has reached the
 last screen, and that a console without a page counts one page fewer.
 
 Run it in Linux or WSL after building host/ with games from a card and the
-test hooks (-DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON):
+test hooks (-DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON), the only build that
+reads the variables this sets (host/src/HostTestEnv.h):
 
-    python3 tools/about_fit_test.py build/host/braino
-    python3 tools/about_fit_test.py build/host/braino --languages Hindi --shots out/
+    python3 tools/about_fit_test.py build/walk/braino
+    python3 tools/about_fit_test.py build/walk/braino --languages Hindi --shots out/
 """
 
 import argparse

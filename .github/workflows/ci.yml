@@ -418,6 +418,13 @@ jobs:
       - name: Check the image carries no other platform's code
         run: python tools/check_platforms.py --elf .pio/build
 
+      # The platform brings other people's libraries already compiled, which
+      # no file in the repository names. The linker's map of the image just
+      # built does, so this fails on one that is not credited, with its
+      # licence text kept, in tools/third_party.py.
+      - name: Check everything in the image is credited
+        run: python tools/check_credits.py --map .pio/build
+
       # SCons stamps every cache entry it reads with the time it read it
       # (os.utime in CacheDir.CacheRetrieveFunc) and writes new ones with the
       # time they were compiled, and this job starts from an empty .pio/build,
@@ -530,6 +537,14 @@ jobs:
         run: |
           cmake -S host -B build/host -DCMAKE_BUILD_TYPE=Release
           cmake --build build/host -j "$(nproc)"
+
+      # The same build as an image's, so none of the variables a test sets --
+      # two of them log what is on the screen, names and all -- may do
+      # anything here (issue 69). walk.yml runs it on a test build, where
+      # every one must.
+      - name: A console ignores the variables a test sets
+        if: needs.plan.outputs.host == 'true'
+        run: python3 tools/test_switches_test.py build/host/braino --expect ignored
 
       # Every test/host/*_test.cpp, each built with the g++ line its own
       # header gives a reader -- there is no list of tests here or in the

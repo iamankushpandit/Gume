@@ -349,6 +349,7 @@ class Console:
         self.data = data
         self.log = log.open("w", encoding="utf-8") if log else None
         self.state: dict = {"screen": "", "boxes": [], "sel": -1, "stage": 0, "back": 0, "more": [0, 0]}
+        self.size = (320, 240)       # what the screens are laid out on, as the program says
         self.changed = time.monotonic()
         self.changes = 0             # walk lines read: a screen that changed and changed back still counts
         self.lines: deque[str] = deque(maxlen=4000)
@@ -388,6 +389,7 @@ class Console:
             except queue.Empty:
                 serving = None
             if serving == self.port:
+                self.says = says        # and what it says next time, for restarts()
                 break
             if serving is None:
                 try:
@@ -438,6 +440,8 @@ class Console:
                 says.put(int(line.rsplit(" ", 1)[1]))
             elif line.startswith("[phones] the page could not listen"):
                 says.put(-1)
+            elif line.startswith("[host] panel ") and ": laid out on " in line:
+                self.size = tuple(int(v) for v in line.rsplit(" ", 1)[1].split("x"))
             elif line.startswith("[words] "):
                 self.words.append(line[8:])
                 continue
@@ -473,9 +477,11 @@ class Console:
         except (RuntimeError, OSError):
             pass
         try:
-            serving = self.serving.get(timeout=START_WAIT)
+            serving = self.says.get(timeout=START_WAIT)
         except queue.Empty:
             raise RuntimeError("the program did not start again") from None
+        if serving is None:
+            raise RuntimeError("the program stopped instead of starting again")
         if serving != self.port:
             raise RuntimeError(f"started again, the program serves its page on {serving}, not {self.port}")
         self.turning = False
@@ -1679,6 +1685,132 @@ class Walk:
 
 # Board::GUEST_INDEX: the slot Guest's writes would be kept under.
 GUEST_SLOT = 5
+
+
+WORD_SEARCH = Path(__file__).resolve().parent.parent / "src" / "games" / "WordSearchCourse.h"
+
+
+class WordSearchPlay:
+    """Word Search played off its own screen: every cell is a control named by
+    its letter, so the grid is read back and the game's words looked for in
+    it. A word found is known by its picture: until it is closed the cells
+    under it are not stops."""
+
+    def __init__(self, walk: "Walk", way: str):
+        self.walk, self.way = walk, way
+        body = re.search(r"WORDS\[[^\]]*\]\s*=\s*\{(.*?)\};", WORD_SEARCH.read_text(encoding="utf-8"), re.S)
+        self.words = sorted(re.findall(r'"([A-Z]{3,})"', body.group(1)) if body else [], key=len, reverse=True)
+        if not self.words:
+            walk.fail("no words read from WordSearchCourse.h")
+
+    def press(self, box: list):
+        if self.way == "keys":
+            self.walk.choose(box)
+        else:
+            # Its middle, over the whole television's screen.
+            w, h = self.walk.c.size
+            self.walk.c.touch((box[0] + box[2]) / 2 / w, (box[1] + box[3]) / 2 / h)
+
+    def control(self, name: str) -> list | None:
+        return next((b["b"] for b in self.walk.boxes if not b["h"] and b["n"] == name), None)
+
+    def cells(self) -> dict:
+        """{(row, column): (letter, box)}, some or all gone while a picture is up."""
+        found = [b for b in self.walk.boxes if not b["h"] and re.fullmatch("[A-Z]", b["n"])]
+        ys = sorted({b["b"][1] for b in found})
+        xs = sorted({b["b"][0] for b in found})
+        return {(ys.index(b["b"][1]), xs.index(b["b"][0])): (b["n"], b["b"]) for b in found}
+
+    def ends(self, cells: dict):
+        """Every word of the game's in the grid: (word, box, box), longest first."""
+        for word in self.words:
+            for (r, c) in cells:
+                for dr in (-1, 0, 1):
+                    for dc in (-1, 0, 1):
+                        line = [(r + dr * k, c + dc * k) for k in range(len(word))]
+                        if (dr or dc) and all(at in cells and cells[at][0] == ch for at, ch in zip(line, word)):
+                            yield word, cells[line[0]][1], cells[line[-1]][1]
+
+    def open(self, how: str) -> bool:
+        """The question the game opens on, answered with `how`."""
+        walk = self.walk
+        for _ in range(3):
+            if self.control(how):
+                self.press(self.control(how))
+                if walk.wait(lambda: len(self.cells()) > 8):
+                    return True
+                walk.fail(f"{how!r} deals no grid (has {walk.names()})")
+                return False
+            if self.control("New game"):
+                self.press(self.control("New game"))
+                walk.wait(lambda: self.control(how))
+                continue
+            walk.c.press("back")
+            if not walk.wait(lambda: walk.s["screen"] == "Launcher"):
+                break
+            tile = next((b for n, b in walk.tiles() if n.startswith("Word Search")), None)
+            if tile is None:
+                break
+            walk.choose(tile)
+            walk.wait(lambda: self.control(how) or self.control("New game"), 6.0)
+        walk.fail(f"never asked how to play (on {walk.s['screen']!r}: {walk.names()})")
+        return False
+
+    def find(self, check: bool) -> bool:
+        """Mark one word by its two ends, and Check where there is one; true
+        when its picture came up and went again."""
+        walk = self.walk
+        cells = self.cells()
+        whole = len(cells)
+        for word, first, last in self.ends(cells):
+            self.press(first)
+            self.press(last)
+            if check:
+                self.press(self.control("Check"))
+            if not walk.wait(lambda: len(self.cells()) < whole, 2.0):
+                continue                     # found before, or not one of this grid's
+            for _ in range(2):               # the rest of the picture, then away
+                if len(self.cells()) >= whole:
+                    break
+                if self.way == "keys":
+                    walk.c.press("ok")
+                else:
+                    walk.c.touch(0.4, 0.5)
+            if not walk.wait(lambda: len(self.cells()) >= whole or self.control("Next") or self.control("Play again"), 6.0):
+                walk.fail(f"the picture of {word} does not go away")
+                return False
+            return True
+        walk.fail("no word in the grid could be marked: " +
+                  " ".join(cells[at][0] for at in sorted(cells)))
+        return False
+
+
+def word_search(walk: "Walk", way: str):
+    """Each of the three ways to play, a word at least in each."""
+    game = WordSearchPlay(walk, way)
+    if game.open("1 player"):
+        game.find(check=False)
+    if game.open("No list") and game.find(check=True):
+        if game.control("Done"):
+            game.press(game.control("Done"))
+        if not walk.wait(lambda: game.control("Next")):
+            walk.fail(f"Done does not end a puzzle with no list (has {walk.names()})")
+        else:
+            game.press(game.control("Next"))
+            if not walk.wait(lambda: game.control("Done") and game.cells()):
+                walk.fail("Next deals no new grid")
+    if game.open("2 players"):
+        game.find(check=True)
+
+
+@plays("wordsearch", "keys")
+def word_search_by_keys(walk: "Walk"):
+    word_search(walk, "keys")
+
+
+@plays("wordsearch", "touch")
+def word_search_by_touch(walk: "Walk"):
+    word_search(walk, "touch")
 
 
 def stop(console: "Console", walk: "Walk") -> list[str]:
