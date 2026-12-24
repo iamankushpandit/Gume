@@ -16,8 +16,8 @@
  *
  * The firmware reads the touch once a frame, at the top of BrainoApp::loop(),
  * and the host reads its keys in HostPlatform::service(), which also runs
- * inside the firmware's delay(). Back, Tab, Prev, Next and an arrow on a
- * slider become a tap on the screen's own control, and that tap used to last
+ * inside the firmware's delay(). Back, Tab, Prev and Next become a tap on
+ * the screen's own control, and that tap used to last
  * 100 ms by the clock: a frame longer than that -- a full repaint on a slow
  * Pi, or any frame under the sanitizers -- went past it whole, and the screen
  * never saw the key. An arrow was read off what was held at each service, so

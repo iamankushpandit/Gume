@@ -100,8 +100,7 @@ was started from. And nothing waits a fixed time for the program to catch
 up: every key is held until the program has read it, and every pause for
 the screen to settle is counted in the program's own turns of its loop as
 well as in seconds, so a slow frame makes the walk slower, not wrong. The
-taps the host makes up itself -- Back, Tab, Prev, Next and an arrow on a
-slider -- are held for whole frames of the firmware's as well as their time
+taps the host makes up itself -- Back, Tab, Prev and Next -- are held for whole frames of the firmware's as well as their time
 (host/src/HostFrameTaps.h), so a slow frame cannot miss them either.
 
 Exit status 1 if anything failed; every failure is listed at the end.
@@ -847,7 +846,7 @@ class Walk:
         self.where = "First-time setup"
         self.check("Setup, first question")
         answer = {1: self.setup_language, 5: self.setup_pin, 6: self.setup_wifi, 8: self.setup_sound,
-                  12: self.setup_nearby}
+                  9: self.setup_look, 12: self.setup_nearby}
         if self.pose:
             answer[3] = self.setup_turning
         met: set[int] = set()
@@ -968,18 +967,53 @@ class Walk:
         self.asking(6, answered=False)
 
     def setup_sound(self):
-        """The header's speaker chooses for this step as its own two cells do.
-        And Left and Right on the slider are the volume's: a program that said
-        they lead to the - and + beside it would send go() and check() a way
-        that is not there."""
+        """The header's speaker chooses for this step as its own two cells do,
+        and the minus and the plus step the volume."""
         for want in ("off", "on"):
             self.choose("speaker", True)
             if f'value="{want}"' not in self.c.ask("get sound"):
                 self.fail(f"the header's speaker did not turn the sound {want}")
             self.asking(8)
-        slider = self.find("slider")    # held upright it is no stop
-        if slider >= 0 and self.boxes[slider]["to"][2:] != [-1, -1]:
-            self.fail("Left and Right on the slider are said to lead off it, and they move it")
+        self.step_level("the sound step")
+
+    def setup_look(self):
+        """The minus and the plus step the brightness."""
+        self.step_level("the light step")
+
+    def level_values(self) -> list[int]:
+        out = []
+        for key in ("brightness", "volume"):
+            m = re.search(r'value="(\d+)"', self.c.ask("get " + key))
+            out.append(int(m.group(1)) if m else -1)
+        return out
+
+    def step_level(self, where: str) -> None:
+        """A level is a minus and a plus with a bar between them that is no
+        stop (issue 185): one arrow goes from the minus to the plus and one
+        back -- Right and Left lying down, whichever the frame turns them to
+        upright -- and each press is one step of the level, at once."""
+        less, more = self.find("-"), self.find("+")
+        if less < 0 or more < 0:
+            self.fail(f"{where}: no minus and plus beside the level (has {self.names()})")
+            return
+        if more not in self.boxes[less]["to"] or less not in self.boxes[more]["to"]:
+            self.fail(f"{where}: no arrow leads from the minus to the plus and back, past the bar")
+        was = self.level_values()
+        self.choose("-")
+        low = self.level_values()
+        self.choose("+")
+        back = self.level_values()
+        moved = [k for k in range(2) if back[k] > low[k] and low[k] <= was[k]]
+        if not moved and 'value="off"' not in self.c.ask("get sound"):
+            self.fail(f"{where}: the minus and the plus did not step a level ({was}, {low}, {back})")
+        # A step is on the tens, so a level of 42 does not come back by its
+        # buttons: put it back as it was, for the checks of what is kept.
+        lines = ["unlock 0000"] + [f"set {key} {value}" for key, value, now in
+                                   zip(("brightness", "volume"), was, back) if value >= 0 and value != now]
+        if len(lines) > 1:
+            for line in lines + ["lock"]:
+                if not self.c.ask(line).startswith("ok"):
+                    self.fail(f"{where}: the console refused {line!r}: {self.c.reply!r}")
 
     def setup_nearby(self):
         """Nearby switched on brings the step that names the consoles in the
@@ -1722,14 +1756,8 @@ class Walk:
             return
         for i in range(sum(n == "tab" for n in self.names())):
             self.check(f"Settings, tab {i + 1}", self.bar)
-            if self.find("slider") >= 0:
-                self.choose("slider")
-                at = self.s["slide"]
-                self.c.press("left")
-                lower = self.s["slide"]
-                self.c.press("right")
-                if not (lower < at and self.s["slide"] > lower):
-                    self.fail(f"the slider does not move with the arrows ({at}, {lower}, {self.s['slide']})")
+            if self.find("+") >= 0:
+                self.step_level(f"Settings, tab {i + 1}")
             for label in ("Change admin PIN",):
                 if self.find(label) >= 0:
                     self.choose(label)

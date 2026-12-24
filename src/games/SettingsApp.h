@@ -12,6 +12,7 @@
 #include "BoardConfig.h"
 #include "engine/Game.h"
 #include "engine/Savers.h"
+#include "hal/LevelSlide.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
 
@@ -176,6 +177,14 @@ private:
     void deletePinDigit();
 
     Tab tab_ = Tab::Device;
+    /* The minus or the plus held down, which steps again on its own until
+     * the finger lifts or leaves it (issue 185, LevelSlide::Repeat). */
+    enum class Held : uint8_t { None, BrightLess, BrightMore, VolumeLess, VolumeMore };
+    Held held_ = Held::None;
+    LevelSlide::Repeat repeat_;
+    Rect heldRect() const;
+    void stepLevel(GameHost& host, Held which, bool held);
+    void markLevel(const Rect& row);
     bool confirmReset_ = false;
     /* Giving the tablet back to Android asks for a second press, like the
      * reset: it ends the full kiosk, which only a cable and a reset made. */

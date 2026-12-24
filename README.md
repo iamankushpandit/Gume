@@ -1394,8 +1394,8 @@ and the speaker: 85 was set by listening on the Freenove's own driver, and 75
 by ear on the 2.8-inch boards, above which the speaker distorts without
 getting meaningfully louder. Two test buttons sit under it, because setting a
 volume you cannot hear while you set it is guesswork: one plays a cue, the
-other says "Let's play Braino!". Dragging the slider plays a note at the new
-level as you go. On a board with no audio path at all the tab says so plainly
+other says "Let's play Braino!". Each press of the minus or the plus beside it
+plays a note at the new level. On a board with no audio path at all the tab says so plainly
 rather than offering controls that do nothing — "this board cannot" and "you
 have muted it" are different things to tell an owner — though every supported
 board has one today. See [Sound](#sound).
@@ -1421,8 +1421,8 @@ Game visibility is **not** here — it is per player, so it lives with the playe
 under *Profiles → the player's pencil → Games*. See [The admin profile](#the-admin-profile).
 
 Brightness floors at **25%, not 0**, deliberately: at lower duty the panel is
-unreadable and a player who dragged the slider to the bottom could not see the
-control needed to undo it.
+unreadable and a player who took it to the bottom could not see the control
+needed to undo it.
 
 **The screen has four positions**, on one split button: *Landscape*,
 *Portrait*, *Landscape 180* and *Portrait 180*. The right half of the button

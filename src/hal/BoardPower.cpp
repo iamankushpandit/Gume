@@ -306,20 +306,54 @@ bool Board::isBatteryCritical() {
 }
 
 uint8_t Board::brightness() {
-    const uint8_t v = prefs_.getUChar("bright", 100);
-    if (v < BRIGHTNESS_MIN) return BRIGHTNESS_MIN;
-    return v > 100 ? 100 : v;
+    if (!brightLevel_.known()) {
+        uint8_t v = prefs_.getUChar("bright", 100);
+        if (v < BRIGHTNESS_MIN) v = BRIGHTNESS_MIN;
+        brightLevel_.know(v > 100 ? 100 : v);
+    }
+    return brightLevel_.value();
 }
 
 void Board::setBrightness(uint8_t percent) {
     if (percent < BRIGHTNESS_MIN) percent = BRIGHTNESS_MIN;
     if (percent > 100) percent = 100;
+    brightLevel_.set(percent);
     prefs_.putUChar("bright", percent);
     /* Not while the panel sleeps: that would light the backlight over a dark
-     * panel. Unreachable from the Settings slider -- nobody can touch it with
-     * the screen off -- but the serial console can set brightness at any
-     * time, and displayWake() re-applies the stored value anyway. */
+     * panel. Unreachable from Settings' minus and plus -- nobody can touch
+     * them with the screen off -- but the serial console can set brightness
+     * at any time, and displayWake() re-applies the stored value anyway. */
     if (!displayAsleep_) applyBrightness();
+}
+
+/* The minus and the plus of the two levels (issue 185). Every level given
+ * used to be stored, a press in Settings and each step of a drag in the
+ * setup alike: on Linux and Android that is the whole settings file
+ * rewritten and synced on the loop's thread, so on a tablet the screen
+ * followed the finger in half-second steps; on a board, a flash write. Now every step is applied
+ * at once and stored once the presses stop -- LevelSlide.h. */
+bool Board::stepBrightness(bool up, bool held) {
+    const uint8_t next = LevelSlide::stepped(brightness(), up, BRIGHTNESS_MIN, 100);
+    if (!brightLevel_.slide(next, millis(), held)) return false;
+    if (!displayAsleep_) applyBrightness();
+    return true;
+}
+
+bool Board::stepVolume(bool up, bool held) {
+    const uint8_t next = LevelSlide::stepped(volume(), up, 0, AUDIO_VOLUME_MAX);
+    if (!volumeLevel_.slide(next, millis(), held)) return false;
+    applyVolume(next);
+    return true;
+}
+
+void Board::tickLevels(uint32_t nowMs, bool fingerDown) {
+    if (brightLevel_.due(nowMs, fingerDown)) prefs_.putUChar("bright", brightLevel_.take());
+    if (volumeLevel_.due(nowMs, fingerDown)) prefs_.putUChar("sndVol", volumeLevel_.take());
+}
+
+void Board::settleLevels() {
+    if (brightLevel_.owed()) prefs_.putUChar("bright", brightLevel_.take());
+    if (volumeLevel_.owed()) prefs_.putUChar("sndVol", volumeLevel_.take());
 }
 
 void Board::applyBrightness() {

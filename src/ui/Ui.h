@@ -280,7 +280,23 @@ bool wifiUp();
  * A control that lies about its range is worse than one with a shorter range. */
 void drawSlider(Ui::Renderer& tft, const Rect& r, uint8_t pct, uint8_t minPct,
                 uint8_t maxPct = 100);
-uint8_t sliderValueAt(const Rect& r, int16_t x, uint8_t minPct, uint8_t maxPct = 100);
+
+/* A level set by a minus at the left end of `row` and a plus at its right
+ * end, with drawSlider()'s bar between them showing it (issue 185, the
+ * owner's decision of 24 December 2026): the brightness and the volume, in
+ * Settings and in the first-time setup. The bar takes no touch and is no
+ * stop for a selector; the two buttons are each a fill and an outline of
+ * one rectangle, so the d-pad stops on them. A press is one step
+ * (LevelSlide.h, Board::stepVolume()). */
+constexpr int16_t LEVEL_BUTTON_W = 40;
+constexpr int16_t LEVEL_BUTTON_GAP = 8;
+Rect levelLess(const Rect& row);
+Rect levelMore(const Rect& row);
+Rect levelBar(const Rect& row);
+/* The two buttons, and the bar between them. `live` false draws all three
+ * as a control that does nothing now (muted, or not the administrator's). */
+void drawLevel(Ui::Renderer& tft, const Rect& row, uint8_t pct, uint8_t minPct,
+               uint8_t maxPct, bool live);
 
 /* Browser-style tab. The selected one is filled with `page` -- the colour of
  * whatever lies under the strip, the ground unless the caller says otherwise

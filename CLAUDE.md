@@ -2677,7 +2677,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           player's own theme and saver, or the console's;
                           pure and host-tested), StartLevels (a new
                           console's sound and brightness; pure,
-                          host-tested), TrafficLog (every
+                          host-tested), LevelSlide (a level's
+                          minus and plus: each step applied at
+                          once, stored once; pure, host-tested), TrafficLog (every
                           request to the internet, kept 31 days; pure and
                           host-tested) + BoardTraffic (its NVS key and
                           lwIP's SNTP answers), PowerProbe (what each

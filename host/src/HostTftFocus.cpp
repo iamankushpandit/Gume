@@ -110,9 +110,6 @@ void TFT_eSPI::noteFocusLabel(const char* text, int32_t cx, int32_t cy) {
  * the control: that is the control repainting its own contents. A launcher tile
  * does that on every page turn, and a label's background does it all the time. */
 void TFT_eSPI::forgetFocusUnder(int32_t x, int32_t y, int32_t w, int32_t h) {
-    if (x <= slider_.x && y <= slider_.y && x + w >= slider_.x + slider_.w && y + h >= slider_.y + 8 && h > 8) {
-        slider_ = SliderMark{};
-    }
     for (FocusMark& m : focus_) {
         if (!m.valid) continue;
         const int32_t cx = m.x + m.w / 2;
@@ -124,44 +121,7 @@ void TFT_eSPI::forgetFocusUnder(int32_t x, int32_t y, int32_t w, int32_t h) {
     }
 }
 
-/* Ui::drawSlider()'s track, and the shorter fill over it that says how far. */
-void TFT_eSPI::noteSliderFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r) {
-    if (h != 8 || r != 4 || w < 1) return;
-    if (vpDatum_) {
-        x += vpX_;
-        y += vpY_;
-    }
-    if (slider_.pending && x == slider_.x && y == slider_.y && w <= slider_.w) return;
-    if (w < 60) return;
-    slider_ = SliderMark{true, false, rotation_, x, y, w, 0};
-}
-
-void TFT_eSPI::noteSliderHandle(int32_t x, int32_t y, int32_t r) {
-    if (vpDatum_) {
-        x += vpX_;
-        y += vpY_;
-    }
-    if (!slider_.pending || r != 10 || y != slider_.y + 4 || x < slider_.x || x > slider_.x + slider_.w) return;
-    slider_.pending = false;
-    slider_.valid = true;
-    slider_.handle = x;
-}
-
-bool TFT_eSPI::slider(Slider& out) const {
-    if (!slider_.valid || slider_.rot != rotation_ || (rotation_ & 1) == 0) return false;
-    int16_t ax = 0, ay = 0, bx = 0, by = 0, hx = 0, hy = 0, fx = 0, tx = 0;
-    logicalToFrame(slider_.x - 11, slider_.y + 4 - 13, ax, ay);
-    logicalToFrame(slider_.x + slider_.w + 11, slider_.y + 4 + 13, bx, by);
-    logicalToFrame(slider_.handle, slider_.y + 4, hx, hy);
-    logicalToFrame(slider_.x, slider_.y, fx, hy);
-    logicalToFrame(slider_.x + slider_.w, slider_.y, tx, hy);
-    out = Slider{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by),
-                 std::min(fx, tx), std::max(fx, tx), hx};
-    return true;
-}
-
 void TFT_eSPI::forgetFocus() {
-    slider_ = SliderMark{};
     for (FocusMark& m : focus_) m.valid = false;
     focusFill_ = FocusFill{};
 }
@@ -233,8 +193,6 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
         logicalToFrame(t.x + t.w - 1, t.bottom - 1, bx, by);
         out[count++] = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), false, "tab"};
     }
-    Slider s;
-    if (count < max && slider(s)) out[count++] = FocusBox{s.x0, s.y0, s.x1, s.y1, false, "slider"};
     for (const Icon icon : {Icon::Home, Icon::Profile, Icon::Lock, Icon::Mute, Icon::Phone, Icon::Rotate, Icon::Settings}) {
         const IconTrack* t = iconTrack(icon);
         if (!t || count >= max) continue;

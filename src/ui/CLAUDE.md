@@ -288,7 +288,7 @@ The lesson generalises: when a theme "can't be done", check for a colour that is
 
 ## Widgets
 
-`drawButton()` (3D bevel + shadow), `drawTopBar()` (Home, Lock, Mute, the title, gear, clock, Wi-Fi/sync badges), `drawSlider()`, `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
+`drawButton()` (3D bevel + shadow), `drawTopBar()` (Home, Lock, Mute, the title, gear, clock, Wi-Fi/sync badges), `drawSlider()` and `drawLevel()` (a minus, `drawSlider()`'s bar, a plus: the brightness and the volume, whose bar takes no touch -- issue 185), `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
 
 **A button's label is never measured by the screen that draws it.** `drawButton()`'s font is the largest the label may take; `ButtonText.h` (pure, `test/host/answers_whole_test.cpp`) says which size and how many lines hold it whole -- that size, then two lines of it where the button is tall enough, then Caption on one line or two, broken at a space or after a hyphen -- and only a label none of those holds is cut; a translation that no size holds says it in fewer words. Human Body chose font 2 by `r.w - 10` while the button cut by `r.w - 12`, and "Part with a job" read "Part with a j" (issue 194): one rule, one measure. A quiz with a new course adds its answers to that test.
 

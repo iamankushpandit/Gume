@@ -352,6 +352,8 @@ bool Board::isAdminProfile(uint8_t profileIndex) {
 void Board::factoryReset() {
     Watchdog::pause();
     Serial.println("[reset] erasing all stored data");
+    brightLevel_.forget();   // a stepped level owes nothing to a console being erased
+    volumeLevel_.forget();
     clearWifiCredentials();   // and off the network, which can outlive this program
     DataFiles::removeAll();   // practice history: the data partition's files
     prefs_.clear();

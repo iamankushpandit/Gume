@@ -99,7 +99,7 @@ int tapCount = 0;
 
 /* The page keys -- X and Y on a pad, PageUp and PageDown on a keyboard --
  * press the screen's own Prev or Next button, exactly as a finger would; so
- * do Back, Tab and an arrow on a slider. The panel shim knows where those
+ * do Back and Tab. The panel shim knows where those
  * buttons are because it drew them (TFT_eSPI::pagerTarget()); on a screen
  * with no pager the keys do nothing, rather than pressing whatever happens
  * to sit in that corner. Each tap is down for a whole frame of the
@@ -190,7 +190,7 @@ bool focusOn = false;
 bool focusShown = false;
 HostFocus::Box focusBox;
 /* How the selected control was drawn (radius, fill, outline), when the panel
- * saw it drawn; `drawn` false for a tab, the slider, a header icon or a party
+ * saw it drawn; `drawn` false for a tab, a header icon or a party
  * game's button, whose colours are read off the frame instead. */
 TFT_eSPI::FocusBox focusLook{};
 /* Each arrow press is one step, and a held arrow repeats by time and by
@@ -373,9 +373,9 @@ void stepDrag(int dir, const TFT_eSPI::ScrollArea& area, float dt, uint32_t now)
  * (HostTestEnv.h), because a name on the screen is in it: one line of JSON whenever the
  * screen's name, its controls or the selected one changes -- each control's
  * box, its words, and where each arrow goes from it (-1 for nowhere), worked
- * out by the arithmetic the selector moves by. Left and Right on a slider move
- * its handle (stepFocus()), so they go nowhere. `back` says whether the screen
- * has a Back of its own. */
+ * out by the arithmetic the selector moves by. `back` says whether the screen
+ * has a Back of its own. A level's bar is no stop: its minus and plus are
+ * (Ui::drawLevel()), and Left and Right go between them as anywhere else. */
 void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, bool stage) {
     int sel = -1;
     for (int i = 0; i < count && focusOn; ++i) {
@@ -403,10 +403,7 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
         }
     };
     put(Watchdog::context());
-    TFT_eSPI::Slider slide;
-    const bool slides = panel && panel->slider(slide);
-    line += "\",\"slide\":" + std::to_string(slides ? slide.handle : -1);
-    line += ",\"stage\":" + std::to_string(stage) + ",\"sel\":" + std::to_string(sel) +
+    line += "\",\"stage\":" + std::to_string(stage) + ",\"sel\":" + std::to_string(sel) +
             ",\"back\":" + std::to_string(panel && panel->backTarget(bx, by)) +
             ",\"more\":[" + std::to_string(lists && area.moreAbove) + "," +
             std::to_string(lists && area.moreBelow) + "],\"boxes\":[";
@@ -416,9 +413,7 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
             const int n = HostFocus::step(boxes, count, b, 0, dy);
             return n >= 0 ? n : HostFocus::stepBeyond(boxes, count, b, dy);
         };
-        const bool onSlider = slides && !stage && b.x0 == slide.x0 && b.y0 == slide.y0 && b.x1 == slide.x1 &&
-                              b.y1 == slide.y1;
-        auto across = [&](int dx) { return onSlider ? -1 : HostFocus::step(boxes, count, b, dx, 0); };
+        auto across = [&](int dx) { return HostFocus::step(boxes, count, b, dx, 0); };
         if (i) line += ',';
         line += "{\"b\":[" + std::to_string(b.x0) + "," + std::to_string(b.y0) + "," +
                 std::to_string(b.x1) + "," + std::to_string(b.y1) + "],\"h\":" + std::to_string(b.header) +
@@ -552,7 +547,7 @@ void noticeNewContent(const HostFocus::Box* boxes, const TFT_eSPI::FocusBox* raw
  * four answers (Human Body's senses) changes no words at all. The next
  * question shows as the pressed button turning another colour -- right or
  * wrong -- and then back to its own, or as the screen repainting whole. A
- * switch that stays its new colour, a tab, the slider or the header does
+ * switch that stays its new colour, a tab or the header does
  * neither, and keeps the selector where it is. */
 void noticeAnswered(const HostFocus::Box* boxes, const TFT_eSPI::FocusBox* raw, int count, int owned,
                     uint32_t now) {
@@ -783,16 +778,7 @@ int stepFocus(uint32_t now) {
     focusBox = boxes[at];
 
     int scroll = 0;
-    TFT_eSPI::Slider slide;
-    const bool onSlider = owned == 0 && screenUp() && panel->slider(slide) && focusBox.x0 == slide.x0 &&
-                          focusBox.y0 == slide.y0 && focusBox.x1 == slide.x1 && focusBox.y1 == slide.y1;
-    if (onSlider && !arriving && dx != 0) {
-        /* Along its track by a tenth, as a press there. Never off its end. */
-        if (newPress || repeat) {
-            const int to = std::max<int>(slide.from, std::min<int>(slide.to, slide.handle + dx * (slide.to - slide.from) / 10));
-            if (to != slide.handle) tapAt(static_cast<int16_t>(to), static_cast<int16_t>(focusBox.cy()));
-        }
-    } else if (!arriving && (dx != 0 || dy != 0)) {
+    if (!arriving && (dx != 0 || dy != 0)) {
         int next = HostFocus::step(boxes, count, focusBox, dx, dy);
         /* Up from the top of a list that has more above is the list, not the
          * header over it: the header is there when the list has run out. */
@@ -829,7 +815,7 @@ int stepFocus(uint32_t now) {
             }
         }
     }
-    cursorX = static_cast<float>(onSlider ? slide.handle : focusBox.cx());   // OK leaves a slider as it is
+    cursorX = static_cast<float>(focusBox.cx());
     cursorY = static_cast<float>(focusBox.cy());
     focusLook = TFT_eSPI::FocusBox{};
     focusLook.header = focusBox.header;
@@ -866,7 +852,7 @@ void stepCursor(uint32_t now) {
         focusOn = false;
         keysInUse = false;
     }
-    byPhone = arrowByPhone;   // a page the arrow turns, or a slider it moves
+    byPhone = arrowByPhone;   // a page the arrow turns
     const int padScroll = stepFocus(now);
     byPhone = false;
 
@@ -1010,8 +996,8 @@ void ringLook(Overlay& o) {
     static Overlay cached;
     const HostFocus::Box& b = o.box;
     const bool header = focusLook.header;
-    /* The ground under a header glyph's ring, or a tab's or a slider's own
-     * fill: read off the frame where the ring will sit, or just inside. */
+    /* The ground under a header glyph's ring, or a tab's own fill: read off
+     * the frame where the ring will sit, or just inside. */
     const uint16_t sampled = focusLook.drawn ? 0
                              : header        ? framePixel(b.x0 - 1, b.y0 - 1)
                                              : framePixel(b.x0 + 2, (b.y0 + b.y1) / 2);
@@ -1447,7 +1433,7 @@ HostPlatform::Contact contact(uint32_t now) {
         }
     } else if (controlTaps.down(c.x, c.y) &&
                (!controlTaps.fromPhone() || HostPhones::mayPress(now, c.x, c.y))) {
-        c.down = true;   // Back, Tab, a page key, a slider's arrow: HostFrameTaps.h
+        c.down = true;   // Back, Tab, a page key: HostFrameTaps.h
     } else if (drag.active) {
         c.down = true;
         c.x = drag.x;

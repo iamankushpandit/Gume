@@ -14,6 +14,7 @@
 #include "engine/Game.h"
 #include "engine/SetupFlow.h"
 #include "hal/Board.h"
+#include "hal/LevelSlide.h"
 #include "ui/Ui.h"
 
 class LauncherApp;
@@ -202,8 +203,13 @@ private:
     bool stepCell(GameHost& host, uint8_t i, Cell& out);
     void stepPress(GameHost& host, uint8_t i);
     bool sliderRect(GameHost& host, Rect& out) const;
-    void dragSlider(GameHost& host, int16_t x);
-    void setSlider(GameHost& host, uint8_t value);
+    /* One step of the minus or the plus (`up`) beside the sound's or the
+     * brightness's bar: applied now, stored once the presses stop (issue
+     * 185, Board::stepVolume()). `held` is a step a held button made. */
+    void stepSlider(GameHost& host, bool up, bool held);
+    /* The minus or the plus held down steps again on its own until the
+     * finger lifts or leaves it. False when no level button is held. */
+    bool holdSlider(GameHost& host, const TouchPoint& touch);
     void drawSlider(GameHost& host);
     void chooseOrientation(GameHost& host, uint8_t position);
     void chooseTheme(GameHost& host, bool on);
@@ -256,7 +262,10 @@ private:
     SetupFlow::TourPage tourPage_ = SetupFlow::TourPage::Tiles;
     uint8_t player_ = 0;            // whose pane is up
     uint8_t nameFor_ = NO_PLAYER;   // NO_PLAYER: somebody new
-    bool dragging_ = false;
+    /* The cell of the minus or the plus held down, NO_CELL for none. */
+    static constexpr uint8_t NO_CELL = 0xFF;
+    uint8_t heldCell_ = NO_CELL;
+    LevelSlide::Repeat repeat_;
     uint8_t shownWifi_ = 0;
     uint32_t wifiLookMs_ = 0;
     /* Naming the consoles nearby: how many are heard, how many of those have

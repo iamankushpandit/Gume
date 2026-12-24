@@ -1125,17 +1125,29 @@ void drawSlider(Ui::Renderer& tft, const Rect& r, uint8_t pct, uint8_t minPct,
     tft.fillCircle(hx, cy, 6, accent);
 }
 
-uint8_t sliderValueAt(const Rect& r, int16_t x, uint8_t minPct, uint8_t maxPct) {
-    if (maxPct < minPct) maxPct = minPct;
-    const int16_t pad = 11;
-    const int16_t x0 = static_cast<int16_t>(r.x + pad);
-    const int16_t span = static_cast<int16_t>(r.w - 2 * pad);
-    if (span <= 0) return minPct;
+Rect levelLess(const Rect& row) { return Rect{row.x, row.y, LEVEL_BUTTON_W, row.h}; }
 
-    int32_t rel = x - x0;
-    if (rel < 0) rel = 0;
-    if (rel > span) rel = span;
-    return static_cast<uint8_t>(minPct + (rel * (maxPct - minPct)) / span);
+Rect levelMore(const Rect& row) {
+    return Rect{static_cast<int16_t>(row.x + row.w - LEVEL_BUTTON_W), row.y, LEVEL_BUTTON_W, row.h};
+}
+
+Rect levelBar(const Rect& row) {
+    return Rect{static_cast<int16_t>(row.x + LEVEL_BUTTON_W + LEVEL_BUTTON_GAP), row.y,
+                static_cast<int16_t>(row.w - 2 * (LEVEL_BUTTON_W + LEVEL_BUTTON_GAP)), row.h};
+}
+
+/* The setup's minus and plus as they always were: a button in the panel's
+ * colour, or the surface's with muted ink when it does nothing now. The bar
+ * is cleared first because its handle moves; the buttons are idempotent. */
+void drawLevel(Ui::Renderer& tft, const Rect& row, uint8_t pct, uint8_t minPct,
+               uint8_t maxPct, bool live) {
+    const uint16_t fill = live ? COLOR_PANEL : COLOR_SURFACE;
+    const uint16_t ink = live ? COLOR_TEXT : COLOR_MUTED;
+    drawButton(tft, levelLess(row), "-", fill, COLOR_OUTLINE, ink, false, Ui::Type::Text);
+    drawButton(tft, levelMore(row), "+", fill, COLOR_OUTLINE, ink, false, Ui::Type::Text);
+    const Rect bar = levelBar(row);
+    tft.fillRect(bar.x, bar.y, bar.w, bar.h, COLOR_BG);
+    drawSlider(tft, bar, pct, minPct, maxPct);
 }
 
 void drawChip(Ui::Renderer& tft, const Rect& r, const char* label, const char* value) {

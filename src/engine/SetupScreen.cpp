@@ -80,7 +80,8 @@ void SetupScreen::start(SetupFlow::Mode mode, Board& board) {
  * back from the Wi-Fi or the Nearby screen. */
 void SetupScreen::begin(GameHost& host) {
     want_ = Want::None;
-    dragging_ = false;
+    heldCell_ = NO_CELL;
+    repeat_.release();
     peerLookMs_ = 0;
     if (onStep(Step::NearbyNames)) watchPeers(host);   // what Nearby named, at once
     markFullDirty();
@@ -95,7 +96,8 @@ SetupScreen::Want SetupScreen::take() {
 void SetupScreen::show(Pane pane) {
     pane_ = pane;
     page_ = 0;
-    dragging_ = false;
+    heldCell_ = NO_CELL;
+    repeat_.release();
     note_ = nullptr;
     Ui::clearOverlayStops();
     /* What the footer says of its Next, which it says again as it is drawn. */
@@ -343,14 +345,7 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
         watchPeers(host);
         if (step_ != Step::NearbyNames) return;     // gone on: a press was for what was there
     }
-    if (dragging_) {
-        if (touch.down) {
-            dragSlider(host, touch.x);
-        } else {
-            dragging_ = false;
-        }
-        return;
-    }
+    if (holdSlider(host, touch)) return;
     if (!touch.justPressed) return;
     if (onStep(Step::Tour)) {
         updateTour(host, touch);
@@ -360,12 +355,10 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
      * closer together than the slop round them, the last one is as close to
      * the footer, and on a panel 240 wide so are the footer's own buttons. */
     if (pressCell(host, touch.x, touch.y, 0)) return;
+    /* The bar between the minus and the plus shows the level and takes no
+     * touch, nor lends one to the buttons beside it (issue 185). */
     Rect slider;
-    if (sliderRect(host, slider) && slider.contains(touch.x, touch.y, 0)) {
-        dragging_ = true;
-        dragSlider(host, touch.x);
-        return;
-    }
+    if (sliderRect(host, slider) && slider.contains(touch.x, touch.y, 0)) return;
     if (pane_ == Pane::Name) {
         const int16_t w = static_cast<int16_t>(host.display().width());
         const int16_t h = static_cast<int16_t>(host.display().height());

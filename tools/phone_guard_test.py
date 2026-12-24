@@ -143,7 +143,7 @@ def look(console: wt.Console) -> tuple:
     """What is on the screen: its name, the join card or group game over it,
     which control is selected, and every control with where it is."""
     s = console.state
-    return (s["screen"], s["stage"], s["sel"], s.get("slide", 0),
+    return (s["screen"], s["stage"], s["sel"],
             tuple((b["n"], tuple(b["b"])) for b in s["boxes"]))
 
 
@@ -153,21 +153,21 @@ def told_apart(before: tuple, after: tuple) -> str:
         return f"the screen went from {before[0]!r} to {after[0]!r}"
     if before[1] != after[1]:
         return f"what covers the screen went from {before[1]} to {after[1]}"
-    old, new = [n for n, _ in before[4]], [n for n, _ in after[4]]
+    old, new = [n for n, _ in before[3]], [n for n, _ in after[3]]
     if old != new:
         return f"the controls went from {old[:12]} to {new[:12]}"
-    for (name, was), (_, now) in zip(before[4], after[4]):
+    for (name, was), (_, now) in zip(before[3], after[3]):
         if was != now:
             return f"the control {name!r} went from {was} to {now}"
-    return f"the selection went from {before[2]} to {after[2]}, or the slider from {before[3]} to {after[3]}"
+    return f"the selection went from {before[2]} to {after[2]}"
 
 
 def clocks_own(before: tuple, after: tuple) -> bool:
     """Whether all that changed is a clock drawn on the screen, which turns by
     itself: its cards are boxes with no name. Settings plays the flip clock on
     its Power tab."""
-    named = [[b for b in looked[4] if b[0] not in ("", "AM", "PM")] for looked in (before, after)]
-    return before[:4] == after[:4] and named[0] == named[1]
+    named = [[b for b in looked[3] if b[0] not in ("", "AM", "PM")] for looked in (before, after)]
+    return before[:3] == after[:3] and named[0] == named[1]
 
 
 def try_everything(console: wt.Console, phone: Phone):
@@ -453,11 +453,11 @@ def a_quiz(walk: Watched, stranger: Phone):
     walk.wait(lambda: stranger.state("phase") == "buzz", 20)
     # An answer is marked, with every button where it was, and the next moves
     # on to another question: other words on them.
-    question = [name for name, _ in look(console)[4]]
+    question = [name for name, _ in look(console)[3]]
     for _ in range(5):
         if not buzz_and_answer(walk, stranger):
             return
-        if walk.wait(lambda: [name for name, _ in look(console)[4]] != question, 3):
+        if walk.wait(lambda: [name for name, _ in look(console)[3]] != question, 3):
             break
     else:
         walk.fail("five answers in a quiz pressed nothing")
@@ -1186,7 +1186,7 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
             return walk.failures
         if not in_settings(walk, "Reset device"):
             return walk.failures
-        # By way of the control above it: an arrow sideways on the slider slides it.
+        # By way of the control above it, the language, rather than the brightness's minus and plus.
         if not (walk.go("< English >") and walk.choose("Reset device") and walk.go("Tap to ERASE")):
             return walk.failures
         practice = data / "files" / "p1-math"

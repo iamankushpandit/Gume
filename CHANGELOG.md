@@ -335,6 +335,26 @@ Botany, Space, Math and Flags drawn on the PC build at 512x384; tested by
 `test/host/type_zoom_test.cpp`; `BRAINO_TYPE_ZOOM=tablet` shows it on the
 PC build. Not yet seen on a tablet.
 
+**The brightness and the volume are set with a minus and a plus, and stored
+once (issue 185).** On the Galaxy Tab A the screen's brightness changed in
+steps half a second to almost two apart. Two things made it: Settings'
+sliders moved only where a finger came down, never where it was dragged, and
+every level a slider was given was stored at once -- on Linux and Android
+that is the whole settings file written again and synced, on the loop's
+thread. Now, in Settings and in the first-time setup alike, each level is a
+minus at the left end of its bar and a plus at the right: one press is one
+step of 10, ending exactly at the lowest and the highest level, and a button
+held down goes on a step at a time at a calm pace. The bar between them
+shows the level and takes no touch. Each step is seen or heard at once, and
+the level is stored once: a second after the presses stop, when a finger
+that held a button lifts, and if the screen is left, the console goes idle
+or locks, or the program ends. With a remote, OK on a button is a step, and
+Left and Right move the selector between the buttons as anywhere else
+instead of sliding the bar. The keys and the serial console store at once
+as before, and Reset device stores nothing a press still owed.
+`test/host/level_slide_test.cpp` counts the stores. Not yet seen on a
+tablet.
+
 **Time's hour hand is one solid hand on a tablet.** It was two lines a
 pixel apart, which on a 320x240 canvas are one hand two pixels wide; on a
 canvas stretched by a fraction -- the Galaxy Tab A, the Portal+, the 4-inch

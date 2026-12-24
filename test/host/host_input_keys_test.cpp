@@ -126,7 +126,6 @@ bool TFT_eSPI::nextStopTarget(int16_t& fx, int16_t& fy) const {
 }
 bool TFT_eSPI::nextTabTarget(int16_t&, int16_t&) const { return false; }
 bool TFT_eSPI::scrollArea(ScrollArea&) const { return false; }
-bool TFT_eSPI::slider(Slider&) const { return false; }
 bool TFT_eSPI::paintClipFrame(int16_t&, int16_t&, int16_t&, int16_t&) const { return false; }
 
 namespace HostPhones {

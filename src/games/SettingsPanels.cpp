@@ -378,7 +378,7 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
         snprintf(label, sizeof(label), "%u%%", board.brightness());
         tft.drawString(label, panelW_ - 8, static_cast<int16_t>(brightRect().y - 10), Ui::Type::Caption);
         tft.setTextDatum(TL_DATUM);
-        Ui::drawSlider(tft, brightRect(), board.brightness(), Board::BRIGHTNESS_MIN);
+        Ui::drawLevel(tft, brightRect(), board.brightness(), Board::BRIGHTNESS_MIN, 100, admin);
     }
 }
 
@@ -582,8 +582,8 @@ void SettingsApp::renderSoundTab(GameHost& host) {
     tft.drawString(label, panelW_ - 8, static_cast<int16_t>(volumeRect().y - SOUND_CAPTION_H), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 
-    Ui::drawSlider(tft, volumeRect(), present ? board.volume() : 0, 0,
-                   Board::AUDIO_VOLUME_MAX);
+    Ui::drawLevel(tft, volumeRect(), present ? board.volume() : 0, 0,
+                  Board::AUDIO_VOLUME_MAX, live);
 
     const uint16_t testFill = live ? Ui::accent() : Ui::shade(Ui::panel(), 80);
     const uint16_t testInk = live ? Ui::onFill(testFill) : Ui::muted();

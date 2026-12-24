@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**190 promises: 151 proved by a test, 19 only by hand, 20 open.**
+**191 promises: 152 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -357,31 +357,33 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 183 | On Android the volume slider is the tablet's media volume in both directions: every step of the tablet's own is reached from the slider, a level set on the tablet comes back as the slider shows it, and the slider's ends are the tablet's ends | `host/android/CLAUDE.md` | `system_levels_test.cpp`: the Tab A's 15 steps and others, from 1 to 100, every round trip both ways, and the ends | source, Android | host | test |
 | 184 | On Android, where the tablet keeps its own brightness or volume beside Braino's, Settings says so in words where the slider's caption is, and what would make the slider the tablet's | `host/android/CLAUDE.md` | By hand: on a tablet without Modify system settings, open Settings' Device tab and read the brightness caption; give the permission and read it again | Android | — | hand |
+| 185 | The brightness and the volume, in Settings and the first-time setup, are set by a minus and a plus whose every press is one step of 10, ending exactly at each end, which held down goes on a step at a time; each step is applied at once and the level is stored once: a second after the presses stop, when a held button is let go, and when the screen is left, the console goes idle or locks, or the program ends; the keys and the serial console store at once, and Reset device stores nothing a press owed | `src/hal/LevelSlide.h` | `level_slide_test.cpp`: the steps over every range, quick presses, a hold and its repeat, a hold to the end, every way out, a level set between presses, an erase, the clock going round; `walk_test.py`: the minus and the plus step a level, and one arrow leads from one to the other and back, on both Settings tabs and both setup steps, lying and upright | source, Linux | host, walk | test |
 
 ## Keeping a tablet on Braino
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 185 | Keeping the tablet on Braino is asked only where the platform can pin the screen, after Nearby, and can be skipped | docs/ANDROID-KIOSK.md | `setup_flow_test.cpp` (testKiosk: asked only with the platform's yes, in its place, resumed while it still applies) | source | host | test |
-| 186 | On an Android tablet a Yes pins Braino at every start with Android's own question, Settings turns it off, and as the device owner Braino locks the screen with no question and gives the tablet back from Settings | docs/ANDROID-KIOSK.md | By hand: a tablet pinned from the setup, restarted, unpinned from Settings; a reset tablet made device owner over `adb`, then given back | Android | — | hand |
+| 186 | Keeping the tablet on Braino is asked only where the platform can pin the screen, after Nearby, and can be skipped | docs/ANDROID-KIOSK.md | `setup_flow_test.cpp` (testKiosk: asked only with the platform's yes, in its place, resumed while it still applies) | source | host | test |
+| 187 | On an Android tablet a Yes pins Braino at every start with Android's own question, Settings turns it off, and as the device owner Braino locks the screen with no question and gives the tablet back from Settings | docs/ANDROID-KIOSK.md | By hand: a tablet pinned from the setup, restarted, unpinned from Settings; a reset tablet made device owner over `adb`, then given back | Android | — | hand |
 
 ## Answers in their buttons
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 187 | An answer is never cut short in its button, in any language: too long for a line, it goes onto two, and only then into the smaller letters | README | `answers_whole_test.cpp`: every answer each quiz's course can deal, and its translations, laid into that game's own button with the boards' glyph widths by the one rule `Ui::drawButton()` follows (`src/ui/ButtonText.h`) | source | host | test |
-| 188 | Only the administrator changes a player: for a player or Guest the picker has no pencil and no Add Player, and nothing opens where they stand; the administrator's PIN is good for one visit, and every rename, new player, game's tick, removal and theme asks for it again | README | `picker_edit_test.cpp` (the rule, and that each of those doors asks it), `walk_test.py` (no pencil or Add Player for Ann or Guest, by keys and by touch; the PIN once a visit), `phone_guard_test.py` (editing: a paired phone's keys and touch reach the PIN pad or nothing) | source, PC | host, walk | test |
+| 188 | An answer is never cut short in its button, in any language: too long for a line, it goes onto two, and only then into the smaller letters | README | `answers_whole_test.cpp`: every answer each quiz's course can deal, and its translations, laid into that game's own button with the boards' glyph widths by the one rule `Ui::drawButton()` follows (`src/ui/ButtonText.h`) | source | host | test |
+| 189 | Only the administrator changes a player: for a player or Guest the picker has no pencil and no Add Player, and nothing opens where they stand; the administrator's PIN is good for one visit, and every rename, new player, game's tick, removal and theme asks for it again | README | `picker_edit_test.cpp` (the rule, and that each of those doors asks it), `walk_test.py` (no pencil or Add Player for Ann or Guest, by keys and by touch; the PIN once a visit), `phone_guard_test.py` (editing: a paired phone's keys and touch reach the PIN pad or nothing) | source, PC | host, walk | test |
 
 ## The launcher's writing
 
-| 189 | A game's name on the launcher is always a step of the type scale above its subtitle -- 26px over 16px or 16px over 8px, never one size -- on every panel, both ways up, in every language | CHANGELOG (issue 193), `CLAUDE.md` | `tile_text_test.cpp` (every pair a step apart; `choosePair()` gives the largest that fits for every pattern of fits, and on every panel, way up and language never two alike) | source | host | test |
+| 190 | A game's name on the launcher is always a step of the type scale above its subtitle -- 26px over 16px or 16px over 8px, never one size -- on every panel, both ways up, in every language | CHANGELOG (issue 193), `CLAUDE.md` | `tile_text_test.cpp` (every pair a step apart; `choosePair()` gives the largest that fits for every pattern of fits, and on every panel, way up and language never two alike) | source | host | test |
 
 
 ## Elements' chart
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 190 | On Elements' Explore a line goes round each family's area, every gas has a folded corner and every liquid waves along its foot, told apart by shape and not by colour, seen in every theme, lit and dimmed | README | `element_atom_test.cpp` (the line on every side where another family or nobody is, on no other, and closed at every corner; eleven gases and two liquids; both marks on every size of square, clear of the symbol), `check_contrast.py` (the line beside every family dimmed, the marks on each family's tint, lit and dimmed), `walk_test.py` (a square picked and left is as it was, its mark and its family's line with it) | source, PC | host, plan, walk, walk-cards | test |
+| 191 | On Elements' Explore a line goes round each family's area, every gas has a folded corner and every liquid waves along its foot, told apart by shape and not by colour, seen in every theme, lit and dimmed | README | `element_atom_test.cpp` (the line on every side where another family or nobody is, on no other, and closed at every corner; eleven gases and two liquids; both marks on every size of square, clear of the symbol), `check_contrast.py` (the line beside every family dimmed, the marks on each family's tint, lit and dimmed), `walk_test.py` (a square picked and left is as it was, its mark and its family's line with it) | source, PC | host, plan, walk, walk-cards | test |
+
 
 ## Checks and tests that guard how it works
 

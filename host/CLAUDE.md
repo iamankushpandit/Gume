@@ -361,9 +361,10 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   back on the first control, topmost then leftmost (`noticeAnswered()`,
   `noticeNewContent()`). Left where it was, it pointed at an answer nobody
   had chosen yet.
-- **A slider is a stop** (`TFT_eSPI::slider()`, read off `Ui::drawSlider()`).
-  Left and right press its track a tenth lower or higher; OK leaves it as it
-  is.
+- **A level's bar is no stop; its minus and plus are** (`Ui::drawLevel()`,
+  issue 185). Left and Right go between them as between any two controls,
+  and OK on one is a step. The bar was a stop once, whose Left and Right
+  pressed its track a tenth lower or higher.
 - **An icon is recognised by what it is drawn from, so redrawing one in `Ui`
   can lose it here.** The gear went from lines to triangles and no remote
   could open Settings until `iconDrawn()` followed. `tools/walk_test.py`
@@ -1175,7 +1176,7 @@ Everything else reads that one answer:
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
 | `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |
 | `src/HostInput.cpp` | What a press means, with no SDL in it: the d-pad's selector, the crosshair, each control's job, `BRAINO_TAPS`, and the one touch point all of it becomes. Every time is passed in. It was the middle of `HostPlatform.cpp`, split out unchanged (scripted d-pad walks photograph byte-identical before and after) so a platform without SDL can run the same selector rather than a copy. |
-| `src/HostFrameTaps.h` | How long a press the host makes up lasts -- a tap on Back, Tab, a page key or a slider, a BOOT press, A, a key typed on a phone, a finger on its touch pad -- in the firmware's frames as well as milliseconds, whether a phone's key asked for it, and each arrow press one step; pure, header-only, host-tested. |
+| `src/HostFrameTaps.h` | How long a press the host makes up lasts -- a tap on Back, Tab or a page key, a BOOT press, A, a key typed on a phone, a finger on its touch pad -- in the firmware's frames as well as milliseconds, whether a phone's key asked for it, and each arrow press one step; pure, header-only, host-tested. |
 | `src/HostSwipe.h` | A swipe across a pager screen pressing its Prev or Next, for the mouse here and Android's touchscreen; pure, header-only, host-tested. |
 | `src/HostConsole.cpp`, `HostConsoleDetect.cpp` | Which handheld this is: reading a profile from `consoles/`, and finding this console's from the device tree. Nothing under `include/boards/` has a counterpart chosen at run time; this is it. |
 | `src/HostControls.h` | Which control does which job on that console: a forwarder to `src/hal/ControlJobs.h`, pure arithmetic, tested for every combination of controls. |
@@ -1740,12 +1741,12 @@ quiet machine and fails on the release runner.
 **A press the host makes up is held in frames, not milliseconds**
 (`src/HostFrameTaps.h`, pure, tested by
 `test/host/host_frame_taps_test.cpp`; issues 51 and 85). Back, Tab, Prev and
-Next, and an arrow on a slider, become a tap on the screen's own control,
+Next become a tap on the screen's own control,
 and Back where a screen has none, or Home, a BOOT press. Each used to last
 100ms by the clock (`tapAt()`), however long the key was held, so a
 firmware loop longer than that went past it whole and the key was lost --
-under the sanitizers on a busy machine, a Settings slider that did not
-move and a Back that did nothing. `HostMain.cpp` now calls
+under the sanitizers on a busy machine, a Settings slider (as it was then)
+that did not move and a Back that did nothing. `HostMain.cpp` now calls
 `HostInput::frameBegins()` before every `loop()`; a tap goes down as a
 frame begins and comes up only once that whole frame has seen it and
 100ms have passed, and the next waits for a whole frame up and 60ms, so
@@ -1799,8 +1800,8 @@ worst place for a press -- in a build configured with
 `-DBRAINO_TEST_HOOKS=ON` and in no other (`host/CMakeLists.txt`): no image
 is built with it. It is how this was shown: with every frame 300ms slower
 and the sanitizers on, a remote pressing Next and Prev four times each on
-the launcher, then Tab eight times and a slider's arrows eight times in
-Settings, lost every one of those presses before the change, and Back on
+the launcher, then Tab eight times and (as Settings was then) a slider's
+arrows eight times in Settings, lost every one of those presses before the change, and Back on
 the administrator's PIN pad as well. After it, none was lost, and neither
 was any of four presses of Back on Settings' new-PIN pad.
 

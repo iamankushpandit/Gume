@@ -612,26 +612,29 @@ void Board::tickAudio() {
 }
 
 uint8_t Board::volume() {
-    if (!volumeCached_) {
+    if (!volumeLevel_.known()) {
         uint8_t stored = prefs_.getUChar("sndVol", AUDIO_VOLUME_DEFAULT);
         /* Clamp on the way out as well as on the way in: the ceiling is a
          * product decision that could be lowered in a later build, and a value
          * stored under the old one must not survive it. */
         if (stored > AUDIO_VOLUME_MAX) stored = AUDIO_VOLUME_MAX;
-        cachedVolume_ = stored;
-        volumeCached_ = true;
+        volumeLevel_.know(stored);
 #if GUME_HAS_AUDIO_DAC || GUME_HAS_AUDIO_I2S
         outputVolume = stored;
 #endif
     }
-    return cachedVolume_;
+    return volumeLevel_.value();
 }
 
 void Board::setVolume(uint8_t percent) {
     if (percent > AUDIO_VOLUME_MAX) percent = AUDIO_VOLUME_MAX;
-    cachedVolume_ = percent;
-    volumeCached_ = true;
+    volumeLevel_.set(percent);
     prefs_.putUChar("sndVol", percent);
+    applyVolume(percent);
+}
+
+void Board::applyVolume(uint8_t percent) {
+    (void)percent;   // a board with no sound has nothing to set
 #if GUME_HAS_AUDIO_CODEC
     if (codecUp) applyCodecVolume(percent);
 #elif GUME_HAS_AUDIO_DAC || GUME_HAS_AUDIO_I2S

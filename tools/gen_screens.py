@@ -2954,17 +2954,30 @@ def settings_device(position="Landscape"):
     button(d, (164, 160, 144, 30), "Reset device", shade(ERROR, 70), on_fill(shade(ERROR, 70)))
     d.text((8, 194), "Brightness", font=F1, fill=MUTED)
     d.text((312 - d.textlength("80%", font=F1), 194), "80%", font=F1, fill=MUTED)
-    # slider: track, filled portion, handle -- mirrors Ui::drawSlider
-    r = (8, 204, 304, 32)
-    cy = r[1] + r[3] // 2
-    pad, span = 11, r[2] - 22
-    fill = int((80 - 25) / 75 * span)
-    d.rounded_rectangle([r[0] + pad, cy - 4, r[0] + pad + span, cy + 4], 4, fill=PANEL, outline=OUTLINE)
-    d.rounded_rectangle([r[0] + pad, cy - 4, r[0] + pad + fill, cy + 4], 4, fill=ACCENT)
-    hx = r[0] + pad + fill
+    settings_level(d, (8, 204, 304, 32), (80 - 25) / 75)
+    return im
+
+
+def settings_level(d, r, frac):
+    """Ui::drawLevel(): a minus at the left end, a plus at the right
+    (Ui::LEVEL_BUTTON_W 40, 8 between), and Ui::drawSlider()'s bar between
+    them -- track, filled portion, handle. The bar takes no touch (issue
+    185)."""
+    x, y, w, h = r
+    button(d, (x, y, 40, h), "-")
+    button(d, (x + w - 40, y, 40, h), "+")
+    bar = (x + 48, y, w - 96, h)
+    cy = bar[1] + bar[3] // 2
+    pad, span = 11, bar[2] - 22
+    fill = int(frac * span)
+    d.rounded_rectangle([bar[0] + pad, cy - 4, bar[0] + pad + span, cy + 4], 4, fill=PANEL, outline=OUTLINE)
+    # ACCENT, not a chosen blue -- Ui::drawSlider takes the theme's colour.
+    # The mock once showed blue on all nine, which is how the slider's own
+    # hard-coded blue survived the pass that fixed the buttons.
+    d.rounded_rectangle([bar[0] + pad, cy - 4, bar[0] + pad + fill, cy + 4], 4, fill=ACCENT)
+    hx = bar[0] + pad + fill
     d.ellipse([hx - 10, cy - 10, hx + 10, cy + 10], fill=SURFACE, outline=OUTLINE)
     d.ellipse([hx - 6, cy - 6, hx + 6, cy + 6], fill=ACCENT)
-    return im
 
 
 def settings_device_180():
@@ -3269,19 +3282,7 @@ def settings_sound():
     d.text((8, track_y - 12), "Volume", font=F1, fill=MUTED)
     d.text((312 - d.textlength("70%", font=F1), track_y - 12), "70%",
            font=F1, fill=MUTED)
-    r = (8, track_y, 304, 32)
-    cy = r[1] + r[3] // 2
-    pad, span = 11, r[2] - 22
-    fill = int(70 / 85 * span)          # value / AUDIO_VOLUME_MAX
-    d.rounded_rectangle([r[0] + pad, cy - 4, r[0] + pad + span, cy + 4], 4,
-                        fill=PANEL, outline=OUTLINE)
-    # ACCENT, not a chosen blue -- Ui::drawSlider and SettingsPanels both take
-    # the theme's colour. The mock showed blue on all nine, which is how the
-    # slider's own hard-coded blue survived the pass that fixed the buttons.
-    d.rounded_rectangle([r[0] + pad, cy - 4, r[0] + pad + fill, cy + 4], 4, fill=ACCENT)
-    hx = r[0] + pad + fill
-    d.ellipse([hx - 10, cy - 10, hx + 10, cy + 10], fill=SURFACE, outline=OUTLINE)
-    d.ellipse([hx - 6, cy - 6, hx + 6, cy + 6], fill=ACCENT)
+    settings_level(d, (8, track_y, 304, 32), 70 / 85)   # value / AUDIO_VOLUME_MAX
     button(d, (8, tests_y, 144, h), "Test sound", ACCENT, on_fill(ACCENT))
     button(d, (164, tests_y, 144, h), "Say hello", ACCENT, on_fill(ACCENT))
     # An ordinary panel button because it stays live while the console is

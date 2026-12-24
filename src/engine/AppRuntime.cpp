@@ -219,6 +219,10 @@ void BrainoApp::loop() {
 #endif
     board_.tickRadioDuty();   // a no-op unless the station is on demand
     board_.tickRgb();
+    /* A level stepped by its minus or plus is stored a second after the
+     * last step, or as a finger that held a button lifts (issue 185): the
+     * raw finger, since a swallowed one is still on the glass. */
+    board_.tickLevels(nowMs, rawTouch.down);
     /* Releases the BLE controller once Wi-Fi is down, when switching the
      * beacon off had to leave it up to avoid a coexistence-teardown panic. */
     BleBeacon::tickRadio();
@@ -772,6 +776,7 @@ void BrainoApp::leaveActiveGame() {
         return;
     }
     const char* leaving = Watchdog::context();
+    board_.settleLevels();   // a level stepped and not stored yet is stored now
     /* A join request belongs to the visit it was made for: taken, or not,
      * it goes when that screen does (settleCarryOn() sets it afresh). */
     asking_join_ = false;
