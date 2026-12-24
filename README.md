@@ -1019,8 +1019,10 @@ Device settings — theme, screen saver, screen position, brightness, Wi-Fi, tim
 zone, the BLE beacon — stay global. The theme and the saver are the console's
 default: the administrator can give a player their own in **Profiles → Edit →
 Theme and saver**, where the saver plays in a window as it is chosen, and the
-console turns to that player's colours when they are picked. Players cannot
-change it themselves; the administrator and Guest always see the console's.
+console turns to that player's colours when they are picked. The screen that
+asks who is playing is always in the console's, whoever played last. Players
+cannot change it themselves; the administrator and Guest always see the
+console's.
 
 ### Accessibility
 

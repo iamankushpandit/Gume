@@ -116,9 +116,13 @@ private:
     void replyIdentify(Print& out);
     void repaintAfterConsoleChange();
     void refreshAfterProfileChange();
-    /* Puts the active player's theme on (theirs or the console's); true when
-     * it changed. See AppRuntimeContext.cpp. */
+    /* Puts on the theme of the screen that is up: the active player's (theirs
+     * or the console's), and the console's while somebody is being asked who
+     * is playing. True when it changed. See AppRuntimeContext.cpp. */
     bool applyPlayerLook();
+    /* The player picker, any page of it, is up, or is what the saver, sleep
+     * or the lock screen will hand back to. */
+    bool pickerUp() const { return activeGame_ == &games_.profile; }
 
 public:
 

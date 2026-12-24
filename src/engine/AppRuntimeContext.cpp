@@ -82,12 +82,19 @@ bool BrainoApp::consolePlayerScore(uint8_t slot, const char* key, uint32_t& out)
     return true;
 }
 
-/* The theme the active player sees: their own if the administrator gave
- * them one, the console's if not (Board::activeThemeMode()). Called on every
- * change of screen, from leaveActiveGame(), so a change of player has the
- * new theme in place before the next screen's first, full, paint. */
+/* The one rule for the theme on the panel. A screen is in the active
+ * player's: their own if the administrator gave them one, the console's if
+ * not (Board::activeThemeMode()). The screen that asks who is playing is
+ * nobody's, so it is in the console's, although the last player stays the
+ * active one until somebody is chosen (ProfileApp::theme()).
+ *
+ * Called on every change of screen: from leaveActiveGame(), so a change of
+ * player has the new theme in place before the next screen's first, full,
+ * paint, and from enterApp() and relaunchActiveGame(), before the picker's. */
 bool BrainoApp::applyPlayerLook() {
-    const Ui::Theme want = static_cast<Ui::Theme>(board_.activeThemeMode());
+    const Ui::Theme want = static_cast<Ui::Theme>(
+        pickerUp() ? games_.profile.theme(board_)
+                   : static_cast<uint8_t>(board_.activeThemeMode()));
     if (Ui::currentTheme() == want) return false;
     Ui::setTheme(want);
     return true;

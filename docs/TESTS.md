@@ -105,7 +105,7 @@ the board images.
 | 51 | A new PIN is typed twice and kept only if both agree | README | none yet: a walk step on Change admin PIN | — | — | open |
 | 52 | A new console's PIN is 0000 until the setup's administrator chooses one | README, PRIVACY | `walk_test.py`: the setup's Keep 0000 and the PIN typed after it; `setup_flow_test.cpp` | PC | walk, host | test |
 | 53 | Each player's game list is their own, keyed by the game, and a player removed takes only their own | README | `game_visibility_test.cpp` | source | host | test |
-| 54 | A player's own theme and saver are the administrator's to give, and Guest has none | README | `player_look_test.cpp` | source | host | test |
+| 54 | A player's own theme and saver are the administrator's to give, Guest has none, and the screen that asks who is playing is in the console's, whoever played last | README | `player_look_test.cpp`; `walk_test.py`: after a player with a theme of their own, that screen and the lock screen over it are in the console's theme, one set over the cable meanwhile included, and a theme being picked for a player goes with the administrator's session | source, PC | host, walk, walk-cards | test |
 | 55 | The lock screen is an accidental-touch guard: a hold of about a second unlocks, and it returns to the same screen | README, SECURITY | `walk_test.py` (the padlock, the hold and the screen after it) | PC | walk, walk-cards | test |
 | 56 | The player picker stays open to everyone, so the administrator can always get back in | README | `walk_test.py`: Guest and the player reach Profiles from the launcher's name | PC | walk, walk-cards | test |
 

@@ -809,6 +809,7 @@ void BrainoApp::relaunchActiveGame() {
     if (activeGame_ != nullptr) {
         activeGame_->begin(*this);
         pressedInGame_ = false;     // begun again: nothing in it yet
+        applyPlayerLook();          // the picker may have been showing a player's
         /* Same reasoning as launch() and goHome(): starting a screen over is a
          * whole-screen repaint, and this one does not even render here -- it
          * leaves that to the next loop iteration, which would otherwise use

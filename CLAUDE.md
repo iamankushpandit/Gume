@@ -1564,10 +1564,15 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   see the console's, so the console's own setting is always what an
   administrator is looking at when changing it. `Board::activeThemeMode()` /
   `activeSaverStyle()` answer for the active player from a RAM mirror reset
-  wherever the visibility mirror is; `BrainoApp::applyPlayerLook()` sets the
-  theme in `leaveActiveGame()`, so a change of player is in the new theme
-  before the next screen's full paint, and the saver reads
-  `activeSaverStyle()` as it starts.
+  wherever the visibility mirror is. **The screen that asks who is playing is
+  the console's**, whoever played last: they are still the active player while
+  it is up, so `BrainoApp::applyPlayerLook()`, the one place that decides the
+  theme on the panel, asks `ProfileApp::theme()` there -- the console's, or
+  the one being picked while the administrator is on *Theme and saver* -- and
+  a saver that starts over it is the console's too. It runs as a screen is
+  left, so a change of player is in the new theme before the next screen's
+  full paint, once the next has begun, and as idle ends an administrator's
+  session.
 - **The admin PIN gates every route to admin powers**: switching to the admin
   profile, opening its Edit menu (rename plus its per-player game list), and
   the serial console's `unlock` (see "The serial console"). One profile is admin

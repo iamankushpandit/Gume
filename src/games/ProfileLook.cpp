@@ -14,8 +14,9 @@
  * step is stored at once (Board::setPlayerLook()), as a tick in the games
  * list is. The theme being picked is put on the panel and the whole screen
  * repainted in it, so the administrator sees what the player will see; Back
- * puts the administrator's own back. A saver step repaints the rows and
- * starts the preview over, nothing else. Laid out against the live panel. */
+ * puts the console's back, which the rest of this screen is drawn in
+ * (theme()). A saver step repaints the rows and starts the preview over,
+ * nothing else. Laid out against the live panel. */
 
 #include "ProfileApp.h"
 
@@ -37,6 +38,14 @@ constexpr uint8_t SAVER_COUNT = static_cast<uint8_t>(Savers::Style::Count);
 bool ProfileApp::lookOffered(Board& board) const {
     return board.isAdminProfile(board.activeProfile()) &&
            PlayerLook::hasOwn(menuFor_, Board::GUEST_INDEX, board.adminProfileIndex());
+}
+
+/* Asked by the runtime (BrainoApp::applyPlayerLook()) and by this page as a
+ * theme is picked. Nobody but the administrator gives a look, so the one being
+ * picked goes when their session does. */
+uint8_t ProfileApp::theme(Board& board) const {
+    return PlayerLook::onPicker(phase_ == Phase::Look && lookOffered(board), lookDraft_.theme,
+                                static_cast<uint8_t>(board.themeMode()), THEME_COUNT);
 }
 
 Rect ProfileApp::lookNameRect(uint8_t row, int16_t screenW, int16_t screenH) const {
@@ -66,9 +75,8 @@ void ProfileApp::openLook(GameHost& host) {
     lookDraft_ = board.playerLook(menuFor_);
     lookPreviewRunning_ = false;
     lookPreviewOnly_ = false;
-    Ui::setTheme(static_cast<Ui::Theme>(PlayerLook::effective(
-        lookDraft_.theme, static_cast<uint8_t>(board.themeMode()), THEME_COUNT)));
     phase_ = Phase::Look;
+    Ui::setTheme(static_cast<Ui::Theme>(theme(board)));
     markFullDirty();
 }
 
@@ -76,7 +84,7 @@ void ProfileApp::updateLook(GameHost& host, const TouchPoint& touch) {
     Board& board = host.board();
     if (!lookOffered(board)) {          // never a player's own control
         phase_ = Phase::Pick;
-        Ui::setTheme(static_cast<Ui::Theme>(board.activeThemeMode()));
+        Ui::setTheme(static_cast<Ui::Theme>(theme(board)));
         markFullDirty();
         return;
     }
@@ -86,7 +94,7 @@ void ProfileApp::updateLook(GameHost& host, const TouchPoint& touch) {
     if (touch.justPressed) {
         if (gamesBackRect(W).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             phase_ = Phase::Menu;
-            Ui::setTheme(static_cast<Ui::Theme>(board.activeThemeMode()));
+            Ui::setTheme(static_cast<Ui::Theme>(theme(board)));
             markFullDirty();
             return;
         }
@@ -103,8 +111,7 @@ void ProfileApp::updateLook(GameHost& host, const TouchPoint& touch) {
             board.setPlayerLook(menuFor_, lookDraft_);
             board.beepOk();
             if (row == 0) {
-                Ui::setTheme(static_cast<Ui::Theme>(PlayerLook::effective(
-                    lookDraft_.theme, static_cast<uint8_t>(board.themeMode()), THEME_COUNT)));
+                Ui::setTheme(static_cast<Ui::Theme>(theme(board)));
                 markFullDirty();
             } else {
                 lookPreviewRunning_ = false;   // the rows, and the preview from the start

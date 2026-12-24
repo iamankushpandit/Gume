@@ -275,6 +275,7 @@ class Remote:
             raise RuntimeError(head.decode(errors="replace"))
         self.sock.settimeout(None)
         self.stage: dict = {}        # what the party game last told this phone
+        self.look: dict = {}         # the colours on the console's screen, as last told
         self.answers = 0             # "you" messages: one for each hello the program has handled
         self.paired = False          # whether the console takes this phone's remote keys
         self.heard = threading.Condition()
@@ -298,7 +299,9 @@ class Remote:
                         break
                     body, buf = buf[at:at + size], buf[at + size:]
                     if body.startswith(b'{"t":"state"'):
-                        self.stage = json.loads(body).get("stage") or {}
+                        said = json.loads(body)
+                        self.stage = said.get("stage") or {}
+                        self.look = said.get("look") or self.look
                     elif body.startswith(b'{"t":"paired"'):
                         with self.heard:
                             self.paired = True
@@ -1224,6 +1227,17 @@ class Walk:
             self.c.press("tab")
         return self.choose("Set up again") and self.wait_screen("Setup")
 
+    def ground(self) -> str:
+        """What the theme on the screen is drawn on, as every phone is told it."""
+        self.c.turn(2)
+        self.c.remote.sync()
+        return self.c.remote.look.get("bg", "")
+
+    def shows(self, ground: str, where: str):
+        got = self.ground()
+        if got != ground:
+            self.fail(f"{where}: in the wrong theme, on {got} and not {ground}")
+
     def picker(self) -> bool:
         return self.choose("name", True) and self.wait_screen("Profiles")
 
@@ -1649,12 +1663,89 @@ class Walk:
         self.wait(lambda: self.find("Guest") >= 0, 3.0)
         self.home()
 
+    def own_theme(self, player: str, slot: int):
+        """README: the administrator may give a player a theme of their own,
+        and the screen that asks who is playing is in the console's all the
+        same, whoever played last. Called while that player plays."""
+        self.home()
+        self.at(f"{player}'s own theme")
+
+        def cable(*lines: str):
+            for line in lines:
+                if not self.c.ask(line).startswith("ok"):
+                    self.fail(f"the console refused {line!r}: {self.c.reply!r}")
+
+        was = re.search(r'value="([^"]+)"', self.c.ask("get theme"))
+        was = was.group(1) if was else "Dark"
+        one, two = [t for t in ("Paper", "Ocean", "Dusk") if t != was][:2]
+        cable("unlock 0000", f"look {slot} theme console")
+        consoles = self.ground()
+        cable(f"look {slot} theme {one}")
+        if self.ground() == consoles:
+            self.fail(f"{player}'s launcher is not in the theme {player} was given")
+        asked = "Who is playing"
+        self.picker()
+        self.shows(consoles, f"{asked}, after {player}")
+        self.choose("lock", True)
+        self.wait_screen("Asleep")
+        self.c.press("ok")
+        if self.wait_screen("Locked"):
+            self.shows(consoles, f"The lock screen over {asked!r}")
+        self.unlock()
+        self.wait_screen("Profiles")
+        self.shows(consoles, f"{asked}, after the lock screen")
+        # The cable changes both while it is up: the console's is on it at
+        # once, the player's not before they are chosen.
+        cable("unlock 0000", f"set theme {two}")
+        new = self.ground()
+        if new == consoles:
+            self.fail(f"{asked}: a theme set over the cable is not on it")
+        cable(f"look {slot} theme {was}")
+        self.shows(new, f"{asked}, with {player}'s theme changed over the cable")
+        self.choose(player)
+        self.wait_screen("Launcher")
+        self.shows(consoles, f"The launcher, {player} chosen")
+        self.picker()
+        self.shows(new, f"{asked}, after {player} again")
+        self.choose("Done")
+        self.wait_screen("Launcher")
+        self.shows(consoles, "The launcher, with nobody chosen")
+        cable(f"look {slot} theme console", f"set theme {was}", "lock")
+
+    def try_theme(self):
+        """The administrator on the second player's Theme and saver: a theme
+        is on the screen as it is picked, off it with Back, and on it again
+        with the page. Leaves one on, and that page open."""
+        consoles = self.ground()
+        edits = [b["b"] for b in self.boxes if b["n"] == "Edit"] if self.picker() else []
+        if len(edits) < 2 or not self.go(edits[1]):
+            self.fail(f"no second player to edit ({self.names()})")
+            return
+        self.c.press("ok", 0.12)
+        if self.find("Cancel") < 0:                  # as in players()
+            self.pin("0000")
+        self.choose("Theme and saver")
+        for _ in range(3):              # the first may be the console's own
+            self.choose(">")
+            if self.ground() != consoles:
+                break
+        own = self.ground()
+        if own == consoles:
+            self.fail("a theme picked for a player is not on the screen")
+        self.c.press("back")
+        self.shows(consoles, "A player's menu, back from Theme and saver")
+        self.choose("Theme and saver")
+        self.shows(own, "Theme and saver, opened again")
+
     def idle_ends_admin(self):
         """README: a console put down is nobody's. Left alone as the
         administrator until the screen saver comes up by itself, it comes back
-        as Guest -- by the clock, not by the padlock header_controls() presses."""
+        as Guest -- by the clock, not by the padlock header_controls() presses.
+        A theme being picked for a player goes with the session."""
         self.home()
         self.at("Left alone as the administrator")
+        consoles = self.ground()
+        self.try_theme()
         was = re.search(r'value="(\d+)"', self.c.ask("get saver"))
         for line in ("unlock 0000", "set idle saver", "set saver 30", "lock"):
             if not self.c.ask(line).startswith("ok"):
@@ -1662,15 +1753,21 @@ class Walk:
         if not self.wait(lambda: self.s["screen"] == "ScreenSaver", 60.0):
             self.fail(f"no screen saver after 30 seconds (on {self.s['screen']!r})")
             return
+        self.c.press("ok")
+        if self.wait_screen("Locked"):
+            self.shows(consoles, "The lock screen, over a theme being picked")
         if not self.unlock():
             self.fail(f"the console does not come back from the saver (on {self.s['screen']!r})")
+        self.shows(consoles, "Who is playing, over a theme being picked")
         self.admin = False
+        self.home()
         if self.wait_screen("Launcher"):
             self.check("Launcher after the screen saver", self.launcher_header)
         reply = self.c.ask("unlock 0000") and self.c.ask("profiles")
         if 'active="guest"' not in reply:
             self.fail(f"after the screen saver the console is not Guest's: {reply!r}")
-        for line in (f"set saver {was.group(1) if was else 120}", "set idle saver-then-sleep", "lock"):
+        for line in (f"set saver {was.group(1) if was else 120}", "set idle saver-then-sleep",
+                     "look 1 theme console", "lock"):
             self.c.ask(line)
 
     def reset_device(self, data: Path):
@@ -2135,6 +2232,7 @@ def main() -> int:
                     walk.header_controls()
                     walk.games("Ann")
                     check_apps_given(walk)
+                    walk.own_theme("Ann", 1)
                     walk.be("Guest")
                     walk.be("Admin", admin=True)
                     if titles:

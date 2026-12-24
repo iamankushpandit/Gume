@@ -346,7 +346,8 @@ void BrainoApp::cmdLevel(int argc, char** argv, Print& out) {
  * Profiles; `console` takes one back to the console's (`get theme`,
  * `get saver_style`). Guest and the administrator have none and are refused,
  * as Profiles offers them none. If the player is the active one, their theme
- * goes on the panel now. */
+ * goes on the panel now, unless the screen that asks who is playing is up:
+ * that is in the console's. */
 void BrainoApp::cmdLook(int argc, char** argv, Print& out) {
     uint8_t slot = 0;
     if (!parseSlot(argv[0], board_.playerCount(), slot)) {

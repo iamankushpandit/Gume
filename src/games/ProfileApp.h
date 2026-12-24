@@ -61,6 +61,9 @@ public:
     static Rect gameCheckRect(uint8_t row, int16_t screenW);
     /* The pad for the administrator's PIN is up (BrainoApp::screenUp()). */
     bool asksPin() const { return phase_ == Phase::PinEntry; }
+    /* The theme every page of this screen is drawn in: the console's, or the
+     * one being picked for a player (PlayerLook::onPicker()). */
+    uint8_t theme(Board& board) const;
 
 private:
     enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry, Look };
