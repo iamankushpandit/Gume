@@ -86,6 +86,9 @@ void drawHomeIcon(Ui::Renderer& tft, const Rect& r, uint16_t bg);
  * launcher header and at four times the size by the lock screen, so it takes
  * its proportions from the rect rather than from constants. */
 void drawLockIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
+/* The sign of the administrator, in the middle of `r`: a shield with a star
+ * taken out in `bg`. Never the padlock, which turns the screen off. */
+void drawAdminSign(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
 /* The gear: a wheel, eight teeth and a bore. `bg` is what is behind it, which
  * the bore is punched back out in. Sized by the rect -- signBox() in a
  * header, larger on the Settings tile. */

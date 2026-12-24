@@ -263,6 +263,44 @@ void drawLockIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg)
                  static_cast<int16_t>(bodyH / 3), bg);
 }
 
+/* THE ADMINISTRATOR: a shield with a star taken out of it. It was the padlock,
+ * which a few rows above it on the same screen turns the screen off
+ * (issue 181).
+ *
+ * The parts overlap where they meet, or a platform that smooths each one
+ * leaves a seam between them. The star is filled from its centre, a triangle
+ * an edge; its inner corners stand at 0.55 of its points, fatter than a drawn
+ * star's, so that its two feet are still joined to it 15 rows tall. */
+void drawAdminSign(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg) {
+    const int16_t cx = middleX(r), cy = middleY(r);
+    const int16_t half = static_cast<int16_t>(min<int16_t>(r.w, r.h) / 2);
+    const int16_t side = static_cast<int16_t>(half - 1);
+    const int16_t narrow = static_cast<int16_t>(side * 2 / 3);
+    const int16_t shoulder = static_cast<int16_t>(cy + half / 6);
+    const int16_t waist = static_cast<int16_t>(cy + half * 2 / 3);
+    const auto at = [](int v) { return static_cast<int16_t>(v); };
+
+    tft.fillRoundRect(at(cx - side), at(cy - half), at(2 * side + 1), at(shoulder - (cy - half) + 2), 1, color);
+    tft.fillRect(at(cx - narrow), shoulder, at(2 * narrow + 1), at(waist - shoulder + 1), color);
+    for (int8_t s = -1; s <= 1; s += 2) {
+        tft.fillTriangle(at(cx + s * side), at(shoulder + 1), at(cx + s * (narrow - 1)), at(shoulder + 1),
+                         at(cx + s * narrow), waist, color);
+    }
+    tft.fillTriangle(at(cx - narrow), waist, at(cx + narrow), waist, cx, at(cy + half), color);
+
+    const int16_t starY = static_cast<int16_t>(cy - half / 7);
+    int16_t px[10], py[10];
+    for (uint8_t i = 0; i < 10; ++i) {
+        const float angle = 0.62831853f * i, reach = half * (i % 2 == 0 ? 0.58f : 0.58f * 0.55f);
+        px[i] = at(cx + static_cast<int16_t>(lroundf(sinf(angle) * reach)));
+        py[i] = at(starY - static_cast<int16_t>(lroundf(cosf(angle) * reach)));
+    }
+    for (uint8_t i = 0; i < 10; ++i) {
+        const uint8_t next = static_cast<uint8_t>((i + 1) % 10);
+        tft.fillTriangle(cx, starY, px[i], py[i], px[next], py[next], bg);
+    }
+}
+
 /* THE GEAR: a wheel, eight teeth and a bore, built from fills.
  *
  * It was eight outlined quadrilaterals round three concentric outlines, placed

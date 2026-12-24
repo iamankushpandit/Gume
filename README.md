@@ -1521,13 +1521,14 @@ says how.
 </p>
 
 One profile is the **admin**, and it is guarded by a four-digit PIN. It carries
-a small padlock in the profile picker, so the lock is visible before the tap
-rather than after it. The picker, *Choose your profile*, shows each player as a
-round bubble with their first letter in a colour of its own and their name
-below; the profile in use has a ring round it. The pencil beside a bubble opens
-that player's menu, the bubble with a plus adds a player, and there is always
-one for Guest. The first time Guest is chosen after a start, the console says
-once that Guest's scores are not saved.
+a small shield with a star in the profile picker, so the player who will be
+asked for a PIN is seen before the tap rather than after it. The picker,
+*Choose your profile*, shows each player as a round bubble with their first
+letter in a colour of its own and their name below; the profile in use has a
+ring round it. The pencil beside a bubble opens that player's menu, the bubble
+with a plus adds a player, and there is always one for Guest. The first time
+Guest is chosen after a start, the console says once that Guest's scores are
+not saved.
 
 The PIN is asked for on the two routes *into* the admin profile:
 

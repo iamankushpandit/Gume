@@ -185,7 +185,7 @@ def sign(d, name, cx, cy, bg, ink=None):
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
             if c != ".":
-                d.point((cx + left + x, cy - SIGN_H // 2 + y), fill=ink if c == "#" else unlit)
+                d.point((cx + left + x, cy - len(rows) // 2 + y), fill=ink if c == "#" else unlit)
 
 
 def slot_sign(d, name, r, bg, ink=None):
@@ -7218,7 +7218,8 @@ def _picker(w, h, names, active):
         d.polygon([(px + s - t, py - s), (px + s, py - s + t), (left + t, low), (px - s, py + s),
                    (left, low - t)], fill=TEXT)
         if i == 0:
-            lock_icon(d, (lx - lr, ly - lr, 2 * lr, 2 * lr), TEXT, BG)
+            # Ui::drawAdminSign(), 15 rows on a small panel and 25 on a larger.
+            sign(d, {7: "administrator", 12: "administrator, 25"}[lr], lx, ly, BG, TEXT)
     if len(names) < 5:
         cx, cy, r, *_, name_y = _bubble_place(len(names) + 1, w, h)
         disc(cx, cy, r, BG, MUTED)

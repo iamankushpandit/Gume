@@ -289,9 +289,9 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
     /* The only sign that this one will ask for a PIN, so it has to be seen
      * before the tap and not after. */
     if (board.isAdminProfile(profile)) {
-        Ui::drawLockIcon(tft, Rect{static_cast<int16_t>(p.lx - p.lr), static_cast<int16_t>(p.ly - p.lr),
-                                   static_cast<int16_t>(2 * p.lr), static_cast<int16_t>(2 * p.lr)},
-                         Ui::text(), Ui::bg());
+        Ui::drawAdminSign(tft, Rect{static_cast<int16_t>(p.lx - p.lr), static_cast<int16_t>(p.ly - p.lr),
+                                    static_cast<int16_t>(2 * p.lr + 1), static_cast<int16_t>(2 * p.lr + 1)},
+                          Ui::text(), Ui::bg());
     }
 }
 

@@ -10,7 +10,7 @@
 // Host-side test of the player picker's bubbles (src/games/PlayerBubbles.h).
 //
 //   - on every panel, both ways up: six bubbles, their names, pencils and
-//     padlocks on the panel, under the heading and over the Done row, none over
+//     administrator's signs on the panel, under the heading and over the Done row, none over
 //     another, and none under the ring of the player in use;
 //   - a pencil's middle outside its bubble's square and nothing over a
 //     bubble's edge, which is what the d-pad's selector needs;
@@ -76,7 +76,7 @@ void layout(const Panel& s, int inUse) {
         const int b = p.r + ring;
         all[i] = {{p.cx - b, p.cy - b, p.cx + b + 1, p.cy + b + 1, "bubble"},
                   {p.px - p.pr, p.py - p.pr, p.px + p.pr + 1, p.py + p.pr + 1, "pencil"},
-                  {p.lx - p.lr, p.ly - p.lr, p.lx + p.lr + 1, p.ly + p.lr + 1, "padlock"},
+                  {p.lx - p.lr, p.ly - p.lr, p.lx + p.lr + 1, p.ly + p.lr + 1, "administrator's sign"},
                   {p.cx - WIDEST_NAME / 2, p.nameY, p.cx + WIDEST_NAME / 2, p.nameY + NAME_H, "name"}};
         for (const Shape& a : all[i]) {
             CHECK(a.x0 >= 0 && a.x1 <= s.w && a.y0 >= HEADING_BOTTOM && a.y1 <= s.h - FOOT_H,
@@ -89,7 +89,7 @@ void layout(const Panel& s, int inUse) {
         CHECK(gap2(p.px, p.py, p.cx, p.cy) > int64_t(b + p.pr) * (b + p.pr),
               "%dx%d: a pencil over the edge or the ring of bubble %u", s.w, s.h, i);
         CHECK(gap2(p.lx, p.ly, p.cx, p.cy) > int64_t(b + p.lr) * (b + p.lr),
-              "%dx%d: a padlock over the edge or the ring of bubble %u", s.w, s.h, i);
+              "%dx%d: an administrator's sign over the edge or the ring of bubble %u", s.w, s.h, i);
         CHECK(p.py + p.pr <= p.nameY || p.px - p.pr >= p.cx + WIDEST_NAME / 2,
               "%dx%d: a pencil over a name", s.w, s.h);
 

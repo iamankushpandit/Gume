@@ -211,7 +211,7 @@ Shape check(const Sign& sign, bool show) {
     return s;
 }
 
-/* Two states of one sign: the same rows, and not the same picture. */
+/* Two signs, or two states of one, that must not be one picture. */
 void pair(const Sign& on, const Sign& off) {
     PanelPixels a(60, 40, GROUND), b(60, 40, GROUND);
     on.draw(a);
@@ -220,7 +220,7 @@ void pair(const Sign& on, const Sign& off) {
     for (int y = 0; y < 40; ++y) {
         for (int x = 0; x < 60; ++x) apart += a.at(x, y) != b.at(x, y);
     }
-    if (apart < 20) fail(off.name, "looks like its other state");
+    if (apart < 20) fail(off.name, (std::string("looks like: ") + on.name).c_str());
 }
 
 }   // namespace
@@ -231,6 +231,9 @@ int main(int argc, char** argv) {
     const int16_t sdX = CX - Ui::SD_W / 2, sdY = CY - Ui::SIGN_H / 2;
     const Sign home{"home", EvenSides, [](R& t) { Ui::drawHomeIcon(t, SLOT, GROUND); }};
     const Sign lock{"padlock", EvenSides, [](R& t) { Ui::drawLockIcon(t, Ui::signBox(SLOT), INK, GROUND); }};
+    // The administrator's, which is not a header's but is drawn as tall as one
+    // on a small panel (PlayerBubbles.h).
+    const Sign admin{"administrator", EvenSides, [](R& t) { Ui::drawAdminSign(t, Ui::signBox(SLOT), INK, GROUND); }};
     const Sign gear{"gear", EvenSides | EvenEnds, [](R& t) { Ui::drawGearIcon(t, Ui::signBox(SLOT), INK, GROUND); }};
     const Sign phone{"phone", EvenSides, [](R& t) { Ui::drawPhoneIcon(t, SLOT, GROUND); }};
     const Sign sound{"speaker", EvenEnds, [](R& t) { Ui::drawSpeakerIcon(t, SLOT, false, GROUND); }};
@@ -248,10 +251,11 @@ int main(int argc, char** argv) {
     // In the ink, as on a bar where no red tells: the shape has to say it.
     const Sign low{"battery, low", OwnWidth | ThinLine, [](R& t) { Ui::drawBatterySign(t, CX, CY, 12, true, false, INK, GROUND); }};
 
-    for (const Sign* s : {&home, &lock, &gear, &phone, &sound, &mute, &turns, &held, &synced, &unset, &card,
+    for (const Sign* s : {&home, &lock, &admin, &gear, &phone, &sound, &mute, &turns, &held, &synced, &unset, &card,
                           &empty, &rune, &down, &battery, &charging, &low}) {
         check(*s, show);
     }
+    pair(lock, admin);
     pair(sound, mute);
     pair(turns, held);
     pair(synced, unset);
@@ -275,6 +279,29 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 60 * 40; ++i) apart += a.at(i % 60, i / 60) != b.at(i % 60, i / 60);
         if (apart < 9) fail(s.name, "looks like one step less");
         before = &s;
+    }
+
+    /* On a larger panel, for the mock-ups; and the profile screen marks the
+     * administrator with it. That was the padlock, which that screen draws
+     * once, in its heading, to turn the screen off (issue 181). */
+    {
+        PanelPixels p(60, 40, GROUND);
+        Ui::drawAdminSign(p, Rect{CX - 12, CY - 12, 25, 25}, INK, GROUND);
+        const Shape s = shapeOf(p);
+        if (s.h() != 25 || s.x0 + s.x1 != 2 * CX || uneven(p, s, true, false)) fail("administrator, 25", "is not even, or not 25 rows");
+        g_pictures += "administrator, 25 " + std::to_string(s.x0 - CX) + '\n' + picture(p, s) + '\n';
+        if (show) std::printf("%s", picture(p, s).c_str());
+
+        std::ifstream in("src/games/ProfileDraw.cpp", std::ios::binary);
+        const std::string code((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const auto calls = [&](const char* what) {
+            int n = 0;
+            for (size_t at = code.find(what); at != std::string::npos; at = code.find(what, at + 1)) ++n;
+            return n;
+        };
+        if (calls("Ui::drawAdminSign(") != 1 || calls("Ui::drawLockIcon(") != 1) {
+            fail("ProfileDraw.cpp", "does not draw the administrator's sign once and the padlock once");
+        }
     }
 
     /* The two tiles that are a header's subject drawn large, and even. */

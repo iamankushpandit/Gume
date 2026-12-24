@@ -29,7 +29,7 @@
  * of another for the panel under it, so a pencil's middle is outside the
  * square its bubble stands in, or the bubble could not be reached with keys.
  * And taking the ring off paints the bubble's edge back plain, so a pencil or
- * a padlock over that edge would be left with a bite in it. */
+ * an administrator's sign over that edge would be left with a bite in it. */
 namespace PlayerBubbles {
 
 constexpr uint8_t PLACES = 6;
@@ -52,7 +52,7 @@ struct Box {
 struct Place {
     int16_t cx, cy, r;      // the bubble
     int16_t px, py, pr;     // its pencil
-    int16_t lx, ly, lr;     // the administrator's padlock
+    int16_t lx, ly, lr;     // the administrator's sign
     int16_t nameY;          // the top of the name
     Box cell;               // the bubble and its name: what a press may land on
 };
@@ -60,7 +60,7 @@ struct Place {
 constexpr int16_t i16(int v) { return static_cast<int16_t>(v); }
 
 /* `inUse` is the player the console is with: a little bigger, with a ring two
- * rows wide at r + RING, and a pencil and a padlock stand clear of that. */
+ * rows wide at r + RING, and a pencil and the administrator's sign stand clear of that. */
 inline Place place(uint8_t i, int16_t w, int16_t h, bool inUse = false) {
     const int cols = h > w ? 2 : 3;
     const int rows = PLACES / cols;
@@ -90,7 +90,7 @@ inline Place place(uint8_t i, int16_t w, int16_t h, bool inUse = false) {
 }
 
 /* What the tour puts its ring round: a bubble, the ring of the one in use, the
- * padlock and the pencil. Not the name: its card needs those rows. */
+ * administrator's sign and the pencil. Not the name: its card needs those rows. */
 inline Box ringed(const Place& p) {
     const int reach = p.r + RING + RING_W;
     return Box{p.cell.x, i16(p.cy - reach), p.cell.w, i16(2 * reach - 1)};
