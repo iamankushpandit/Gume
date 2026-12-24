@@ -11,6 +11,7 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "CircuitsCourse.h"
@@ -67,6 +68,7 @@ private:
     void drawCard(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     CircuitsCourse::Question q_;
     Circuit::Sim on_;

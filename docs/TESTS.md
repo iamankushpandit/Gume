@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**172 promises: 135 proved by a test, 17 only by hand, 20 open.**
+**173 promises: 136 proved by a test, 17 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -330,6 +330,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 172 | The signs in a header are one height, one line and the theme's own ink, and each says its state by its shape; the one colour is a low battery's red | README | `header_signs_test.cpp`: the drawn pixels of every sign in every state; `check_contrast.py`: the ink, what is not lit and the low battery on every ground a header has, in every theme | source | host, plan | test |
+
+## The way to the next level
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 173 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and none cut short | README | `level_goal_test.cpp` (how many are full and how many more it says), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
 
 ## Checks and tests that guard how it works
 

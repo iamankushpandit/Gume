@@ -9116,7 +9116,7 @@ msgstr "Как называют детёныша %s?"
 msgid "Tap the answer"
 msgstr "Нажми на ответ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Уровень %u"
@@ -18161,7 +18161,7 @@ msgstr "Повтори наоборот %u/%u"
 msgid "Repeat %u/%u"
 msgstr "Повтори %u/%u"
 
-#: src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
+#: src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/PercentCircleGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Score %u"
 msgstr "Очки %u"
@@ -18811,7 +18811,7 @@ msgstr "Знакомство  %u/%u"
 msgid "Build"
 msgstr "Собрать"
 
-#: src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp
+#: src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CountingGame.cpp
 #, fuzzy
 msgid "%u/%u  Best %u"
 msgstr "%u/%u  Рекорд %u"
@@ -19171,11 +19171,6 @@ msgstr "Сколько предметов?"
 #, fuzzy
 msgid "Practice L%u  Score %u/%u  Streak %u"
 msgstr "Тренировка ур.%u  Очки %u/%u  Подряд %u"
-
-#: src/games/CountingGame.cpp
-#, fuzzy
-msgid "Score %u/%u  Streak %u  Best %u"
-msgstr "Очки %u/%u  Подряд %u  Рекорд %u"
 
 #: src/games/CountingGame.cpp
 #, fuzzy
@@ -21162,7 +21157,7 @@ msgstr "Большой кроссворд"
 msgid "Erase"
 msgstr "Стереть"
 
-#: src/games/CrosswordDraw.cpp src/games/FlagGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "Новый уровень!"
@@ -26381,7 +26376,7 @@ msgstr "Каждая половина мозга управляет против
 msgid "What helps you remember what you learn?"
 msgstr "Что помогает запоминать то, что ты учишь?"
 
-#: src/games/HumanBodyCourse.h src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
+#: src/games/HumanBodyCourse.h src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
 #, fuzzy
 msgid "Practice"
 msgstr "Занятия"
@@ -30817,6 +30812,11 @@ msgstr "Уровень %u  Верно %u"
 msgid "Wrong %u of %u"
 msgstr "Ошибок %u из %u"
 
+#: src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Level %u  Right %u of %u"
+msgstr "Уровень %u  Верно %u из %u"
+
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "Right! Tap Next when you are ready"
@@ -30901,11 +30901,6 @@ msgstr "Лучшее"
 #, fuzzy
 msgid "Your first at this level"
 msgstr "Впервые на этом уровне"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "Level %u  Right %u of %u"
-msgstr "Уровень %u  Верно %u из %u"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy

@@ -11,6 +11,7 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "GreCourse.h"
 #include "ui/Ui.h"
 #include "catalog/GameListings.h"
@@ -70,6 +71,7 @@ private:
     void renderQuiz(AppContext& host);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     GreCourse::Kind kind_ = GreCourse::Kind::Meaning;
     bool announce_ = false;   // the footer names the new level

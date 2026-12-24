@@ -482,13 +482,19 @@ void GreWordsGame::render(AppContext& host) {
         snprintf(buf, sizeof(buf), tr("%u pts  x%u"),
                  static_cast<unsigned>(score_), static_cast<unsigned>(streak_));
     }
-    tft.fillRect(8, l.footerY, 150, 12, Ui::bg());
+    const int16_t leftEnd = static_cast<int16_t>(8 + tft.textWidth(buf, Ui::Type::Caption) + 7);
+    tft.fillRect(8, l.footerY, static_cast<int16_t>(w - 16), 12, Ui::bg());
     tft.drawString(buf, 8, l.footerY, 1);
 
     snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TR_DATUM);
-    tft.fillRect(static_cast<int16_t>(w - 8 - 92), l.footerY, 92, 12, Ui::bg());
     tft.drawString(buf, static_cast<int16_t>(w - 8), l.footerY, 1);
     tft.setTextDatum(TL_DATUM);
+    /* The dots against the level; none while a new level's name needs the room. */
+    const int16_t to = static_cast<int16_t>(w - 8 - tft.textWidth(buf, Ui::Type::Caption) - 5);
+    const int16_t from = max<int16_t>(leftEnd, static_cast<int16_t>(to - LevelGoal::ROW_W));
+    goal_.forget();
+    goal_.draw(tft, ladder_, announce_ && revealUntilMs_ != 0,
+               Rect{from, static_cast<int16_t>(l.footerY - 1), static_cast<int16_t>(to - from), 10});
 }

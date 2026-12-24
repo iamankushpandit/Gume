@@ -9116,7 +9116,7 @@ msgstr "%s के बच्चे को क्या कहते हैं?"
 msgid "Tap the answer"
 msgstr "जवाब दबाओ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "स्तर %u"
@@ -18161,7 +18161,7 @@ msgstr "उल्टा दोहराओ %u/%u"
 msgid "Repeat %u/%u"
 msgstr "दोहराओ %u/%u"
 
-#: src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
+#: src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/PercentCircleGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Score %u"
 msgstr "स्कोर %u"
@@ -18811,7 +18811,7 @@ msgstr "भागों से मिलो  %u/%u"
 msgid "Build"
 msgstr "बनाओ"
 
-#: src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp
+#: src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CountingGame.cpp
 #, fuzzy
 msgid "%u/%u  Best %u"
 msgstr "%u/%u  सबसे अच्छा %u"
@@ -19171,11 +19171,6 @@ msgstr "कितनी चीज़ें?"
 #, fuzzy
 msgid "Practice L%u  Score %u/%u  Streak %u"
 msgstr "अभ्यास स्तर %u  स्कोर %u/%u  लगातार %u"
-
-#: src/games/CountingGame.cpp
-#, fuzzy
-msgid "Score %u/%u  Streak %u  Best %u"
-msgstr "स्कोर %u/%u  लगातार %u  सबसे अच्छा %u"
 
 #: src/games/CountingGame.cpp
 #, fuzzy
@@ -21162,7 +21157,7 @@ msgstr "बड़ी पहेली"
 msgid "Erase"
 msgstr "मिटाओ"
 
-#: src/games/CrosswordDraw.cpp src/games/FlagGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "अगला स्तर!"
@@ -26381,7 +26376,7 @@ msgstr "दिमाग का हर हिस्सा शरीर के द
 msgid "What helps you remember what you learn?"
 msgstr "सीखी हुई बातें याद रखने में क्या मदद करता है?"
 
-#: src/games/HumanBodyCourse.h src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
+#: src/games/HumanBodyCourse.h src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
 #, fuzzy
 msgid "Practice"
 msgstr "अभ्यास"
@@ -30817,6 +30812,11 @@ msgstr "स्तर %u  सही %u"
 msgid "Wrong %u of %u"
 msgstr "गलत %u / %u"
 
+#: src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Level %u  Right %u of %u"
+msgstr "स्तर %u  सही %u / %u"
+
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "Right! Tap Next when you are ready"
@@ -30901,11 +30901,6 @@ msgstr "सबसे तेज़"
 #, fuzzy
 msgid "Your first at this level"
 msgstr "इस स्तर पर पहली बार"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "Level %u  Right %u of %u"
-msgstr "स्तर %u  सही %u / %u"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy

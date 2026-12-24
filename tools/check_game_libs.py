@@ -21,6 +21,11 @@ while three things hold, and each fails silently otherwise:
   - every game takes its place in the arena through Seat<>, keyed by its own
     id, so a game left out names no constructor. An accessor written the old
     way links the whole game into an image that was told to do without it.
+
+And one thing about how the games look, checked here because it is the same
+reading of the same folder: a game that keeps a level (a Course::Ladder in
+its header) shows how far the next one is, with the shared row of dots in
+src/games/LevelGoal.h. A new course that forgot it would look finished.
 """
 
 from __future__ import annotations
@@ -64,12 +69,29 @@ def main() -> int:
             if path.suffix in (".h", ".cpp") and "GUME_GAMES_OUT" in path.read_text(encoding="utf-8", errors="replace"):
                 problems.append(f"{folder}/{path.name} reads GUME_GAMES_OUT; only the registry does")
 
+    levelled = 0
+    games = ROOT / "src" / "games"
+    for header in sorted(games.glob("*Game.h")):
+        if not re.search(r"^\s*Course::Ladder\s+\w+(\[[^\]]*\])?;", header.read_text(encoding="utf-8"), re.M):
+            continue
+        levelled += 1
+        cls = header.stem
+        code = "".join(re.sub(r"//[^\n]*|/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
+                       for path in sorted(games.glob("*.cpp"))
+                       if f"{cls}::" in path.read_text(encoding="utf-8"))
+        if not re.search(r"\bgoal_\.(draw|between|beside|row)\(|\bLevelGoal::drawDots\(", code):
+            problems.append(f"{header.name} keeps a level and never shows how far the next one is; "
+                            "draw it with LevelGoal (src/games/LevelGoal.h)")
+    if levelled == 0:
+        problems.append("no game in src/games keeps a Course::Ladder; the reading above has gone stale")
+
     for line in problems:
         print(f"check_game_libs: {line}")
     if problems:
         return 1
     print(f"check_game_libs: {len(own)} games, each with files of its own and a seat keyed by its id; "
-          f"{len(shared)} files shared or in every build")
+          f"{len(shared)} files shared or in every build; "
+          f"{levelled} games with levels, each showing how far the next one is")
     return 0
 
 

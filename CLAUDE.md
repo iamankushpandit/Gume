@@ -139,7 +139,7 @@ rule; the last group is the part only reading catches.
 | Every download and install link on the site has a count name in the one scheme | `check_docs.py`, and `gen_site.py` refuses to write the page |
 | A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree | `check_boards.py` |
 | Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of; every game is in one subject | `check_catalog.py` |
-| Every file in `src/games/` is a game's, several games' or every build's; every game has a seat keyed by its own id | `check_game_libs.py` |
+| Every file in `src/games/` is a game's, several games' or every build's; every game has a seat keyed by its own id; every game that keeps a level (a `Course::Ladder`) shows how far the next one is, with `LevelGoal` | `check_game_libs.py` |
 | Every theme's colour pairs meet the contrast floors: words in a status colour on every ground, labels on every status fill, Chess's rings on both woods; no screen draws words in a bare status colour or a fixed ink on a status fill | `check_contrast.py` |
 | The phone page's script parses and draws every screen and group game without a throw; no local hides one of its helpers; every element it looks up is in the page | `check_phone_page.py` |
 | Every string the screens translate is in all of `lang/*.po`, with the English's placeholders, and fits where its width is known; the generated tables match the files; untranslated words on a converted screen (a ratchet: may only fall) | `check_lang.py` |
@@ -2563,6 +2563,9 @@ src/games/                one or more files per game (tools/game_libs.py
                           C++ with no Arduino and are host-tested; Sea Battle is four: SeaBattleGame
                           (flow, input, the fleet), SeaBattleDraw,
                           SeaBattleNet, SeaBattleSave.
+                          LevelGoal is the six dots, and the words, that
+                          say how far a course's next level is; every game
+                          with a Course::Ladder draws it.
                           NearbyWatch is the pause every nearby game shares
                           when the other console goes quiet.
                           GoRules (the rules, scoring and the wire encoding)

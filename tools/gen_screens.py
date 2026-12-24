@@ -1566,11 +1566,49 @@ def micropoly_lobby():
     button(d, (10, 207, 300, 28), "Play 7E09 nearby", fill=SURFACE)
     return im
 
-def flags_country():
+GOAL_W = 52   # LevelGoal::ROW_W: six dots of 7px, 9 apart
+
+
+def level_dots(d, x, cy, goal):
+    """LevelGoal::draw(): six dots from x, `goal` of them full -- or "Top
+    level" where goal is None, at the highest level."""
+    if goal is None:
+        d.text((x, cy - 5), "Top level", font=F1, fill=TEXT)
+        return
+    for i in range(6):
+        cx = x + 3 + i * 9
+        d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=SUCCESS if i < goal else MUTED)
+        if i >= goal:
+            d.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=BG)
+
+
+def goal_words(goal, level, otherwise="Tap the answer"):
+    """LevelGoal::words(), or what the screen says at the highest level."""
+    if goal is None:
+        return otherwise
+    return "%d more to Level %d" % (6 - goal, int(str(level).split()[-1]) + 1)
+
+
+def goal_column(d, x, y, w, goal, level):
+    """LevelGoal::column(): the words down the space beside a picture."""
+    line, rows = "", []
+    for word in ("Level up!" if goal == 6 else goal_words(goal, level)).split():
+        trial = (line + " " + word).strip()
+        if line and d.textlength(trial, font=F2) > w:
+            rows.append(line)
+            trial = word
+        line = trial
+    for i, row in enumerate(rows + [line]):
+        d.text((x, y + i * 18), row, font=F2, fill=TEXT)
+
+
+def flags_country(goal=3):
     im, d = blank(); topbar(d, "Guess the Flag")
     d.text((8, 32), "3/5", font=F2, fill=TEXT)
     d.text((W - 8 - d.textlength("+2", font=F2), 32), "+2", font=F2, fill=GOLD)
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
+    level_dots(d, 193, 39, goal)
+    goal_column(d, 249, 56, W - 4 - 249, goal, 1)
     d.rectangle([78, 46, 242, 170], fill=WHITE, outline=OUTLINE)
     f = art("mnf_flag_br")
     if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 48), f.resize((160, 120), Image.NEAREST))
@@ -1582,11 +1620,13 @@ def flags_country():
     return im
 
 
-def flags_capital(answered=False):
+def flags_capital(answered=False, goal=4):
     im, d = blank(); topbar(d, "Guess the Flag")
     d.text((8, 32), "4/5", font=F2, fill=TEXT)
     d.text((W - 8 - d.textlength("+3", font=F2), 32), "+3", font=F2, fill=GOLD)
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
+    level_dots(d, 193, 39, goal)
+    goal_column(d, 249, 56, W - 4 - 249, goal, 1)
     d.rectangle([78, 46, 242, 170], fill=WHITE, outline=OUTLINE)
     f = art("mnf_flag_br")
     if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 48), f.resize((160, 120), Image.NEAREST))
@@ -1604,10 +1644,13 @@ def flags_capital(answered=False):
 # two screens that used it are gone rather than rendering blank.
 
 
-def states():
+def states(goal=4):
     im, d = blank(); topbar(d, "US States")
     d.text((8, 32), "3/6", font=F2, fill=TEXT)
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
+    level_dots(d, 193, 39, goal)
+    g = goal_words(goal, 1)
+    d.text((W / 2 - d.textlength(g, font=F2) / 2, 121), g, font=F2, fill=MUTED)
     q = "What is the capital of Texas?"
     d.text((W / 2 - d.textlength(q, font=F2) / 2, 96), q, font=F2, fill=TEXT)
     for i, lab in enumerate(["Austin", "Houston", "Dallas", "El Paso"]):
@@ -1616,10 +1659,12 @@ def states():
     return im
 
 
-def stateflags():
+def stateflags(goal=3):
     im, d = blank(); topbar(d, "State Flags")
     d.text((8, 32), "2/6", font=F2, fill=TEXT)
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
+    level_dots(d, 193, 39, goal)
+    goal_column(d, 247, 56, W - 4 - 247, goal, 1)
     d.rectangle([78, 46, 241, 169], fill=WHITE, outline=OUTLINE)
     f = art("mnf_state_flag_ca")
     if f:
@@ -1631,10 +1676,12 @@ def stateflags():
     return im
 
 
-def statemaps():
+def statemaps(goal=4):
     im, d = blank(); topbar(d, "State Maps")
     d.text((8, 32), "4/6", font=F2, fill=TEXT)
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
+    level_dots(d, 193, 36, goal)
+    goal_column(d, 215, 56, W - 4 - 215, goal, 1)
     d.rectangle([110, 42, 209, 141], fill=WHITE, outline=OUTLINE)
     m = tinted("mnf_state_map_fl", INK)
     if m: im.paste(m, (112 + (96 - m.width) // 2, 44 + (96 - m.height) // 2), m)
@@ -2076,18 +2123,19 @@ def hand(d, x0, raised, mirror):
     d.text((x0 + 2 * 26 + 11 - 12, 163), "Left" if not mirror else "Right", font=F2, fill=(150, 90, 88))
 
 
-def _fingers_header(d, level, tally):
+def _fingers_header(d, level, tally, goal):
     """FingerCountGame's header row: the level muted on the left, the tally
     on the right, then the prompt (font 4, centred on 62) and the hint
     (font 2, centred on 87)."""
     d.text((8, 32), "Level %d" % level, font=F2, fill=MUTED)
+    level_dots(d, 8 + d.textlength("Level %d" % level, font=F2) + 7, 41, goal)
     d.text((W - 8 - d.textlength(tally, font=F2), 32), tally, font=F2, fill=TEXT)
 
 
 def fingers_count(answered=True):
     """Level 3, any fingers: five up, scattered, answered right."""
     im, d = blank(); topbar(d, "Finger Counting")
-    _fingers_header(d, 3, "5/6" if answered else "4/5")
+    _fingers_header(d, 3, "5/6" if answered else "4/5", 4 if answered else 3)
     q = "How many fingers?"
     d.text((W / 2 - d.textlength(q, font=F4) / 2, 53), q, font=F4, fill=TEXT)
     h = "Yes! 5 - tap for next" if answered else "Count them, then tap the number"
@@ -2107,7 +2155,7 @@ def fingers_show(left=(True, True, True, False, False),
     and Done to answer."""
     im, d = blank(); topbar(d, "Finger Counting")
     up = sum(left) + sum(right)
-    _fingers_header(d, 2, "6/7" if done else "5/6")
+    _fingers_header(d, 2, "6/7" if done else "5/6", 3 if done else 2)
     q = "Show me 7 fingers"
     d.text((W / 2 - d.textlength(q, font=F4) / 2, 53), q, font=F4, fill=TEXT)
     h = "Yes! 7 - tap for next" if done else "Up: %d, then tap Done" % up
@@ -2132,6 +2180,7 @@ def cinnamon(lit=(False, True, False, False), status="Watch", score=4):
     im, d = blank()
     topbar(d, "Cinnamon Says")
     d.text((10, 34), "Score %d" % score, font=F2, fill=TEXT)
+    level_dots(d, 10 + d.textlength("Score %d" % score, font=F2) + 12, 42, 2 if status == "Correct!" else 1)
     d.text((W - 10 - d.textlength("Best 9", font=F2), 34), "Best 9", font=F2, fill=TEXT)
     d.text((W / 2 - d.textlength(status, font=F2) / 2, 52), status, font=F2, fill=TEXT)
     cols_lit = [(248, 0, 0), (0, 130, 255), (0, 230, 60), (255, 240, 0)]
@@ -3835,6 +3884,7 @@ def memory(faces=None, pairs="Moves 3"):
     im, d = blank(); topbar(d, "Memory Match")
     d.text((8, 32), pairs, font=F2, fill=TEXT)
     d.text((8, 48), "Best 18", font=F1, fill=TEXT)
+    level_dots(d, W - 66, 40, 2)
     # MemoryGame::cardRect() for the 4x6 board: 41px cells, 4px gaps,
     # centred below GRID_TOP (the top bar plus 30).
     cols, rows, cell, gap = 6, 4, 41, 4
@@ -3909,8 +3959,9 @@ def _quiz_buttons(d, answers, correct, big=True):
         button(d, r, a, QUIZ_GREEN if ok else QUIZ_BLUE, QUIZ_INK if ok else WHITE, f)
 
 
-def _quiz_header(d, left, left_small, right, right_small):
+def _quiz_header(d, left, left_small, right, right_small, goal=None):
     d.text((10, 34), left, font=F2, fill=TEXT)
+    level_dots(d, 10 + d.textlength(left, font=F2) + 7, 43, goal)
     d.text((10, 52), left_small, font=F1, fill=TEXT)
     d.text((W - 10 - d.textlength(right, font=F2), 34), right, font=F2, fill=TEXT)
     d.text((W - 10 - d.textlength(right_small, font=F1), 52), right_small, font=F1, fill=TEXT)
@@ -3941,7 +3992,7 @@ QUIZ_RIGHT = "Correct - tap for next"
 
 def math_game(eq="? + 29 = 96", answers=("57", "125", "67", "77"), correct="67",
               header=("Level 12", "Correct 6  1:12", "Streak 3", "Best 9 / 2:05"),
-              prompt="Tap the answer", answered=False):
+              prompt="Tap the answer", answered=False, goal=None):
     """Math: the plain sum. Panel is PANEL_Y..PANEL_Y+PANEL_H, prompt below it.
 
     The still is level 12, a missing number with the gap in front, and its
@@ -3950,7 +4001,9 @@ def math_game(eq="? + 29 = 96", answers=("57", "125", "67", "77"), correct="67",
     answer -- "Level 4: Cross ten" on the first question of a level just
     reached -- and `answered` puts the verdict there instead."""
     im, d = blank(); topbar(d, "Math")
-    _quiz_header(d, *header)
+    _quiz_header(d, *header, goal)
+    if prompt == "Tap the answer":
+        prompt = goal_words(goal, header[0])
     d.rounded_rectangle([26, 70, 294, 126], 8, fill=PANEL, outline=OUTLINE)
     d.text((W / 2 - d.textlength(eq, font=F4) / 2, 88), eq, font=F4, fill=TEXT)
     _quiz_strip(d, QUIZ_RIGHT if answered else prompt, SUCCESS if answered else WARN)
@@ -3961,16 +4014,16 @@ def math_game(eq="? + 29 = 96", answers=("57", "125", "67", "77"), correct="67",
 def math_words(question="Nia has 21 shells and gives 8 away. How many are left?",
                answers=("23", "13", "27", "12"), correct="13",
                header=("Level 7", "Correct 11  2:40", "Streak 4", "Best 14 / 3:02"),
-               answered=False):
+               answered=False, goal=3):
     """Math: the same sum as a word problem, wrapped into the same panel.
 
     Stories begin at level 4. This one is level 7, ones taken across a ten,
     and 27 is the mistake that level always offers: the smaller digit taken
     from the larger (8 - 1) and the borrowed ten never paid back."""
     im, d = blank(); topbar(d, "Math")
-    _quiz_header(d, *header)
+    _quiz_header(d, *header, goal)
     _quiz_panel_text(d, (26, 70, 268, 56), question, F2, 18)
-    _quiz_strip(d, QUIZ_RIGHT if answered else "Tap the answer", SUCCESS if answered else WARN)
+    _quiz_strip(d, QUIZ_RIGHT if answered else goal_words(goal, header[0]), SUCCESS if answered else WARN)
     _quiz_buttons(d, list(answers), correct)
     return im
 
@@ -4226,9 +4279,9 @@ def _draw_bits(d, x, y, rows, colour):
 def space():
     """Space: a question, unanswered."""
     im, d = blank(); topbar(d, "Space Quiz")
-    _quiz_header(d, "Level 2", "Correct 7", "Streak 3", "Best 11")
+    _quiz_header(d, "Level 2", "Correct 7", "Streak 3", "Best 11", 3)
     _quiz_panel_text(d, (20, 66, 280, 58), "Where is the ozone layer?", F2, 18)
-    p = "Tap the answer"
+    p = goal_words(3, 2)
     d.text((W / 2 - d.textlength(p, font=F2) / 2, 126), p, font=F2, fill=WARN)
     _quiz_buttons(d, ["Stratosphere", "Troposphere", "Mesosphere", "Exosphere"],
                   "Stratosphere", big=False)
@@ -4242,7 +4295,7 @@ def space_answered():
     ends one row above the first button.
     """
     im, d = blank(); topbar(d, "Space Quiz")
-    _quiz_header(d, "Level 2", "Correct 8", "Streak 4", "Best 11")
+    _quiz_header(d, "Level 2", "Correct 8", "Streak 4", "Best 11", 4)
     _quiz_panel_text(d, (20, 66, 280, 58), "Where is the ozone layer?", F2, 18)
     fact = "Ozone up there soaks up the Sun's ultraviolet light before it reaches us."
     for i, line in enumerate(_quiz_wrap(d, fact, 292, F1)[:2]):
@@ -4299,12 +4352,12 @@ def _botany_buttons(d, answers, correct, chosen):
 
 
 def _botany_screen(question, answers, header, part=None, correct=None, chosen=None,
-                   fact=None, strip="Tap the answer"):
+                   fact=None, goal=2):
     """Botany: BotanyGame.cpp's rects, which are Space's. A picture question
     puts the plant at the left of the panel and wraps the question in the
     210px beside it (pictureTextW())."""
     im, d = blank(); topbar(d, "Botany")
-    _quiz_header(d, *header)
+    _quiz_header(d, *header, goal)
     panel = (20, 66, 280, 58)
     if part is None:
         _quiz_panel_text(d, panel, question, F2, 18)
@@ -4320,7 +4373,7 @@ def _botany_screen(question, answers, header, part=None, correct=None, chosen=No
                    font=F2, fill=TEXT)
             ty += 18
     if fact is None:
-        _quiz_strip(d, strip, WARN)
+        _quiz_strip(d, goal_words(goal, header[0]), WARN)
     else:
         col = SUCCESS if chosen is None or chosen == correct else ERROR
         for i, line in enumerate(_quiz_wrap(d, fact, 292, F1)[:2]):
@@ -4338,7 +4391,7 @@ def botany(answered=False):
     q, answers = BOTANY_PICTURE
     if not answered:
         return _botany_screen(q, answers, ("Level 1", "Correct 5", "Streak 2", "Best 9"), part=1)
-    return _botany_screen(q, answers, ("Level 1", "Correct 6", "Streak 3", "Best 9"), part=1,
+    return _botany_screen(q, answers, ("Level 1", "Correct 6", "Streak 3", "Best 9"), part=1, goal=3,
                           correct="Leaf",
                           fact="Leaves catch sunlight and use it to make the plant's food.")
 
@@ -4353,8 +4406,8 @@ def botany_eat(answered=True):
     q, answers = BOTANY_EAT
     header = ("Level 14", "Correct 7", "Streak 0" if answered else "Streak 4", "Best 9")
     if not answered:
-        return _botany_screen(q, answers, header)
-    return _botany_screen(q, answers, header, correct="The stem", chosen="The root",
+        return _botany_screen(q, answers, header, goal=4)
+    return _botany_screen(q, answers, header, goal=2, correct="The stem", chosen="The root",
                           fact="A potato is a swollen underground stem: its eyes sprout new shoots.")
 
 # --- Human Body ---------------------------------------------------------------
@@ -4476,11 +4529,12 @@ def _hb_figure(d, part=None, skeleton=False):
 
 
 def _humanbody_screen(question, answers, correct, chosen, header, part, strip, strip_col,
-                      skeleton=False):
+                      skeleton=False, goal=None):
     im, d = blank(); topbar(d, "Human Body")
     _hb_figure(d, part, skeleton)
     l, ls, r, rs = header
     d.text((HB_RX + 2, 34), l, font=F2, fill=TEXT)
+    level_dots(d, HB_RX + 2 + d.textlength(l, font=F2) + 7, 43, goal)
     d.text((HB_RX + 2, 52), ls, font=F1, fill=TEXT)
     right = HB_RX + HB_RW - 2
     d.text((right - d.textlength(r, font=F2), 34), r, font=F2, fill=TEXT)
@@ -4488,6 +4542,7 @@ def _humanbody_screen(question, answers, correct, chosen, header, part, strip, s
     _quiz_panel_text(d, (HB_RX, 64, HB_RW, 56), question, F2, 18)
     cx = HB_RX + HB_RW / 2
     if correct is None:
+        strip = goal_words(goal, l, strip)
         d.text((cx - d.textlength(strip, font=F2) / 2, 125), strip, font=F2, fill=MUTED)
     else:
         lines = _quiz_wrap(d, strip, HB_RW, F1)[:2]
@@ -4513,10 +4568,10 @@ def humanbody(answered=False):
     q = "Which organ is lit up on the body?"
     if not answered:
         return _humanbody_screen(q, answers, None, None, ("Level 3", "Correct 6", "Streak 2", "Best 14"),
-                                 "heart", "Tap the answer", MUTED)
+                                 "heart", "Tap the answer", MUTED, goal=3)
     return _humanbody_screen(q, answers, "Heart", None, ("Level 3", "Correct 7", "Streak 3", "Best 14"),
                              "heart", "Your heart is a muscle that pumps blood all round your body.",
-                             SUCCESS)
+                             SUCCESS, goal=4)
 
 
 def humanbody_bones(answered=False):
@@ -4525,10 +4580,10 @@ def humanbody_bones(answered=False):
     q = "Which bone is lit up on the body?"
     if not answered:
         return _humanbody_screen(q, answers, None, None, ("Level 4", "Correct 11", "Streak 5", "Best 21"),
-                                 "femur", "Tap the answer", MUTED, skeleton=True)
+                                 "femur", "Tap the answer", MUTED, skeleton=True, goal=1)
     return _humanbody_screen(q, answers, "Femur", None, ("Level 4", "Correct 12", "Streak 6", "Best 21"),
                              "femur", "Your femur, in your thigh, is the longest bone in your body.",
-                             SUCCESS, skeleton=True)
+                             SUCCESS, skeleton=True, goal=2)
 
 
 def humanbody_steps(answered=True):
@@ -4538,10 +4593,10 @@ def humanbody_steps(answered=True):
     q = "On food's journey, what comes after the stomach?"
     if not answered:
         return _humanbody_screen(q, answers, None, None, ("Level 9", "Correct 9", "Streak 4", "Best 21"),
-                                 None, "Tap the answer", MUTED)
+                                 None, "Tap the answer", MUTED, goal=4)
     return _humanbody_screen(q, answers, "Small intestine", "Large intestine",
                              ("Level 9", "Correct 9", "Streak 0", "Best 21"), "intestines",
-                             "Mouth, food pipe, stomach, small intestine, large intestine.", ERROR)
+                             "Mouth, food pipe, stomach, small intestine, large intestine.", ERROR, goal=2)
 
 ANIMALS_ANSWERS = ["Fish", "Mammal", "Bird", "Reptile"]
 
@@ -4553,7 +4608,7 @@ def animals(answered=False):
     of font 1 at noteRect(), as Space's does."""
     im, d = blank(); topbar(d, "Animals")
     _quiz_header(d, "Level 1", "Correct 9" if answered else "Correct 8",
-                 "Streak 4" if answered else "Streak 3", "Best 12")
+                 "Streak 4" if answered else "Streak 3", "Best 12", 4 if answered else 3)
     _quiz_panel_text(d, (20, 66, 280, 58), "What kind of animal is a whale?", F2, 18)
     if answered:
         fact = "Mammals have hair or fur and feed their babies milk. Whales and bats are mammals."
@@ -4561,7 +4616,7 @@ def animals(answered=False):
             d.text((W / 2 - d.textlength(line, font=F1) / 2, 125 + i * 10), line,
                    font=F1, fill=SUCCESS)
     else:
-        p = "Tap the answer"
+        p = goal_words(3, 1)
         d.text((W / 2 - d.textlength(p, font=F2) / 2, 126), p, font=F2, fill=WARN)
     _quiz_buttons(d, ANIMALS_ANSWERS, "Mammal", big=False)
     return im
@@ -4573,18 +4628,19 @@ def animals_answered():
 
 
 def _spanish_screen(prompt, subject, answers, correct, chosen, header, strip, strip_col,
-                    tip=None):
+                    tip=None, goal=3):
     """Spanish: SpanishGame.cpp's rects, which are Space's. The prompt at font
     2 near the top of the panel and the word at font 4 under it; the strip is
     one line of font 2 before an answer and two of font 1 after one -- the
     pair, then the topic's tip. The marks over the letters are drawn here by
     the font, and on the panel by drawWord(); look at the PC build for those."""
     im, d = blank(); topbar(d, "Spanish")
-    _quiz_header(d, *header)
+    _quiz_header(d, *header, goal)
     d.rounded_rectangle([20, 66, 300, 124], 8, fill=PANEL, outline=OUTLINE)
     d.text((W / 2 - d.textlength(prompt, font=F2) / 2, 70), prompt, font=F2, fill=MUTED)
     d.text((W / 2 - d.textlength(subject, font=F4) / 2, 94), subject, font=F4, fill=TEXT)
     if tip is None:
+        strip = goal_words(goal, header[0], strip)
         d.text((W / 2 - d.textlength(strip, font=F2) / 2, 126), strip, font=F2, fill=strip_col)
     else:
         d.text((W / 2 - d.textlength(strip, font=F1) / 2, 125), strip, font=F1, fill=strip_col)
@@ -4611,7 +4667,7 @@ def spanish(answered=False):
     return _spanish_screen("What does this mean?", "el pájaro", answers, "the bird", None,
                            ("Level 4", "Correct 10", "Streak 4", "Best 14"),
                            "el pájaro = the bird", SUCCESS,
-                           "El and la both mean the. Learn them together.")
+                           "El and la both mean the. Learn them together.", goal=4)
 
 
 def spanish_say(answered=True):
@@ -4625,14 +4681,18 @@ def spanish_say(answered=True):
     return _spanish_screen("Say it in Spanish:", "Wednesday", answers, "miércoles", "jueves",
                            ("Level 9", "Correct 22", "Streak 0", "Best 31"),
                            "miércoles = Wednesday", ERROR,
-                           "Spanish days start with a small letter.")
+                           "Spanish days start with a small letter.", goal=1)
 
 
 def _roman_screen(prompt, subject, answers, correct, level, key, rule, note, note_col,
-                  note_big=False):
+                  note_big=False, goal=3):
     im, d = blank(); topbar(d, "Roman Numerals")
-    d.text((10, 32), "Level %d" % level, font=F2, fill=TEXT)
-    right = "Correct 12   Best 18"
+    head = "Level %d" % level
+    d.text((10, 32), head, font=F2, fill=TEXT)
+    level_dots(d, 10 + d.textlength(head, font=F2) + 7, 41, goal)
+    if note_big:
+        note = goal_words(goal, level, note)
+    right = "Correct 12  Best 18"
     d.text((W - 10 - d.textlength(right, font=F2), 32), right, font=F2, fill=TEXT)
     # The key strip: the symbols in play, and the rule for this level. Both
     # belong to the LEVEL, which is why the firmware repaints them only when it
@@ -4662,7 +4722,7 @@ def roman(answered=True):
     return _roman_screen("What number is this?", "XIV", ["14", "16", "15", "11"], "14",
                          2, "I=1   V=5   X=10",
                          "A smaller sign BEFORE a bigger one is taken away.",
-                         "XIV = X + IV = 10 + 4 = 14", SUCCESS)
+                         "XIV = X + IV = 10 + 4 = 14", SUCCESS, goal=4)
 
 
 def roman_write():
@@ -4856,7 +4916,9 @@ def _shape_screen(level, names, order, matched, stats):
     im, d = blank(); topbar(d, "Shape & Color")
     head = "Tap a shape, then its matching outline"
     d.text((W / 2 - d.textlength(head, font=F2) / 2, 34), head, font=F2, fill=TEXT)
-    d.text((W - 8 - d.textlength(stats, font=F1), 50), stats, font=F1, fill=TEXT)
+    x = W - 8 - d.textlength(stats, font=F1)
+    d.text((x, 50), stats, font=F1, fill=TEXT)
+    level_dots(d, x - 7 - GOAL_W, 54, 2)
     tight = level == 6   # Concave or convex: ShapesCourse::LEVELS
     cols = [(225, 60, 80), (42, 117, 213), (39, 157, 112), (244, 188, 48)]
     for i, (label, shape, concave) in enumerate(names):
@@ -4915,7 +4977,7 @@ MULT_DIVIDE_BAR_STEP = 3        # MultiplicationGame.cpp: the bar, three times
 def multiply(left="56", op="divide", right="8 = ?",
              answers=("6", "7", "9", "8"), correct="7",
              header=("Level 10", "Score 6", "Streak 3", "Best 9"),
-             prompt="Tap the answer", answered=False):
+             prompt="Tap the answer", answered=False, goal=3):
     """Multiplication: one question, in the same panel and strip as Math.
 
     The still is level 10, a division. Font 4 has no division sign, so the
@@ -4924,7 +4986,9 @@ def multiply(left="56", op="divide", right="8 = ?",
     the sign here is a likeness and not evidence. `op` is "times" for a
     product or a missing number ("? x 7 = 56")."""
     im, d = blank(); topbar(d, "Multiplication")
-    _quiz_header(d, *header)
+    _quiz_header(d, *header, goal)
+    if prompt == "Tap the answer":
+        prompt = goal_words(goal, header[0])
     d.rounded_rectangle([26, 70, 294, 126], 8, fill=PANEL, outline=OUTLINE)
     y = 88
     d.text((MULT_OP_X - MULT_OP_GAP - d.textlength(left, font=F4), y), left, font=F4, fill=TEXT)
@@ -4953,7 +5017,8 @@ def time_game(answered=False):
     """
     im, d = blank(); topbar(d, "Time")
     d.text((10, 35), "Level 1", font=F2, fill=TEXT)
-    d.text((10, 52), "Score 0", font=F2, fill=TEXT)
+    d.text((10, 52), "Score 1" if answered else "Score 0", font=F2, fill=TEXT)
+    level_dots(d, 10, 76, int(answered))
     d.text((W - 10 - d.textlength("Streak 0", font=F2), 35), "Streak 0", font=F2, fill=TEXT)
     d.text((W - 10 - d.textlength("Best 1", font=F2), 52), "Best 1", font=F2, fill=TEXT)
 
@@ -4975,6 +5040,10 @@ def time_game(answered=False):
 
     q = "Which time is shown?"
     d.text((W / 2 - d.textlength(q, font=F2) / 2, 136), q, font=F2, fill=TEXT)
+
+    if not answered:
+        g = goal_words(0, 1)
+        d.text((W / 2 - d.textlength(g, font=F2) / 2, 221), g, font=F2, fill=MUTED)
 
     # Level 1's options: the hour either side, and the hands read the wrong
     # way round (TimeCourse::swapped(): 6:00 so read is 12:30).
@@ -5088,7 +5157,7 @@ def _cnt_picture(d, picture, shown):
 
 def counting(picture="rods", shown=43, ask="How many dots?",
              answers=("34", "42", "43", "53"), correct="43",
-             stats="Score 9/11   Streak 4   Best 7", level_line=None, answered=False):
+             stats="Score 9/11   Streak 4   Best 7", level_line=None, answered=False, level=6, goal=3):
     """Counting: the question line, the stats, one picture, four buttons in a row.
 
     The still is level 6, tens and ones: four rods of ten and three loose
@@ -5102,11 +5171,14 @@ def counting(picture="rods", shown=43, ask="How many dots?",
     f = F4 if d.textlength(top, font=F4) <= CNT_PROMPT_W else F2
     d.text((W / 2 - d.textlength(top, font=f) / 2, CNT_PROMPT_CY - (13 if f is F4 else 8)),
            top, font=f, fill=ACCENT if level_line else TEXT)
-    d.text((W / 2 - d.textlength(stats, font=F1) / 2, 60), stats, font=F1, fill=MUTED)
+    level_dots(d, 6, 64, goal)
+    d.text((W - 8 - d.textlength(stats, font=F1), 60), stats, font=F1, fill=MUTED)
     x, y, w, h = CNT_PANEL
     d.rounded_rectangle([x, y, x + w, y + h], 8, fill=PANEL, outline=OUTLINE)
     _cnt_picture(d, picture, shown)
     strip, ink = (QUIZ_RIGHT, SUCCESS) if answered else ((ask, TEXT) if level_line else ("", TEXT))
+    if not strip and goal is not None:
+        strip, ink = goal_words(goal, level), MUTED
     if strip:
         d.text((W / 2 - d.textlength(strip, font=F2) / 2, CNT_STRIP_CY - 8), strip, font=F2, fill=ink)
     for i, v in enumerate(answers):
@@ -5225,9 +5297,10 @@ def money_note(d, x, y, w, h, cur, i):
     d.text((x + 5, y + h / 2 - f.size / 2 - 1), label, font=f, fill=_ink_on(fill))
 
 
-def money_header(d, cur, level=4, score="Score 40", streak="Streak 4", best="Best 7"):
+def money_header(d, cur, level=4, score="Score 40", streak="Streak 4", best="Best 7", goal=3):
     """The score header, and the money in play as a chip between."""
     d.text((8, 35), "Level %d" % level, font=F2, fill=TEXT)
+    level_dots(d, 8 + d.textlength("Level %d" % level, font=F2) + 7, 43, goal)
     d.text((8, 51), score, font=F1, fill=TEXT)
     d.text((W - 8 - d.textlength(streak, font=F2), 35), streak, font=F2, fill=TEXT)
     d.text((W - 8 - d.textlength(best, font=F1), 51), best, font=F1, fill=TEXT)
@@ -5266,13 +5339,13 @@ def money_answers(d, cur, amounts, right):
         button(d, r, label, QUIZ_GREEN if ok else QUIZ_BLUE, QUIZ_INK if ok else WHITE, _money_font(14))
 
 
-def money(cur=0, level=4, pieces=(6, 5, 3, 2, 2), amounts=(645, 145, 655, 25), right=645):
+def money(cur=0, level=4, pieces=(6, 5, 3, 2, 2), amounts=(645, 145, 655, 25), right=645, goal=3):
     """Money, as the course asks on the dollar's level 4: a five-dollar and a
     one-dollar note over a quarter and two dimes, $6.45. The wrong amounts are
     the course's slips: the five missed, a dime counted twice, every piece
     counted as five cents."""
     im, d = blank(); topbar(d, "Money")
-    money_header(d, cur, level)
+    money_header(d, cur, level, goal=goal)
     q = "How much is this?"
     d.text((160 - d.textlength(q, font=F1) / 2, 62 - F1.size / 2 - 1), q, font=F1, fill=MUTED)
     money_pile(d, cur, list(pieces))
@@ -5311,7 +5384,7 @@ def money_picker():
     return im
 
 
-def fractions():
+def fractions(goal=3):
     """Fractions, level 1: name the pie. Geometry from FractionGame.cpp: the
     header, the line on y=70 in font 1, the pie at (160, 120) radius 38 with
     its slices from twelve o'clock, buttons at (18 + col*152, 164 + row*34,
@@ -5319,7 +5392,10 @@ def fractions():
     slice counted (1/4), one slice out (2/4), one slice too many cut (3/5)."""
     im, d = blank(); topbar(d, "Fractions")
     d.text((8, 35), "Level 1", font=F2, fill=TEXT)
+    level_dots(d, 8 + d.textlength("Level 1", font=F2) + 7, 43, goal)
     d.text((8, 51), "Score 3", font=F1, fill=TEXT)
+    g = goal_words(goal, 1)
+    d.text((W / 2 - d.textlength(g, font=F1) / 2, 51), g, font=F1, fill=MUTED)
     for txt, y, f in (("Streak 3", 35, F2), ("Best 5", 51, F1)):
         d.text((W - 8 - d.textlength(txt, font=f), y), txt, font=f, fill=TEXT)
     q = "Pick the matching fraction"
@@ -5417,6 +5493,7 @@ def colormix(answered=True):
           "pink": (250, 170, 190), "green": (40, 170, 60), "purple": (130, 40, 170)}
     im, d = blank(); topbar(d, "Color Mix")
     d.text((10, 35), "Level 1", font=F2, fill=TEXT)
+    level_dots(d, 10 + d.textlength("Level 1", font=F2) + 7, 43, 3 if answered else 2)
     tally = "3/4  Best 3" if answered else "2/3  Best 3"
     d.text((W - 8 - d.textlength(tally, font=F2), 35), tally, font=F2, fill=TEXT)
     q = "Correct!" if answered else "What do you get?"
@@ -5487,8 +5564,9 @@ def circuits(parts=("bulb", "bulb"), powered=True, selected=1):
     """
     live_col = (255, 164, 0)
     im, d = blank(); topbar(d, "Circuits")
-    d.text((8, 35), "Level 7: Two paths", font=F2, fill=TEXT)
     solved = powered and all(p == "bulb" for p in parts)
+    d.text((8, 35), "Level 7: Two paths", font=F2, fill=TEXT)
+    level_dots(d, 8 + d.textlength("Level 7: Two paths", font=F2) + 7, 43, 4 if solved else 3)
     tally = "5/6  Best 4" if solved else "4/5  Best 4"
     d.text((W - 8 - d.textlength(tally, font=F2), 35), tally, font=F2, fill=TEXT)
     if not powered:
@@ -5896,7 +5974,7 @@ def crossword(solved=("TIGER", "TRAIN"), sel="GRAPE", typed="R", tiles="PRESAL",
     square min(30, area.h/rows, area.w/cols), the grid centred in it and each
     square a box a pixel in from its neighbours, its letter in font 4 when
     the box is 26px or more. The panel at x 210, 104 wide: the level at y 34,
-    its name at 52, the clue box (210, 68, 104, 80) -- "Across word" or "Down
+    its name at 52, the dots at 68, the clue box (210, 74, 104, 74) -- "Across word" or "Down
     word" in font 1, then the clue in font 2 -- and Hint (210, 152, 104, 28).
     The tiles along y 188, 46 tall, each pitch min(34, 252 / count) and 3px
     apart, centred in x 6..258; Erase at (262, 188, 52, 46). `typed` is what
@@ -5940,12 +6018,13 @@ def crossword(solved=("TIGER", "TRAIN"), sel="GRAPE", typed="R", tiles="PRESAL",
 
     d.text((212, 34), "Level 5", font=F2, fill=TEXT)
     d.text((212, 54), "Five words", font=F1, fill=MUTED)
-    d.rectangle([210, 68, 313, 147], fill=SURFACE, outline=OUTLINE)
+    level_dots(d, 212, 68, 2)
+    d.rectangle([210, 74, 313, 147], fill=SURFACE, outline=OUTLINE)
     if sel is None:
-        d.text((214, 72), "All done!", font=F2, fill=SUCCESS)
+        d.text((214, 78), "All done!", font=F2, fill=SUCCESS)
     else:
         _, _, way, clue = next(x for x in _XW_WORDS if x[0] == sel)
-        d.text((214, 72), "Across word" if way == "A" else "Down word", font=F1, fill=MUTED)
+        d.text((214, 77), "Across word" if way == "A" else "Down word", font=F1, fill=MUTED)
         lines, line = [], ""
         for word in clue.split():
             trial = (line + " " + word).strip()
@@ -5956,7 +6035,7 @@ def crossword(solved=("TIGER", "TRAIN"), sel="GRAPE", typed="R", tiles="PRESAL",
                 line = trial
         lines.append(line)
         for i, ln in enumerate(lines[:3]):
-            d.text((214, 86 + i * 16), ln, font=F2, fill=TEXT)
+            d.text((214, 90 + i * 16), ln, font=F2, fill=TEXT)
     button(d, (210, 152, 104, 28), "Hint")
 
     used, left = set(), list(typed)
@@ -6015,6 +6094,7 @@ def oddone(picked=False, score="Right 5", practice=False):
     21)."""
     im, d = blank(); topbar(d, "Odd One Out")
     d.text((10, 35), "Level 7  " + score, font=F2, fill=TEXT)
+    level_dots(d, 10 + d.textlength("Level 7  " + score, font=F2) + 7, 43, 4 if picked else 3)
     if practice:
         d.text((W - 8 - d.textlength("Practice", font=F2), 35), "Practice", font=F2, fill=MUTED)
         if picked:
@@ -6148,6 +6228,7 @@ def oddone_marked(shape="circle"):
     try:
         im, d = blank(); topbar(d, "Odd One Out")
         d.text((10, 35), "Level 6  Right 5", font=F2, fill=TEXT)
+        level_dots(d, 10 + d.textlength("Level 6  Right 5", font=F2) + 7, 43, 3)
         wrong = "Wrong 1 of 5"
         d.text((W - 8 - d.textlength(wrong, font=F2), 35), wrong, font=F2, fill=TEXT)
         q = "Tap the one that is different"
@@ -6221,8 +6302,11 @@ def shapearith(answered=True):
     the level and the tally right-aligned in the header row."""
     im, d = blank(); topbar(d, "Shape Arith")
     d.text((8, 34), "5 take away 2 circles", font=F2, fill=TEXT)
-    tally = "Level 2  3/6"
-    d.text((W - 8 - d.textlength(tally, font=F2), 34), tally, font=F2, fill=TEXT)
+    dots = W - 8 - GOAL_W
+    d.text((dots - 7 - d.textlength("Level 2", font=F2), 34), "Level 2", font=F2, fill=TEXT)
+    level_dots(d, dots, 42, 3 if answered else 2)
+    tally = "3/6" if answered else "2/5"
+    d.text((160 - d.textlength(tally, font=F2) / 2, 59), tally, font=F2, fill=TEXT)
 
     def cell(p, i):
         return p[0] + 18 + (i % 5) * 24, p[1] + 50 + (i // 5) * 26
@@ -6252,7 +6336,7 @@ def shapearith(answered=True):
     return im
 
 
-def calendar():
+def calendar(goal=3):
     """Calendar, Days at level 2: across the join of the week.
 
     Geometry from SequenceGame.cpp: the track buttons, the tally and the
@@ -6271,6 +6355,10 @@ def calendar():
     d.text((W / 2 - d.textlength(q, font=F2) / 2, 62), q, font=F2, fill=TEXT)
     d.rounded_rectangle([60, 84, 259, 135], 8, fill=SURFACE, outline=BLUE)
     d.text((W / 2 - d.textlength("Sunday", font=F4) / 2, 97), "Sunday", font=F4, fill=TEXT)
+    g = goal_words(goal, 2)
+    x = (W - GOAL_W - 8 - d.textlength(g, font=F2)) / 2
+    level_dots(d, x, 144, goal)
+    d.text((x + GOAL_W + 8, 136), g, font=F2, fill=TEXT)
     for i, day in enumerate(["Saturday", "Monday", "Sunday", "Tuesday"]):
         r = (8 + (i % 2) * 159, 152 + (i // 2) * 48, 152, 40)
         button(d, r, day, SUCCESS if day == "Monday" else PANEL,
@@ -6289,6 +6377,7 @@ def numberline(answered=True):
     """
     im, d = blank(); topbar(d, "Number Line")
     d.text((8, 34), "Level 2", font=F2, fill=TEXT)
+    level_dots(d, 8 + d.textlength("Level 2", font=F2) + 7, 42, 4 if answered else 3)
     d.text((W - 8 - d.textlength("4/5", font=F2), 34), "4/5", font=F2, fill=TEXT)
     q = "6 + 3 = 9" if answered else "6 + 3 = ?"
     d.text((W / 2 - d.textlength(q, font=F4) / 2, 49), q, font=F4,
@@ -6782,7 +6871,7 @@ def about_updates():
     return im
 
 
-def percent():
+def percent(goal=3):
     im, d = blank(); topbar(d, "Percent")
     q = "What percent?"   # PercentCircleGame: font 4, centred on x=160, y=60
     d.text((160 - d.textlength(q, font=F4) / 2, 48), q, font=F4, fill=MUTED)
@@ -6827,6 +6916,9 @@ def percent():
 
     # Score line
     d.text((8, 226), "Level 2  Score 15  Streak 2", font=F1, fill=TEXT)
+    level_dots(d, W - 10 - GOAL_W, 230, goal)
+    words = goal_words(goal, 2)
+    d.text((241 - d.textlength(words, font=F2) / 2, 198), words, font=F2, fill=MUTED)
 
     return im
 
@@ -6865,6 +6957,9 @@ def percent_make():
     button(d, (276, 152, 34, 34), "OK", ACCENT, on_fill(ACCENT))
 
     d.text((8, 226), "Level 3  Score 7  Streak 5", font=F1, fill=TEXT)
+    level_dots(d, W - 10 - GOAL_W, 230, 5)
+    words = goal_words(5, 3)
+    d.text((241 - d.textlength(words, font=F2) / 2, 198), words, font=F2, fill=MUTED)
     return im
 
 
@@ -7625,7 +7720,7 @@ def blank_tall():
 def _pencil_math_layout(tall):
     if tall:
         return dict(chip=(8, 32, 120, 24), hint=(PW - 74, 32, 66, 24), stars=PW - 80,
-                    sheet=(8, 60, PW - 16, 148), strip=(8, 210, PW - 16, 36),
+                    sheet=(8, 69, PW - 16, 139), strip=(8, 210, PW - 16, 36),
                     keys=(8, 250, 41, 31, 4), w=PW, h=PH)
     return dict(chip=(8, 32, 120, 24), hint=(W - 74, 32, 66, 24), stars=W - 82,
                 sheet=(8, 60, 180, 138), strip=(8, 200, W - 16, H - 202),
@@ -7685,6 +7780,11 @@ def _pencil_math_screen(sheet, label, stars, hint_label, strip, strip_col, tall=
     tw = d.textlength(count, font=F2)
     d.text((l["stars"] - tw, cy - 7), count, font=F2, fill=TEXT)
     _pencil_math_star(d, l["stars"] - tw - 10, cy, WARN)
+    chip = l["chip"]
+    if tall:
+        level_dots(d, chip[0] + 2, chip[1] + chip[3] + 8, 2)
+    else:
+        level_dots(d, chip[0] + chip[2] + 7, cy, 2)
     for digit in range(10):
         button(d, _pencil_math_key(l, digit, tall), str(digit), fill=ACCENT, tc=on_fill(ACCENT), f=F4)
 

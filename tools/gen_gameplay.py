@@ -138,8 +138,8 @@ def launcher_wide():
 
 
 def flags_country():
-    return (quiz(gs.flags_country)
-            + tap(gs.flags_capital(), gs.flags_capital(True), (81, 198)))
+    return (quiz(lambda: gs.flags_country(goal=2), after=gs.flags_country)
+            + tap(gs.flags_capital(goal=3), gs.flags_capital(True, goal=3), (81, 198)))
 
 
 def math():
@@ -150,19 +150,19 @@ def math():
         header = (("Level 4", "Correct 6  0:58", "Streak 6", "Best 9 / 2:05") if answered
                   else ("Level 3", "Correct 5  0:52", "Streak 5", "Best 9 / 2:05"))
         return gs.math_game("6 + ? = 10", ("4", "16", "5", "3"), "4", header,
-                            answered=answered)
+                            answered=answered, goal=6 if answered else 5)
 
     def cross(answered):
         header = ("Level 4", "Correct 7  1:04" if answered else "Correct 6  0:58",
                   "Streak 7" if answered else "Streak 6", "Best 9 / 2:05")
         return gs.math_game("8 + 6 = ?", ("15", "4", "14", "86"), "14", header,
-                            "Level 4: Cross ten", answered)
+                            "Level 4: Cross ten", answered, goal=int(answered))
 
     def story(answered):
         header = ("Level 4", "Correct 8  1:11" if answered else "Correct 7  1:04",
                   "Streak 8" if answered else "Streak 7", "Best 9 / 2:05")
         return gs.math_words("Kofi has 7 stickers and finds 5 more. How many now?",
-                             ("2", "12", "75", "11"), "12", header, answered)
+                             ("2", "12", "75", "11"), "12", header, answered, goal=2 if answered else 1)
 
     return (quiz(lambda: bond(False), gs.BLUE, gs.WHITE, after=lambda: bond(True))
             + quiz(lambda: cross(False), gs.BLUE, gs.WHITE, after=lambda: cross(True))
@@ -177,13 +177,13 @@ def multiply():
         header = ("Level 8", "Score 6" if answered else "Score 5",
                   "Streak 6" if answered else "Streak 5", "Best 9")
         return gs.multiply("?", "times", "7 = 56", ("9", "8", "6", "7"), "8", header,
-                           "Tap the missing number", answered)
+                           "Tap the missing number", answered, goal=6 if answered else 5)
 
     def divide(answered):
         header = ("Level 9", "Score 7" if answered else "Score 6",
                   "Streak 7" if answered else "Streak 6", "Best 9")
         return gs.multiply("40", "divide", "5 = ?", ("7", "8", "5", "9"), "8", header,
-                           "Level 9: Divide by 2, 5, 10", answered)
+                           "Level 9: Divide by 2, 5, 10", answered, goal=int(answered))
 
     return (quiz(lambda: missing(False), gs.BLUE, gs.WHITE, after=lambda: missing(True))
             + quiz(lambda: divide(False), gs.BLUE, gs.WHITE, after=lambda: divide(True)))
@@ -196,12 +196,12 @@ def counting():
     def row(answered):
         stats = "Score 6/7   Streak 6   Best 7" if answered else "Score 5/6   Streak 5   Best 7"
         return gs.counting("row", 4, "How many objects?", ("2", "3", "4", "5"), "4",
-                           stats, answered=answered)
+                           stats, answered=answered, level=1, goal=6 if answered else 5)
 
     def frame(answered):
         stats = "Score 7/8   Streak 7   Best 7" if answered else "Score 6/7   Streak 6   Best 7"
         return gs.counting("fives", 7, "How many objects?", ("6", "7", "8", "9"), "7",
-                           stats, "Level 2: To ten", answered)
+                           stats, "Level 2: To ten", answered, level=2, goal=int(answered))
 
     return (quiz(lambda: row(False), gs.BLUE, gs.WHITE, after=lambda: row(True))
             + quiz(lambda: frame(False), gs.BLUE, gs.WHITE, after=lambda: frame(True)))
@@ -750,9 +750,9 @@ def shapes():
 SEQUENCES = {
     "launcher-wide": launcher_wide,
     "flags-country": flags_country,
-    "states": lambda: quiz(gs.states),
-    "stateflags": lambda: quiz(gs.stateflags),
-    "statemaps": lambda: quiz(gs.statemaps),
+    "states": lambda: quiz(lambda: gs.states(goal=3), after=gs.states),
+    "stateflags": lambda: quiz(lambda: gs.stateflags(goal=2), after=gs.stateflags),
+    "statemaps": lambda: quiz(lambda: gs.statemaps(goal=3), after=gs.statemaps),
     "math": math,
     "multiply": multiply,
     "space": space,
@@ -769,16 +769,16 @@ SEQUENCES = {
 
     "animals": animals,
     "time": time,
-    "money": lambda: quiz(gs.money, gs.BLUE, gs.TEXT),
-    "fractions": lambda: quiz(gs.fractions, gs.BLUE, gs.WHITE),
+    "money": lambda: quiz(lambda: gs.money(goal=2), gs.BLUE, gs.TEXT, after=gs.money),
+    "fractions": lambda: quiz(lambda: gs.fractions(goal=2), gs.BLUE, gs.WHITE, after=gs.fractions),
     "counting": counting,
     "shapearith": lambda: quiz(lambda: gs.shapearith(answered=False), after=gs.shapearith),
     # The answer, 9, is the second button: (14 + 74, 194, 64, 38).
     "numberline": lambda: tap(gs.numberline(False), gs.numberline(True), (120, 213)),
-    "calendar": lambda: quiz(gs.calendar),
+    "calendar": lambda: quiz(lambda: gs.calendar(goal=2), after=gs.calendar),
     # The answer, orange, is the first button: (26, 142, 120, 34).
     "colormix": lambda: tap(gs.colormix(False), gs.colormix(True), (86, 159)),
-    "percent": lambda: quiz(gs.percent),
+    "percent": lambda: quiz(lambda: gs.percent(goal=2), after=gs.percent),
     "grewords": grewords,
     "fingers-count": fingers,
     "trace": trace,

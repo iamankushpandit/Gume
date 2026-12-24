@@ -679,6 +679,17 @@ first question. A miss counts twice as much as a right answer, and enough of
 them move the player down one, with no message: the questions just get
 easier. Two right answers in three keep a player where they are.
 
+Six dots beside the level say how far the next one is: each right answer
+fills one, a miss empties two, and the sixth is the next level. Where a
+screen has a line to spare it says so in words too, "3 more to Level 5"; after
+a run of misses the number is higher than six and the dots are all empty. In
+some games a dot is more than one answer, and there the dots stand alone: a
+board cleared in few moves in Memory, a round sorted without a slip in
+Sorting, a row of four or more repeated in Cinnamon, a sum with every box
+right first time in Pencil Math, a round matched in Shapes, a whole puzzle in
+Crossword. At the highest level it says "Top level". Trace and Cursive go up
+by finishing letters and have no dots.
+
 Within a level, every question comes up once before any comes back, in a new
 order each time round, and a question answered wrong comes back after three
 others until it is answered right. Math's levels from tens and ones upwards

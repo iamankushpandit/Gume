@@ -213,6 +213,21 @@ What each line is guarding against:
   level in the strip over its first question (Counting, whose strip is under
   the picture, puts it on the question line and the question in the strip).
   A step down says nothing.
+- **How far the next level is, on every one of them.** `LevelGoal.{h,cpp}`
+  draws the ladder's meter as six dots -- a member `goal_` on the screen,
+  `goal_.beside()`, `between()`, `row()` or `draw()` -- and
+  `tools/check_game_libs.py` fails on a game that holds a `Course::Ladder`
+  and never draws them. Five rules. The dots stand beside the level where
+  the row has room, and what gives way is the streak or the best, never the
+  level. Pass `justUp` while the answer that moved the level up is on show:
+  the row is full then, though the ladder's meter is already 0. Call
+  `goal_.forget()` after anything clears the dots' place, or they are not
+  drawn again: between two answers only the dots that changed are painted.
+  The words ("3 more to Level 2", `LevelGoal::words()` or `line()`) only
+  where one answer is one step and the line has nothing better to say; a
+  prompt that tells the player what to do stays. And fit is measured, in all
+  five languages: words that do not fit whole are not drawn, nor is a row of
+  dots cut short.
 - **The wrong options are the course header's job, and its test's.** Each
   `<Game>Course.h` builds them from the level's own mistakes -- the carry
   forgotten, the smaller digit taken from the larger, the neighbouring fact --
@@ -228,7 +243,7 @@ The full checklist lives in the root `CLAUDE.md` under "Adding a game or an app"
 1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, declared in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility.
 2. If the game records a score, declare one `AppScoreInfo` there too and point the listing at it; the game reads it as `...AppMetadata().score`.
 2b. If it asks questions at levels, make it a course (above): the level from `courseLevel()`, never from the score.
-2c. `GameInstances.h`: add the game's class to the arena's list, and in `../engine/AppRegistry.cpp` the one-line accessor, written `Seat<NewGame, GameBuild::has("<id>")>::in(games)` like its neighbours. That form is what lets a build leave the game's code out and still list it; no file here reads `GUME_GAMES_OUT`, and `python tools/game_libs.py` shows which files it takes to be the game's. `tools/check_game_libs.py` holds all three.
+2c. `GameInstances.h`: add the game's class to the arena's list, and in `../engine/AppRegistry.cpp` the one-line accessor, written `Seat<NewGame, GameBuild::has("<id>")>::in(games)` like its neighbours. That form is what lets a build leave the game's code out and still list it; no file here reads `GUME_GAMES_OUT`, and `python tools/game_libs.py` shows which files it takes to be the game's. `tools/check_game_libs.py` holds all three, and that a game with a level shows how far the next one is.
 3. `../engine/AppRegistry.cpp`: add a `metadataCatalogApp(...AppMetadata(), instance)` line at the same playable position as the metadata launcher index. `tools/check_catalog.py` verifies the index, icon binding and `AppGame` subclass.
 4. `../engine/AppRegistry.h`: update `PLAYABLE_APP_COUNT`.
 5. **Look at its splash before it joins the others.** Every game opens on a splash the runtime draws from that metadata -- the icon doubled on its tile colour, the title, the subtitle -- so the game draws none, and the metadata has to stand being shown that large. Open it from its tile on the PC build, both orientations, small panel and large, and look. `tools/check_catalog.py` refuses an empty icon, title or subtitle, a subtitle with no full stop, and either too long to fit; the look is yours. Step 5b in the root `CLAUDE.md`.

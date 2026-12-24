@@ -14,6 +14,7 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "PencilMathCourse.h"
 #include "catalog/GameListings.h"
 
@@ -91,6 +92,7 @@ private:
     void measureSheet(int16_t w, int16_t h);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     RecentQuestions recent_;
     PencilMathSheet::Problem prob_{};
     Cell cell_[PencilMathSheet::MAX_STEPS] = {};

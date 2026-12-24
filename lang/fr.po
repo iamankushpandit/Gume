@@ -9116,7 +9116,7 @@ msgstr "Comment s'appelle le petit %s ?"
 msgid "Tap the answer"
 msgstr "Touche la réponse"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Niveau %u"
@@ -18161,7 +18161,7 @@ msgstr "Répète à l'envers %u/%u"
 msgid "Repeat %u/%u"
 msgstr "Répète %u/%u"
 
-#: src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
+#: src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/PercentCircleGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Score %u"
 msgstr "Score %u"
@@ -18811,7 +18811,7 @@ msgstr "Les composants  %u/%u"
 msgid "Build"
 msgstr "Bâtir"
 
-#: src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp
+#: src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CountingGame.cpp
 #, fuzzy
 msgid "%u/%u  Best %u"
 msgstr "%u/%u  Record %u"
@@ -19171,11 +19171,6 @@ msgstr "Combien d'objets ?"
 #, fuzzy
 msgid "Practice L%u  Score %u/%u  Streak %u"
 msgstr "Exercice N%u  Score %u/%u  Série %u"
-
-#: src/games/CountingGame.cpp
-#, fuzzy
-msgid "Score %u/%u  Streak %u  Best %u"
-msgstr "Score %u/%u  Série %u  Record %u"
 
 #: src/games/CountingGame.cpp
 #, fuzzy
@@ -21162,7 +21157,7 @@ msgstr "Grande grille"
 msgid "Erase"
 msgstr "Effacer"
 
-#: src/games/CrosswordDraw.cpp src/games/FlagGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "Niveau suivant !"
@@ -26381,7 +26376,7 @@ msgstr "Chaque côté de ton cerveau s'occupe de l'autre côté de ton corps."
 msgid "What helps you remember what you learn?"
 msgstr "Qu'est-ce qui t'aide à retenir ce que tu apprends ?"
 
-#: src/games/HumanBodyCourse.h src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
+#: src/games/HumanBodyCourse.h src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
 #, fuzzy
 msgid "Practice"
 msgstr "Exercice"
@@ -30817,6 +30812,11 @@ msgstr "Niveau %u  Justes %u"
 msgid "Wrong %u of %u"
 msgstr "Faux %u sur %u"
 
+#: src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Level %u  Right %u of %u"
+msgstr "Niveau %u  Justes %u sur %u"
+
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "Right! Tap Next when you are ready"
@@ -30901,11 +30901,6 @@ msgstr "Le plus rapide"
 #, fuzzy
 msgid "Your first at this level"
 msgstr "Ta première fois à ce niveau"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "Level %u  Right %u of %u"
-msgstr "Niveau %u  Justes %u sur %u"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy

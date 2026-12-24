@@ -450,6 +450,7 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
     if (practice()) {
         if (score_ != drawnScore_ || rounds_ != drawnRounds_) {
             renderPracticeHeader(tft);
+            goal_.forget();
             drawnScore_ = score_;
             drawnRounds_ = rounds_;
         }
@@ -472,6 +473,29 @@ void OddOneOutGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnMisses_ = misses_;
         drawnTarget_ = false;
+        goal_.forget();
+    }
+
+    /* The dots stand between the two ends of the row, which Practice words
+     * differently; its answers move the level as the others do. */
+    {
+        char buf[120];
+        if (practice()) {
+            snprintf(buf, sizeof(buf), tr("Level %u  Right %u of %u"), static_cast<unsigned>(round_.level),
+                     static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+        } else {
+            snprintf(buf, sizeof(buf), tr("Level %u  Right %u"), static_cast<unsigned>(round_.level),
+                     static_cast<unsigned>(score_));
+        }
+        const int16_t from = static_cast<int16_t>(10 + tft.textWidth(buf, Ui::Type::Text) + 7);
+        if (practice()) {
+            snprintf(buf, sizeof(buf), "%s", tr("Practice"));
+        } else {
+            snprintf(buf, sizeof(buf), tr("Wrong %u of %u"), static_cast<unsigned>(misses_),
+                     static_cast<unsigned>(MISSES_TO_END));
+        }
+        goal_.between(tft, ladder_, announce_, from,
+                      static_cast<int16_t>(GAME_CANVAS_WIDTH - 8 - tft.textWidth(buf, Ui::Type::Text) - 4), 35);
     }
 
     if (!drawnTarget_) {

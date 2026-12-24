@@ -414,6 +414,18 @@ void CinnamonGame::renderDynamic(AppContext& host) {
         tft.setTextDatum(TL_DATUM);
         scoreDrawn_ = score_;
         bestDrawn_ = bestScore_;
+        goal_.forget();
+    }
+
+    /* A step is a row of four or more repeated whole, so the dots move at the
+     * end of one, between the two counters. */
+    {
+        char buf[64];
+        snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
+        const int16_t from = static_cast<int16_t>(10 + tft.textWidth(buf, Ui::Type::Text) + 12);
+        snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestScore_));
+        goal_.between(tft, ladder_, climbed_ && phase_ == Phase::Good, from,
+                      static_cast<int16_t>(w - 10 - tft.textWidth(buf, Ui::Type::Text) - 4), 36);
     }
 
     char status[CC::STATUS_MAX];

@@ -363,8 +363,19 @@ void PencilMathGame::drawHeader(Ui::Renderer& tft) {
     tft.setTextColor(Ui::text(), Ui::bg());
     const int16_t cy = static_cast<int16_t>(l.chip.y + l.chip.h / 2);
     tft.drawString(count, l.starsRight, cy + 1, 2);
-    star(tft, static_cast<int16_t>(l.starsRight - tft.textWidth(count, 2) - 10), cy, Ui::warning());
+    const int16_t starX = static_cast<int16_t>(l.starsRight - tft.textWidth(count, 2) - 10);
+    star(tft, starX, cy, Ui::warning());
     tft.setTextDatum(TL_DATUM);
+
+    /* A step is a sum with every box right first time. The dots stand between
+     * the chip and the star; upright they have the row under the chip. */
+    const Rect& c = l.chip;
+    const int16_t right = static_cast<int16_t>(c.x + c.w + Ui::BUTTON_SHADOW_DX + 5);
+    goal_.forget();
+    goal_.draw(tft, ladder_, announce_ && phase_ == Phase::Solved,
+               l.tall ? Rect{static_cast<int16_t>(c.x + 2), static_cast<int16_t>(c.y + c.h + Ui::BUTTON_SHADOW_DY + 1),
+                             c.w, 9}
+                      : Rect{right, static_cast<int16_t>(cy - 5), static_cast<int16_t>(starX - 9 - right), 10});
 }
 
 void PencilMathGame::drawKeys(Ui::Renderer& tft) {

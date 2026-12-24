@@ -11,6 +11,7 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "ElementsCourse.h"
 #include "ElementAtom.h"
 #include "ElementGroups.h"
@@ -160,6 +161,7 @@ private:
     void renderLevel(AppContext& host);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     uint8_t  deckTier_ = 0;           // the pool the deck was dealt for
     uint8_t  kindTurn_[ELEMENT_COUNT] = {};   // each element gets each kind in turn
