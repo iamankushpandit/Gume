@@ -371,6 +371,7 @@ class Console:
         self.state: dict = {"screen": "", "boxes": [], "sel": -1, "stage": 0, "back": 0, "more": [0, 0]}
         self.size = (320, 240)       # what the screens are laid out on, as the program says
         self.changed = time.monotonic()
+        self.turns = 0               # how often the program's loop was waited for: turn()
         self.changes = 0             # walk lines read: a screen that changed and changed back still counts
         self.lines: deque[str] = deque(maxlen=4000)
         self.reply = ""
@@ -600,6 +601,7 @@ class Console:
         walk line is printed before the loop that answers, so by then every
         screen the earlier turn drew has been read too."""
         self.turning = True
+        self.turns += times
         try:
             for _ in range(times):
                 if not self.ask(TURN).startswith(("ok ", "err ")):
@@ -2252,20 +2254,40 @@ GUEST_SLOT = 5
 WORD_SEARCH = Path(__file__).resolve().parent.parent / "src" / "games" / "WordSearchCourse.h"
 
 
+class PlayTooLong(Exception):
+    """A play that did not come to an end, or whose console went idle in it."""
+
+
 class WordSearchPlay:
     """Word Search played off its own screen: every cell is a control named by
     its letter, so the grid is read back and the game's words looked for in
     it. A word found is known by its pictures: one in each of its own boxes,
     all of them the same, and nothing else of the grid touched."""
 
+    # A play's minute, and as many of the program's turns and photographs as
+    # a minute has turns: a slow machine makes fewer of them in the time.
+    LIMIT = 60.0
+
     def __init__(self, walk: "Walk", way: str):
         self.walk, self.way = walk, way
+        self.began, self.steps, self.turns = time.monotonic(), 0, walk.c.turns
+        self.found: set = set()              # the words marked in the grid that is up
         body = re.search(r"WORDS\[[^\]]*\]\s*=\s*\{(.*?)\};", WORD_SEARCH.read_text(encoding="utf-8"), re.S)
         self.words = sorted(re.findall(r'"([A-Z]{3,})"', body.group(1)) if body else [], key=len, reverse=True)
         if not self.words:
             walk.fail("no words read from WordSearchCourse.h")
 
+    def step(self, doing: str):
+        """Before every press and photograph: still a play that gets somewhere?"""
+        self.steps += 1
+        spent, turns = time.monotonic() - self.began, self.walk.c.turns - self.turns + self.steps
+        if self.walk.s["screen"] in IDLE_VIEWS:
+            raise PlayTooLong(f"the console went idle ({self.walk.s['screen']}) {spent:.0f} s into the play, {doing}")
+        if spent > self.LIMIT and turns > self.LIMIT / FRAME:
+            raise PlayTooLong(f"not over after {spent:.0f} s and {turns} turns, {doing}")
+
     def press(self, box: list):
+        self.step(f"about to press {box}")
         if self.way == "keys":
             self.walk.choose(box)
         else:
@@ -2296,6 +2318,7 @@ class WordSearchPlay:
     def open(self, how: str) -> bool:
         """The question the game opens on, answered with `how`."""
         walk = self.walk
+        self.found.clear()
         for _ in range(3):
             if self.control(how):
                 self.press(self.control(how))
@@ -2323,6 +2346,7 @@ class WordSearchPlay:
         rows of pixels, and the whole picture. The outer edge of a box is the
         selector's, so it is left out."""
         walk = self.walk
+        self.step("about to photograph the grid")
         with tempfile.TemporaryDirectory() as tmp:
             walk.c.shot("grid", Path(tmp))
             shot = picture(Path(tmp) / "grid.bmp")
@@ -2343,38 +2367,49 @@ class WordSearchPlay:
         do. Pictures stay up for 2.4 seconds, and on a slow machine a press
         alone takes longer to settle, so looking afterwards finds them gone.
         None is not said by the clock alone either: the glass has to have been
-        seen eight times since the press."""
-        console, over, frames = self.walk.c, threading.Event(), queue.Queue()
+        seen eight times since the press.
+
+        It is the camera that stops, never the reader waiting for a moment
+        with no photograph left: a runner that takes them faster than it reads
+        them has none, and one word that was not there kept the play here,
+        pressing nothing, until the console went to sleep."""
+        console, over, pressed, frames = self.walk.c, threading.Event(), threading.Event(), queue.Queue()
 
         def run():
-            while not over.is_set():
+            since, end = 0, 0.0
+            while not over.is_set() and (since < 8 or time.monotonic() < end):
+                if pressed.is_set():
+                    end = end or time.monotonic() + 3.0
+                    since += 1
                 console.proc.send_signal(signal.SIGUSR1)
                 try:
                     frames.put(Path(console.saved.get(timeout=ANSWER_WAIT)))
                 except queue.Empty:
                     break
+                time.sleep(0.05)             # twenty a second at most; pictures stay for 2.4
+            frames.put(None)
         camera = threading.Thread(target=run, daemon=True)
         found = None
+        if self.way == "keys":
+            self.walk.go(box)                # the way there is not worth a photograph
         try:
             camera.start()
             self.press(box)
-            end, since = time.monotonic() + 3.0, 0
-            while found is None and camera.is_alive() and (since < 8 or time.monotonic() < end or not frames.empty()):
-                try:
-                    path = frames.get(timeout=ANSWER_WAIT)
-                except queue.Empty:
-                    break
+            pressed.set()
+            while found is None and (path := frames.get()) is not None:
                 shot = picture(path)
                 path.unlink()
-                since += 1
                 insides = [self.inside(shot, at) for at in boxes]
-                if all(one == insides[0] for one in insides):   # letters differ
+                # Letters differ, and a picture is more than one colour: a dark screen is not.
+                if all(one == insides[0] for one in insides) and len(set(b"".join(insides[0]))) > 3:
                     found = shot
         finally:
             over.set()
             camera.join(ANSWER_WAIT + 1)
             while not frames.empty():
-                frames.get().unlink(missing_ok=True)
+                left = frames.get()
+                if left is not None:
+                    left.unlink(missing_ok=True)
         return found
 
     @staticmethod
@@ -2395,7 +2430,7 @@ class WordSearchPlay:
         cells = self.cells()
         others = [box for _, box in cells.values()]
         for word, boxes in self.ends(cells):
-            if len(set(word)) < 2:
+            if len(set(word)) < 2 or (word, str(boxes)) in self.found:
                 continue
             plain, _ = self.photograph(boxes)
             self.press(boxes[0])
@@ -2405,7 +2440,8 @@ class WordSearchPlay:
                     break                    # the puzzle ended under a line of ours
             pictures = self.film(self.control("Check") if check else boxes[-1], boxes)
             if pictures is None:
-                continue                     # found before, or not one of this grid's
+                continue                     # not one of this grid's
+            self.found.add((word, str(boxes)))
             out: list = []
             # The pictures end by themselves. A press on another letter ends them
             # sooner and holds it, and holds it as well if it comes too late.
@@ -2465,7 +2501,13 @@ class WordSearchPlay:
 
 def word_search(walk: "Walk", way: str):
     """Each of the three ways to play, a word at least in each."""
-    game = WordSearchPlay(walk, way)
+    try:
+        word_search_ways(walk, WordSearchPlay(walk, way))
+    except PlayTooLong as why:
+        walk.fail(str(why))
+
+
+def word_search_ways(walk: "Walk", game: WordSearchPlay):
     if game.open("Word list"):
         game.find(check=False)
         game.find(check=False, onward=True)
@@ -3036,7 +3078,10 @@ def picture(path: Path) -> tuple[int, int, list[bytes]]:
     for y in range(abs(h)):
         row = raw[start + y * pitch:start + y * pitch + w * step]
         if step == 4:
-            row = b"".join(row[i:i + 3] for i in range(0, len(row), 4))
+            three = bytearray(3 * w)
+            for at in range(3):
+                three[at::3] = row[at::4]
+            row = bytes(three)
         rows.append(row)
     return w, abs(h), rows if h < 0 else rows[::-1]
 
