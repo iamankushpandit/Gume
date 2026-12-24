@@ -1798,7 +1798,11 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   two). A game whose needs are not met is **never entered** --
   `BrainoApp::launch()` is the one door and it opens the Compatibility
   screen instead -- but it is shown (the owner's decision, 2026-12-21, which
-  replaced leaving it out): its launcher tile is drawn on `Ui::panel()`,
+  replaced leaving it out): its launcher tile is drawn through `Ui::GreyRenderer`
+  (`src/ui/GreyRenderer.h`), which turns every colour into its grey on the way
+  to the panel, so no icon, mark or picture on it can keep a colour and none
+  has to know (the owner's decision, 2026-12-24;
+  `test/host/grey_tile_test.cpp`),
   it keeps its tick in a player's games list and its id in the serial
   console, and `CompatibilityScreen` shows a table of what it needs and
   whether this console has it, **a heading over each column** (the owner's
@@ -2657,7 +2661,8 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           drawn), FocusMath (where the selector goes next;
                           shared with the Linux host), RingColour (the
                           selector ring's two tones, measured; pure,
-                          host-tested),
+                          host-tested), GreyRenderer (a dimmed tile in black,
+                          white and grey; host-tested),
                           LauncherLayout, TileText (where a tile's title
                           and subtitle stand, and how many lines a tall
                           language's subtitle takes; pure, host-tested),

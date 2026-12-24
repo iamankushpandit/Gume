@@ -268,6 +268,25 @@ def read_on(p, colour, ground):
     return ink
 
 
+def grey_of(value):
+    """Grey::of(): the colour's brightness as one of the panel's 32 greys."""
+    r, g, b = (value >> 11) & 0x1F, (value >> 5) & 0x3F, value & 0x1F
+    level = b if value == grey_at(b) else (r * 2 * 77 + g * 150 + b * 2 * 29 + 256) // 512
+    return grey_at(level)
+
+
+def grey_at(level):
+    return (level << 11) | ((level * 2 + (level >> 4)) << 5) | level
+
+
+def grey_ink(ground):
+    """Grey::inkOn(): the faintest grey that can be read on a dimmed tile."""
+    light = on_fill(rgb565_to_rgb(ground)) == (0, 0, 0)
+    levels = range(ground & 0x1F, -1, -1) if light else range(ground & 0x1F, 32)
+    return next((grey_at(v) for v in levels if ratio565(grey_at(v), ground) >= TEXT),
+                grey_at(levels[-1]))
+
+
 STATUS = ("success", "error", "warning")
 
 
@@ -283,6 +302,9 @@ def words(p):
     fills = [(role, p[role]) for role in STATUS + ("accent",)]
     fills.append(("OK key", mix565(p["panel"], p["success"], 60)))    # Ui::goFill()
     fills.append(("DEL key", mix565(p["panel"], p["error"], 60)))     # Ui::stopFill()
+    dimmed = grey_of(p["panel"])
+    out.append(("title and subtitle", "a dimmed tile", ratio565(grey_ink(dimmed), dimmed), TEXT,
+                "a game this console does not play, in greys (src/ui/GreyRenderer.h)"))
     for name, fill in fills:
         out.append(("label", name, ratio565(ink_for(p, fill), fill), TEXT,
                     "a right or wrong answer, Sure?, OK and DEL"))

@@ -14,6 +14,7 @@
 #include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 #include "ui/FocusRecorder.h"
+#include "ui/GreyRenderer.h"
 #include "ui/LogoMask.h"
 #include "AppVersion.h"
 #include <string.h>
@@ -445,6 +446,12 @@ uint16_t accent() {
 }
 
 uint16_t shade(uint16_t color, uint8_t percent) {
+    /* A grey stays one: worked out a channel at a time, a dimmed tile's bevel
+     * came out a shade green (GreyRenderer.h). */
+    if (Grey::isGrey(color)) {
+        const int level = (color & 0x1F) * percent / 100;
+        return Grey::at(level > 31 ? 31 : level);
+    }
     uint16_t r = (color >> 11) & 0x1F;
     uint16_t g = (color >> 5) & 0x3F;
     uint16_t b = color & 0x1F;

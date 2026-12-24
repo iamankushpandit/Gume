@@ -15,6 +15,7 @@
 #include "hal/BleBeacon.h"
 #include "hal/Clock.h"
 #include "hal/Watchdog.h"
+#include "ui/GreyRenderer.h"
 #include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 #if GUME_CARD_GAMES
@@ -600,11 +601,11 @@ void LauncherApp::renderDynamic(GameHost& host) {
          * them -- but a theme made of four shades of green cannot have bright
          * blue, green and red rectangles as the first thing anyone sees. */
         /* A game this console does not play keeps its tile, dimmed: the
-         * panel's own fill in place of a tile colour, so its icon and words
-         * are drawn in the ink of a control that is off. It is still a
-         * button -- pressing it opens the Compatibility screen. */
+         * panel's fill as a grey in place of a tile colour, and everything
+         * on it in greys too (GreyRenderer.h). It is still a button --
+         * pressing it opens the Compatibility screen. */
         const bool dimmed = !entry.playableHere();
-        const uint16_t fill = dimmed ? Ui::panel()
+        const uint16_t fill = dimmed ? Grey::of(Ui::panel())
                                      : Ui::tileFill(LauncherLayout::tileFillIndex(slot, grid));
         /* The button itself is invariant across pages -- its rect comes from
          * the slot and its colour from `slot % 3`, neither of which a page
@@ -630,7 +631,9 @@ void LauncherApp::renderDynamic(GameHost& host) {
         const bool hasFrame = (slot < MAX_TILES) && slotHasButton_[slot] &&
                               slotDimmed_[slot] == dimmed;
         if (fullPaint || !hasFrame) {
-            Ui::drawButton(tft, r, "", fill, TFT_DARKGREY, TFT_WHITE);
+            Ui::GreyRenderer frame{tft};
+            Ui::Renderer& on = dimmed ? static_cast<Ui::Renderer&>(frame) : tft;
+            Ui::drawButton(on, r, "", fill, TFT_DARKGREY, TFT_WHITE);
             if (slot < MAX_TILES) {
                 slotHasButton_[slot] = true;
                 slotDimmed_[slot] = dimmed;
@@ -650,8 +653,14 @@ void LauncherApp::renderDynamic(GameHost& host) {
                               inner, fill);
         }
 
-        drawTileContents(tft, entry, r, fill, tall, styles.title, styles.sub, wrapSubtitles,
-                         styles.wideLines);
+        if (dimmed) {
+            Ui::GreyRenderer greys{tft, fill};
+            drawTileContents(greys, entry, r, fill, tall, styles.title, styles.sub,
+                             wrapSubtitles, styles.wideLines);
+        } else {
+            drawTileContents(tft, entry, r, fill, tall, styles.title, styles.sub,
+                             wrapSubtitles, styles.wideLines);
+        }
     }
 
     const uint8_t pages = max<uint8_t>(1, (slotCount(total, pageSize) + pageSize - 1) / pageSize);

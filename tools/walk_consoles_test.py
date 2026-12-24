@@ -23,7 +23,8 @@ that turns and takes cards. This makes short starts of the others:
     already holds Portrait and a half turn, as one kept from before its
     Settings lost the control. The setup asks no orientation, Settings offers
     none, the cable's console refuses both, it is drawn landscape and what
-    was stored is still there;
+    was stored is still there. A game it does not play has a tile with no
+    colour in it, which opens the table of what the game needs;
   * the Meta Portal+, with --apps: it takes no cards. No page of the tour
     speaks of them, Expansions is on no launcher and in no player's list, the
     card's game is nowhere and About has no page about them.
@@ -51,6 +52,7 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
+import struct
 import sys
 import tempfile
 import time
@@ -69,6 +71,35 @@ STORED_KEYS = ("layoutMode", "screenFlip")
 # What each place says of games from a card, and says nowhere else.
 TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unticked.")
 ABOUT_CARDS = "Games from a card"
+
+
+# The games the Raspberry Pi does not play (test/host/game_needs_test.cpp).
+DIMMED_ON_PI = ("Maze", "Whack")
+
+
+def pixels(picture: Path, box: list, laid_out: tuple[int, int]) -> list[list[bytes]]:
+    """A box of the screen, as its rows in a 24- or 32-bit BMP of the panel,
+    which is a whole number of times the size the screen is laid out at."""
+    data = picture.read_bytes()
+    start, = struct.unpack_from("<I", data, 10)
+    width, height = struct.unpack_from("<ii", data, 18)
+    size = struct.unpack_from("<H", data, 28)[0] // 8
+    stride = (width * size + 3) // 4 * 4
+    scale = max(1, min(width // laid_out[0], abs(height) // laid_out[1]))
+    left, top = (width - laid_out[0] * scale) // 2, (abs(height) - laid_out[1] * scale) // 2
+    rows = []
+    for y in range(top + box[1] * scale, top + box[3] * scale):
+        row = start + (height - 1 - y if height > 0 else y) * stride
+        rows.append([data[row + x * size:row + x * size + 3]
+                     for x in range(left + box[0] * scale, left + box[2] * scale)])
+    return rows
+
+
+def coloured(rows: list[list[bytes]]) -> int:
+    """How many pixels of a tile are not a grey, in from its edge by an eighth
+    of its height: outside its round corners is the launcher's ground."""
+    edge = len(rows) // 8
+    return sum(max(p) - min(p) > 8 for row in rows[edge:-edge] for p in row[edge:-edge])
 
 
 class Start(Walk):
@@ -335,6 +366,7 @@ class Start(Walk):
         else:
             self.fail("Maze has no tile")
             return
+        self.no_colour(box, next(b for n, b in tiles if n not in DIMMED_ON_PI))
         self.listen()
         self.choose(box)
         if not self.wait(lambda: self.s["screen"] != "Launcher" and self.find("OK") >= 0):
@@ -352,6 +384,27 @@ class Start(Walk):
         self.choose("OK")
         if not self.wait_screen("Launcher"):
             self.fail("OK does not go home")
+
+    def no_colour(self, dimmed: list, live: list):
+        """A dimmed tile is black, white and grey (issue 148), and the
+        selector leaves nothing on it. The same look at a tile that is played
+        finds its colours, or a look at the wrong place would pass."""
+        with tempfile.TemporaryDirectory() as folder:
+            seen = []
+            for on in (live, dimmed, live):
+                self.expect(self.go(on), True, "the selector reaches the tile")
+                self.c.settle(0.3)
+                self.c.shot(str(len(seen)), Path(folder))
+                picture = Path(folder) / f"{len(seen)}.bmp"
+                if not picture.exists():
+                    self.fail("no picture of the launcher was taken")
+                    return
+                seen.append((pixels(picture, dimmed, self.c.size), pixels(picture, live, self.c.size)))
+        self.c.shot(f"{self.name}, a dimmed tile", self.shots)
+        self.expect(coloured(seen[0][0]), 0, "coloured pixels on Maze's dimmed tile")
+        self.expect(coloured(seen[1][1]) > 0, True, "colour on a tile that is played")
+        self.expect(seen[1][0] != seen[0][0], True, "the selector seen on the dimmed tile")
+        self.expect(seen[2][0] == seen[0][0], True, "the dimmed tile as it was, once the selector has left it")
 
     def given(self):
         """The card's games given in the setup are on that player's launcher."""

@@ -110,6 +110,18 @@ once a list that scrolls that way has had its turn. Without it a lone
 control at one end of a wide row -- Wi-Fi's Show box, beside its field --
 was reachable only from the keys under it. `test/host/focus_math_test.cpp`.
 
+**`GreyRenderer.h` is what a dimmed tile is drawn through.** It wraps a
+renderer and turns each colour into its grey as it passes, so an icon drawn
+tomorrow needs nothing done for it. Given the tile's ground it also brings the
+art towards that ground and gives the words the faintest grey that reads there
+at 4.5:1; on a light ground the greys are turned over, because the icons are
+light shapes and were 1.3:1 there. Draw everything on such a tile through it,
+and take the ground from `Grey::of(Ui::panel())`. `Ui::shade()` keeps a grey a
+grey, which is what lets the selector put a dimmed tile's bevel back exactly.
+A new drawing call in `Renderer` is overridden there too, or its colours go
+past it. `test/host/grey_tile_test.cpp`; the pixels of a real tile are looked
+at by `tools/walk_consoles_test.py`.
+
 **`RingColour.h` is the colour of the ring, and it is measured.** Pure C++,
 called by `engine/AppRuntimeSelector.cpp`'s `ringTones()`: `forControl()`
 for a control (fill, the outline the ring replaces, and both grounds a

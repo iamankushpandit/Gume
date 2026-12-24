@@ -517,7 +517,8 @@ needs without touching anyone else's. Only the admin can change it.
 about the rest.** Every game can be reached with a d-pad, but tracing a
 letter with a stick, or catching a mole by remote, is a game a player gives
 up on. So a game says what it needs, a console says what it gives, and a
-game a console does not play keeps its tile, dimmed. Pressing it opens the
+game a console does not play keeps its tile, dimmed to black, white and grey
+with no colour left in it. Pressing it opens the
 **Compatibility** screen: a table with what the game needs in one column and
 whether this console has it in the other, a tick or a cross beside each Yes or
 No, and under it the kinds of console that do play it.
@@ -2248,8 +2249,8 @@ Portal+ takes no cards and looks at no storage.
 The beacon is **off by default** and opt-in from *Settings -> Device -> Beacon*. When it is
 on, the launcher header shows a Bluetooth badge -- drawn **only** while the radio
 is genuinely advertising, so it is never a question of whether an icon looks
-greyed out. It sits outermost on the header's badge row, before the padlock,
-in both orientations, and the row closes up when it is off.
+greyed out. It stands under the player's name, beside this console's tag, in
+both orientations, and nothing else in the header moves as it comes or goes.
 
 With Nearby off, what goes on air is a device name and a hardware id. That is
 all:
@@ -2988,6 +2989,7 @@ src/
     PanelArt.h          the mark drawn by a platform that can do better than the mask
     PanelArtEsp32.cpp   a board's: it cannot, the mask is the art
     LauncherLayout.cpp  launcher header, profile and tile geometry
+    GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
