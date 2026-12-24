@@ -2214,7 +2214,55 @@ def check_letters(walk: "Walk"):
     search = min((b["b"] for b in rail() if not b["n"]), key=lambda box: (box[0], box[1]))
     walk.choose(search)
     walk.wait_screen("Search")
+    check_search_by_keys(walk, rail)
     check_named_tile(walk, rail)
+
+
+KEYPAD_KEYS = set("1234567890QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm") | {
+    "abc", "ABC", "SPACE", "DEL", "OK"}
+
+
+def search_type(walk: "Walk", words: str) -> bool:
+    """Letters typed on the search's own keypad, by the remote."""
+    for letter in words:
+        key = next((b["b"] for b in walk.boxes if not b["h"] and b["n"].lower() == letter.lower()), None)
+        if key is None or not walk.choose(key):
+            walk.fail(f"no key {letter!r} on the search's keypad (has {walk.names(False)})")
+            return False
+    return True
+
+
+def check_search_by_keys(walk: "Walk", rail):
+    """A search that finds one game opens it by the remote, and one that finds
+    none leaves nothing to press but the keypad (issue 174). A match is a card,
+    and the selectors took fewer than four cards beside the keypad's buttons
+    for pictures, so one to three matches could not be reached by keys."""
+    walk.at("A search that finds one game, and one that finds none, by keys")
+    from app_registry_parser import playable_apps
+    titles = [a.title for a in playable_apps()]
+    game = next((t for t in ("Vepoly", "Mancala", "Ludo") if t in titles), None)
+    if game is None:
+        walk.fail("none of the games this check searches for is in the catalogue")
+        return
+    if not search_type(walk, game):
+        return
+    walk.wait(lambda: any(b["n"].startswith(game) for b in walk.boxes if not b["h"]), 3)
+    found = [b["n"] for b in walk.boxes if not b["h"] and b["n"] not in KEYPAD_KEYS]
+    if found != [game]:
+        walk.fail(f"searching for {game!r} by keys, the stops beside the keypad are {found}")
+        return
+    if not walk.choose(game) or not walk.wait(lambda: walk.s["screen"] not in ("Search", ""), 8):
+        walk.fail(f"OK on {game!r}, the one match, does not open it (on {walk.s['screen']!r})")
+        return
+    walk.home()
+    walk.choose(min((b["b"] for b in rail() if not b["n"]), key=lambda box: (box[0], box[1])))
+    if not walk.wait_screen("Search") or not search_type(walk, "QXZ"):
+        return
+    walk.c.settle(0.4)
+    found = [b["n"] for b in walk.boxes if not b["h"] and b["n"] not in KEYPAD_KEYS]
+    if found:
+        walk.fail(f"a search that finds nothing has stops beside the keypad: {found}")
+    print(f"  {game!r} found and opened by keys; QXZ found nothing", flush=True)
 
 
 def check_named_tile(walk: "Walk", rail):

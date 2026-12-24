@@ -6,6 +6,18 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**A search that finds one game opens it by the remote's keys (issue 174).**
+The search's matches are cards, and the selectors on the PC build, the
+Raspberry Pi, the RG40XX V, Android and the Attaky Core take one to three
+cards beside buttons for something to look at, not a control. So a search
+that found one, two or three games, which is what a typed name usually
+finds, showed them and could not open any of them with the d-pad. Now
+every match is a stop whatever their number, dimmed ones too (they open
+the Compatibility screen), and the keypad's top row is one press from
+them. The selector stays on the keypad as letters are typed.
+`walk_test.py` searches for one game, opens it by keys, and searches for a
+name nothing has.
+
 **With a remote, the selector is already on what goes on (issue 157).**
 A screen came up with no selector, the first arrow only brought it up, and
 it came up on the first control, not on the one that goes on: the PIN pad,

@@ -18,6 +18,7 @@
 #include "ui/GreyRenderer.h"
 #include "ui/Keypad.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -235,4 +236,12 @@ void SearchScreen::renderDynamic(GameHost& host) {
         Ui::drawLabel(tft, Rect{l.results.x, l.results.y, l.results.w, CHIP_H},
                       tr("No game by that name"), Ui::muted(), Ui::Type::Text, Align::Center);
     }
+    /* Every match is a stop for the d-pad, however few there are, dimmed
+     * ones too (they open the Compatibility screen). A match is a fill and
+     * an outline with no shadow, which beside the keypad's buttons the
+     * selectors take for a picture until there are four of them: one to
+     * three matches could not be reached by keys at all. Nothing is named
+     * to go on with, because that would take the ring off the keypad while
+     * somebody is typing; the keypad's top row is one press from them. */
+    Ui::setBoardStops(l.results, true);
 }
