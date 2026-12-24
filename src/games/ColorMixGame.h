@@ -11,6 +11,7 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "ColorMixCourse.h"
@@ -39,6 +40,7 @@ private:
     int8_t touchedAnswer(int16_t x, int16_t y, int16_t w, int16_t h) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     ColorMixCourse::Question q_;
     uint16_t item_ = 0;

@@ -22,11 +22,13 @@
 /* See the comment on the declaration: idle ends an admin session, for the
  * same reason a reboot does. Both idle entries call it, so there is no way
  * into the saver, into panel sleep or through the Lock button that keeps
- * admin alive. */
+ * admin alive. A theme being tried on for a player goes with the session,
+ * before the saver or the lock screen is drawn in it. */
 void BrainoApp::endAdminSessionForIdle() {
     if (!board_.isAdminProfile(board_.activeProfile())) return;
     board_.setActiveProfile(Board::GUEST_INDEX);
     adminEndedByIdle_ = true;
+    applyPlayerLook();
 }
 
 /* A room is playing on its phones, so the console is awake, and nobody has
@@ -264,9 +266,11 @@ void BrainoApp::renderScreenSaver() {
 
     /* Which saver is a setting (Settings -> Power, `saver_style`). Every one
      * but Pong lives in engine/Savers.cpp; Pong, with or without its clock,
-     * is the rest of this function. */
+     * is the rest of this function. Over the player picker it is the
+     * console's, as the picker's theme is. */
     if (!ssav_initialized_) {
-        saver_.style = Savers::fromStored(board_.activeSaverStyle());
+        saver_.style = Savers::fromStored(pickerUp() ? board_.saverStyle()
+                                                     : board_.activeSaverStyle());
     }
     if (!Savers::isPong(saver_.style)) {
         if (!ssav_initialized_) {

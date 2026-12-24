@@ -27,6 +27,7 @@
 
 #include "BleBeacon.h"
 #include "BoardExpander.h"
+#include "PanelLamp.h"
 #include "modules/Modules.h"
 #include "ui/Ui.h"
 #include "ui/Lang.h"
@@ -229,7 +230,16 @@ void Board::begin() {
     applyWifiHostname();
     loadNtpEnabled();
     loadNtpResyncHours();
-    applyBrightness();
+    /* A new console starts at medium light and sound (StartLevels.h). Asked
+     * here, before anything of this start is recorded: the runtime adds the
+     * administrator and opens the setup after this. A power cut before that
+     * leaves the console as new as it was, and with the levels it has. */
+    const bool isNew = StartLevels::newConsole(setupStage(), playerCount());
+    if (isNew && PanelLamp::ours() && !prefs_.isKey("bright")) {
+        setBrightness(BRIGHTNESS_MEDIUM);           // and lights the panel with it
+    } else {
+        applyBrightness();
+    }
     loadTouchCalibration();
     /* What is clipped on: the profile says where each module could be, and
      * this decides whether it is there (hal/modules/Modules.h). Before audio
@@ -238,6 +248,10 @@ void Board::begin() {
      * a board without modules. */
     Modules::probeAll();
     beginAudio();
+    /* The sound after audio is up, and nothing has sounded yet. On Android the
+     * level audio starts with gives way to the tablet's own, and one set from
+     * then on is put on the tablet. */
+    if (isNew && hasSound() && !prefs_.isKey("sndVol")) setVolume(AUDIO_VOLUME_MEDIUM);
 #if GUME_HAS_AUDIO_DAC && !GUME_TOUCH_CAPACITIVE && !defined(TOUCH_CS)
     /* Again, after audio. On the 2.8-inch boards the touch clock is a DAC pad;
      * beginAudio() hands it back, and this puts it back into the state the

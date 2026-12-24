@@ -9,7 +9,8 @@
 
 #pragma once
 
-/* How this console keeps the Wi-Fi password, for About's page on it.
+/* How this console keeps the Wi-Fi password, for About's page on it, and what
+ * else on it holds one, for Forget and Reset device.
  *
  * It is not the same everywhere, and About said one platform's answer on all
  * of them. An ESP32 board keeps it in its own flash as plain text. Linux and
@@ -33,5 +34,15 @@ enum class Keeping : uint8_t {
 
 /* Constant for the run. */
 Keeping wifiPassword();
+
+/* Forget: a copy of the network the platform made for itself, in a place the
+ * firmware's own settings do not reach. An ESP32's Wi-Fi stack did, up to
+ * 5.10.0. It may write to flash, so nothing else calls it. */
+void forgetWifi();
+
+/* Reset device, once the settings are cleared and closed and the restart is
+ * next: whatever they were kept in is left as it is on a new console, with no
+ * byte of them in it. */
+void eraseAll();
 
 }  // namespace SecretStore

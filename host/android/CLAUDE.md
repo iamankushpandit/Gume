@@ -86,14 +86,18 @@ Everything else in `host/src/` and `host/shim/` is the desktop's own file.
 
 ## The panel
 
-`HostPlatformAndroid.cpp` uses `HostPlatform.cpp`'s `findPanel()`: the
-largest whole UI scale that still leaves the 320x240 game canvas. On the
-Portal+ that is **4**, a **480x270** layout; on the Galaxy Tab A **3**,
-**341x256**. For a while the scale came down a step so that portrait had
-the 3x3 launcher the 4-inch board has (640x360 and 512x384); the owner chose
-the larger writing over the denser grid in 2026-12, so portrait is 2x2 here.
-A game's canvas is fitted to the panel's height at any scale, and its text
-grows with it (`src/ui/CLAUDE.md`, "Type").
+`HostPlatformAndroid.cpp` starts from `HostPlatform.cpp`'s `findPanel()`
+-- the largest whole UI scale that still leaves the 320x240 game canvas --
+and steps the scale down while the layout's short side is under
+`AndroidWindowFit::SHORT_SIDE_MIN`, 320, and a smaller scale is left. On the
+Portal+ that is **3**, a **640x360** layout; on the Galaxy Tab A **2**,
+**512x384**, and the portrait launcher is 3x3 there by `LauncherLayout`'s own
+measure. From 21 December 2026 the step was left out, for larger writing
+(480x270 and 341x256, a 2x2 portrait launcher); having seen that on the
+tablet, the owner asked for the earlier size back on both devices (card
+129). A game's canvas is fitted to the panel's height at either scale, and
+its text grows with it (`src/ui/CLAUDE.md`, "Type"), so a game is drawn the
+same size at both.
 
 **The panel stays clear of what Android keeps.** A phone draws its three
 navigation buttons, its accessibility button and its camera cutout over a
@@ -105,10 +109,48 @@ panel is laid out in what is left and centred there (`OFF_X`, `OFF_Y`); the
 rest of the window is black and touches there are clamped to the panel's
 edge. A tablet with no on-screen buttons gets offsets of a few pixels.
 
-The window is given its own size and the frame's format (`RGB_565`), so a
-present is a row copy into the buffer `ANativeWindow_lock()` hands back, at
-the panel's offset -- the same shape as `HostDrm`'s back buffer. An
-unchanged frame is not presented again.
+**The window is measured again whenever it changes, and the panel is never
+drawn at a negative offset** (issue 128). A Tab A started while upright
+handed over its window as 768x1024 before it had turned; the panel, laid out
+landscape as it must be, came out 127 pixels left of the window's edge, and
+every row was written that far early -- the picture wrapped round, stretched
+over the turned window, until the app was started again. So:
+
+- `begin()` waits, a second at most, for a window wider than high as well
+  as for the insets, and says in the log if it is still not landscape.
+- The panel is laid out once and keeps its size. The window's size -- the
+  decor view's (`BrainoScreen.windowSize()`), which is the whole window and
+  the space a touch is reported in; before it is laid out, the surface's own
+  size while no buffer geometry is set -- is measured again on
+  `APP_CMD_INIT_WINDOW`, `WINDOW_RESIZED`, `CONFIG_CHANGED` and
+  `CONTENT_RECT_CHANGED`, and looked at twice a second besides, with the
+  insets; a change moves the buffer and the offsets and is logged
+  (`[host] window 1024x768 (measured again), ...`).
+- Where the panel does not fit the window, it is not cut: the buffer is made
+  larger than the window, in the window's shape, and the compositor shrinks
+  the whole picture -- smaller, never stretched or wrapped -- until the
+  window is measured again.
+- `present()` clamps the offsets to the buffer whatever they say.
+
+**Never the glue's content rect alone.** It is NativeActivity's content
+*view*, which a phone's navigation bar lays out short of the window under
+the full-screen theme, and the system's insets are measured from the whole
+window: taking it as the window took the bars off twice, and a phone with
+its buttons on the right was laid out 708 wide instead of 744. It is used
+only where nothing else is known, out to its right and bottom edges, and
+`begin()` logs all three answers once (`[host] window: decor ...`).
+
+The arithmetic -- panel, window and insets to the buffer, the offsets, a
+touch, and which of Android's answers is the window -- is
+`src/AndroidWindowFit.h`, pure and tested by
+`test/host/android_window_fit_test.cpp`: the Tab A turned and upright, the
+Portal+, phones with on-screen buttons and a cutout, a content view laid out
+short of the window, and every window size from 16 pixels to 4000.
+
+The window is given a buffer of its own size and the frame's format
+(`RGB_565`), so a present is a row copy into the buffer
+`ANativeWindow_lock()` hands back, at the panel's offset -- the same shape
+as `HostDrm`'s back buffer. An unchanged frame is not presented again.
 **The brightness setting is the screen's brightness.** The firmware's lamp
 becomes the window's `screenBrightness` (`BrainoScreen.brightness()`, from
 `HostAndroidScreen::setBrightness()`), which overrides Android's system
@@ -158,12 +200,16 @@ scale. No permission is needed. Three things hold it:
   them, and a change made outside Braino is read back -- the stream is polled
   every 300 ms on the file's own thread -- and becomes Braino's setting
   through `HostI2s::takeOutsideVolume()`, which `Board::volume()` in
-  `host/src/HostAudio.cpp` asks on every call (an atomic read). So the two
+  `host/src/HostAudio.cpp` asks on every call (never waiting on Android). So the two
   agree in both directions. Settings shows the new level the next time it is
   drawn.
 - **At start the device's level stands.** Android keeps it across restarts;
   Braino adopts it rather than setting its own, so nothing jumps when the app
-  opens.
+  opens. **A level set after that goes to the device, however soon it comes.**
+  A new console's medium (`src/hal/StartLevels.h`) is set a moment after the
+  start, mostly before the device's own level has been read, and that reading
+  used to throw it away. `AndroidVolumeLevel` (`src/AndroidVolumeLevel.h`,
+  pure, `test/host/android_volume_test.cpp`) decides which level counts.
 - **Where Android will not let an app set it** -- `isVolumeFixed()`, or no
   `AudioManager` -- the samples are scaled by the slider as before, and the
   log says so (`[audio] host: ...`).
@@ -254,6 +300,27 @@ reads.
 **A crash loop on the device is the first thing to look for here.**
 `adb logcat -b crash` names the call -- "seccomp prevented call to
 disallowed arm64 system call N" -- and the fix goes beside these two.
+
+## Android 7 cannot read a translated format
+
+A translated format holds the screens' private bytes (`src/ui/LangText.h`),
+which are not UTF-8 on purpose. Android 7's C library reads a printf format
+with `mbrtowc()`, so at the first such byte `snprintf()` returns -1 and
+writes an empty string. On the Galaxy Tab A every "Level %u" in Hindi was
+blank, and Math's header showed "Best --" alone: that one goes in through
+`%s`, and an argument is copied byte for byte (issue 158). glibc, newlib and
+today's bionic read a format a byte at a time, so only older Android lost
+the words.
+
+`src/HostFormatAndroid.cpp` answers `snprintf`, `vsnprintf` and FORTIFY's
+`__snprintf_chk` and `__vsnprintf_chk` through `-Wl,--wrap=`, like the
+sandbox's two. An ASCII format goes straight to the library. Any other format is
+read by `ByteFormat::format()` (`src/ByteFormat.h`, pure), which hands each
+conversion to the library on its own, so numbers come out exactly as
+before. `test/host/byte_format_test.cpp` holds it to glibc's `snprintf()`
+over every translated format in every language, whole and cut short. Do not
+mend this under `src/`: passing a translated format is correct, and the
+host adapts to `src/`.
 
 ## Input
 

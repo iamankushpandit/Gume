@@ -40,6 +40,9 @@ struct Layout {
 
 constexpr int16_t IMAGE_SIZE = 96;
 
+/* The capitals' counter, right of the dots: "+99" in Text. */
+constexpr int16_t BONUS_W = 27;
+
 constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
         ? Layout{static_cast<int16_t>((w - IMAGE_SIZE) / 2), 52 + (120 - IMAGE_SIZE) / 2, 186, 186,
@@ -285,11 +288,20 @@ void StateMapGame::render(AppContext& host) {
     tft.setTextColor(Ui::readOn(Ui::rgb(255, 200, 0), Ui::bg()), Ui::bg());
     char bonusBuf[8];
     snprintf(bonusBuf, sizeof(bonusBuf), "+%u", capBonus_);
-    tft.drawString(bonusBuf, static_cast<int16_t>(w - 8), 33, 2);
+    /* The dots stand between the level and this, which is small from "+100". */
+    const bool narrow = tft.textWidth(bonusBuf, Ui::Type::Text) > BONUS_W;
+    tft.drawString(bonusBuf, static_cast<int16_t>(w - 8), narrow ? 37 : 33,
+                   narrow ? Ui::Type::Caption : Ui::Type::Text);
 
     char lv[48];
     snprintf(lv, sizeof(lv), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
     Ui::drawButton(tft, tierRect(w), lv, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
+    /* A step up keeps the row full until the next state, through the capital. */
+    const bool justUp = announce_ && phase_ != Phase::State;
+    goal_.forget();
+    Rect dots = LevelGoal::besideButton(tierRect(w), static_cast<int16_t>(w - 8 - BONUS_W));
+    dots.y = static_cast<int16_t>(dots.y - 3);        // clear of the map's frame, which starts under the button
+    goal_.draw(tft, ladder_, justUp, dots);
 
     if (current_ == nullptr) {
         Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, tr("No states available"),
@@ -319,6 +331,13 @@ void StateMapGame::render(AppContext& host) {
             snprintf(prompt, sizeof(prompt), "%s", tr("Which state?"));
         }
         tft.drawString(prompt, static_cast<int16_t>(w / 2), l.promptY, 2);
+    }
+
+    /* And in words, in the empty column right of the picture; upright there
+     * is none, and the dots say it alone. */
+    if (w > h) {
+        const int16_t x = static_cast<int16_t>(l.imageX + IMAGE_SIZE + 2 + 5);
+        LevelGoal::column(tft, ladder_, justUp, Rect{x, 56, static_cast<int16_t>(w - 4 - x), 72});
     }
 
     const bool showingFeedback =

@@ -18,8 +18,8 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "BoardConfig.h"   // TOUCH_HIT_SLOP
-#include "ui/Stops.h"      // what the screen says about its board, and its page key
+#include "ui/LauncherLayout.h"   // how the button with the player's name looks
+#include "ui/Stops.h"            // what the screen says about its board, and its page key
 
 namespace {
 /* Ui::BUTTON_SHADOW_DX and DY, the offset of the fill drawn before the button.
@@ -27,7 +27,7 @@ namespace {
 constexpr int32_t SHADOW_REACH = 4;
 constexpr int32_t SMALLEST_CONTROL = 12;
 constexpr int MIN_CARD_CONTROLS = 4;
-constexpr int32_t NAME_AIR = 3;   // between the player's name and the selector
+constexpr int32_t ROUND_NAME_REACH = 24;   // from a round control to the middle of its name
 }   // namespace
 
 void TFT_eSPI::noteFocusFill(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color) {
@@ -88,6 +88,15 @@ void TFT_eSPI::noteFocusLabel(const char* text, int32_t cx, int32_t cy) {
     if (vpDatum_) {
         cx += vpX_;
         cy += vpY_;
+    }
+    /* Words under the middle of a round control are its name, whatever is
+     * inside it: a player's bubble holds one letter, and the name is below. */
+    for (FocusMark& m : focus_) {
+        if (!m.valid || m.w != m.h || 2 * m.radius + 1 < m.w) continue;
+        const int32_t below = cy - (m.y + m.h);
+        if (below <= 0 || below > ROUND_NAME_REACH || std::abs(cx - (m.x + m.w / 2)) > 2) continue;
+        std::snprintf(m.label, sizeof(m.label), "%s", text);
+        return;
     }
     FocusMark* in = nullptr;
     for (FocusMark& m : focus_) {
@@ -225,29 +234,21 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
     for (const Icon icon : {Icon::Home, Icon::Profile, Icon::Lock, Icon::Mute, Icon::Phone, Icon::Rotate, Icon::Settings}) {
         const IconTrack* t = iconTrack(icon);
         if (!t || count >= max) continue;
-        int32_t x0 = t->x, y0 = t->y, x1 = t->x + t->w - 1, y1 = t->y + t->h - 1;
-        if (icon == Icon::Profile) {
-            /* The name as drawn, not the rect it may fill: in landscape that
-             * rect runs under the padlock, and the runtime takes a tap within
-             * the padlock's slop as Lock before the launcher sees it. So the
-             * box also stops short of that, and A presses on the name. */
-            const int slot = static_cast<int>(t - icons_[static_cast<int>(Icon::Profile)]);
-            const IconTrack& lock = icons_[static_cast<int>(Icon::Lock)][slot];
-            /* With air round it: the selector's innermost line is drawn on
-             * the box's edge, so a box cut to the glyphs lays it across them. */
-            x0 = t->tx0 - NAME_AIR;
-            y0 = t->ty0 - NAME_AIR;
-            y1 = t->ty1 + NAME_AIR;
-            x1 = t->tx1 + NAME_AIR;
-            if (lock.w > 0 && lock.y < t->ty1 && lock.y + lock.h > t->ty0) {
-                x1 = std::min<int32_t>(x1, lock.x - TOUCH_HIT_SLOP - 1);
-            }
-            if (x1 < x0) continue;
-        }
+        /* The player's name is a button as wide as the name, not as the room
+         * it may fill. */
+        const bool button = icon == Icon::Profile;
+        const int32_t x0 = button ? t->bx0 : t->x, y0 = button ? t->by0 : t->y;
+        const int32_t x1 = button ? t->bx1 : t->x + t->w - 1, y1 = button ? t->by1 : t->y + t->h - 1;
         int16_t ax = 0, ay = 0, bx = 0, by = 0;
         logicalToFrame(x0, y0, ax, ay);
         logicalToFrame(x1, y1, bx, by);
-        out[count++] = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), true, iconName(icon)};
+        FocusBox& box = out[count++];
+        box = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), true, iconName(icon)};
+        if (button) {
+            box.edged = true;
+            box.radius = LauncherLayout::nameRadius();
+            box.outline = LauncherLayout::nameOutline();
+        }
     }
     return count;
 }

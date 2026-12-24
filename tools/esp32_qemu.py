@@ -809,10 +809,12 @@ TOP_BAR_HOME = (16, 15)         # topBarHomeRect(): 0, 0, 32 x TOP_BAR_HEIGHT
 LAUNCHER_NAME = (140, 14)       # profileRect(): the player's name, beside the mark
 # The rest were read off screendumps of env:qemu at 320x240, and each press
 # must change the picture or the walk fails there and says which.
-SETUP_LEAVE = (161, 220)        # the first-time setup's Leave setup
+SETUP_LEAVE = (124, 221)        # the first-time setup's Leave setup, second of its four
 SETUP_LEAVE_SURE = (80, 185)    # "Leave setup?" -> Leave setup, to the player picker
-PICKER_DONE = (245, 222)        # the picker's Done, with Guest chosen
-PICKER_ADMIN = (125, 72)        # the picker's first row, the administrator
+PICKER_DONE = (269, 222)        # the picker's Done, the administrator's alone
+PICKER_ADMIN = (57, 83)         # the picker's first bubble, the administrator
+PICKER_GUEST = (159, 83)        # its second on a new console: Guest
+GUEST_NOTE_OK = (160, 212)      # the note about Guest's scores, its OK
 PIN_ZERO = (160, 209)           # the PIN pad's 0: 0000 is every new console's
 PIN_OK = (237, 209)
 
@@ -1076,7 +1078,8 @@ def check_walk(binary, image, expect_commit, shots):
         walk.look("setup")
         walk.press(SETUP_LEAVE, "setup-leave", "Leave setup")
         walk.press(SETUP_LEAVE_SURE, "picker", "Leave setup, on Leave setup?")
-        walk.press(PICKER_DONE, "guest-launcher", "the picker's Done")
+        walk.press(PICKER_GUEST, "guest-note", "Guest's bubble")
+        walk.press(GUEST_NOTE_OK, "guest-launcher", "the note's OK")
 
         # Guest: every game, the dimmed ones included.
         opened, dimmed = walk.walk_pages("guest")

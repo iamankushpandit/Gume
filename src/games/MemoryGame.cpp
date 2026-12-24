@@ -357,6 +357,16 @@ void MemoryGame::renderDynamic(AppContext& host) {
         tft.drawString(wide, 8, TOP_BAR_HEIGHT + 18, 1);
         drawnMoves_ = moves_;
         drawnBest_ = bestMoves_;
+        goal_.forget();
+    }
+
+    /* Beside the level's line, right of all it can clear. A step is a board
+     * cleared in few moves, so the dots move with the last pair; a board
+     * from the card moves no level and has none. */
+    if (!fromCard_) {
+        constexpr int16_t GOAL_W = 60;
+        goal_.draw(tft, ladder_, climbed_ && allMatched(),
+                   Rect{static_cast<int16_t>(tft.width() - 6 - GOAL_W), TOP_BAR_HEIGHT + 5, GOAL_W, 10});
     }
 
     /* Painted once when the board comes out. It never has to be erased here:

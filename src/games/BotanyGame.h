@@ -11,6 +11,7 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "BotanyCourse.h"
 #include "ui/Ui.h"
 #include "catalog/GameListings.h"
@@ -55,6 +56,7 @@ private:
     void drawPlant(Ui::Renderer& tft, const Rect& panel);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     BotanyCourse::Question q_ = {};   // options[0] is the answer
     uint16_t item_ = 0;

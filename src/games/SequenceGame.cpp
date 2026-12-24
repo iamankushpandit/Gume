@@ -15,7 +15,6 @@ using Lang::tr;
 
 namespace {
 namespace CC = CalendarCourse;
-constexpr uint16_t YELLOW = 0xFEC0;
 
 /* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
  * this screen always had, number for number, and portrait stacks the same
@@ -275,15 +274,16 @@ void SequenceGame::renderDynamic(AppContext& host) {
         const uint8_t subjectFont = tft.textWidth(shown.subject, 4) > box.w - 20 ? 2 : 4;
         tft.drawString(shown.subject, cx, box.y + box.h / 2, subjectFont);
 
-        tft.fillRect(0, l.bannerTop(), w, l.bannerH, Ui::bg());
-        if (banner_) {
-            CC::levelLine(track_, level, buf, sizeof(buf), Lang::tr);
-            tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
-            tft.drawString(buf, cx, static_cast<int16_t>(l.bannerTop() + l.bannerH / 2), 2);
-        }
         tft.setTextDatum(TL_DATUM);
         drawnQuestion_ = true;
+        goal_.forget();
     }
+    /* The header's corner has no place for the dots, so the line under the
+     * box holds them and the words -- or a new level's name, over its first
+     * question. */
+    if (banner_) CC::levelLine(track_, level, buf, sizeof(buf), Lang::tr);
+    goal_.row(tft, ladders_[track_], announce_, Rect{0, l.bannerTop(), w, l.bannerH},
+              banner_ ? buf : nullptr);
 
     const uint8_t tiles = answered_ ? 1 : 0;
     if (tiles != drawnTiles_) {

@@ -6,6 +6,68 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**The signs in every header are one family (issues 149, 150, 152 and 153).**
+The padlock, speaker, phone, rotation lock, gear, Home, card, sync check,
+Bluetooth, Wi-Fi and battery were 13, 15, 18 and 20 rows tall, in green,
+amber, red, grey and two inks. They are all 15 rows now, in lines two pixels
+wide, in the theme's own ink, as in a phone's status bar. What a sign says, it
+says by its shape: Wi-Fi lights an arc for each step of signal, the clock has
+a tick once it is set and an exclamation mark until then, the card is full or
+an empty outline, and whatever is off has one slash through it. The one colour
+left is the battery's red, at 15% or below. Wi-Fi's fan is even on both sides,
+Bluetooth's two triangles are one size, and the rotation lock is as large and
+as heavy as its neighbours, locked or not. What a finger presses has not
+moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
+sign in every state, and the mock-ups are drawn from those pixels.
+
+**Android 7 shows a translated line's words, and Roman's hint clears its box
+(issue 158).** On a Galaxy Tab A in Hindi, Flags' "Level 1" was an empty
+pill and Math's header said "Best --" and nothing else. A translated format
+holds the screens' own bytes, which are not UTF-8, and Android 7's C library
+gives up on such a format and writes nothing. The Android build now reads a
+format that is not ASCII a byte at a time (`host/android/src/HostFormatAndroid.cpp`)
+and leaves every number to the library as before; the Linux consoles and
+the boards never lost the words. `test/host/byte_format_test.cpp` holds it to
+glibc over every translated format in every language. Roman Numerals'
+hint, in landscape, stood half under the question's box in Hindi; it now
+ends above it, and English is where it was.
+
+**Hindi stays inside the launcher's tiles on a 240px screen (issue 158).**
+On the 2.8-inch board, switched to Hindi, the launcher's writing ran out of
+its tiles. The launcher takes its smallest writing whether it fits or not,
+and nothing asked the height: Hindi's lines are taller than any other
+language's, and its title and two lines of subtitle need 55 rows of a
+landscape tile 42 high. Now, where the three lines are taller than the
+tile, every tile takes one line of subtitle, cut with its mark when it is
+too long, and the title alone where even that would not fit; the space
+between the title and the subtitle counts the room Hindi's lines already
+carry under and over their letters. Upright, the title no longer runs one
+row into the subtitle, and the icon stays off the frame. English, Spanish,
+French and Russian are laid out exactly as they were.
+`test/host/tile_text_test.cpp` holds every language's line heights, the
+boards' and the PC build's, to the tiles of 320x240, 341x256, 426x240,
+480x320, 512x384 and 640x360, landscape and upright. A page turned in Hindi
+left a strip of the old tiles' colour in the gaps between them; it no longer
+does.
+
+**Every quiz shows how far the next level is (issue 161).** Six dots stand
+beside the level: a right answer fills one, a miss empties two, and the
+sixth is the next level. Where a line is free the screen says it in words
+too, "3 more to Level 2", in all five languages; words that do not fit
+whole are left out rather than cut, and at the highest level the dots' place
+says "Top level", or keeps a full row where that does not fit. In games
+where a step is more than one answer -- a board cleared in Memory, a round
+in Sorting and Shapes, a row repeated in Cinnamon, a sum in Pencil Math, a
+puzzle in Crossword -- the dots stand alone. Trace and Cursive go up by
+letters finished and have none. Some screens gave something up for the room:
+the streak is gone from Counting upright, from Money upright and wherever
+its level's name is long, and from Percent on a narrow screen; Sorting
+upright no longer shows its best streak, and Shapes shows its best only
+where it fits. All of them are still kept, and Scores still lists the best.
+`src/games/LevelGoal.h` draws it for all 33 games that keep a level,
+`test/host/level_goal_test.cpp` tests what it says and draws, and
+`check_game_libs.py` fails on a game that forgets it.
+
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen
 cannot turn -- the Raspberry Pi, `display = hdmi` -- but a Pi that had
@@ -330,11 +392,11 @@ on 2026-12-22 that naming them not be left for later. Once Nearby play is
 switched on at its step, the next step says how many consoles are heard and
 how many have names, and **Name them** opens Nearby's own screen, with its
 Name chips and keyboard; **Home** comes back to the setup. Until a console
-is heard it says so, and the step can be waited on or skipped: its **Next**
-reads **Skip** until one of them has a name. It is step 16, stored like the
-others, so a power cut on it comes back to it, or goes on past it if Nearby
-play has been switched off since. Names are still the administrator's, still
-kept on the console and never sent.
+is heard it says so, and the step can be waited on or passed by with
+**Skip**; its **Next** is dimmed until one of them has a name. It is step 16,
+stored like the others, so a power cut on it comes back to it, or goes on
+past it if Nearby play has been switched off since. Names are still the
+administrator's, still kept on the console and never sent.
 
 **Every ESP32 image is started in an emulator before it can be published
 (issue 34).** The owner's decision of 2026-12-22, under the rule of
@@ -371,19 +433,20 @@ radios, the SD card and the battery. `tools/esp32_qemu.py` fetches the
 emulator (one pinned release, checked against its SHA-256) and runs every
 check, the same on a laptop under WSL as in CI.
 
-**A step of the setup can be skipped on its own (issue 37).** The owner
-asked on 2026-12-22 for a way to skip one step as well as the whole setup.
-Every step that asks something now has its own Skip: until the step has been
-answered, its **Next** reads **Skip**, which goes on to the next step and
-stores nothing for this one. A step counts as answered once a choice has
-been made on it, once a Wi-Fi network is set up, or once a console nearby
-has a name. The administrator's PIN is the one question with no Skip:
-going on with 0000 is still asked in words ("Keep 0000?"). Welcome,
-Privacy and Finish only say something, and the tour has End tour, so they
-have none either. The control that ends the whole setup is now called
-**Leave setup**, the name it already had behind the PIN, so the two never
-share a word: Skip is at the right of the footer, Leave setup in the
-middle, and it still asks before it ends anything.
+**A step of the setup can be skipped on its own (issues 37 and 137).** The
+owner asked on 2026-12-22 for a way to skip one step as well as the whole
+setup, and on 2026-12-24 for it to be a button beside Next rather than
+another word on it. A step that asks something now has four buttons under
+it: **Back**, **Leave setup**, **Skip** and **Next**. Next goes on and keeps
+what the step shows. Where there is nothing to keep yet it is dimmed: on
+Wi-Fi until a network is set up, and on naming the consoles nearby until one
+has a name. Skip goes on and changes nothing: a choice already made on the
+step stays, because each is stored as it is made. The administrator's PIN is
+the one question with no Skip: going on with 0000 is still asked in words
+("Keep 0000?"). Welcome, Privacy and Finish only say something, and the tour
+has End tour, so they have none either. Leave setup is what ends the whole
+setup, the name it already had behind the PIN, and it still asks before it
+ends anything.
 
 **A console on a television with no Wi-Fi makes one for the phones.** The
 owner's decision of 2026-12-22, which replaces "no console makes a network
@@ -1629,9 +1692,8 @@ into range at once raise one notice -- "0BE1, 7E09 and 2 more are nearby",
 by the owner's name for any that have one -- five seconds after the first,
 instead of a notice each; pressing it opens Nearby at the first of them,
 where the administrator names consoles. While the beacon is on, the
-launcher shows this console's own tag beside the Bluetooth rune, so people
-can tell each other their numbers; it is left out where it would squeeze the
-player's name. And in portrait the page number no longer comes back on top
+launcher shows this console's own tag beside the Bluetooth rune, under the
+player's name, so people can tell each other their numbers. And in portrait the page number no longer comes back on top
 of a notice between Prev and Next: the two share one slot, and a notice
 coming or going repaints that slot alone.
 

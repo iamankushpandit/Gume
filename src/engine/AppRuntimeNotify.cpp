@@ -22,9 +22,10 @@
  * different places.
  *
  * Nothing here repaints the screen. A notice goes in the top bar, or in the
- * launcher's header or pager row, and coming or going repaints that alone.
- * Where a screen has none of those it is a strip along the bottom: arriving
- * paints the strip, and leaving has the screen redraw the strip and no more.
+ * place a screen without one says it has (Game::noticeRect()), and coming or
+ * going repaints that alone. For a screen with neither -- there is none today
+ * -- it is a strip along the bottom: arriving paints the strip, and leaving
+ * has the screen redraw the strip and no more.
  * See settleNotice().
  */
 /* Painted when it first appears and when its words change -- not on every
@@ -177,7 +178,11 @@ void BrainoApp::requestBannerRepaint() {
 const char* BrainoApp::noticeText() const {
     /* While the console is being set up, only what cannot wait: a newer
      * version and who is in the room are not questions being asked now. */
-    if (setupOpen_) return benchNoticeActive_ ? benchNotice_ : batteryBanner_;
+    if (setupOpen_) {
+        return benchNoticeActive_          ? benchNotice_
+             : (batteryBanner_ != nullptr) ? Lang::tr(batteryBanner_)
+                                           : nullptr;
+    }
     return benchNoticeActive_           ? benchNotice_
          : (batteryBanner_ != nullptr)  ? Lang::tr(batteryBanner_)
          : updateBannerActive_          ? updateBanner_
@@ -239,26 +244,25 @@ bool BrainoApp::settleNotice() {
     const char* text = noticeText();
     const Rect strip = Ui::notificationRect(renderer_.width(), renderer_.height());
 
-    /* ON THE LAUNCHER, IN THE HEADER. The launcher's header has empty space
-     * between the player's name and the status icons, and a notice there
-     * covers nothing: it is part of the header, drawn by drawHeader(), and
-     * coming or going is a repaint of the header alone. In portrait it is the
-     * middle of the pager row, repainted alone in the same way. A launcher
-     * with room in neither has the bottom strip. */
-    const bool header = activeGame_ == &launcher_ && launcher_.noticeArea(*this).w > 0;
-    if (header) {
-        bool changed = liftStrip();
-        const char* want = text;
-        if (want != headerNotice_ || bannerNeedsPaint_) {
-            headerNotice_ = want;
-            bannerNeedsPaint_ = false;
-            if (board_.layoutMode() == Board::LayoutMode::Vertical) {
-                launcher_.noticeChanged();   // drawn in the pager row
-            } else {
-                requestChromeRender();       // drawn in the header
-            }
-        }
-        return changed;
+    /* A SCREEN WITH A PLACE FOR ONE: the launcher, the player picker and the
+     * setup draw no top bar, and each has somewhere with nothing to press
+     * (ui/NoticePlace.h). The screen draws it there itself, and coming,
+     * changing or going repaints that place alone. */
+    Rect place{};
+    if (activeGame_ != nullptr && activeGame_->noticeRect(*this, place)) {
+        const bool lifted = liftStrip();
+        /* No top bar is up, so none is holding a notice. Left set, the bar of
+         * the screen before went on taking presses where its title was, over
+         * this screen's own controls. */
+        topBarNotice_ = nullptr;
+        if (text == headerNotice_ && !bannerNeedsPaint_) return lifted;
+        const bool shown = headerNotice_ != nullptr || text != nullptr;
+        headerNotice_ = text;
+        bannerNeedsPaint_ = false;
+        if (!shown) return lifted;
+        beginScreenPaint();
+        activeGame_->drawNotice(*this);
+        return true;
     }
     headerNotice_ = nullptr;
 
@@ -270,8 +274,7 @@ bool BrainoApp::settleNotice() {
         barDrawsSeen_ = Ui::topBarDraws();
         barScreen_ = activeGame_;
     }
-    /* Not the setup, whose tour shows a top bar as a picture. */
-    if (activeGame_ != nullptr && barScreen_ == activeGame_ && activeGame_ != &setup_) {
+    if (activeGame_ != nullptr && barScreen_ == activeGame_) {
         bool changed = liftStrip();
         if (text != topBarNotice_ || bannerNeedsPaint_) {
             topBarNotice_ = text;
@@ -282,8 +285,8 @@ bool BrainoApp::settleNotice() {
     }
     topBarNotice_ = nullptr;
 
-    /* The bottom strip is left for a screen with no top bar and no room in
-     * a header of its own -- the player picker. */
+    /* The bottom strip is left for a screen with no top bar that names no
+     * place of its own. There is none today. */
     if (text == nullptr) {
         bannerNeedsPaint_ = false;
         return liftStrip();

@@ -115,8 +115,9 @@ def look(program):
         raise RuntimeError("the console refused a new player")
     did["BRAINO_FAKE_SUSPEND"] = program.ask("set deep_sleep on").startswith("ok")
     program.ask("set beacon on")
-    program.ask('notice "%s has a message far too long for any one line of a panel this small, '
-                'and so has everybody else in the room"' % PLAYER)
+    # One word: a notice breaks at a space, and its two lines hold all the
+    # words the cable can send. A word without one has a single line and is cut.
+    program.ask('notice "%s"' % (PLAYER + "-" * 90))
 
     # A new console's sound is on. It is not set here: on a slow machine that
     # would come after the key and undo it.

@@ -970,15 +970,15 @@ msgstr "Wi-Fi"
 msgid "Network & time."
 msgstr "Réseau et heure."
 
-#: src/engine/AppRegistry.cpp
+#: src/engine/AppRegistry.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
 #, fuzzy
 msgid "Profiles"
 msgstr "Profils"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "Switch player."
-msgstr "Change de joueur."
+msgid "Change profile."
+msgstr "Change de profil."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
@@ -997,8 +997,8 @@ msgstr "À propos"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "Company info."
-msgstr "Qui est Braino!"
+msgid "What Braino! is."
+msgstr "Ce qu'est Braino!"
 
 #: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp
 #, fuzzy
@@ -1205,20 +1205,20 @@ msgstr "Un Raspberry Pi avec un téléphone"
 msgid "An Anbernic RG40XX V"
 msgstr "Une Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "This console plays this game"
-msgstr "Cette console joue à ce jeu"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "This console cannot play this game"
-msgstr "Cette console ne peut pas lancer ce jeu"
-
-#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "OK"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play %s on this console."
+msgstr "Tu peux jouer à %s sur cette console."
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "%s cannot be played on this console."
+msgstr "On ne peut pas jouer à %s sur cette console."
 
 #: src/engine/CompatibilityScreen.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -1232,8 +1232,18 @@ msgstr "Non"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
-msgid "It plays on:"
-msgstr "Il se joue sur :"
+msgid "This game needs"
+msgstr "Ce jeu demande"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "This console has it"
+msgstr "La console l'a ?"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play it on:"
+msgstr "Tu peux y jouer sur :"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
@@ -1385,15 +1395,20 @@ msgstr "Écris un nom"
 msgid "No game by that name"
 msgstr "Aucun jeu de ce nom"
 
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
+#, fuzzy
+msgid "Back"
+msgstr "Retour"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Skip"
+msgstr "Passer"
+
 #: src/engine/SetupDraw.cpp src/engine/SetupScreen.cpp
 #, fuzzy
 msgid "Leave setup"
 msgstr "Quitter"
-
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp
-#, fuzzy
-msgid "End tour"
-msgstr "Finir"
 
 #: src/engine/SetupDraw.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
@@ -1401,12 +1416,22 @@ msgctxt "button"
 msgid "Close"
 msgstr "Fermer"
 
-#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp
+#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
+#, fuzzy
+msgid "Start"
+msgstr "Démarrer"
+
+#: src/engine/SetupDraw.cpp
+#, fuzzy
+msgid "Finish"
+msgstr "Finir"
+
+#: src/engine/SetupDraw.cpp src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "New player"
 msgstr "Nouveau joueur"
 
-#: src/engine/SetupDraw.cpp src/games/ProfileRename.cpp src/games/SystemInfoApp.cpp
+#: src/engine/SetupDraw.cpp src/games/ProfileDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Name"
 msgstr "Nom"
@@ -1495,26 +1520,6 @@ msgstr "Visite"
 #, fuzzy
 msgid "Finished"
 msgstr "Terminé"
-
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
-#, fuzzy
-msgid "Back"
-msgstr "Retour"
-
-#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
-#, fuzzy
-msgid "Start"
-msgstr "Démarrer"
-
-#: src/engine/SetupDraw.cpp
-#, fuzzy
-msgid "Finish"
-msgstr "Finir"
-
-#: src/engine/SetupDraw.cpp
-#, fuzzy
-msgid "Skip"
-msgstr "Passer"
 
 #: src/engine/SetupEntry.cpp
 #, fuzzy
@@ -1828,8 +1833,8 @@ msgstr "Tout est prêt"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
-msgid "Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab."
-msgstr "La console va demander qui joue. Tout refaire et la visite sont dans Réglages, onglet Admin."
+msgid "Next, choose a profile. Set up again and the tour are in Settings, on the Admin tab."
+msgstr "Choisis maintenant un profil. Tout refaire et la visite sont dans Réglages, onglet Admin."
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -1851,20 +1856,20 @@ msgstr "Changer le nom"
 msgid "Change the PIN"
 msgstr "Changer le PIN"
 
-#: src/engine/SetupSteps.cpp
+#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp
 #, fuzzy
-msgid "No network yet"
-msgstr "Pas encore de réseau"
+msgid "Connected"
+msgstr "Connecté"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
 msgid "Set up, not connected"
 msgstr "Réglé, non connecté"
 
-#: src/engine/SetupSteps.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp
+#: src/engine/SetupSteps.cpp
 #, fuzzy
-msgid "Connected"
-msgstr "Connecté"
+msgid "No network yet"
+msgstr "Pas encore de réseau"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -1943,8 +1948,8 @@ msgstr "Préc. et Suiv. tournent la page. Une lettre à droite mène aux jeux qu
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "This is who is playing. Press the name to change player."
-msgstr "Voici qui joue. Touche le nom pour changer de joueur."
+msgid "This is the profile in use. Press the name to choose another."
+msgstr "Voici le profil utilisé. Touche le nom pour en choisir un autre."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -1973,13 +1978,13 @@ msgstr "La maison quitte le jeu, et le jeu attend ton retour."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "The console starts by asking who is playing. The administrator's profile asks for the PIN."
-msgstr "Au démarrage, la console demande qui joue. Le profil Admin demande le PIN."
+msgid "The console starts by asking for your profile. The administrator's asks for the PIN."
+msgstr "Au démarrage, la console demande ton profil. Celui d'Admin demande le PIN."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Edit renames a player, removes one, and opens their list of games."
-msgstr "Éditer renomme ou retire un joueur, et ouvre sa liste de jeux."
+msgid "The pencil renames a player, removes one, and opens their list of games."
+msgstr "Le crayon renomme ou retire un joueur, et ouvre sa liste de jeux."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -1995,6 +2000,11 @@ msgstr "Un joueur voit les jeux cochés ici. Seul Admin peut changer les coches.
 #, fuzzy
 msgid "Expansions lists what a card brought. Its games have a card on their tile."
 msgstr "Extensions montre ce qu'une carte a apporté. Ses jeux ont une carte sur leur case."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
+msgid "End tour"
+msgstr "Finir"
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
@@ -2015,6 +2025,16 @@ msgstr "Jeux éducatifs pour %s."
 #, fuzzy
 msgid "Version %s"
 msgstr "Version %s"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "%u of %u games play on this console."
+msgstr "%u jeux sur %u se jouent sur cette console."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Dimmed on the home screen: press one to see why."
+msgstr "En gris à l'accueil : touche pour voir pourquoi."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -9096,7 +9116,7 @@ msgstr "Comment s'appelle le petit %s ?"
 msgid "Tap the answer"
 msgstr "Touche la réponse"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Niveau %u"
@@ -18141,7 +18161,7 @@ msgstr "Répète à l'envers %u/%u"
 msgid "Repeat %u/%u"
 msgstr "Répète %u/%u"
 
-#: src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
+#: src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/PercentCircleGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Score %u"
 msgstr "Score %u"
@@ -18791,7 +18811,7 @@ msgstr "Les composants  %u/%u"
 msgid "Build"
 msgstr "Bâtir"
 
-#: src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp
+#: src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CountingGame.cpp
 #, fuzzy
 msgid "%u/%u  Best %u"
 msgstr "%u/%u  Record %u"
@@ -19151,11 +19171,6 @@ msgstr "Combien d'objets ?"
 #, fuzzy
 msgid "Practice L%u  Score %u/%u  Streak %u"
 msgstr "Exercice N%u  Score %u/%u  Série %u"
-
-#: src/games/CountingGame.cpp
-#, fuzzy
-msgid "Score %u/%u  Streak %u  Best %u"
-msgstr "Score %u/%u  Série %u  Record %u"
 
 #: src/games/CountingGame.cpp
 #, fuzzy
@@ -21142,7 +21157,7 @@ msgstr "Grande grille"
 msgid "Erase"
 msgstr "Effacer"
 
-#: src/games/CrosswordDraw.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "Niveau suivant !"
@@ -26361,7 +26376,7 @@ msgstr "Chaque côté de ton cerveau s'occupe de l'autre côté de ton corps."
 msgid "What helps you remember what you learn?"
 msgstr "Qu'est-ce qui t'aide à retenir ce que tu apprends ?"
 
-#: src/games/HumanBodyCourse.h src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
+#: src/games/HumanBodyCourse.h src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
 #, fuzzy
 msgid "Practice"
 msgstr "Exercice"
@@ -27585,6 +27600,16 @@ msgstr "Encore"
 #, fuzzy
 msgid "Great job"
 msgstr "Bravo"
+
+#: src/games/LevelGoal.cpp
+#, fuzzy
+msgid "%u more to Level %u"
+msgstr "Encore %u avant le niveau %u"
+
+#: src/games/LevelGoal.cpp
+#, fuzzy
+msgid "Top level"
+msgstr "Niveau maximum"
 
 #: src/games/LudoGame.cpp
 #, fuzzy
@@ -30787,6 +30812,11 @@ msgstr "Niveau %u  Justes %u"
 msgid "Wrong %u of %u"
 msgstr "Faux %u sur %u"
 
+#: src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Level %u  Right %u of %u"
+msgstr "Niveau %u  Justes %u sur %u"
+
 #: src/games/OddOneOutGame.cpp
 #, fuzzy
 msgid "Right! Tap Next when you are ready"
@@ -30871,11 +30901,6 @@ msgstr "Le plus rapide"
 #, fuzzy
 msgid "Your first at this level"
 msgstr "Ta première fois à ce niveau"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "Level %u  Right %u of %u"
-msgstr "Niveau %u  Justes %u sur %u"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
@@ -31489,18 +31514,23 @@ msgstr "nouveau"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Who is playing?"
-msgstr "Qui joue ?"
+msgid "%s (Admin)"
+msgstr "%s (Admin)"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Guest plays without saving scores"
-msgstr "Invité joue sans garder les scores"
+msgid "Enter Admin PIN"
+msgstr "PIN Admin"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Edit"
-msgstr "Éditer"
+msgid "Tap to show or hide from launcher"
+msgstr "Touche pour montrer ou cacher"
+
+#: src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Only the admin can change these"
+msgstr "Seul Admin peut les changer"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31509,13 +31539,18 @@ msgstr "Ajouter"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "Max %u"
-msgstr "Max. %u"
+msgid "Guest's scores are not saved."
+msgstr "Les scores de l'invité ne sont pas gardés."
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
-msgid "%s (Admin)"
-msgstr "%s (Admin)"
+msgid "Playing as Guest"
+msgstr "Tu joues en invité"
+
+#: src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Choose your profile"
+msgstr "Choisis ton profil"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31537,16 +31572,6 @@ msgstr "Seul Admin peut retirer un joueur"
 msgid "Removing also clears their scores"
 msgstr "Ses scores sont effacés aussi"
 
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Tap to show or hide from launcher"
-msgstr "Touche pour montrer ou cacher"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Only the admin can change these"
-msgstr "Seul Admin peut les changer"
-
 #: src/games/ProfileLook.cpp
 #, fuzzy
 msgid "Screen saver"
@@ -31556,11 +31581,6 @@ msgstr "Économiseur"
 #, fuzzy
 msgid "Screen saver: the console's"
 msgstr "Économiseur : celui de la console"
-
-#: src/games/ProfilePin.cpp
-#, fuzzy
-msgid "Enter Admin PIN"
-msgstr "PIN Admin"
 
 #: src/games/RomanCourse.h
 #, fuzzy
@@ -31661,11 +31681,6 @@ msgstr "le plus bas gagne"
 #, fuzzy
 msgid "lower wins"
 msgstr "le plus bas gagne"
-
-#: src/games/ScoresApp.cpp src/games/ScoresPractice.cpp
-#, fuzzy
-msgid "Switch player"
-msgstr "Autre joueur"
 
 #: src/games/ScoresApp.cpp
 #, fuzzy
@@ -36714,12 +36729,12 @@ msgstr "Choisis ton fuseau horaire"
 msgid "Scanning"
 msgstr "Recherche"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Looking for networks"
 msgstr "Recherche des réseaux"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Please wait..."
 msgstr "Un instant..."
@@ -37500,6 +37515,11 @@ msgstr "Jeux de groupe"
 msgid "Scan the code to join"
 msgstr "Scanne le code pour rejoindre"
 
+#: host/src/HostParty.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "No network for phones"
+msgstr "Pas de réseau pour les téléphones"
+
 #: host/src/HostParty.cpp
 #, fuzzy
 msgid "Final scores"
@@ -38189,11 +38209,6 @@ msgstr "Rejoins les jeux de groupe"
 #, fuzzy
 msgid "Use a phone as the controller"
 msgstr "Utilise un téléphone comme manette"
-
-#: host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "No network for phones"
-msgstr "Pas de réseau pour les téléphones"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy

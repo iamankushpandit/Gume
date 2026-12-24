@@ -420,7 +420,9 @@ void HumanBodyGame::drawNote(Ui::Renderer& tft) {
             HB::levelLine(level(), prompt, sizeof(prompt), Lang::tr);
             tft.setTextColor(Ui::readOn(Ui::success(), Ui::bg()), Ui::bg());
         } else {
-            snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
+            if (!LevelGoal::words(tft, ladder_, QUIZ_W, prompt, sizeof(prompt))) {
+                snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
+            }
             tft.setTextColor(Ui::muted(), Ui::bg());
         }
         tft.drawString(prompt, cx, static_cast<int16_t>(NOTE_Y + (NOTE_H - 16) / 2), 2);
@@ -479,6 +481,18 @@ void HumanBodyGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* The dots stand between Level and Streak, and move with every answer:
+     * a miss with no streak to lose changes nothing else up here. */
+    {
+        char buf[48];
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level()));
+        const int16_t left = static_cast<int16_t>(QUIZ_X + 2 + tft.textWidth(buf, Ui::Type::Text) + 7);
+        snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
+        const int16_t right = static_cast<int16_t>(QUIZ_X + QUIZ_W - 2 - tft.textWidth(buf, Ui::Type::Text) - 4);
+        goal_.draw(tft, ladder_, answered_ && announce_, Rect{left, 38, static_cast<int16_t>(right - left), 10});
     }
 
     for (uint8_t i = 0; i < 4; ++i) {

@@ -170,6 +170,22 @@ public final class BrainoScreen {
         }
     }
 
+    /* The window's size in its own pixels -- the decor view's, which is the
+     * whole window and the space a touch is reported in -- or null until it
+     * has been laid out. NativeActivity reports only its content view, which
+     * a phone's navigation bar can make smaller (AndroidWindowFit.h). */
+    public static int[] windowSize(Activity activity) {
+        try {
+            View decor = activity.getWindow().getDecorView();
+            int w = decor.getWidth();
+            int h = decor.getHeight();
+            if (w <= 0 || h <= 0) return null;
+            return new int[] {w, h};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private static PowerManager power;
 
     /* Whether Android has the screen on. Asked while Braino sleeps, to see

@@ -30,7 +30,8 @@ constexpr int16_t GAP = 4;
 
 constexpr Rect LEVEL_RECT{PANEL_X, TOP, PANEL_W, 18};
 constexpr Rect NAME_RECT{PANEL_X, TOP + 18, PANEL_W, 12};
-constexpr Rect CLUE_RECT{PANEL_X, TOP + 34, PANEL_W, 80};
+constexpr Rect GOAL_RECT{PANEL_X + 2, TOP + 30, PANEL_W - 2, 8};   // the dots, under the level's name
+constexpr Rect CLUE_RECT{PANEL_X, TOP + 40, PANEL_W, 74};
 constexpr Rect HINT_RECT{PANEL_X, CLUE_RECT.y + CLUE_RECT.h + GAP, PANEL_W, 28};
 
 constexpr int16_t STRIP_Y = HINT_RECT.y + HINT_RECT.h + GAP + 4;
@@ -273,6 +274,9 @@ void CrosswordGame::renderDynamic(AppContext& host) {
         drawBack(tft);
     }
     if (all || drawnLevel_ != puzzle_.level) drawLevel(tft);
+    /* A step is a whole puzzle, with no more slips than are allowed. */
+    if (all) goal_.forget();
+    goal_.draw(tft, ladder_, announce_, GOAL_RECT);
     drawnSel_ = sel_;
     drawnPhase_ = phase;
     drawnLevel_ = puzzle_.level;

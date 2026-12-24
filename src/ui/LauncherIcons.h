@@ -73,6 +73,7 @@ enum class LauncherIcon : uint8_t {
     About,
     SystemInfo,
     Nearby,
+    Expansions,
 };
 
 void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,

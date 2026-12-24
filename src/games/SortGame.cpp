@@ -289,10 +289,26 @@ void SortGame::renderDynamic(AppContext& host) {
         tft.setTextDatum(TR_DATUM);
         snprintf(buf, sizeof(buf), l.shortBest ? tr("Best %u") : tr("Best streak %u"),
                  static_cast<unsigned>(bestStreak_));
-        tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
+        /* The narrow canvas has room for this or for the dots. */
+        if (!l.shortBest) tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnBest_ = bestStreak_;
+        goal_.forget();
+    }
+
+    /* A step is a round sorted without a slip, so the dots move at its end. */
+    {
+        char buf[96];
+        snprintf(buf, sizeof(buf), tr("Level %u  Rounds %u"), static_cast<unsigned>(round_.level),
+                 static_cast<unsigned>(score_));
+        const int16_t from = static_cast<int16_t>(10 + tft.textWidth(buf, Ui::Type::Text) + 7);
+        int16_t to = static_cast<int16_t>(w - 6);
+        if (!l.shortBest) {
+            snprintf(buf, sizeof(buf), tr("Best streak %u"), static_cast<unsigned>(bestStreak_));
+            to = static_cast<int16_t>(w - 8 - tft.textWidth(buf, Ui::Type::Text) - 4);
+        }
+        goal_.between(tft, ladder_, climbed_ && allLocked(), from, to, 35);
     }
 
     /* Painted once. It overlaps the bottom row of tiles, but it never has to be

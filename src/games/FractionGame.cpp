@@ -417,6 +417,20 @@ void FractionGame::renderDynamic(AppContext& host) {
     tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
     snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestStreak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
+    const int16_t bestW = static_cast<int16_t>(tft.textWidth(buf, Ui::Type::Caption));
+    snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
+    const int16_t scoreW = static_cast<int16_t>(tft.textWidth(buf, Ui::Type::Caption));
+    tft.setTextDatum(TL_DATUM);
+    /* The way to the next level: the dots between the two above, and in
+     * words between the two below while they have the room. */
+    snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
+    goal_.forget();
+    goal_.beside(tft, ladder_, announce_, 8, q_.level, static_cast<int16_t>(w - 8), buf, 35);
+    if (!roundComplete_) {
+        LevelGoal::line(tft, ladder_, Rect{static_cast<int16_t>(8 + scoreW + 8), 50,
+                                             static_cast<int16_t>(w - 32 - scoreW - bestW), 10},
+                        Ui::Type::Caption);
+    }
 
     /* The line: what to do, a new level's name, or how the answer went --
      * where a panel used to be drawn over the answer it confirmed. */

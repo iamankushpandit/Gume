@@ -24,8 +24,10 @@
 // asked only once Nearby play is on. A step that has to be answered -- the
 // administrator's PIN, and no other -- offers no Skip, and a step that can be
 // passed by does (the owner's rule of 23 December 2026); a page to read and
-// the tour ask nothing and have none; Skip reads until the step has its
-// answer, and each step says what that answer is.
+// the tour ask nothing and have none. Next is a button of its own beside it
+// (the owner's decision of 24 December): it keeps what a step shows, and
+// waits, dimmed, on the two steps that show nothing until a network is set up
+// or a console named.
 
 #include "engine/SetupFlow.h"
 
@@ -153,8 +155,7 @@ static void testTelevision() {
 }
 
 /* Nearby play switched on at its step brings the naming after it; switched
- * off, or off after a power cut, the naming is passed by. Only the naming
- * offers Skip until it is answered (testSkip). */
+ * off, or off after a power cut, the naming is passed by. */
 static void testNearbyNames() {
     Facts f;
     CHECK(!asked(Step::NearbyNames, f), "naming asked with Nearby play off");
@@ -185,41 +186,41 @@ static void testNearbyNames() {
     CHECK(back(Step::NearbyNames, f) == Step::Nearby, "back from a naming no longer asked");
 }
 
-/* Skip, step by step. Every step has a decision here, and a step added to
- * the setup fails this test until it is given one. */
-struct SkipDecision {
+/* Skip and Next, step by step. Every step has a decision here, and a step
+ * added to the setup fails this test until it is given one. */
+struct StepDecision {
     Step step;
     Answer answer;
     const char* why;
 };
-static const SkipDecision SKIPS[] = {
-    {Step::Language,    Answer::Choice,  "the language shown is kept"},
+static const StepDecision DECISIONS[] = {
+    {Step::Language,    Answer::Shown,   "the language shown is kept"},
     {Step::Welcome,     Answer::Nothing, "a page to read: Start goes on and stores nothing"},
-    {Step::Orientation, Answer::Choice,  "the layout is kept"},
-    {Step::AdminName,   Answer::Choice,  "the administrator stays Admin"},
+    {Step::Orientation, Answer::Shown,   "the layout is kept"},
+    {Step::AdminName,   Answer::Shown,   "the administrator stays Admin"},
     {Step::AdminPin,    Answer::Required, "0000 is kept only by saying so: Keep 0000?"},
     {Step::Wifi,        Answer::Network, "chosen on Wi-Fi's own screen"},
-    {Step::TimeZone,    Answer::Choice,  "the zone stays Automatic"},
-    {Step::Sound,       Answer::Choice,  "the sound is kept"},
-    {Step::Look,        Answer::Choice,  "the light, theme and saver are kept"},
-    {Step::Players,     Answer::Choice,  "the administrator and Guest"},
-    {Step::Games,       Answer::Choice,  "each game's default"},
-    {Step::Nearby,      Answer::Choice,  "Nearby play stays off"},
+    {Step::TimeZone,    Answer::Shown,   "the zone stays Automatic"},
+    {Step::Sound,       Answer::Shown,   "the sound is kept"},
+    {Step::Look,        Answer::Shown,   "the light, theme and saver are kept"},
+    {Step::Players,     Answer::Shown,   "the administrator and Guest"},
+    {Step::Games,       Answer::Shown,   "each game's default"},
+    {Step::Nearby,      Answer::Shown,   "Nearby play stays off"},
     {Step::NearbyNames, Answer::Named,   "named on Nearby's own screen"},
     {Step::Privacy,     Answer::Nothing, "a page to read: Next goes on and stores nothing"},
     {Step::Tour,        Answer::Nothing, "it has End tour"},
     {Step::Finish,      Answer::Nothing, "the last page"},
 };
-static_assert(sizeof(SKIPS) / sizeof(SKIPS[0]) == STEP_COUNT, "a step with no Skip decision");
+static_assert(sizeof(DECISIONS) / sizeof(DECISIONS[0]) == STEP_COUNT, "a step with no decision");
 
-static void testSkip() {
+static void testSkipAndNext() {
     for (uint8_t i = 0; i < STEP_COUNT; ++i) {
         const Step s = ORDER[i];
-        const SkipDecision* d = nullptr;
-        for (const SkipDecision& each : SKIPS) {
+        const StepDecision* d = nullptr;
+        for (const StepDecision& each : DECISIONS) {
             if (each.step == s) d = &each;
         }
-        CHECK(d != nullptr, "step %d has no Skip decision", num(s));
+        CHECK(d != nullptr, "step %d has no decision", num(s));
         if (d == nullptr) continue;
         CHECK(answeredBy(s) == d->answer, "step %d (%s): answered by %d", num(s), d->why,
               static_cast<int>(answeredBy(s)));
@@ -231,10 +232,13 @@ static void testSkip() {
               must ? "can be passed by unanswered" : "has to be answered");
         CHECK(offersSkip(s) == offers, "step %d (%s): Skip %s", num(s), d->why,
               offers ? "missing" : "offered");
-        /* Skip until answered, then Next; never Skip where it is not offered. */
-        CHECK(showsSkip(s, false) == offers, "step %d unanswered: %s", num(s),
-              offers ? "shows Next" : "shows Skip");
-        CHECK(!showsSkip(s, true), "step %d answered: still shows Skip", num(s));
+        /* Next waits only for what is given on another screen; on every other
+         * step the console has an answer already and Next keeps it. */
+        const bool waits = d->answer == Answer::Network || d->answer == Answer::Named;
+        CHECK(nextWaits(s) == waits, "step %d (%s): Next %s", num(s), d->why,
+              waits ? "does not wait" : "waits");
+        /* Nobody is ever held on a step: where Next waits there is a Skip. */
+        CHECK(!nextWaits(s) || offersSkip(s), "step %d (%s): no way on", num(s), d->why);
     }
     /* A console always ends with an administrator who chose about the PIN:
      * on a first run, again, and on every console. Nothing else has to be
@@ -363,7 +367,7 @@ int main() {
     testNetworkArrives();
     testTelevision();
     testNearbyNames();
-    testSkip();
+    testSkipAndNext();
     testTour();
     testBoot();
     testResume();

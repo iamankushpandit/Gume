@@ -201,6 +201,10 @@ their own. On the Attaky Core and the Anbernic the arrow keys reach every
 letter like any other button. The writing on the tiles is one size in
 portrait and landscape alike, chosen so that every name fits both ways.
 
+**Changing player.** The button at the top of the home screen has the name of
+whoever is playing. Press it for the list of players. The whole name is always
+in it, on every panel.
+
 <p align="center">
   <img src="docs/screens/launcher-wide.png" width="420" alt="Home screen, Wide layout">
   <img src="docs/screens/launcher-tall.png" width="315" alt="Home screen, Tall layout">
@@ -510,16 +514,18 @@ Zero W and Zero WH.
 ## The games
 
 Every game can be hidden from a player's launcher
-in **Profiles → Edit → Games**, so you can pare the list down to what one player
+in **Profiles → the player's pencil → Games**, so you can pare the list down to what one player
 needs without touching anyone else's. Only the admin can change it.
 
 **A console plays only the games its own controls play well, and says so
 about the rest.** Every game can be reached with a d-pad, but tracing a
 letter with a stick, or catching a mole by remote, is a game a player gives
 up on. So a game says what it needs, a console says what it gives, and a
-game a console does not play keeps its tile, dimmed. Pressing it opens the
-**Compatibility** screen: what the game needs, whether this console gives
-each of those, and the kinds of console that do play it.
+game a console does not play keeps its tile, dimmed to black, white and grey
+with no colour left in it. Pressing it opens the
+**Compatibility** screen: a table with what the game needs in one column and
+whether this console has it in the other, a tick or a cross beside each Yes or
+No, and under it the kinds of console that do play it.
 
 | Game | Needs | Not played on |
 |---|---|---|
@@ -673,6 +679,17 @@ first question. A miss counts twice as much as a right answer, and enough of
 them move the player down one, with no message: the questions just get
 easier. Two right answers in three keep a player where they are.
 
+Six dots beside the level say how far the next one is: each right answer
+fills one, a miss empties two, and the sixth is the next level. Where a
+screen has a line to spare it says so in words too, "3 more to Level 5"; after
+a run of misses the number is higher than six and the dots are all empty. In
+some games a dot is more than one answer, and there the dots stand alone: a
+board cleared in few moves in Memory, a round sorted without a slip in
+Sorting, a row of four or more repeated in Cinnamon, a sum with every box
+right first time in Pencil Math, a round matched in Shapes, a whole puzzle in
+Crossword. At the highest level it says "Top level". Trace and Cursive go up
+by finishing letters and have no dots.
+
 Within a level, every question comes up once before any comes back, in a new
 order each time round, and a question answered wrong comes back after three
 others until it is answered right. Math's levels from tens and ones upwards
@@ -714,7 +731,7 @@ their own End game.
 
 <p>
   <img src="docs/screens/carry-on.png" width="280" alt="The Carry on? question: two buttons, Carry on and New game, under the game's own title">
-  <img src="docs/screens/compatibility.png" width="280" alt="The Compatibility screen: what a game needs, this console's Yes or No to each, and the kinds of console that play it">
+  <img src="docs/screens/compatibility.png" width="280" alt="The Compatibility screen: a table of what a game needs and whether this console has it, and the kinds of console that play it">
   <img src="docs/screens/search.png" width="280" alt="Search: CH typed in the field, Chess and Word Search found under it, the keypad below">
 </p>
 
@@ -1017,10 +1034,12 @@ active player switches the device back to Guest.
 
 Device settings — theme, screen saver, screen position, brightness, Wi-Fi, time
 zone, the BLE beacon — stay global. The theme and the saver are the console's
-default: the administrator can give a player their own in **Profiles → Edit →
-Theme and saver**, where the saver plays in a window as it is chosen, and the
-console turns to that player's colours when they are picked. Players cannot
-change it themselves; the administrator and Guest always see the console's.
+default: the administrator can give a player their own in **Profiles → the
+player's pencil → Theme and saver**, where the saver plays in a window as it is chosen, and the
+console turns to that player's colours when they are picked. The screen that
+asks for a profile is always in the console's, whoever played last. Players
+cannot change it themselves; the administrator and Guest always see the
+console's.
 
 ### Accessibility
 
@@ -1265,16 +1284,18 @@ One screen per game, in launcher order.
 </p>
 
 A new console asks how it is to be set up, one question a screen, with
-**Back**, **Next** and a bar that shows how far along it is:
+**Back**, **Leave setup**, **Skip** and **Next** under it and a bar that shows
+how far along it is:
 
 1. the language, when the firmware carries more than one;
 2. which way up the screen goes, where it can be turned -- not under a
    television, which stands one way up, so the Raspberry Pi is not asked;
 3. the administrator's name, and a PIN typed twice. Keeping 0000 is possible,
    and takes a second press;
-4. Wi-Fi, which is optional, and the time zone once there is a network. If
-   nobody picks a zone, here or later, the console looks it up when it
-   connects;
+4. Wi-Fi, which is optional, and the time zone once there is a network. The
+   step says whether the console is connected, and changes by itself while it
+   is still joining. If nobody picks a zone, here or later, the console looks
+   it up when it connects;
 5. sound, brightness, the theme and the screen saver;
 6. the players: add, rename or remove them, up to five with the
    administrator;
@@ -1287,8 +1308,7 @@ A new console asks how it is to be set up, one question a screen, with
 8. nearby play, which uses Bluetooth and stays off unless it is switched on.
    Switched on, the next question offers to name the consoles in the room
    there and then, on Nearby's own screen, with **Home** to come back. Until
-   a console is heard it says so, and the step can be waited on or skipped
-   until one of them has a name;
+   a console is heard it says so, and the step can be waited on or skipped;
 9. what stays on the console and what leaves it;
 10. a tour: the games, and what a dimmed tile means where this console does
     not play one of them; then the player's name, the padlock, the speaker,
@@ -1297,22 +1317,30 @@ A new console asks how it is to be set up, one question a screen, with
     those unticked, where Expansions is, and that their tiles have a card in
     the corner.
 
-Each choice is in force as it is made. Every question but the PIN can be
-skipped on its own: until it has been answered, **Next** reads **Skip**,
-which goes on to the next question and stores nothing for this one. The PIN
-is the one that has to be answered, so it has no Skip: going on with 0000 is
-asked in words ("Keep 0000?"). The pages that only say something have nothing
-to skip. **Leave setup**, in the middle of the footer, is the other control:
-it asks once, then ends the whole setup. What is not answered stays as a new
-console has it, and the last screen opens the player picker with Guest in use.
+A new console starts at medium sound and medium brightness, the middle of each
+slider. Under a television only the sound does: the light there is the
+television's own.
+
+Each choice is in force as it is made. **Next** goes on and keeps what the
+screen shows. Where there is nothing to keep yet -- no network set up, no
+console in the room named -- it is dimmed until there is. **Skip** goes on to
+the next question and changes nothing: a choice already made on the screen
+stays, because each is stored as it is made. The PIN is the one question that
+has to be answered, so it has no Skip: going on with 0000 is asked in words
+("Keep 0000?"). The pages that only say something have nothing to skip.
+**Leave setup** asks once, then ends the whole setup. What is not answered
+stays as a new console has it, the sound and the brightness at medium, and the
+last screen opens the player picker with Guest in use.
 
 It runs once. The step it has reached is kept, so a console switched off half
 way carries on there, and asks for the PIN first if one has been chosen. A
-console that already had players when it was updated is not asked anything;
-its administrator is offered the tour, once, by a notice on the home screen.
+console that already had players when it was updated is not asked anything,
+and is as loud and as bright as it was; its administrator is offered the tour,
+once, by a notice on the home screen.
 *Settings → Admin* has **Set up again** and **Take the tour**. Setting up
-again removes no players and no scores. A factory reset brings the first-time
-questions back.
+again removes no players and no scores, and shows the sound and the brightness
+the console has. A factory reset brings the first-time questions back, and
+medium with them.
 
 ### Settings
 
@@ -1389,7 +1417,7 @@ time it out and the old calibration is still there. Boards with capacitive
 panels have nothing to fit and say so instead of offering the button.
 
 Game visibility is **not** here — it is per player, so it lives with the player,
-under *Profiles → Edit → Games*. See [The admin profile](#the-admin-profile).
+under *Profiles → the player's pencil → Games*. See [The admin profile](#the-admin-profile).
 
 Brightness floors at **25%, not 0**, deliberately: at lower duty the panel is
 unreadable and a player who dragged the slider to the bottom could not see the
@@ -1493,12 +1521,17 @@ says how.
 
 One profile is the **admin**, and it is guarded by a four-digit PIN. It carries
 a small padlock in the profile picker, so the lock is visible before the tap
-rather than after it.
+rather than after it. The picker, *Choose your profile*, shows each player as a
+round bubble with their first letter in a colour of its own and their name
+below; the profile in use has a ring round it. The pencil beside a bubble opens
+that player's menu, the bubble with a plus adds a player, and there is always
+one for Guest. The first time Guest is chosen after a start, the console says
+once that Guest's scores are not saved.
 
 The PIN is asked for on the two routes *into* the admin profile:
 
 - switching to it,
-- opening its **Edit** menu — which reaches rename and that profile's
+- opening its menu with the **pencil** — which reaches rename and that profile's
   per-player game list.
 
 It is asked **every time**, including immediately after a correct entry.
@@ -1507,7 +1540,7 @@ one who typed the PIN — which is the entire situation this guards against, a
 device handed to a player mid-session.
 
 **The admin decides who plays what.** Game visibility is per player, set from
-*Profiles → Edit → Games*, and only the admin can change it. Anyone can open
+*Profiles → the player's pencil → Games*, and only the admin can change it. Anyone can open
 the list and see which games are on or off — a player seeing that something is
 switched off is fine, and better than a launcher that is mysteriously short —
 but the checkboxes only respond to the admin. Before this the feature enforced
@@ -1532,7 +1565,7 @@ same. Profiles stays visible to everyone, because it is how the admin gets
 back in.
 
 The device also refuses to **boot** into the admin profile: if admin was active
-at power-off, the next boot drops to Guest. The picker's *Done* button goes home
+at power-off, the next boot drops to Guest. Home leaves the picker
 with whatever profile is already active, so a remembered admin selection would
 have handed out admin with no PIN at all.
 
@@ -1583,13 +1616,13 @@ Nearby at the first console it named, which is where the administrator names
 consoles. Pokes, finds and invitations still have a notice each.
 
 **Your own tag is on the home screen.** While the beacon is on, the launcher
-shows the four characters other consoles see this one as, beside the Bluetooth
-rune, so people in a room can tell each other their numbers. It is read from
-what the beacon already sends, and it is left out where the name beside the
-mark would no longer fit (a 320x240 panel in landscape, for the administrator).
+shows the four characters other consoles see this one as, in a badge beside
+the Bluetooth rune and under the player's name, so people in a room can tell
+each other their numbers. It is read from what the beacon already sends, and
+every player sees it, on every panel.
 
 <p align="center">
-  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: this console's tag beside the Bluetooth rune, and one notice naming three consoles that came into range">
+  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: this console's tag in a badge beside the Bluetooth rune, under the button with the player's name, and one notice naming three consoles that came into range">
 </p>
 
 **Poke.** Each peer in the list carries a *Poke* button. Pressing it nudges that
@@ -1631,7 +1664,8 @@ that works when you need it and one that does not:
   notice and the LED and takes the bell -- and with it the unmuting.
 - **It wakes the screen even from sleep**, arriving at the lock screen if you
   use hold-to-unlock, which is the screen that shows the wordmark and the
-  battery. It puts itself back to sleep if nobody picks it up.
+  battery, and which stays up for as long as it rings. It puts itself back to
+  sleep if nobody picks it up.
 - **It sends nothing new.** A find is the same poke on the same beacon with one
   spare flag bit set: no extra bytes, no new kind of data, and the same
   broadcast caveat as a poke -- everyone in range hears who is looking for
@@ -1796,10 +1830,7 @@ It is a shortcut and never the only way to do anything. Everything it reaches
 is reachable by touch, so a board that does not wire the key behaves as it
 always did. Two places ignore it on purpose: the **Hold to unlock** screen,
 because a key pressed through the side of a bag is the accident that screen
-exists to catch, and the launcher, where you are already home. Where a
-[notice](#notices) is a strip along the bottom of the screen, the first press
-puts the notice away instead, on the launcher too; the next one is Home as
-usual.
+exists to catch, and the launcher, where you are already home.
 
 Holding it while the console starts is unchanged and has nothing to do with
 this — that is a message to the chip's own ROM, which reads the pin at reset,
@@ -1841,18 +1872,18 @@ title's place in the bar**. Home, the padlock, the speaker, the gear, Wi-Fi
 and the battery stay where they are and still work, and nothing of the screen
 below is covered. The title and the clock come back when it goes.
 
-On the home screen it is in the header, beside the player's name, or with the
-console upright between Prev and Next, where the page number was. Only where
-there is no room for that is it a strip along the bottom of the screen: on
-the home screen of a small panel, on the player picker and in the first-time
-setup. A button the strip hides completely cannot be picked with a d-pad until
-the notice has gone.
+On the home screen it is in the header, beside the player's name, where there
+is room. On a small panel, or with the console upright, it is between Prev and
+Next, where the page number was; and upright on the smallest panel it takes the
+row with the Braino! mark, at the top. On the player picker, in a player's
+pages in Profiles and in the first-time setup it takes the title's place, or
+the copyright's; while the tour shows a picture of a screen, it is on the
+tour's card. So a notice covers no button anywhere.
 
 **A press on a notice puts it away**, and nothing under it is pressed. Three
 do one thing more: an invitation asks whether to join that game, the arrival
 of other consoles opens Nearby, and the offer of a tour starts it. Left
-alone, every notice goes by itself. Where it is a strip, the **BOOT** key (B
-on a gamepad) puts it away too; anywhere else that key is Home, as usual.
+alone, every notice goes by itself.
 
 As it comes and goes a notice redraws its own place and no more, so the rest
 of the screen does not blink.
@@ -1863,7 +1894,9 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 
 - **Profiles** -- shown at boot; picks whose scores are being written. Carries
   the Braino! product mark in a branded header, with the copyright line
-  beside it, and the battery between Add Player and Done.
+  beside it, and the battery at its foot. A press on a bubble goes
+  straight in; only the administrator also has *Done*, to leave without typing
+  the PIN again.
 - **Scores** -- two tabs:
   - **Mine** shows bests and worsts for the active player, per game.
   - **Device** shows the device-wide best and its holder across every player on
@@ -1874,6 +1907,9 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
   rather than typed in: the playable app list comes from `AppRegistry`, the
   version from the firmware constant, Wi-Fi state from `Board`, and beacon
   state and the advertised name from `BleBeacon`. It cannot drift out of date.
+  Its first page says how many of the games play on this console, and, where
+  some do not, that they are dimmed on the home screen and say why when
+  pressed.
   On a console where phones can join (an HDMI socket: a Raspberry Pi, the
   RG40XX V), the Wi-Fi line names the phones beside the clock and the daily
   update check,
@@ -1911,7 +1947,8 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 </p>
 
 <p align="center">
-  <img src="docs/screens/profiles.png" width="360" alt="Profiles: who is playing">
+  <img src="docs/screens/profiles.png" width="360" alt="Profiles: choose your profile, a bubble for each player">
+  <img src="docs/screens/profiles-guest.png" width="360" alt="Profiles: Guest's scores are not saved, said once after a start">
   <img src="docs/screens/about-radios.png" width="360" alt="About: what the radios do">
   <img src="docs/screens/about-phones.png" width="360" alt="About: phones in the room, on a console they can join">
   <img src="docs/screens/about-cards.png" width="360" alt="About: games from a card, how many are in, Wi-Fi off while one is open on a board, and what one can reach">
@@ -1944,10 +1981,16 @@ The **battery icon shows the percentage as a number**, inside the shell, the
 way an iPhone or an Android status bar does it — because eleven pixels of fill
 is not a figure anyone can read, and "how long have I got?" is a number
 question. Underneath the digits a two-pixel gauge still runs along the inside
-of the shell, so the analogue cue is there too: green above 40%, amber down to
-16%, and at or below **15%** the shell and the digits both go red. That red
-outline is what makes *charge me* visible across a room, which is why nothing
-else colours the shell.
+of the shell, so the analogue cue is there too. It is in the same ink as
+every other sign in the header until the battery is at **15%** or below, when
+shell, digits and gauge all go red: it is the only colour up there, which is
+what makes *charge me* visible across a room.
+
+**The header's signs are one family**, as in a phone's status bar: the same
+height, the same line and the theme's own ink, on every console. Each says its
+state by its shape. Wi-Fi lights an arc for each step of signal, the clock has
+a tick once it is set and an exclamation mark until then, the card is full or
+an empty outline, and whatever is off has one slash through it.
 
 **This board cannot tell whether a battery is fitted, and the gauge does not
 claim to.** The charger holds its BAT output at float voltage whether or not a
@@ -2114,9 +2157,14 @@ anything that joins it.
 ### Where the Wi-Fi password is kept, and what that is worth
 
 In the ESP32's own flash, **in plain text**. It is stored once -- the Wi-Fi
-stack's habit of keeping a second copy of its own is switched off, so `Forget`
-removes the only one there is -- and nothing ever sends it anywhere: not over
-the radio, not over the cable, not to the screen.
+stack's habit of keeping a second copy of its own is switched off, and `Forget`
+removes the one that releases up to 5.10.0 let it keep -- and nothing ever
+sends it anywhere: not over the radio, not over the cable, not to the screen.
+
+`Forget` and *Reset device* also take the console off the network there and
+then. What `Forget` removes can still be read out of the flash, over a cable
+and with the right tools, until something else is stored in its place; *Reset
+device* erases all of that flash. So reset a console before you give it away.
 
 It is not encrypted, and saying it plainly is better than implying otherwise.
 Encrypting it would need a key, and a key stored in the same flash protects
@@ -2177,7 +2225,11 @@ bytes. What this does not stop is someone with the whole console who knows
 where to look: the code is open, so they can derive the same key -- about the
 same effort as reading a board's flash. If the processor serial cannot be
 read, the console does not fall back to writing the password readably; it
-asks for it again after a restart.
+asks for it again after a restart. The part of Linux that holds the network
+has the password in memory only, and `Forget` and *Reset device* clear it
+there too, so the console leaves the network at once. What they erase is also
+written over on the card, as every setting and score is when it changes; what
+a memory card keeps for itself as it moves data about, no program can reach.
 
 ### The update check
 
@@ -2218,7 +2270,8 @@ never reads a location.
 Two settings are the device's own rather than copies of them, and nothing
 about either leaves the device: Braino's volume slider sets Android's media
 volume (and follows the volume keys), and its brightness slider sets Android's
-screen brightness when the install has let it change system settings. The
+screen brightness when the install has let it change system settings. A new
+install starts both at medium, like any new console. The
 Wi-Fi screen reads the network Android is on from the device's own list of
 saved networks, so it can name it with location switched off.
 
@@ -2232,10 +2285,11 @@ Portal+ takes no cards and looks at no storage.
 ### The BLE beacon
 
 The beacon is **off by default** and opt-in from *Settings -> Device -> Beacon*. When it is
-on, the launcher header shows a Bluetooth badge -- drawn **only** while the radio
+on, the launcher header shows the Bluetooth sign -- drawn **only** while the radio
 is genuinely advertising, so it is never a question of whether an icon looks
-greyed out. It sits outermost on the header's badge row, before the padlock,
-in both orientations, and the row closes up when it is off.
+greyed out. It stands under the player's name, beside the badge with this
+console's tag, in both orientations, and nothing else in the header moves as
+it comes or goes.
 
 With Nearby off, what goes on air is a device name and a hardware id. That is
 all:
@@ -2817,6 +2871,8 @@ src/
     SetupFlow.h         the first-time setup's order, resume and who is asked
     SetupScreen.cpp     the setup and the tour as one screen: steps and presses
     SetupDraw.cpp       its frame, progress bar and controls
+    SetupFooter.h       the row of four buttons under a step, shared out by
+                        the words of each language; pure, host-tested
     SetupSteps.cpp      its one-choice steps: screen, Wi-Fi, sound, nearby
     SetupEntry.cpp      its typed steps: a name, and the administrator's PIN
     SetupPlayers.cpp    its players, and the games each of them sees
@@ -2932,6 +2988,9 @@ src/
     DevicePoseEsp32.cpp a board's: no sensor, so no Auto
     ScreenTurns.h       whether the screen can be turned at all (a television cannot)
     ScreenTurnsEsp32.cpp  a board's: yes
+    PanelLamp.h         whether the light behind the screen is ours to set (a television's is not)
+    PanelLampEsp32.cpp  a board's: yes, with a backlight pin in its profile
+    StartLevels.h       the sound and brightness a new console starts with (pure)
     SecretStore.h       how the Wi-Fi password is kept, for About's page on it
     SecretStoreEsp32.cpp  a board's: readable, in plain flash
     ScreenOrientation.h which way up the screen is read and turned, from all of those (pure)
@@ -2966,12 +3025,14 @@ src/
     Renderer.h          app-facing drawing interface, no TFT driver include
     TftRenderer.h       TFT_eSPI adapter used by firmware runtime
     PaintClip.h         the arithmetic of that adapter's paint clip
+    HeaderSigns.cpp     the header's signs, one family: padlock, Wi-Fi, battery
     LauncherIcons.cpp   launcher tile icon drawing
     LauncherIconArt.cpp the icons' shared palette and stroke helpers
     LogoMask.cpp        the product mark, generated -- see tools/gen_logo_mask.py
     PanelArt.h          the mark drawn by a platform that can do better than the mask
     PanelArtEsp32.cpp   a board's: it cannot, the mask is the art
     LauncherLayout.cpp  launcher header, profile and tile geometry
+    GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)

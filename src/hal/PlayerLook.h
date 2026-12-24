@@ -18,7 +18,8 @@
  * the later players' with them like the rest of their data.
  *
  * Guest and the administrator have no look of their own: they see the
- * console's, which the administrator sets in Settings and in the setup.
+ * console's, which the administrator sets in Settings and in the setup. So
+ * does whoever is choosing a player (onPicker()).
  *
  * Pure: no Arduino, no Board. Board does not know how many themes or savers
  * there are, so a value too big for the caller's count reads as unset.
@@ -55,6 +56,15 @@ inline Look unpack(uint16_t v) {
  * console's. */
 inline uint8_t effective(uint8_t own, uint8_t console, uint8_t count) {
     return (own != NONE && own < count) ? own : console;
+}
+
+/* What the screen that asks who is playing (Profiles) is drawn in: the
+ * console's. It is nobody's own. The last player is still the active one
+ * until somebody is chosen, so theirs is not even asked for. While the
+ * administrator is `giving` a player a look it is the one being picked, so
+ * that they see what the player will see. */
+inline uint8_t onPicker(bool giving, uint8_t picked, uint8_t console, uint8_t count) {
+    return giving ? effective(picked, console, count) : console;
 }
 
 /* The next choice in the order the Profiles screen offers them: the

@@ -296,9 +296,24 @@ void AboutApp::renderIntro(Flow& f) {
     snprintf(line, sizeof(line), tr("Version %s"), FIRMWARE_VERSION);
     f.value(tft.textWidth(line, Ui::Type::Text) <= f.widthAt(PARA_GAP, Ui::Type::Text) ? line : FIRMWARE_VERSION,
             Ui::text(), PARA_GAP, Ui::Type::Text);
-    snprintf(line, sizeof(line), tr("%u games built in"), static_cast<unsigned>(playableHereCount()));
-    f.para(line, Ui::text(), 8, Ui::Type::Text);
-    f.para(tr("195 flags and 50 US states, stored."), Ui::muted(), 0, Ui::Type::Caption);
+    /* How many of the games play HERE, and of how many. One program serves
+     * consoles that differ in what they can do, and the ESP32 images leave two
+     * games out, so the home screen can hold more tiles than this console
+     * plays; a bare "48 games built in" left the other five unexplained.
+     * Both numbers are the registry's. Where all of them play, nothing is
+     * dimmed and nothing is said about it. */
+    const unsigned here = playableHereCount();
+    const unsigned all = playableAppCount();
+    if (here < all) {
+        snprintf(line, sizeof(line), tr("%u of %u games play on this console."), here, all);
+        f.para(line, Ui::text(), 8, Ui::Type::Text);
+        f.para(tr("Dimmed on the home screen: press one to see why."), Ui::muted(), 0,
+               Ui::Type::Caption);
+    } else {
+        snprintf(line, sizeof(line), tr("%u games built in"), here);
+        f.para(line, Ui::text(), 8, Ui::Type::Text);
+    }
+    f.para(tr("195 flags and 50 US states, stored."), Ui::muted(), LINE_GAP, Ui::Type::Caption);
     /* PLAYING ACROSS CONSOLES IS CALLED EXPERIMENTAL, ON THE DEVICE.
      *
      * It is the one thing shipped here that has not been exercised end to end

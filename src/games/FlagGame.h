@@ -14,6 +14,7 @@
 #include "CountryData.h"
 #include "engine/Course.h"
 #include "FlagCourse.h"
+#include "LevelGoal.h"
 #include "catalog/GameListings.h"
 
 /*
@@ -87,6 +88,8 @@ private:
 
     static constexpr uint16_t MAX_POOL = 200;
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level button
+    uint8_t drawnToGo_ = 0xFF;      // the same in words, beside the flag
     Course::QuestionDeck deck_;
     uint8_t pool_[MAX_POOL] = {};   // COUNTRY_FACTS rows of the level
     uint16_t poolSize_ = 0;

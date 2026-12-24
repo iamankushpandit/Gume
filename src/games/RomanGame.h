@@ -14,6 +14,7 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "RomanCourse.h"
 #include "catalog/GameListings.h"
 
@@ -62,6 +63,7 @@ private:
     void drawNote(Ui::Renderer& tft);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     /* Levels 1-3 are numbered and dealt whole; 4-8 draw, and no question
      * comes back within ten. */
     Course::QuestionDeck deck_;

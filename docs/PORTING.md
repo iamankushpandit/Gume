@@ -308,9 +308,13 @@ implementation each: `PanelSize` (`src/hal/PanelSize.h`), `PowerProbe`,
 `SystemSuspend`, `SleepPower`, `PanelArt` (`src/ui/PanelArt.h`), `DevicePose`
 (`src/hal/DevicePose.h`, which way up a device with a motion sensor is held),
 `ScreenTurns` (`src/hal/ScreenTurns.h`, whether the screen can be turned at all:
-a television cannot, and the first-time setup does not ask), `SecretStore`
+a television cannot, and the first-time setup does not ask), `PanelLamp`
+(`src/hal/PanelLamp.h`, whether the light behind the screen is the console's own
+to set: under a television it is not, and a new console does not start at medium
+brightness there), `SecretStore`
 (`src/hal/SecretStore.h`, how the Wi-Fi password is kept, which About says in
-that platform's own words), and the rest
+that platform's own words, and what Forget and Reset device clear besides
+Braino's own settings), and the rest
 `tools/check_platforms.py` finds -- `RadioDuty`, `LauncherText`, `PhoneLink`,
 `PlayAbilities`, `DataFiles`, `SystemFacts`, `WasmFiles` and `WasmStack` today. The Linux
 platform in `host/` is the worked example, and [host/CLAUDE.md](../host/CLAUDE.md)

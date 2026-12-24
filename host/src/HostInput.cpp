@@ -354,7 +354,8 @@ void stepDrag(int dir, const TFT_eSPI::ScrollArea& area, float dt, uint32_t now)
  * (HostTestEnv.h), because a name on the screen is in it: one line of JSON whenever the
  * screen's name, its controls or the selected one changes -- each control's
  * box, its words, and where each arrow goes from it (-1 for nowhere), worked
- * out by the arithmetic the selector moves by. `back` says whether the screen
+ * out by the arithmetic the selector moves by. Left and Right on a slider move
+ * its handle (stepFocus()), so they go nowhere. `back` says whether the screen
  * has a Back of its own. */
 void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, bool stage) {
     int sel = -1;
@@ -384,7 +385,8 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
     };
     put(Watchdog::context());
     TFT_eSPI::Slider slide;
-    line += "\",\"slide\":" + std::to_string(panel && panel->slider(slide) ? slide.handle : -1);
+    const bool slides = panel && panel->slider(slide);
+    line += "\",\"slide\":" + std::to_string(slides ? slide.handle : -1);
     line += ",\"stage\":" + std::to_string(stage) + ",\"sel\":" + std::to_string(sel) +
             ",\"back\":" + std::to_string(panel && panel->backTarget(bx, by)) +
             ",\"more\":[" + std::to_string(lists && area.moreAbove) + "," +
@@ -395,14 +397,16 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
             const int n = HostFocus::step(boxes, count, b, 0, dy);
             return n >= 0 ? n : HostFocus::stepBeyond(boxes, count, b, dy);
         };
+        const bool onSlider = slides && !stage && b.x0 == slide.x0 && b.y0 == slide.y0 && b.x1 == slide.x1 &&
+                              b.y1 == slide.y1;
+        auto across = [&](int dx) { return onSlider ? -1 : HostFocus::step(boxes, count, b, dx, 0); };
         if (i) line += ',';
         line += "{\"b\":[" + std::to_string(b.x0) + "," + std::to_string(b.y0) + "," +
                 std::to_string(b.x1) + "," + std::to_string(b.y1) + "],\"h\":" + std::to_string(b.header) +
                 ",\"n\":\"";
         put(labels[i]);
         line += "\",\"to\":[" + std::to_string(vertical(-1)) + "," + std::to_string(vertical(1)) + "," +
-                std::to_string(HostFocus::step(boxes, count, b, -1, 0)) + "," +
-                std::to_string(HostFocus::step(boxes, count, b, 1, 0)) + "]}";
+                std::to_string(across(-1)) + "," + std::to_string(across(1)) + "]}";
     }
     line += "]}";
     static std::string last;
@@ -914,12 +918,15 @@ void ringLook(Overlay& o) {
             tones = RingColour::forControl(theme, focusLook.fill, focusLook.outline, Ui::bg(), Ui::surface());
             cached.radius = focusLook.radius;
         } else if (header) {
-            /* The glyph is drawn in whichever ink the header's ground takes. */
-            const uint16_t ink = RingColour::contrast(Ui::text(), sampled) >= RingColour::contrast(Ui::barText(), sampled)
+            /* The glyph is drawn in whichever ink the header's ground takes;
+             * the player's name is a button, and the ring runs beside its
+             * outline with its corners. */
+            const uint16_t ink = focusLook.edged ? focusLook.outline
+                                 : RingColour::contrast(Ui::text(), sampled) >= RingColour::contrast(Ui::barText(), sampled)
                                      ? Ui::text()
                                      : Ui::barText();
             tones = RingColour::forGlyph(theme, sampled, ink);
-            cached.radius = rounds ? 4 : 0;
+            cached.radius = focusLook.edged ? focusLook.radius : rounds ? 4 : 0;
             cached.around = true;
         } else {
             tones = RingColour::forGlyph(theme, sampled, Ui::text());
@@ -1378,7 +1385,8 @@ void cursorAt(int& x, int& y) {
 /* The ring, as the firmware's selector draws it (AppRuntimeSelector.cpp's
  * selectorPaintRing()), at the real resolution:
  *  - on a control, the outline and the row inside it in the ring's colour and
- *    a keyline on the row inside that, with the control's own corners. All of
+ *    a keyline on the row inside that (on a very small control the outline
+ *    alone and the keyline: RingColour::rows()), with its own corners. All of
  *    it inside the control, so a button keeps its shadow -- the old ring went
  *    two pixels outside, which is where Ui::drawButton() puts the shadow, and
  *    a selected button lost it.
@@ -1402,12 +1410,13 @@ int selectorSpans(const Overlay& o, int density, HostRing::Span* out, int max) {
         return HostRing::outline((x - 2) * d, (y - 2) * d, (w + 4) * d, (h + 4) * d, r * d, 2 * d, ring,
                                  cx0, cy0, cx1, cy1, out, n, max);
     }
-    n = HostRing::outline(x * d, y * d, w * d, h * d, o.radius * d, 2 * d, ring, cx0, cy0, cx1, cy1, out, n,
+    const int in = RingColour::rows(w, h);   // the ring's rows, the keyline after them
+    n = HostRing::outline(x * d, y * d, w * d, h * d, o.radius * d, in * d, ring, cx0, cy0, cx1, cy1, out, n,
                           max);
     if (w > 8 && h > 8) {
-        const int r = o.radius > 2 ? o.radius - 2 : 0;
-        n = HostRing::outline((x + 2) * d, (y + 2) * d, (w - 4) * d, (h - 4) * d, r * d, d, key, cx0, cy0, cx1,
-                              cy1, out, n, max);
+        const int r = o.radius > in ? o.radius - in : 0;
+        n = HostRing::outline((x + in) * d, (y + in) * d, (w - 2 * in) * d, (h - 2 * in) * d, r * d, d, key, cx0,
+                              cy0, cx1, cy1, out, n, max);
     }
     return n;
 }

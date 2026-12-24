@@ -83,11 +83,45 @@ int main() {
     /* A game's needs, in the rows' order. */
     const uint8_t trace = PlayAbilities::DRAWING | PlayAbilities::FAST_SCREEN;
     CHECK(needCount(0) == 0);
-    CHECK(needAt(0, 0) == nullptr);
+    CHECK(needAt(0, 0, 0) == nullptr);
     CHECK(needCount(trace) == 2);
-    CHECK(needAt(trace, 0)->bit == PlayAbilities::DRAWING);
-    CHECK(needAt(trace, 1)->bit == PlayAbilities::FAST_SCREEN);
-    CHECK(needAt(trace, 2) == nullptr);
+    CHECK(needAt(trace, 0, 0)->bit == PlayAbilities::DRAWING);
+    CHECK(needAt(trace, 0, 1)->bit == PlayAbilities::FAST_SCREEN);
+    CHECK(needAt(trace, 0, 2) == nullptr);
+    /* What is missing comes first, whatever its place in the table. */
+    CHECK(needAt(trace, PlayAbilities::DRAWING, 0)->bit == PlayAbilities::FAST_SCREEN);
+    CHECK(needAt(trace, PlayAbilities::DRAWING, 1)->bit == PlayAbilities::DRAWING);
+    for (unsigned needs = 0; needs <= PlayAbilities::ALL; ++needs) {
+        for (unsigned gives = 0; gives <= PlayAbilities::ALL; ++gives) {
+            uint8_t rows = 0, n = 0;
+            bool given = false, ordered = true;
+            while (const Need* need = needAt(static_cast<uint8_t>(needs), static_cast<uint8_t>(gives), n)) {
+                const bool has = (gives & need->bit) != 0;
+                if (given && !has) ordered = false;
+                given = has;
+                rows |= need->bit;
+                ++n;
+            }
+            CHECK(ordered && rows == needs && n == needCount(static_cast<uint8_t>(needs)));
+        }
+    }
+
+    /* The page never runs past the room there is, in a font 16 high or in
+     * Hindi's 19 and 20, with a title of one line or two and up to two kinds
+     * of console: 151 is the 320x240 canvas between the bar and OK. Every
+     * need two games at once could have today gets its row. */
+    for (int16_t lineH : {16, 19, 20}) {
+        for (uint8_t lines = 3; lines <= 5; ++lines) {
+            for (uint8_t needs = 0; needs <= NEED_COUNT; ++needs) {
+                const Layout l = layout(155, lines, needs, lineH);
+                CHECK(lines * lineH + (l.rows + 1) * l.rowH + 2 * l.gap <= 155 || l.rows <= 1);
+                CHECK(l.rowH > lineH && l.rowH <= (lineH < ROW_MOST ? ROW_MOST : lineH + 1));
+                CHECK(l.rows <= needs && (needs == 0 || l.rows >= 1));
+                if (needs <= 2 && lines <= 4) CHECK(l.rows == needs);
+                if (needs <= 3 && lineH == 16) CHECK(l.rows == needs);
+            }
+        }
+    }
     CHECK(needCount(PlayAbilities::ALL) == NEED_COUNT);
 
     /* A console plays a game when it gives every part of it. */

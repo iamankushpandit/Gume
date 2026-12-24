@@ -216,6 +216,27 @@ bool systemInsets(int out[4]) {
     return true;
 }
 
+bool windowSize(int& w, int& h) {
+    w = h = 0;
+    JNIEnv* e = env();
+    jobject a = activity();
+    if (!e || !a) return false;
+    if (!screenClass) screenClass = loadScreenClass(e, a);
+    if (!screenClass) return false;
+    const jmethodID size =
+        e->GetStaticMethodID(screenClass, "windowSize", "(Landroid/app/Activity;)[I");
+    if (cleared(e) || !size) return false;
+    auto* arr = static_cast<jintArray>(e->CallStaticObjectMethod(screenClass, size, a));
+    if (cleared(e) || !arr) return false;
+    jint v[2] = {0, 0};
+    if (e->GetArrayLength(arr) == 2) e->GetIntArrayRegion(arr, 0, 2, v);
+    e->DeleteLocalRef(arr);
+    if (cleared(e)) return false;
+    w = v[0] > 0 ? static_cast<int>(v[0]) : 0;
+    h = v[1] > 0 ? static_cast<int>(v[1]) : 0;
+    return w > 0 && h > 0;
+}
+
 bool takeHomePress() { return homeRequested.exchange(false); }
 
 void setBrightness(float level) {

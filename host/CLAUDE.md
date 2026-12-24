@@ -47,10 +47,11 @@ Next buttons, so they turn the launcher's pages and every other pager drawn with
 `Ui::drawPagerButton()`; the panel shim learns where those are from the labels
 it draws, and on a screen without one the keys do nothing rather than press
 whatever sits in that corner. The first-time setup has no pager and one button
-that goes on, which reads Skip, Next or Start: the screen says where it is
-(`Ui::setPageOn()`, read by `TFT_eSPI::pageOnTarget()`), and R1 presses it
-whatever it reads. The selector walked off the end of a row turns the
-page too, but only where there is a Prev as well as a Next: the first-time
+that goes on, Next, which reads Start on its first page: the screen says where
+it is (`Ui::setPageOn()`, read by `TFT_eSPI::pageOnTarget()`), and R1 presses it
+whatever it reads. Dimmed, it takes no press, R1's included. The selector
+walked off the end of a row turns the page too, but only where there is a Prev
+as well as a Next: the first-time
 setup's footer has a Next, and a held d-pad would run through its questions.
 Pushing the cursor against the left or right side of the screen does the same after a 250 ms dwell, and again every 700 ms while
 it is held there; the dwell is so that a cursor swept across to a tile by the
@@ -103,9 +104,8 @@ touch path: `src/HostSwipe.h`, pure and shared by the SDL build
 - **A screen without both Prev and Next is given the finger as before**, with
   nothing held back: Settings' sliders, the tracing games and every other
   game see no change. The first-time setup's footer has a
-  button to go on (Skip or Next) and no Prev, and is not a pager for this
-  either. The pager is read when the
-  finger lands (`TFT_eSPI::pagerTarget()`), and a sleeping panel has none.
+  Next and no Prev, and is not a pager for this either. The pager is read when
+  the finger lands (`TFT_eSPI::pagerTarget()`), and a sleeping panel has none.
 - **Across is the line from Prev to Next, not the frame's x.** A screen laid
   out in portrait is drawn turned on the frame, and so is one turned over by
   the screen flip; the pager's two buttons are always at the player's left
@@ -349,15 +349,16 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   can lose it here.** The gear went from lines to triangles and no remote
   could open Settings until `iconDrawn()` followed. `tools/walk_test.py`
   fails on it.
-- **So is the launcher's player name**, which switches player. It is plain
-  text, not a control, so the shim takes any text starting inside
+- **So is the launcher's player name**, which switches player. It is a button,
+  but drawn like the header's icons -- one round fill inside another, with no
+  outline drawn after them -- so that it is a header control and not a second
+  stop of the page. The shim takes those two fills inside
   `LauncherLayout::profileRect()` while that layout's launcher padlock is drawn.
   Never the gear: it is there for the administrator alone, and hanging the name
   on it left every other player unable to change who was playing.
-  The stop is the name as drawn, cut short of the padlock's `TOUCH_HIT_SLOP`:
-  in landscape `profileRect()` runs under the padlock, and the runtime takes a
-  tap there as Lock before the launcher sees it, so pressing the rect's middle
-  locked the console. A long name's tail is therefore outside the box.
+  The stop is the box as drawn, which hugs the name, and never the whole of
+  `profileRect()`. It has an outline of its own (`FocusBox::edged`), so its
+  ring is measured against that and takes its corners.
 
 ## Which console, and which button does what
 
@@ -416,7 +417,7 @@ default that is the RG40XX V's, so a handheld's profile says none of them:
 
 | Key | Values | What follows |
 |---|---|---|
-| `display` | `panel` (default), `hdmi` | `hdmi`: there is no panel. `HostDrm` waits for a television and lays Braino out on its mode, at a UI scale chosen as for any panel. A television stands one way up, so `ScreenTurns::possible()` is false (`src/HostScreenTurns.cpp`) the first-time setup does not ask which way up the screen is, Settings draws no orientation control, the console refuses `set layout` and `set flip`, and a layout or flip stored before (a data file from an older build) is ignored rather than rewritten: the television is drawn landscape and unflipped (`src/hal/ScreenOrientation.h`) |
+| `display` | `panel` (default), `hdmi` | `hdmi`: there is no panel. `HostDrm` waits for a television and lays Braino out on its mode, at a UI scale chosen as for any panel. A television stands one way up, so `ScreenTurns::possible()` is false (`src/HostScreenTurns.cpp`) the first-time setup does not ask which way up the screen is, Settings draws no orientation control, the console refuses `set layout` and `set flip`, and a layout or flip stored before (a data file from an older build) is ignored rather than rewritten: the television is drawn landscape and unflipped (`src/hal/ScreenOrientation.h`). Its light is its own, so a new console starts at the whole brightness there rather than at medium (`src/HostPanelLamp.cpp`) |
 | `display_max` | `WxH`, default `1920x1080` | The largest television mode picked (`HostTvMode::pick()`). A device that can drive 4K says `3840x2160` and gets native 4K at scale 9 |
 | `controls` | the list, or `attached` | `attached`: nothing on the case; whatever is plugged in is the controls, every job assumed |
 | `wifi` | `always` (default), `on-demand` | `on-demand`: the station runs only while there is a job for it (`RadioDuty`, below) |
@@ -967,7 +968,7 @@ Wi-Fi -- on the Pi Zero W and Zero 2 W it is up for phones once the console
 is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
-`SystemFacts`, `ScreenTurns`, `SecretStore` (sealed, or in memory only where
+`SystemFacts`, `ScreenTurns`, `PanelLamp`, `SecretStore` (sealed, or in memory only where
 `HostSecret` has no key), `WasmFiles` and `WasmStack`. Their host versions are in `src/Host*.cpp`, and
 each says why. `tools/check_platforms.py` fails if an ESP32 implementation
 of an interface has no host version, or if the filters leave out anything
@@ -1146,7 +1147,7 @@ Everything else reads that one answer:
 | `src/HostText.cpp` | The text itself: GNU FreeSans (`fonts/`, GPL-3.0-or-later with the font exception), rasterised by stb_truetype (`third_party/`, public domain or MIT) and cached per size. |
 | `src/HostWire.cpp` | An emulated FT6336U answering BoardTouch's one transaction with the pointer, in the panel's native portrait frame. |
 | `src/HostPanelSize.cpp` | `PanelSize`: the panel `HostPlatform` found, for `src/`. |
-| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change. |
+| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). |
 | `src/HostAudio.cpp`, `HostI2s.cpp` | The codec backend: an SDL queue kept about as deep as the codec board's DMA, so the audio task is paced the way it is on hardware. The volume goes to `HostI2s::setVolume(percent, ceiling)`, which here scales the samples; a platform with a system volume of its own takes it there instead and reports a level set outside Braino through `takeOutsideVolume()`, which `Board::volume()` adopts (Android: `android/CLAUDE.md`, "Volume"). |
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
 | `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |
@@ -1216,6 +1217,23 @@ it does not: no `save_config`, and `scrubSavedNetworks()` zeroes and strips
 any `network={}` block an older build left in `/etc/wpa_supplicant.conf`.
 Braino joins from its own settings on every start instead.
 
+**Forgotten means left.** `WiFi.disconnect(false, true)` is what
+`Board::leaveWifi()` says for Forget, for Reset device and for a join the
+Wi-Fi screen gave up on, and here it is `HostWifiOs::forget()`.
+wpa_supplicant outlives this program and held the network and its password
+until the console was switched off, so an erased console came back on the old
+network without a word (issue 136). Where the radio is Braino's own
+(`ownsRadio()`: a card image, with wpa_supplicant) every network it holds is
+removed, and the link, its address and its name servers go, on a thread of
+their own and never beside a join. The program's restart waits for that
+(`waitForgotten()`, five seconds at the most), and a start with none saved
+that finds a network held, or `/run/braino/forgetting`, the mark of a run that
+ended before it was done, does the same. Under the console's own network only
+the other one's name servers are left to drop. On a computer, under muOS and on
+Android the network is the system's: Braino gives up its own join and no
+more. So a card has the password nowhere but sealed in `nvs.txt`: `/etc` is
+read-only or in memory on both images, and no log carries it. Keep it so.
+
 **The Wi-Fi name and password and the admin PIN are sealed in `nvs.txt`**
 (`HostSecret.h`, called from `HostNvs.cpp`'s `save()` and `load()`, so the
 firmware reads and writes them exactly as on a board). On a handheld that file
@@ -1226,7 +1244,7 @@ whichever answers first), read every start and never stored or logged -- the
 log names only the source. Values are a random nonce, an HMAC keystream and an
 encrypt-then-MAC tag bound to the value's name, so a value altered or copied
 to another key fails to open and is forgotten. A file with readable values is
-rewritten sealed on load, the old copy zeroed in place first. Handheld builds
+rewritten sealed on load. Handheld builds
 (`BRAINO_HOST_STRICT_SECRETS`, on when cross-compiling) accept only a
 processor-bound key; with none, the Wi-Fi network stays in memory for the run
 and the PIN stays readable, because an unsaved PIN falls back to the public
@@ -1236,6 +1254,23 @@ can derive the key. **`nvs.txt` is written mode 0600**: `/etc/machine-id` is
 readable by every account on a desktop, so there the file's mode, not the
 seal, is what keeps the Wi-Fi password from another local account. A card's
 exFAT has no modes, which is the case the processor-bound key is for.
+
+**What holds anything of a player in the data folder is replaced and deleted
+through `HostErase` alone.** A rename over a file, or an unlink, gives its
+place back and no more: a console that was reset still had its old network,
+sealed with a key that goes with the console when it is given away, in every
+copy of `nvs.txt` written since it was joined (issue 136). So `HostNvs.cpp` and
+`HostDataFiles.cpp` overwrite the old copy where it lies, at every change, and
+in this order: the new file written and synced, the two names exchanged, the
+folder synced, and only then zeros over the old one, synced, and its name gone.
+A power cut at any step leaves the old file or the new one whole, and an old
+copy not overwritten yet under a name (`.tmp`) that the next start clears; only
+where names cannot be exchanged, exFAT and Android, has it none for those few
+milliseconds. Overwriting it first, before the new one is there, would lose
+every player to a power cut in between. A copy that somebody made with a hard
+link, or a file behind a symbolic one, is not Braino's and is left alone.
+`test/host/erased_on_card_test.cpp` looks at the card at every step of all
+this; a new file that holds anything of a player gets a case there.
 
 **A reply is bounded here as it is on a board.** `HTTPClient::GET()` stops a
 transfer whose body passes 16 KB (`BODY_CAP` in `HostNet.cpp`): neither of the
@@ -1548,15 +1583,16 @@ has, that handler is where the same five-second guard belongs.
 It starts this program at 1280x720, joins its remote page as a phone does and
 presses real keys through the first-time setup, every game, every system
 screen, the PIN pads, the lock screen and the group games, as Guest, as a
-player and as the administrator. In the first-time setup each step's button
-is read as well: a step that can be passed by shows Skip until it is
-answered, by its own control or by the header's, and Next after, and the PIN
-shows no Skip (`SETUP_ASKS`, `SETUP_MUST` and `SETUP_TELLS`, by the numbers
-in `SetupFlow.h`: a new step goes in one of them or the walk fails). A second
-`braino` runs beside it for that, on a 320x240 panel held upright. Its own
-setup is left by Leave setup, pressed just inside each of its edges, and then
-the first one's setup hears it, over a `BRAINO_BLE_LOOPBACK` folder of the
-run's own, names it on Nearby's screen and comes back with Home. Set up again
+player and as the administrator. In the first-time setup each step's buttons
+are read as well: a step that can be passed by shows Skip beside its Next, the
+PIN shows no Skip (`SETUP_ASKS`, `SETUP_MUST` and `SETUP_TELLS`, by the numbers
+in `SetupFlow.h`: a new step goes in one of them or the walk fails), and Next
+cannot be pressed on Wi-Fi with no network, nor on the naming with no console
+named (`SETUP_WAITS`). A second `braino` runs beside it for that, on a 320x240
+panel held upright. Its own setup's four buttons are each pressed just inside
+their edges, a dimmed Next too, and it is left by Leave setup. Then the first
+one's setup hears it, over a `BRAINO_BLE_LOOPBACK` folder of the run's own,
+names it on Nearby's screen and comes back with Home. Set up again
 is walked too, and gives a player *Scores and other apps*, which must bring
 no game from the card. On each screen every control must be
 reachable from every other with the arrows, the header must offer what that
@@ -1620,7 +1656,9 @@ already in its `nvs.txt`, and, with `--apps`, the Meta Portal+'s. It reads
 what the setup, the tour, Settings, the launcher, a player's list and About
 say, and fails on an orientation or a card's games where there are none --
 and, on a start with no profile, on not finding them where there are. A
-console that lacks something new is checked there. It also holds the walk's
+console that lacks something new is checked there. So is one in use that has
+just been given this program: asked nothing, and as loud and as bright as it
+was, where every other start begins at medium. It also holds the walk's
 own start to its word with a stand-in program: one that dies is reported at
 once, and a port that was taken is changed.
 

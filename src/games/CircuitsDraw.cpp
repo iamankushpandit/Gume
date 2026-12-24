@@ -381,16 +381,27 @@ void CircuitsGame::renderDynamic(AppContext& host) {
      * first puzzle; and how the visit is going. */
     if (!drawnHeader_) {
         tft.fillRect(0, CL::HEADER_Y, GAME_CANVAS_WIDTH, CL::HEADER_H, Ui::bg());
+        char tally[96];
+        snprintf(tally, sizeof(tally), tr("%u/%u  Best %u"), static_cast<unsigned>(score_),
+                 static_cast<unsigned>(attempts_), static_cast<unsigned>(bestStreak_));
+        const int16_t to = static_cast<int16_t>(GAME_CANVAS_WIDTH - 8 - tft.textWidth(tally, Ui::Type::Text) - 4);
         CC::levelLine(questionLevel_, buf, sizeof(buf), Lang::tr);
+        /* After its first puzzle the level's name gives way to the dots where
+         * the two do not both fit. */
+        const int16_t room = static_cast<int16_t>(to - LevelGoal::ROW_W - 7 - 8);
+        if (!banner_ && tft.textWidth(buf, Ui::Type::Text) > room) {
+            snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(questionLevel_));
+        }
         tft.setTextColor(Ui::readOn(banner_ ? Ui::success() : Ui::text(), Ui::bg()), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        tft.drawString(buf, 8, CL::HEADER_Y + 2, 2);
-        snprintf(buf, sizeof(buf), tr("%u/%u  Best %u"), static_cast<unsigned>(score_),
-                 static_cast<unsigned>(attempts_), static_cast<unsigned>(bestStreak_));
+        tft.drawString(buf, 8, CL::HEADER_Y + 2, Ui::Type::Text);
+        const int16_t from = static_cast<int16_t>(8 + tft.textWidth(buf, Ui::Type::Text) + 7);
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, CL::HEADER_Y + 2, 2);
+        tft.drawString(tally, GAME_CANVAS_WIDTH - 8, CL::HEADER_Y + 2, Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
+        goal_.forget();
+        goal_.between(tft, ladder_, announce_, from, to, CL::HEADER_Y + 2);
         drawnHeader_ = true;
     }
 

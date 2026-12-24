@@ -55,7 +55,9 @@ typedef enum { WIFI_AUTH_OPEN = 0, WIFI_AUTH_WPA2_PSK = 3 } wifi_auth_mode_t;
 class WiFiClass {
 public:
     wl_status_t begin(const char* ssid, const char* password = nullptr);
-    bool disconnect(bool = false, bool = false) { return true; }
+    /* With eraseap, as the core has it, what the radio knows of the network goes
+     * too. That is all Braino asks of it (HostWifiOs::forget()). */
+    bool disconnect(bool wifioff = false, bool eraseap = false);
     bool mode(wifi_mode_t m) { mode_ = m; return true; }
     wifi_mode_t getMode() { return mode_; }
     void persistent(bool) {}

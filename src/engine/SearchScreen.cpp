@@ -15,6 +15,7 @@
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
 #include "hal/Board.h"
+#include "ui/GreyRenderer.h"
 #include "ui/Keypad.h"
 #include "ui/Lang.h"
 
@@ -215,17 +216,19 @@ void SearchScreen::renderDynamic(GameHost& host) {
         const AppDefinition& app = host.launcherEntry(shown_[i]);
         const Rect r = chipRect(l, i);
         /* A game this console does not play is found, and drawn as its tile
-         * is: dimmed. */
+         * is: in greys. */
         const bool dimmed = !app.playableHere();
-        const uint16_t fill = dimmed ? Ui::panel() : Ui::surface();
+        const uint16_t fill = dimmed ? Grey::of(Ui::panel()) : Ui::surface();
+        Ui::GreyRenderer greys{tft, Grey::of(Ui::panel())};
+        Ui::Renderer& on = dimmed ? static_cast<Ui::Renderer&>(greys) : tft;
         char label[40];
         Ui::fitInto(tft, tr(app.title()), label, sizeof(label), static_cast<int16_t>(r.w - 10), Ui::Type::Text);
-        tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, fill);
-        tft.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
-        tft.setTextDatum(MC_DATUM);
-        tft.setTextColor(dimmed ? Ui::muted() : Ui::text(), fill);
-        tft.drawString(label, static_cast<int16_t>(r.x + r.w / 2),
-                       static_cast<int16_t>(r.y + r.h / 2), Ui::Type::Text);
+        on.fillRoundRect(r.x, r.y, r.w, r.h, 4, fill);
+        on.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
+        on.setTextDatum(MC_DATUM);
+        on.setTextColor(Ui::text(), fill);
+        on.drawString(label, static_cast<int16_t>(r.x + r.w / 2),
+                      static_cast<int16_t>(r.y + r.h / 2), Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
     }
     if (shownCount_ == 0) {

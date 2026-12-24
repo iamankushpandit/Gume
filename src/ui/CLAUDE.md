@@ -110,6 +110,18 @@ once a list that scrolls that way has had its turn. Without it a lone
 control at one end of a wide row -- Wi-Fi's Show box, beside its field --
 was reachable only from the keys under it. `test/host/focus_math_test.cpp`.
 
+**`GreyRenderer.h` is what a dimmed tile is drawn through.** It wraps a
+renderer and turns each colour into its grey as it passes, so an icon drawn
+tomorrow needs nothing done for it. Given the tile's ground it also brings the
+art towards that ground and gives the words the faintest grey that reads there
+at 4.5:1; on a light ground the greys are turned over, because the icons are
+light shapes and were 1.3:1 there. Draw everything on such a tile through it,
+and take the ground from `Grey::of(Ui::panel())`. `Ui::shade()` keeps a grey a
+grey, which is what lets the selector put a dimmed tile's bevel back exactly.
+A new drawing call in `Renderer` is overridden there too, or its colours go
+past it. `test/host/grey_tile_test.cpp`; the pixels of a real tile are looked
+at by `tools/walk_consoles_test.py`.
+
 **`RingColour.h` is the colour of the ring, and it is measured.** Pure C++,
 called by `engine/AppRuntimeSelector.cpp`'s `ringTones()`: `forControl()`
 for a control (fill, the outline the ring replaces, and both grounds a
@@ -171,7 +183,9 @@ a page, and where each stop's box goes and which one a finger is over.
 the generator files each title under its place and its letter, and
 `Lang::sortRank()` reads that, because the alphabet's order -- and which
 letter an accented capital goes under -- is not a comparison of bytes.
-`check_lang.py` refuses more than the 22 letters a 320x240 rail holds.
+`check_lang.py` refuses more than the 31 letters a 320x240 rail holds, in
+three columns. **A stop is drawn as `Geometry::box()` says and never under
+`SMALLEST_STOP` (12px)**, the least the d-pad's selector takes for a control.
 Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
 (`engine/AppRuntimeLauncherRail.cpp`) and `LauncherLayout::railArea()` /
 `railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the
@@ -229,7 +243,7 @@ Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `draw
 
 **`setTheme()` copies every role, the accent included.** It once left the accent out, so every theme drew Dark's blue; the mock-ups read the table directly and looked right, and only the panel's own frames (the host's `BRAINO_SHOTS`) showed it.
 
-**A glyph on a ground takes its ink from that ground**: `Ui::inkFor()` (the theme's own text colour where it reads, black or white otherwise) and `seenOn()` for a status colour that has to be seen on a bar the theme's surfaces were never chosen for. The sync tick, the Wi-Fi fan and the battery all do this; the notices take `onFill()` of the amber, which is dark on Classic, Silver and Pocket. **Keys that mean go or stop** take `Ui::goFill()` / `Ui::stopFill()` -- the theme's panel taken most of the way to its own green or red -- labelled with `inkFor()` of the fill, never a typed-in `rgb()`. **A chip** -- a small label over a value, Chess's and Go's lobby options -- is `Ui::drawChip()`, at least `Ui::CHIP_H` tall.
+**A glyph on a ground takes its ink from that ground**: `Ui::inkFor()` (the theme's own text colour where it reads, black or white otherwise) and `seenOn()` for a status colour that has to be seen on a bar the theme's surfaces were never chosen for. Every sign in a header is in that one ink; the notices take `onFill()` of the amber, which is dark on Classic, Silver and Pocket. **Keys that mean go or stop** take `Ui::goFill()` / `Ui::stopFill()` -- the theme's panel taken most of the way to its own green or red -- labelled with `inkFor()` of the fill, never a typed-in `rgb()`. **A chip** -- a small label over a value, Chess's and Go's lobby options -- is `Ui::drawChip()`, at least `Ui::CHIP_H` tall.
 
 **The gear** is fills only: a wheel, four rectangular teeth on the axes, four diamond teeth between, and a bore punched out in the `bg` it is given. It was outlined teeth placed with float trigonometry, which truncated asymmetrically and read as a dotted ring.
 
@@ -241,14 +255,28 @@ Shapes and icons: `drawTriangleShape()`, `drawStarShape()`, `drawGearIcon()`, `d
 
 Badges: `drawSyncBadge()` (NTP state), `drawWifiBadge()` (bars derived from RSSI), `drawBatteryBadge()` (the percentage as numerals **inside** the shell, iOS/Android status-bar style, over a bordered two-pixel level gauge along the inside bottom; red shell *and* digits at or below `Board::BATTERY_LOW_PERCENT`, since 11 pixels of fill is not a signal a player reads across a room and a number is. On an ESP32 board there is no charging bolt -- it has no charge-status line, and 5.10.0 stopped showing a guess; where the platform is *told* a charger is connected (`Board::batteryCharger() == 1`, a handheld's or a tablet's power-supply driver) the caller passes `charging` and a small bolt sits beside the digits inside the same width, or the digits alone at 100. **It is one width at every level** -- the width `100` needs, digits centred -- because it used to grow with its digits and so shrank from 10% to 9% at the same moment it turned red, which read as a glitch. Callers still lay out from `Ui::batteryBadgeWidth()` and never assume a size, because that is how a board with **no battery sense** gets no badge at all: the width is 0 and the draw is a no-op; `cx` is the centre of the whole badge, terminal nub included), `drawBleBadge()` (the Bluetooth rune).
 
-**Two sizes, and everything in a header is one of them.** `Ui::BADGE_H` (13)
-is a status glyph -- the sync dot, the Wi-Fi fan, the Bluetooth rune.
-`Ui::CONTROL_H` (18) is something you can tap -- the padlock, the mute speaker,
-the gear. Each was chosen per icon before this, so the rune was 17 among 13s
-and the gear was 26x24 four pixels from an 18px padlock: a row of icons that do
-not share a height reads as a mistake however good each one is alone. The
-battery badge is the one exception at 15, because it is a shell holding digits
-rather than a glyph, and it says so where it is defined.
+**The signs in a header are one family, and `HeaderSigns.{h,cpp}` draws them
+all**: Home, the padlock, the speaker, the phone, the rotation lock, the gear,
+the SD card, the sync check, Bluetooth, Wi-Fi and the battery. Each is
+`Ui::SIGN_H` (15) rows tall, first row to last, in lines of `Ui::SIGN_LINE`
+(2; the battery's shell alone has one, for its digits), in the ink of its
+ground, and the badge with this console's tag, beside the Bluetooth sign, is
+as tall and in the same ink. A state is a shape and never a colour: arcs lit or
+not, a tick or an exclamation mark, a full card or an empty one, one slash for
+whatever is off. The one colour is the battery's red when it is low. They were
+13, 15, 18 and 20 rows in green, amber, red, grey and two inks, each chosen on
+its own: a row of signs that do not share a height reads as a mistake however
+good each one is alone.
+
+**What is drawn is not what is pressed.** `Ui::CONTROL_H` (18) is the slot
+`LauncherLayout` gives a control in a header, with its sign in the middle of
+it (`Ui::signBox()`), and the height of the button with the player's name. The
+slots stay where they are however small the sign.
+
+`test/host/header_signs_test.cpp` measures the drawn pixels of every sign in
+every state, and `tools/header_signs.txt` is those pixels, which the mock-ups
+draw from. **After changing a sign, run the test with `write`, then
+`gen_screens.py`**; the test fails while the file is not what it draws.
 
 `drawSpeakerIcon()` is a **control, not an indicator**, and it always shows the
 state it is in -- waves for on, a slash for muted. A toggle that looks the same
@@ -257,7 +285,15 @@ one thing you cannot do in the room where somebody just muted it. The tap is
 consumed by the runtime above the active screen, like Home, the gear and Lock,
 and it is **not** behind the admin PIN -- see `BrainoApp::toggleMute()` for why.
 
-`drawBleBadge()` has **no "off" variant on purpose.** An icon that is always present but sometimes greyed turns "is it transmitting?" into a question of shade, and that is the one question the badge exists to answer at a glance — so callers draw it only while `BleBeacon::active()`. It is 10x16 centred on the given point; the launcher header has almost no slack in landscape, so position anything near it off measured text widths rather than fixed offsets.
+`drawBleBadge()` has **no "off" variant on purpose.** An icon that is always present but sometimes greyed turns "is it transmitting?" into a question of shade, and that is the one question the badge exists to answer at a glance — so callers draw it only while `BleBeacon::active()`. Its upright stands on the given point, with five columns to the left of it and four to the right.
+
+**A badge is a solid pill, a button is a box with an outline.** `drawConsoleTag()`
+is the sign and, beside it, this console's four characters cut out of a pill in
+the ink of the ground it stands on: something to read. The player's name above
+it (`LauncherApp::drawName()`) is panel-coloured with an outline and an arrow:
+something to press. Do not draw the one like the other, and never give the pill
+an outline of its own rectangle: a fill and an outline of one rectangle is a
+stop for the d-pad's selector.
 
 **The top bar is now Home, Lock, MUTE, the title and the status cluster, and
 the title paid for the speaker.** Its left edge is derived from
@@ -271,7 +307,7 @@ wants space up here has to say what it is taking it from.**
 
 `drawTopBarClock()` redraws only the top bar's time, at the minute, over the old one with its background filled, and refuses (false) when the time changed width; `drawTopBar()` records where it put the clock for it. `Ui::bar()` is the bar's fill, for anything that must stand out on it. `drawTopBar()` carries Home, Lock, Mute, the title and the status cluster, and the bar is full: the cluster is laid out from measured widths off the right edge, so Lock's and Mute's pixels came out of the title (Home narrowed to 32px; the title moved from x=48 to x=62 for Lock, then on to just past the speaker for Mute, `LauncherLayout::topBarTitleLeft()`). `LauncherLayout::topBarHomeRect()` / `topBarLockRect()` / `topBarSpeakerRect()` / `topBarSettingsRect()` are read by both the drawing here and the runtime's hit testing, so a glyph can never end up somewhere its target is not. `drawLockIcon()` takes its proportions from the rect because the same padlock is drawn at 18px in the bar, 24px on the launcher header and 34px on the lock screen.
 
-**A notice goes where it covers nothing, if there is such a place.** `drawTopBar()` draws it in the title's place, and the launcher in its header or its pager row; each is `drawNoticeBox()`, two short lines beside a bell. `drawNotification()` is for a screen with neither -- the player picker, the first-time setup, a small panel's launcher: a transient strip along the bottom edge of the panel, full width and `NOTIFICATION_HEIGHT` tall. `notificationRect()` is where the strip is drawn, where a press puts it away, and what the runtime keeps every other painter out of while it is up. It is painted by the runtime **after** the screen has drawn itself, and painted once: while it is up `TftRenderer`'s paint clip leaves its strip out, so nothing a screen draws lands on it, and when it goes the screen is rendered again with the clip turned round, so that the strip is the only thing repainted (`BrainoApp::settleNotice()`). It used to be painted over the header, which hid the header. Nothing accumulates: there is no notification list, because a list nobody clears is furniture.
+**A notice goes where it covers nothing, if there is such a place.** `drawTopBar()` draws it in the title's place; the launcher, Profiles and the first-time setup, which have no top bar, each say where (`Game::noticeRect()`, over `NoticePlace.h`: the launcher's header, its pager row or its mark's row, a title's place) and paint that place alone (`drawNotice()`). Each is `drawNoticeBox()`: two short lines beside a bell, and where the words do not fit beside it, without the bell. **`NoticePlace.h` may not hold a place that meets a control**: `test/host/notice_place_test.cpp` tries every panel, both ways up, with every header control there and not. `drawNotification()` is for a screen that names no place, and there is none today: a transient strip along the bottom edge of the panel, full width and `NOTIFICATION_HEIGHT` tall. `notificationRect()` is where the strip is drawn, where a press puts it away, and what the runtime keeps every other painter out of while it is up. It is painted by the runtime **after** the screen has drawn itself, and painted once: while it is up `TftRenderer`'s paint clip leaves its strip out, so nothing a screen draws lands on it, and when it goes the screen is rendered again with the clip turned round, so that the strip is the only thing repainted (`BrainoApp::settleNotice()`). It used to be painted over the header, which hid the header. Nothing accumulates: there is no notification list, because a list nobody clears is furniture.
 
 `TftRenderer::setPaintClip()` is that clip, and it is laid over whatever viewport a screen sets for itself rather than replacing it. The panel driver has one viewport, so the two are resolved into one by `PaintClip::resolve()` -- pure arithmetic in `PaintClip.h`, checked on a desk by `test/host/paint_clip_test.cpp` because the PC build's panel keeps a paint clip of its own and never runs that half. Every viewport here is set with `vpDatum` false, a clip and nothing more, and that is the kind this can cut on any side. Image rows go through a raw window that no viewport clips; `pushPixels()` cuts them to the clip one row at a time, which is how every blit in `Ui.cpp` sends them.
 

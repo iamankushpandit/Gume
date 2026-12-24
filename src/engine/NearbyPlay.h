@@ -143,9 +143,9 @@ bool find(Board& board, const char* deviceId);
 bool alertActive();
 uint32_t alertGeneration();
 
-/* Stop an alert, whatever ended it -- a touch, the BOOT key, or its own
- * timeout. The single exit, which is why the mute switch is restored here and
- * nowhere else. */
+/* Stop an alert, whatever ended it -- a touch, the BOOT key, its own timeout
+ * or Nearby going off. The single exit, which is why the mute switch is
+ * restored here and nowhere else. */
 void dismissAlert(Board& board);
 
 /* Once per frame from the runtime. Expires sightings, raises notifications for

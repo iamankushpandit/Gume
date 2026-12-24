@@ -15,6 +15,7 @@
 
 #include "CalendarCourse.h"
 #include "catalog/GameListings.h"
+#include "LevelGoal.h"
 
 /* Calendar: a course in the week and the year. Each of the two buttons is a
  * track with its own level; what each level asks, and the wrong tiles, are
@@ -42,6 +43,7 @@ private:
     /* Days is track 0 and Months track 1, as AppContext stores them. */
     uint8_t track_ = CalendarCourse::DAYS;
     Course::Ladder ladders_[CalendarCourse::TRACKS];
+    LevelGoal goal_;                // how far the next level is, under the box
     Course::QuestionDeck deck_;
     CalendarCourse::Question q_;
     uint16_t item_ = 0;

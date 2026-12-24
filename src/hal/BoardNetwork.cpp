@@ -16,6 +16,7 @@
 #include <stdarg.h>
 #include <sys/time.h>
 #include <time.h>
+#include "SecretStore.h"
 #include "SleepPower.h"
 #include "Watchdog.h"
 #include "ui/Lang.h"
@@ -129,6 +130,7 @@ void Board::setWifiCredentials(const char* ssid, const char* password) {
      * failed, which is the failure that used to be silent. */
     Serial.printf("[wifi] saved -> ssid %u bytes, pass %u bytes\n",
                   (unsigned)nS, (unsigned)nP);
+    dropPendingJoin();   // last: these may be its own name and password
 }
 
 void Board::clearWifiCredentials() {
@@ -137,7 +139,69 @@ void Board::clearWifiCredentials() {
     wifiSsidCache_ = String();
     wifiPassCache_ = String();
     wifiCacheLoaded_ = true;
-    stopTimeSync();   // the link can outlive the network's name until a restart
+    stopTimeSync();
+    leaveWifi();
+    SecretStore::forgetWifi();
+}
+
+/* FORGOTTEN MEANS OFF IT.
+ *
+ * Forget and Reset device cleared the name and the password and left the link
+ * up, so the console stayed on the network until it was switched off -- on
+ * Linux through the restart as well, because the program that holds the
+ * network outlives this one -- and the setup that came next said "No network
+ * yet" of a console that was connected.
+ *
+ * The station stays up: disconnect(true, ...) takes the driver down, and
+ * beside a live Bluetooth controller that is the teardown that has panicked
+ * this device (BleBeacon.cpp). The second argument has the driver drop the
+ * name and the password it holds. On a computer, whose Wi-Fi is the system's,
+ * HostWifiOs gives up a join of ours and leaves the link alone. */
+void Board::leaveWifi() {
+    dropPendingJoin();
+    WiFi.disconnect(false, true);
+    lastWifiBeginMs_ = 0;   // no WiFi.begin() of ours is left to wait for
+    if (timeSyncState_ == TimeSyncState::Connecting) timeSyncState_ = TimeSyncState::Idle;
+}
+
+/* THE WI-FI SCREEN CAN BE LEFT IN THE MIDDLE OF A JOIN, AND THE JOIN GOES ON.
+ *
+ * Only that screen saved a network, and only while it was up. So Home pressed
+ * at "Connecting to" put the console on a network it had no record of: the
+ * setup said "No network yet" of a console that was connected, and the next
+ * start knew nothing of it. */
+void Board::finishJoin(const char* ssid, const char* password, uint32_t untilMs) {
+    dropPendingJoin();
+    snprintf(pendingSsid_, sizeof(pendingSsid_), "%s", ssid);
+    snprintf(pendingPass_, sizeof(pendingPass_), "%s", password);
+    pendingUntilMs_ = untilMs;
+    if (joiningWifi()) holdWifi(true);   // RadioDuty: not stopped in the middle of it
+}
+
+void Board::dropPendingJoin() {
+    if (!joiningWifi()) return;
+    memset(pendingSsid_, 0, sizeof(pendingSsid_));
+    memset(pendingPass_, 0, sizeof(pendingPass_));
+    holdWifi(false);
+}
+
+/* Whether the console is on it is asked before whether the time is up: the
+ * panel may have slept, or been locked, since it was. And on that network, by
+ * its name -- a board says no more than that it is on one. */
+void Board::tickPendingJoin(uint32_t now) {
+    const wl_status_t status = WiFi.status();
+    if (status == WL_CONNECTED && WiFi.SSID() == pendingSsid_) {
+        setWifiCredentials(pendingSsid_, pendingPass_);
+        beginTimeSync();
+        return;
+    }
+    if (status != WL_CONNECT_FAILED && status != WL_NO_SSID_AVAIL &&
+        static_cast<int32_t>(now - pendingUntilMs_) < 0) {
+        return;
+    }
+    Serial.println("[wifi] the join left under way was not made");
+    leaveWifi();
+    beginTimeSync();
 }
 
 bool Board::hasWifiCredentials() {
@@ -455,8 +519,9 @@ bool Board::timeSynced() const {
 
 void Board::beginTimeSync() {
     /* A stopped station cannot join, and asking it to would only log a
-     * failure; waking brings it back and resets the state machine. */
-    if (wifiResting_) return;
+     * failure; waking brings it back and resets the state machine. And a
+     * network just chosen is not to be called off for the saved one. */
+    if (wifiResting_ || joiningWifi()) return;
     if (!ntpEnabled() || !hasWifiCredentials()) return;
     if (timeSyncState_ == TimeSyncState::Connecting ||
         timeSyncState_ == TimeSyncState::Syncing) return;
@@ -489,8 +554,8 @@ void Board::beginTimeSync() {
      * esp_wifi keeps its own copy of whatever WiFi.begin() is handed, in its
      * own NVS namespace, in plain text -- so by default the network password
      * is written to flash twice, and the second copy is one this firmware
-     * neither wrote nor can clear. `Forget` clears ours and leaves that one
-     * sitting there.
+     * did not write. A board updated from a release that let it still has
+     * one; Forget and Reset device take that away too (SecretStore.h).
      *
      * Nothing here needs it: the firmware always connects by reading the
      * credentials out of its own storage, never by asking the stack what it
@@ -720,6 +785,10 @@ void Board::tickTimeSync() {
      * within the hour, all night. */
     if (wifiResting_) return;
     const uint32_t now = millis();
+    if (joiningWifi()) {
+        tickPendingJoin(now);
+        return;
+    }
 
     switch (timeSyncState_) {
         case TimeSyncState::Idle:
@@ -814,6 +883,7 @@ void Board::restWifiForSleep() {
     }
     if (!stopped) return;
     wifiResting_ = true;
+    dropPendingJoin();   // it ended with the station
     Serial.println("[sleep] wifi station stopped while the panel sleeps");
     logNetworkActivity("WiFi stopped (asleep)");
 }

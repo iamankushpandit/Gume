@@ -55,9 +55,13 @@ uint8_t languageCount() {
     return n;
 }
 
-/* 0 none set up, 1 set up and not connected, 2 connected. */
+/* Whether a network is set up -- one just chosen counts, unless it is given up
+ * on -- and whether the console is on one. A computer or a tablet can be on
+ * the system's own with none set up here. */
+constexpr uint8_t WIFI_CHOSEN = 1;
+constexpr uint8_t WIFI_UP = 2;
 uint8_t wifiState(Board& board) {
-    return !board.hasWifiCredentials() ? 0 : Ui::wifiUp() ? 2 : 1;
+    return static_cast<uint8_t>((board.wifiChosen() ? WIFI_CHOSEN : 0) | (Ui::wifiUp() ? WIFI_UP : 0));
 }
 
 constexpr uint32_t WIFI_LOOK_MS = 500;
@@ -153,7 +157,7 @@ void SetupScreen::stepWords(GameHost& host, Words& out) {
             out.text[0] = board.bleBeaconEnabled() && NearbyPlay::enabled()
                 ? tr("Names and levels stay on this console. No accounts, no ads, no tracking.")
                 : tr("Names, scores and levels stay on this console. No accounts, no ads, no tracking.");
-            out.text[1] = board.hasWifiCredentials()
+            out.text[1] = board.wifiChosen()
                 ? tr("Wi-Fi gets the time, the time zone and the newest version number. It never sends a name.")
                 : tr("With no Wi-Fi set up, it never goes online.");
             out.text[2] = !board.bleBeaconEnabled() ? tr("Bluetooth is off.")
@@ -163,7 +167,7 @@ void SetupScreen::stepWords(GameHost& host, Words& out) {
             break;
         case Step::Finish:
             headline = tr("All set");
-            out.text[0] = tr("Next, the console asks who is playing. Set up again and the tour are in Settings, on the Admin tab.");
+            out.text[0] = tr("Next, choose a profile. Set up again and the tour are in Settings, on the Admin tab.");
             if (board.adminPin() == 0) out.text[1] = tr("The administrator's PIN is still 0000.");
             break;
         case Step::Players:
@@ -222,9 +226,9 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
             if (i == 0) {
                 const uint8_t state = wifiState(board);
                 out.style = Style::Field;
-                say(out.text, sizeof(out.text), state == 0   ? tr("No network yet")
-                                                : state == 1 ? tr("Set up, not connected")
-                                                             : tr("Connected"));
+                say(out.text, sizeof(out.text), (state & WIFI_UP)       ? tr("Connected")
+                                                : (state & WIFI_CHOSEN) ? tr("Set up, not connected")
+                                                                        : tr("No network yet"));
             } else {
                 say(out.text, sizeof(out.text), tr("Choose a network"));
             }
@@ -342,7 +346,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
             if (!languageAt(i, id)) return;
             board.setLanguage(static_cast<uint8_t>(id));
             Lang::setCurrent(id);
-            chose();
             board.beepOk();
             markFullDirty();        // every word on the screen
             return;
@@ -374,7 +377,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
             } else {
                 board.setTzZoneIndex(static_cast<uint8_t>(item - 1));
             }
-            chose();
             board.beepOk();
             markDirty();
             return;
@@ -384,7 +386,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
                 board.setSoundEnabled(i == SOUND_ON);
                 if (i == SOUND_ON) board.playSound(Sound::Select);
                 shownSetting_ = headerSetting(board);
-                chose();
                 headerChanged_ = true;      // the speaker up there says it too
                 markDirty();
             } else if (i == SOUND_TEST) {
@@ -408,7 +409,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
                 const uint8_t now = static_cast<uint8_t>(Savers::fromStored(board.saverStyle()));
                 board.setSaverStyle(static_cast<uint8_t>(
                     (now + (i == LOOK_SAVER_BACK ? COUNT - 1 : 1)) % COUNT));
-                chose();
                 host.playSound(Sound::Tap);
                 markDirty();            // the name's cell, nothing else moves
             } else {
@@ -420,7 +420,6 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
              * one question here, so both go on and both go off. */
             board.setBleBeaconEnabled(i == 1);
             NearbyPlay::setEnabled(board, i == 1);
-            chose();
             board.beepOk();
             progressChanged_ = true;    // naming the consoles comes or goes
             markDirty();
@@ -451,7 +450,6 @@ void SetupScreen::chooseOrientation(GameHost& host, uint8_t position) {
         board.setScreenFlipped((position & 2) != 0);
     }
     shownSetting_ = headerSetting(board);
-    chose();
     board.beepOk();
     markDirty();
     host.applyOrientation();        // asks for the whole screen if it turns
@@ -464,7 +462,6 @@ void SetupScreen::chooseTheme(GameHost& host, bool on) {
     const uint8_t next = static_cast<uint8_t>((now + (on ? 1 : COUNT - 1)) % COUNT);
     board.setThemeMode(static_cast<Board::ThemeMode>(next));
     Ui::setTheme(static_cast<Ui::Theme>(next));
-    chose();
     host.playSound(Sound::Tap);
     markFullDirty();
 }
@@ -503,7 +500,6 @@ void SetupScreen::setSlider(GameHost& host, uint8_t value) {
         if (value == board.brightness()) return;
         board.setBrightness(value);
     }
-    chose();
     markDirty();
 }
 
@@ -523,8 +519,8 @@ void SetupScreen::drawSlider(GameHost& host) {
 /* ---- Wi-Fi -------------------------------------------------------------- */
 
 /* Consoles come into range on their own, so the step about naming them
- * looks twice a second, and repaints its two cells -- and Next, if a console
- * with a name has turned it from Skip -- only when the counts move.
+ * looks twice a second, and repaints its two cells -- and Next, once a
+ * console with a name has been heard -- only when the counts move.
  *
  * Nearby play can go off while the step is up, on the screen it opens or over
  * the cable. Then no console will ever be heard and the question is one this
@@ -560,7 +556,7 @@ void SetupScreen::watchWifi(GameHost& host) {
     wifiLookMs_ = now;
     const uint8_t state = wifiState(host.board());
     if (state == shownWifi_) return;
-    if ((state == 0) != (shownWifi_ == 0)) footerChanged_ = true;   // Skip, or Next
+    if ((state ^ shownWifi_) & WIFI_CHOSEN) footerChanged_ = true;   // Next dims, or can be pressed
     shownWifi_ = state;
     markDirty();
 }

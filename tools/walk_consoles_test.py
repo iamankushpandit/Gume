@@ -23,10 +23,17 @@ that turns and takes cards. This makes short starts of the others:
     already holds Portrait and a half turn, as one kept from before its
     Settings lost the control. The setup asks no orientation, Settings offers
     none, the cable's console refuses both, it is drawn landscape and what
-    was stored is still there;
+    was stored is still there. A game it does not play has a tile with no
+    colour in it, which opens the table of what the game needs;
   * the Meta Portal+, with --apps: it takes no cards. No page of the tour
     speaks of them, Expansions is on no launcher and in no player's list, the
-    card's game is nowhere and About has no page about them.
+    card's game is nowhere and About has no page about them;
+  * a console in use that has just been given this program, with players and
+    nothing stored of a setup, a volume or a brightness. It is asked nothing,
+    its administrator is offered the tour, and it is as loud and as bright as
+    it was. Every start above is a new console's and begins at medium sound
+    and medium brightness -- but under a television at the whole brightness,
+    because the light of that screen is the television's own.
 
 With --apps the setups of the consoles that take a card give a player its
 games, one by one, before any launcher has been up, and that player has them
@@ -51,6 +58,7 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
+import struct
 import sys
 import tempfile
 import time
@@ -66,9 +74,41 @@ PORTAL = ROOT / "host" / "android" / "consoles" / "meta-portal-plus.conf"
 WAYS_UP = ("Landscape", "Portrait", "Landscape 180", "Portrait 180")
 ORIENTATION, GAMES, TOUR = 3, 11, 14      # SetupFlow.h's steps, by the numbers they are stored under
 STORED_KEYS = ("layoutMode", "screenFlip")
+# What a console in use has not stored when it is given this program: the
+# setup's step, which came later, and the two levels nobody ever changed.
+NEVER_STORED = ("setupStage", "sndVol", "bright")
 # What each place says of games from a card, and says nowhere else.
 TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unticked.")
 ABOUT_CARDS = "Games from a card"
+
+
+# The games the Raspberry Pi does not play (test/host/game_needs_test.cpp).
+DIMMED_ON_PI = ("Maze", "Whack")
+
+
+def pixels(picture: Path, box: list, laid_out: tuple[int, int]) -> list[list[bytes]]:
+    """A box of the screen, as its rows in a 24- or 32-bit BMP of the panel,
+    which is a whole number of times the size the screen is laid out at."""
+    data = picture.read_bytes()
+    start, = struct.unpack_from("<I", data, 10)
+    width, height = struct.unpack_from("<ii", data, 18)
+    size = struct.unpack_from("<H", data, 28)[0] // 8
+    stride = (width * size + 3) // 4 * 4
+    scale = max(1, min(width // laid_out[0], abs(height) // laid_out[1]))
+    left, top = (width - laid_out[0] * scale) // 2, (abs(height) - laid_out[1] * scale) // 2
+    rows = []
+    for y in range(top + box[1] * scale, top + box[3] * scale):
+        row = start + (height - 1 - y if height > 0 else y) * stride
+        rows.append([data[row + x * size:row + x * size + 3]
+                     for x in range(left + box[0] * scale, left + box[2] * scale)])
+    return rows
+
+
+def coloured(rows: list[list[bytes]]) -> int:
+    """How many pixels of a tile are not a grey, in from its edge by an eighth
+    of its height: outside its round corners is the launcher's ground."""
+    edge = len(rows) // 8
+    return sum(max(p) - min(p) > 8 for row in rows[edge:-edge] for p in row[edge:-edge])
 
 
 class Start(Walk):
@@ -108,6 +148,8 @@ class Start(Walk):
         self.at("the setup")
         if not self.wait_screen("Setup", limit=walk_test.START_WAIT):
             return
+        # The screen that cannot be turned is a television, lit by itself.
+        self.levels("on a new console", brightness="62" if self.turns else "100")
         self.cable("profile-add Ann")
         met: set[int] = set()
         tour = ""
@@ -134,6 +176,22 @@ class Start(Walk):
             self.expect(words in tour, self.cards, f"{words!r} in the tour")
         if not self.cards:
             self.expect("Expansions" in tour, False, "Expansions in the tour")
+
+    def in_use(self):
+        """Players, and none of NEVER_STORED: no question is asked, and
+        neither the sound nor the light has changed under anybody."""
+        self.at("its first start with this program")
+        if not self.wait_screen("Profiles", limit=walk_test.START_WAIT):
+            return
+        if self.step() != 0:
+            self.fail(f"it is to be set up like a new one: {self.c.reply!r}")
+        self.levels("with neither ever set", volume="85", brightness="100")
+        self.listen()
+        self.choose("Admin")
+        self.pin("0000")
+        self.wait_screen("Launcher")
+        self.expect(self.wait(lambda: "Press here for a tour." in self.said()), True,
+                    "the administrator's offer of the tour")
 
     def anns_games(self):
         """The list Ann's games are given from, one by one. About is ticked,
@@ -322,6 +380,59 @@ class Start(Walk):
         if f"Now: {len(titles)} from a card, {len(titles)} waiting" not in words:
             self.fail(f"About does not tell the administrator how many wait ({self.about_line(words)!r})")
 
+    def dimmed(self):
+        """A game this console does not play: its name, then a table of what
+        it needs with a heading over each column, what is missing first, then
+        where it does play (issue 147)."""
+        self.home()
+        self.at("a dimmed game's page")
+        for _, tiles in self.pages():
+            box = next((b for n, b in tiles if n == "Maze"), None)
+            if box:
+                break
+        else:
+            self.fail("Maze has no tile")
+            return
+        self.no_colour(box, next(b for n, b in tiles if n not in DIMMED_ON_PI))
+        self.listen()
+        self.choose(box)
+        if not self.wait(lambda: self.s["screen"] != "Launcher" and self.find("OK") >= 0):
+            self.fail("Maze's tile does not open the page")
+        self.c.settle(0.3)
+        words, at = self.said(), 0
+        for want in ("Maze cannot be played on this console.", "This game needs", "This console has it",
+                     "Dragging with a finger No", "A fast screen Yes",
+                     "You can play it on: A touchscreen console"):
+            found = words.find(want, at)
+            self.expect(found >= 0, True, f"{want!r} in its place")
+            at = max(at, found)
+        self.expect("Raspberry Pi" in words, False, "a console that does not play it")
+        self.c.shot(f"{self.name}, Maze", self.shots)
+        self.choose("OK")
+        if not self.wait_screen("Launcher"):
+            self.fail("OK does not go home")
+
+    def no_colour(self, dimmed: list, live: list):
+        """A dimmed tile is black, white and grey (issue 148), and the
+        selector leaves nothing on it. The same look at a tile that is played
+        finds its colours, or a look at the wrong place would pass."""
+        with tempfile.TemporaryDirectory() as folder:
+            seen = []
+            for on in (live, dimmed, live):
+                self.expect(self.go(on), True, "the selector reaches the tile")
+                self.c.settle(0.3)
+                self.c.shot(str(len(seen)), Path(folder))
+                picture = Path(folder) / f"{len(seen)}.bmp"
+                if not picture.exists():
+                    self.fail("no picture of the launcher was taken")
+                    return
+                seen.append((pixels(picture, dimmed, self.c.size), pixels(picture, live, self.c.size)))
+        self.c.shot(f"{self.name}, a dimmed tile", self.shots)
+        self.expect(coloured(seen[0][0]), 0, "coloured pixels on Maze's dimmed tile")
+        self.expect(coloured(seen[1][1]) > 0, True, "colour on a tile that is played")
+        self.expect(seen[1][0] != seen[0][0], True, "the selector seen on the dimmed tile")
+        self.expect(seen[2][0] == seen[0][0], True, "the dimmed tile as it was, once the selector has left it")
+
     def given(self):
         """The card's games given in the setup are on that player's launcher."""
         self.be("Ann")
@@ -345,6 +456,34 @@ def stored(data: Path) -> dict[str, str]:
         if len(parts) > 2 and parts[1] in STORED_KEYS:
             found[parts[1]] = line
     return found
+
+
+def used(binary: str, tmp: Path, shots: Path | None) -> list[str]:
+    """The start of a console in use: the storage of the first console started
+    here, which has been set up and has two players, without NEVER_STORED and
+    the right way up again."""
+    was, data = tmp / "no-profile" / "nvs.txt", tmp / "in-use"
+    data.mkdir()
+    lines = was.read_text(encoding="utf-8").splitlines(keepends=True) if was.is_file() else []
+    keys = [line.split("\t")[1] for line in lines]
+    if not set(NEVER_STORED) <= set(keys):
+        return [f"in use: the first console did not store all of {', '.join(NEVER_STORED)}, to leave out here"]
+    kept = [line for line, key in zip(lines, keys) if key not in NEVER_STORED + STORED_KEYS]
+    (data / "nvs.txt").write_text("".join(kept), encoding="utf-8")
+    try:
+        console = Console(binary, data, PANEL, extra={"BRAINO_WORDS_LOG": "1"})
+    except (RuntimeError, OSError) as e:
+        return [f"in use: {e}"]
+    walk = Start(console, shots, "in use", True, False, {})
+    try:
+        walk.in_use()
+    except (RuntimeError, OSError) as e:
+        walk.fail(str(e))
+    tail = stop(console, walk)
+    if walk.failures:
+        print("the program's last lines:")
+        print("\n".join("    " + t[:200] for t in tail))
+    return walk.failures
 
 
 # A stand-in for braino: it notes each start, says what it is told to serve,
@@ -448,6 +587,8 @@ def main() -> int:
                     walk.fail(f"it did not start from {profile.name}")
                 walk.setup()
                 walk.screens()
+                if profile == PI:
+                    walk.dimmed()
                 if cards and name != "no profile":
                     walk.given()
                 if name == "no profile":
@@ -473,7 +614,8 @@ def main() -> int:
             if walk.failures:
                 print("the program's last lines:")
                 print("\n".join("    " + t[:200] for t in tail))
-    print(f"\n{len(starts)} consoles started, {checked} screens checked, {len(failures)} failures")
+        failures += used(args.binary, Path(tmp), args.shots)
+    print(f"\n{len(starts) + 1} consoles started, {checked} screens checked, {len(failures)} failures")
     for f in failures:
         print("  FAIL", f)
     return 1 if failures else 0

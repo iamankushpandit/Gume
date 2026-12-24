@@ -184,7 +184,7 @@ Reviewer notes:
 - It then starts on the player picker. Choose Guest to try games without saving
   anything, or add a player to see levels kept between visits.
 - The administrator's PIN is `0000` unless one was chosen in the setup. It opens Settings and each
-  player's game list (Profiles, then Edit, then Games).
+  player's game list (Profiles, then the player's pencil, then Games).
 - Settings and scores are kept in `~/.local/share/braino`. Delete that folder
   to start again.
 - It goes online only if the computer is online and Wi-Fi is set up in

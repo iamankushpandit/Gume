@@ -171,7 +171,7 @@ int32_t TFT_eSPI::ttWidthPermille(uint8_t font) const {
         "Network", "Memory", "Battery", "Settings", "Board", "About", "Scores",
         "Profiles", "Nearby", "Tap the answer", "How many objects?",
         "Which time is shown?", "Level", "Score", "Streak", "Best", "Correct",
-        "Next", "Prev", "Done", "Add Player", "Guest", "Admin", "Who is playing?",
+        "Next", "Prev", "Done", "Add Player", "Guest", "Admin", "Choose your profile",
         "Power", "Sound", "Theme", "Wi-Fi", "Sync now", "Back", "Multiplication",
         "Whack A Mole", "Finger Counting", "Roman Numerals", "Backgammon",
     };
@@ -462,7 +462,6 @@ int16_t TFT_eSPI::drawString(const char* text, int32_t x, int32_t y, uint8_t fon
     notePagerLabel(text, x, y, advance, h);
     HostFit::drawn(text, font, x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), advance, h,
                    vpX_, vpY_, vpW_, vpH_);
-    if (advance > 0 && h > 0) noteIconPrim(Prim::Text, x, y, x + advance - 1, y + h - 1);
     return static_cast<int16_t>(advance);
 }
 

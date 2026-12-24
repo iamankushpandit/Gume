@@ -39,6 +39,8 @@ constexpr int16_t PROMPT_Y = 32;
 constexpr int16_t PROMPT_H = 26;            // font 4
 constexpr int16_t STATS_Y = 58;
 constexpr int16_t STATS_H = 12;
+constexpr int16_t GOAL_X = 6;               // the dots, left on the stats line
+constexpr int16_t STATS_X = GOAL_X + LevelGoal::ROW_W + 8;
 constexpr int16_t GAP = 2;
 constexpr int16_t STRIP_H = 18;             // font 2, with a row either side
 /* Room inside the panel's rounded border for anything drawn in it. */
@@ -567,23 +569,34 @@ void CountingGame::renderDynamic(AppContext& host) {
             Ui::fitInto(tft, stats, cut, sizeof(cut), static_cast<int16_t>(w - 4), Ui::Type::Caption);
             tft.drawString(cut, static_cast<int16_t>(w / 2), static_cast<int16_t>(top + 1), Ui::Type::Caption);
         } else {
-            tft.fillRect(l.lineX, STATS_Y, static_cast<int16_t>(w - 2 * l.lineX), STATS_H, Ui::bg());
-            snprintf(stats, sizeof(stats),
-                     h > w ? tr("Score %u/%u  Streak %u  Best %u")
-                           : tr("Score %u/%u   Streak %u   Best %u"),
-                     static_cast<unsigned>(score_), static_cast<unsigned>(rounds_),
-                     static_cast<unsigned>(streak_), static_cast<unsigned>(bestStreak_));
+            tft.fillRect(STATS_X, STATS_Y, static_cast<int16_t>(w - STATS_X), STATS_H, Ui::bg());
+            /* Beside the dots, the narrow canvas has no room for the streak. */
+            if (h > w) {
+                snprintf(stats, sizeof(stats), tr("%u/%u  Best %u"), static_cast<unsigned>(score_),
+                         static_cast<unsigned>(rounds_), static_cast<unsigned>(bestStreak_));
+            } else {
+                snprintf(stats, sizeof(stats), tr("Score %u/%u   Streak %u   Best %u"),
+                         static_cast<unsigned>(score_), static_cast<unsigned>(rounds_),
+                         static_cast<unsigned>(streak_), static_cast<unsigned>(bestStreak_));
+            }
             tft.setTextColor(Ui::muted(), Ui::bg());
             tft.setTextDatum(TC_DATUM);
             char cut[sizeof(stats)];
-            Ui::fitInto(tft, stats, cut, sizeof(cut), static_cast<int16_t>(w - 4), Ui::Type::Caption);
-            tft.drawString(cut, static_cast<int16_t>(w / 2), STATS_Y + 2, Ui::Type::Caption);
+            Ui::fitInto(tft, stats, cut, sizeof(cut), static_cast<int16_t>(w - 8 - STATS_X), Ui::Type::Caption);
+            tft.setTextDatum(TR_DATUM);
+            tft.drawString(cut, static_cast<int16_t>(w - 8), STATS_Y + 2, Ui::Type::Caption);
         }
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
         drawnRounds_ = rounds_;
         drawnStats_ = true;
+        goal_.forget();
+    }
+
+    if (!front_.practising()) {
+        goal_.draw(tft, ladder_, answered_ && announce_,
+                   Rect{GOAL_X, STATS_Y + 1, STATS_X - GOAL_X - 4, STATS_H - 2});
     }
 
     for (uint8_t i = 0; i < 4; ++i) {
@@ -612,16 +625,24 @@ void CountingGame::renderDynamic(AppContext& host) {
         strip = selected_ == q_.correct ? 2 : 3;
     } else if (showLevel_) {
         strip = 1;
+    } else if (!front_.practising() && !ladder_.atTop()) {
+        strip = 4;                          // how far the next level is
     }
     if (strip != drawnStrip_) {
         tft.fillRect(l.lineX, l.stripY(), static_cast<int16_t>(w - 2 * l.lineX), STRIP_H, Ui::bg());
         if (strip != 0) {
+            char goal[96] = "";
+            if (strip == 4 && !LevelGoal::words(tft, ladder_, static_cast<int16_t>(w - 2 * l.lineX),
+                                                goal, sizeof(goal))) {
+                goal[0] = '\0';         // the dots say it alone
+            }
             const char* text = strip == 1 ? tr(CountingCourse::askText(q_.ask))
+                             : strip == 4 ? goal
                              : strip == 2 ? tr("Correct - tap for next")
                                           : tr("Green is the answer");
             char cut[96];
             Ui::fitInto(tft, text, cut, sizeof(cut), static_cast<int16_t>(w - 2 * l.lineX), Ui::Type::Text);
-            const uint16_t colour = strip == 1 ? Ui::text() : (strip == 2 ? GREEN : RED);
+            const uint16_t colour = strip == 1 ? Ui::text() : strip == 4 ? Ui::muted() : (strip == 2 ? GREEN : RED);
             tft.setTextDatum(MC_DATUM);
             tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
             tft.drawString(cut, static_cast<int16_t>(w / 2), l.stripY() + STRIP_H / 2, Ui::Type::Text);

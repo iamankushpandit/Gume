@@ -105,7 +105,7 @@ into it, and nothing outside that list exists for it.
 | Platform | What differs | Evidence |
 |---|---|---|
 | ESP32 boards and the Attaky Core | As the table | `src/` |
-| PC build (Linux) | NTP is a single query at connect and on Sync, with no background client. HTTP goes through libcurl, IPv4 only, with no User-Agent. Wi-Fi is the computer's own: **a network joined through NetworkManager is saved, with its password, in the operating system's settings**, outside Braino's reset. Bluetooth uses a random address from a file Braino generates, never the computer's hardware address | [host/src/HostNet.cpp](../host/src/HostNet.cpp), `WiFiUDP` and `HTTPClient::GET()`; [host/src/HostWifiOs.cpp](../host/src/HostWifiOs.cpp); [host/shim/esp_mac.h](../host/shim/esp_mac.h) |
+| PC build (Linux) | NTP is a single query at connect and on Sync, with no background client. HTTP goes through libcurl, IPv4 only, with no User-Agent. Wi-Fi is the computer's own: **a network joined through NetworkManager is saved, with its password, in the operating system's settings**, outside Braino's Forget and reset, and neither takes the computer off it. Bluetooth uses a random address from a file Braino generates, never the computer's hardware address | [host/src/HostNet.cpp](../host/src/HostNet.cpp), `WiFiUDP` and `HTTPClient::GET()`; [host/src/HostWifiOs.cpp](../host/src/HostWifiOs.cpp); [host/shim/esp_mac.h](../host/shim/esp_mac.h) |
 | Anbernic RG40XX V card image | The PC build's code on a Linux image with nothing else on it: no SSH, no file server, no web server but the page for phones below, no time daemon, no mDNS, no IPv6. The DHCP client sends no host name and no vendor string. Wi-Fi starts only when Braino starts it | [host/rg40xxv/configs/braino_rg40xxv_defconfig](../host/rg40xxv/configs/braino_rg40xxv_defconfig); [host/rg40xxv/board/post-build.sh](../host/rg40xxv/board/post-build.sh); [host/src/HostWifiOs.cpp](../host/src/HostWifiOs.cpp) |
 | Raspberry Pi Zero W and Zero 2 W cards | As the RG40XX V card: nothing on the image but Braino, no network service, no IPv6 in the kernel. The page for phones listens from start-up, because a phone is the remote | [host/rpizero2w/board/busybox.fragment](../host/rpizero2w/board/busybox.fragment); [host/rpizero2w/board/linux.fragment](../host/rpizero2w/board/linux.fragment); [host/consoles/](../host/consoles/) |
 | Android (Meta Portal+, Galaxy Tab A; experimental, not published) | The update check cannot complete: the bundled libcurl has no TLS. **The Wi-Fi network is added to Android's own Wi-Fi settings**, and Braino's Forget does not remove it there. While the beacon is on, **the tablet's Bluetooth name is changed to `Braino-XXXX`**, and put back when it stops. The app holds the location permission because Android requires it to scan Wi-Fi and Bluetooth; Braino never reads a location. Android itself and its services make their own traffic, which is not Braino's | [host/android/AndroidManifest.xml](../host/android/AndroidManifest.xml); [host/android/CLAUDE.md](../host/android/CLAUDE.md); [host/android/src/HostWifiOsAndroid.cpp](../host/android/src/HostWifiOsAndroid.cpp), `runJoin()`; [host/android/src/HostNimBLEAndroid.cpp](../host/android/src/HostNimBLEAndroid.cpp) |
@@ -129,16 +129,35 @@ private storage. See [host/src/HostPlatform.cpp](../host/src/HostPlatform.cpp).
 
 On an ESP32 the Wi-Fi password is stored in plain text; the
 [README](../README.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth)
-explains why.
+explains why. Releases up to 5.10.0 let the Wi-Fi stack store a second copy;
+*Forget* removes that one too ([src/hal/SecretStoreEsp32.cpp](../src/hal/SecretStoreEsp32.cpp)).
+What is removed can be read from the flash until something else is stored
+there; *Reset device* erases the flash the settings are in.
+
+On the RG40XX V and Raspberry Pi cards the password is in `nvs.txt`, sealed,
+and nowhere else on the card: the system's own part is read-only or in
+memory, the configuration of `wpa_supplicant`, which holds the network, has
+none in it, and no log carries it. `wpa_supplicant` keeps it in memory while
+the console is on; *Forget* and *Reset device* clear it there and leave the
+network ([host/src/HostWifiOs.cpp](../host/src/HostWifiOs.cpp), `forget()`).
+
+In a data folder, when the settings file or a practice file is replaced or
+deleted, the old one is overwritten where it lies before its place is given
+back: at every change, not only after *Forget* and *Reset device*
+([host/src/HostErase.h](../host/src/HostErase.h)). A program can do no more
+than that. A memory card moves its blocks about by itself and may keep an old
+one; some file systems, often Android's, never write in one place twice; and
+what versions before 5.16 left in a card's free space stays there until it is
+used again or the card is rewritten.
 
 ## Erasing everything
 
 | Platform | How | What is left |
 |---|---|---|
-| ESP32 boards and the Attaky Core | As administrator: Settings, Device, *Reset device*, then *Tap to ERASE*. It clears every setting, player, score and practice file and restarts ([src/hal/BoardStorage.cpp](../src/hal/BoardStorage.cpp), `factoryReset()`). For a complete wipe, tick *Erase device* in the web installer, or erase the flash with esptool. An ordinary update keeps everything | After *Reset device*, the crash record (no player data) |
+| ESP32 boards and the Attaky Core | As administrator: Settings, Device, *Reset device*, then *Tap to ERASE*. It leaves the Wi-Fi network, clears every setting, player, score and practice file, erases the flash the settings were in and restarts ([src/hal/BoardStorage.cpp](../src/hal/BoardStorage.cpp), `factoryReset()`). For a complete wipe, tick *Erase device* in the web installer, or erase the flash with esptool. An ordinary update keeps everything | After *Reset device*, the crash record (no player data) |
 | PC build | *Reset device* as above, or delete the data folder | Delete the folder to remove everything. A network saved by NetworkManager stays in the operating system's settings |
-| RG40XX V card | *Reset device* as above. For everything, rewrite the card; the card *update* never touches the players' partition | Logs and a hardware report on the card until it is rewritten |
-| Raspberry Pi card | *Reset device* as above. For everything, rewrite the card | Logs on the card's `BRAINODATA` partition until it is rewritten |
+| RG40XX V card | *Reset device* as above. For everything, rewrite the card; the card *update* never touches the players' partition | Logs and a hardware report on the card until it is rewritten; what was erased is overwritten, as far as a program can (above) |
+| Raspberry Pi card | *Reset device* as above. For everything, rewrite the card | Logs on the card's `BRAINODATA` partition until it is rewritten; what was erased is overwritten, as above |
 | Android | *Reset device*, or uninstall the app, which removes all its data | The Wi-Fi network in Android's settings (remove it there) |
 
 ## The website

@@ -11,7 +11,9 @@
 
 #include "HostWifiOs.h"
 
+#include "HostConsole.h"
 #include "HostHotspot.h"
+#include "HostSavedWifi.h"
 #include "HotspotPolicy.h"
 
 #include <arpa/inet.h>
@@ -62,7 +64,24 @@ std::once_flag started;
 #define BRAINO_RUN_DIR "/run/braino"
 #endif
 constexpr const char* RADIO_MARK = BRAINO_RUN_DIR "/sleep-wifi-off";
+constexpr const char* FORGET_MARK = BRAINO_RUN_DIR "/forgetting";
 constexpr const char* OWN_NETWORK_MARK = BRAINO_RUN_DIR "/hotspot";   // braino-hotspot's
+void leaveMark(const char* path) {
+    ::mkdir(BRAINO_RUN_DIR, 0755);
+    if (FILE* f = std::fopen(path, "w")) std::fclose(f);
+}
+/* Where the DHCP client's script writes the name servers. In RAM on a card
+ * image; the same host test has one of its own. */
+#ifndef BRAINO_RESOLV_CONF
+#define BRAINO_RESOLV_CONF "/etc/resolv.conf"
+#endif
+/* A network being forgotten (forget()): how many are, and how many have been.
+ * networkCommands is held by whoever is telling wpa_supplicant of a network or
+ * to drop them all, so that a join half way through telling it cannot put the
+ * network back behind a forget. */
+std::atomic<int> forgetting{0};
+std::atomic<uint32_t> timesForgotten{0};
+std::mutex networkCommands;
 /* Whether the station is asleep: askRadio() changes it, under the lock, which
  * nothing slow is done under. The generation counts the changes, so that a
  * rest or a wake that has not reached the interface yet, or a wake that is
@@ -256,7 +275,7 @@ std::string findWirelessInterface() {
     std::string found;
     while (dirent* e = ::readdir(dir)) {
         if (e->d_name[0] == '.') continue;
-        const std::string base = std::string("/sys/class/net/") + e->d_name;
+        const std::string base = "/sys/class/net/" + std::string(e->d_name);
         struct stat st;
         if (::stat((base + "/wireless").c_str(), &st) == 0 ||
             ::stat((base + "/phy80211").c_str(), &st) == 0) {
@@ -485,7 +504,7 @@ void readAddress(Link& l) {
         }
         std::fclose(f);
     }
-    if (FILE* f = std::fopen("/etc/resolv.conf", "r")) {
+    if (FILE* f = std::fopen(BRAINO_RESOLV_CONF, "r")) {
         char line[256];
         char addr[64];
         while (std::fgets(line, sizeof(line), f)) {
@@ -549,6 +568,16 @@ Link readLink() {
     return l;
 }
 
+/* Reads the link and passes it on -- unless the network was forgotten while it
+ * was being read: what was read is then of a network the console has left. */
+Link look() {
+    const uint32_t before = timesForgotten;
+    const Link l = readLink();
+    std::lock_guard<std::mutex> lock(stateMutex);
+    if (forgetting == 0 && timesForgotten == before) current = l;
+    return l;
+}
+
 void poller() {
     for (;;) {
         /* Two subprocesses a second is a processor woken twice a second;
@@ -562,13 +591,75 @@ void poller() {
             std::this_thread::sleep_for(std::chrono::seconds(1));
             continue;
         }
-        const Link l = readLink();
-        {
-            std::lock_guard<std::mutex> lock(stateMutex);
-            current = l;
-        }
+        look();
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
+}
+
+/* ------------------------------------------------------- leaving a network */
+
+/* The radio is Braino's alone: a card that is nothing but Braino, whose
+ * wpa_supplicant has no networks but the ones Braino gives it. On a computer
+ * the Wi-Fi is the system's -- under muOS too, which has no console profiles
+ * -- with networks and other programs of its own, and Braino leaves it up. */
+bool ownsRadio() {
+    return backend == Backend::WpaSupplicant && HostConsole::source() != HostConsole::Source::Computer;
+}
+
+/* BusyBox's DHCP script marks every line it writes with the interface it came
+ * from, and takes them out when a lease ends. Nothing tells it that this one
+ * has: the client went once it had an address (-q). */
+void dropNameServers() {
+    FILE* in = std::fopen(BRAINO_RESOLV_CONF, "r");
+    if (!in) return;
+    const std::string mark = "# " + iface;
+    std::string kept;
+    bool dropped = false;
+    char line[256];
+    while (std::fgets(line, sizeof(line), in)) {
+        std::string text(line);
+        while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.pop_back();
+        if (text.size() >= mark.size() && text.compare(text.size() - mark.size(), mark.size(), mark) == 0) {
+            dropped = true;
+        } else {
+            kept += line;
+        }
+    }
+    std::fclose(in);
+    if (!dropped) return;
+    if (FILE* out = std::fopen(BRAINO_RESOLV_CONF, "w")) {
+        std::fputs(kept.c_str(), out);
+        std::fclose(out);
+    }
+}
+
+/* Every network wpa_supplicant holds goes, with its password, and it stays off
+ * the air until it is given another; then what the network gave the console.
+ * The address twice, and the name servers last: a lease that was on its way
+ * when the link went lands a moment later. On the console's own network only
+ * the name servers are left to drop: the address is that one's, and its script
+ * has ended the wpa_supplicant that held this one. */
+void leaveNetwork() {
+    HostHotspot::whileNotUp([] {
+        {
+            std::lock_guard<std::mutex> g(networkCommands);
+            run({"wpa_cli", "-i", iface, "remove_network", "all"}, 3000, nullptr);
+            run({"wpa_cli", "-i", iface, "disconnect"}, 3000, nullptr);
+        }
+        run({"ip", "addr", "flush", "dev", iface}, 3000, nullptr);
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        run({"ip", "addr", "flush", "dev", iface}, 3000, nullptr);
+    });
+    dropNameServers();
+    ::unlink(FORGET_MARK);
+    std::printf("[wifi] host: the network is left and forgotten\n");
+    std::fflush(stdout);
+}
+
+/* wpa_supplicant outlives this program, and so does what it was told. */
+bool holdsNetwork() {
+    std::string list;   // a heading, and a line for each network
+    return run({"wpa_cli", "-i", iface, "list_networks"}, 3000, &list) == 0 && lines(list).size() > 1;
 }
 
 /* Everything slow -- loading a driver, starting a supplicant, asking a
@@ -587,11 +678,16 @@ void start() {
         std::printf("[wifi] host radio: %s%s%s\n", backendName(), iface.empty() ? "" : " on ",
                     iface.c_str());
         std::fflush(stdout);
-        if (backend != Backend::None) {
-            const Link l = readLink();
-            std::lock_guard<std::mutex> lock(stateMutex);
-            current = l;
+        /* Nothing saved, and yet on a network: an earlier run was told to
+         * forget it and ended first, or half way (its mark), or had not saved
+         * it yet. The setup would say "No network yet" of a console that is on
+         * one. */
+        if (ownsRadio() && !HostSavedWifi::any() && (::access(FORGET_MARK, F_OK) == 0 || holdsNetwork())) {
+            std::printf("[wifi] host: a network is left from an earlier run, and none is saved\n");
+            std::fflush(stdout);
+            leaveNetwork();
         }
+        if (backend != Backend::None) look();
         ready = true;
         if (backend == Backend::WpaSupplicant && ::access(RADIO_MARK, F_OK) == 0) {
             std::printf("[wifi] host: a previous run left the radio off for sleep; waking it\n");
@@ -652,6 +748,9 @@ void joinWithWpaSupplicant(uint32_t gen, const std::string& ssid, const std::str
         finish(gen, JoinState::Failed);
     };
 
+    std::unique_lock<std::mutex> telling(networkCommands);
+    if (gen != joinGeneration) return;   // forgotten, or superseded, on the way here
+
     /* Replace any saved entry for this SSID rather than editing it, so a
      * changed password cannot leave a half-updated network behind. */
     std::string list;
@@ -691,6 +790,7 @@ void joinWithWpaSupplicant(uint32_t gen, const std::string& ssid, const std::str
         refused("the network's settings");
         return;
     }
+    telling.unlock();
     /* Not saved to WPA_CONF. Braino's own settings hold the network, sealed
      * (HostSecret.h), and it joins from them on every start, so a second
      * copy in a file any Linux machine can read off the card would only be a
@@ -708,7 +808,7 @@ void joinWithWpaSupplicant(uint32_t gen, const std::string& ssid, const std::str
     std::string lastState;
     bool askedForAddress = false;
     for (int i = 0; i < JOIN_TIMEOUT_S * 4; ++i) {
-        if (gen != joinGeneration) return;   // superseded by a newer join
+        if (gen != joinGeneration) return;   // superseded by a newer join, or forgotten
         std::string status;
         cli({"status"}, &status);
         std::string state;
@@ -720,11 +820,7 @@ void joinWithWpaSupplicant(uint32_t gen, const std::string& ssid, const std::str
             std::fflush(stdout);
             lastState = state;
         }
-        Link l = readLink();
-        {
-            std::lock_guard<std::mutex> lock(stateMutex);
-            current = l;
-        }
+        const Link l = look();
         if (connectedTo(ssid)) {
             std::printf("[wifi] host: +%u ms address up, joined\n", sinceMs(t0));
             std::fflush(stdout);
@@ -787,6 +883,7 @@ bool ownerAsked() { return nowMs() - lastScanMs.load() < HotspotPolicy::OWNER_WI
 void stationFollows(bool asleep, uint32_t generation) {
     auto cli = [](const char* command) { run({"wpa_cli", "-i", iface, command}, 3000, nullptr); };
     const auto t0 = std::chrono::steady_clock::now();
+    const uint32_t forgotten = timesForgotten;
     {
         static std::mutex commands;
         std::lock_guard<std::mutex> g(commands);
@@ -810,11 +907,8 @@ void stationFollows(bool asleep, uint32_t generation) {
     for (int i = 0; i < JOIN_TIMEOUT_S * 4; ++i) {
         if (generation != radioGeneration) return;   // asleep again already
         if (hotspotUp()) return;                     // the radio is the console's own network now
-        const Link l = readLink();
-        {
-            std::lock_guard<std::mutex> lock(stateMutex);
-            current = l;
-        }
+        if (forgetting > 0 || timesForgotten != forgotten) return;   // there is none to be back on
+        const Link l = look();
         if (l.associated && l.hasAddress) {
             if (onPath("iw")) run({"iw", "dev", iface, "set", "power_save", "on"}, 3000, nullptr);
             std::printf("[wifi] host: +%u ms back on the network after sleep\n", sinceMs(t0));
@@ -852,8 +946,7 @@ HotspotPolicy::Turn askRadio(HotspotPolicy::Ask what) {
      * next start brings it up: start() finds wpa_supplicant answering and
      * skips bringUp(). This marker is how start() knows to wake it. */
     if (t.asleep) {
-        ::mkdir(BRAINO_RUN_DIR, 0755);
-        if (FILE* f = std::fopen(RADIO_MARK, "w")) std::fclose(f);
+        leaveMark(RADIO_MARK);
     } else {
         ::unlink(RADIO_MARK);
     }
@@ -868,10 +961,11 @@ HotspotPolicy::Turn askRadio(HotspotPolicy::Ask what) {
 }
 
 /* Waits until the last rest or wake has reached the interface: a scan or a
- * join asked for right behind a wake would find it still down. A moment, ten
+ * join asked for right behind a wake would find it still down. And until a
+ * network being forgotten is, or the next one would go with it. A moment, ten
  * seconds at the most; never on the frame loop. */
 void settle() {
-    for (int i = 0; i < 100 && stationSettled != radioGeneration; ++i) {
+    for (int i = 0; i < 100 && (stationSettled != radioGeneration || forgetting > 0); ++i) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }
@@ -913,11 +1007,13 @@ void join(const std::string& ssid, const std::string& password) {
     const bool owner = ownerAsked();
     if (!ready || backend == Backend::None || ssid.empty()) {
         /* Still coming up: join from a thread once it is, rather than drop
-         * the request or hold the frame loop. */
+         * the request or hold the frame loop -- unless another join has been
+         * asked for by then, or the network forgotten. */
         if (!ready && !ssid.empty()) {
-            std::thread([ssid, password] {
+            const uint32_t gen = ++joinGeneration;
+            std::thread([gen, ssid, password] {
                 waitReady();
-                if (ready && backend != Backend::None) join(ssid, password);
+                if (ready && backend != Backend::None && gen == joinGeneration) join(ssid, password);
             }).detach();
         }
         return;
@@ -968,7 +1064,7 @@ void join(const std::string& ssid, const std::string& password) {
             return;
         }
         settle();
-        if (gen != joinGeneration) return;   // superseded by a newer join meanwhile
+        if (gen != joinGeneration) return;   // superseded by a newer join, or forgotten, meanwhile
         if (backend == Backend::NetworkManager) {
             joinWithNetworkManager(gen, ssid, password);
         } else {
@@ -1115,7 +1211,7 @@ const char* backendName() {
 bool hotspotUp() { return ::access(OWN_NETWORK_MARK, F_OK) == 0; }
 
 bool stationBusy() {
-    if (joinState() == JoinState::Joining) return true;
+    if (joinState() == JoinState::Joining || forgetting > 0) return true;
     return nowMs() - lastAskMs.load() < STATION_BUSY_MS;
 }
 
@@ -1124,6 +1220,37 @@ void keepStationUp(bool on) { keepUp = on; }
 void sleepRadio(bool asleep) {
     if (!ready || backend != Backend::WpaSupplicant || iface.empty()) return;
     askRadio(asleep ? HotspotPolicy::Ask::Rest : HotspotPolicy::Ask::Wake);
+}
+
+void forget() {
+    begin();
+    ++joinGeneration;   // a join under way ends where it next looks
+    {
+        std::lock_guard<std::mutex> lock(stateMutex);
+        joinState_ = JoinState::Idle;
+        target.clear();
+    }
+    if (ready && !ownsRadio()) return;
+    ++forgetting;
+    leaveMark(FORGET_MARK);   // this program may end before it is done
+    {
+        std::lock_guard<std::mutex> lock(stateMutex);
+        const bool radio = current.radio;
+        current = Link{};
+        current.radio = radio;
+    }
+    std::thread([] {
+        waitReady();
+        if (ownsRadio()) leaveNetwork();
+        ++timesForgotten;
+        --forgetting;
+    }).detach();
+}
+
+void waitForgotten() {
+    for (int i = 0; i < 50 && forgetting > 0; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
 }
 
 }   // namespace HostWifiOs

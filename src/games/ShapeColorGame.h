@@ -13,6 +13,7 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "ShapesCourse.h"
 #include "catalog/GameListings.h"
 
@@ -55,6 +56,7 @@ private:
                    uint16_t color, bool filled, uint8_t turns = 0) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     ShapesCourse::Round round_;
     bool matched_[4] = {};

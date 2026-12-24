@@ -467,18 +467,30 @@ void MoneyGame::drawPicker(Ui::Renderer& tft) const {
     tft.setTextDatum(TL_DATUM);
 }
 
-void MoneyGame::drawHeader(Ui::Renderer& tft) const {
+void MoneyGame::drawHeader(Ui::Renderer& tft) {
     const int16_t w = tft.width();
     char buf[72];
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
     snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(round_.level));
     tft.drawString(buf, 8, 35, 2);
+    /* The dots stand between the level and the chip. Upright, and where a
+     * translated level is too long for that, they take the streak's place. */
+    const int16_t from = static_cast<int16_t>(8 + tft.textWidth(buf, Ui::Type::Text) + 7);
+    const int16_t to = static_cast<int16_t>(chipRect(w).x - 3);
+    const bool besideLevel = to - from >= LevelGoal::ROW_W;
+    goal_.forget();
+    if (besideLevel) {
+        goal_.between(tft, ladder_, announce_, from, to, 35);
+    } else {
+        const int16_t dots = static_cast<int16_t>(w - 8 - LevelGoal::ROW_W);
+        goal_.between(tft, ladder_, announce_, dots, static_cast<int16_t>(w - 6), 35);
+    }
     snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
     tft.drawString(buf, 8, 51, 1);
     tft.setTextDatum(TR_DATUM);
     snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
-    tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
+    if (besideLevel) tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
     snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestStreak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
     /* The chip: the sign and the code, pressed to choose again. */

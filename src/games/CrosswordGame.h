@@ -11,6 +11,7 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "CrosswordCourse.h"
@@ -91,6 +92,7 @@ private:
     void drawHint(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Crossword::Puzzle puzzle_;
     Phase phase_ = Phase::Play;
     uint8_t solved_ = 0;                  // a bit per word in puzzle_.words

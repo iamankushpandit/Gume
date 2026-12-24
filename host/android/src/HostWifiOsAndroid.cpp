@@ -597,4 +597,13 @@ const char* backendName() { return "Android"; }
  * take down here, and taking the interface down would be taking Android's. */
 void sleepRadio(bool) {}
 
+/* The network the device is on is Android's, and stays. A join still under way
+ * is given up on: runJoin() sees that within half a second, takes out what it
+ * gave Android and goes back to the network before it. */
+void forget() {
+    std::lock_guard<std::mutex> lock(stateMutex);
+    target.clear();
+    joining = JoinState::Idle;
+}
+
 }   // namespace HostWifiOs

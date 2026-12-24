@@ -23,7 +23,9 @@
  * read back (takeOutside()) and becomes Braino's setting, so the two cannot
  * drift apart in either direction. At start the device's level stands:
  * Android keeps it across a restart, and Braino adopting it means nothing
- * jumps when the app opens.
+ * jumps when the app opens. A level set after that is put on the device, and
+ * a new console sets one straight away, the medium its first-time setup shows
+ * (src/hal/StartLevels.h). AndroidVolumeLevel.h decides which level counts.
  *
  * Where Android will not let an app set the stream -- a device with fixed
  * volume, or no AudioManager -- control() is false and the samples are
@@ -33,6 +35,8 @@
  * a number, so the Settings slider never waits on a binder call. */
 
 #include "HostAndroid.h"
+
+#include "AndroidVolumeLevel.h"
 
 #include <android_native_app_glue.h>
 #include <jni.h>
@@ -50,10 +54,9 @@ constexpr auto POLL = std::chrono::milliseconds(300);
 
 std::once_flag started;
 std::atomic<bool> controls{false};
-std::atomic<bool> pending{false};
-std::atomic<uint8_t> wanted{0};
 std::atomic<uint8_t> ceiling{100};
-std::atomic<int> outside{-1};   // a level set outside Braino, not yet taken
+std::mutex levelLock;
+AndroidVolumeLevel level;   // with levelLock held
 
 bool cleared(JNIEnv* e) {
     if (!e->ExceptionCheck()) return false;
@@ -70,6 +73,16 @@ int toIndex(int percent, int top, int maxIndex) {
 int toPercent(int index, int top, int maxIndex) {
     if (maxIndex <= 0) return top;
     return (index * top + maxIndex / 2) / maxIndex;
+}
+
+void tabletAt(int index, int maxIndex) {
+    std::lock_guard<std::mutex> hold(levelLock);
+    level.tabletAt(toPercent(index, ceiling, maxIndex));
+}
+
+bool takeWanted(int& percent) {
+    std::lock_guard<std::mutex> hold(levelLock);
+    return level.takeWanted(percent);
 }
 
 void run() {
@@ -113,16 +126,16 @@ void run() {
 
     int last = e->CallIntMethod(am, getVol, STREAM_MUSIC);
     cleared(e);
-    pending = false;   // the device's level stands at start
-    outside = toPercent(last, ceiling, maxIndex);
+    tabletAt(last, maxIndex);   // stands, unless a level has been chosen already
     controls = true;
     std::printf("[audio] host: volume is Android's media volume (%d of %d)\n", last, maxIndex);
     std::fflush(stdout);
 
     for (;;) {
         std::this_thread::sleep_for(POLL);
-        if (pending.exchange(false)) {
-            const int index = toIndex(wanted, ceiling, maxIndex);
+        int percent = 0;
+        if (takeWanted(percent)) {
+            const int index = toIndex(percent, ceiling, maxIndex);
             if (index != last) {
                 e->CallVoidMethod(am, setVol, STREAM_MUSIC, index, 0);
                 if (!cleared(e)) last = index;
@@ -132,7 +145,7 @@ void run() {
         const int now = e->CallIntMethod(am, getVol, STREAM_MUSIC);
         if (cleared(e) || now == last) continue;
         last = now;
-        outside = toPercent(now, ceiling, maxIndex);
+        tabletAt(now, maxIndex);
         std::printf("[audio] host: media volume set outside Braino, %d of %d\n", now, maxIndex);
         std::fflush(stdout);
     }
@@ -144,16 +157,19 @@ namespace HostAndroidVolume {
 
 void set(uint8_t percent, uint8_t top) {
     ceiling = top ? top : 100;
-    wanted = percent;
-    pending = true;
+    {
+        std::lock_guard<std::mutex> hold(levelLock);
+        level.set(percent);
+    }
     std::call_once(started, [] { std::thread(run).detach(); });
 }
 
 bool control() { return controls; }
 
 bool takeOutside(uint8_t& percent) {
-    const int v = outside.exchange(-1);
-    if (v < 0) return false;
+    int v = 0;
+    std::lock_guard<std::mutex> hold(levelLock);
+    if (!level.takeOutside(v)) return false;
     percent = static_cast<uint8_t>(v);
     return true;
 }

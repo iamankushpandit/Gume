@@ -99,6 +99,10 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
  * GAME_CANVAS_* appear here and nowhere else in this file. */
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
 constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+/* The landscape tally, between the panels and above the sign. */
+constexpr Rect TALLY_LAND{static_cast<int16_t>(LAND.left.x + LAND.left.w), 58,
+                          static_cast<int16_t>(LAND.right.x - LAND.left.x - LAND.left.w), 18};
+static_assert(TALLY_LAND.y + TALLY_LAND.h <= LAND.sign.y, "the tally would touch the sign");
 constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
     const Rect& p = l.left;
     const bool bigAcross = l.bigBlockStep == 0
@@ -492,16 +496,40 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
 
     /* The level and the tally, right-aligned, in their own part of the
      * header row so the problem line is not touched. */
-    if (score_ != drawnScore_ || rounds_ != drawnRounds_ || ladder_.level() != drawnLevel_) {
+    if (score_ != drawnScore_ || rounds_ != drawnRounds_ || ladder_.level() != drawnLevel_ ||
+        LevelGoal::full(ladder_, announce_) != drawnGoal_) {
+        drawnGoal_ = LevelGoal::full(ladder_, announce_);
         const Rect& tc = l.tallyClear;
         tft.fillRect(tc.x, tc.y, tc.w, tc.h, Ui::bg());
         char tally[84];
-        snprintf(tally, sizeof(tally), tr("Level %u  %u/%u"), static_cast<unsigned>(ladder_.level()),
-                 static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.setTextDatum(l.stacked ? TC_DATUM : TR_DATUM);
-        tft.drawString(tally, l.stacked ? static_cast<int16_t>(w / 2) : static_cast<int16_t>(w - 8),
-                       l.tallyY, 2);
+        goal_.forget();
+        if (l.stacked) {
+            /* A row of its own: the level, the tally and the dots, centred. */
+            snprintf(tally, sizeof(tally), tr("Level %u  %u/%u"), static_cast<unsigned>(ladder_.level()),
+                     static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+            const int16_t wide = static_cast<int16_t>(tft.textWidth(tally, Ui::Type::Text));
+            const int16_t x = static_cast<int16_t>((w - wide - 7 - LevelGoal::ROW_W) / 2);
+            tft.drawString(tally, x, l.tallyY, Ui::Type::Text);
+            goal_.between(tft, ladder_, announce_, static_cast<int16_t>(x + wide + 7),
+                          static_cast<int16_t>(tc.x + tc.w), l.tallyY);
+        } else {
+            /* The problem keeps the left of the row, so the level and the
+             * dots share the rest and the tally goes between the panels. */
+            snprintf(tally, sizeof(tally), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
+            const int16_t dots = static_cast<int16_t>(w - 8 - LevelGoal::ROW_W);
+            const bool whole = tft.textWidth(tally, Ui::Type::Text) <= dots - 7 - tc.x;
+            tft.setTextDatum(TR_DATUM);
+            tft.drawString(tally, static_cast<int16_t>(dots - 7), static_cast<int16_t>(l.tallyY + (whole ? 0 : 4)),
+                           whole ? Ui::Type::Text : Ui::Type::Caption);
+            tft.setTextDatum(MC_DATUM);
+            goal_.between(tft, ladder_, announce_, dots, w, l.tallyY);
+            const Rect& sum = TALLY_LAND;
+            tft.fillRect(sum.x, sum.y, sum.w, sum.h, Ui::bg());
+            snprintf(tally, sizeof(tally), "%u/%u", static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
+            tft.drawString(tally, static_cast<int16_t>(sum.x + sum.w / 2), static_cast<int16_t>(sum.y + sum.h / 2),
+                           tft.textWidth(tally, Ui::Type::Text) <= sum.w ? Ui::Type::Text : Ui::Type::Caption);
+        }
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;

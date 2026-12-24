@@ -54,9 +54,10 @@ BASELINE = os.path.join(catalog.ROOT, "tools", "lang_baseline.json")
 GENERATED = ("src/ui/LangStrings.cpp", "src/ui/LangGlyphs.cpp", "host/src/HostLangStrings.cpp",
              "host/src/HostLangGlyphs.cpp", "host/src/HostLangGlyphs.h")
 
-# Two columns of eleven, 13 pixels a stop, in the 144 a 320x240 panel gives the
-# rail: LetterRail.h's MIN_PITCH, below which the d-pad's selector misses one.
-RAIL_STOPS = 22
+# Three columns of eleven, 13 pixels a stop (LetterRail.h's MIN_PITCH), in the
+# 144 a 320x240 panel gives the rail: a fourth would leave the tiles too little.
+# Two of the stops are the search and the system apps.
+RAIL_LETTERS = 3 * 11 - 2
 
 DRAWS = re.compile(
     r"\b(drawString|drawCentreString|drawRightString|drawButton|drawLabel|drawTab|drawChip"
@@ -202,9 +203,9 @@ def check_widths(keys, problems):
             problems.append("lang/%s.po: %r comes to %d pixels, and %s has %d"
                             % (code, words, width, where, room))
         stops = {tables.text(code, ("sort", t.title))[3] for t in registry.playable_apps()}
-        if len(stops) + 1 > RAIL_STOPS:
+        if len(stops) > RAIL_LETTERS:
             problems.append("%s titles are filed under %d letters, and the launcher's rail has "
-                            "room for %d and the system apps" % (code, len(stops), RAIL_STOPS - 1))
+                            "room for %d" % (code, len(stops), RAIL_LETTERS))
     for code, page, english, lines, most, panel in fit.tour_overruns(tables):
         problems.append("%s: the tour's %s page takes %d lines on a %s panel, which has room for "
                         "%d under its ring: %r%s"

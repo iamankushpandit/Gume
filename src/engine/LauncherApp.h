@@ -12,6 +12,8 @@
 #include "engine/Game.h"
 #include "ui/Lang.h"
 #include "ui/LetterRail.h"
+#include "ui/NoticePlace.h"
+#include "ui/TileText.h"
 
 struct Rect;
 
@@ -31,23 +33,13 @@ public:
     bool renderChrome(GameHost& host) override;
     bool renderClock(GameHost& host) override;
 
-    /* Where a notice goes on the launcher. In landscape, the header's empty
-     * space between the player's name (or the copyright under it) and the
-     * status icons' hairline, measured from what the header draws, so it moves
-     * with the name; in portrait, the pager row between Prev and Next. Either
-     * has to be NOTICE_MIN_W wide. Empty otherwise -- a narrow panel -- and
-     * the notice is then the bottom strip. */
-    Rect noticeArea(GameHost& host);
-    /* The notice came, went or changed: in portrait it is drawn in the pager
-     * row, so that row's middle is repainted and nothing else -- not the
-     * tiles, not the rail. A page turn already pending still repaints the
-     * grid, and with it the same middle. In landscape the runtime repaints
-     * the header. */
-    void noticeChanged() {
-        if (!needsRender()) pagerOnly_ = true;
-        markDirty();
-    }
-    static constexpr int16_t NOTICE_MIN_W = 120;
+    /* Where a notice goes on the launcher, which NoticePlace::launcher()
+     * decides: the header's empty space, the middle of the pager row, or the
+     * mark's row. Measured from what the header draws, so it moves with the
+     * player's name, and one answer for whoever asks: the header, the page
+     * number, the runtime and the press. */
+    bool noticeRect(GameHost& host, Rect& place) override;
+    void drawNotice(GameHost& host) override;
 
     /* For the administrator's tour (engine/SetupTour.cpp), which shows the
      * launcher and points at parts of it: a page painted on the panel (the
@@ -57,10 +49,27 @@ public:
     Rect railBox(GameHost& host) const;
     int slotOf(GameHost& host, const char* id);
 
+    /* The player's name in the header, which is a button and opens the player
+     * picker (LauncherLayout::nameButton()): its box as last drawn, for the
+     * press, the selector's ring and the tour's. */
+    Rect nameButton() const;
+
+    /* The rule under the mark in portrait. The selector draws it again after
+     * its ring, which crosses it round the name and the gear. */
+    void drawRule(GameHost& host);
+
 private:
-    Rect measureNoticeArea(GameHost& host);
-    /* noticeArea(), as the header last measured it. */
-    int16_t noticeX_ = 0, noticeY_ = 0, noticeW_ = 0, noticeH_ = 0;
+    void placeNotice(GameHost& host);
+    static void drawMarkRow(Ui::Renderer& tft, int16_t from);
+    /* As the header last measured it. */
+    NoticePlace::Launcher notice_{NoticePlace::On::Header, Rect{}};
+    /* In the tour's picture there is no notice: it is on the tour's card. */
+    bool picture_ = false;
+    const char* noticeWords(GameHost& host) const {
+        return picture_ ? nullptr : host.headerNotice();
+    }
+    void drawName(GameHost& host);
+    int16_t nameX_ = 0, nameY_ = 0, nameW_ = 0, nameH_ = 0;
 
 public:
 
@@ -84,12 +93,22 @@ public:
         int16_t height() const {
             return static_cast<int16_t>(Lang::lineHeight(font) * size);
         }
+        /* The same height as TileText reckons it: the cell and the room the
+         * language's letters take above and below it. */
+        TileText::Line line() const {
+            const int16_t above = Lang::above(font);
+            const int16_t below = Lang::below(font);
+            return TileText::Line{static_cast<int16_t>((Lang::lineHeight(font) - above - below) * size),
+                                  static_cast<int16_t>(above * size),
+                                  static_cast<int16_t>(below * size)};
+        }
     };
 
 private:
     void drawTileContents(Ui::Renderer& tft, const AppDefinition& entry,
                           const Rect& r, uint16_t fill, bool tall,
-                          TextStyle title, TextStyle sub, bool wrapSubtitles);
+                          TextStyle title, TextStyle sub, bool wrapSubtitles,
+                          uint8_t wideLines);
 
     /* The titles' size and the subtitles', for the whole launcher and for
      * BOTH orientations of this panel: the largest of each that every label
@@ -99,6 +118,9 @@ private:
     struct Styles {
         TextStyle title;
         TextStyle sub;
+        /* Lines of subtitle in a landscape tile: two, or for a tall language
+         * on a short tile one, or none (TileText::wideLines()). */
+        uint8_t wideLines = 2;
     };
     Styles chooseStyles(GameHost& host, uint8_t total);
 
@@ -132,15 +154,11 @@ private:
 
     /* A page turned: repaint the grid and the pager. */
     void requestGridPaint() {
-        pagerOnly_ = false;
         markDirty();
     }
-    /* The next dynamic render is for the pager row's middle alone: a notice
-     * came or went there (noticeChanged()). */
-    bool pagerOnly_ = false;
-    /* The pager row's middle: the page number, or in portrait a notice in
-     * its place. AppRuntimeLauncher.cpp. */
-    void drawPagerMiddle(GameHost& host, uint8_t pages);
+    /* The pager row's middle: the page number, or a notice in its place.
+     * AppRuntimeLauncher.cpp. */
+    void drawPagerMiddle(GameHost& host);
 
     /* Where drawHeader() last put the clock, so the minute can redraw the
      * time alone (renderClock()). */

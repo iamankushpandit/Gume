@@ -98,12 +98,15 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
     syncPanel(host);
     if (phase_ == Phase::Idle) {
         // Repaint when the link or sync state changes, so the badges and the
-        // status line do not sit stale while the user watches them.
+        // status line do not sit stale while the user watches them. And when
+        // a join this screen was left in the middle of has been saved.
         const bool up = Ui::wifiUp();
         const bool sy = host.board().timeSynced();
-        if (up != lastUpShown_ || sy != lastSyncShown_) {
+        const bool saved = host.board().hasWifiCredentials();
+        if (up != lastUpShown_ || sy != lastSyncShown_ || saved != lastSavedShown_) {
             lastUpShown_ = up;
             lastSyncShown_ = sy;
+            lastSavedShown_ = saved;
             markFullDirty();
         }
     }

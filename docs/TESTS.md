@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**163 promises: 125 proved by a test, 17 only by hand, 21 open.**
+**175 promises: 138 proved by a test, 17 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -22,7 +22,7 @@ words, and the count below is the count of the rows.
 |---|---|---|
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
-| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then a short start as a Raspberry Pi with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
+| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi and as a console in use with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
 | walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py` |
@@ -49,7 +49,7 @@ the board images.
 | 5 | The time request asks pool.ntp.org, then time.google.com and time.cloudflare.com, and nothing else | PRIVACY, DATA-FLOWS | `check_privacy.py` (NTP servers) | source | plan | test |
 | 6 | The time-zone lookup asks for the offset only, so no address or place comes back | README, PRIVACY, DATA-FLOWS | `check_privacy.py` (`check_timezone_lookup_asks_the_offset_only`) | source | plan | test |
 | 7 | Picking a time zone, or turning the time off, stops the time-zone lookup | PRIVACY, DATA-FLOWS | `internet_requests_test.cpp`: the firmware's own network code over a network that is always up and counts what is asked: no lookup once a zone is picked, and with the time off, or turned off while running, no request of any kind | source | host | test |
-| 8 | With no Wi-Fi set up the console makes no internet request at all | PRIVACY, site | `internet_requests_test.cpp`: the same counting network, two days of the main loop and every press and command that asks for the time or the zone, and nothing is asked; the same once a saved network is forgotten | source | host | test |
+| 8 | With no Wi-Fi set up the console makes no internet request at all | PRIVACY, site | `internet_requests_test.cpp`: the same counting network, two days of the main loop and every press and command that asks for the time or the zone, and nothing is asked; the same once a saved network is forgotten, which nothing then takes the console back to | source | host | test |
 | 9 | The update request says nothing about the console: no version, board, player or query string, the same bytes from every Braino | README, site, About, PRIVACY, DATA-FLOWS | `check_privacy.py` (update channel is anonymous) | source | plan | test |
 | 10 | The address an owner is shown for an update is built in, never read from the answer; a false answer can only show a wrong version | README, SECURITY | `check_privacy.py` (update channel is anonymous) | source | plan | test |
 | 11 | The update check runs at most once a day, only with a set clock and a network, never beside a game from a card | README, PRIVACY, DATA-FLOWS | `update_gate_test.cpp`; `check_privacy.py` (`check_every_image_asks_for_updates`): every image makes the check, one with card games included | source | host, plan | test |
@@ -94,7 +94,7 @@ the board images.
 |---|---|---|---|---|---|---|
 | 41 | Guest stores nothing at all: no score, level, practice, saved game or game list | README, site, PRIVACY, DATA-FLOWS | `walk_test.py`: once the program has stopped, no setting and no file of Guest's slot, beside the files the players' visits wrote | PC | walk, walk-cards | test |
 | 42 | A game across consoles is the console's and survives a change of player and a power cut, Guest's too | README | none yet: two PC programs over the BLE loopback, one restarted | — | — | open |
-| 43 | Switching to the administrator asks the PIN, and so does opening the administrator's Edit | README, PRIVACY | `walk_test.py` (the PIN pad on the way in, and on the administrator's own Edit) | PC | walk, walk-cards | test |
+| 43 | Switching to the administrator asks the PIN, and so does the pencil beside the administrator's bubble | README, PRIVACY | `walk_test.py` (the PIN pad on the way in, and on the administrator's own Edit) | PC | walk, walk-cards | test |
 | 44 | The PIN is asked every time, even of the administrator straight after typing it | README | `walk_test.py`: the administrator chooses the administrator again and is asked | PC | walk, walk-cards | test |
 | 45 | Settings, Wi-Fi and System Info are the administrator's alone: no gear and no tile for anybody else | README, site, PRIVACY, DATA-FLOWS | `walk_test.py`: the gear is in the header for the administrator and nobody else | PC | walk, walk-cards | test |
 | 46 | Going idle or locking ends the administrator's session, and a room playing on its phones does not keep it open | README | `walk_test.py`: after the lock screen, and after the screen saver has come up by itself, the launcher has no gear; `idle_clock_test.cpp` (what the session is counted from); `phone_guard_test.py`: phones that typed no code play for longer than the idle time over the administrator's Settings, then over a quiz | source, PC | host, walk, walk-cards | test |
@@ -105,7 +105,7 @@ the board images.
 | 51 | A new PIN is typed twice and kept only if both agree | README | none yet: a walk step on Change admin PIN | — | — | open |
 | 52 | A new console's PIN is 0000 until the setup's administrator chooses one | README, PRIVACY | `walk_test.py`: the setup's Keep 0000 and the PIN typed after it; `setup_flow_test.cpp` | PC | walk, host | test |
 | 53 | Each player's game list is their own, keyed by the game, and a player removed takes only their own | README | `game_visibility_test.cpp` | source | host | test |
-| 54 | A player's own theme and saver are the administrator's to give, and Guest has none | README | `player_look_test.cpp` | source | host | test |
+| 54 | A player's own theme and saver are the administrator's to give, Guest has none, and the screen that asks for a profile is in the console's, whoever played last | README | `player_look_test.cpp`; `walk_test.py`: after a player with a theme of their own, that screen and the lock screen over it are in the console's theme, one set over the cable meanwhile included, and a theme being picked for a player goes with the administrator's session | source, PC | host, walk, walk-cards | test |
 | 55 | The lock screen is an accidental-touch guard: a hold of about a second unlocks, and it returns to the same screen | README, SECURITY | `walk_test.py` (the padlock, the hold and the screen after it) | PC | walk, walk-cards | test |
 | 56 | The player picker stays open to everyone, so the administrator can always get back in | README | `walk_test.py`: Guest and the player reach Profiles from the launcher's name | PC | walk, walk-cards | test |
 
@@ -124,12 +124,12 @@ the board images.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 63 | One question a screen, with Back, Next and a bar showing how far | README | `setup_flow_test.cpp` (Next and Back walk the same steps) | source | host | test |
-| 64 | Every question but the administrator's PIN can be skipped, and the setup always ends | README | `setup_flow_test.cpp` (a step that has to be answered offers no Skip, one that can be passed by does), `walk_test.py` (each step's button on the screen, before it is answered and after; the setup walked to its end) | source, PC | host, walk | test |
+| 63 | One question a screen, with Back, Leave setup, Skip and Next under it and a bar showing how far | README | `setup_flow_test.cpp` (Next and Back walk the same steps), `setup_footer_test.cpp` (the four stand in one row on every panel, whole and in the same places on every step), `walk_test.py` (each pressed just inside its edges on a small console held upright) | source, PC | host, walk | test |
+| 64 | Every question but the administrator's PIN can be skipped, Next keeps what the screen shows and waits where there is nothing to keep yet, and the setup always ends | README | `setup_flow_test.cpp` (a step that has to be answered offers no Skip, one that can be passed by does; the two steps Next waits on), `walk_test.py` (each step's buttons on the screen; on Wi-Fi with no network neither a press on Next nor the page key goes on, and with one they do; the setup walked to its end) | source, PC | host, walk | test |
 | 65 | The language is asked only when the firmware carries more than one; a television is not asked which way up it is, and is drawn landscape and unflipped whatever was stored | README, site | `setup_flow_test.cpp`, `screen_orientation_test.cpp`; `walk_consoles_test.py`, started as a Raspberry Pi with Portrait and a half turn stored: no such step, no control in Settings, the cable refuses both, the launcher is landscape and what was stored is still there | source, PC | host, walk | test |
 | 66 | The setup resumes where it was after a power-off | README | `setup_flow_test.cpp` (resumeAt) | source | host | test |
 | 67 | Naming the consoles in the room is offered only with Nearby on, and can be skipped | README | `setup_flow_test.cpp`, `walk_test.py` (Nearby switched on, a second console named from the setup, and Home back to it) | source, PC | host, walk | test |
-| 68 | A console updated with players already on it is not asked anything | README | none yet: a walk started on a data folder that has players and no setup step | — | — | open |
+| 68 | A console updated with players already on it is not asked anything | README | `setup_flow_test.cpp` (atBoot), `walk_consoles_test.py` (started on the storage of a console with two players and no setup step: the player picker comes up, and its administrator is offered the tour) | source, PC | host, walk, walk-cards | test |
 | 69 | Setting up again removes no player or score | README | none yet: the same, with Settings' Set up again | — | — | open |
 
 ## Games from a card
@@ -193,9 +193,9 @@ the board images.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 112 | Every system screen in English, Spanish, French, Hindi and Russian, every string translated | README, site | `check_lang.py` (each string there and within its width, and each page of the tour within its card), `tour_card_test.cpp` (a card that long is clear of what it points at), `lang_text_test.cpp` | source | plan, host | test |
+| 112 | Every system screen in English, Spanish, French, Hindi and Russian, every string translated | README, site | `check_lang.py` (each string there and within its width, and each page of the tour within its card), `tour_card_test.cpp` (a card that long is clear of what it points at), `tile_text_test.cpp` (a launcher tile's title and subtitle inside its frame, in each language's line heights, on every panel, landscape and upright), `lang_text_test.cpp` | source | plan, host | test |
 | 113 | About keeps every line inside its panel and off its buttons, in all five languages, on the small panel and the large | README | `about_fit_test.py`: every About screen at 320x240 and 480x320 in each language, to the last one, as a Linux console, an ESP32 board and a tablet that takes no cards, on the PC build with the boards' fonts, fails on a line on a control, under the outline or over other words. The Attaky Core's page about its modules is in no PC build and is not turned | PC | walk-cards | test |
-| 114 | The games are translated on the Linux consoles and Android, and stay English on the ESP32 boards except names and opening cards | README, site | `check_lang.py`, `party_lang_test.cpp` | source | plan, host | test |
+| 114 | The games are translated on the Linux consoles and Android, and stay English on the ESP32 boards except names and opening cards | README, site | `check_lang.py`, `party_lang_test.cpp`, `byte_format_test.cpp` (on Android 7 as well: every translated format comes out as glibc formats it, never empty) | source | plan, host | test |
 | 115 | The launcher sorts by name in the console's language, and its rail and search follow | README, site | `letter_rail_test.cpp`, `game_search_test.cpp` | source | host | test |
 | 116 | Changing the language takes effect at once, with no restart | README | none yet in CI: `walk_test.py --language` walks in a language set over the cable, and no job runs it | — | — | open |
 | 117 | Every theme's colours meet the contrast floors, and every screen measures the ink of its coloured words and answer buttons | README | `check_contrast.py` (the palettes, and the source of every screen) | source | plan | test |
@@ -209,10 +209,10 @@ the board images.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 123 | On a console with keys, or a phone's remote, every control on every screen can be reached and pressed | README | `walk_test.py`, `focus_math_test.cpp`, `stops_test.cpp` (a board's squares follow their game's own rule at every panel width), `host_controls_test.cpp`, `host_frame_taps_test.cpp` and `host_input_keys_test.cpp` (in a slow frame, no arrow steps twice, and OK, Home and a page key are each one press in the order they were made, OK among the arrows too), `phone_press_test.cpp` (nor is a letter, a tap or an answer from a phone lost or joined to the next), `phone_guard_test.py` (a PIN, a name, quick taps and answers sent to a slow console all at once) | PC, source | walk, host | test |
+| 123 | On a console with keys, or a phone's remote, every control on every screen can be reached and pressed | README | `walk_test.py`, `focus_math_test.cpp`, `stops_test.cpp` (a board's squares follow their game's own rule at every panel width), `letter_rail_test.cpp` (every letter beside the launcher's tiles, for any number of them on any panel), `host_controls_test.cpp`, `host_frame_taps_test.cpp` and `host_input_keys_test.cpp` (in a slow frame, no arrow steps twice, and OK, Home and a page key are each one press in the order they were made, OK among the arrows too), `phone_press_test.cpp` (nor is a letter, a tap or an answer from a phone lost or joined to the next), `phone_guard_test.py` (a PIN, a name, quick taps and answers sent to a slow console all at once) | PC, source | walk, host | test |
 | 124 | Swiping turns the launcher's pages on a touch screen | README | `host_swipe_test.cpp` | source | host | test |
-| 125 | A game a console does not play well keeps a dimmed tile that says why | README, site | `game_needs_test.cpp`, `compatibility_test.cpp`, `check_game_libs.py` | source | host, plan | test |
-| 126 | A notice covers nothing of a screen with a top bar: it takes the title's place there. Where it is a strip along the bottom, only the strip is redrawn when it goes | README | `paint_clip_test.cpp` for the strip; by hand, `notice "<words>"` over the cable in a game, on the home screen and on the player picker | source | host | test |
+| 125 | A game a console does not play well keeps a dimmed tile, in black, white and grey, that says why | README, site | `game_needs_test.cpp`, `compatibility_test.cpp`, `grey_tile_test.cpp`, `check_contrast.py`, `check_game_libs.py`; `walk_consoles_test.py` (Maze on the Raspberry Pi: no pixel of its tile has a colour, the selector leaves nothing on it, and the table, its two headings and the answers) | source | host, plan, walk, walk-cards | test |
+| 126 | A notice covers no button on any screen, and leaves the screen as it was when it goes | README | `notice_place_test.cpp`: the home screen, each page of Profiles and the setup, on every panel size, both ways up. `walk_test.py` raises one on each screen with no top bar at 320x240 and compares the pictures before and after, and a player's Back works after one was left in a top bar. By hand, `notice "<words>"` over the cable in a game | source, PC | host, walk, walk-cards | test |
 | 127 | Nothing becomes reachable only through the BOOT key | README, About | By hand: every screen on a board, by touch alone | ESP32 | — | hand |
 | 128 | Asleep, the processor slows to 80 MHz and Wi-Fi rests after five minutes, and Bluetooth stays as it was | README | By hand: the E32R40T's current overnight, with the Power tab's ledger | ESP32 | — | hand |
 | 129 | The watchdog restarts a console whose loop stalls past twelve seconds, and the breadcrumb says where it was | README, SECURITY | By hand: `pio run -e app` with a stall forced on the bench | ESP32 | — | hand |
@@ -236,7 +236,7 @@ the board images.
 | 142 | On Android, Home and Back lead to Braino and sleep is the tablet's | site | By hand: on the Tab A and the Portal+ | Android | android | hand |
 | 143 | Android compiles for both processors, from the same `src/` | README, site | `android.yml` | Android | android | test |
 | 144 | Installing over a board keeps its players unless Erase device is ticked | README, site | By hand: install over a board with players, with and without Erase | ESP32 | — | hand |
-| 145 | Reset device erases every player, score and setting and restarts | README, PRIVACY, DATA-FLOWS | `walk_test.py`: Reset device pressed twice; the program starts again at the first-time setup, with no player, no player's file or setting, and the settings changed before it back as new | PC | walk, walk-cards | test |
+| 145 | Reset device erases every player, score and setting and restarts | README, PRIVACY, DATA-FLOWS | `walk_test.py`: Reset device pressed twice; the program starts again at the first-time setup, with no player, no player's file or setting, and the settings changed before it back as new. `internet_requests_test.cpp`: on a board the flash they were in is erased, all but the crash record. `erased_on_card_test.cpp`: in a data folder every copy of the settings and of a practice file that was replaced or deleted is zeros on the card, after every change, and a power cut at any step leaves the old file or the new one; `phone_guard_test.py` reads the old files after Forget and after Reset device | PC, source | walk, walk-cards, host | test |
 | 146 | About's version, game count, board and radio state come from the firmware, and the README's counts and figures are the build's | README, CLAUDE.md | `check_docs.py`, `check_catalog.py`, `check_about.py` | source | plan | test |
 | 147 | The credits name every library the images carry, and what the ESP32's platform brings into each image; the licence files that go with them hold every text kept for it in full | README, NOTICE.md | `check_credits.py`, and `check_credits.py --map` on each image | source, ESP32 | plan, build | test |
 | 148 | A new game or app is not released without its automated tests: a host test that names it and a play of it by keys and by touch; the ones from before the rule are a list that may only shrink | CLAUDE.md, AGENTS.md | `check_game_tests.py`, `check_release_gate.py` (the release's checks run it) | source | plan | test |
@@ -292,6 +292,58 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 162 | Word Search ends every word on a picture of its own: all 159 are drawn, and no two are the same | README | `word_search_pictures_test.cpp` | source | host | test |
 | 163 | Word Search with no list counts any real word of three letters or more a player marks, whichever way it reads, and each only once | README | `word_search_no_list_test.cpp` | source | host | test |
 
+## The Android window
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 164 | On Android the picture is never wrapped round or stretched, whichever way the tablet was held as Braino started: the window is measured again when it changes, and a panel that does not fit it is shown smaller and whole | CLAUDE.md | `android_window_fit_test.cpp`: the Tab A turned and started upright, the Portal+, phones with on-screen buttons and a camera cutout, every window from 16 to 4000 pixels a side, and a touch mapped back to the panel; on the device, by starting the Tab A upright | source, Android | host | test |
+| 165 | On Android the layout comes down until its short side is 320 where the screen allows, 512x384 on the Galaxy Tab A and 640x360 on the Portal+, so the launcher held upright is three tiles across | CLAUDE.md, `host/android/CLAUDE.md` | `android_window_fit_test.cpp`: both devices with the step down and without it, and the step on a 4K window, 1280x720, 800x480 and one shorter than 320; on the device, by looking at the launcher upright | source, Android | host | test |
+
+## A console that is looked for
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 166 | A sleeping console that another one looks for lights its screen once, keeps it lit for the twenty seconds it rings and goes back to sleep if nobody picks it up; muted, it rings all the same and is muted again | README | `walk_test.py`: a second console is looked for with Find, with the lock screen and without it, and every time its panel goes on or off is counted | PC | walk, walk-cards | test |
+
+## The home screen's header
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 167 | While the beacon is on, every player sees this console's own tag in the home screen's header, on every panel, and it covers nothing there | README | `launcher_header_test.cpp`: the header laid out at every width from 240 to 640, both ways up, for the administrator and a player, with and without a battery, phones, a rotation lock and a card slot | source | host | test |
+| 168 | The player's name in the home screen's header is a button for the list of players, and the whole name is always in it, on every panel | README | `launcher_header_test.cpp`: the button for names of one to nine letters, narrow and wide, at every one of those widths and with every set of controls; that a press opens the players' screen, `walk_test.py`, which changes player by it with the keys | source, PC | host, walk, walk-cards | test |
+
+## Leaving and joining Wi-Fi
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 169 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone | README, PRIVACY, DATA-FLOWS | `own_network_join_test.cpp` (the card images), `internet_requests_test.cpp` (a board, with the copy an old release left in the chip's own storage), `phone_guard_test.py` | source, PC | host, walk | test |
+| 170 | The setup's Wi-Fi step says whether the console is connected, and a network chosen there is joined and saved though its screen is left first | README | `internet_requests_test.cpp`, `phone_guard_test.py` | source, PC | host, walk | test |
+
+## A new console's sound and brightness
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 171 | A new console starts at medium sound and medium brightness, and stays there when the two questions are passed by or the setup is left; one that is in use and updated, or set up again, keeps the levels it has; under a television the brightness is whole | README | `start_levels_test.cpp` (which console is new, and the middle of every board's slider), `android_volume_test.cpp` (the medium reaches the tablet's own volume), `walk_test.py` (as it starts, after Next, after Skip and Leave setup, in Set up again and after Reset device), `walk_consoles_test.py` (a Raspberry Pi, and a console in use) | source, PC | host, walk, walk-cards | test |
+
+## The signs in every header
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 172 | The signs in a header are one height, one line and the theme's own ink, and each says its state by its shape; the one colour is a low battery's red | README | `header_signs_test.cpp`: the drawn pixels of every sign in every state; `check_contrast.py`: the ink, what is not lit and the low battery on every ground a header has, in every theme | source | host, plan | test |
+
+## The way to the next level
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 173 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and neither the row nor its words cut short | README | `level_goal_test.cpp` (how many are full, how many more it says, and what is drawn in a room of every width), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
+
+## Choose your profile
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 174 | Choose your profile shows each player as a bubble with their first letter and their name below, told apart by the letter and the name as well as by colour, and seen in every theme | README | `player_bubbles_test.cpp`: on every panel, both ways up, no bubble, name, pencil or padlock touches another; in every theme a bubble is 3:1 on the ground and its letter 4.5:1 on it | source | host | test |
+| 175 | The first time Guest is chosen after a start, the console says that Guest's scores are not saved, and only then | README | `walk_test.py`: the note is up the first time Guest is chosen, and never after another player or a second time | PC | walk, walk-cards | test |
+
 ## Checks and tests that guard how it works
 
 These hold no promise of their own; they keep the pieces above from going
@@ -300,7 +352,12 @@ wrong underneath. Named here so this page lists every one.
 - `check_docs.py` keeps the documents, this page included, true to the tree.
 - `dirty_rows_test.cpp` and `screen_arena_test.cpp`: what the PC panel
   redraws, and the system screens' memory.
-- `launcher_icons_test.cpp`, `letter_rail_test.cpp`: the launcher's tiles.
+- `launcher_icons_test.cpp`, `letter_rail_test.cpp`, `tile_text_test.cpp`: the
+  launcher's tiles, that their words stand inside them in every language, and
+  that no icon draws another over itself; `check_catalog.py` keeps one icon to
+  one tile.
+- `paint_clip_test.cpp`: what a clip and a screen's own viewport come to
+  together, for a notice shown as a strip.
 - `qr_test.cpp`: the phones' join codes read on a phone.
 - `test_switches_test.py`: the variables a test sets -- one makes the program
   log the words on the screen, players' names among them -- do nothing in a

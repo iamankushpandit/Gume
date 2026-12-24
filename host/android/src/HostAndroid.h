@@ -52,6 +52,10 @@ bool takeHomePress();
  * until the window has been laid out and Android can say. */
 bool systemInsets(int out[4]);
 
+/* The window's size in its own pixels, which are a touch's: the decor
+ * view's (BrainoScreen.windowSize()). False until Android has laid it out. */
+bool windowSize(int& w, int& h);
+
 /* The firmware's brightness, 0..1, as the window's screen brightness
  * (BrainoScreen.brightness()). Called only when it changes. */
 void setBrightness(float level);

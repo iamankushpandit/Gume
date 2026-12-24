@@ -32,6 +32,7 @@
 #include <vector>
 
 #include "engine/TourCard.h"
+#include "games/PlayerBubbles.h"
 
 #define CHECK(cond, ...)                                             \
     do {                                                             \
@@ -98,10 +99,6 @@ struct Numbers {
     int wideRows = numberAfter(LAYOUT, "Grid GRID_WIDE{2,");
     int denseTile = numberAfter(LAYOUT, "MIN_DENSE_TILE_W =");
     int pagerUp = numberAfter(LAYOUT, "Rect pagerPrevRect(", "(screenH -");
-    int pickerTop[2] = {numberAfter(PLAYERS, "rowsTop(bool tall) { return tall ?", ":"),
-                        numberAfter(PLAYERS, "rowsTop(bool tall) { return tall ?")};
-    int pickerH[2] = {numberAfter(PLAYERS, "rowsHeight(bool tall){ return tall ?", ":"),
-                      numberAfter(PLAYERS, "rowsHeight(bool tall){ return tall ?")};
     int listTop = numberAfter(PLAYERS, "Rect ProfileApp::gameCheckRect(", "Rect{8, static_cast<int16_t>(");
     int listH = numberAfter(PLAYERS, "Rect ProfileApp::gameCheckRect(", "(screenW - 16),");
 };
@@ -124,7 +121,7 @@ static Rows tileRows(const Numbers& n, int panelH, bool tall, int rows, int row)
 /* The rows a page's ring may be in on a panel of this height. The Cards page
  * has one for each row of tiles: Expansions stands where its translated title
  * sorts it. A page about the header is held to all of it. */
-static std::vector<Rows> ringsOf(TourPage page, const Numbers& n, int panelH, bool tall,
+static std::vector<Rows> ringsOf(TourPage page, const Numbers& n, int panelW, int panelH, bool tall,
                                  int gridRows) {
     const auto ring = [](int top, int h) {
         return Rows{static_cast<int16_t>(top - TourCard::RING),
@@ -146,13 +143,19 @@ static std::vector<Rows> ringsOf(TourPage page, const Numbers& n, int panelH, bo
         case TourPage::Game:
             rings.push_back({0, static_cast<int16_t>(n.header[tall] + TourCard::RING)});
             break;
-        case TourPage::Picker:   // the ring is inside the row
-            rings.push_back({static_cast<int16_t>(n.pickerTop[tall]),
-                             static_cast<int16_t>(n.pickerTop[tall] + n.pickerH[tall])});
+        case TourPage::Picker: {   // the first player, and then their pencil
+            const auto p = PlayerBubbles::place(0, static_cast<int16_t>(panelW),
+                                                static_cast<int16_t>(panelH), true);
+            const auto box = PlayerBubbles::ringed(p);
+            rings.push_back(ring(box.y, box.h));
             break;
-        case TourPage::Edit:
-            rings.push_back(ring(n.pickerTop[tall], n.pickerH[tall]));
+        }
+        case TourPage::Edit: {
+            const auto p = PlayerBubbles::place(0, static_cast<int16_t>(panelW),
+                                                static_cast<int16_t>(panelH), true);
+            rings.push_back(ring(p.py - p.pr, 2 * p.pr + 1));
             break;
+        }
         case TourPage::Games:
             rings.push_back(ring(n.listTop, n.listH));
             break;
@@ -165,8 +168,8 @@ static std::vector<Rows> ringsOf(TourPage page, const Numbers& n, int panelH, bo
 
 /* Whether a card of this many lines hides nothing its page is about, in any
  * language's line height. */
-static bool roomFor(TourPage page, const Numbers& n, int panelH, bool tall, int gridRows,
-                    uint8_t lines) {
+static bool roomFor(TourPage page, const Numbers& n, int panelW, int panelH, bool tall,
+                    int gridRows, uint8_t lines) {
     for (const int16_t lineH : LINE_HEIGHTS) {
         const int16_t cardH = TourCard::height(lines, lineH);
         if (page == TourPage::Pages) {
@@ -176,7 +179,7 @@ static bool roomFor(TourPage page, const Numbers& n, int panelH, bool tall, int 
             if (n.header[tall] + cardH + TourCard::GROUND > pager) return false;
             continue;
         }
-        for (const Rows& r : ringsOf(page, n, panelH, tall, gridRows)) {
+        for (const Rows& r : ringsOf(page, n, panelW, panelH, tall, gridRows)) {
             const int16_t y = TourCard::top(static_cast<int16_t>(panelH),
                                             static_cast<int16_t>(n.header[tall]), r.top, r.bottom,
                                             cardH);
@@ -191,10 +194,11 @@ static bool roomFor(TourPage page, const Numbers& n, int panelH, bool tall, int 
     return true;
 }
 
-static uint8_t mostFor(TourPage page, const Numbers& n, int panelH, bool tall, int gridRows) {
+static uint8_t mostFor(TourPage page, const Numbers& n, int panelW, int panelH, bool tall,
+                       int gridRows) {
     uint8_t most = 0;
     while (most < TourCard::MAX_LINES &&
-           roomFor(page, n, panelH, tall, gridRows, static_cast<uint8_t>(most + 1))) {
+           roomFor(page, n, panelW, panelH, tall, gridRows, static_cast<uint8_t>(most + 1))) {
         ++most;
     }
     return most;
@@ -241,19 +245,19 @@ static void theTable() {
 
         /* Exactly what fits on the two smallest panels, no less: a number
          * nobody had to choose. */
-        const uint8_t upright = mostFor(most.page, n, 320, true, 2);
-        const uint8_t wide = mostFor(most.page, n, 240, false, n.wideRows);
+        const uint8_t upright = mostFor(most.page, n, 240, 320, true, 2);
+        const uint8_t wide = mostFor(most.page, n, 320, 240, false, n.wideRows);
         CHECK(most.upright == upright, "page %u upright: %u, and %u fit", page, most.upright,
               upright);
         CHECK(most.wide == wide, "page %u wide: %u, and %u fit", page, most.wide, wide);
 
         for (const Panel& p : panels()) {
             for (uint8_t lines = 1; lines <= most.wide; ++lines) {
-                CHECK(roomFor(most.page, n, p.h, false, n.wideRows, lines),
+                CHECK(roomFor(most.page, n, p.w, p.h, false, n.wideRows, lines),
                       "page %u, %u lines on %dx%d", page, lines, p.w, p.h);
             }
             for (uint8_t lines = 1; lines <= most.upright; ++lines) {
-                CHECK(roomFor(most.page, n, p.w, true, uprightRows(n, p.h), lines),
+                CHECK(roomFor(most.page, n, p.h, p.w, true, uprightRows(n, p.h), lines),
                       "page %u, %u lines on %dx%d", page, lines, p.h, p.w);
             }
         }

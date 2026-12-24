@@ -273,7 +273,12 @@ void ColorMixGame::renderDynamic(AppContext& host) {
         drawnScore_ = score_;
         drawnAttempts_ = attempts_;
         drawnLevel_ = questionLevel_;
+        goal_.forget();
     }
+
+    snprintf(buf, sizeof(buf), tr("%u/%u  Best %u"), static_cast<unsigned>(score_),
+             static_cast<unsigned>(attempts_), static_cast<unsigned>(bestStreak_));
+    goal_.beside(tft, ladder_, announce_, 10, questionLevel_, static_cast<int16_t>(w - 8), buf, 35);
 
     /* The line under the header: the question, or the new level's name over
      * its first question, or once answered what the pair makes. */

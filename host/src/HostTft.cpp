@@ -460,18 +460,15 @@ void TFT_eSPI::noteIconPrim(Prim prim, int32_t x0, int32_t y0, int32_t x1, int32
     if (y1 < y0) std::swap(y0, y1);
     for (auto& kind : icons_) {
         for (IconTrack& t : kind) {
-            /* A pixel of slack: the gear's teeth reach one past its radius. A
-             * name only has to start inside: portrait draws it 2px in from the
-             * rect it was fitted to, so a long one ends just past it. */
-            const int32_t right = prim == Prim::Text ? x0 : x1;
-            if (x0 >= t.x - 1 && right <= t.x + t.w && y0 >= t.y - 1 && y1 <= t.y + t.h) {
+            /* A pixel of slack: the gear's teeth reach one past its radius. */
+            if (x0 >= t.x - 1 && x1 <= t.x + t.w && y0 >= t.y - 1 && y1 <= t.y + t.h) {
                 uint8_t& n = t.count[static_cast<uint8_t>(prim)];
-                if (prim == Prim::Text) {
+                if (prim == Prim::RoundFill) {
                     const bool first = n == 0;
-                    t.tx0 = first ? x0 : std::min(t.tx0, x0);
-                    t.ty0 = first ? y0 : std::min(t.ty0, y0);
-                    t.tx1 = first ? x1 : std::max(t.tx1, x1);
-                    t.ty1 = first ? y1 : std::max(t.ty1, y1);
+                    t.bx0 = first ? x0 : std::min(t.bx0, x0);
+                    t.by0 = first ? y0 : std::min(t.by0, y0);
+                    t.bx1 = first ? x1 : std::max(t.bx1, x1);
+                    t.by1 = first ? y1 : std::max(t.by1, y1);
                 }
                 if (n < 255) ++n;
             }
@@ -497,14 +494,14 @@ bool TFT_eSPI::iconDrawn(Icon icon, int slot) const {
     switch (icon) {
         case Icon::Settings:   // Ui::drawGearIcon(): four teeth of two triangles, the wheel and its bore
             return n(Prim::Triangle) >= 8 && n(Prim::CircleFill) >= 2;
-        case Icon::Lock:       // shackle, body, keyhole
-            return n(Prim::RoundOutline) >= 1 && n(Prim::RoundFill) >= 1 && n(Prim::CircleFill) >= 1;
+        case Icon::Lock:       // the shackle and its inside, the body, the keyhole
+            return n(Prim::RoundFill) >= 3 && n(Prim::CircleFill) >= 1;
         case Icon::Mute:       // the cone, as two triangles
             return n(Prim::Triangle) >= 2;
         case Icon::Home:       // the roof and the body
             return n(Prim::Triangle) >= 1 && n(Prim::RoundFill) >= 1;
-        case Icon::Profile:    // any text there, beside this layout's launcher padlock
-            return n(Prim::Text) >= 1 && iconDrawn(Icon::Lock, slot);
+        case Icon::Profile:    // the button's outline and its fill, beside this layout's launcher padlock
+            return n(Prim::RoundFill) >= 2 && iconDrawn(Icon::Lock, slot);
         case Icon::Phone:      // the body and its button
             return n(Prim::RoundFill) >= 1 && n(Prim::CircleFill) >= 1;
         case Icon::Rotate:     // the ring, as two discs, and its two arrowheads

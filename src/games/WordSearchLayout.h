@@ -11,7 +11,7 @@
 
 /* Word Search: every rectangle on the screen, for one player and for two. */
 
-#include "engine/Course.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 #include "WordSearchTurns.h"
 
@@ -46,10 +46,10 @@ constexpr int16_t WORD_STEP = 17;
  * starts this much lower. The top level has no next one, so no goal, and the
  * room goes to its eighth word. */
 constexpr int16_t GOAL_H = 21;
-/* The goal's dots: one for each right puzzle a level takes, and their step. */
-constexpr uint8_t GOAL_DOTS = Course::Ladder::UP_AT;
-constexpr int16_t DOT_STEP = 9;
-constexpr int16_t DOT_R = 3;
+/* The goal's dots are every quiz's (LevelGoal.h): here, one for each right
+ * puzzle a level takes. */
+constexpr uint8_t GOAL_DOTS = LevelGoal::DOTS;
+constexpr int16_t DOT_STEP = LevelGoal::DOT_STEP;
 constexpr int16_t MAX_CELL = 28;
 
 constexpr Layout layoutFor(int16_t w, int16_t h) {

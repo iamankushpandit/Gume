@@ -139,14 +139,17 @@ rule; the last group is the part only reading catches.
 | Every download and install link on the site has a count name in the one scheme | `check_docs.py`, and `gen_site.py` refuses to write the page |
 | A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree | `check_boards.py` |
 | Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of; every game is in one subject | `check_catalog.py` |
-| Every file in `src/games/` is a game's, several games' or every build's; every game has a seat keyed by its own id | `check_game_libs.py` |
+| Every file in `src/games/` is a game's, several games' or every build's; every game has a seat keyed by its own id; every game that keeps a level (a `Course::Ladder`) shows how far the next one is, with `LevelGoal` | `check_game_libs.py` |
 | Every theme's colour pairs meet the contrast floors: words in a status colour on every ground, labels on every status fill, Chess's rings on both woods; no screen draws words in a bare status colour or a fixed ink on a status fill | `check_contrast.py` |
 | The phone page's script parses and draws every screen and group game without a throw; no local hides one of its helpers; every element it looks up is in the page | `check_phone_page.py` |
 | Every string the screens translate is in all of `lang/*.po`, with the English's placeholders, and fits where its width is known; the generated tables match the files; untranslated words on a converted screen (a ratchet: may only fall) | `check_lang.py` |
 | The d-pad selector's ring is seen on every control in every theme | `run_host_tests.py` (`ring_colour_test`) |
 | About keeps every line inside its panel and off Prev and Next, in all five languages at 320x240 and 480x320 | `about_fit_test.py` (the `walk-cards` job) |
+| Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone; a network chosen on the Wi-Fi screen is joined and saved though the screen is left first | `own_network_join_test.cpp`, `internet_requests_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
+| On Linux and Android an old copy of the settings or of a practice file is overwritten where it lies, at every change, and a power cut at any step leaves the old file or the new one whole | `erased_on_card_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
 | A phone that has not typed the television's code presses nothing but an answer to a quiz played in a group: one of four equal buttons in two rows while a game is on the screen, and nothing on any other screen; three wrong PINs from phones start a wait no phone's PIN gets round, and that never holds up the console's own controls | `phone_guard_test.py` (the `walk` job) and `phone_guard_test.cpp` |
 | A room playing on its phones keeps the saver, sleep and the lock screen away, and does not hold an administrator's session open, which ends when nobody has been at the console's controls for the idle time; a press on a dark console wakes it and presses nothing, under a group game too | `idle_clock_test.cpp`, `phone_activity_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
+| A sleeping console that another one looks for lights its panel once and keeps it lit for the 20 seconds it rings, then goes back to sleep; Nearby switched off ends the ringing and mutes it again | `walk_test.py` (the `walk` and `walk-cards` jobs) |
 | The join card a console raises as it starts stays until a phone uses the console or something on it is pressed, and keeps the console awake for it for half an hour at the most; one asked for has twenty seconds from when it has a code, and is worked with the console's own keys; a network lost while the console is on is looked for again | `party_screen_test.cpp`, `hotspot_policy_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
 | No `new`/`malloc`, no `String` per frame, no `delay()` under `src/`, `src/wasm/` included with its heap and wasm3 allocations counted (a ratchet: counts may only fall); no call that reads the whole firmware image, `ESP.getSketchSize()` and its like (refused outright) | `check_frame_rules.py` |
 | Text names a role from `src/ui/Type.h` -- Display, Text or Caption -- never a font number (a ratchet: may only fall) | `check_type.py` |
@@ -170,6 +173,7 @@ rule; the last group is the part only reading catches.
 | Every host test states its build line, builds and passes | `run_host_tests.py` |
 | `docs/TESTS.md` names every checker and host test, every check it names exists, and its count of promises is the count of its rows | `check_docs.py` |
 | A new console's Bluetooth and Nearby are off; the PIN is asked every time; the cable's console names nobody unasked, refuses every change and every read of a player without the PIN, refuses what the screens refuse and locks out after three wrong PINs; Guest leaves no setting or file; started again, the console is Guest's; the screen saver ends an administrator's session; Reset device erases everything and starts as new | `walk_test.py` (the `walk` and `walk-cards` jobs) |
+| A new console starts at medium sound and brightness and stays there when those questions are passed by, the setup is left or Reset device is used; one in use that is updated, or set up again, keeps what it has; under a television the brightness is whole | `start_levels_test.cpp`, `android_volume_test.cpp`, `walk_test.py` and `walk_consoles_test.py` (the `walk` and `walk-cards` jobs) |
 | A console under a television is never asked or shown which way up it is, whatever is stored; one that takes no cards shows Expansions, a card's games and About's page about them nowhere; About and Expansions tell a player what they have been given; a program that dies as a walk starts it is said at once | `walk_consoles_test.py` (the `walk` and `walk-cards` jobs) |
 | A card game's score and slot stay in its own folder's `saves/` and add no key to the console's storage; it draws only in its own area; a bare `.wasm` is neither listed nor run; every card command but the bare list needs the PIN; a refused `wasm <name>` changes nothing; one open as the administrator is not Guest's after the lock; a tick left with no approval, a refused game or a folder sharing a given game's key gets no file approved or read for a player; `tools/wasm_bench.py` always leaves the console locked | `wasm/sandbox/check.py` (the `walk-cards` job) |
 | No Wi-Fi set up, or the time off: no request of any kind; a zone picked: no lookup; what the radio is handed is what System Info shows, with no game or score in it while Nearby is off | `internet_requests_test.cpp`, `beacon_payload_test.cpp` (`run_host_tests.py`) |
@@ -413,7 +417,7 @@ launcher has its own, and the player picker, with no clock, says done. It
 answers false when the time changed width -- that moves the title's budget
 or the sync check beside it -- and only that minute takes the strip. The
 picker's `renderChrome()` repaints
-its battery badge, its speaker or its header strip, whichever changed --
+its battery badge, its speaker or its rotation lock, whichever changed --
 it used to return false, which is a full repaint for every badge tick.
 
 **A notice never covers a control.** On every screen with a top bar -- every
@@ -424,26 +428,44 @@ the clock gives way as it does to a long title, and nothing of the screen
 below is covered -- a game's options, answers or board. Coming or going is a
 repaint of the bar alone, and a press on it is taken above the screen
 (`Ui::topBarNoticeRect()`). The runtime knows a screen has a top bar because
-it drew one (`Ui::topBarDraws()`); the bottom strip is left for one that has
-none -- the player picker, the first-time setup -- and for a launcher with no
-room for a notice of its own. In portrait the launcher draws the notice in
-its pager row, between Prev and Next, **in the page number's place, never
-over it**: the two share one slot (`LauncherApp::drawPagerMiddle()`), the
-slot is the notice's box, and it is cleared whole before the number goes
-back. The number used to keep an 80x24 clear box of its own, so when a
-notice left, "1/9" came back in the middle of what remained of it. Coming or
-going repaints that slot alone (`noticeChanged()` sets `pagerOnly_`), not
-the tiles and not the rail.
+it drew one (`Ui::topBarDraws()`).
 
-**On the launcher a notice sits in the header's empty space.** In landscape the launcher's header has room
-between the player's name (or the copyright under it) and the status icons'
-hairline; where that is at least `LauncherApp::NOTICE_MIN_W` (120px) wide --
-the Portal+, a tablet -- the notice is drawn there by `drawHeader()` itself,
-on two lines, and coming or going is a repaint of the header alone
-(`settleNotice()` asks for the chrome). It covers nothing, so it needs no
-paint clip; a press on it is taken above the launcher like a press on the
-strip. In portrait it is the pager row, above, by the same measure; a panel
-with less room than that keeps the strip, below.
+**A screen with no top bar says where a notice goes**
+(`Game::noticeRect()`) **and paints that place alone** (`drawNotice()`): the
+notice, or what stands there without one. There are three: the launcher,
+Profiles and the first-time setup. The places are in `src/ui/NoticePlace.h`,
+arithmetic over the rects `LauncherLayout` lays the controls out in, and none
+of them holds a control on any panel, either way up
+(`test/host/notice_place_test.cpp`; `check_notices()` in `tools/walk_test.py`
+raises one on every such screen of a 320x240 console and compares the picture
+after it with the one before, pixel by pixel). They used to have the strip
+along the bottom, which lay over Prev and Next, Add Player and Done, and the
+setup's Back and Next.
+
+- **The launcher: the header's empty space** between the player's name (or,
+  where they reach further, the copyright and this console's tag under it) and the status icons' hairline, where that is at least
+  `NoticePlace::MIN_W` (120px) wide -- the 4-inch board, a tablet, a
+  television. **Otherwise the middle of the pager row, between Prev and Next,
+  in the page number's place, never over it**: the two share one slot
+  (`LauncherApp::drawPagerMiddle()`), cleared whole whichever it holds. The
+  number used to keep an 80x24 clear box of its own, so when a notice left,
+  "1/9" came back in the middle of what remained of it. Held upright at 240
+  wide there are 64px between those buttons, and the notice takes the row with
+  the mark in it. `placeNotice()` decides as the header is drawn, and everyone
+  reads that one answer.
+- **Profiles: the title's place** in every phase, and on the picker the
+  copyright's, or the mark's row at 240 wide. **The setup: its title's
+  place**, left of the header's controls; on a picture of the tour, the
+  card's words, because the rest is the picture.
+- **Coming, changing and going repaint that place and no more**, through
+  `settleNotice()`. What is put back is drawn by the function that drew it the
+  first time, through a viewport of that place, so not a pixel differs.
+- **Two lines hold every notice there is but the longest names**:
+  `Ui::drawNoticeBox()` leaves its bell out before it cuts a word.
+- A press on it is taken above the screen, which never sees it.
+
+A new screen with no top bar answers `noticeRect()`, or it gets the strip
+below, over whatever is there.
 
 **Consoles arriving together are one notice.** `NearbyPlay` gathers every
 console heard within `NearbyArrivals::GATHER_MS` (5s) of the first and then
@@ -467,9 +489,9 @@ the top of its `update()` as a press on its own Accept -- see
 **A notice is the third thing on its own schedule, and it is never painted
 over the header.** It was once, over the top bar, where it hid Home, the
 padlock, the clock and the battery for as long as it was up, and the d-pad's
-selector was painted over *it*. Where a screen has neither a top bar nor room
-of its own for one, it is a strip along the bottom of the panel
-(`Ui::notificationRect()`), and because there is no framebuffer two things
+selector was painted over *it*. A screen that has neither a top bar nor a
+place of its own for one -- there is none today -- gets a strip along the
+bottom of the panel (`Ui::notificationRect()`), and because there is no framebuffer two things
 about that strip are load-bearing:
 
 - **While it is up, its strip is its own.** `BrainoApp::settleNotice()` gives
@@ -1031,7 +1053,7 @@ stay here:
   `src/` or `include/`; a difference between platforms is an interface in
   `src/` with one implementation per platform (`PanelSize`, `PowerProbe`,
   `SystemSuspend`, `SleepPower`, `PanelArt`, `DevicePose`, `ScreenTurns`,
-  `SecretStore`). `tools/check_platforms.py`
+  `PanelLamp`, `SecretStore`). `tools/check_platforms.py`
   checks both, and that `host/cmake/BrainoSources.cmake` (the source list
   every host build shares) leaves out exactly the ESP32
   implementations.
@@ -1381,11 +1403,9 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   the frame would drop a simultaneous touch), the lock screen ignores it
   entirely (a key pressed through the side of a bag is the accident that
   screen exists to catch), and `View::Asleep` and the saver treat it exactly
-  as a touch. While a notice is a strip along the bottom it puts the notice
-  away instead of going Home, on the launcher too: a console with no touch
-  panel has nothing else to press it with, and it covers part of the screen.
-  With a notice in the bar or the launcher's header, which cover nothing, it
-  is Home. It counts as activity, or the saver would arrive a moment after
+  as a touch. With a notice up it is Home as ever, because a notice covers
+  nothing; only over the strip along the bottom, which no screen has today,
+  does it put the notice away instead. It counts as activity, or the saver would arrive a moment after
   you pressed Home. **Nothing may become reachable only through it** --
   `BOARD.hasBootButton()` can be false and the console has to remain complete.
   It fires on the press edge, which is what a hold gesture would have to
@@ -1418,7 +1438,9 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     so the ring is drawn where its colours are known and taken off by
     painting them back: inside a control (its outline and the row inside
     it in the ring's colour, and a keyline on the row inside that -- three
-    rows whose colours are all recorded, a button's bevel included), as a
+    rows whose colours are all recorded, a button's bevel included; a
+    control under 14px, a letter of the launcher's rail, has the outline and
+    the keyline alone, `RingColour::rows()`, so its letter is never touched), as a
     bar inside a tab's foot, round a header glyph in the gap the header
     leaves (`Focus::Ring`). The first version
     erased a header ring with `requestChromeRender()`, and on the launcher
@@ -1552,7 +1574,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   `python tools/check_lang.py`.
 - **The theme and the saver are the console's, and a player may have their
   own.** The setup and Settings choose the console's; the administrator gives
-  a player another in Profiles -> Edit -> *Theme and saver*, in the
+  a player another in Profiles -> pencil -> *Theme and saver*, in the
   first-time setup's Players step (a Theme button above Rename), or with the
   console's `look`, and the player has no control for it. One `p<N>_look` U16 per
   player, absent meaning "the console's" (`src/hal/PlayerLook.h`, pure,
@@ -1561,12 +1583,17 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   see the console's, so the console's own setting is always what an
   administrator is looking at when changing it. `Board::activeThemeMode()` /
   `activeSaverStyle()` answer for the active player from a RAM mirror reset
-  wherever the visibility mirror is; `BrainoApp::applyPlayerLook()` sets the
-  theme in `leaveActiveGame()`, so a change of player is in the new theme
-  before the next screen's full paint, and the saver reads
-  `activeSaverStyle()` as it starts.
+  wherever the visibility mirror is. **The screen that asks for a profile is
+  the console's**, whoever played last: they are still the active player while
+  it is up, so `BrainoApp::applyPlayerLook()`, the one place that decides the
+  theme on the panel, asks `ProfileApp::theme()` there -- the console's, or
+  the one being picked while the administrator is on *Theme and saver* -- and
+  a saver that starts over it is the console's too. It runs as a screen is
+  left, so a change of player is in the new theme before the next screen's
+  full paint, once the next has begun, and as idle ends an administrator's
+  session.
 - **The admin PIN gates every route to admin powers**: switching to the admin
-  profile, opening its Edit menu (rename plus its per-player game list), and
+  profile, opening its menu with the pencil (rename plus its per-player game list), and
   the serial console's `unlock` (see "The serial console"). One profile is admin
   (`Board::adminProfileIndex()`, one `uint16_t` PIN beside it in NVS). Add
   another way to become admin and it needs the same gate. It is asked **every
@@ -1637,6 +1664,18 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     nothing**, so a console that skipped the time zone, or the whole setup,
     looks it up as any console without a picked zone does: on its first
     connection after each start, and on Sync.
+  - **A new console starts at medium sound and medium brightness, and only a
+    new one** (the owner's decision of 24 December 2026). `Board::begin()`
+    stores the middle of each slider before the first question is drawn
+    (`src/hal/StartLevels.h`), so what is heard and seen there is what the
+    sliders show, and Skip, Leave setup and a power cut leave the console at
+    what it has been showing. `StartLevels::newConsole()` is where
+    `SetupFlow::atBoot()` begins the setup at its first question, held to it
+    by `test/host/start_levels_test.cpp`. A console in use with neither level
+    stored keeps the loudest and the brightest, so the two defaults
+    (`AUDIO_VOLUME_DEFAULT` and 100) are never to be lowered instead. Under a
+    television the brightness stays whole: that light is not ours
+    (`src/hal/PanelLamp.h`, one answer per platform).
   - **It is an administrator's session, and there is one way out**
     (`BrainoApp::closeSetup()`): Guest, at the player picker, whether it was
     finished, skipped, closed or put away over serial. Idle ends it as it
@@ -1695,7 +1734,8 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     rewritten: such a console is always drawn landscape and unflipped
     (see "Which way up the screen sits" above).
   - **Only what cannot wait is a notice while it is up** (`noticeText()`):
-    the battery, and words from the serial console.
+    the battery, and words from the serial console. It takes the title's
+    place in the header, or the card's words on a picture of the tour.
   - **A step that needs another screen opens that screen, and Home comes
     back.** The Wi-Fi step opens Wi-Fi; naming the consoles nearby
     (`Step::NearbyNames`, 16, asked only once Nearby play is on --
@@ -1705,30 +1745,42 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     that screen makes the naming a step nobody is asked, so coming back from
     it goes on (`watchPeers()`) rather than waiting for a console.
   - **A step that has to be answered shows no Skip, and a step that can be
-    passed by shows one.** The owner's rule, of 23 December 2026.
-    `SetupFlow::answeredBy()` says per step what its question waits for, with
-    the reason beside each, and `offersSkip()` is all that follows from it;
+    passed by shows one, beside its Next.** The owner's rules, of 23 and 24
+    December 2026. `SetupFlow::answeredBy()` says per step where its answer
+    comes from, with the reason beside each, and `offersSkip()` and
+    `nextWaits()` are all that follows from it;
     `test/host/setup_flow_test.cpp` holds every step to its decision, so a
     new step does not compile into a decision nobody made. One step has to be
     answered, the administrator's PIN: it is answered by choosing one or by
     saying that 0000 is meant (Next with 0000 asks "Keep 0000?"), never by
-    one press that reads like the other steps' Skip. Where a step can be
-    passed by, the footer's Next reads Skip until `SetupScreen::answered()`
-    -- a choice made on that visit, a network set up, or a console named --
-    and it is the same button, so nothing is stored for a question skipped.
-    A choice counts wherever it was made: the header's speaker answers the
-    sound step and its rotation lock the one about which way up
-    (`watchHeader()`). `reach()` is the one place that forgets it, however
-    the step was come to, so *Set up again* opens with nothing answered. The
+    one press that reads like the other steps'. **Next keeps what the step
+    shows; Skip passes the step by and stores nothing; Leave setup ends the
+    whole setup**: with Back they are four buttons, and none of them changes
+    its word or its place to stand in for another. Where a step shows nothing
+    to keep until another screen has given it -- a network set up, a console
+    named -- Next is dimmed until `SetupScreen::answered()`: no stop for the
+    selector, nothing for the page key, and a press on it does nothing. The
     pages that only say something (Welcome, Privacy, Finish) ask nothing and
-    have none either, and the tour has End tour. **Skip passes one step;
-    Leave setup ends the whole setup**: two words, the right end of the
-    footer and its middle, and the selector reaches both as it reaches any
-    button. The page key presses the first of them, whatever it reads
-    (`Ui::setPageOn()`), and never Finish.
+    have no Skip, and the tour has End tour. The four share one row out by
+    their words in the language that is up (`engine/SetupFooter.h`, pure,
+    `test/host/setup_footer_test.cpp`), on a panel 240 wide too. The page key
+    presses Next (`Ui::setPageOn()`), and never Finish.
+- **The player picker is six bubbles, laid out and coloured by
+  `src/games/PlayerBubbles.h`** (pure, `test/host/player_bubbles_test.cpp`):
+  the players, Guest, and Add Player while there is room for one. A bubble is
+  a fill and an outline of one square whose corners are round all the way, so
+  the d-pad's selector stops on it and rings it round. Nothing is drawn over
+  its edge, and its pencil's middle is outside that square, or the selector
+  would take the bubble for the panel under the pencil. A player's colour is
+  worked out from their place and the theme, never stored, and is never the
+  only thing that tells two apart. `profiles_` keeps `guestTold_`: what Guest
+  means is said the first time somebody chooses Guest after a start, and never
+  when the console goes to Guest by itself. A press on a bubble goes straight
+  in, so Done is there for the administrator alone, whose own bubble would ask
+  for the PIN again (`doneShown()`).
 - **Boot must not leave the admin profile active.** `BrainoApp::begin()`
-  drops to Guest if it finds admin selected. The picker's Done button goes home
-  with whatever is already active, so a remembered admin selection is a PIN
+  drops to Guest if it finds admin selected. Home leaves the picker with
+  whatever is already active, so a remembered admin selection is a PIN
   bypass, not a convenience. Do not "restore the last profile" here.
 - **Going idle must not leave the admin profile active either.** Same fact,
   arriving a different way: the console was put down, and who picked it up is
@@ -1773,10 +1825,16 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   two). A game whose needs are not met is **never entered** --
   `BrainoApp::launch()` is the one door and it opens the Compatibility
   screen instead -- but it is shown (the owner's decision, 2026-12-21, which
-  replaced leaving it out): its launcher tile is drawn on `Ui::panel()`,
+  replaced leaving it out): its launcher tile is drawn through `Ui::GreyRenderer`
+  (`src/ui/GreyRenderer.h`), which turns every colour into its grey on the way
+  to the panel, so no icon, mark or picture on it can keep a colour and none
+  has to know (the owner's decision, 2026-12-24;
+  `test/host/grey_tile_test.cpp`),
   it keeps its tick in a player's games list and its id in the serial
-  console, and `CompatibilityScreen` says what it needs, this console's Yes
-  or No to each, and the kinds of console that play it
+  console, and `CompatibilityScreen` shows a table of what it needs and
+  whether this console has it, **a heading over each column** (the owner's
+  decision, 2026-12-24: a Yes or No by itself does not say what it answers),
+  what is missing first, and the kinds of console that play it
   (`src/engine/Compatibility.h`, pure, `test/host/compatibility_test.cpp`,
   which holds its table of consoles to `host/consoles/`). The game is never
   built for that screen, so the games' arena and a kept game are untouched.
@@ -1805,15 +1863,15 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **Nobody keeps the SD card mounted.** A mounted card holds heap from the mount to the unmount whether a file is open or not -- about 26 KB with the core's five open-file slots, measured -- so `Board::sdHold()` mounts it for one piece of work and `Board::sdLetGo()` gives it back; they nest and are safe from the loop and a task at once. Memory's settings, `drawBmp()` and every look at a card's games go through that pair, and `Board::mountSd()` at boot is only a look. `Board::sdReady()` is what the last look found. That is also why a card put in or taken out is seen with no reboot. **Never call `SD.begin()` or `SD.end()` anywhere else**, and never hold the card across frames: a hold is a blocking mount, tens of milliseconds, so it belongs in `begin()` or on a task.
 - **`APP_REGISTRY` holds the 53 playable games plus 7 launchable system apps** (9 where games from a card are built in: Expansions and the hidden `wasm` entry). The launcher itself is not a tile in that table; it is `LauncherApp`, activated by `goHome()`.
 - **Metadata launcher indices must stay contiguous and index-aligned.** `check_catalog.py` enforces this now, but the failure mode is still the same: a misalignment launches the wrong game from the right tile. **The index is a game's identity, not its tile's place**: kept games and the catalogue checks key on it, and the launcher shows the games by title.
-- **The launcher lists the games A to Z, and a rail of letters finds them.** `appVisibleAt()` walks the registry in title order (`LetterRail::compareTitles()`: case aside, anything not a letter after Z), games first; the system apps follow on a page of their own (`LauncherApp::slotEntry()` / `slotCount()` lay the grid out in slots, with empty ones to the end of the games' last page). The rail down the right of the grid (`AppRuntimeLauncherRail.cpp`, arithmetic in `ui/LetterRail.h`, `test/host/letter_rail_test.cpp`) has a stop for each first letter the player's visible games have and a computer for the system apps -- **derived every paint from the titles, so nothing about it is typed in**: a game added tomorrow adds its letter by itself, and a hidden game takes its letter away. Pressing a stop, or scrubbing down the rail, turns to that letter's page; the stops on the page up now are lit. It takes a second column only where one would make its stops shorter than `LetterRail::MIN_PITCH` (13px), because the d-pad's selector ignores anything under 12: **each stop is a fill and an outline of one box, so the Attaky Core's and the Anbernic's keys reach it as they reach any button, with no code that knows keys exist.** The stop above the letters is the search's magnifier (`LetterRail::SEARCH`): a press on it opens `SearchScreen`, the runtime's screen like Carry on?, and a scrub that reaches it stays on its page. Search finds what `GameHost::launcherEntry()` gives that player -- so a hidden game is not found and a dimmed one is -- ranks by `engine/GameSearch.h` (pure, `test/host/game_search_test.cpp`: the title first, then a word of the subtitle or blurb that starts with the letters) and opens through `openApp()`, the tile's own door. It adds a screen and one stop; **the launcher's tiles, pages and letters are not to change for it** (the owner's decision, 2026-12-21).
-- **The launcher's writing is one size whichever way up the console is.** `LauncherApp::chooseStyles()` measures every title and every subtitle against the tiles of both orientations -- the panel as it is and turned a quarter -- and each kind takes the largest size at which all of its kind fit in both: titles font 4 (26px) or font 2, subtitles font 2 or font 1. Font 2 doubled is not offered: on the Portal+ in landscape it read as shouting. The icon is doubled only beside a 26px title, so icon and text move together. It logs `[launcher] WxH: titles font F xS, subtitles ...` once per layout, naming the app that held a size down. **Android is the one exception**, through `LauncherText::perOrientation()` (`src/hal/LauncherText.h`, one answer per platform: no on a board, yes on Android, `BRAINO_LAUNCHER_TEXT=orientation` on the PC build): a tablet's landscape tiles are far wider than its portrait ones, so there the sizes are measured against the way up the console is now, and the log adds `(this way up only)`. The icon stays its tile size there -- doubled beside the bigger text it read as too big on the Tab A.
+- **The launcher lists the games A to Z, and a rail of letters finds them.** `appVisibleAt()` walks the registry in title order (`LetterRail::compareTitles()`: case aside, anything not a letter after Z), games first; the system apps follow on a page of their own (`LauncherApp::slotEntry()` / `slotCount()` lay the grid out in slots, with empty ones to the end of the games' last page). The rail down the right of the grid (`AppRuntimeLauncherRail.cpp`, arithmetic in `ui/LetterRail.h`, `test/host/letter_rail_test.cpp`) has a stop for each first letter the player's visible games have and a computer for the system apps -- **derived every paint from the titles, so nothing about it is typed in**: a game added tomorrow adds its letter by itself, and a hidden game takes its letter away. Pressing a stop, or scrubbing down the rail, turns to that letter's page; the stops on the page up now are lit. It takes another column only where one fewer would make its stops shorter than `LetterRail::MIN_PITCH` (13px), and `Geometry::box()` draws none under 12, because the d-pad's selector ignores anything smaller: **each stop is a fill and an outline of one box, so the Attaky Core's and the Anbernic's keys reach it as they reach any button, with no code that knows keys exist.** The stop above the letters is the search's magnifier (`LetterRail::SEARCH`): a press on it opens `SearchScreen`, the runtime's screen like Carry on?, and a scrub that reaches it stays on its page. Search finds what `GameHost::launcherEntry()` gives that player -- so a hidden game is not found and a dimmed one is -- ranks by `engine/GameSearch.h` (pure, `test/host/game_search_test.cpp`: the title first, then a word of the subtitle or blurb that starts with the letters) and opens through `openApp()`, the tile's own door. It adds a screen and one stop; **the launcher's tiles, pages and letters are not to change for it** (the owner's decision, 2026-12-21).
+- **The launcher's writing is one size whichever way up the console is.** `LauncherApp::chooseStyles()` measures every title and every subtitle against the tiles of both orientations -- the panel as it is and turned a quarter -- and each kind takes the largest size at which all of its kind fit in both: titles font 4 (26px) or font 2, subtitles font 2 or font 1. Font 2 doubled is not offered: on the Portal+ in landscape it read as shouting. The icon is doubled only beside a 26px title, so icon and text move together. It logs `[launcher] WxH: titles font F xS, subtitles ...` once per layout, naming the app that held a size down. **Android is the one exception**, through `LauncherText::perOrientation()` (`src/hal/LauncherText.h`, one answer per platform: no on a board, yes on Android, `BRAINO_LAUNCHER_TEXT=orientation` on the PC build): a tablet's landscape tiles are far wider than its portrait ones, so there the sizes are measured against the way up the console is now, and the log adds `(this way up only)`. The icon stays its tile size there -- doubled beside the bigger text it read as too big on the Tab A. **The smallest sizes are taken whether they fit or not, so a tall language is held to the tile's height as well** (`src/ui/TileText.h`, `test/host/tile_text_test.cpp`): Hindi's lines are painted whole, signs over and under included, and on a 240px panel its title and two lines of subtitle are taller than a landscape tile, so there every tile takes one line of subtitle, cut with its mark, or the title alone where even that is too tall -- one answer for the whole launcher, logged as `, one line in landscape`. Every other language keeps its two lines, row for row as before.
 - **Every subtitle is a short sentence and ends with a full stop.** "Times tables.", "Friend or computer." A new game's subtitle does too.
-- **The launcher shows the profile name as plain text, not a button, and a whole name always fits.** `LauncherLayout::profileRect()` is both where it draws and the touch target. In landscape it shares the mark's row, not the copyright's: after the copyright it lost pixels to every control added to the badge row until a nine-letter name ran over the hairline and under the padlock. Beside the mark it runs to 4px short of the header's hairline (`LauncherLayout::headerDividerX()`, the status group's left edge, so it divides both rows) and `drawProfileName()` uses font 2 when the name fits and font 1 when it does not -- `PROFILE_NAME_MAX` characters of font 1 always fit -- so a short name reads large and a long one is made smaller rather than cut. In portrait it has the second row up to the same hairline. **The mark and the copyright never move to make room**; everything else in the header can.
-- **This console's tag sits left of the rune while the beacon is on the air** -- the four characters other consoles see it as, read from `BleBeacon::configured().deviceId`, never retyped, so people in a room can tell each other their numbers. Nothing new goes on the air: it is the tag the beacon already sends. It is text and nothing else -- not pressable, and never a fill and an outline of one rectangle, so the d-pad's selector does not stop on it -- and it is drawn only where `LauncherLayout::beaconIdShown()` measures room: the name beside the mark must still hold `PROFILE_NAME_MAX` characters of font 1 with the tag in the badge row. On a 320px panel in landscape that is false for the administrator (the gear takes the room) and true for every other player. The runtime repaints the header alone when `BleBeacon::active()` changes. The top bar has no rune and no room, so it carries no tag.
+- **The player's name in the launcher's header is a button, and a whole name always fits in it.** It opens the player picker, and since issue 160 it says so: a box `Ui::CONTROL_H` tall round the name, filled with the theme's panel, with an arrow down after it where there is room. `LauncherLayout::profileRect()` is the room it may take -- in landscape beside the mark, not after the copyright, where it lost pixels to every control added to the badge row until a nine-letter name ran over the hairline and under the padlock; in portrait the second row -- up to 4px short of the header's hairline (`LauncherLayout::headerDividerX()`, the status group's left edge, so it divides both rows). `LauncherLayout::nameButton()` fits it: the box hugs the name, and what gives way in turn is the arrow, the air either side, then Text for Caption, **never the name** -- `PROFILE_NAME_MAX` characters of Caption fit on every console, frame and all, which `test/host/launcher_header_test.cpp` holds at every width. `LauncherApp::nameButton()` is the box as it was last drawn, and the press, both selectors and the tour read that, not the room. Its outline is `LauncherLayout::nameOutline()`, the muted ink, because `Ui::outline()` is under 3:1 on the header's ground in most themes. It is drawn as one round fill inside another and never with `drawRoundRect()`, or a selector would find it a second time as a control of the page. **The mark and the copyright never move to make room**; everything else in the header can.
+- **This console's tag stands under the player's name while the beacon is on the air** -- the Bluetooth rune and, in a badge beside it, the four characters other consoles see it as, read from `BleBeacon::configured().deviceId`, never retyped, so people in a room can tell each other their numbers. Nothing new goes on the air: it is the tag the beacon already sends. It is a badge and not a button, so it is drawn the other way round from the name above it (`Ui::drawConsoleTag()`): a solid pill in the header's ink, `Ui::SIGN_H` tall like the sign, with the characters cut out in the header's ground. Nothing presses it, and it is never a fill and an outline of one rectangle, so the d-pad's selector does not stop on it. **Every player sees it, on every panel**: its place (`LauncherLayout::tagLeft()`, from the name's button's left edge on the badge row; in landscape that is after the copyright) is free on all of them, so it takes nothing from the name and moves nothing when the beacon comes on. It used to stand in the status group and share the name's room, which a 320px panel in landscape did not have, so no player of a 2.8-inch board saw it (issue 151). `test/host/launcher_header_test.cpp` lays the header out at every width with every set of controls. The runtime repaints the header alone when `BleBeacon::active()` changes. The top bar has no rune and no room, so it carries no tag.
 - **The phone control is one of the header's controls, and only where phones can join.** It sits after the speaker, the same size and at the same gap, in the top bar, the launcher, the player picker and the first-time setup; `LauncherLayout` owns its rect, `Ui::drawPhoneIcon()` draws it and the runtime takes its press (`activePhoneRect()`), as with the padlock and speaker. `PhoneLink` (`src/hal/PhoneLink.h`) says whether it is there: no on an ESP32 board, where every rect is empty and nothing moves for it, and yes on Linux and Android, which answer the press with the join card. The host once drew it over the bar in an empty stretch, where it belonged to nothing.
 - **The rotation lock is the last of the header's controls, and only where the screen can turn by itself.** It comes after the phone (after the speaker where no phone is offered), at the same size and gap, in the top bar, the launcher, the player picker and the first-time setup. `LauncherLayout` owns its rect (`topBarRotateRect()`, `rotateRect()`, `pickerRotateRect()`, `setupRotateRect()`), `Ui::drawRotateIcon()` draws it (two arrows round a ring, slashed while locked), and the runtime takes its press (`activeRotateRect()`, `toggleRotationLock()`), like the phone. `DevicePose::available()` says whether it is there: no on every ESP32 board, where every rect is empty and nothing moves. **It is `Board::autoRotate()`, not a setting of its own**: locked is Auto off, and `setAutoRotate(false)` while the pose is deciding stores that pose as the layout and the flip, so the screen stays where it is whichever way Auto is turned off -- the lock, Settings or the console's `auto_rotate`. Like Mute it is not admin-only.
-- **The launcher header's status group is packed, not placed.** The clock with its sync check (and the gear, for the admin) on the top row, and the Bluetooth rune, padlock, speaker, Wi-Fi and battery on the badge row, are packed from the right edge out of only what is there -- no gear for a non-admin, no battery on a board without battery sense, no rune while the beacon is off -- so nothing missing leaves a hole. The group is the same shape in both orientations, with the hairline at its left edge in both. All of it is `LauncherLayout` (`clockRight()`, `syncCx()`, `wifiCx()`, `batteryLeft()`, `bleCx()`, `lockRect()`, `speakerRect()`, `gearRect()`, `headerDivider*()`), read by the drawing, the runtime's padlock and speaker hit tests and the d-pad selector alike: **never place a header glyph off a constant of your own.** While the gear is drawn, the speaker's touch slop ends two slops short of it, because the runtime takes padlock and speaker presses before the launcher sees the gear's; the controls therefore move when the gear comes or goes, which is only ever a change of player and a whole repaint. The battery is drawn left-aligned in a slot as wide as its widest reading, so a minute's change of percentage never moves a control. The clock is right-aligned against its check, and the hairline allows for the widest time, so the minute repaint never moves it either.
-- **The launcher header is laid out by `LauncherLayout`, in one place, and ordered by how often each thing is there.** Landscape: the mark and the name, then the clock with its sync check and the gear, on the top row; the copyright, then Bluetooth, padlock, speaker, Wi-Fi and battery on the bottom row, right-aligned under the gear. Portrait: the mark and the copyright; the name and the gear; the clock and its sync check on the left of the third row and the same badge group on its right. Four rules hold it together. **The sync check sits with the clock**, because on its own it means nothing. **Bluetooth is outermost**, because it is drawn only while the beacon is on and its absence must leave a gap rather than move the rest. **The gear is the top bar's** -- `Ui::CONTROL_H`, 8px in from the right edge -- because at 26px here and 18px in every app it looked like two controls. **And the gear is kept away from the padlock and the speaker**: the runtime takes their taps before the launcher sees the gear's, so a speaker under the gear would turn taps on the gear's lower edge into Mute; Wi-Fi and the battery sit between them. The battery badge is **one width at every level** -- the width `100` needs, digits centred -- because a badge that shrank from 10% to 9%, just as it turned red, looked like a glitch. The badge group is still laid out right-to-left off `Ui::batteryBadgeWidth()`, which is 0 on a board with no battery sense, and the padlock's position (`screenW-110`) leaves room for it. The clock is `12:41P`, not `12:41 PM`, which is what bought the name its width. Anything new in that header: measure, don't guess.
+- **The launcher header's status group is packed, not placed.** The clock with its sync check (and the gear, for the admin) on the top row, and the padlock, speaker, Wi-Fi and battery on the badge row, are packed from the right edge out of only what is there -- no gear for a non-admin, no battery on a board without battery sense, no card mark on a console that takes no cards -- so nothing missing leaves a hole. The group is the same shape in both orientations, with the hairline at its left edge in both. All of it is `LauncherLayout` (`clockRight()`, `syncCx()`, `wifiCx()`, `batteryLeft()`, `lockRect()`, `speakerRect()`, `gearRect()`, `headerDivider*()`), read by the drawing, the runtime's padlock and speaker hit tests and the d-pad selector alike: **never place a header glyph off a constant of your own.** While the gear is drawn, the speaker's touch slop ends two slops short of it, because the runtime takes padlock and speaker presses before the launcher sees the gear's; the controls therefore move when the gear comes or goes, which is only ever a change of player and a whole repaint. The battery is drawn left-aligned in a slot as wide as its widest reading, so a minute's change of percentage never moves a control. The clock is right-aligned against its check, and the hairline allows for the widest time, so the minute repaint never moves it either.
+- **The launcher header is laid out by `LauncherLayout`, in one place, and ordered by how often each thing is there.** Landscape: the mark and the name, then the clock with its sync check and the gear, on the top row; the copyright and this console's tag, then padlock, speaker, Wi-Fi and battery on the bottom row, right-aligned under the gear. Portrait: the mark and the copyright; the name, then the clock with its sync check and the gear; this console's tag, then the same badge group. Four rules hold it together. **The sync check sits with the clock**, because on its own it means nothing. **The Bluetooth rune stands with the tag, left of the hairline**, because it is drawn only while the beacon is on and its coming and going must move nothing. **The gear is the top bar's** -- `Ui::CONTROL_H`, 8px in from the right edge -- because at 26px here and 18px in every app it looked like two controls. **And the gear is kept away from the padlock and the speaker**: the runtime takes their taps before the launcher sees the gear's, so a speaker under the gear would turn taps on the gear's lower edge into Mute; Wi-Fi and the battery sit between them. The battery badge is **one width at every level** -- the width `100` needs, digits centred -- because a badge that shrank from 10% to 9%, just as it turned red, looked like a glitch. The badge group is still laid out right-to-left off `Ui::batteryBadgeWidth()`, which is 0 on a board with no battery sense, and the padlock's position (`screenW-110`) leaves room for it. The clock is `12:41P`, not `12:41 PM`, which is what bought the name its width. Anything new in that header: measure, don't guess.
 - **The BLE advertisement has exactly one description.** `BleBeacon::Advertisement`
   is compiled into a raw AD buffer that is handed to the controller verbatim,
   and the System Info BLE tab reads that same buffer back. `BleBeacon::decode()`
@@ -2068,8 +2126,8 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   **Exactly one thing may change the switch itself, and it puts it back.** A
   find alert (see above) unmutes a muted console so that it can answer, and
   `NearbyPlay::dismissAlert()` restores it -- which is why every way an alert
-  can end, a touch and the BOOT key and its own timeout, funnels through that
-  one function. Note what this is *not*: nothing reaches past
+  can end, a touch, the BOOT key, its own timeout and Nearby going off, funnels
+  through that one function. Note what this is *not*: nothing reaches past
   `Board::playSound()`, so the invariant still holds literally -- a muted
   console is silent, and this console is briefly not muted. It is the same
   shape as `lockOnWake_`: a one-time override of a device setting, cleared in
@@ -2362,7 +2420,7 @@ So: write the geometry once, at file scope, and derive every clear rectangle fro
 
 Most games still repaint wholesale. Cinnamon is the reference for partial redraw — it was also a photosensitivity concern at full-flash rates, so prefer partial redraw for anything that updates rapidly.
 
-Playable games are authored against a fixed 320×240 landscape canvas, which `ScaledRenderer` fits to the panel `PanelSize` reports -- a whole scale centred from twice the canvas up, the fractional fill below it. Launcher and system/UI apps support portrait (`LayoutMode::Vertical`; the launcher is 2x3 in landscape and square in portrait: 3x3 where three columns beside the A-Z rail are each at least `MIN_DENSE_TILE_W` (85px) wide -- the 4-inch board -- and 2x2 on a 240px panel and on the tablets, whose UI scale is the largest whole one for the larger writing `LauncherLayout::grid()` is the one answer to "how many columns and rows", read by the tile rects, the page size and the tile colouring alike; in either orientation a subtitle too wide for its tile goes onto two lines rather than being chopped -- landscape had one line, which on a 320x240 board cut every subtitle to about thirteen letters, and two subtitles that still did not fit in two lines there were said in fewer words, the type scale's last resort).
+Playable games are authored against a fixed 320×240 landscape canvas, which `ScaledRenderer` fits to the panel `PanelSize` reports -- a whole scale centred from twice the canvas up, the fractional fill below it. Launcher and system/UI apps support portrait (`LayoutMode::Vertical`; the launcher is 2x3 in landscape and square in portrait: 3x3 where three columns beside the A-Z rail are each at least `MIN_DENSE_TILE_W` (85px) wide -- the 4-inch board, and the Android tablets, whose UI scale comes down until the layout's short side is 320 (`AndroidWindowFit::SHORT_SIDE_MIN`: 512x384 on the Galaxy Tab A, 640x360 on the Portal+) -- and 2x2 on a 240px panel; `LauncherLayout::grid()` is the one answer to "how many columns and rows", read by the tile rects, the page size and the tile colouring alike; in either orientation a subtitle too wide for its tile goes onto two lines rather than being chopped -- landscape had one line, which on a 320x240 board cut every subtitle to about thirteen letters, and two subtitles that still did not fit in two lines there were said in fewer words, the type scale's last resort).
 
 **System/UI apps** (Settings, Wi-Fi, System Info, Profiles, Scores, About, Nearby, and any future app-style screen beyond the playable game catalog) read `tft.width()` / `tft.height()` at render time rather than the compile-time constants `SCREEN_WIDTH` / `SCREEN_HEIGHT`, and lay themselves out against them: the same screen runs on every panel size.
 
@@ -2444,6 +2502,8 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           SetupPlayers and SetupTour (one screen: steps and
                           presses, the frame, the one-choice steps, names and
                           PINs, players and their games, the tour) +
+                          SetupFooter (the four buttons under a step in one
+                          row; pure, host-tested) +
                           TourCard (where a page's card goes and how many
                           lines it holds; pure, host-tested) +
                           GameSubjects (the subject each game is in) +
@@ -2474,7 +2534,9 @@ src/games/                one or more files per game (tools/game_libs.py
                           Wi-Fi is WifiApp (phases, input, drawing),
                           WifiPassword (the password phase) and
                           WifiConnect (scan, join, rejoin); Profiles is
-                          ProfileApp, ProfileDraw, ProfileRename,
+                          ProfileApp, ProfileDraw, PlayerBubbles (where the
+                          picker's bubbles stand and their colours; pure,
+                          host-tested), ProfileRename,
                           ProfilePin (the admin PIN pad) and ProfileLook (a player's own
                           theme and saver).
                           MathCourse, MultiplicationCourse and
@@ -2517,6 +2579,9 @@ src/games/                one or more files per game (tools/game_libs.py
                           C++ with no Arduino and are host-tested; Sea Battle is four: SeaBattleGame
                           (flow, input, the fleet), SeaBattleDraw,
                           SeaBattleNet, SeaBattleSave.
+                          LevelGoal is the six dots, and the words, that
+                          say how far a course's next level is; every game
+                          with a Course::Ladder draws it.
                           NearbyWatch is the pause every nearby game shares
                           when the other console goes quiet.
                           GoRules (the rules, scoring and the wire encoding)
@@ -2569,7 +2634,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           firmware available -- a notice, never an OTA),
                           PlayerLook (a
                           player's own theme and saver, or the console's;
-                          pure and host-tested), TrafficLog (every
+                          pure and host-tested), StartLevels (a new
+                          console's sound and brightness; pure,
+                          host-tested), TrafficLog (every
                           request to the internet, kept 31 days; pure and
                           host-tested) + BoardTraffic (its NVS key and
                           lwIP's SNTP answers), PowerProbe (what each
@@ -2583,7 +2650,8 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           firmware's own network work), DevicePose (which
                           way up a device with a motion sensor is held),
                           ScreenTurns (whether the screen can be turned at
-                          all), SecretStore (how the Wi-Fi password is
+                          all), PanelLamp (whether the light behind the
+                          screen is ours to set), SecretStore (how the Wi-Fi password is
                           kept, for About), LauncherText (the launcher's writing sized
                           for one way up or both), PhoneLink (whether
                           phones are offered as controllers), SystemFacts
@@ -2615,7 +2683,9 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           ClockArt (the drawn clocks:
                           stroked figures, flip, analog, digital),
                           PaintClip (the arithmetic of
-                          the renderer's paint clip), Ui, Keypad,
+                          the renderer's paint clip), Ui, HeaderSigns (every
+                          sign of a header, drawn by one rule; host-tested),
+                          Keypad,
                           TypingPanel (a text field with the keyboard
                           typing: no keypad, and the button that brings it
                           back), LauncherIcons + LauncherIconArt (the
@@ -2628,8 +2698,12 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           drawn), FocusMath (where the selector goes next;
                           shared with the Linux host), RingColour (the
                           selector ring's two tones, measured; pure,
-                          host-tested),
-                          LauncherLayout, LogoMask (generated -- the product
+                          host-tested), GreyRenderer (a dimmed tile in black,
+                          white and grey; host-tested),
+                          LauncherLayout, TileText (where a tile's title
+                          and subtitle stand, and how many lines a tall
+                          language's subtitle takes; pure, host-tested),
+                          LogoMask (generated -- the product
                           mark, as a one-bit silhouette), PanelArt (the mark
                           drawn by a platform that can do better than the
                           mask), Stops (what a
@@ -2658,7 +2732,9 @@ wasm/                     braino.h, the API a card game is written against,
                           and example card games
 lang/                     the translations, one .po a language; every entry
                           marked fuzzy is a machine draft nobody has read
-tools/                    gen_screens.py + screen_art.py (its fonts and
+tools/                    gen_screens.py + header_signs.txt (the header's
+                          signs, as header_signs_test drew them, for the
+                          mock-ups) + screen_art.py (its fonts and
                           artwork, and how a picture is saved) +
                           check_screen_art.py, gen_site.py, check_docs.py,
                           console_games.py (which games each kind of

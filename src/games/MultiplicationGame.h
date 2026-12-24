@@ -11,6 +11,7 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "MultiplicationCourse.h"
 #include "ui/Ui.h"
 #include "catalog/GameListings.h"
@@ -44,6 +45,7 @@ private:
     void updateBest(AppContext& host);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     MultiplicationCourse::Question question_;
     /* Which of the level's items is on screen, for deck_.missed(). */

@@ -13,4 +13,29 @@
 
 #include "SecretStore.h"
 
+#include <nvs.h>
+#include <nvs_flash.h>
+
 SecretStore::Keeping SecretStore::wifiPassword() { return Keeping::Readable; }
+
+/* The Wi-Fi stack has a namespace of its own in NVS. Every join since 5.11.0
+ * is made with WiFi.persistent(false), so nothing is put there any more; a
+ * release before that let it keep the last network's name and password there
+ * as plain text, and an update leaves them where they are. It starts from its
+ * defaults when it finds nothing, as on a new board. */
+void SecretStore::forgetWifi() {
+    nvs_handle_t stack;
+    if (nvs_open("nvs.net80211", NVS_READWRITE, &stack) != ESP_OK) return;
+    nvs_erase_all(stack);
+    nvs_commit(stack);
+    nvs_close(stack);
+}
+
+/* The whole partition, every namespace in it. Clearing a setting only marks
+ * its bytes as free: they can still be read out of the flash until something
+ * is written over them, and a console is reset to be given away. Started
+ * again for the crash record, which goes back in (Watchdog.h). */
+void SecretStore::eraseAll() {
+    nvs_flash_erase();
+    nvs_flash_init();
+}

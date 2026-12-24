@@ -35,6 +35,8 @@ void WifiApp::startScan(GameHost& host) {
     if (!host.requireCapability(APP_CAP_NETWORK, "scan wifi")) {
         return;
     }
+    /* A join left under way is given up on: another network is wanted. */
+    if (host.board().joiningWifi()) host.board().leaveWifi();
     /* Two-step: flip to the Scanning phase and let the host render the
      * "Scanning..." screen, then run the actual scan on the NEXT update tick.
      * The scan itself BLOCKS for a few seconds.
@@ -63,7 +65,12 @@ void WifiApp::startScan(GameHost& host) {
  * scan finishing, that ends the need. A short call with no wait in it. */
 void WifiApp::end(GameHost& host) {
     WiFi.setSleep(true);
-    host.board().holdWifi(false);   // RadioDuty: the scan and join are done
+    Board& board = host.board();
+    /* Home, in the middle of a join: Board sees it through. */
+    if (phase_ == Phase::Connecting) {
+        board.finishJoin(selectedSsid_.c_str(), password_.c_str(), connectStart_ + connectLimitMs_);
+    }
+    board.holdWifi(false);   // RadioDuty: the scan and join are done
 }
 
 void WifiApp::runScan() {
@@ -220,9 +227,11 @@ void WifiApp::startConnect(GameHost& host) {
         return;
     }
 
+    selectedSsid_ = ssid;   // whichever of the three it was, for end()
+
     /* Off here too: the join path is the other place a password reaches
-     * esp_wifi, and its own NVS copy is one this firmware cannot clear. See
-     * the note in BoardNetwork.cpp. */
+     * esp_wifi, which would keep a copy of its own. See the note in
+     * BoardNetwork.cpp. */
     WiFi.persistent(false);
     Board::applyWifiHostname();
     /* Asked before begin(), which is what stops it. */
@@ -266,6 +275,10 @@ void WifiApp::checkConnect(GameHost& host) {
     if (st == WL_CONNECT_FAILED || st == WL_NO_SSID_AVAIL ||
         millis() - connectStart_ > connectLimitMs_) {
         connectOk_ = false;
+        /* Given up on, and not only by this screen: the radio goes on trying,
+         * and a router that answered late would put the console on a network
+         * nobody has saved. */
+        board.leaveWifi();
         /* The attempt failed, so the device is sitting associated with
          * nothing while its saved network is still in NVS untouched. Ask for
          * it back: without this the console stays off the air until it is

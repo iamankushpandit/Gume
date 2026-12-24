@@ -250,6 +250,10 @@ void BrainoApp::enterApp(const AppDefinition& app, bool carryOn, uint32_t awayMs
     /* A game taken up again has a press in it already, or it would not have
      * been kept: leaving it a second time keeps it a second time. */
     pressedInGame_ = carryOn;
+    /* The player picker is in the console's theme, and leaveActiveGame() has
+     * just put the last player's on. After begin(), so that the picker is on
+     * its first page and not one of the last visit's. */
+    applyPlayerLook();
     /* A SCREEN TRANSITION IS ALWAYS A WHOLE-SCREEN REPAINT.
      *
      * Every screen is a static instance reused for the life of the device, so

@@ -154,13 +154,20 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
     uint16_t ink = Ui::text();
     /* A glyph fills its CONTROL_H rect, so its ring goes round the outside,
      * in the gap the header leaves between controls; Home's rect has room
-     * round its house, so its ring goes inside; the name gets a bar under it. */
+     * round its house, so its ring goes inside. */
     auto add = [&](const Rect& r, Focus::Ring ring = Focus::Ring::Around) {
         if (r.w > 0 && r.h > 0 && n < max) out[n++] = headerTarget(r, ground, ink, ring);
     };
     if (activeGame_ == &launcher_) {
         const Board::LayoutMode mode = board_.layoutMode();
-        add(LauncherLayout::profileRect(mode, w), Focus::Ring::Under);
+        /* The player's name is a button: the ring goes round it too, with its
+         * corners, and is told from the outline it runs beside. */
+        const int before = n;
+        add(launcher_.nameButton());
+        if (n > before) {
+            out[before].ink = LauncherLayout::nameOutline();
+            out[before].radius = LauncherLayout::nameRadius();
+        }
         add(LauncherLayout::lockRect(mode, w));
         if (Board::hasSound()) add(LauncherLayout::speakerRect(mode, w));
         add(LauncherLayout::phoneRect(mode, w));
@@ -236,9 +243,12 @@ void BrainoApp::selectorErase() {
     /* A header control's ring is on the header's own ground, whose colour
      * is known, so it comes off by painting that back. Never by asking for a
      * repaint: the launcher's header is a quarter of the panel, and asking
-     * for it flashed the screen every time the selector left a badge. */
+     * for it flashed the screen every time the selector left a badge. In
+     * portrait the launcher's rule runs just over the name and the gear, so
+     * it is drawn again. */
     if (t.header) {
         selectorPaintRing(t, false);
+        if (activeGame_ == &launcher_) launcher_.drawRule(*this);
         return;
     }
     /* Only where that control is still drawn exactly as it was. Anywhere
@@ -291,8 +301,12 @@ void BrainoApp::selectorPaintRing(const Focus::Target& t, bool on) {
         const int16_t r2 = t.radius > 2 ? static_cast<int16_t>(t.radius - 2) : 0;
         renderer_.drawRoundRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, r1, on ? ring : ground);
         renderer_.drawRoundRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4, r2, on ? ring : ground);
-    } else if (t.ring == Focus::Ring::Under) {
-        renderer_.fillRect(b.x, b.y + b.h - 2, b.w, 2, on ? ring : ground);
+    } else if (RingColour::rows(b.w, b.h) == 1) {
+        /* Two rows in, and no further: a letter of the launcher's rail starts
+         * on the third, and painting the fill back there would notch it. */
+        const int16_t r1 = t.radius > 1 ? static_cast<int16_t>(t.radius - 1) : 0;
+        renderer_.drawRoundRect(b.x, b.y, b.w, b.h, t.radius, on ? ring : t.outline);
+        renderer_.drawRoundRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, r1, on ? tones.keyline : t.fill);
     } else if (b.w > 8 && b.h > 8) {
         /* Three rows in from the edge, all of them known: the outline, the
          * row inside it (the fill, or a button's bevel), and the fill. The

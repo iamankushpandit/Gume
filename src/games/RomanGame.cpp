@@ -52,6 +52,29 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
 }
 
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+
+/* Where landscape's two key lines stand. The rule ends above the question's
+ * box: a line is painted from y - above() to y + its cell + below() (Lang.h),
+ * and Hindi's room above and below its letters makes its line twice
+ * English's, so set where English's goes it ran 6px into the box, which
+ * covered the lower half of the hint (issue 158). The symbols, ASCII in font
+ * 1's 8px cell, end where the rule's room above begins -- one row higher
+ * than the key's rect in the PC build's Hindi, where the two need 25 of its
+ * 24 rows -- and the header's clear stops above them. English is where it
+ * always was: the symbols at the key's top, the rule 11px under them. */
+struct KeyRows {
+    int16_t symbols, rule;
+};
+KeyRows keyRows(const Layout& l) {
+    constexpr int16_t SYMBOLS_H = 8;
+    const uint8_t caption = Ui::Type::Caption;
+    const int16_t rule = min<int16_t>(
+        static_cast<int16_t>(l.key.y + max<int16_t>(11, Lang::lineHeight(caption))),
+        static_cast<int16_t>(l.question.y - (Lang::lineHeight(caption) - Lang::above(caption))));
+    const int16_t symbols =
+        min<int16_t>(l.key.y, static_cast<int16_t>(rule - Lang::above(caption) - SYMBOLS_H));
+    return KeyRows{symbols, rule};
+}
 constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
 /* Portrait, top to bottom: the header (32..50), the key, the question, the
  * working and the four rows, none over its neighbour or off the canvas. */
@@ -319,8 +342,18 @@ void RomanGame::drawKey(Ui::Renderer& tft) {
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
     const char* rule = tr(key.rule);
     if (l.keyLines == 0) {
+        const KeyRows k = keyRows(l);
+        const int16_t ruleY = k.rule, symbolsY = k.symbols;
+        const uint8_t caption = Ui::Type::Caption;
+        /* What the two lines take outside the key's rect is cleared with it,
+         * or a longer rule of the last level would leave its marks there. */
+        const int16_t ruleEnd = static_cast<int16_t>(ruleY + Lang::lineHeight(caption) - Lang::above(caption));
+        if (symbolsY < r.y) tft.fillRect(r.x, symbolsY, r.w, static_cast<int16_t>(r.y - symbolsY), Ui::bg());
+        if (ruleEnd > r.y + r.h) {
+            tft.fillRect(r.x, static_cast<int16_t>(r.y + r.h), r.w, static_cast<int16_t>(ruleEnd - r.y - r.h), Ui::bg());
+        }
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString(key.symbols, cx, r.y, 1);
+        tft.drawString(key.symbols, cx, symbolsY, 1);
         tft.setTextColor(Ui::muted(), Ui::bg());
         /* One line in landscape: a translation longer than the canvas is cut
          * between letters, never by the driver mid-letter. The canvas, not
@@ -328,7 +361,7 @@ void RomanGame::drawKey(Ui::Renderer& tft) {
          * the rect and has always been drawn whole. */
         char fit[3 * Ui::WRAP_LINE_MAX];
         Ui::fitInto(tft, rule, fit, sizeof(fit), static_cast<int16_t>(tft.width() - 4), Ui::Type::Caption);
-        tft.drawString(fit, cx, static_cast<int16_t>(r.y + max<int16_t>(11, Lang::lineHeight(Ui::Type::Caption))), Ui::Type::Caption);
+        tft.drawString(fit, cx, ruleY, Ui::Type::Caption);
     } else {
         /* Portrait: the seven symbols are 222px and the longest rule 294, so
          * each wraps -- the symbols first, the rule in what is left. */
@@ -379,7 +412,7 @@ void RomanGame::drawNote(Ui::Renderer& tft) {
         char line[RC::LEVEL_LINE_SIZE];
         if (banner_) {
             RC::levelLine(q_.level, line, sizeof(line), Lang::tr);
-        } else {
+        } else if (q_.level == 8 || !LevelGoal::words(tft, ladder_, r.w, line, sizeof(line))) {
             snprintf(line, sizeof(line), "%s",
                      q_.level == 8 ? tr("Which is written right?") : tr("Tap the answer"));
         }
@@ -426,8 +459,11 @@ void RomanGame::renderDynamic(AppContext& host) {
      * grows and Level is redrawn beside it, and a right-aligned string that
      * gets narrower leaves its tail at the LEFT. */
     if (!drawnHeader_ || score_ != drawnScore_ || drawnKeyLevel_ != level()) {
-        tft.fillRect(10, 32, l.leftW, 18, Ui::bg());
-        tft.fillRect(static_cast<int16_t>(w - 10 - l.rightW), 32, l.rightW, 18, Ui::bg());
+        /* Down to the key's first line, which in landscape may stand a row
+         * above the key's rect (keyRows()). */
+        const int16_t clearH = l.keyLines == 0 ? min<int16_t>(18, static_cast<int16_t>(keyRows(l).symbols - 32)) : 18;
+        tft.fillRect(10, 32, l.leftW, clearH, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 10 - l.rightW), 32, l.rightW, clearH, Ui::bg());
         char buf[120];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
@@ -444,6 +480,14 @@ void RomanGame::renderDynamic(AppContext& host) {
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    {
+        char right[120];
+        snprintf(right, sizeof(right), best_ > 0 ? tr("Correct %u   Best %u") : tr("Correct %u"),
+                 static_cast<unsigned>(score_), static_cast<unsigned>(best_));
+        goal_.beside(tft, ladder_, announce_, 10, level(), static_cast<int16_t>(w - 10), right, 33);
     }
 
     for (uint8_t i = 0; i < 4; ++i) {

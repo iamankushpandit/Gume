@@ -19,7 +19,7 @@
 #include "ui/LauncherLayout.h"
 #include "ui/Stops.h"
 #if GUME_CARD_GAMES
-#include "wasm/SdMark.h"
+#include "ui/HeaderSigns.h"
 #endif
 
 using Lang::tr;
@@ -74,7 +74,7 @@ const char* pageWords(TourPage page) {
         case TourPage::Pages:
             return Lang::key("Prev and Next turn the page. A letter on the right goes straight to the games that begin with it.");
         case TourPage::Name:
-            return Lang::key("This is who is playing. Press the name to change player.");
+            return Lang::key("This is the profile in use. Press the name to choose another.");
         case TourPage::Lock:
             return Board::hasSound()
                 ? Lang::key("The padlock turns the screen off and locks it. The speaker beside it mutes the sound.")
@@ -86,9 +86,9 @@ const char* pageWords(TourPage page) {
                 ? Lang::key("Home leaves a game, and the game waits for you to come back. The BOOT button does the same.")
                 : Lang::key("Home leaves a game, and the game waits for you to come back.");
         case TourPage::Picker:
-            return Lang::key("The console starts by asking who is playing. The administrator's profile asks for the PIN.");
+            return Lang::key("The console starts by asking for your profile. The administrator's asks for the PIN.");
         case TourPage::Edit:
-            return Lang::key("Edit renames a player, removes one, and opens their list of games.");
+            return Lang::key("The pencil renames a player, removes one, and opens their list of games.");
         case TourPage::Games:
             return SetupScreen::takesCards()
                 ? Lang::key("A player sees the games that are ticked here. Only the administrator can change the ticks. A card's games start unticked.")
@@ -123,8 +123,8 @@ void drawRing(Ui::Renderer& tft, const Rect& t) {
  * Expansions tile to put it round. */
 Rect sdMarkRect(Board::LayoutMode mode, int16_t w) {
     return Rect{LauncherLayout::sdLeft(mode, w),
-                static_cast<int16_t>(LauncherLayout::statusSpikeCy(mode) - SdMark::H / 2), SdMark::W,
-                SdMark::H};
+                static_cast<int16_t>(LauncherLayout::statusSpikeCy(mode) - Ui::SIGN_H / 2), Ui::SD_W,
+                Ui::SIGN_H};
 }
 #endif
 }   // namespace
@@ -142,7 +142,7 @@ Rect SetupScreen::tourTarget(GameHost& host) const {
             return LauncherLayout::tileRect(0, mode, w, h, rail.w);
         }
         case TourPage::Pages:  return launcher_->railBox(host);
-        case TourPage::Name:   return LauncherLayout::profileRect(mode, w);
+        case TourPage::Name:   return launcher_->nameButton();
         case TourPage::Lock: {
             const Rect lock = LauncherLayout::lockRect(mode, w);
             if (!Board::hasSound()) return lock;
@@ -151,13 +151,8 @@ Rect SetupScreen::tourTarget(GameHost& host) const {
         }
         case TourPage::Gear:   return LauncherLayout::gearRect(mode, w);
         case TourPage::Game:   return LauncherLayout::topBarHomeRect();
-        case TourPage::Picker: {
-            /* Inside the row: the line above it is closer than a ring is wide. */
-            const Rect row = ProfileApp::slotRect(0, w, h);
-            return Rect{static_cast<int16_t>(row.x + RING), static_cast<int16_t>(row.y + RING),
-                        static_cast<int16_t>(row.w - 2 * RING), static_cast<int16_t>(row.h - 2 * RING)};
-        }
-        case TourPage::Edit:   return ProfileApp::menuRect(0, w, h);
+        case TourPage::Picker: return ProfileApp::playerRect(0, w, h, host.board().activeProfile() == 0);
+        case TourPage::Edit:   return ProfileApp::pencilRect(0, w, h, host.board().activeProfile() == 0);
         case TourPage::Games:  return ProfileApp::gameCheckRect(0, w);
 #if GUME_CARD_GAMES
         case TourPage::Cards: {
@@ -227,11 +222,34 @@ void SetupScreen::updateTour(GameHost& host, const TouchPoint& touch) {
         if (which == 0) {
             goBack(host);
         } else if (which == 1) {
-            pressMiddle(host);
+            pressLeave(host);
         } else {
             goNext(host);
         }
         return;
+    }
+}
+
+/* The card's words, or a notice in their place, down to its buttons. */
+void SetupScreen::drawTourWords(GameHost& host) {
+    Ui::Renderer& tft = host.display();
+    const Rect c = tourCard(host);
+    tft.fillRect(static_cast<int16_t>(c.x + PAD), static_cast<int16_t>(c.y + 3),
+                 static_cast<int16_t>(c.w - 2 * PAD),
+                 static_cast<int16_t>(c.h - 3 - PAD - BUTTON_H - 1), Ui::surface());
+    if (const char* words = host.headerNotice()) {
+        Ui::drawNoticeBox(tft, tourNotice_, words);
+        return;
+    }
+    char lines[MAX_LINES][Ui::WRAP_LINE_MAX];
+    const uint8_t n = TourCard::linesShown(
+        Ui::wrapLines(tft, tr(pageWords(tourPage_)), static_cast<int16_t>(c.w - 2 * PAD),
+                      Ui::Type::Text, lines, MAX_LINES));
+    tft.setTextColor(Ui::text(), Ui::surface());
+    tft.setTextDatum(TL_DATUM);
+    for (uint8_t i = 0; i < n; ++i) {
+        tft.drawString(lines[i], static_cast<int16_t>(c.x + PAD),
+                       static_cast<int16_t>(c.y + PAD + i * lineH()), Ui::Type::Text);
     }
 }
 
@@ -296,16 +314,14 @@ void SetupScreen::drawTour(GameHost& host) {
                      Ui::bg());
         tft.fillRoundRect(c.x, c.y, c.w, c.h, 6, Ui::surface());
         tft.drawRoundRect(c.x, c.y, c.w, c.h, 6, Ui::accent());
-        char lines[MAX_LINES][Ui::WRAP_LINE_MAX];
-        const uint8_t n = TourCard::linesShown(
-            Ui::wrapLines(tft, tr(pageWords(tourPage_)), static_cast<int16_t>(c.w - 2 * PAD),
-                          Ui::Type::Text, lines, MAX_LINES));
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.setTextDatum(TL_DATUM);
-        for (uint8_t i = 0; i < n; ++i) {
-            tft.drawString(lines[i], static_cast<int16_t>(c.x + PAD),
-                           static_cast<int16_t>(c.y + PAD + i * lineH()), Ui::Type::Text);
-        }
+        /* The rows of the card's words; a notice is no taller than two lines
+         * need, in the middle of them. */
+        const int16_t wordsH = static_cast<int16_t>(c.h - 2 * PAD - 4 - BUTTON_H);
+        const int16_t noticeH = min<int16_t>(40, static_cast<int16_t>(wordsH + 4));
+        tourNotice_ = Rect{static_cast<int16_t>(c.x + PAD),
+                           static_cast<int16_t>(c.y + PAD + (wordsH - noticeH) / 2),
+                           static_cast<int16_t>(c.w - 2 * PAD), noticeH};
+        drawTourWords(host);
     }
 
     for (uint8_t which = 0; which < 3; ++which) {

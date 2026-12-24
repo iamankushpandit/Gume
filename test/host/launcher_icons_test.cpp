@@ -24,6 +24,11 @@
  * primitive covers, the way TFT_eSPI covers it (a circle of radius r spans
  * cx - r .. cx + r), and fails on any icon whose box leaves the square.
  *
+ * It also fails on an icon that draws another whole icon on top of itself or
+ * is the same drawing as another. A `case` that has lost its `break` does the
+ * first, and compiles without a word: Botany and Human Body came out of a
+ * merge that way, each with Animals' paw over it.
+ *
  * Build and run from the repository root:
  *   g++ -std=c++17 -O2 -Wall -Wextra -I src -I include -I host -I host/shim -DGUME_BOARD_HEADER='"boards/host.h"' test/host/launcher_icons_test.cpp src/ui/LauncherIcons.cpp src/ui/LauncherIconArt.cpp -o /tmp/launcher_icons_test && /tmp/launcher_icons_test
  */
@@ -31,6 +36,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <string>
+#include <vector>
 
 #include "ui/LauncherIcons.h"
 
@@ -49,13 +56,29 @@ struct Box {
 
 Box g_box;
 
+/* Every call an icon makes, in order, as text: two icons are one drawing when
+ * these are equal. */
+std::vector<std::string> g_calls;
+void note(const char* what, std::initializer_list<int32_t> args, const char* text = "") {
+    std::string call = what;
+    for (int32_t a : args) call += " " + std::to_string(a);
+    g_calls.push_back(call + " " + text);
+}
+
+/* `icon` ends by drawing the whole of `other`. */
+bool endsWith(const std::vector<std::string>& icon, const std::vector<std::string>& other) {
+    return !other.empty() && icon.size() >= other.size() &&
+           std::equal(other.rbegin(), other.rend(), icon.rbegin());
+}
+
 /* Records what each primitive covers and draws nothing. */
 class Recorder final : public Ui::Renderer {
 public:
     int16_t width() override { return 320; }
     int16_t height() override { return 240; }
     void fillScreen(uint16_t) override {}
-    void fillRect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t) override {
+    void fillRect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) override {
+        note("rect", {x, y, w, h, c});
         if (w > 0 && h > 0) g_box.add(x, y, x + w - 1, y + h - 1);
     }
     void drawRect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) override { fillRect(x, y, w, h, c); }
@@ -67,16 +90,22 @@ public:
     }
     void drawFastHLine(int32_t x, int32_t y, int32_t w, uint16_t c) override { fillRect(x, y, w, 1, c); }
     void drawFastVLine(int32_t x, int32_t y, int32_t h, uint16_t c) override { fillRect(x, y, 1, h, c); }
-    void drawLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t) override {
+    void drawLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c) override {
+        note("line", {x0, y0, x1, y1, c});
         g_box.add(x0, y0, x1, y1);
     }
-    void drawPixel(int32_t x, int32_t y, uint16_t) override { g_box.add(x, y, x, y); }
-    void drawCircle(int32_t x, int32_t y, int32_t r, uint16_t) override {
+    void drawPixel(int32_t x, int32_t y, uint16_t c) override {
+        note("pixel", {x, y, c});
+        g_box.add(x, y, x, y);
+    }
+    void drawCircle(int32_t x, int32_t y, int32_t r, uint16_t c) override {
+        note("circle", {x, y, r, c});
         g_box.add(x - r, y - r, x + r, y + r);
     }
     void fillCircle(int32_t x, int32_t y, int32_t r, uint16_t c) override { drawCircle(x, y, r, c); }
     void drawTriangle(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t x2, int32_t y2,
-                      uint16_t) override {
+                      uint16_t c) override {
+        note("triangle", {x0, y0, x1, y1, x2, y2, c});
         g_box.add(x0, y0, x1, y1);
         g_box.add(x2, y2, x2, y2);
     }
@@ -94,6 +123,7 @@ public:
         return static_cast<int16_t>(std::strlen(text) * (font == 1 ? 6 : 8) * size_);
     }
     int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font) override {
+        note("text", {x, y, font}, text);
         const int32_t w = textWidth(text, font);
         const int32_t h = (font == 1 ? 8 : 16) * size_;
         int32_t left = x, top = y;
@@ -129,9 +159,11 @@ uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
 }
 uint16_t shade(uint16_t color, uint8_t) { return color; }
 void drawGearIcon(Ui::Renderer&, const Rect& r, uint16_t, uint16_t) {
+    note("gear", {r.x, r.y, r.w, r.h});
     g_box.add(r.x, r.y, r.x + r.w - 1, r.y + r.h - 1);
 }
-void drawTriangleShape(Ui::Renderer&, int16_t cx, int16_t cy, int16_t radius, uint16_t, bool) {
+void drawTriangleShape(Ui::Renderer&, int16_t cx, int16_t cy, int16_t radius, uint16_t c, bool) {
+    note("shape", {cx, cy, radius, c});
     g_box.add(cx - radius, cy - radius, cx + radius, cy + radius);
 }
 }   // namespace Ui
@@ -143,10 +175,13 @@ int main() {
     const Rect tile{60, 79, 147, 42};   // the 2.8-inch panel's landscape tile
     Recorder rec;
     int failures = 0, icons = 0;
-    for (int i = 0; i <= static_cast<int>(LauncherIcon::Nearby); ++i) {
+    std::vector<std::vector<std::string>> drawn;
+    for (int i = 0; i <= static_cast<int>(LauncherIcon::Expansions); ++i) {
         g_box = Box{};
+        g_calls.clear();
         drawLauncherIcon(rec, static_cast<LauncherIcon>(i), tile, 0, CX, CY);
         ++icons;
+        drawn.push_back(g_calls);
         if (g_box.empty()) continue;
         const int32_t l = CX - g_box.x0, r = g_box.x1 - CX, t = CY - g_box.y0, b = g_box.y1 - CY;
         const bool ok = l <= HALF && r <= HALF && t <= HALF && b <= HALF;
@@ -155,5 +190,14 @@ int main() {
         if (!ok) ++failures;
     }
     std::printf("launcher icons: %d of %d inside +/-%d\n", icons - failures, icons, HALF);
-    return failures == 0 ? 0 : 1;
+    int doubled = 0;
+    for (size_t i = 0; i < drawn.size(); ++i) {
+        for (size_t j = 0; j < drawn.size(); ++j) {
+            if (i == j || !endsWith(drawn[i], drawn[j])) continue;
+            std::printf("FAIL icon %zu draws the whole of icon %zu as well: a missing break?\n", i, j);
+            ++doubled;
+        }
+    }
+    std::printf("launcher icons: %d drawn over by another\n", doubled);
+    return failures + doubled == 0 ? 0 : 1;
 }

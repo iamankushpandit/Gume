@@ -425,11 +425,19 @@ partition, readable from any Linux machine: `braino.log` (Braino),
        the television for twenty minutes: the picture does not stop when the
        console tries the saved network again (`[radio] network work due:
        starting the station`), and its own network comes back after it.
-    6. Switch the home network on, press Forget in Wi-Fi and start the
-       console again. Put a phone on the console's own network and join the
-       home network from it as in step 3. The scan lists what was there
+    6. Switch the home network on, let the console join it, and press Forget
+       in Wi-Fi. It is off the network there and then: `[wifi] host: the
+       network is left and forgotten`, and with no restart the console's own
+       network is up about two minutes later. Put a phone on that and join
+       the home network from it as in step 3. The scan lists what was there
        before (`scan from the list read before the console's own network`),
        and the join takes that network away from the phone, as it should.
+    7. On the home network, press Reset device twice in Settings. The log has
+       `[reset] erasing all stored data` and `the network is left and
+       forgotten`, then the new start and `[hotspot] up`: the console is as
+       new, and the setup's Wi-Fi step says "No network yet". Choose the home
+       network there and press Home straight after JOIN. The step says "Set
+       up, not connected", and then "Connected" by itself.
 14. **The TV remote over CEC.** `hardware.txt` under `== cec` shows a
     physical address. The television switches to the Pi's input at boot,
     and its arrows and OK move Braino's selector. If not, the phone is the

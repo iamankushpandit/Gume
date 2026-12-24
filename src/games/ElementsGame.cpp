@@ -544,8 +544,21 @@ void ElementsGame::render(AppContext& host) {
                      static_cast<unsigned>(streak_));
         }
         const int16_t scoreY = hintLineY(w, tft.height());
-        tft.fillRect(8, scoreY, 190, 12, Ui::bg());
+        tft.fillRect(8, scoreY, static_cast<int16_t>(w - 16), 12, Ui::bg());
         tft.drawString(buf, 8, scoreY, 1);
+        /* How far the next level is -- on Auto only: a level picked on the
+         * Level tab stands still. */
+        if (tierPin_ == 0) {
+            const int16_t from = static_cast<int16_t>(8 + tft.textWidth(buf, Ui::Type::Caption) + 8);
+            const int16_t dots = max<int16_t>(from, static_cast<int16_t>(w - 10 - LevelGoal::ROW_W));
+            goal_.forget();
+            goal_.draw(tft, ladder_, announce_, Rect{dots, static_cast<int16_t>(scoreY - 1),
+                                                     static_cast<int16_t>(w - 6 - dots), 10});
+            if (!announce_) {
+                LevelGoal::line(tft, ladder_, Rect{from, static_cast<int16_t>(scoreY - 1),
+                                                   static_cast<int16_t>(dots - 8 - from), 10}, Ui::Type::Caption);
+            }
+        }
     }
 }
 

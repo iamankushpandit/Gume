@@ -210,11 +210,11 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
               APP_CAP_ADMIN_ONLY),
     systemApp("wifi", "Wi-Fi", "Network & time.", LauncherIcon::WiFi, wifi,
               APP_CAP_DEVICE_STATUS | APP_CAP_NETWORK | APP_CAP_ADMIN_ONLY),
-    systemApp("profiles", "Profiles", "Switch player.", LauncherIcon::Profiles, profiles,
+    systemApp("profiles", "Profiles", "Change profile.", LauncherIcon::Profiles, profiles,
               APP_CAP_PROFILES, true),
     systemApp("systeminfo", "System Info", "Device status.", LauncherIcon::SystemInfo, systemInfo,
               APP_CAP_DEVICE_STATUS | APP_CAP_DIAGNOSTICS | APP_CAP_ADMIN_ONLY, true),
-    systemApp("about", "About", "Company info.", LauncherIcon::About, about,
+    systemApp("about", "About", "What Braino! is.", LauncherIcon::About, about,
               APP_CAP_DEVICE_STATUS),
     systemApp("nearby", "Nearby", "Who else is here.", LauncherIcon::Nearby, nearby,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS, true),
@@ -227,7 +227,7 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
      * marked for translation here, as its title is on the screen itself:
      * the catalogue of strings reads this table without the entries that
      * only some images have. */
-    systemApp("expansions", "Expansions", Lang::key("Games from a card."), LauncherIcon::SystemInfo,
+    systemApp("expansions", "Expansions", Lang::key("Games from a card."), LauncherIcon::Expansions,
               expansions, APP_CAP_NONE, true),
 #endif
 };

@@ -245,8 +245,9 @@ void BrainoApp::loop() {
      * The press is NOT consumed. It stops the noise and then does whatever it
      * was going to do; the lock screen already swallows the press that woke
      * it. Dismissing here rather than inside any one view means every way of
-     * ending an alert -- a touch, the BOOT key, or its own timeout in
-     * NearbyPlay::tick() -- runs the same restore of the mute switch. */
+     * ending an alert -- a touch, the BOOT key, or in NearbyPlay its own
+     * timeout and Nearby going off -- runs the same restore of the mute
+     * switch. */
     if (NearbyPlay::alertActive() &&
         (rawTouch.justPressed || rawTouch.down || keyPress)) {
         NearbyPlay::dismissAlert(board_);
@@ -254,6 +255,19 @@ void BrainoApp::loop() {
     if (NearbyPlay::alertActive() && view_ == View::Asleep) {
         wakeFromSleep();
     }
+
+    /* The time again, for everything below that asks how long ago something
+     * was. The wake above takes 120ms and more and notes when it ended, which
+     * is later than this frame's own time. Counted from that, the lock screen
+     * had been up for 49 days: it timed out in the frame that showed it, the
+     * panel went dark, and the next frame woke it again, three times a second
+     * for as long as it rang. */
+    const uint32_t idleNowMs = millis();
+    /* The lock screen's own twelve seconds count from the end of the ringing,
+     * or it would go dark in the middle of it and be woken once more. The idle
+     * time is left alone: ringing is not use, and must not keep an
+     * administrator's session open. */
+    if (NearbyPlay::alertActive()) lockActivityMs_ = idleNowMs;
 
     /* Who has used the console since the last loop (engine/IdleClock.h):
      * somebody at its controls, or, where there are phones, a room playing on
@@ -274,7 +288,7 @@ void BrainoApp::loop() {
     const PhoneLink::Use phones = PhoneLink::takeActivity();
     if (rawTouch.down) roomsTouch_ = phones.answer;   // its release, a loop later, is the same touch
     const bool touched = (rawTouch.down || rawTouch.justPressed || rawTouch.justReleased) && !roomsTouch_;
-    idle_.note(touched || boot.down || boot.justPressed || boot.justReleased || keyPress, phones, nowMs);
+    idle_.note(touched || boot.down || boot.justPressed || boot.justReleased || keyPress, phones, idleNowMs);
 
     const Board::IdleAction idlePolicy = board_.idleAction();
     /* View::Locked is excluded along with the two idle views. It runs its own
@@ -283,15 +297,15 @@ void BrainoApp::loop() {
      * same frame. */
     if (view_ != View::ScreenSaver && view_ != View::Asleep &&
         view_ != View::Locked) {
-        if (idle_.idle(nowMs, idleAfterMs())) {
+        if (idle_.idle(idleNowMs, idleAfterMs())) {
             if (idlePolicy == Board::IdleAction::SleepOnly) {
                 enterSleep();
             } else {
                 enterScreenSaver();
             }
-        } else if (idle_.sessionOver(nowMs, idleAfterMs()) &&
+        } else if (idle_.sessionOver(idleNowMs, idleAfterMs()) &&
                    board_.isAdminProfile(board_.activeProfile())) {
-            endAdminSessionUnderPlay(nowMs);
+            endAdminSessionUnderPlay(idleNowMs);
             /* A game goes on as it stands. Any other screen has gone or starts
              * over, and what touched it is not a touch on what is up now. */
             if (!games_.playable.holds(activeGame_)) touch = TouchPoint{};
@@ -301,8 +315,8 @@ void BrainoApp::loop() {
         /* Not while a room plays on: a group game is drawn over the saver, and
          * would go dark in front of them. */
         const uint32_t sleepAfterMs = static_cast<uint32_t>(board_.sleepSeconds()) * 1000UL;
-        if (nowMs - screenSaverStartMs_ > sleepAfterMs &&
-            !idle_.playing(nowMs, idleAfterMs() + sleepAfterMs)) {
+        if (idleNowMs - screenSaverStartMs_ > sleepAfterMs &&
+            !idle_.playing(idleNowMs, idleAfterMs() + sleepAfterMs)) {
             enterSleep();
         }
     }
@@ -365,7 +379,7 @@ void BrainoApp::loop() {
          * bag is exactly the accident it exists to catch -- a key that
          * dismissed it would be a hole in the one thing it does. Unlocking
          * stays the deliberate hold on the panel. */
-        updateLock(touch, nowMs);
+        updateLock(touch, idleNowMs);
     } else if (view_ == View::ScreenSaver) {
         if (touch.justPressed || keyPress) {
             exitScreenSaver();
@@ -427,14 +441,14 @@ void BrainoApp::loop() {
         const bool powerLock = keys.power() || (selectorJobs & SELECTOR_LOCK) != 0;
         const bool homeKey = !powerLock &&
                              (boot.justPressed || (selectorJobs & SELECTOR_HOME) != 0);
-        /* With a notice up, Home's key puts the notice away and does not go
-         * Home. A console with no touch panel has nothing to press the
-         * notice with, and what it covers -- the bottom row of answers, the
-         * launcher's Prev and Next -- is out of reach until it goes. The key
-         * that means "back" is the one a hand goes to, and one more press is
-         * Home as ever. On the launcher too, where the key otherwise does
-         * nothing at all. */
+        /* While a notice is the strip along the bottom, Home's key puts it
+         * away and does not go Home: a console with no touch panel has
+         * nothing to press the strip with, and what it covers is out of reach
+         * until it goes. A notice in the top bar or in a screen's own place
+         * for one -- every notice today -- covers nothing, and there the key
+         * is Home. */
         const bool noticeAway = homeKey && noticeOnPanel_;
+        Rect noticeAt{};
         const bool bootHome = homeKey && !noticeAway && activeGame_ != &launcher_;
         const bool keyMute = !powerLock && !homeKey && (selectorJobs & SELECTOR_MUTE) != 0;
         offerKeys(keys, bootHome || powerLock || keyMute || noticeAway);
@@ -453,10 +467,11 @@ void BrainoApp::loop() {
             pressNotice(nowMs);
             touchSwallow_.change();
             selectorLetGo();
-        } else if (touch.justPressed && headerNotice_ != nullptr && activeGame_ == &launcher_ &&
-                   launcher_.noticeArea(*this).contains(touch.x, touch.y)) {
-            /* The notice in the launcher's header: a press on it is the same
-             * as a press on the strip, and the launcher never sees it. */
+        } else if (touch.justPressed && headerNotice_ != nullptr && activeGame_ != nullptr &&
+                   activeGame_->noticeRect(*this, noticeAt) &&
+                   noticeAt.contains(touch.x, touch.y)) {
+            /* The notice in the screen's own place for one: the screen never
+             * sees the press. */
             pressNotice(nowMs);
             touchSwallow_.change();
             selectorLetGo();
@@ -583,10 +598,10 @@ void BrainoApp::loop() {
             }
         }
         /* After the screen, never before: the notice is painted over what the
-         * screen has just drawn, and from then on the screen cannot draw
-         * there. Neither branch above has to tell it anything -- a repaint of
-         * the screen or of its chrome no longer lands on the notice. It says
-         * when the strip changed hands, which the selector has to hear: the
+         * screen has just drawn. Neither branch above has to tell it anything
+         * -- a repaint of the screen or of its chrome draws the notice too, or
+         * cannot land on its strip. It says when its place was painted or
+         * changed hands, which the selector has to hear: the
          * control it was on may be under a notice now, or have come back. */
         if (settleNotice()) {
             repainted = true;
@@ -795,6 +810,7 @@ void BrainoApp::relaunchActiveGame() {
     if (activeGame_ != nullptr) {
         activeGame_->begin(*this);
         pressedInGame_ = false;     // begun again: nothing in it yet
+        applyPlayerLook();          // the picker may have been showing a player's
         /* Same reasoning as launch() and goHome(): starting a screen over is a
          * whole-screen repaint, and this one does not even render here -- it
          * leaves that to the next loop iteration, which would otherwise use

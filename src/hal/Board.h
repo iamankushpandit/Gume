@@ -20,6 +20,7 @@
 #include "hal/HeldControls.h"
 #include "hal/PlayerLook.h"
 #include "hal/Sound.h"
+#include "hal/StartLevels.h"
 #include "hal/TouchTypes.h"
 #include "hal/TrafficLog.h"
 
@@ -270,9 +271,12 @@ public:
      *
      * AUDIO_VOLUME_DEFAULT sits at the ceiling, because the console's whole
      * problem in testing was being too quiet to hear across a room, and the
-     * ceiling is the level someone judged comfortable. */
+     * ceiling is the level someone judged comfortable. It is the level of a
+     * console with none stored; a new console has one stored as it starts,
+     * AUDIO_VOLUME_MEDIUM (hal/StartLevels.h). */
     static constexpr uint8_t AUDIO_VOLUME_MAX = BOARD.audio.maxVolume;
     static constexpr uint8_t AUDIO_VOLUME_DEFAULT = BOARD.audio.maxVolume;
+    static constexpr uint8_t AUDIO_VOLUME_MEDIUM = StartLevels::middle(0, AUDIO_VOLUME_MAX);
 
     /* The mute switch and the output level. Both are GLOBAL device settings,
      * like theme and brightness and unlike anything profile-scoped: the
@@ -424,8 +428,11 @@ public:
     /* Backlight brightness as a percentage. The floor is deliberately well
      * above zero: at very low duty the panel is unreadable, and a player who
      * dragged it to the bottom would have no way to see the control to undo
-     * it. The slider's full travel maps to BRIGHTNESS_MIN..100. */
+     * it. The slider's full travel maps to BRIGHTNESS_MIN..100, and 100 is
+     * the level of a console with none stored. BRIGHTNESS_MEDIUM is stored in
+     * a new one as it starts (hal/StartLevels.h). */
     static constexpr uint8_t BRIGHTNESS_MIN = 25;
+    static constexpr uint8_t BRIGHTNESS_MEDIUM = StartLevels::middle(BRIGHTNESS_MIN, 100);
     uint8_t brightness();
     void setBrightness(uint8_t percent);
     void applyBrightness();
@@ -616,6 +623,19 @@ public:
     }
     void clearWifiCredentials();
     bool hasWifiCredentials();
+    /* Off the network the console is on, or is still joining, with nothing
+     * left that could bring it back there. For a network that is not to be
+     * come back to: Forget, Reset device, and a join that was given up on. */
+    void leaveWifi();
+    /* A join the Wi-Fi screen was left in the middle of. It goes on, and the
+     * network is saved once the console is on it, as the screen would have;
+     * refused, or not made by `untilMs`, it is given up on and the console
+     * goes back to the network that is saved. */
+    void finishJoin(const char* ssid, const char* password, uint32_t untilMs);
+    bool joiningWifi() const { return pendingSsid_[0] != '\0'; }
+    /* A network is set up, as the first-time setup asks it: one is saved, or
+     * one has just been chosen and is being joined. */
+    bool wifiChosen() { return joiningWifi() || hasWifiCredentials(); }
     bool ntpEnabled();
     void setNtpEnabled(bool enabled);
     static constexpr uint8_t NTP_RESYNC_MIN_HOURS = 1;
@@ -822,6 +842,8 @@ private:
      * station named first. Shared by beginTimeSync() and the wake from a
      * station rest. */
     void joinSavedNetwork(uint32_t now);
+    void tickPendingJoin(uint32_t now);
+    void dropPendingJoin();
 
     struct RawTouch {
         bool down = false;
@@ -867,6 +889,11 @@ private:
     uint32_t lastWifiBeginMs_ = 0;   // throttles our own WiFi.begin()
     bool wifiResting_ = false;       // station stopped while the panel sleeps
     bool tzAutoDetected_ = false;
+    /* finishJoin()'s network, in memory alone until it is joined: the longest
+     * name and password there are. */
+    char pendingSsid_[33] = {};
+    char pendingPass_[65] = {};
+    uint32_t pendingUntilMs_ = 0;
 
     /* Credentials are cached in RAM. hasWifiCredentials() is polled every
      * loop by the time-sync state machine; hitting NVS at ~27Hz wasted

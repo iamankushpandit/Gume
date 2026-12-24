@@ -337,6 +337,15 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
         drawnStreak_ = streak_;
         drawnLevel_ = questionLevel_;
         drawnHeader_ = true;
+        goal_.forget();
+    }
+
+    /* The dots move with every answer: a miss with no streak to lose changes
+     * nothing else up here. */
+    {
+        char streak[48];
+        snprintf(streak, sizeof(streak), tr("Streak %u"), static_cast<unsigned>(streak_));
+        goal_.beside(tft, ladder_, announce_, 10, questionLevel_, static_cast<int16_t>(w - 10), streak, 35);
     }
 
     for (uint8_t i = 0; i < 4; ++i) {
@@ -375,7 +384,15 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
             tft.drawString(banner, static_cast<int16_t>(w / 2), cy, 2);
         } else {
             tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
-            tft.drawString(tr(question_.prompt()), static_cast<int16_t>(w / 2), cy, 2);
+            /* How far the next level is, where the line would only say what
+             * the buttons do; a missing number is still asked for in words. */
+            char line[96];
+            if (question_.hidden != 2 && question_.op != MC::Op::Divide) {
+                snprintf(line, sizeof(line), "%s", tr(question_.prompt()));
+            } else if (!LevelGoal::words(tft, ladder_, static_cast<int16_t>(w - 8), line, sizeof(line))) {
+                snprintf(line, sizeof(line), "%s", tr(question_.prompt()));
+            }
+            tft.drawString(line, static_cast<int16_t>(w / 2), cy, Ui::Type::Text);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

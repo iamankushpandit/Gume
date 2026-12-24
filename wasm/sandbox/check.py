@@ -290,13 +290,14 @@ class Console:
 
     def box(self, name, header=False, beside=None):
         """Where a control of that name is; `beside` picks among several the
-        one on the same row as another control."""
-        row = self.box(beside) if beside else None
-        for b in self.on_screen["boxes"]:
-            if b["n"] == name and bool(b["h"]) == header:
-                if row is None or abs((b["b"][1] + b["b"][3]) - (row[1] + row[3])) < 8:
-                    return b["b"]
-        return None
+        one nearest another control. A player's pencil has no name."""
+        near = self.box(beside) if beside else None
+        found = [b["b"] for b in self.on_screen["boxes"] if b["n"] == name and bool(b["h"]) == header]
+        if not found or (beside and near is None):
+            return None
+        if near is None:
+            return found[0]
+        return min(found, key=lambda b: abs(b[0] + b[2] - near[0] - near[2]) + abs(b[1] + b[3] - near[1] - near[3]))
 
     def turn(self):
         """Two answers from the firmware's loop: a frame has begun and ended
@@ -791,7 +792,7 @@ def giving_run(program, work):
     expect("a game whose file is not its listing's cannot be given by the cable", refused(said, "refused"), said)
     c.tap("name", header=True)
     c.wait_screen("Profiles")
-    c.tap("Edit", beside="Tester")
+    c.tap("", beside="Tester")
     c.tap("Games")
     for _ in range(16):
         c.tap("Next", hold=120)
