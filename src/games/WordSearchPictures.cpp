@@ -54,13 +54,21 @@ uint8_t WordSearchGame::pictureBox(uint8_t cell) const {
 /* False once the letters are due back: their time is up, or anything was
  * pressed. */
 bool WordSearchGame::tickPictures(const TouchPoint& touch, uint32_t now) {
-    const uint32_t ran = now - pictureStart_;
-    if (touch.justPressed || ran >= WS::scratchedAt(pictureRun_.boxes) + WS::ENJOY_MS) {
+    uint32_t ran = now - pictureStart_;
+    const uint32_t out = WS::scratchedAt(pictureRun_.boxes);
+    uint8_t box, stroke;
+    /* Frames too slow for a stroke each: the time to enjoy it starts when the
+     * last one is drawn, not when it was due. */
+    if (ran > out && scratched_.next(static_cast<uint8_t>(pictureRun_.boxes * WS::STROKES), box, stroke)) {
+        pictureStart_ += ran - out;
+        if (hintCell_ != NONE) hintUntil_ += ran - out;
+        ran = out;
+    }
+    if (touch.justPressed || ran >= out + WS::ENJOY_MS) {
         closePictures(now);
         return false;
     }
     strokesDue_ = WS::strokesDue(ran, pictureRun_.boxes);
-    uint8_t box, stroke;
     if (scratched_.next(strokesDue_, box, stroke)) markDirty();
     return true;
 }

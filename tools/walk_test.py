@@ -2216,6 +2216,46 @@ class WordSearchPlay:
         wide, high = ((box[2] - box[0] - 2 * edge) * scale), ((box[3] - box[1] - 2 * edge) * scale)
         return [rows[y + k][3 * x:3 * (x + wide)] for k in range(high)]
 
+    def film(self, box: list, boxes: list):
+        """Press `box`, photographing the glass from before the press until
+        `boxes` all show one picture: that photograph, or None if they never
+        do. Pictures stay up for 2.4 seconds, and on a slow machine a press
+        alone takes longer to settle, so looking afterwards finds them gone.
+        None is not said by the clock alone either: the glass has to have been
+        seen eight times since the press."""
+        console, over, frames = self.walk.c, threading.Event(), queue.Queue()
+
+        def run():
+            while not over.is_set():
+                console.proc.send_signal(signal.SIGUSR1)
+                try:
+                    frames.put(Path(console.saved.get(timeout=ANSWER_WAIT)))
+                except queue.Empty:
+                    break
+        camera = threading.Thread(target=run, daemon=True)
+        found = None
+        try:
+            camera.start()
+            self.press(box)
+            end, since = time.monotonic() + 3.0, 0
+            while found is None and camera.is_alive() and (since < 8 or time.monotonic() < end or not frames.empty()):
+                try:
+                    path = frames.get(timeout=ANSWER_WAIT)
+                except queue.Empty:
+                    break
+                shot = picture(path)
+                path.unlink()
+                since += 1
+                insides = [self.inside(shot, at) for at in boxes]
+                if all(one == insides[0] for one in insides):   # letters differ
+                    found = shot
+        finally:
+            over.set()
+            camera.join(ANSWER_WAIT + 1)
+            while not frames.empty():
+                frames.get().unlink(missing_ok=True)
+        return found
+
     @staticmethod
     def ground(inside: list[bytes]) -> bytes:
         """The colour most of a box is."""
@@ -2228,6 +2268,9 @@ class WordSearchPlay:
         of the grid, and the letters came back. With `onward` they are sent
         away by a press on another letter, which has to be held by it."""
         walk = self.walk
+        if not walk.wait(lambda: len(self.cells()) > 8):
+            walk.fail(f"no grid to find a word in (on {walk.s['screen']!r}, with {walk.names()})")
+            return False
         cells = self.cells()
         others = [box for _, box in cells.values()]
         for word, boxes in self.ends(cells):
@@ -2235,23 +2278,19 @@ class WordSearchPlay:
                 continue
             plain, _ = self.photograph(boxes)
             self.press(boxes[0])
-            self.press(boxes[-1])
             if check:
+                self.press(boxes[-1])
                 if not self.control("Check"):
                     break                    # the puzzle ended under a line of ours
-                self.press(self.control("Check"))
-            out: list = []
-
-            def scratched() -> bool:
-                """Letters differ; the same picture in every box does not."""
-                out[:] = self.photograph(boxes)
-                return all(box == out[0][0] for box in out[0])
-            if not walk.wait(scratched, 4.0):
+            pictures = self.film(self.control("Check") if check else boxes[-1], boxes)
+            if pictures is None:
                 continue                     # found before, or not one of this grid's
-            pictures = out[1]
+            out: list = []
+            # The pictures end by themselves. A press on another letter ends them
+            # sooner and holds it, and holds it as well if it comes too late.
             held = next(box for box in others if box not in boxes) if onward else None
-            if check or held:                # a press ends it; else it ends by itself
-                self.press(held or boxes[1])
+            if held:
+                self.press(held)
 
             def letters() -> bool:
                 out[:] = self.photograph(boxes)

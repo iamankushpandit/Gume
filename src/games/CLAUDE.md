@@ -933,7 +933,8 @@ those free in the word's own boxes, from bytes in `WordPictures.h`'s format.
 - **A found word is scratched free to show what it names, a picture to a
   box** (issue 183): LEG is three legs. The word turns green, then box after
   box in the order it is read the letter is rubbed away in five slanting
-  strokes; all out, the pictures stay for `ENJOY_MS` and the green letters
+  strokes; all out -- drawn, not due, on frames too slow for a stroke each --
+  the pictures stay for `ENJOY_MS` and the green letters
   come back, because another word may cross them. When each stroke is due and
   which pixels it takes is `WordSearchScratch.h`, pure. Every word has its
   own drawing: `word_search_pictures_test.cpp` fails on a word with none, so a

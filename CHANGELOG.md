@@ -33,6 +33,13 @@ console goes idle. Every change checks it again by itself, whether it came
 from a finger, the keys, a keyboard or a phone. A player or Guest sees the
 bubbles and nothing to edit.
 
+**Word Search's pictures are never cut short on a slow console.** The 2.4
+seconds a found word's pictures stay up are counted from the last stroke
+drawn, not from when it was due. The walk's Word Search plays photograph the
+glass while they press, so that a slow machine cannot make them miss the
+pictures or press after they have gone.
+
+
 **Word Search with no list says how many words are hidden (issue 189).** It
 showed only how many had been found, so a player had to guess how many there
 were to find. From the start the panel now has an empty line for each hidden
