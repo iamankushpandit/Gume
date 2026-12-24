@@ -393,6 +393,9 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     if (lightRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setRgbEnabled(!board.rgbEnabled()); markControl(lightRect()); return;
     }
+    if (lettersRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        board.setLettersShown(!board.lettersShown()); markControl(lettersRect()); return;
+    }
     if (bleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setBleBeaconEnabled(!board.bleBeaconEnabled());
         /* Nearby play rides on this radio. Turning the beacon off stands it

@@ -14,6 +14,17 @@ and on a tablet, a button's shadow is stretched with the game and on some
 rows lay further away than the selector looked, so a button there could be
 passed over. `test/host/mode_cards_test.cpp` holds both.
 
+**The A to Z letters can be switched off (issue 207).** On a small touch
+panel such as the Attaky Core's the letters down the home screen's right side
+are too small for a finger and take width from the tiles. Settings' Device
+tab has a Letters switch, beside the language; off, the rail goes, the tiles
+take its width, and the search becomes a magnifier at the start of the
+header's controls, before the padlock, the same size, reached by a finger, a
+remote and the d-pad alike. On is the default, as before. It is the console's
+setting like the theme, and the cable's console sets it as `set letters
+on|off`. The tour leaves out its page about the letters while they are off.
+
+
 **An answer is never cut short in its button (issue 194).** On the 2.8-inch
 board Human Body's "Part with a job" read "Part with a j": the game chose the
 size by one measure and the button cut the label by a narrower one. One rule

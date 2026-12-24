@@ -31964,6 +31964,11 @@ msgstr "Время: %u ч"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
+msgid "Letters: %s"
+msgstr "Буквы: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
 msgid "Nearby: %s"
 msgstr "Рядом: %s"
 

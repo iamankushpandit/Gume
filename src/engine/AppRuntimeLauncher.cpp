@@ -298,6 +298,7 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
         return;
     }
     if (on == LauncherLayout::Press::Search) {
+        host.playSound(Sound::Select);
         host.openSearch();
         return;
     }
@@ -427,7 +428,6 @@ void LauncherApp::drawHeader(GameHost& host) {
                     ? static_cast<int16_t>(tft.textWidth(BleBeacon::configured().deviceId, Ui::Type::Caption) + 8)
                     : 0;
         m.copyrightEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
-        m.search = false;   // the letters-off setting turns this on
         LauncherLayout::setHeaderMeasures(m);
     }
     drawName(host);

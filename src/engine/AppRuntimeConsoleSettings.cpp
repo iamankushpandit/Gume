@@ -307,6 +307,15 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              a.board_.setFindAlertEnabled(on);
              return nullptr;
          }},
+        /* The launcher's A to Z letters, as Settings' Letters button. */
+        {"letters", "on|off", nullptr,
+         [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.lettersShown()); },
+         [](BrainoApp& a, const char* v) -> const char* {
+             bool on = false;
+             if (!parseOnOff(v, on)) return "range letters is on|off";
+             a.board_.setLettersShown(on);
+             return nullptr;
+         }},
         {"light", "on|off", nullptr,
          [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.rgbEnabled()); },
          [](BrainoApp& a, const char* v) -> const char* {

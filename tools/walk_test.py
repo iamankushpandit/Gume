@@ -2665,6 +2665,61 @@ def check_letters(walk: "Walk"):
     check_named_tile(walk, rail)
 
 
+def check_letters_off(walk: "Walk"):
+    """The letters switched off from the cable (issue 207): no rail beside
+    the tiles, and its search first among the header's controls. A page
+    turned by the remote's arrows and by a finger, the search opened from the
+    header by keys and by a finger, and the letters switched back on."""
+    walk.at("The launcher with its letters off")
+    for line in ("unlock 0000", "set letters off", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+            return
+    walk.home()
+    walk.c.settle(0.5)
+    tiles = walk.tiles()
+    right = max(box[2] for _, box in tiles)
+    beside = [b["n"] or str(b["b"]) for b in walk.boxes
+              if not b["h"] and b["b"][0] > right and b["n"] not in ("Prev", "Next")]
+    if beside:
+        walk.fail(f"with the letters off, beside the tiles: {beside}")
+    if "search" not in walk.names(True):
+        walk.fail(f"with the letters off, no search in the header (has {walk.names(True)})")
+        return
+    walk.check("Launcher, letters off", walk.launcher_header | {"search"})
+    # A page by the arrows and OK, and back by a finger on Prev.
+    if not walk.choose("Next") or not walk.wait(lambda: walk.tiles() != tiles, 3):
+        walk.fail("Next by keys turns no page with the letters off")
+        return
+    prev = walk.boxes[walk.find("Prev")]["b"]
+    walk.c.tap((prev[0] + prev[2]) // 2, (prev[1] + prev[3]) // 2)
+    if not walk.wait(lambda: walk.tiles() == tiles, 3):
+        walk.fail("a finger on Prev does not turn back to the first page with the letters off")
+    # The search by the arrows and OK, then by a finger.
+    if not walk.choose("search", header=True) or not walk.wait_screen("Search"):
+        walk.fail(f"OK on the header's search does not open the search (on {walk.s['screen']!r})")
+        return
+    walk.home()
+    box = walk.boxes[walk.find("search", header=True)]["b"]
+    walk.c.tap((box[0] + box[2]) // 2, (box[1] + box[3]) // 2)
+    if not walk.wait_screen("Search"):
+        walk.fail(f"a finger on the header's search does not open it (on {walk.s['screen']!r})")
+        return
+    walk.home()
+    for line in ("unlock 0000", "set letters on", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+            return
+    walk.home()
+    walk.c.settle(0.5)
+    if "search" in walk.names(True):
+        walk.fail("with the letters back on, the header still has a search")
+    if not any(not b["h"] and b["b"][0] > max(x[2] for _, x in walk.tiles()) and b["n"] not in ("Prev", "Next")
+               for b in walk.boxes):
+        walk.fail("with the letters back on, there is no rail beside the tiles")
+    print("  letters off: no rail, a page by keys and by touch, the search by both; back on", flush=True)
+
+
 KEYPAD_KEYS = set("1234567890QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm") | {
     "abc", "ABC", "SPACE", "DEL", "OK"}
 
@@ -3409,11 +3464,13 @@ def main() -> int:
             try:
                 small = Path(tmp) / "small"
                 small.mkdir()
-                console = Console(args.binary, small, "%dx%d" % SMALL_PANEL, extra=extra)
+                console = Console(args.binary, small, "%dx%d" % SMALL_PANEL,
+                                  extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
                 walk.c, walk.admin, walk.pose = console, False, False
                 walk.guest_told = False
                 check_notices(walk)
                 check_letters(walk)
+                check_letters_off(walk)
                 check_carry_on_upright(walk)
                 check_ring_on_answers(walk)
                 check_splash_by_keys(walk)

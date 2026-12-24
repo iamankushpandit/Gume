@@ -268,7 +268,7 @@ public:
      * administrator alone, and every player needs to reach the name. Phone is
      * the phone control, a rounded body with a screen and a button cut out.
      * Rotate is the rotation lock, a ring of two arrows (Ui::drawRotateIcon). */
-    enum class Icon : uint8_t { Settings, Lock, Mute, Home, Profile, Phone, Rotate };
+    enum class Icon : uint8_t { Settings, Lock, Mute, Home, Profile, Phone, Rotate, Search };
     bool iconTarget(Icon icon, int16_t& fx, int16_t& fy) const;
 
     /* The tab after the selected one in the screen's tab strip, wrapping to
@@ -375,11 +375,12 @@ private:
         uint8_t count[6] = {0};
         int32_t bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;   // round all its round fills: Profile's button
     };
-    static constexpr int ICON_KINDS = 7;
+    static constexpr int ICON_KINDS = 8;
     static constexpr int ICON_SLOTS = 5;
     IconTrack icons_[ICON_KINDS][ICON_SLOTS];
     uint8_t iconsRot_ = 0xFF;
     bool iconsGear_ = false;   // the gear was shown when they were placed: it moves the others
+    bool iconsLetters_ = true; // so were the launcher's letters: without them the search is one more
     const IconTrack* iconTrack(Icon icon) const;
     bool iconDrawn(Icon icon, int slot) const;
     void placeIcons();

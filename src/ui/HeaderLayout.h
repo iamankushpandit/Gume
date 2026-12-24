@@ -302,7 +302,8 @@ inline Layout layout(const Facts& f) {
     if (!found) {   // cut: the name has what the line leaves it
         L.gap = LEAST_GAP;
         L.caption = true;
-        const int16_t others = i16(leftPart(f, 0, L.idBeside) - f.nameX);
+        /* An ID above the name is on another row and takes nothing from it. */
+        const int16_t others = L.idBeside ? i16(leftPart(f, 0, true) - f.nameX) : i16(0);
         nameW = i16(leftAt(LEAST_GAP) - (2 * LINE_FREE + 1) - f.nameX - (others > 0 ? others : 0));
         if (nameW < 2 * NAME_TIGHT + 2) nameW = i16(2 * NAME_TIGHT + 2);
         L.textX = i16(f.nameX + NAME_TIGHT);

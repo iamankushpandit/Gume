@@ -137,6 +137,13 @@ bool s_measured = false;
 Rect rectOf(const HeaderLayout::Box& b) { return Rect{b.x, b.y, b.w, b.h}; }
 }   // namespace
 
+namespace {
+LettersShownQuery s_lettersShown = nullptr;
+}
+
+void setLettersShownQuery(LettersShownQuery query) { s_lettersShown = query; }
+bool lettersShown() { return s_lettersShown == nullptr || s_lettersShown(); }
+
 void setHeaderMeasures(const HeaderMeasures& m) {
     s_measures = m;
     s_measured = true;
@@ -153,7 +160,7 @@ HeaderLayout::Facts headerFacts(Board::LayoutMode mode, int16_t screenW) {
     if (m.idW > 0) signs |= signBit(Bluetooth);
     if (cardShown()) signs |= signBit(Card);
     if (Ui::settingsShown()) signs |= signBit(Gear);
-    if (m.search) signs |= signBit(Search);
+    if (!lettersShown()) signs |= signBit(Search);
     if (PhoneLink::offered()) signs |= signBit(Phone);
     if (DevicePose::available()) signs |= signBit(Rotate);
     if (Board::hasSound()) signs |= signBit(Speaker);
@@ -371,7 +378,10 @@ Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH) {
     if (mode != Board::LayoutMode::Vertical) {
         return GRID_WIDE;
     }
-    const int16_t usableW = static_cast<int16_t>(screenW - railCellW(screenW, screenH) - TILE_GAP);
+    /* Beside the rail where the letters are shown; the whole width where not. */
+    const int16_t usableW = lettersShown()
+        ? static_cast<int16_t>(screenW - railCellW(screenW, screenH) - TILE_GAP)
+        : screenW;
     const uint8_t n = (usableW - TILE_GAP * 4) / 3 >= MIN_DENSE_TILE_W ? 3 : 2;
     return Grid{n, n};
 }
@@ -389,7 +399,7 @@ Rect railArea(Board::LayoutMode mode, int16_t screenW, int16_t screenH, int16_t 
 }
 
 int16_t railWidth(Board::LayoutMode mode, int16_t screenW, int16_t screenH, uint8_t letters) {
-    if (letters == 0) return 0;
+    if (letters == 0 || !lettersShown()) return 0;
     const Rect area = railArea(mode, screenW, screenH, 0);
     const uint8_t cols = LetterRail::Geometry::colsFor(area.h, letters);
     return static_cast<int16_t>(cols * railCellW(screenW, screenH));

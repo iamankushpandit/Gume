@@ -98,6 +98,7 @@ void BrainoApp::begin() {
     s_settingsBoard = &board_;
     s_settingsApp = &appById("settings");
     Ui::setSettingsShownQuery(settingsOpenToPlayer);
+    LauncherLayout::setLettersShownQuery([]() { return s_settingsBoard == nullptr || s_settingsBoard->lettersShown(); });
     s_runtime = this;
     Ui::setTopBarNoticeQuery([]() -> const char* {
         return s_runtime != nullptr ? s_runtime->topBarNotice() : nullptr;

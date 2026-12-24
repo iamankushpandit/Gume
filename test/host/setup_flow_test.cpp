@@ -325,6 +325,16 @@ static void testTour() {
           "the Portal+ takes no cards though its image has card games: no card page");
     CHECK(tourNext(TourPage::Games, portal()) == TourPage::Apps, "on the Portal+, the apps after the games");
     CHECK(tourCount(portal()) == TOUR_PAGE_COUNT - 1, "the Portal+ shows every page but the card's");
+    /* The letters switched off (issue 207): their page goes, the rest stay. */
+    {
+        Facts off = board();
+        off.noLetters = true;
+        CHECK(!shown(TourPage::Pages, off), "letters off: no page about them");
+        CHECK(shown(TourPage::Pages, board()), "letters on, as a console starts: their page");
+        CHECK(tourNext(TourPage::Tiles, off) == TourPage::Name, "letters off: the name after the tiles");
+        CHECK(tourBack(TourPage::Name, off) == TourPage::Tiles, "letters off: back from the name is the tiles");
+        CHECK(tourCount(off) == tourCount(board()) - 1, "letters off: one page fewer");
+    }
     /* Both halves, every way: the page needs the image's card games AND a
      * console that takes a card. */
     CHECK(cardsTaken(true, true), "card games in the image, a console that takes cards: the page");

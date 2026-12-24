@@ -210,6 +210,11 @@ letter an accented capital goes under -- is not a comparison of bytes.
 `check_lang.py` refuses more than the 31 letters a 320x240 rail holds, in
 three columns. **A stop is drawn as `Geometry::box()` says and never under
 `SMALLEST_STOP` (12px)**, the least the d-pad's selector takes for a control.
+**The rail may be switched off** (issue 207): `LauncherLayout::lettersShown()`
+answers the console's setting, `railWidth()` is then 0 and nothing of the rail
+is drawn or pressed, and `searchRect()` puts its search in the header's
+pressed row instead. LetterRail itself does not know: it is asked for no
+stops.
 Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
 (`engine/AppRuntimeLauncherRail.cpp`) and `LauncherLayout::railArea()` /
 `railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the

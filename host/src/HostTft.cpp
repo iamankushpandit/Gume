@@ -436,6 +436,9 @@ void TFT_eSPI::placeIcons() {
         {LauncherLayout::topBarRotateRect(w), LauncherLayout::rotateRect(Mode::Horizontal, w),
          LauncherLayout::rotateRect(Mode::Vertical, w), LauncherLayout::pickerRotateRect(w, h),
          LauncherLayout::setupRotateRect(w)},
+        /* Only the launcher, and only with its letters off (issue 207). */
+        {Rect{}, LauncherLayout::searchRect(Mode::Horizontal, w), LauncherLayout::searchRect(Mode::Vertical, w),
+         Rect{}, Rect{}},
     };
     for (int i = 0; i < ICON_KINDS; ++i) {
         for (int j = 0; j < ICON_SLOTS; ++j) {
@@ -449,10 +452,13 @@ void TFT_eSPI::placeIcons() {
     }
     iconsRot_ = rotation_;
     iconsGear_ = Ui::settingsShown();
+    iconsLetters_ = LauncherLayout::lettersShown();
 }
 
 void TFT_eSPI::noteIconPrim(Prim prim, int32_t x0, int32_t y0, int32_t x1, int32_t y1) {
-    if (iconsRot_ != rotation_ || iconsGear_ != Ui::settingsShown()) placeIcons();
+    if (iconsRot_ != rotation_ || iconsGear_ != Ui::settingsShown() || iconsLetters_ != LauncherLayout::lettersShown()) {
+        placeIcons();
+    }
     if (vpDatum_) {
         x0 += vpX_; x1 += vpX_;
         y0 += vpY_; y1 += vpY_;
@@ -507,6 +513,8 @@ bool TFT_eSPI::iconDrawn(Icon icon, int slot) const {
             return n(Prim::RoundFill) >= 1 && n(Prim::CircleFill) >= 1;
         case Icon::Rotate:     // the ring, as two discs, and its two arrowheads
             return n(Prim::CircleFill) >= 2 && n(Prim::Triangle) >= 2;
+        case Icon::Search:     // Ui::drawSearchSign(): the magnifier's ring, as two circles
+            return n(Prim::CircleOutline) >= 2;
     }
     return false;
 }

@@ -126,6 +126,7 @@ private:
     Rect bleRect() const;
     Rect wifiRect() const;
     Rect languageRect() const;
+    Rect lettersRect() const;
     Rect ntpSyncRect() const;
     Rect nearbyRect() const;
     Rect resetRect() const;

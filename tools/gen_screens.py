@@ -3022,8 +3022,11 @@ def settings_device(position="Landscape"):
     button(d, (8, 92, 96, 30), "Light: On")
     button(d, (112, 92, 96, 30), "Beacon: On")
     button(d, (216, 92, 96, 30), "Sync: 6h")
-    button(d, (8, 126, 144, 30), "Network", ACCENT, on_fill(ACCENT))
-    button(d, (164, 126, 144, 30), "< English >")
+    # The third row is in thirds as well since issue 207: Network, the
+    # language, and Letters -- the launcher's A to Z rail.
+    button(d, (8, 126, 96, 30), "Network", ACCENT, on_fill(ACCENT))
+    button(d, (112, 126, 96, 30), "< English >")
+    button(d, (216, 126, 96, 30), "Letters: On")
     button(d, (8, 160, 144, 30), "Nearby: On")
     button(d, (164, 160, 144, 30), "Reset device", shade(ERROR, 70), on_fill(shade(ERROR, 70)))
     d.text((8, 194), "Brightness", font=F1, fill=MUTED)

@@ -58,7 +58,6 @@ struct HeaderMeasures {
     int16_t nameTextW = 0;
     int16_t nameCaptionW = 0;
     int16_t idW = 0;         // 0 while the beacon is off: no ID and no Bluetooth sign
-    bool search = false;     // the magnifier, while the letters down the side are off
     int16_t copyrightEnd = 118;   // lying down, the copyright's right edge, under the mark
 };
 void setHeaderMeasures(const HeaderMeasures& m);
@@ -69,6 +68,13 @@ Rect signRect(Board::LayoutMode mode, int16_t screenW, HeaderLayout::Sign s);
 Rect signSlot(Board::LayoutMode mode, int16_t screenW, HeaderLayout::Sign s);
 
 Rect lockRect(Board::LayoutMode mode, int16_t screenW);
+/* WHETHER THE A TO Z LETTERS ARE SHOWN (issue 207). The console's setting,
+ * asked live like Ui::settingsShown(); unset, they are. Off, the rail has no
+ * width, the tiles take its place and its search becomes one of the header's
+ * signs: searchRect(), an empty rect while the letters are shown. */
+using LettersShownQuery = bool (*)();
+void setLettersShownQuery(LettersShownQuery query);
+bool lettersShown();
 int16_t headerHeight(Board::LayoutMode mode);
 Rect gearRect(Board::LayoutMode mode, int16_t screenW);
 Rect searchRect(Board::LayoutMode mode, int16_t screenW);

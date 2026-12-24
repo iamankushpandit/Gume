@@ -198,7 +198,10 @@ that start with it. The letters come from the games themselves, so a new game
 adds its own. The last stop, a small computer, opens About, Settings, Wi-Fi,
 Nearby and the other system screens, which sit after the games on a page of
 their own. On the Attaky Core and the Anbernic the arrow keys reach every
-letter like any other button. The writing on the tiles is one size in
+letter like any other button. Where the letters are more in the way than
+useful -- a small touch panel -- **Settings → Device → Letters** switches them
+off: the tiles take their width, and the search moves to a magnifier at the
+start of the header's controls. The writing on the tiles is one size in
 portrait and landscape alike, chosen so that every name fits both ways.
 
 **Changing player.** The button at the top of the home screen has the name of

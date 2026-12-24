@@ -31964,6 +31964,11 @@ msgstr "Heure : %u h"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
+msgid "Letters: %s"
+msgstr "Lettres : %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
 msgid "Nearby: %s"
 msgstr "Proches : %s"
 

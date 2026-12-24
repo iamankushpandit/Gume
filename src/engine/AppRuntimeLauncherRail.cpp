@@ -258,6 +258,7 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
     mix(static_cast<uint32_t>(w) << 16 | static_cast<uint16_t>(h));
     mix(static_cast<uint32_t>(Lang::current()) << 8 | total);
     mix(own ? (tallNow ? 3u : 2u) : 1u);
+    mix(LauncherLayout::lettersShown() ? 5u : 4u);   // the tiles' width
     for (uint8_t i = 0; i < total; ++i) {
         mix(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&host.launcherEntry(i))));
     }

@@ -29,7 +29,8 @@
  *
  * Every combination is tried: a panel from 240 to 640 wide, both ways up; the
  * administrator, who has the gear, and a player; with and without the beacon,
- * a battery, phones, a rotation lock and a card slot, and, built again by
+ * a battery, phones, a rotation lock, a card slot and the A to Z letters
+ * (issue 207), and, built again by
  * launcher_header_silent_test.cpp, with no sound. One is left out, because
  * no console has it: a rotation lock, which only a tablet shows, on less
  * than the narrowest tablet's layout, 341x256 lying down and 256 wide upright.
@@ -58,7 +59,7 @@
 /* ---- the console this header is on -------------------------------------- */
 
 static struct Console {
-    bool gear = false, battery = false, phone = false, rotate = false, cards = false;
+    bool gear = false, battery = false, phone = false, rotate = false, cards = false, letters = true;
 } console;
 
 bool Ui::settingsShown() { return console.gear; }
@@ -86,9 +87,9 @@ static int failures = 0;
 
 static const char* where(Board::LayoutMode mode, int w) {
     static char text[96];
-    std::snprintf(text, sizeof(text), "%s %d%s%s%s%s%s", mode == Board::LayoutMode::Vertical ? "upright" : "lying",
+    std::snprintf(text, sizeof(text), "%s %d%s%s%s%s%s%s", mode == Board::LayoutMode::Vertical ? "upright" : "lying",
                   w, console.gear ? " gear" : "", console.battery ? " battery" : "", console.phone ? " phone" : "",
-                  console.rotate ? " rotate" : "", console.cards ? " cards" : "");
+                  console.rotate ? " rotate" : "", console.cards ? " cards" : "", console.letters ? "" : " no-letters");
     return text;
 }
 
@@ -158,7 +159,13 @@ static void header(Board::LayoutMode mode, int16_t w, bool beacon) {
     for (int i = 0; i < n; ++i) {
         CHECK(apart(all[i].r, mark) && apart(all[i].r, copyright), mode, w, "%s on the brand", all[i].what);
     }
-    CHECK(H.fits, mode, w, "no room for nine letters");
+    /* Every sign there is at 320 leaves nine letters no room: the RG40XX V's
+     * administrator, on the air, with the letters off. Such a name is cut, and
+     * keeps five letters, so "Admin" is whole. */
+    const bool everySign = !upright && w < 328 && beacon && console.gear && console.battery && console.phone &&
+                           console.cards && !console.letters;
+    if (everySign) CHECK(H.textW >= 5 * LETTER, mode, w, "a name cut to %d", H.textW);
+    else CHECK(H.fits, mode, w, "no room for nine letters");
     CHECK(H.sign[Gear].empty() != console.gear, mode, w, "the gear");
     CHECK(H.sign[Speaker].empty() == !Board::hasSound(), mode, w, "the speaker");
     CHECK(H.sign[Phone].empty() != console.phone && H.sign[Rotate].empty() != console.rotate &&
@@ -221,15 +228,46 @@ static void afterTheSelector() {
     CHECK(asked != std::string::npos && asked > selector, none, 0, "the header's press is worked out too early");
 }
 
+/* The letters off (issue 207): the rail takes nothing, and the tiles reach the
+ * panel's right edge with the gap they keep from its left one, wider than
+ * beside the rail, on the same grid but where a rail held a column back. */
+static void noRail(Board::LayoutMode mode, int16_t w, int16_t h) {
+    namespace L = LauncherLayout;
+    console.letters = true;
+    const int16_t railW = L::railWidth(mode, w, h, 28);
+    const Rect beside = L::tileRect(0, mode, w, h, railW);
+    const L::Grid withRail = L::grid(mode, w, h);
+    console.letters = false;
+    CHECK(L::railWidth(mode, w, h, 28) == 0, mode, w, "a rail of %d with the letters off", L::railWidth(mode, w, h, 28));
+    const L::Grid g = L::grid(mode, w, h);
+    CHECK(g.cols >= withRail.cols && g.rows == g.cols * withRail.rows / withRail.cols, mode, w, "a %dx%d grid, %dx%d with the rail",
+          g.cols, g.rows, withRail.cols, withRail.rows);
+    const Rect last = L::tileRect(static_cast<uint8_t>(g.cols - 1), mode, w, h, 0);
+    const int16_t right = static_cast<int16_t>(w - (last.x + last.w));
+    CHECK(right >= L::TILE_GAP && right < L::TILE_GAP + g.cols + 1, mode, w, "the last column ends %d from the edge", right);
+    if (g.cols == withRail.cols) {
+        const Rect first = L::tileRect(0, mode, w, h, 0);
+        CHECK(first.w > beside.w, mode, w, "tiles %d wide, %d beside the rail", first.w, beside.w);
+    }
+    console.letters = true;
+}
+
 int main() {
     afterTheSelector();
+    LauncherLayout::setLettersShownQuery([]() { return console.letters; });
+    for (int16_t w = 240; w <= 640; w = static_cast<int16_t>(w + 8)) {
+        for (int16_t h = 240; h <= 640; h = static_cast<int16_t>(h + 8)) {
+            noRail(w < h ? Board::LayoutMode::Vertical : Board::LayoutMode::Horizontal, w, h);
+        }
+    }
     /* The button's corners are the theme's, and never make it a pill. */
     for (const uint8_t radius : {0, 4, 6, 8, 10}) {
         themeRadius = radius;
         const int16_t r = LauncherLayout::nameRadius();
         CHECK(r == (radius < 6 ? radius : 6), Board::LayoutMode::Horizontal, 0, "a theme's %d gives %d", radius, r);
     }
-    for (int bits = 0; bits < 32; ++bits) {
+    for (int bits = 0; bits < 64; ++bits) {
+        console.letters = !(bits & 32);
         console.gear = bits & 1;
         console.battery = bits & 2;
         console.phone = bits & 4;

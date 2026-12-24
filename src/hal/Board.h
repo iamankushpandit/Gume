@@ -557,6 +557,12 @@ public:
 
     bool wakeLockEnabled();
     void setWakeLockEnabled(bool enabled);
+    /* Whether the launcher shows its A to Z letters (issue 207). On by
+     * default; off, the rail goes and its search moves into the header. The
+     * console's, like the theme, and RAM-mirrored because every launcher
+     * paint and press asks it. */
+    bool lettersShown();
+    void setLettersShown(bool shown);
     /* Which screen saver runs: a Savers::Style, stored as its number. Global
      * and RAM-mirrored like the rest of the idle settings; Board does not
      * know the styles, so it stores whatever it is given and Savers decides
@@ -1034,6 +1040,8 @@ private:
      * it, and it never changes while the device is up. */
     char cachedDeviceId_[20] = {0};
     bool cachedWakeLock_ = true;
+    bool lettersCached_ = false;
+    bool cachedLetters_ = true;
     bool deepSleepCached_ = false;
     bool cachedDeepSleep_ = false;
     bool screenPinCached_ = false;

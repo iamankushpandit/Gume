@@ -137,6 +137,7 @@ static const char* iconName(TFT_eSPI::Icon icon) {
         case TFT_eSPI::Icon::Phone: return "phone";
         case TFT_eSPI::Icon::Rotate: return "rotate";
         case TFT_eSPI::Icon::Settings: return "gear";
+        case TFT_eSPI::Icon::Search: return "search";
     }
     return "";
 }
@@ -195,7 +196,8 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
         logicalToFrame(t.x + t.w - 1, t.bottom - 1, bx, by);
         out[count++] = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), false, "tab"};
     }
-    for (const Icon icon : {Icon::Home, Icon::Profile, Icon::Lock, Icon::Mute, Icon::Phone, Icon::Rotate, Icon::Settings}) {
+    for (const Icon icon : {Icon::Home, Icon::Profile, Icon::Search, Icon::Lock, Icon::Mute, Icon::Phone, Icon::Rotate,
+                            Icon::Settings}) {
         const IconTrack* t = iconTrack(icon);
         if (!t || count >= max) continue;
         /* The player's name is a button as wide as the name, not as the room

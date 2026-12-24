@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**193 promises: 154 proved by a test, 19 only by hand, 20 open.**
+**194 promises: 155 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -385,6 +385,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 191 | On Elements' Explore a line goes round each family's area, every gas has a folded corner and every liquid waves along its foot, told apart by shape and not by colour, seen in every theme, lit and dimmed | README | `element_atom_test.cpp` (the line on every side where another family or nobody is, on no other, and closed at every corner; eleven gases and two liquids; both marks on every size of square, clear of the symbol), `check_contrast.py` (the line beside every family dimmed, the marks on each family's tint, lit and dimmed), `walk_test.py` (a square picked and left is as it was, its mark and its family's line with it) | source, PC | host, plan, walk, walk-cards | test |
 | 192 | Settings' Set up again asks the administrator's PIN as it opens, 0000 as well, and its Close goes back to Settings; Change admin PIN asks the present PIN before the new one; Reset device's Tap to ERASE asks it before anything is erased | README, PRIVACY | `setup_flow_test.cpp` (Set up again always asks), `walk_test.py` (admin_doors: the pad as it opens, a wrong PIN refused, Close back to Settings, and two wrong present PINs change nothing, by keys and by touch; reset_device: a wrong PIN after Tap to ERASE erases nothing), `phone_guard_test.py` (editing: neither opens past its PIN from a phone) | source, PC | host, walk | test |
 | 193 | The home screen's signs stand in straight columns from the right edge, two rows that differ by one at most, one gap between every two, the time over the battery second from the right (with no battery: the time beside the check, the rows split nearest in width, the narrower spread to the same ends), a thin line between them and the name, and nothing missing leaves a hole | README | `header_layout_test.cpp`: every set of signs, both ways up, panels 240 to 640 wide, times 28 to 39 wide, with and without a battery and the ID, names of one to nine letters: the rows, the columns, the one gap from 9 down to 6, nothing overlapping, the line free on both sides, the name whole wherever a console has the room, and every press area meeting its neighbours half way | source | host | test |
+
+## The launcher's letters switched off
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 194 | Settings' Letters switch takes the A to Z letters off the home screen: the tiles take their width, the search is the first control of the header, the same size as the padlock, every player's whole name still fits beside it, and the d-pad reaches it; switched on again, all is as it was | README, CHANGELOG (issue 207) | `launcher_header_test.cpp` (the header with and without the letters at every width and set of controls; no rail and tiles to the edge on every panel); `setup_flow_test.cpp` (the tour's letters page only with them on); `walk_test.py` `check_letters_off()` (switched off from the cable, a page by keys and by touch, the search from the header by both, switched on again) | source, PC | host, walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 

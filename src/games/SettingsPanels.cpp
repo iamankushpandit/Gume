@@ -42,6 +42,11 @@ using Lang::tr;
  * theme: whoever landed on one they cannot read knows their own when it
  * comes round.
  *
+ * The third row is in thirds too since issue 207: Network, Language and
+ * Letters -- whether the launcher shows its A to Z letters -- the shortest
+ * labels left, beside the language because both are about what the screens
+ * show.
+ *
  * Nearby is deliberately next to Beacon's row rather than beside it: it does
  * nothing unless Beacon is on, and reading downwards is the order you have to
  * turn them on in. */
@@ -124,8 +129,9 @@ Rect SettingsApp::layoutRect() const {
 Rect SettingsApp::lightRect()   const { return gridThird(1, 0); }
 Rect SettingsApp::bleRect()     const { return gridThird(1, 1); }
 Rect SettingsApp::ntpSyncRect() const { return gridThird(1, 2); }
-Rect SettingsApp::wifiRect()    const { return gridCell(2, 0); }
-Rect SettingsApp::languageRect() const { return gridCell(2, 1); }
+Rect SettingsApp::wifiRect()    const { return gridThird(2, 0); }
+Rect SettingsApp::languageRect() const { return gridThird(2, 1); }
+Rect SettingsApp::lettersRect()  const { return gridThird(2, 2); }
 Rect SettingsApp::nearbyRect()  const { return gridCell(3, 0); }
 Rect SettingsApp::resetRect()   const { return gridCell(3, 1); }
 
@@ -348,6 +354,9 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     snprintf(label, sizeof(label), "< %s >", Lang::ownName(Lang::current()));
     Ui::drawButton(tft, languageRect(), label,
+                   admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
+    snprintf(label, sizeof(label), tr("Letters: %s"), board.lettersShown() ? tr("On") : tr("Off"));
+    Ui::drawButton(tft, lettersRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     /* Greyed, not hidden, when the beacon is off: the control is what tells
      * you the feature exists and what it depends on. */
