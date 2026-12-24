@@ -11,6 +11,7 @@
 
 #include "engine/Game.h"
 #include "engine/Savers.h"
+#include "games/PickerEdit.h"
 #include "hal/PlayerLook.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
@@ -20,6 +21,10 @@ public:
     const char* title() const override;
     void begin(GameHost& host) override;
     void update(GameHost& host, const TouchPoint& touch) override;
+    /* Back from the saver, sleep or the lock screen, and on the way out: the
+     * PIN given for editing is forgotten (PickerEdit, issue 188). */
+    void resume(GameHost& host, uint32_t awayMs) override;
+    void end(GameHost& host) override;
     /* Two-phase, but deliberately NOT a partial-repaint screen -- see the
      * note above renderStatic() in the .cpp, and its entry in
      * docs/RENDER_AUDIT.md. */
@@ -73,7 +78,19 @@ private:
     /* What a successful PIN entry should do. Both routes into the admin
      * profile are gated: switching to it, and opening its Edit menu (which
      * leads to rename and to the per-profile game list). */
-    enum class PinPurpose : uint8_t { Switch, OpenMenu };
+    enum class PinPurpose : uint8_t { Switch, OpenMenu, AddPlayer };
+
+    /* Editing players is the administrator's alone (PickerEdit.h): whether
+     * the pencils and Add Player are there, and whether a change may be made
+     * now. Every door to a change asks editAllowed() itself. */
+    bool editShown(Board& board) const;
+    bool editAllowed(Board& board) const;
+    bool editPhase() const;
+    /* A pencil, or Add Player (profile 0xFF): the PIN first, once a visit. */
+    void openEdit(Board& board, uint8_t profile);
+    void startAddPlayer();
+    bool mayRemove(Board& board) const;
+    PickerEdit::Visit edit_;
 
     Rect headerRect(int16_t screenW, int16_t screenH) const;
     Rect pinKeyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;

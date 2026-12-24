@@ -808,6 +808,64 @@ def slow(binary: str, tmp: Path) -> list[str]:
     return walk.failures
 
 
+def editing(binary: str, tmp: Path) -> list[str]:
+    """Issue 188: a phone's remote edits nobody without the PIN. With the
+    administrator in use, a pencil pressed from a phone by key or by touch
+    brings the PIN pad, never a player's menu; with a player in use the
+    picker has no pencil and no Add Player, and a touch where they stood, or
+    a letter typed, change nothing the cable can see."""
+    console, walk, phone = start(binary, tmp / "editing")
+    try:
+        walk.at("The administrator's picker, from a phone")
+        if not open_pad(walk):
+            return walk.failures
+        walk.pin(RIGHT)
+        walk.wait_screen("Launcher")
+        walk.home()
+        walk.picker()
+        spots = [walk.pencil("Ben"), walk.pencil("Admin")]
+        add = walk.find("Add Player")
+        if None in spots or add < 0:
+            walk.fail(f"the administrator has no pencils or no Add Player ({walk.names()})")
+            return walk.failures
+        spots.append(walk.boxes[add]["b"])
+        w, h = laid_out(console)
+        for way in ("keys", "touch"):
+            for spot in spots:
+                walk.press_box(way, spot)
+                if not on_pad(walk) or walk.find("Remove") >= 0 or walk.find("Q") >= 0:
+                    walk.fail(f"a pencil or Add Player by the phone's {way} opened "
+                              f"{walk.names()[:12]} without the PIN")
+                    return walk.failures
+                walk.c.press("back")
+                walk.wait(lambda: walk.find("Guest") >= 0, 3.0)
+        walk.at("A player's picker, from a phone")
+        walk.choose("Ben")
+        walk.wait_screen("Launcher")
+        walk.home()
+        walk.picker()
+        if walk.find("Add Player") >= 0 or walk.pencil("Ben") or walk.pencil("Admin"):
+            walk.fail(f"Ben's picker has a pencil or Add Player ({walk.names()})")
+        for spot in spots:
+            walk.press_box("touch", spot)
+            phone.send("text Z")         # a letter typed; Enter would choose the bubble the ring is on
+            walk.c.settle(0.4)
+            if walk.s["screen"] != "Profiles" or walk.find("Guest") < 0 or on_pad(walk) \
+                    or walk.find("Remove") >= 0 or walk.find("Q") >= 0:
+                walk.fail(f"a phone's touch where a pencil stood opened {walk.names()[:12]} for Ben")
+                break
+        ask(walk, "unlock 0000")
+        names = re.findall(r'\bp\d="([^"]*)"', console.ask("profiles"))
+        ask(walk, "lock")
+        if any(n not in ("Admin", "Ben") for n in names):
+            walk.fail(f"a phone changed the players: {console.reply!r}")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    stop(console, walk)
+    return walk.failures
+
+
 def codes(binary: str, tmp: Path) -> list[str]:
     """The television's code: three wrong ones, from two phones between them,
     and even the right one waits; and a phone that never got it right still
@@ -1432,7 +1490,7 @@ def dark(binary: str, tmp: Path) -> list[str]:
 
 SCENARIOS = {"unpaired": unpaired, "three": three, "batch": batch, "early": early, "gate": gate, "queued": queued,
              "late": late, "slow": slow, "codes": codes, "seat": seat, "card": card, "moved": moved,
-             "forgotten": forgotten, "session": session, "dark": dark}
+             "forgotten": forgotten, "session": session, "dark": dark, "editing": editing}
 
 
 def prepare(binary: str, folder: Path) -> list[str]:

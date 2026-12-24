@@ -276,6 +276,14 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
     drawLetter(tft, p.cx, p.cy, p.r, name, tones.ink);
     drawUnder(tft, p, name, Ui::text(), inUse);
     if (profile == Board::GUEST_INDEX) return;
+    /* The only sign that this one will ask for a PIN, so it has to be seen
+     * before the tap and not after -- by everybody. */
+    if (board.isAdminProfile(profile)) {
+        Ui::drawAdminSign(tft, signRect(p.lx, p.ly, p.lr), Ui::text(), Ui::bg());
+    }
+    /* The pencil is the administrator's (issue 188); the tour's picture is
+     * drawn as the administrator sees it. */
+    if (!picture_ && !editShown(board)) return;
     /* The pencil stands bare on the ground, as the shield does. What the d-pad
      * stops on is round it, a fill and an outline in the ground's own colour:
      * nothing to see until the ring is on it, and the same nothing after. */
@@ -283,11 +291,6 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
     tft.fillRoundRect(stop.x, stop.y, stop.w, stop.h, PlayerBubbles::STOP_CORNER, Ui::bg());
     tft.drawRoundRect(stop.x, stop.y, stop.w, stop.h, PlayerBubbles::STOP_CORNER, Ui::bg());
     Ui::drawEditSign(tft, signRect(p.px, p.py, p.lr), Ui::text(), Ui::bg());
-    /* The only sign that this one will ask for a PIN, so it has to be seen
-     * before the tap and not after. */
-    if (board.isAdminProfile(profile)) {
-        Ui::drawAdminSign(tft, signRect(p.lx, p.ly, p.lr), Ui::text(), Ui::bg());
-    }
 }
 
 void ProfileApp::drawAddPlayer(Ui::Renderer& tft, uint8_t place) {
@@ -368,7 +371,7 @@ void ProfileApp::renderPick(GameHost& host) {
         const uint8_t prof = profileForRow(board, place);
         drawPlayer(host, place, prof, prof == board.activeProfile());
     }
-    if (rows < PlayerBubbles::PLACES) drawAddPlayer(tft, rows);
+    if (rows < PlayerBubbles::PLACES && (picture_ || editShown(board))) drawAddPlayer(tft, rows);
 
     if (doneShown(board)) {
         Ui::drawButton(tft, doneRect(W, H), tr("Done"), Ui::panel(), Ui::outline(), Ui::text(), false,

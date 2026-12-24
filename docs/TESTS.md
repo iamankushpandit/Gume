@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**186 promises: 147 proved by a test, 19 only by hand, 20 open.**
+**187 promises: 148 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -94,7 +94,7 @@ the board images.
 |---|---|---|---|---|---|---|
 | 41 | Guest stores nothing at all: no score, level, practice, saved game or game list | README, site, PRIVACY, DATA-FLOWS | `walk_test.py`: once the program has stopped, no setting and no file of Guest's slot, beside the files the players' visits wrote | PC | walk, walk-cards | test |
 | 42 | A game across consoles is the console's and survives a change of player and a power cut, Guest's too | README | none yet: two PC programs over the BLE loopback, one restarted | — | — | open |
-| 43 | Switching to the administrator asks the PIN, and so does the pencil beside the administrator's bubble | README, PRIVACY | `walk_test.py` (the PIN pad on the way in, and on the administrator's own Edit) | PC | walk, walk-cards | test |
+| 43 | Switching to the administrator asks the PIN, and so does the first pencil or Add Player of a visit to the picker | README, PRIVACY | `walk_test.py` (the PIN pad on the way in, on the administrator's own pencil, and on the first pencil and Add Player of each visit, by keys and by touch) | PC | walk, walk-cards | test |
 | 44 | The PIN is asked every time, even of the administrator straight after typing it | README | `walk_test.py`: the administrator chooses the administrator again and is asked | PC | walk, walk-cards | test |
 | 45 | Settings, Wi-Fi and System Info are the administrator's alone: no gear and no tile for anybody else | README, site, PRIVACY, DATA-FLOWS | `walk_test.py`: the gear is in the header for the administrator and nobody else | PC | walk, walk-cards | test |
 | 46 | Going idle or locking ends the administrator's session, and a room playing on its phones does not keep it open | README | `walk_test.py`: after the lock screen, and after the screen saver has come up by itself, the launcher has no gear; `idle_clock_test.cpp` (what the session is counted from); `phone_guard_test.py`: phones that typed no code play for longer than the idle time over the administrator's Settings, then over a quiz | source, PC | host, walk, walk-cards | test |
@@ -369,6 +369,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 186 | An answer is never cut short in its button, in any language: too long for a line, it goes onto two, and only then into the smaller letters | README | `answers_whole_test.cpp`: every answer each quiz's course can deal, and its translations, laid into that game's own button with the boards' glyph widths by the one rule `Ui::drawButton()` follows (`src/ui/ButtonText.h`) | source | host | test |
+| 187 | Only the administrator changes a player: for a player or Guest the picker has no pencil and no Add Player, and nothing opens where they stand; the administrator's PIN is good for one visit, and every rename, new player, game's tick, removal and theme asks for it again | README | `picker_edit_test.cpp` (the rule, and that each of those doors asks it), `walk_test.py` (no pencil or Add Player for Ann or Guest, by keys and by touch; the PIN once a visit), `phone_guard_test.py` (editing: a paired phone's keys and touch reach the PIN pad or nothing) | source, PC | host, walk | test |
 
 ## Checks and tests that guard how it works
 

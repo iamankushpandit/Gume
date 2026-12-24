@@ -1293,6 +1293,108 @@ class Walk:
             self.choose(d)
         self.choose("OK")
 
+    def pin_pad(self) -> bool:
+        """The administrator's PIN pad is up: the ten digits and no letters
+        (the name field's keyboard has a row of digits too)."""
+        self.c.settle(0.2)
+        return all(self.find(d) >= 0 for d in "0123456789") and self.find("Q") < 0
+
+    def edit_pin(self):
+        """After a pencil or Add Player: the PIN, if this visit has not had it."""
+        if self.pin_pad():
+            self.pin("0000")
+
+    def press_box(self, way: str, box: list):
+        """A control's box pressed by the remote's keys, or by a finger on
+        the phone's touch pad at its middle."""
+        if way == "keys":
+            self.choose(box)
+        else:
+            w, h = self.c.size
+            self.c.touch((box[0] + box[2]) / 2 / w, (box[1] + box[3]) / 2 / h)
+            self.c.settle(0.25)
+
+    def edit_is_admins(self):
+        """Issue 188: a player is changed by the administrator alone, and
+        only with the PIN given on this visit to the picker. The first pencil
+        or Add Player asks for it, by keys and by touch; it is good for the
+        rest of the visit; and it is asked again on the next. Keeps where the
+        pencils and Add Player stand for no_edit()."""
+        self.home()
+        self.at("Editing players, the administrator's")
+        if not self.picker():
+            return
+        spots = [self.pencil("Admin"), self.pencil("Ann")]
+        add = self.find("Add Player")
+        if None in spots or add < 0:
+            self.fail(f"the administrator has no pencils or no Add Player ({self.names()})")
+            return
+        spots.append(self.boxes[add]["b"])
+        self.edit_spots = spots
+        for way in ("keys", "touch"):
+            self.where = f"Ann's pencil, by {way}"
+            self.press_box(way, spots[1])
+            if not self.pin_pad():
+                self.fail(f"Ann's pencil, by {way}, asked the administrator no PIN ({self.names()[:12]})")
+                return
+            self.pin("0000")
+            if self.find("Remove") < 0:
+                self.fail(f"the right PIN, by {way}, did not open Ann's menu ({self.names()[:12]})")
+                return
+            self.choose("Cancel")
+            self.wait(lambda: self.find("Guest") >= 0, 3.0)
+            self.where = f"Add Player after the PIN, by {way}"
+            self.press_box(way, spots[2])
+            if self.pin_pad() or self.find("Q") < 0:
+                self.fail(f"Add Player, by {way}, after the PIN asked it again or opened no keyboard "
+                          f"({self.names()[:12]})")
+                return
+            self.c.press("back")
+            self.wait(lambda: self.find("Guest") >= 0, 3.0)
+            self.where = f"The administrator's pencil after the PIN, by {way}"
+            self.press_box(way, spots[0])
+            if self.pin_pad() or self.find("Remove") < 0 and self.find("Rename") < 0:
+                self.fail(f"the administrator's pencil, by {way}, asked the PIN twice in one visit "
+                          f"({self.names()[:12]})")
+                return
+            self.choose("Cancel")
+            # A new visit is a new PIN.
+            self.home()
+            if not self.picker():
+                return
+            self.where = f"Add Player on the next visit, by {way}"
+            self.press_box(way, spots[2])
+            if not self.pin_pad():
+                self.fail(f"Add Player, by {way}, on a new visit asked no PIN ({self.names()[:12]})")
+                return
+            self.c.press("back")
+            self.wait(lambda: self.find("Guest") >= 0, 3.0)
+        self.home()
+
+    def no_edit(self, player: str):
+        """Issue 188: for a player or Guest the picker has no pencil and no
+        Add Player for the selector to stop on, and a finger where they stand
+        for the administrator opens nothing."""
+        self.home()
+        self.at(f"No pencils for {player}")
+        if not self.picker():
+            return
+        self.check(f"Choose your profile as {player}", self.controls)
+        if self.find("Add Player") >= 0:
+            self.fail(f"{player} is offered Add Player")
+        for who in ("Admin", "Ann"):
+            if self.pencil(who) is not None:
+                self.fail(f"{player} has a pencil beside {who} ({self.names()})")
+        for spot, what in zip(getattr(self, "edit_spots", []), ("the administrator's pencil",
+                                                               "Ann's pencil", "Add Player")):
+            self.press_box("touch", spot)
+            if self.s["screen"] != "Profiles" or self.find("Guest") < 0 or self.pin_pad() \
+                    or self.find("Remove") >= 0 or self.find("Q") >= 0:
+                self.fail(f"a finger where {what} stands opened something for {player} "
+                          f"(on {self.s['screen']!r}: {self.names()[:12]})")
+                return
+        self.home()
+
     def guest_note(self, player: str):
         """Guest's scores are not saved: said the first time Guest is chosen
         after a start, never again, and never for anybody else."""
@@ -1646,12 +1748,17 @@ class Walk:
         if not self.picker():
             return
         self.choose("Add Player")
+        if not self.pin_pad():                       # the first edit of a visit (issue 188)
+            self.fail(f"Add Player asked the administrator no PIN ({self.names()[:12]})")
+            return
+        self.pin("0000")
         self.check("New player, the keyboard", set())
         self.c.press("back")
         if self.find("Add Player") < 0:
             self.fail("Back on the keyboard does not lead to the player list")
             return
         self.choose("Add Player")
+        self.edit_pin()
         for letter in "Ann":
             self.choose(letter)
         self.choose("OK")
@@ -1666,8 +1773,7 @@ class Walk:
         if not self.go(pencil):
             return
         self.c.press("ok", 0.12)
-        if self.find("Cancel") < 0:                  # the PIN is asked for every time
-            self.pin("0000")
+        self.edit_pin()                              # good for the visit once given
         self.check("A player's menu", set())
         for item in ("Games", "Theme and saver", "Rename"):
             self.where = "A player's menu"
@@ -1823,8 +1929,7 @@ class Walk:
             self.fail(f"no second player to edit ({self.names()})")
             return
         self.c.press("ok", 0.12)
-        if self.find("Cancel") < 0:                  # as in players()
-            self.pin("0000")
+        self.edit_pin()                              # as in players()
         self.choose("Theme and saver")
         for _ in range(3):              # the first may be the console's own
             self.choose(">")
@@ -2854,6 +2959,7 @@ def check_notices(walk: "Walk"):
         notice_both_ways(walk, folder, "the PIN pad")
         walk.c.press("back")
         walk.choose(edits[1])
+        walk.edit_pin()                     # the pad was left unanswered (issue 188)
         notice_both_ways(walk, folder, "a player's menu")
         for page, out, rows in (("Rename", "Cancel", None), ("Games", "Back", None),
                                 ("Theme and saver", "Back", 38)):
@@ -2872,6 +2978,7 @@ def check_notices(walk: "Walk"):
             walk.c.settle(0.4)
             if walk.find("Remove") < 0:          # that page led back to the player list
                 walk.choose(edits[1])
+                walk.edit_pin()
         walk.home()
         walk.picker()
         walk.choose("Guest")
@@ -2954,6 +3061,7 @@ def main() -> int:
                     walk.settings()
                     walk.pin_every_time()
                     walk.players()
+                    walk.edit_is_admins()
                     walk.set_up_again(titles)
                     walk.games("Admin")
                     walk.header_controls()      # locking ends the administrator's session
@@ -2964,8 +3072,10 @@ def main() -> int:
                     check_apps_given(walk)
                     walk.practises("Ann")
                     walk.own_theme("Ann", 1)
+                    walk.no_edit("Ann")
                     walk.be("Guest")
                     walk.practises("Guest")
+                    walk.no_edit("Guest")
                     walk.be("Admin", admin=True)
                     if titles:
                         check_cards(walk, titles)

@@ -163,15 +163,21 @@ void ProfileApp::confirmPin(GameHost& host) {
         return;
     }
     board.beepOk();
-    if (pinPurpose_ == PinPurpose::OpenMenu) {
+    if (pinPurpose_ == PinPurpose::Switch) {
+        edit_.forget();
+        board.setActiveProfile(profileToSwitchTo_);
+        host.goHome();
+        return;
+    }
+    /* A pencil or Add Player: good for the rest of this visit (PickerEdit). */
+    edit_.granted();
+    if (pinPurpose_ == PinPurpose::AddPlayer) {
+        startAddPlayer();
+    } else {
         menuFor_ = profileToSwitchTo_;
         phase_ = Phase::Menu;
         markFullDirty();
-    } else {
-        board.setActiveProfile(profileToSwitchTo_);
-        host.goHome();
     }
-    return;
 }
 
 /* A digit types a digit, Delete and Enter are DEL and OK; anything else on

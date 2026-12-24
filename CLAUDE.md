@@ -1625,13 +1625,22 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   expiring two minutes after the last one -- because a script configuring a
   bench is one decision, not twenty; `lock` ends it and the tool always sends
   it.
-- **Per-player game visibility and profile removal are admin-only; renaming is
-  not.** `ProfileApp` gates on `board.isAdminProfile(board.activeProfile())`
-  — the *actor*, not the profile being edited. Those two are different
-  questions and conflating them is exactly how Remove ended up available to
-  every player. The Games list stays readable by anyone on purpose: a player who
-  can see a game is switched off is better served than one facing a launcher
-  that is short for unexplained reasons.
+- **Changing a player is the administrator's alone, and asks the PIN once a
+  visit** (the owner's decision of 2026-12-24, issue 188; it replaced
+  "renaming is not admin-only"). The picker's pencils and Add Player are
+  drawn, pressed and stopped on by the d-pad only in the administrator's
+  session; for a player or Guest there are the bubbles alone. There the first
+  pencil or Add Player asks for the PIN, and one right PIN is good for that
+  visit to the screen: `begin()`, `resume()`, `end()` and choosing a player
+  forget it. **Every change asks again by itself** -- rename and add, a
+  game's tick, Remove, Theme and saver, and any phase past the picker --
+  through `ProfileApp::editAllowed()` over `src/games/PickerEdit.h` (pure,
+  `test/host/picker_edit_test.cpp`, which also reads those doors in the
+  source). The gate is the *actor* and this visit's PIN, never the profile
+  being edited, and never `isAdminProfile(activeProfile())` alone: the
+  administrator left on the picker was everybody's way in. A new change to a
+  player from this screen goes through `editAllowed()`. The setup's Players
+  step and the PIN-gated console are their own doors and stay as they are.
 - **Which games a player sees is keyed by the game's id, never by its tile.**
   One blob per player, `p<N>_gvis`, of `GameVisibility::SLOTS` (64) two-byte
   entries: the 14-bit key of the id -- the same FNV-1a fold the course levels

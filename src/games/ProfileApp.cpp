@@ -40,7 +40,72 @@ void ProfileApp::begin(GameHost& host) {
     draft_ = "";
     menuFor_ = 0;
     gameScroll_ = 0;
+    edit_.forget();
     markFullDirty();
+}
+
+void ProfileApp::resume(GameHost& host, uint32_t awayMs) {
+    (void)host;
+    (void)awayMs;
+    edit_.forget();
+    if (editPhase()) phase_ = Phase::Pick;
+    markFullDirty();
+}
+
+void ProfileApp::end(GameHost& host) {
+    (void)host;
+    edit_.forget();
+}
+
+bool ProfileApp::editShown(Board& board) const {
+    return PickerEdit::shown(board.isAdminProfile(board.activeProfile()));
+}
+
+bool ProfileApp::editAllowed(Board& board) const {
+    return PickerEdit::allowed(edit_, board.isAdminProfile(board.activeProfile()));
+}
+
+bool ProfileApp::editPhase() const {
+    return phase_ == Phase::Menu || phase_ == Phase::Rename || phase_ == Phase::Games ||
+           phase_ == Phase::Look;
+}
+
+/* The menu, or a new player's name, for the administrator who has given the
+ * PIN on this visit; the PIN pad for one who has not. Nobody else gets here:
+ * there is no pencil and no Add Player to press. */
+void ProfileApp::openEdit(Board& board, uint8_t profile) {
+    const bool admin = board.isAdminProfile(board.activeProfile());
+    if (PickerEdit::needsPin(edit_, admin)) {
+        beginPinEntry(profile, profile == 0xFF ? PinPurpose::AddPlayer : PinPurpose::OpenMenu);
+        return;
+    }
+    if (!editAllowed(board)) {
+        board.beepError();
+        return;
+    }
+    if (profile == 0xFF) {
+        startAddPlayer();
+        return;
+    }
+    menuFor_ = profile;
+    phase_ = Phase::Menu;
+    markFullDirty();
+}
+
+void ProfileApp::startAddPlayer() {
+    editing_ = 0xFF;
+    draft_ = "";
+    keyLower_ = false;
+    phase_ = Phase::Rename;
+    keypad_.begin();
+    markFullDirty();
+}
+
+/* The administrator cannot be removed by anybody; anyone else only by the
+ * administrator who gave the PIN on this visit, because it destroys that
+ * player's scores and mastery data for good. */
+bool ProfileApp::mayRemove(Board& board) const {
+    return !board.isAdminProfile(menuFor_) && editAllowed(board);
 }
 
 /* One header bar, both orientations.
@@ -168,6 +233,11 @@ void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
         return;
     }
     const uint8_t rows = rowCount(board);
+    /* The pencils and Add Player are the administrator's (issue 188): for
+     * anybody else they are not drawn, and a press where they would be
+     * presses nothing -- not the bubble beside it either, so no place on the
+     * screen answers that cannot be seen. */
+    const bool editing = editShown(board);
     for (uint8_t place = 0; place < rows; ++place) {
         const uint8_t prof = profileForRow(board, place);
         const bool guest = prof == Board::GUEST_INDEX;
@@ -175,21 +245,18 @@ void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
             PlayerBubbles::place(place, W, H, prof == board.activeProfile()), !guest, touch.x,
             touch.y);
         if (hit == PlayerBubbles::Hit::None) continue;
-        const bool edit = hit == PlayerBubbles::Hit::Pencil;
+        if (hit == PlayerBubbles::Hit::Pencil) {
+            if (editing) openEdit(board, prof);
+            return;
+        }
         /* The PIN every time, not just from a non-admin profile: "already
          * admin" is not evidence that the person holding the device is the
-         * one who typed it. And for the pencil too, which leads to rename and
-         * to the admin's own game list. */
+         * one who typed it. */
         if (board.isAdminProfile(prof)) {
-            beginPinEntry(prof, edit ? PinPurpose::OpenMenu : PinPurpose::Switch);
+            beginPinEntry(prof, PinPurpose::Switch);
             return;
         }
-        if (edit) {
-            menuFor_ = prof;
-            phase_ = Phase::Menu;
-            markFullDirty();
-            return;
-        }
+        edit_.forget();
         board.setActiveProfile(prof);
         board.beepOk();
         if (guest && !guestTold_) {
@@ -202,14 +269,9 @@ void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
         return;
     }
     /* Add Player has the place after Guest's, while there is one. */
-    if (rows < PlayerBubbles::PLACES &&
+    if (editing && rows < PlayerBubbles::PLACES &&
         PlayerBubbles::hit(PlayerBubbles::place(rows, W, H), false, touch.x, touch.y) != PlayerBubbles::Hit::None) {
-        editing_ = 0xFF;
-        draft_ = "";
-        keyLower_ = false;
-        phase_ = Phase::Rename;
-        keypad_.begin();
-        markFullDirty();
+        openEdit(board, 0xFF);
     }
 }
 
@@ -226,6 +288,15 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
     const char typed = hostTypedChar(host);
     if (!touch.justPressed && typed == 0) return;
     if (!host.requireCapability(APP_CAP_PROFILES, "manage profiles")) {
+        return;
+    }
+    /* The second lock behind the pencil's: the menu, a name, the games and
+     * the look are this visit's PIN's, whatever press or key got here. */
+    if (editPhase() && !editAllowed(host.board())) {
+        phase_ = Phase::Pick;
+        draft_ = "";
+        Ui::setTheme(static_cast<Ui::Theme>(theme(host.board())));
+        markFullDirty();
         return;
     }
     /* A typed character goes to the two phases with a field, and never
@@ -270,13 +341,9 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
             return;
         }
         if (menuActionRect(2, W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            /* Two separate conditions, and both matter. The admin profile
-             * cannot be removed by anybody; and removing anyone else is the
-             * admin's call, because it destroys that player's scores and
-             * mastery data for good. Any player could previously delete a
-             * sibling in two taps with no confirmation. */
-            if (board.isAdminProfile(menuFor_) ||
-                !board.isAdminProfile(board.activeProfile())) {
+            /* Any player could once delete a sibling in two taps with no
+             * confirmation (mayRemove()). */
+            if (!mayRemove(board)) {
                 board.beepError();
                 return;
             }
@@ -321,13 +388,12 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
             if (gi >= listedApps(board)) break;
             if (gameCheckRect(row, W).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 /* Who may play what is the admin's decision, for every player
-                 * including themselves. Anyone may read the list -- a player
-                 * seeing which games are switched off is fine, and better than
-                 * a launcher that is short for reasons nobody will explain --
-                 * but only the admin may change it. Without this the feature
-                 * enforced nothing: a player opened their own row and turned
-                 * back on everything that had been hidden from them. */
-                if (!board.isAdminProfile(board.activeProfile())) {
+                 * including themselves, and only once the PIN is given on this
+                 * visit. Without it the feature enforced nothing: a player
+                 * opened their own row and turned back on everything that had
+                 * been hidden from them, and later anybody holding a console
+                 * the administrator had left on the picker did. */
+                if (!editAllowed(board)) {
                     board.beepError();
                     return;
                 }

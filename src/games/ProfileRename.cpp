@@ -72,6 +72,13 @@ void ProfileApp::applyRenameKey(GameHost& host, char ch) {
         if (draft_.length() > 0) draft_.remove(draft_.length() - 1);
         if (draft_.length() == 0) keyLower_ = false;   // a new name starts with a capital
     } else if (ch == Ui::Keypad::ACCEPT) {
+        if (!editAllowed(board)) {       // a name is this visit's PIN's to store
+            board.beepError();
+            phase_ = Phase::Pick;
+            draft_ = "";
+            markFullDirty();
+            return;
+        }
         if (editing_ == 0xFF) {
             if (draft_.length() > 0) {
                 board.addPlayer(draft_);

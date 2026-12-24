@@ -22,6 +22,18 @@ food move", Russian "Many small bones"). `test/host/answers_whole_test.cpp`
 lays every answer each quiz can deal, and its translations, into that
 game's own button with the boards' glyph widths.
 
+**Only the administrator changes a player, and only with the PIN (issue 188).**
+Any player could press any pencil on *Choose your profile*, rename anybody
+and add players; and while the administrator was still the player in use,
+whoever picked the console up could change everybody's games and theme, or
+remove them, without the PIN. Now the pencils and Add Player are there in the
+administrator's session alone, and the first of them on each visit asks for
+the PIN, which lasts until the picker is left, a player is chosen or the
+console goes idle. Every change checks it again by itself, whether it came
+from a finger, the keys, a keyboard or a phone. A player or Guest sees the
+bubbles and nothing to edit.
+
+
 **Word Search scratches a picture free in each box of a found word (issue 183).**
 LEG is three legs, one where each letter was: the word turns green, then box
 after box along it the letter is rubbed away in a few strokes, as on a

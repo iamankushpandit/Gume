@@ -1527,16 +1527,22 @@ a small shield with a star in the profile picker, so the player who will be
 asked for a PIN is seen before the tap rather than after it. The picker,
 *Choose your profile*, shows each player as a round bubble with their first
 letter in a colour of its own and their name below; the profile in use has a
-ring round it. The pencil beside a bubble opens that player's menu, the bubble
-with a plus adds a player, and there is always one for Guest. The first time
-Guest is chosen after a start, the console says once that Guest's scores are
-not saved.
+ring round it. There is always one for Guest. The first time Guest is chosen
+after a start, the console says once that Guest's scores are not saved.
 
-The PIN is asked for on the two routes *into* the admin profile:
+**Changing a player is the admin's alone.** In the admin's session -- the admin
+the player in use -- the picker has a pencil beside each bubble, which opens
+that player's menu, and a bubble with a plus that adds a player. For every
+other player and for Guest there are only the bubbles: no pencil, no Add
+Player, and nothing to press where they would be.
 
-- switching to it,
-- opening its menu with the **pencil** — which reaches rename and that profile's
-  per-player game list.
+The PIN is asked for on the two routes *into* the admin's powers:
+
+- switching to the admin profile,
+- the first **pencil** or **Add Player** of each visit to the picker, which
+  reach renaming, adding, each player's games, their theme and saver, and
+  removing them. That PIN is good until the picker is left, a player is
+  chosen or the console goes idle; every change checks it again by itself.
 
 It is asked **every time**, including immediately after a correct entry.
 "Already admin" is not evidence that the person now holding the device is the
@@ -1547,14 +1553,14 @@ device handed to a player mid-session.
 *Profiles → the player's pencil → Games*, and only the admin can change it. Anyone can open
 the list and see which games are on or off — a player seeing that something is
 switched off is fine, and better than a launcher that is mysteriously short —
-but the checkboxes only respond to the admin. Before this the feature enforced
-nothing: a player opened their own row and turned back on everything that had
-been hidden from them.
+and the checkboxes only respond to the admin who gave the PIN on that visit.
+Before this the feature enforced nothing: a player opened their own row and
+turned back on everything that had been hidden from them.
 
 **Removing a player is also the admin's call**, because it destroys that
 player's scores and mastery data permanently. Any player could previously delete
-a sibling in two taps. Renaming is deliberately left open — it is harmless, and
-a player wanting their own name spelled properly is not a threat.
+a sibling in two taps. Renaming and adding players were left open once; they
+are the admin's too now, since a name is what the whole console calls a player.
 
 **Settings is the admin's.** A player who is not the admin does not see
 Settings, Wi-Fi or System Info at all: no tile for them in the launcher, and
@@ -1952,6 +1958,7 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 
 <p align="center">
   <img src="docs/screens/profiles.png" width="360" alt="Profiles: choose your profile, a bubble for each player">
+  <img src="docs/screens/profiles-admin.png" width="360" alt="Profiles: the administrator's picker, with a pencil beside each player and Add Player">
   <img src="docs/screens/profiles-guest.png" width="360" alt="Profiles: Guest's scores are not saved, said once after a start">
   <img src="docs/screens/about-radios.png" width="360" alt="About: what the radios do">
   <img src="docs/screens/about-phones.png" width="360" alt="About: phones in the room, on a console they can join">

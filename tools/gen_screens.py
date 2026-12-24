@@ -7175,8 +7175,10 @@ def _bubble_place(i, w, h, in_use=False):
 
 def _picker(w, h, names, active):
     """ProfileApp::renderPick(): `names` are the players, the administrator
-    first; Guest and Add Player follow them."""
+    first; Guest and Add Player follow them. The pencils and Add Player are
+    the administrator's (issue 188), so a player's picker has neither."""
     im, d = blank(w, h)
+    admin = active == names[0]
 
     def disc(cx, cy, r, fill, outline=None):
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill, outline=outline)
@@ -7200,12 +7202,13 @@ def _picker(w, h, names, active):
             d.text((cx + along - d.textlength(who, font=F2) / 2, name_y), who, font=F2, fill=TEXT)
         if who == "Guest":
             continue
-        # Ui::drawEditSign(), bare on the ground: 15 rows, or 25 on a larger panel.
-        sign(d, {7: "edit", 12: "edit, 25"}[lr], px, py, BG, TEXT)
         if i == 0:
             # Ui::drawAdminSign(), 15 rows on a small panel and 25 on a larger.
             sign(d, {7: "administrator", 12: "administrator, 25"}[lr], lx, ly, BG, TEXT)
-    if len(names) < 5:
+        if admin:
+            # Ui::drawEditSign(), bare on the ground: 15 rows, or 25 on a larger panel.
+            sign(d, {7: "edit", 12: "edit, 25"}[lr], px, py, BG, TEXT)
+    if admin and len(names) < 5:
         cx, cy, r, *_, name_y = _bubble_place(len(names) + 1, w, h)
         disc(cx, cy, r, BG, MUTED)
         arm, thick = r * 2 // 5, max(1, r // 16)
@@ -7219,7 +7222,14 @@ def _picker(w, h, names, active):
 
 
 def profiles_pick():
+    """The picker as a player sees it: the bubbles alone."""
     return _picker(W, H, ("Sam", "Ada", "Leo", "Mia"), "Ada")
+
+
+def profiles_admin():
+    """The picker in the administrator's session: a pencil beside each player
+    and Add Player, the first of them asking for the PIN."""
+    return _picker(W, H, ("Sam", "Ada", "Leo", "Mia"), "Sam")
 
 
 def profiles_guest():
@@ -9534,6 +9544,7 @@ EXTRA_SCREENS = [
     ("scores-mine", scores_mine, "Scores: this player"),
     ("scores-device", scores_device, "Scores: device best"),
     ("profiles", profiles_pick, "Profiles: choose your profile"),
+    ("profiles-admin", profiles_admin, "Profiles: the administrator's picker, with the pencils"),
     ("profiles-guest", profiles_guest, "Profiles: what playing as Guest means"),
     ("profiles-rename", profiles_rename, "Profiles: the name entry for Add / Rename"),
     ("nearby", nearby, "Nearby: who else is playing"),
