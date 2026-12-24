@@ -2322,18 +2322,20 @@ class WordSearchPlay:
 
     def waiting(self) -> int:
         """With no list: how many lines wait for a word in the panel -- rows of
-        the glass, over Check, that are one colour for a word's width and not
-        the ground's."""
+        the glass, over Check, that are one colour for a word's width, not the
+        ground's, and end there: the rule over the words is longer."""
         walk, check = self.walk, self.control("Check")
         _, (w, h, rows) = self.photograph([])
         scale = min(w // walk.c.size[0], h // walk.c.size[1])
         left, top = ((at - size * scale) // 2 for at, size in zip((w, h), walk.c.size))
         unit = (check[2] - check[0]) / 70 * scale              # one of the canvas's pixels
         x, foot = left + check[0] * scale, top + check[1] * scale
-        strips = [rows[y][3 * int(x + 4 * unit):3 * int(x + 48 * unit)] for y in range(int(foot - 104 * unit), int(foot - 2 * unit))]
+        ys = range(int(foot - 107 * unit), int(foot - 2 * unit))
+        strips = [rows[y][3 * int(x + 4 * unit):3 * int(x + 48 * unit)] for y in ys]
+        beyond = [rows[y][3 * int(x + 58 * unit):3 * int(x + 58 * unit) + 3] for y in ys]
         lines = [len(set(s[i:i + 3] for i in range(0, len(s), 3))) == 1 for s in strips]
         ground = max(set(strips), key=strips.count)
-        lines = [one and s != ground for one, s in zip(lines, strips)]
+        lines = [one and s != ground and b == ground[:3] for one, s, b in zip(lines, strips, beyond)]
         return sum(now and not before for now, before in zip(lines, [False] + lines))
 
 
@@ -2350,10 +2352,14 @@ def word_search(walk: "Walk", way: str):
         walk.fail(f"level 1 with no list shows {hides} empty lines, not one for each hidden word")
     if dealt and game.find(check=True):
         # A word of the game's that nobody hid here fills no line, so on to the next.
-        while game.control("Check") and game.waiting() == hides and game.find(check=True):
+        # The word is written a frame or more after its pictures: wait for that.
+        def filled() -> bool:
+            return not game.control("Check") or walk.wait(lambda: game.waiting() < hides, 5)
+        while not filled() and game.find(check=True):
             pass
-        if game.control("Check") and game.waiting() != hides - 1:
-            walk.fail(f"a hidden word found leaves {game.waiting()} of {hides} lines empty")
+        left = game.waiting() if game.control("Check") else hides - 1
+        if left != hides - 1:
+            walk.fail(f"a hidden word found leaves {left} of {hides} lines empty")
         if game.control("Done"):
             game.press(game.control("Done"))
         if not walk.wait(lambda: game.control("Next")):
