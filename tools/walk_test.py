@@ -2264,6 +2264,8 @@ class WordSearchPlay:
     it. A word found is known by its pictures: one in each of its own boxes,
     all of them the same, and nothing else of the grid touched."""
 
+    WAYS = ("Word list", "No list", "2 players")
+
     # A play's minute, and as many of the program's turns and photographs as
     # a minute has turns: a slow machine makes fewer of them in the time.
     LIMIT = 60.0
@@ -2320,6 +2322,12 @@ class WordSearchPlay:
         walk = self.walk
         self.found.clear()
         for _ in range(3):
+            # Every way is a stop whichever was played last. The card with that
+            # one's frame was none, so no key could choose the way again; each
+            # way is asked for after another, and by touch after the last by keys.
+            missing = [way for way in self.WAYS if not self.control(way)]
+            if 0 < len(missing) < len(self.WAYS):
+                walk.fail(f"asked how to play, {missing} cannot be chosen (has {walk.names()})")
             if self.control(how):
                 self.press(self.control(how))
                 if walk.wait(lambda: len(self.cells()) > 8):

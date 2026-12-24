@@ -5947,10 +5947,14 @@ def _mode_card(d, card, name, line, level, last, picture, large=False):
     `card` and `picture` are (x, y, w, h); the words go under the picture of
     a tall card and beside that of a wide one."""
     x, y, w, h = card
-    d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 8, fill=_ws_mix(BG, (0, 0, 0), 45))
     if last:
-        d.rounded_rectangle([x - 2, y - 2, x + w + 1, y + h + 1], 10, fill=ACCENT)
-    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 8, fill=PANEL, outline=ACCENT if last else OUTLINE)
+        d.rounded_rectangle([x - 2, y - 2, x + w + 1, y + h + 1], 8, fill=ACCENT)
+    else:
+        d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 6, fill=_ws_mix(BG, (0, 0, 0), 45))
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 6, fill=PANEL)
+    d.line([x + 4, y + 1, x + w - 5, y + 1], fill=tuple(min(255, c * 138 // 100) for c in PANEL))
+    d.line([x + 4, y + h - 2, x + w - 5, y + h - 2], fill=tuple(c * 68 // 100 for c in PANEL))
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 6, outline=ACCENT if last else OUTLINE)
     tall = h > w
     px, py, pw, ph = picture
     rx, ry = (x + 5, py + ph + 4) if tall else (px + pw + 9, y + 4)

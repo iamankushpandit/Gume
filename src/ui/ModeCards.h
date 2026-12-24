@@ -21,7 +21,8 @@
  * Display over Text or Text over Caption, and one screen's cards all take
  * the same step: modeCardsLarge() measures them, in the language of now.
  *
- * A card is a fill and an outline of one box, so the d-pad stops on it. The
+ * A card is drawn as a button is -- shadow, fill, bevel and outline of one
+ * box, nothing between the shadow and the fill -- so the d-pad stops on it. The
  * way played last has a second line round it, OUTSIDE that box: the
  * selector's ring is drawn inside one, and neither can wipe out the other. */
 namespace Ui {

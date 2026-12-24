@@ -410,7 +410,8 @@ fills only -- an outline round the same box as a fill is a stop for the
 d-pad. The names are one step of the type scale over the lines, and all the
 cards of a screen take the same step (`modeCardsLarge()`), measured in the
 language of now. The frame is outside the card's own box, because the
-selector's ring is drawn inside it. Word Search uses it; the next game with
+selector's ring is drawn inside it, and it is drawn before the card's shadow:
+a fill between the two and the card is no stop for the d-pad. Word Search uses it; the next game with
 a choice does too, rather than a list of its own.
 
 ## TypingPanel -- the keypad's absence

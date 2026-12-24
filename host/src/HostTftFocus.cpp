@@ -22,9 +22,11 @@
 #include "ui/Stops.h"            // what the screen says about its board, and its page key
 
 namespace {
-/* Ui::BUTTON_SHADOW_DX and DY, the offset of the fill drawn before the button.
- * Not read from Ui.h: a little slack costs nothing, and a theme may change it. */
-constexpr int32_t SHADOW_REACH = 4;
+/* How far the fill before a button's own may sit from it and be its shadow:
+ * Ui::BUTTON_SHADOW_DX and DY, 2 and 3, on a game's canvas stretched by up to
+ * twice (ScaledRenderer). At 4, a button upright on a 480x320 panel was one
+ * on some rows and none on others, by how its place rounded. */
+constexpr int32_t SHADOW_REACH = 6;
 constexpr int32_t SMALLEST_CONTROL = 12;
 constexpr int MIN_CARD_CONTROLS = 4;
 constexpr int32_t ROUND_NAME_REACH = 24;   // from a round control to the middle of its name

@@ -15,7 +15,7 @@
 
 namespace Ui {
 namespace {
-constexpr int16_t ROUND = 8;
+constexpr int16_t ROUND = 6;                // the bevel starts 4 in, clear of the corner
 constexpr int16_t EDGE = 5;                // from the words to the card's side
 constexpr uint8_t LINES = 2;               // the most the short line is wrapped to
 /* Where a card's words go: under its picture, or right of it. */
@@ -42,10 +42,21 @@ bool modeCardsLarge(Renderer& tft, const ModeCard* cards, uint8_t count, const R
 
 void drawModeCard(Renderer& tft, const Rect& card, const ModeCard& mode, const Rect& picture, bool large) {
     const uint16_t fill = panel();
-    tft.fillRoundRect(card.x + 2, card.y + 3, card.w, card.h, ROUND, shade(bg(), 55));
-    if (mode.last) tft.fillRoundRect(card.x - 2, card.y - 2, card.w + 4, card.h + 4, ROUND + 2, seenOn(accent(), bg()));
+    const uint16_t edge = mode.last ? seenOn(accent(), bg()) : outline();
+    /* Drawn as drawButton() draws, because that is how the selectors know a
+     * button (ui/FocusRecorder.cpp, host/src/HostTftFocus.cpp): its shadow is
+     * the fill just before its own, its size and a little down and right, and
+     * its bevel is painted back when the ring leaves. The frame of the way
+     * played last therefore goes first, and that card's shadow is in the
+     * frame's colour, inside it. With the frame between the shadow and the
+     * card, the card was no stop, and no key could choose that way again. */
+    if (mode.last) tft.fillRoundRect(card.x - 2, card.y - 2, card.w + 4, card.h + 4, ROUND + 2, edge);
+    if (mode.last) tft.fillRoundRect(card.x + 1, card.y + 1, card.w, card.h, ROUND, edge);
+    else tft.fillRoundRect(card.x + 2, card.y + 3, card.w, card.h, ROUND, shade(bg(), 55));
     tft.fillRoundRect(card.x, card.y, card.w, card.h, ROUND, fill);
-    tft.drawRoundRect(card.x, card.y, card.w, card.h, ROUND, mode.last ? seenOn(accent(), bg()) : outline());
+    tft.drawFastHLine(card.x + 4, card.y + 1, card.w - 8, shade(fill, 138));
+    tft.drawFastHLine(card.x + 4, card.y + card.h - 2, card.w - 8, shade(fill, 68));
+    tft.drawRoundRect(card.x, card.y, card.w, card.h, ROUND, edge);
 
     const Rect r = wordsRect(card, picture);
     const uint8_t nameRole = large ? Type::Display : Type::Text;

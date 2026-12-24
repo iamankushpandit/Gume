@@ -6,6 +6,14 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Keys reach every button and card on a stretched game, and every way to play
+Word Search.** With a remote, a d-pad or a phone's keys, the way played last
+could not be chosen again: its frame was drawn between the card and its
+shadow, by which the selector knows a button. And on the 4-inch board upright
+and on a tablet, a button's shadow is stretched with the game and on some
+rows lay further away than the selector looked, so a button there could be
+passed over. `test/host/mode_cards_test.cpp` holds both.
+
 **An answer is never cut short in its button (issue 194).** On the 2.8-inch
 board Human Body's "Part with a job" read "Part with a j": the game chose the
 size by one measure and the button cut the label by a narrower one. One rule
