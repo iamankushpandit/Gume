@@ -177,6 +177,17 @@ Botany, Space, Math and Flags drawn on the PC build at 512x384; tested by
 `test/host/type_zoom_test.cpp`; `BRAINO_TYPE_ZOOM=tablet` shows it on the
 PC build. Not yet seen on a tablet.
 
+**Time's hour hand is one solid hand on a tablet.** It was two lines a
+pixel apart, which on a 320x240 canvas are one hand two pixels wide; on a
+canvas stretched by a fraction -- the Galaxy Tab A, the Portal+, the 4-inch
+board -- a line stays one pixel of the panel thick while the pixel between
+the two grows, so the hand was two thin lines with a gap down the middle.
+Both hands are now offered as round-ended strokes, which a stretched
+canvas draws in the panel's own pixels, the minute hand as thin beside the
+hour hand as on a board. At 1:1 nothing takes them and the lines are drawn
+as before: on the PC build at 320x240, sixteen deals of the clock are the
+same pixel for pixel. Not yet seen on a tablet.
+
 **On Android, Settings says when its brightness is Braino's alone (issue
 155).** Braino's brightness slider is the tablet's brightness only where
 Android lets it write system settings. Without that the slider still dims
