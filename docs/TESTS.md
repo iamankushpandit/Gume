@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**185 promises: 146 proved by a test, 19 only by hand, 20 open.**
+**186 promises: 147 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -363,6 +363,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 184 | Keeping the tablet on Braino is asked only where the platform can pin the screen, after Nearby, and can be skipped | docs/ANDROID-KIOSK.md | `setup_flow_test.cpp` (testKiosk: asked only with the platform's yes, in its place, resumed while it still applies) | source | host | test |
 | 185 | On an Android tablet a Yes pins Braino at every start with Android's own question, Settings turns it off, and as the device owner Braino locks the screen with no question and gives the tablet back from Settings | docs/ANDROID-KIOSK.md | By hand: a tablet pinned from the setup, restarted, unpinned from Settings; a reset tablet made device owner over `adb`, then given back | Android | — | hand |
+
+## Answers in their buttons
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 186 | An answer is never cut short in its button, in any language: too long for a line, it goes onto two, and only then into the smaller letters | README | `answers_whole_test.cpp`: every answer each quiz's course can deal, and its translations, laid into that game's own button with the boards' glyph widths by the one rule `Ui::drawButton()` follows (`src/ui/ButtonText.h`) | source | host | test |
 
 ## Checks and tests that guard how it works
 

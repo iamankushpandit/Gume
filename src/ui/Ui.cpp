@@ -12,6 +12,7 @@
 #include "hal/Board.h"
 #include "ui/Lang.h"
 #include "ui/LangText.h"
+#include "ui/ButtonText.h"
 #include "ui/LauncherLayout.h"
 #include "ui/FocusRecorder.h"
 #include "ui/GreyRenderer.h"
@@ -1348,15 +1349,38 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
     tft.drawRoundRect(r.x, r.y + yOffset, r.w, r.h, COLOR_RADIUS, outline);
     tft.setTextDatum(MC_DATUM);
 
-    /* A translation is often longer than the English the button was sized
-     * for, and small words whole are better than large ones cut short. English
-     * is left as it is: each screen chose its own font for it. */
-    const int16_t room = static_cast<int16_t>(r.w - 12);
-    if (font == 2 && Lang::current() != Lang::Id::English && tft.textWidth(label, Ui::Type::Text) > room) font = 1;
+    /* The font asked for is the largest the label may take; ButtonText says
+     * the size and the lines that hold it whole, in every language (issue
+     * 194). A screen never measures a label for a button itself. */
     char shown[96];
-    fitInto(tft, label.c_str(), shown, sizeof(shown), room, font);
-    inkOn(tft, shown, text, fill);
-    tft.drawString(shown, r.x + r.w / 2, r.y + yOffset + r.h / 2, font);
+    LangText::copy(shown, sizeof(shown), label.c_str());
+    auto width = [&tft](const char* s, size_t n, uint8_t f) -> int16_t {
+        char part[96];
+        const size_t len = n < sizeof(part) - 1 ? n : sizeof(part) - 1;
+        memcpy(part, s, len);
+        part[len] = '\0';
+        return tft.textWidth(part, f);
+    };
+    const ButtonText::Fit fit = ButtonText::choose(shown, r.w, r.h, font, width, Lang::lineHeight);
+    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+    const int16_t cy = static_cast<int16_t>(r.y + yOffset + r.h / 2);
+    if (fit.lines == 2) {
+        const int16_t step = ButtonText::lineStep(fit.font, Lang::lineHeight);
+        char first[96];
+        memcpy(first, shown, fit.firstEnd);
+        first[fit.firstEnd] = '\0';
+        const char* second = shown + fit.breakAt;
+        inkOn(tft, shown, text, fill);
+        tft.drawString(first, cx, static_cast<int16_t>(cy - step / 2), fit.font);
+        tft.drawString(second, cx, static_cast<int16_t>(cy + step - step / 2), fit.font);
+    } else {
+        if (!fit.whole) {
+            fitInto(tft, label.c_str(), shown, sizeof(shown),
+                    static_cast<int16_t>(r.w - ButtonText::INSET), fit.font);
+        }
+        inkOn(tft, shown, text, fill);
+        tft.drawString(shown, cx, cy, fit.font);
+    }
     tft.setTextDatum(TL_DATUM);
 }
 

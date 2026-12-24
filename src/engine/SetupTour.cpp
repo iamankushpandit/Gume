@@ -332,7 +332,7 @@ void SetupScreen::drawTour(GameHost& host) {
                                          : tr("Next");
         const uint16_t fill = which == 2 ? Ui::accent() : Ui::panel();
         Ui::drawButton(tft, r, label, fill, Ui::outline(), which == 2 ? Ui::onFill(fill) : Ui::text(),
-                       false, tft.textWidth(label, Ui::Type::Text) <= r.w - 12 ? 2 : 1);
+                       false, Ui::Type::Text);
     }
     /* The page buttons turn the tour's pages, not the picture's. */
     Focus::notePager(tourButton(host, 0), false, hasBack(board));

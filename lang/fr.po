@@ -26089,7 +26089,7 @@ msgstr "Pourquoi les fibres sont-elles bonnes pour toi ?"
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Helps food move"
-msgstr "Elles font avancer les aliments"
+msgstr "Fait avancer les aliments"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26104,7 +26104,7 @@ msgstr "Elles rendent roux"
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Stops sneezes"
-msgstr "Elles arrêtent les éternuements"
+msgstr "Arrête les éternuements"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy

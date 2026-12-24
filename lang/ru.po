@@ -24819,7 +24819,7 @@ msgstr "Из чего состоит позвоночник?"
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Many small bones"
-msgstr "Из многих маленьких костей"
+msgstr "Много косточек"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy

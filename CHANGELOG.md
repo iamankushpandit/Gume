@@ -6,6 +6,22 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**An answer is never cut short in its button (issue 194).** On the 2.8-inch
+board Human Body's "Part with a job" read "Part with a j": the game chose the
+size by one measure and the button cut the label by a narrower one. One rule
+now says which size a label takes so that it is whole -- the size asked for,
+then two lines of it where the button is tall enough, then the smaller
+letters on one line or two, broken at a space or after a hyphen -- and
+`Ui::drawButton()` follows it for every button in every language
+(`src/ui/ButtonText.h`). Human Body, Animals, Botany, Space and Roman no
+longer measure their answers themselves, and Flags and US States no longer
+cut them before the button sees them: "Central African Republic" was
+"Central African Repu.". Three translations of Human Body's answers say it
+in fewer words, which no size could hold (French "Stops sneezes" and "Helps
+food move", Russian "Many small bones"). `test/host/answers_whole_test.cpp`
+lays every answer each quiz can deal, and its translations, into that
+game's own button with the boards' glyph widths.
+
 **Word Search scratches a picture free in each box of a found word (issue 183).**
 LEG is three legs, one where each letter was: the word turns green, then box
 after box along it the letter is rubbed away in a few strokes, as on a

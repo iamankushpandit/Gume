@@ -18,14 +18,6 @@ using Lang::tr;
 namespace {
 constexpr uint16_t FLAG_BG = 0xFFFF;   // white card behind the flag
 
-/* Shrink a label until it fits the given width, adding an ellipsis. Country
- * names like "United Arab Emirates" do not fit a half-width button at font 2. */
-String fitLabel(Ui::Renderer& tft, const String& in, int16_t maxW, uint8_t font) {
-    /* Ui::fitted() ends between characters, which a translated name needs:
-     * cutting a byte at a time split a two-byte letter in half. */
-    return Ui::fitted(tft, in, maxW, font);
-}
-
 }
 
 const char* FlagGame::title() const {
@@ -540,8 +532,10 @@ void FlagGame::renderDynamic(AppContext& host) {
         const uint16_t tc = state == 0 ? Ui::text() : Ui::inkFor(fill);
         const char* raw = capitalRound ? opt->capital : mnf_name(opt->iso2);
         const Rect r = answerRect(i, w, h);
-        Ui::drawButton(tft, r, fitLabel(tft, raw ? tr(raw) : opt->iso2, r.w - 10, 2),
-                       fill, Ui::outline(), tc, false, 2);
+        /* The whole name: drawButton() puts "Central African Republic" on
+         * two lines of Caption rather than cut it (issue 194). */
+        Ui::drawButton(tft, r, raw ? tr(raw) : opt->iso2, fill, Ui::outline(), tc, false,
+                       Ui::Type::Text);
         drawnBtn_[i] = state;
     }
     /* The d-pad starts on the first answer, not on Level, where one OK too

@@ -2700,7 +2700,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           file a module -- keyboard, gamepad, fuel gauge,
                           the three Expand modules), Clock, Watchdog
 src/ui/                   Renderer, TftRenderer, Type (the type scale:
-                          Display, Text, Caption), Lang (the language the screens
+                          Display, Text, Caption), ButtonText (the size and
+                          lines a button's label takes so it is whole; pure,
+                          host-tested), Lang (the language the screens
                           are in, and tr()) + LangText (how translated text
                           is encoded and where it may be cut; pure,
                           host-tested) + LangFont (draws the letters the

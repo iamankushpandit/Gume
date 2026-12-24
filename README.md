@@ -1507,6 +1507,8 @@ the card each one opens with: the flash has no room for them
 What a game teaches stays as it is in every language: the GRE and Spanish
 words, the crossword's words, the letters traced and signed. The keyboard is
 Latin too: a player's name is typed in Latin letters whatever the language.
+An answer is never cut short in its button, in any language: one that is too
+long for a line goes onto two, and only then into the smaller letters.
 
 **The translations are machine drafts that no native speaker has read yet**,
 and every one is marked so in the files. If you speak one of these languages,
@@ -3044,6 +3046,7 @@ src/
     TypeZoomEsp32.cpp   a board's: every size alike, as the canvas
     LauncherLayout.cpp  launcher header, profile and tile geometry
     GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
+    ButtonText.h        the size and lines a button's label takes so it is whole
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
