@@ -55,14 +55,14 @@ bool ProfileApp::renderChrome(GameHost& host) {
     if (Board::hasSound() && muted != shownMuted_) {
         const Rect s = LauncherLayout::pickerSpeakerRect(W);
         tft.fillRect(s.x, s.y, s.w, s.h, Ui::bg());
-        Ui::drawSpeakerIcon(tft, s, muted, Ui::text());
+        Ui::drawSpeakerIcon(tft, s, muted, Ui::bg());
         shownMuted_ = muted;
     }
     const Rect rotate = LauncherLayout::pickerRotateRect(W);
     const bool locked = !board.autoRotate();
     if (rotate.w > 0 && locked != shownLocked_) {
         tft.fillRect(rotate.x, rotate.y, rotate.w, rotate.h, Ui::bg());
-        Ui::drawRotateIcon(tft, rotate, locked, Ui::text(), Ui::bg());
+        Ui::drawRotateIcon(tft, rotate, locked, Ui::bg());
         shownLocked_ = locked;
     }
     return true;
@@ -292,16 +292,16 @@ void ProfileApp::renderDynamic(GameHost& host) {
 
         /* Lock and Mute, which every other screen has in its top bar. The taps
          * are the runtime's (headerControls()), so nothing here tests them. */
-        Ui::drawLockIcon(tft, LauncherLayout::pickerLockRect(W), Ui::text(), Ui::bg());
+        Ui::drawLockIcon(tft, Ui::signBox(LauncherLayout::pickerLockRect(W)), Ui::inkFor(Ui::bg()),
+                         Ui::bg());
         if (Board::hasSound()) {
             Ui::drawSpeakerIcon(tft, LauncherLayout::pickerSpeakerRect(W), !board.soundEnabled(),
-                                Ui::text());
+                                Ui::bg());
             shownMuted_ = !board.soundEnabled();
         }
-        Ui::drawPhoneIcon(tft, LauncherLayout::pickerPhoneRect(W), Ui::text(), Ui::bg());
+        Ui::drawPhoneIcon(tft, LauncherLayout::pickerPhoneRect(W), Ui::bg());
         shownLocked_ = !board.autoRotate();
-        Ui::drawRotateIcon(tft, LauncherLayout::pickerRotateRect(W), shownLocked_, Ui::text(),
-                           Ui::bg());
+        Ui::drawRotateIcon(tft, LauncherLayout::pickerRotateRect(W), shownLocked_, Ui::bg());
 
         const uint8_t active = board.activeProfile();
         const uint8_t rows = rowCount(board);

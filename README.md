@@ -1962,10 +1962,16 @@ The **battery icon shows the percentage as a number**, inside the shell, the
 way an iPhone or an Android status bar does it — because eleven pixels of fill
 is not a figure anyone can read, and "how long have I got?" is a number
 question. Underneath the digits a two-pixel gauge still runs along the inside
-of the shell, so the analogue cue is there too: green above 40%, amber down to
-16%, and at or below **15%** the shell and the digits both go red. That red
-outline is what makes *charge me* visible across a room, which is why nothing
-else colours the shell.
+of the shell, so the analogue cue is there too. It is in the same ink as
+every other sign in the header until the battery is at **15%** or below, when
+shell, digits and gauge all go red: it is the only colour up there, which is
+what makes *charge me* visible across a room.
+
+**The header's signs are one family**, as in a phone's status bar: the same
+height, the same line and the theme's own ink, on every console. Each says its
+state by its shape. Wi-Fi lights an arc for each step of signal, the clock has
+a tick once it is set and an exclamation mark until then, the card is full or
+an empty outline, and whatever is off has one slash through it.
 
 **This board cannot tell whether a battery is fitted, and the gauge does not
 claim to.** The charger holds its BAT output at float voltage whether or not a
@@ -2998,6 +3004,7 @@ src/
     Renderer.h          app-facing drawing interface, no TFT driver include
     TftRenderer.h       TFT_eSPI adapter used by firmware runtime
     PaintClip.h         the arithmetic of that adapter's paint clip
+    HeaderSigns.cpp     the header's signs, one family: padlock, Wi-Fi, battery
     LauncherIcons.cpp   launcher tile icon drawing
     LauncherIconArt.cpp the icons' shared palette and stroke helpers
     LogoMask.cpp        the product mark, generated -- see tools/gen_logo_mask.py

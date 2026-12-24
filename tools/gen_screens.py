@@ -157,99 +157,74 @@ def centered_fitted(d, text, cx, y, max_w, f, fill):
     d.text((cx - d.textlength(s, font=f) / 2, y), s, font=f, fill=fill)
 
 
-def sync_badge(d, cx, cy, synced=True):
-    d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=SUCCESS if synced else WARN)
-    d.text((cx - 3, cy - 6), "v" if synced else "!", font=F1, fill=(0, 0, 0))
+CONTROL_H = 18   # Ui::CONTROL_H -- the slot of a control in a header
+SIGN_H = 15      # Ui::SIGN_H -- the sign in it, and every other sign's height
 
 
-# Mirrors Ui::drawWifiBadge -- a fan of arcs over a dot, not signal bars. The
-# offsets are the same table the firmware carries, relative to the dot.
-WIFI_ARCS = (
-    ((-2, -3), (-1, -3), (0, -3), (1, -3), (2, -3), (-2, -2), (2, -2)),
-    ((-2, -6), (-1, -6), (0, -6), (1, -6), (2, -6), (-4, -5), (-3, -5), (-2, -5),
-     (2, -5), (3, -5), (4, -5)),
-    ((-3, -9), (-2, -9), (-1, -9), (0, -9), (1, -9), (2, -9), (3, -9), (-5, -8),
-     (-4, -8), (-3, -8), (3, -8), (4, -8), (5, -8), (-6, -7), (-5, -7), (5, -7),
-     (6, -7)),
-)
+def _read_signs():
+    """tools/header_signs.txt: each sign's rows of pixels and how far left of
+    its centre they start, as test/host/header_signs_test.cpp wrote them off
+    the firmware's own drawing -- and fails while they are not that."""
+    signs = {}
+    text = (Path(__file__).parent / "header_signs.txt").read_text(encoding="utf-8")
+    for block in text.strip().split("\n\n"):
+        head, *rows = block.split("\n")
+        name, left = head.rsplit(" ", 1)
+        signs[name] = (int(left), rows)
+    return signs
 
 
-def wifi_badge(d, cx, cy, bars=3):
-    """`bars` is the lit level 0-4: 0 nothing, 1 the dot, then one arc each."""
-    off = (70, 74, 84)
-    dot_y = cy + 5
-    d.rectangle([cx - 1, dot_y - 1, cx, dot_y], fill=SUCCESS if bars >= 1 else off)
-    for band, arc in enumerate(WIFI_ARCS):
-        col = SUCCESS if bars >= band + 2 else off
-        for dx, dy in arc:
-            d.point((cx + dx, dot_y + dy), fill=col)
+SIGNS = _read_signs()
+
+
+def sign(d, name, cx, cy, bg, ink=None):
+    """One of the header's signs, centred on (cx, cy), in the ground's ink."""
+    ink = ink_for(bg) if ink is None else ink
+    unlit = tuple(g + (i - g) * 38 // 100 for g, i in zip(bg, ink))
+    left, rows = SIGNS[name]
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                d.point((cx + left + x, cy - SIGN_H // 2 + y), fill=ink if c == "#" else unlit)
+
+
+def slot_sign(d, name, r, bg, ink=None):
+    """A sign in the middle of the slot that is pressed for it."""
+    sign(d, name, r[0] + r[2] // 2, r[1] + r[3] // 2, bg, ink)
+
+
+def sync_badge(d, cx, cy, synced=True, bg=None):
+    sign(d, "clock set" if synced else "clock not set", cx, cy, SURFACE if bg is None else bg)
+
+
+def wifi_badge(d, cx, cy, bars=3, bg=None):
+    """`bars` is the lit level: 0 no network, 1 the dot, then one arc each."""
+    sign(d, f"wifi, {bars} of 4" if bars else "wifi, none", cx, cy, SURFACE if bg is None else bg)
 
 
 def lock_icon(d, r, color=None, bg=None):
-    """Mirrors Ui::drawLockIcon: a hoop over a body, keyhole punched back out."""
+    """Ui::drawLockIcon at a size of its own, on a screen: a hoop over a
+    body, the keyhole punched back out. In a header it is a sign()."""
     color = TEXT if color is None else color
     bg = SURFACE if bg is None else bg
     x, y, w, h = r
     cx = x + w // 2
-    body_w = w - w // 4
-    body_h = max(7, h * 5 // 11)
-    body_y = y + h - body_h - h // 10
-    shackle_w = max(6, body_w - body_w // 3)
+    body_w = max(8, w - w // 4) | 1
+    body_h = max(7, h // 2)
+    body_y = y + h - body_h
+    shackle_w = (body_w - body_w // 3) | 1
     shackle_h = body_y - y + body_h // 2
-    stroke = max(1, w // 12)
+    stroke = max(2, w // 12)
     for i in range(stroke):
         d.rounded_rectangle([cx - shackle_w // 2 + i, y + i,
                              cx + shackle_w // 2 - i, y + shackle_h - i],
                             max(2, shackle_w // 2 - i), outline=color)
-    d.rounded_rectangle([cx - body_w // 2, body_y, cx + body_w // 2, body_y + body_h],
+    d.rounded_rectangle([cx - body_w // 2, body_y, cx + body_w // 2, body_y + body_h - 1],
                         max(2, body_w // 6), fill=color)
     key_r = max(1, body_w // 8)
     key_cy = body_y + body_h // 2 - key_r // 2
     d.ellipse([cx - key_r, key_cy - key_r, cx + key_r, key_cy + key_r], fill=bg)
-    d.rectangle([cx - max(1, key_r // 2), key_cy,
-                 cx + max(1, key_r // 2) - 1, key_cy + body_h // 3], fill=bg)
-
-
-CONTROL_H = 18   # Ui::CONTROL_H -- padlock, speaker and gear all this size
-
-
-def speaker_icon(d, r, muted, colour):
-    """Mirrors Ui::drawSpeakerIcon: body, cone, then waves or a slash."""
-    x, y, w, h = r
-    cx, cy = x + w // 2, y + h // 2
-    body_w, body_h = h * 3 // 16, h * 6 // 16
-    cone_w, cone_h = h * 4 // 16, h * 12 // 16
-    left = cx - h * 6 // 16
-    d.rectangle([left, cy - body_h // 2, left + body_w - 1, cy + body_h // 2 - 1],
-                fill=colour)
-    cone_x = left + body_w
-    d.polygon([(cone_x, cy - body_h // 2), (cone_x, cy + body_h // 2),
-               (cone_x + cone_w, cy + cone_h // 2), (cone_x + cone_w, cy - cone_h // 2)],
-              fill=colour)
-    if muted:
-        d.line([(x + 1, y + 1), (x + w - 3, y + h - 1)], fill=colour, width=2)
-        return
-    wave_x = cone_x + cone_w + 1
-    for band in range(2):
-        rad = 2 + band * 3
-        d.arc([wave_x - rad, cy - rad, wave_x + rad, cy + rad], -60, 60, fill=colour)
-
-
-def home_icon(d, r, colour, bg):
-    """Ui::drawHomeIcon: a filled roof, a body, and the door knocked back out
-    in the bar colour. Not the word "home" in a box, which is what the mock
-    drew -- on every screen, in the strip a reader looks at first."""
-    x, y, w, h = r
-    cx = x + w // 2
-    inset = max(3, w // 6)
-    d.polygon([(cx, y + 6), (x + inset, y + 16), (x + w - inset, y + 16)], fill=colour)
-    body_w = max(8, w - 2 * inset - 6)
-    d.rounded_rectangle([cx - body_w // 2, y + 15,
-                         cx - body_w // 2 + body_w - 1, y + 15 + (h - 20) - 1],
-                        2, fill=colour)
-    door_w = max(4, body_w // 3)
-    d.rectangle([cx - door_w // 2, y + h - 12,
-                 cx - door_w // 2 + door_w - 1, y + h - 12 + 7 - 1], fill=bg)
+    d.rectangle([cx - key_r // 2, key_cy, cx + key_r // 2, key_cy + body_h // 3 - 1], fill=bg)
 
 
 def gear_icon(d, r, colour, bg=None):
@@ -288,16 +263,16 @@ def topbar(d, title, synced=True, bars=3, muted=False, w=W, notice=None, battery
     d.line([(0, 0), (w, 0)], fill=shade(BAR, 145))
     d.line([(0, 29), (w, 29)], fill=shade(BAR, 60))
     # Home narrowed from 42px to 32px to make room for Lock beside it.
-    home_icon(d, (2, 2, 28, 26), BAR_TEXT, BAR)
-    lock_icon(d, (40, 6, CONTROL_H, CONTROL_H), BAR_TEXT, BAR)
+    sign(d, "home", 16, 15, BAR)
+    slot_sign(d, "padlock", (40, 6, CONTROL_H, CONTROL_H), BAR)
     # Mute, right of the padlock; the title starts after it now.
-    speaker_icon(d, (64, 6, CONTROL_H, CONTROL_H), muted, BAR_TEXT)
+    slot_sign(d, "speaker, off" if muted else "speaker", (64, 6, CONTROL_H, CONTROL_H), BAR)
     t = "12:41A"
     batt_w = battery_width(battery)
     batt_right = w - 8 - CONTROL_H - 6
     wifi_cx = batt_right - batt_w - 6 - 8
-    sync_cx = wifi_cx - 8 - 6 - 6
-    clock_right = sync_cx - 12
+    sync_cx = wifi_cx - 8 - 6 - SIGN_H // 2
+    clock_right = sync_cx - SIGN_H // 2 - 4
     # TRUNCATE THE TITLE, as Ui::drawTopBar does. The mock used to draw it
     # whole and let it run straight through the clock, so a bar that does not
     # fit on the panel looked fine here -- exactly the kind of lie a mock-up
@@ -323,12 +298,10 @@ def topbar(d, title, synced=True, bars=3, muted=False, w=W, notice=None, battery
         d.text((title_left, 8), fitted, font=F2, fill=BAR_TEXT)
         if show_clock:
             d.text((clock_right - d.textlength(t, font=F2), 8), t, font=F2, fill=BAR_TEXT)
-            sync_badge(d, sync_cx, 15, synced)
-    wifi_badge(d, wifi_cx, 15, bars)
-    battery_badge(d, batt_right - batt_w // 2, 15, battery)
-    # The gear is CONTROL_H now, like the padlock and the speaker beside it.
-    gear_icon(d, (w - 8 - CONTROL_H, (30 - CONTROL_H) // 2, CONTROL_H, CONTROL_H),
-              BAR_TEXT)
+            sync_badge(d, sync_cx, 15, synced, BAR)
+    wifi_badge(d, wifi_cx, 15, bars, BAR)
+    battery_badge(d, batt_right - batt_w // 2, 15, battery, BAR)
+    slot_sign(d, "gear", (w - 8 - CONTROL_H, (30 - CONTROL_H) // 2, CONTROL_H, CONTROL_H), BAR)
 
 
 BATT_H, BATT_PAD, BATT_TERM_W = 15, 3, 2
@@ -347,7 +320,7 @@ def battery_width(pct=72):
     return max(inner, 11) + 2 + BATT_TERM_W
 
 
-def battery_badge(d, cx, cy, pct=72):
+def battery_badge(d, cx, cy, pct=72, bg=None):
     """Mirrors Ui::drawBatteryBadge: the percentage as numerals inside the
     shell over a bordered two-pixel level gauge along the inside bottom. No
     charging state. One width, digits centred -- see battery_width."""
@@ -355,44 +328,27 @@ def battery_badge(d, cx, cy, pct=72):
     total = battery_width(pct)
     shell = total - BATT_TERM_W
     bx, by = cx - total // 2, cy - BATT_H // 2
-    low = 0 <= pct <= 15
-    out = ERROR if low else MUTED
-    if pct <= 15:
-        level = ERROR
-    elif pct <= 40:
-        level = WARN
-    else:
-        level = SUCCESS
+    bg = SURFACE if bg is None else bg
+    # Red when low, and only then.
+    out = read_on(ERROR, bg) if pct is not None and 0 <= pct <= 15 else ink_for(bg)
     d.rectangle([bx, by, bx + shell - 1, by + BATT_H - 1], outline=out)
     d.rectangle([bx + shell, cy - 3, bx + shell + 1, cy + 3], fill=out)
     track_x = bx + 2
     track_y = by + BATT_H - 1 - BATT_TRACK_H
     track_w = shell - 4
     if track_w > 2:
-        d.rectangle([track_x, track_y, track_x + track_w - 1, track_y + BATT_TRACK_H - 1], outline=MUTED)
+        d.rectangle([track_x, track_y, track_x + track_w - 1, track_y + BATT_TRACK_H - 1], outline=out)
     if pct > 0 and track_w > 2:
         gw = max(1, int(pct * (track_w - 2) / 100))
-        d.rectangle([track_x + 1, track_y + 1, track_x + gw, track_y + BATT_TRACK_H - 2], fill=level)
+        d.rectangle([track_x + 1, track_y + 1, track_x + gw, track_y + BATT_TRACK_H - 2], fill=out)
     penx = bx + (shell - 6 * len(text) + 1) // 2
     if text:
         d.text((penx, cy - 6), text, font=F1, fill=out)
 
 
-BADGE_H = 13    # Ui::BADGE_H -- one height for every status glyph in a header
-
-
 def ble_badge(d, cx, cy, bg=None):
-    """Mirrors Ui::drawBleBadge -- one polyline through six points, 9x14.
-
-    Takes the ink of what it sits on, like the rest of the header. It was
-    Bluetooth's own blue, which no palette chose.
-    """
-    x0, y0 = cx - 4, cy - BADGE_H // 2
-    px = [0, 8, 4, 4, 8, 0]
-    py = [3, 9, 13, 0, 4, 10]
-    ink = ink_for(bg if bg is not None else BG)
-    for off in (0, 1):
-        d.line([(x0 + px[i] + off, y0 + py[i]) for i in range(6)], fill=ink)
+    """Ui::drawBleBadge."""
+    sign(d, "bluetooth", cx, cy, SURFACE if bg is None else bg)
 
 
 def art(sym):
@@ -2452,7 +2408,7 @@ def launcher_icon(d, icon, cx, cy, fill):
             _idiag(d, cx + a[0], cy + a[1], cx + b[0], cy + b[1], ICON_CORAL)
         _ih(d, cx + 3, cy - 2, 11, ICON_CORAL)
     elif icon == "Nearby":
-        for x in (cx - 17, cx + 7):
+        for x in (cx - 17, cx + 8):
             d.rounded_rectangle([x, cy - 8, x + 9, cy + 8], 2, outline=WHITE)
             d.rectangle([x + 2, cy - 6, x + 7, cy + 2], fill=(120, 200, 255))
         for r in (2, 4, 6):
@@ -2657,7 +2613,8 @@ def on_fill(fill):
 
 def ink_for(ground):
     """Ui::inkFor(): the theme's text where it reads on this ground at
-    4.5:1, else its bar text, else black or white (on_fill). A right answer's
+    4.5:1, else its bar text, else black or white (on_fill) -- and on the bar
+    its own ink first, which is the title's beside a sign. A right answer's
     button takes its ink this way, so a deep green on a light theme gets
     white words and a bright one on a dark theme black."""
     def lum(c):
@@ -2670,7 +2627,8 @@ def ink_for(ground):
     def ratio(a, b):
         hi, lo = max(lum(a), lum(b)), min(lum(a), lum(b))
         return (hi + 0.05) / (lo + 0.05)
-    for ink in (TEXT, BAR_TEXT):
+    on_bar = ground == BAR and ground not in (SURFACE, BG)
+    for ink in (BAR_TEXT, TEXT) if on_bar else (TEXT, BAR_TEXT):
         if ratio(ink, ground) >= 4.5:
             return ink
     return on_fill(ground)
@@ -2743,16 +2701,17 @@ def console_tag(d, x, cy, tag, bg=None):
     """Ui::drawConsoleTag(): the Bluetooth sign, and the four characters cut out
     of a solid pill in its ink. Returns where it ends."""
     bg = SURFACE if bg is None else bg
-    ble_badge(d, x + 4, cy, bg)
-    left = x + 9 + 3
+    ble_badge(d, x + 5, cy, bg)
+    left = x + 10 + 3
     right = left + int(d.textlength(tag, font=F1)) + 2 * 4
-    top = cy - BADGE_H // 2
-    d.rounded_rectangle([left, top, right - 1, top + BADGE_H - 1], BADGE_H // 2 if RADIUS else 0, fill=ink_for(bg))
+    top = cy - SIGN_H // 2
+    d.rounded_rectangle([left, top, right - 1, top + SIGN_H - 1], SIGN_H // 2 if RADIUS else 0, fill=ink_for(bg))
     d.text((left + 4, cy - 3), tag, font=F1, fill=bg)
     return right
 
 
-def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=True, tag="0BE1"):
+def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=True, tag="0BE1",
+                    card=None):
     """The launcher's header, from LauncherLayout's own numbers.
 
     The mark and the copyright are fixed: on one row in portrait, with a rule
@@ -2771,10 +2730,13 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
     `tag`, the four characters other consoles see -- stands under the name,
     from the button's left edge (LauncherLayout::tagLeft()).
 
+    `card` is for a console that takes game cards: True with one in, False
+    with none (LauncherLayout::sdLeft()).
+
     Returns the hairline's x, the name's button, and where the tag ends.
     """
     EDGE, GAP, WIFI_HALF, BATTERY_SLOT, CLOCK_RESERVE, HIT_SLOP = 8, 6, 8, 36, 50, 8
-    sync_half = BADGE_H // 2 + 1
+    sync_half = SIGN_H // 2
     top_y, badge_y = (32, 51) if tall else (6, 25)
     top_cy, badge_cy = top_y + CONTROL_H // 2, badge_y + CONTROL_H // 2
     gear = (w - EDGE - CONTROL_H, top_y, CONTROL_H, CONTROL_H)
@@ -2787,7 +2749,12 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
     lock_x = speaker_x - 4 - CONTROL_H
     sync_cx = (gear[0] - GAP if admin else w - EDGE) - sync_half
     clock_right = sync_cx - sync_half - 5
-    divider_x = min(clock_right - CLOCK_RESERVE, lock_x) - GAP
+    left = min(clock_right - CLOCK_RESERVE, lock_x)
+    if card is not None:
+        sd_left = (lock_x if tall else clock_right - CLOCK_RESERVE) - GAP - 11      # Ui::SD_W
+        left = min(left, sd_left)
+        sign(d, "card in" if card else "no card", sd_left + 5, badge_cy if tall else top_cy, SURFACE)
+    divider_x = left - GAP
     t = "12:41A"
 
     _draw_logo(d, 10 + _logo_mask("WORD")[3], 16, TEXT, "WORD")
@@ -2804,10 +2771,10 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
     sync_badge(d, sync_cx, top_cy)
     d.text((clock_right - d.textlength(t, font=F2), top_cy - 8), t, font=F2, fill=TEXT)
     if admin:
-        gear_icon(d, gear, TEXT, SURFACE)
+        slot_sign(d, "gear", gear, SURFACE)
     tag_end = console_tag(d, name_x, badge_cy, tag) if beacon else name_x
-    lock_icon(d, (lock_x, badge_y, CONTROL_H, CONTROL_H))
-    speaker_icon(d, (speaker_x, badge_y, CONTROL_H, CONTROL_H), False, TEXT)
+    slot_sign(d, "padlock", (lock_x, badge_y, CONTROL_H, CONTROL_H), SURFACE)
+    slot_sign(d, "speaker", (speaker_x, badge_y, CONTROL_H, CONTROL_H), SURFACE)
     wifi_badge(d, wifi_cx, badge_cy)
     if battery:
         batt_w = battery_width(72)
@@ -3187,7 +3154,7 @@ def wakelock(w=W, h=H):
     flip_clock(d, W // 2, y, clock_w, 80, (16, 42, 7), BG, PANEL, TEXT, MUTED)
     y += int(clock_w / per_h) + gap
     batt_w = battery_width()
-    battery_badge(d, W - 10 - batt_w // 2, 16)
+    battery_badge(d, W - 10 - batt_w // 2, 16, bg=BG)
     glyph, gg = 24, 8
     locked_w = d.textlength("Locked", font=F4)
     group_x = W / 2 - (glyph + gg + locked_w) / 2
@@ -3424,14 +3391,14 @@ def network_time():
     d.text((14, 34), "WI-FI", font=F1, fill=MUTED)
     d.line([(52, 41), (306, 41)], fill=OUTLINE)
     d.text((14, 44), "DextersLab", font=F2, fill=TEXT)
-    wifi_badge(d, 296, 54, 3)
+    wifi_badge(d, 296, 54, 3, BG)
     button(d, (14, 64, 140, 30), "Scan Wi-Fi", ACCENT, on_fill(ACCENT))
     button(d, (166, 64, 140, 30), "Forget")
     d.text((14, 102), "TIME", font=F1, fill=MUTED)
     d.line([(48, 109), (306, 109)], fill=OUTLINE)
     stamp = "Tue Aug 11 2026  12:41A"
     d.text((14, 114), stamp, font=F2, fill=TEXT)
-    sync_badge(d, int(14 + d.textlength(stamp, font=F2) + 12), 122, True)
+    sync_badge(d, int(14 + d.textlength(stamp, font=F2) + 12), 122, True, BG)
     button(d, (14, 132, 140, 30), "Auto time: On", GREEN, WHITE)
     button(d, (166, 132, 140, 30), "US Central")
     button(d, (14, 172, 140, 30), "Sync now", GREEN, WHITE)
@@ -3524,7 +3491,7 @@ def screensaver():
         if not behind_mark and not behind_clock:
             d.rectangle([mid_x - 1, y, mid_x, y + 8], fill=(40, 40, 40))
     _draw_logo(d, mid_x, edge + mh // 2, tuple(c * 60 // 100 for c in rally), mark)
-    battery_badge(d, W - 10 - batt_w // 2, 14, 72)
+    battery_badge(d, W - 10 - batt_w // 2, 14, 72, BG)
     d.rounded_rectangle([7, 70, 13, 110], 3, fill=rally)
     d.rounded_rectangle([307, 120, 313, 160], 3, fill=rally)
     d.rounded_rectangle([230, 130, 242, 142], 2, fill=rally)
@@ -3549,7 +3516,7 @@ def screensaver_flip():
     flip_clock(d, W // 2, top, width, H // 3, (16, 42, 7), (0, 0, 0), SAVER_CARD, SAVER_INK, SAVER_DIM)
     date = "Mon Nov 30 2026"
     d.text((W / 2 - d.textlength(date, font=F2) / 2, top + card_h + gap), date, font=F2, fill=dim)
-    battery_badge(d, W - 10 - battery_width() // 2, 13, 72)
+    battery_badge(d, W - 10 - battery_width() // 2, 13, 72, BG)
     return im
 
 
@@ -7066,8 +7033,8 @@ def picker_controls(d, w):
     "Who is playing?" row: LauncherLayout::pickerLockRect()/pickerSpeakerRect().
     It has no top bar, so without these it had no Lock at all."""
     speaker_x = w - 8 - CONTROL_H
-    lock_icon(d, (speaker_x - 4 - CONTROL_H, 31, CONTROL_H, CONTROL_H))
-    speaker_icon(d, (speaker_x, 31, CONTROL_H, CONTROL_H), False, TEXT)
+    slot_sign(d, "padlock", (speaker_x - 4 - CONTROL_H, 31, CONTROL_H, CONTROL_H), BG)
+    slot_sign(d, "speaker", (speaker_x, 31, CONTROL_H, CONTROL_H), BG)
 
 
 def profiles_pick():
@@ -7102,7 +7069,7 @@ def profiles_pick():
     btn_w = (W - 16 - slot) // 2
     button(d, (8, H - 30, btn_w, 26), "Add Player", GREEN, WHITE)
     button(d, (W - 8 - btn_w, H - 30, btn_w, 26), "Done")
-    battery_badge(d, W // 2, H - 30 + 13)
+    battery_badge(d, W // 2, H - 30 + 13, bg=BG)
     return im
 
 
@@ -7923,7 +7890,7 @@ def wifi_tall():
     d.text((pw(14), ph(48)), ssid, font=F2, fill=TEXT)
     # Measured, clamped at the right so a long SSID cannot push it off-panel.
     badge_cx = min(int(pw(14) + d.textlength(ssid, font=F2) + 14), PW - 8 - 7)
-    wifi_badge(d, badge_cx, ph(48) + 8, 3)
+    wifi_badge(d, badge_cx, ph(48) + 8, 3, BG)
     button(d, prect(14, 64, 140, 30), "Scan Wi-Fi", BLUE, WHITE)
     button(d, prect(166, 64, 140, 30), "Forget")
     d.text((pw(14), ph(102)), "TIME", font=F1, fill=MUTED)
@@ -7933,7 +7900,7 @@ def wifi_tall():
     # it rather than wrapped, because wrapping is not what the firmware does.
     stamp = "Tue Aug 11 2026  12:41A"
     d.text((pw(14), ph(114)), stamp, font=F2, fill=TEXT)
-    sync_badge(d, int(pw(14) + d.textlength(stamp, font=F2) + 12), ph(122), True)
+    sync_badge(d, int(pw(14) + d.textlength(stamp, font=F2) + 12), ph(122), True, BG)
     button(d, prect(14, 132, 140, 30), "Auto time: On", GREEN, WHITE)
     button(d, prect(166, 132, 140, 30), "US Central")
     button(d, prect(14, 172, 140, 30), "Sync now", GREEN, WHITE)
@@ -8214,7 +8181,7 @@ def profiles_tall():
     bw = (PW - 16 - slot) // 2
     button(d, (8, PH - 30, bw, 26), "Add")
     button(d, (PW - 8 - bw, PH - 30, bw, 26), "Done", GREEN, WHITE)
-    battery_badge(d, PW // 2, PH - 30 + 13)
+    battery_badge(d, PW // 2, PH - 30 + 13, bg=BG)
     return im
 
 
@@ -8688,8 +8655,8 @@ def _setup_strip(d, w, title):
     d.rectangle([0, 0, w - 1, 29], fill=SURFACE)
     d.line([(0, 29), (w, 29)], fill=OUTLINE)
     d.text((8, 15 - 7), title, font=F2, fill=TEXT)
-    lock_icon(d, (w - 8 - 2 * CONTROL_H - 8, 6, CONTROL_H, CONTROL_H), TEXT, SURFACE)
-    speaker_icon(d, (w - 8 - CONTROL_H, 6, CONTROL_H, CONTROL_H), False, TEXT)
+    slot_sign(d, "padlock", (w - 8 - 2 * CONTROL_H - 8, 6, CONTROL_H, CONTROL_H), SURFACE)
+    slot_sign(d, "speaker", (w - 8 - CONTROL_H, 6, CONTROL_H, CONTROL_H), SURFACE)
 
 
 def _setup_frame(w, h, title, at, leave=True, back=True, forward="Next", skip=False, waits=False,
@@ -9866,7 +9833,7 @@ def ring_sheet():
             for selected in (False, True):
                 d.rectangle([x, y - 2, x + 30, y + 26], fill=_palette_rgb(ground))
                 gr = (x + 6, y + 3, CONTROL_H, CONTROL_H)
-                lock_icon(d, gr, _palette_rgb(ink), _palette_rgb(ground))
+                slot_sign(d, "padlock", gr, _palette_rgb(ground), _palette_rgb(ink))
                 if selected:
                     _ring_around(d, gr, ring_for_glyph(p, ground, ink))
                 x += 34

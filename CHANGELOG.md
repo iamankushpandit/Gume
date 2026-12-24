@@ -6,6 +6,20 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**The signs in every header are one family (issues 149, 150, 152 and 153).**
+The padlock, speaker, phone, rotation lock, gear, Home, card, sync check,
+Bluetooth, Wi-Fi and battery were 13, 15, 18 and 20 rows tall, in green,
+amber, red, grey and two inks. They are all 15 rows now, in lines two pixels
+wide, in the theme's own ink, as in a phone's status bar. What a sign says, it
+says by its shape: Wi-Fi lights an arc for each step of signal, the clock has
+a tick once it is set and an exclamation mark until then, the card is full or
+an empty outline, and whatever is off has one slash through it. The one colour
+left is the battery's red, at 15% or below. Wi-Fi's fan is even on both sides,
+Bluetooth's two triangles are one size, and the rotation lock is as large and
+as heavy as its neighbours, locked or not. What a finger presses has not
+moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
+sign in every state, and the mock-ups are drawn from those pixels.
+
 **Android 7 shows a translated line's words, and Roman's hint clears its box
 (issue 158).** On a Galaxy Tab A in Hindi, Flags' "Level 1" was an empty
 pill and Math's header said "Best --" and nothing else. A translated format

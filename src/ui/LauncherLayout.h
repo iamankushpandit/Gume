@@ -133,10 +133,10 @@ int16_t statusSpikeCy(Board::LayoutMode mode);
  * player sees the tag, whatever they are called and whatever else the header
  * holds. It used to stand in the status group, left of the clock, where it had
  * to share the name's room: a 320px panel in landscape had no place for both
- * and never showed it. TAG_W is the most it takes: the sign's nine columns, a
+ * and never showed it. TAG_W is the most it takes: the sign's ten columns, a
  * gap of three, and four of the widest font-1 letters with the badge's four
  * columns either side of them. */
-constexpr int16_t TAG_W = 9 + 3 + 4 + 4 * 7 + 4;
+constexpr int16_t TAG_W = 10 + 3 + 4 + 4 * 7 + 4;
 int16_t tagLeft(Board::LayoutMode mode);
 /* The hairline between the mark, name and copyright and the status group --
  * its x, and the rows it spans -- in both orientations. */

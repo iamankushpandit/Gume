@@ -20,7 +20,7 @@
 #include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 #if GUME_CARD_GAMES
-#include "wasm/SdMark.h"
+#include "ui/HeaderSigns.h"
 #include "wasm/WasmApp.h"
 #include "wasm/WasmFiles.h"
 #include "wasm/WasmShelf.h"
@@ -59,29 +59,32 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     clockY = topCy;
     clockW = tft.textWidth(Clock::timeText(), Ui::Type::Text);
     tft.drawString(Clock::timeText(), clockX, topCy, Ui::Type::Text);
-    if (Ui::settingsShown()) Ui::drawGearIcon(tft, LauncherLayout::gearRect(mode, lW), Ui::text(), Ui::surface());
+    if (Ui::settingsShown()) {
+        Ui::drawGearIcon(tft, Ui::signBox(LauncherLayout::gearRect(mode, lW)), Ui::inkFor(Ui::surface()),
+                         Ui::surface());
+    }
 
 #if GUME_CARD_GAMES
     /* Is a card in the slot -- as the console last found it. A console that
      * takes no cards draws no mark for one. */
     if (WasmFiles::takesCards()) {
         const bool card = WasmFiles::cardState() > 0;
-        SdMark::draw(tft, LauncherLayout::sdLeft(mode, lW),
-                     static_cast<int16_t>(LauncherLayout::statusSpikeCy(mode) - SdMark::H / 2),
-                     card ? Ui::text() : Ui::muted(), Ui::surface(), card, !card);
+        Ui::drawSdSign(tft, LauncherLayout::sdLeft(mode, lW),
+                       static_cast<int16_t>(LauncherLayout::statusSpikeCy(mode) - Ui::SIGN_H / 2), card,
+                       Ui::surface());
     }
 #endif
     /* Padlock and speaker: drawn here, but their taps are taken by the runtime
      * before update() ever sees them. The speaker is absent on a board with
      * none, where it would be a control for nothing. */
-    Ui::drawLockIcon(tft, LauncherLayout::lockRect(mode, lW), Ui::text(), Ui::surface());
+    Ui::drawLockIcon(tft, Ui::signBox(LauncherLayout::lockRect(mode, lW)), Ui::inkFor(Ui::surface()),
+                     Ui::surface());
     if (Board::hasSound()) {
         Ui::drawSpeakerIcon(tft, LauncherLayout::speakerRect(mode, lW), !board.soundEnabled(),
-                            Ui::text());
+                            Ui::surface());
     }
-    Ui::drawPhoneIcon(tft, LauncherLayout::phoneRect(mode, lW), Ui::text(), Ui::surface());
-    Ui::drawRotateIcon(tft, LauncherLayout::rotateRect(mode, lW), !board.autoRotate(), Ui::text(),
-                       Ui::surface());
+    Ui::drawPhoneIcon(tft, LauncherLayout::phoneRect(mode, lW), Ui::surface());
+    Ui::drawRotateIcon(tft, LauncherLayout::rotateRect(mode, lW), !board.autoRotate(), Ui::surface());
     Ui::drawWifiBadge(tft, LauncherLayout::wifiCx(mode, lW), badgeCy, Ui::surface());
     /* Left-aligned in its slot: a narrower reading gives its room back at the
      * panel's edge, not as a gap beside Wi-Fi. Width 0 -- no battery sense, or

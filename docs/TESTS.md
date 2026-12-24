@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**171 promises: 133 proved by a test, 17 only by hand, 21 open.**
+**172 promises: 134 proved by a test, 17 only by hand, 21 open.**
 
 ## Where the checks run
 
@@ -324,6 +324,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 171 | A new console starts at medium sound and medium brightness, and stays there when the two questions are passed by or the setup is left; one that is in use and updated, or set up again, keeps the levels it has; under a television the brightness is whole | README | `start_levels_test.cpp` (which console is new, and the middle of every board's slider), `android_volume_test.cpp` (the medium reaches the tablet's own volume), `walk_test.py` (as it starts, after Next, after Skip and Leave setup, in Set up again and after Reset device), `walk_consoles_test.py` (a Raspberry Pi, and a console in use) | source, PC | host, walk, walk-cards | test |
+
+## The signs in every header
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 172 | The signs in a header are one height, one line and the theme's own ink, and each says its state by its shape; the one colour is a low battery's red | README | `header_signs_test.cpp`: the drawn pixels of every sign in every state; `check_contrast.py`: the ink, what is not lit and the low battery on every ground a header has, in every theme | source | host, plan | test |
 
 ## Checks and tests that guard how it works
 

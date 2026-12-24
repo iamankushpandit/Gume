@@ -263,7 +263,7 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
     /* SPIKE: what this tile opens comes from the card, not the firmware. */
     if (WasmShelf::onCard(entry)) {
         SdMark::draw(tft, static_cast<int16_t>(r.x + r.w - SdMark::W - 5), static_cast<int16_t>(r.y + 5),
-                     Ui::onFill(fill), fill, true, false);
+                     Ui::onFill(fill), fill);
     }
 #endif
 }

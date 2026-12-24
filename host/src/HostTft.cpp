@@ -494,8 +494,8 @@ bool TFT_eSPI::iconDrawn(Icon icon, int slot) const {
     switch (icon) {
         case Icon::Settings:   // Ui::drawGearIcon(): four teeth of two triangles, the wheel and its bore
             return n(Prim::Triangle) >= 8 && n(Prim::CircleFill) >= 2;
-        case Icon::Lock:       // shackle, body, keyhole
-            return n(Prim::RoundOutline) >= 1 && n(Prim::RoundFill) >= 1 && n(Prim::CircleFill) >= 1;
+        case Icon::Lock:       // the shackle and its inside, the body, the keyhole
+            return n(Prim::RoundFill) >= 3 && n(Prim::CircleFill) >= 1;
         case Icon::Mute:       // the cone, as two triangles
             return n(Prim::Triangle) >= 2;
         case Icon::Home:       // the roof and the body

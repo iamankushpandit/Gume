@@ -15,7 +15,7 @@
 #include "hal/PhoneLink.h"
 #include "ui/LetterRail.h"
 #if GUME_CARD_GAMES
-#include "wasm/SdMark.h"
+#include "ui/HeaderSigns.h"
 #include "wasm/WasmFiles.h"
 #endif
 
@@ -130,9 +130,9 @@ int16_t topBarTitleLeft(int16_t screenW) {
 namespace {
 constexpr int16_t EDGE = 8;                   // in from the right edge, like the gear everywhere
 constexpr int16_t GAP = 6;                    // between badges
-constexpr int16_t WIFI_HALF = 8;              // the fan is 16px across
+constexpr int16_t WIFI_HALF = 8;              // the fan is 17px across
 constexpr int16_t BATTERY_SLOT = 36;          // the widest badge: "100" with the bolt
-constexpr int16_t SYNC_HALF = Ui::BADGE_H / 2 + 1;
+constexpr int16_t SYNC_HALF = Ui::SIGN_H / 2;
 /* The clock grows leftwards from clockRight(); the hairline is placed clear
  * of the widest time font 2 draws ("12:59P"), so a minute never moves it. */
 constexpr int16_t CLOCK_RESERVE = 50;
@@ -247,7 +247,7 @@ int16_t tagLeft(Board::LayoutMode mode) { return nameLeft(mode); }
 #if GUME_CARD_GAMES
 int16_t sdLeft(Board::LayoutMode mode, int16_t screenW) {
     const int16_t right = tallMode(mode) ? lockRect(mode, screenW).x : topRowLeft(mode, screenW);
-    return static_cast<int16_t>(right - GAP - SdMark::W);
+    return static_cast<int16_t>(right - GAP - Ui::SD_W);
 }
 
 int16_t statusSpikeCy(Board::LayoutMode mode) {

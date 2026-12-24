@@ -243,7 +243,7 @@ Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `draw
 
 **`setTheme()` copies every role, the accent included.** It once left the accent out, so every theme drew Dark's blue; the mock-ups read the table directly and looked right, and only the panel's own frames (the host's `BRAINO_SHOTS`) showed it.
 
-**A glyph on a ground takes its ink from that ground**: `Ui::inkFor()` (the theme's own text colour where it reads, black or white otherwise) and `seenOn()` for a status colour that has to be seen on a bar the theme's surfaces were never chosen for. The sync tick, the Wi-Fi fan and the battery all do this; the notices take `onFill()` of the amber, which is dark on Classic, Silver and Pocket. **Keys that mean go or stop** take `Ui::goFill()` / `Ui::stopFill()` -- the theme's panel taken most of the way to its own green or red -- labelled with `inkFor()` of the fill, never a typed-in `rgb()`. **A chip** -- a small label over a value, Chess's and Go's lobby options -- is `Ui::drawChip()`, at least `Ui::CHIP_H` tall.
+**A glyph on a ground takes its ink from that ground**: `Ui::inkFor()` (the theme's own text colour where it reads, black or white otherwise) and `seenOn()` for a status colour that has to be seen on a bar the theme's surfaces were never chosen for. Every sign in a header is in that one ink; the notices take `onFill()` of the amber, which is dark on Classic, Silver and Pocket. **Keys that mean go or stop** take `Ui::goFill()` / `Ui::stopFill()` -- the theme's panel taken most of the way to its own green or red -- labelled with `inkFor()` of the fill, never a typed-in `rgb()`. **A chip** -- a small label over a value, Chess's and Go's lobby options -- is `Ui::drawChip()`, at least `Ui::CHIP_H` tall.
 
 **The gear** is fills only: a wheel, four rectangular teeth on the axes, four diamond teeth between, and a bore punched out in the `bg` it is given. It was outlined teeth placed with float trigonometry, which truncated asymmetrically and read as a dotted ring.
 
@@ -255,16 +255,28 @@ Shapes and icons: `drawTriangleShape()`, `drawStarShape()`, `drawGearIcon()`, `d
 
 Badges: `drawSyncBadge()` (NTP state), `drawWifiBadge()` (bars derived from RSSI), `drawBatteryBadge()` (the percentage as numerals **inside** the shell, iOS/Android status-bar style, over a bordered two-pixel level gauge along the inside bottom; red shell *and* digits at or below `Board::BATTERY_LOW_PERCENT`, since 11 pixels of fill is not a signal a player reads across a room and a number is. On an ESP32 board there is no charging bolt -- it has no charge-status line, and 5.10.0 stopped showing a guess; where the platform is *told* a charger is connected (`Board::batteryCharger() == 1`, a handheld's or a tablet's power-supply driver) the caller passes `charging` and a small bolt sits beside the digits inside the same width, or the digits alone at 100. **It is one width at every level** -- the width `100` needs, digits centred -- because it used to grow with its digits and so shrank from 10% to 9% at the same moment it turned red, which read as a glitch. Callers still lay out from `Ui::batteryBadgeWidth()` and never assume a size, because that is how a board with **no battery sense** gets no badge at all: the width is 0 and the draw is a no-op; `cx` is the centre of the whole badge, terminal nub included), `drawBleBadge()` (the Bluetooth rune).
 
-**Two sizes, and everything in a header is one of them.** `Ui::BADGE_H` (13)
-is a status glyph -- the sync dot, the Wi-Fi fan, the Bluetooth rune and the
-badge beside it with this console's tag.
-`Ui::CONTROL_H` (18) is something you can tap -- the padlock, the mute speaker,
-the gear, the button with the player's name. Each was chosen per icon before
-this, so the rune was 17 among 13s
-and the gear was 26x24 four pixels from an 18px padlock: a row of icons that do
-not share a height reads as a mistake however good each one is alone. The
-battery badge is the one exception at 15, because it is a shell holding digits
-rather than a glyph, and it says so where it is defined.
+**The signs in a header are one family, and `HeaderSigns.{h,cpp}` draws them
+all**: Home, the padlock, the speaker, the phone, the rotation lock, the gear,
+the SD card, the sync check, Bluetooth, Wi-Fi and the battery. Each is
+`Ui::SIGN_H` (15) rows tall, first row to last, in lines of `Ui::SIGN_LINE`
+(2; the battery's shell alone has one, for its digits), in the ink of its
+ground, and the badge with this console's tag, beside the Bluetooth sign, is
+as tall and in the same ink. A state is a shape and never a colour: arcs lit or
+not, a tick or an exclamation mark, a full card or an empty one, one slash for
+whatever is off. The one colour is the battery's red when it is low. They were
+13, 15, 18 and 20 rows in green, amber, red, grey and two inks, each chosen on
+its own: a row of signs that do not share a height reads as a mistake however
+good each one is alone.
+
+**What is drawn is not what is pressed.** `Ui::CONTROL_H` (18) is the slot
+`LauncherLayout` gives a control in a header, with its sign in the middle of
+it (`Ui::signBox()`), and the height of the button with the player's name. The
+slots stay where they are however small the sign.
+
+`test/host/header_signs_test.cpp` measures the drawn pixels of every sign in
+every state, and `tools/header_signs.txt` is those pixels, which the mock-ups
+draw from. **After changing a sign, run the test with `write`, then
+`gen_screens.py`**; the test fails while the file is not what it draws.
 
 `drawSpeakerIcon()` is a **control, not an indicator**, and it always shows the
 state it is in -- waves for on, a slash for muted. A toggle that looks the same
@@ -273,7 +285,7 @@ one thing you cannot do in the room where somebody just muted it. The tap is
 consumed by the runtime above the active screen, like Home, the gear and Lock,
 and it is **not** behind the admin PIN -- see `BrainoApp::toggleMute()` for why.
 
-`drawBleBadge()` has **no "off" variant on purpose.** An icon that is always present but sometimes greyed turns "is it transmitting?" into a question of shade, and that is the one question the badge exists to answer at a glance — so callers draw it only while `BleBeacon::active()`. It is 10x16 centred on the given point; the launcher header has almost no slack in landscape, so position anything near it off measured text widths rather than fixed offsets.
+`drawBleBadge()` has **no "off" variant on purpose.** An icon that is always present but sometimes greyed turns "is it transmitting?" into a question of shade, and that is the one question the badge exists to answer at a glance — so callers draw it only while `BleBeacon::active()`. Its upright stands on the given point, with five columns to the left of it and four to the right.
 
 **A badge is a solid pill, a button is a box with an outline.** `drawConsoleTag()`
 is the sign and, beside it, this console's four characters cut out of a pill in

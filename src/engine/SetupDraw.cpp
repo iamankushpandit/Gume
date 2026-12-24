@@ -284,15 +284,15 @@ void SetupScreen::drawHeader(GameHost& host) {
     tft.fillRect(0, 0, w, HEADER_H, Ui::surface());
     tft.drawFastHLine(0, HEADER_H - 1, w, Ui::outline());
     drawTitle(host);
-    Ui::drawLockIcon(tft, lock, Ui::text(), Ui::surface());
+    Ui::drawLockIcon(tft, Ui::signBox(lock), Ui::inkFor(Ui::surface()), Ui::surface());
     Rect phone{};
     headerPhone(w, phone);
-    Ui::drawPhoneIcon(tft, phone, Ui::text(), Ui::surface());
+    Ui::drawPhoneIcon(tft, phone, Ui::surface());
     Rect rotate{};
     headerRotate(w, rotate);
-    Ui::drawRotateIcon(tft, rotate, !host.board().autoRotate(), Ui::text(), Ui::surface());
+    Ui::drawRotateIcon(tft, rotate, !host.board().autoRotate(), Ui::surface());
     if (Board::hasSound()) {
-        Ui::drawSpeakerIcon(tft, speaker, !host.board().soundEnabled(), Ui::text());
+        Ui::drawSpeakerIcon(tft, speaker, !host.board().soundEnabled(), Ui::surface());
     }
 }
 

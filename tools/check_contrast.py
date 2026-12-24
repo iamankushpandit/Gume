@@ -243,8 +243,10 @@ def ratio565(a, b):
 
 
 def ink_for(p, ground):
-    """Ui::inkFor(): the theme's text, its bar text, or black or white."""
-    for ink in (p["text"], p["barText"]):
+    """Ui::inkFor(): the theme's text, its bar text, or black or white -- and
+    on the bar the bar's own first, which is the title's beside a sign."""
+    on_bar = ground == p["bar"] and ground not in (p["surface"], p["bg"])
+    for ink in ((p["barText"], p["text"]) if on_bar else (p["text"], p["barText"])):
         if ratio565(ink, ground) >= TEXT:
             return ink
     return 0x0000 if on_fill(rgb565_to_rgb(ground)) == (0, 0, 0) else 0xFFFF
@@ -326,6 +328,23 @@ def chess_woods():
     def pack(r, g, b):
         return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
     return (("the light square", pack(*v[:3])), ("the dark square", pack(*v[3:])))
+
+
+def signs(p):
+    """The header's signs, on each ground a header has: the ink, the unlit
+    part (Ui::signUnlit()), which has to be there and must not pass for lit,
+    and the one colour, a low battery's red (Ui::drawBatteryBadge())."""
+    rows = []
+    for on in ("bar", "surface", "bg"):
+        ground = p[on]
+        ink = ink_for(p, ground)
+        unlit = mix565(ground, ink, 38)
+        rows += [("sign", on, ratio565(ink, ground), TEXT, "a header's signs"),
+                 ("unlit sign", on, ratio565(unlit, ground), HAIRLINE, "an arc that is not lit"),
+                 ("lit sign", "unlit", ratio565(ink, unlit), 2.0, "lit arcs apart from unlit"),
+                 ("low battery", on, ratio565(read_on(p, p["error"], ground), ground), TEXT,
+                  "the battery when it is low")]
+    return rows
 
 
 def chess_rings(p, woods):
@@ -725,7 +744,7 @@ def check(palettes):
             rows.append(("accent label", "accent", r, TEXT, "label on a primary action"))
             problems.append("%s: the label on the accent is %.1f:1, needs %.1f"
                             % (p["name"], r, TEXT))
-        for what, on, r, floor, why in words(p) + chess_rings(p, woods):
+        for what, on, r, floor, why in words(p) + signs(p) + chess_rings(p, woods):
             if r < floor:
                 rows.append((what, on, r, floor, why))
                 problems.append("%s: %s on %s is %.1f:1, needs %.1f -- %s"

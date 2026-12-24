@@ -44,9 +44,9 @@
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
 #include "hal/PhoneLink.h"
+#include "ui/HeaderSigns.h"
 #include "ui/LauncherLayout.h"
 #include "ui/LogoMask.h"
-#include "wasm/SdMark.h"
 #include "wasm/WasmFiles.h"
 
 /* ---- the console this header is on -------------------------------------- */
@@ -142,7 +142,7 @@ static void header(Board::LayoutMode mode, int16_t w) {
     namespace L = LauncherLayout;
     const bool upright = mode == Board::LayoutMode::Vertical;
     const int16_t top = L::statusTopCy(mode), low = L::statusBadgeCy(mode);
-    const int16_t glyph = Ui::BADGE_H;
+    const int16_t glyph = Ui::SIGN_H;
     const int16_t line = L::headerDividerX(mode, w);
 
     /* The copyright: its sign, a gap and the name, as Ui::drawCopyright(). On
@@ -153,8 +153,8 @@ static void header(Board::LayoutMode mode, int16_t w) {
     const Rect tag{L::tagLeft(mode), static_cast<int16_t>(low - glyph / 2), L::TAG_W, glyph};
     const Rect name = L::profileRect(mode, w);
     const Rect battery = console.battery ? Rect{L::batteryLeft(mode, w), static_cast<int16_t>(low - 7), 36, 15} : Rect{};
-    const Rect sd = console.cards ? Rect{L::sdLeft(mode, w), static_cast<int16_t>(L::statusSpikeCy(mode) - SdMark::H / 2),
-                                         SdMark::W, SdMark::H}
+    const Rect sd = console.cards ? Rect{L::sdLeft(mode, w), static_cast<int16_t>(L::statusSpikeCy(mode) - glyph / 2),
+                                         Ui::SD_W, glyph}
                                   : Rect{};
     const Named all[] = {
         {"mark", mark},
