@@ -2213,6 +2213,66 @@ def check_letters(walk: "Walk"):
     search = min((b["b"] for b in rail() if not b["n"]), key=lambda box: (box[0], box[1]))
     walk.choose(search)
     walk.wait_screen("Search")
+    check_named_tile(walk, rail)
+
+
+def check_named_tile(walk: "Walk", rail):
+    """The launcher names the game just left for the selector, on the page
+    Home shows and no other (issue 157). A game on the fourth page opened
+    through the search comes back to the first page, and OK on Next then
+    turns page after page: the ring never leaves Next for that game's tile
+    when its page comes up, so OK never opens it."""
+    walk.at("Next, pressed again and again after a game from the search")
+    walk.home()
+    pages = [tiles for _, tiles in walk.pages()]
+    if len(pages) < 6:
+        walk.fail(f"the launcher has {len(pages)} pages here; this needs six")
+        return
+    from app_registry_parser import playable_apps
+    titles = [a.title for a in playable_apps()]
+    # A tile is named by its words, and some are an icon's. One letter is
+    # typed, the first of a game whose letter four games start with: the
+    # host takes fewer than four cards beside a button for things to look
+    # at, and a match is a card.
+    game = next((name for name, _ in pages[3] if name in titles
+                 and sum(t[0].lower() == name[0].lower() for t in titles) >= 4), None)
+    if game is None:
+        walk.fail(f"no tile on the fourth page to search for ({[n for n, _ in pages[3]]})")
+        return
+    for _ in walk.pages():       # back to the first page
+        break
+    walk.choose(min((b["b"] for b in rail() if not b["n"]), key=lambda box: (box[0], box[1])))
+    if not walk.wait_screen("Search"):
+        return
+    for letter in game[:1]:
+        key = next((b["b"] for b in walk.boxes if not b["h"] and b["n"].lower() == letter.lower()), None)
+        if key is None or not walk.choose(key):
+            walk.fail(f"no key {letter!r} on the search's keypad (has {walk.names(False)})")
+            return
+    walk.choose("OK")           # the keypad's room goes to the matches
+    walk.wait(lambda: any(b["n"].startswith(game) for b in walk.boxes if not b["h"]), 3)
+    chip = next((b["b"] for b in walk.boxes if not b["h"] and b["n"].startswith(game)), None)
+    if chip is None or not walk.choose(chip):
+        walk.fail(f"the search did not find {game!r} (has {walk.names(False)})")
+        return
+    walk.wait(lambda: walk.s["screen"] not in ("Search", "Splash", ""), 8)
+    walk.home()
+    if walk.tiles() != pages[0]:
+        walk.fail(f"Home after {game!r} from the search is not the first page "
+                  f"({[n for n, _ in walk.tiles()]})")
+        return
+    if not walk.go("Next"):
+        return
+    for page in range(1, 5):
+        walk.c.press("ok", 0.12)
+        walk.c.settle(0.35)
+        on = walk.boxes[walk.s["sel"]]["n"] if walk.s["sel"] >= 0 else "nothing"
+        if walk.s["screen"] != "Launcher" or walk.tiles() != pages[page] or on != "Next":
+            walk.fail(f"OK on Next number {page} after {game!r} from the search: on "
+                      f"{walk.s['screen']!r}, the selector on {on!r}, the tiles "
+                      f"{[n for n, _ in walk.tiles()]}")
+            return
+    print(f"  four OKs on Next turned four pages, past {game!r}'s", flush=True)
 
 
 def picture(path: Path) -> tuple[int, int, list[bytes]]:

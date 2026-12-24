@@ -105,7 +105,11 @@ Beside it, `Ui::setNextStop()`: the control a screen goes on by, said as it is
 drawn and cleared on every change of screen, where both selectors put the
 ring when the screen came up after a key (issue 157). Naming another control
 counts as a new placement (`nextStopEpoch()`); naming the same one again does
-not, so a screen may say it on every paint.
+not, so a screen may say it on every paint. Clearing it is not a placement,
+and naming a control after a clear is one, even the same control: so a name
+that holds only for a while is cleared when the while is over and not said
+again -- the launcher's game just left, on the page Home showed; the PIN
+pad's first key, until a key is pressed.
 Fixed tables, no allocation,
 and on every other board every call is an empty inline. `FocusMath.h` is the
 pure step-and-nearest arithmetic, shared with `host/` -- change it for both.

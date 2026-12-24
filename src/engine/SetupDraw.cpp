@@ -354,10 +354,17 @@ void SetupScreen::nameNextStop(GameHost& host) {
     } else if (pane_ == Pane::Step) {
         /* Next, Start or Finish; dimmed, what lights it: Choose a network,
          * a console's name. Every step's choice is in force from the start,
-         * so going on is what is left to do. */
-        to = nextGoesOn(host.board()) ? footer(host).next : firstCell(Style::Plain);
+         * so going on is what is left to do. Where nothing lights it yet --
+         * no console heard to name -- Skip is the one thing to press. */
+        if (nextGoesOn(host.board())) {
+            to = footer(host).next;
+        } else {
+            to = firstCell(Style::Plain);
+            if (to.w == 0) to = footer(host).skip;
+        }
     } else if (onPad()) {
-        if (cell(host, padNextKey(), c)) to = c.r;
+        const uint8_t key = padNextKey();
+        if (key != NO_KEY && cell(host, key, c)) to = c.r;
     } else if (pane_ == Pane::Leave || pane_ == Pane::KeepPin || pane_ == Pane::Remove) {
         to = firstCell(Style::Chosen);             // Carry on, Choose a PIN, Keep
     }

@@ -591,6 +591,7 @@ void LauncherApp::renderDynamic(GameHost& host) {
      * cut every subtitle to about thirteen letters with no full stop. */
     const bool wrapSubtitles = true;
     const Styles styles = chooseStyles(host, total);
+    Rect cameFromTile{};
 
     for (uint8_t slot = 0; slot < pageSize; ++slot) {
         const int index = slotEntry(static_cast<uint8_t>(start + slot), total, pageSize);
@@ -685,10 +686,23 @@ void LauncherApp::renderDynamic(GameHost& host) {
             drawTileContents(tft, entry, r, fill, tall, styles.title, styles.sub,
                              wrapSubtitles, styles.wideLines);
         }
-        /* The game just left, if it is on this page: playing it again is one
-         * OK. Anywhere else the first tile, as the selector would anyway. */
-        if (!picture_ && cameFrom_ != nullptr && strcmp(entry.id(), cameFrom_) == 0) {
-            Ui::setNextStop(r);
+        if (cameFrom_ != nullptr && strcmp(entry.id(), cameFrom_) == 0) cameFromTile = r;
+    }
+    /* The game just left, if it is on the page Home shows: playing it again
+     * is one OK. On any other page, or on that page come to later, nothing
+     * is named and the selector stays where it is -- naming the tile when
+     * its page came up took the ring off Next, and the next OK opened the
+     * game instead of turning the page. Anywhere else the first tile, as the
+     * selector would anyway. */
+    if (!picture_) {
+        const bool shown = cameFromTile.w > 0 &&
+                           (cameFromPage_ == NO_PAGE || cameFromPage_ == page_);
+        if (shown) {
+            cameFromPage_ = page_;
+            Ui::setNextStop(cameFromTile);
+        } else {
+            cameFrom_ = nullptr;
+            Ui::setNextStop(Rect{});
         }
     }
 

@@ -1454,9 +1454,10 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     press brings it up, on the control that goes on. **After a key, it is
     already there** (issue 157): a screen names that control as it draws it,
     with `Ui::setNextStop()` (`src/ui/Stops.h`, cleared on every change of
-    screen) -- the setup's Next, or what lights a dimmed one, the PIN pad's
-    first key and then OK, the player who is up in the picker, the game
-    last opened on the launcher -- and a screen that names nothing starts
+    screen) -- the setup's Next, or what lights a dimmed one, or Skip
+    while nothing can, the PIN pad's first key and then OK, the player who
+    is up in the picker, and on the launcher the game just left, on the
+    page Home shows and no other -- and a screen that names nothing starts
     on its first control below the header and the tabs. Never name a
     control that cannot be undone (Remove, Reset device, End game, Leave
     setup); name the safe answer. A change of the named control is a new

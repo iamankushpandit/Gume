@@ -220,6 +220,8 @@ private:
     void entryPress(GameHost& host, uint8_t i);
     /* The pad's key to go to: its first digit, and OK once four are in. */
     uint8_t padNextKey() const;
+    static constexpr uint8_t NO_KEY = 0xFF;   // padNextKey(): name none
+    bool padTyped_ = false;   // a key pressed since the pad opened
     void typeDigit(GameHost& host, int8_t digit);
     void enterPin(GameHost& host);
     void drawPinDots(GameHost& host);

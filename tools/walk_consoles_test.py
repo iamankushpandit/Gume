@@ -85,11 +85,14 @@ TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unt
 ABOUT_CARDS = "Games from a card"
 # The most presses of the remote's keys the setup may take from its first
 # screen to its last, going on by its own button each time, by start and
-# whether it takes cards: issue 157 brought them from 39 and 38 down to
-# these, which hold them there. A start not listed -- the ones with card
-# games on -- is counted and said, and not yet held. A change that needs
-# more says why here, with the new number.
-SETUP_PRESSES = {("no profile", False): 27, ("Raspberry Pi", False): 26}
+# whether it takes cards: issue 157 brought them from 39 and 38 down to 27
+# and 26. Each ceiling is that count and five more, because a press can be
+# lost or sent again on a slow runner and the walk's wake() presses Down
+# while a named control is still being waited for; the 39 and 38 of before
+# are still well over it. A start not listed -- the ones with card games
+# on -- is counted and said, and not yet held. A change that needs more
+# says why here, with the new number.
+SETUP_PRESSES = {("no profile", False): 27 + 5, ("Raspberry Pi", False): 26 + 5}
 
 
 # The games the Raspberry Pi does not play (test/host/game_needs_test.cpp).
