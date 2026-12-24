@@ -84,7 +84,7 @@ private:
     Rect doneRect(int16_t screenW, int16_t screenH) const;
     /* A press on a bubble goes straight in, so nobody needs Done but the
      * administrator, whose own bubble asks for the PIN again. */
-    static bool doneShown(Board& board) { return board.isAdminProfile(board.activeProfile()); }
+    static bool doneShown(Board& board);
     Rect noteOkRect(int16_t screenW, int16_t screenH) const;
     void drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H);
     void drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent, int8_t charger);

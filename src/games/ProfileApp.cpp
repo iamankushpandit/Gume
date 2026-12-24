@@ -75,6 +75,8 @@ Rect ProfileApp::pencilRect(uint8_t i, int16_t screenW, int16_t screenH, bool in
     const PlayerBubbles::Place p = PlayerBubbles::place(i, screenW, screenH, inUse);
     return round(p.px, p.py, p.pr);
 }
+bool ProfileApp::doneShown(Board& board) { return board.isAdminProfile(board.activeProfile()); }
+
 Rect ProfileApp::doneRect(int16_t screenW, int16_t screenH) const {
     return Rect{static_cast<int16_t>(screenW - 94), static_cast<int16_t>(screenH - 30), 86, 25};
 }
