@@ -147,6 +147,7 @@ rule; the last group is the part only reading catches.
 | About keeps every line inside its panel and off Prev and Next, in all five languages at 320x240 and 480x320 | `about_fit_test.py` (the `walk-cards` job) |
 | A phone that has not typed the television's code presses nothing but an answer to a quiz played in a group: one of four equal buttons in two rows while a game is on the screen, and nothing on any other screen; three wrong PINs from phones start a wait no phone's PIN gets round, and that never holds up the console's own controls | `phone_guard_test.py` (the `walk` job) and `phone_guard_test.cpp` |
 | A room playing on its phones keeps the saver, sleep and the lock screen away, and does not hold an administrator's session open, which ends when nobody has been at the console's controls for the idle time; a press on a dark console wakes it and presses nothing, under a group game too | `idle_clock_test.cpp`, `phone_activity_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
+| A sleeping console that another one looks for lights its panel once and keeps it lit for the 20 seconds it rings, then goes back to sleep; Nearby switched off ends the ringing and mutes it again | `walk_test.py` (the `walk` and `walk-cards` jobs) |
 | The join card a console raises as it starts stays until a phone uses the console or something on it is pressed, and keeps the console awake for it for half an hour at the most; one asked for has twenty seconds from when it has a code, and is worked with the console's own keys; a network lost while the console is on is looked for again | `party_screen_test.cpp`, `hotspot_policy_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
 | No `new`/`malloc`, no `String` per frame, no `delay()` under `src/`, `src/wasm/` included with its heap and wasm3 allocations counted (a ratchet: counts may only fall); no call that reads the whole firmware image, `ESP.getSketchSize()` and its like (refused outright) | `check_frame_rules.py` |
 | Text names a role from `src/ui/Type.h` -- Display, Text or Caption -- never a font number (a ratchet: may only fall) | `check_type.py` |
@@ -2070,8 +2071,8 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   **Exactly one thing may change the switch itself, and it puts it back.** A
   find alert (see above) unmutes a muted console so that it can answer, and
   `NearbyPlay::dismissAlert()` restores it -- which is why every way an alert
-  can end, a touch and the BOOT key and its own timeout, funnels through that
-  one function. Note what this is *not*: nothing reaches past
+  can end, a touch, the BOOT key, its own timeout and Nearby going off, funnels
+  through that one function. Note what this is *not*: nothing reaches past
   `Board::playSound()`, so the invariant still holds literally -- a muted
   console is silent, and this console is briefly not muted. It is the same
   shape as `lockOnWake_`: a one-time override of a device setting, cleared in

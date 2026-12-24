@@ -500,7 +500,12 @@ void publish(Board& board) {
         score != nullptr ? board.getScore(score->bestKey) : 0);
 }
 
-void resetPeers() {
+/* Nearby has gone off: nobody is here any more, and nobody is looking for this
+ * console. Its ringing ends here too, because tick() no longer reaches the
+ * line that ends it in time: it would light the panel for ever, and leave a
+ * muted console unmuted. */
+void resetPeers(Board& board) {
+    dismissAlert(board);
     knownCount_ = 0;
     arrivalCount_ = 0;
     eventHead_ = 0;
@@ -534,7 +539,7 @@ void setEnabled(Board& board, bool on) {
     BleScan::setEnabled(enabled_);
     if (!enabled_) {
         BleScan::clear();
-        resetPeers();
+        resetPeers(board);
         dropTurnsForOff();
     }
     publish(board);
@@ -669,7 +674,7 @@ void tick(Board& board) {
         enabled_ = want;
         BleScan::setEnabled(enabled_);
         if (!enabled_) {
-            resetPeers();
+            resetPeers(board);
             dropTurnsForOff();
         }
         publish(board);

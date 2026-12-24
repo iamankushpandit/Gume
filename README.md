@@ -1631,7 +1631,8 @@ that works when you need it and one that does not:
   notice and the LED and takes the bell -- and with it the unmuting.
 - **It wakes the screen even from sleep**, arriving at the lock screen if you
   use hold-to-unlock, which is the screen that shows the wordmark and the
-  battery. It puts itself back to sleep if nobody picks it up.
+  battery, and which stays up for as long as it rings. It puts itself back to
+  sleep if nobody picks it up.
 - **It sends nothing new.** A find is the same poke on the same beacon with one
   spare flag bit set: no extra bytes, no new kind of data, and the same
   broadcast caveat as a poke -- everyone in range hears who is looking for

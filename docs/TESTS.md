@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**165 promises: 127 proved by a test, 17 only by hand, 21 open.**
+**166 promises: 128 proved by a test, 17 only by hand, 21 open.**
 
 ## Where the checks run
 
@@ -298,6 +298,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 164 | On Android the picture is never wrapped round or stretched, whichever way the tablet was held as Braino started: the window is measured again when it changes, and a panel that does not fit it is shown smaller and whole | CLAUDE.md | `android_window_fit_test.cpp`: the Tab A turned and started upright, the Portal+, phones with on-screen buttons and a camera cutout, every window from 16 to 4000 pixels a side, and a touch mapped back to the panel; on the device, by starting the Tab A upright | source, Android | host | test |
 | 165 | On Android the layout comes down until its short side is 320 where the screen allows, 512x384 on the Galaxy Tab A and 640x360 on the Portal+, so the launcher held upright is three tiles across | CLAUDE.md, `host/android/CLAUDE.md` | `android_window_fit_test.cpp`: both devices with the step down and without it, and the step on a 4K window, 1280x720, 800x480 and one shorter than 320; on the device, by looking at the launcher upright | source, Android | host | test |
+
+## A console that is looked for
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 166 | A sleeping console that another one looks for lights its screen once, keeps it lit for the twenty seconds it rings and goes back to sleep if nobody picks it up; muted, it rings all the same and is muted again | README | `walk_test.py`: a second console is looked for with Find, with the lock screen and without it, and every time its panel goes on or off is counted | PC | walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 

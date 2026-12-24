@@ -46,9 +46,10 @@ pressed.
 
 A second console is started beside it, on a small panel held upright. Its
 setup is left by Leave setup, and then it is the console in the room that the
-first one's setup finds and names. The two hear each other's beacons through
-a folder of this run's own (BRAINO_BLE_LOOPBACK), so no Bluetooth of the
-machine's is used.
+first one's setup finds and names. Named, it goes to sleep, and is looked for
+with Find: its panel has to come on once and stay on while it rings. The two
+hear each other's beacons through a folder of this run's own
+(BRAINO_BLE_LOOPBACK), so no Bluetooth of the machine's is used.
 
 The program says what is on screen itself (BRAINO_WALK_LOG=1, one JSON line a
 change: host/src/HostInput.cpp). It walks a test build, configured with
@@ -222,6 +223,11 @@ START_WAIT = 300.0
 # line: what Console.turn() asks to know the firmware's loop has run.
 TURN = "get sound"
 IDLE_VIEWS = ("ScreenSaver", "Asleep", "Locked")   # the screens going idle leads to
+# The panel going on or off, and when by the program's own clock
+# (src/hal/BoardPower.cpp); and for how many seconds a console that is looked
+# for rings (ALERT_MS in src/engine/NearbyPlay.h).
+PANEL = re.compile(r"^\[display\] (?:wake|sleep) #\d+ at (\d+)ms")
+RINGING = 20
 # The console's answer: a line of its own, because every line on the port is
 # one write (src/engine/ConsoleReply.h, src/hal/PowerLogLine.h), and every
 # tool that talks to a console reads it that way.
@@ -601,6 +607,10 @@ class Console:
             time.sleep(0.005)
         return self.reply
 
+    def panel_changes(self) -> list[int]:
+        """Every time the panel went on or off, in the program's own ms."""
+        return [int(m.group(1)) for m in map(PANEL.match, list(self.lines)) if m]
+
     def shot(self, name: str, folder: Path | None):
         if not folder:
             return
@@ -940,9 +950,7 @@ class Walk:
         if self.s["screen"] != "Setup":
             self.fail("Name them opened a screen with nobody in the room")
             return
-        for line in ("unlock 0000", "set beacon on", "set nearby on", "lock"):
-            if not self.other.ask(line).startswith("ok"):
-                self.fail(f"the other console refused {line!r}: {self.other.reply!r}")
+        self.tell_other("set beacon on", "set nearby on")
         if not self.name_them():
             return
         self.check("Nearby, opened from the setup")
@@ -960,6 +968,7 @@ class Walk:
             self.choose("OK")
             if not any(n.startswith("Rename ") for n in self.names(False)):
                 self.fail(f"the console was given a name and is not offered a new one ({self.names(False)})")
+            self.looked_for()
         else:
             self.fail(f"Nearby offers no Name for the console it hears ({self.names(False)})")
         self.c.press("home")
@@ -977,6 +986,64 @@ class Walk:
         self.c.press("home")
         if self.wait_screen("Setup") and not self.wait(lambda: self.step() == 13, 5.0):
             self.fail(f"with Nearby switched off the setup still waits for a console (on step {self.step()})")
+
+    def tell_other(self, *lines: str):
+        """Commands for the second console, each of which it has to take."""
+        for line in ("unlock 0000", *lines, "lock"):
+            if not self.other.ask(line).startswith("ok"):
+                self.fail(f"the other console refused {line!r}: {self.other.reply!r}")
+
+    def looked_for(self):
+        """The console just named is asleep, and Find looks for it: its panel
+        comes on once and stays on for as long as it rings, and goes dark
+        again when nobody picks it up. It comes to the lock screen, whose own
+        time to go dark is shorter than the ringing, or with that switched off
+        to the screen it was on. It used to go dark in the frame that woke it
+        and be woken by the next, three or four times a second for all of it
+        (issue 135).
+
+        Muted, it rings all the same and is muted again when the ringing ends,
+        which switching Nearby off does too: a console that went on ringing
+        would be kept lit for ever."""
+        self.at("A sleeping console that is looked for")
+        # Nobody has touched it since its own setup, so it is soon asleep.
+        self.tell_other("set idle sleep", "set saver 30")
+        screen = self.find_other(RINGING)
+        if screen != "Locked":
+            self.fail(f"looked for, it does not come to the lock screen, but to {screen}")
+        self.tell_other("set sound off", "set wakelock off")
+        screen = self.find_other(5)
+        if screen in IDLE_VIEWS:
+            self.fail(f"with the lock screen off it does not come back to its own screen, but to {screen}")
+        if 'value="on"' not in self.other.ask("get sound"):
+            self.fail(f"muted, it does not ring: {self.other.reply!r}")
+        self.tell_other("set nearby off")
+        if 'value="off"' not in self.other.ask("get sound"):
+            self.fail(f"Nearby switched off does not end the ringing and mute it again: {self.other.reply!r}")
+        self.tell_other("set nearby on")   # the setup goes on only while it hears a console
+
+    def find_other(self, seconds: int) -> str:
+        """Press Find, watch the sleeping console's panel for `seconds` from
+        when it comes on, and say which screen it is on then."""
+        other = self.other
+
+        def chip() -> str:                  # it reads "Finding ..." for a while after a press
+            return next((n for n in self.names(False) if n.startswith("Find ")), "")
+
+        if not self.wait(lambda: other.state["screen"] == "Asleep", 45.0):
+            self.fail(f"the other console does not go to sleep (on {other.state['screen']!r})")
+            return other.state["screen"]
+        before = len(other.panel_changes())
+        if not (self.wait(chip) and self.choose(chip()) and self.wait(lambda: len(other.panel_changes()) > before)):
+            self.fail(f"Find does not light the console it looks for ({self.names(False)})")
+            return other.state["screen"]
+        time.sleep(seconds)
+        lit, *more = other.panel_changes()[before:]
+        more = [at for at in more if at <= lit + seconds * 1000]
+        if more:
+            self.fail(f"looked for, its panel comes on and then goes off or on {len(more)} times more "
+                      f"in {seconds} seconds")
+        return other.state["screen"]
 
     def name_them(self) -> bool:
         """Into Nearby's screen from the setup, as soon as a console is heard:
