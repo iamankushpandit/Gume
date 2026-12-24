@@ -217,13 +217,10 @@ int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent);
  * Its upright stands on (cx, cy), SIGN_H tall and ten columns wide. */
 void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
 
-/* THIS CONSOLE'S TAG, AS A BADGE: the Bluetooth sign and, beside it, the four
- * characters other consoles see this one as, cut out of a solid pill in the
- * sign's ink and of its height. From `x`, centred on `cy`, on the launcher
- * header's ground, which is the one place it stands. It is there to be
- * read out, not pressed, and it says so twice: solid where the player's name
- * is an outlined button, and a fill with no outline, which neither console's
- * selector takes for a control (ui/FocusRecorder.h). */
+/* THIS CONSOLE'S TAG: the Bluetooth sign and, beside it in small letters, the
+ * four characters other consoles see this one as. From `x`, centred on `cy`,
+ * on the launcher header's ground, which is the one place it stands. It is
+ * there to be read out, not pressed, so there is no box round it. */
 void drawConsoleTag(Ui::Renderer& tft, int16_t x, int16_t cy, const char* tag);
 int16_t consoleTagWidth(Ui::Renderer& tft, const char* tag);
 

@@ -417,6 +417,17 @@ void BrainoApp::loop() {
         const Rect speakerButton = activeSpeakerRect();
         const Rect phoneButton = activePhoneRect();
         const Rect rotateButton = activeRotateRect();
+        /* On the launcher's header the controls stand close together, and a
+         * press is the nearest one's (LauncherLayout::pressAt()). */
+        const bool onLauncher = activeGame_ == &launcher_;
+        const LauncherLayout::Press headerPress =
+            onLauncher && touch.justPressed
+                ? LauncherLayout::pressAt(board_.layoutMode(), static_cast<int16_t>(renderer_.width()),
+                                          launcher_.nameButton(), touch.x, touch.y)
+                : LauncherLayout::Press::None;
+        const auto pressed = [&](LauncherLayout::Press what, const Rect& r, int16_t slop) {
+            return onLauncher ? headerPress == what : r.w > 0 && r.contains(touch.x, touch.y, slop);
+        };
         /* BOOT is Home. It is consumed here, above the active screen's
          * update(), for the same reason the Home glyph is: a screen that also
          * saw the press would act on it, and the player would find it done on
@@ -516,29 +527,28 @@ void BrainoApp::loop() {
         /* The phone control, taken before its neighbour: the speaker's slop
          * reaches over the phone's near edge, and what is drawn under a
          * finger wins. Past its own edge the slop is shared as ever. */
-        } else if (touch.justPressed && phoneButton.w > 0 && phoneButton.contains(touch.x, touch.y, 0)) {
+        } else if (touch.justPressed && pressed(LauncherLayout::Press::Phone, phoneButton, 0)) {
             PhoneLink::open();
         /* The rotation lock likewise: the last control, its neighbour's slop
          * reaching over its near edge. */
-        } else if (touch.justPressed && rotateButton.w > 0 &&
-                   rotateButton.contains(touch.x, touch.y, 0)) {
+        } else if (touch.justPressed && pressed(LauncherLayout::Press::Rotate, rotateButton, 0)) {
             toggleRotationLock();
         /* An empty rect is a screen showing no padlock (Game::headerControls),
          * and with the slop it would still catch the corner. */
-        } else if (touch.justPressed && lockButton.w > 0 &&
-                   lockButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (touch.justPressed &&
+                   pressed(LauncherLayout::Press::Lock, lockButton, TOUCH_HIT_SLOP)) {
             lockAndSleepNow();
         /* Mute is consumed up here for the same reason Home, the gear and
          * Lock are: a tap that also reached the screen would press whatever
          * sat under the speaker, and the player would find it done. */
-        } else if (touch.justPressed && Board::hasSound() && speakerButton.w > 0 &&
-                   speakerButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (touch.justPressed && Board::hasSound() &&
+                   pressed(LauncherLayout::Press::Speaker, speakerButton, TOUCH_HIT_SLOP)) {
             toggleMute();
-        } else if (touch.justPressed && phoneButton.w > 0 &&
-                   phoneButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (touch.justPressed &&
+                   pressed(LauncherLayout::Press::Phone, phoneButton, TOUCH_HIT_SLOP)) {
             PhoneLink::open();
-        } else if (touch.justPressed && rotateButton.w > 0 &&
-                   rotateButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (touch.justPressed &&
+                   pressed(LauncherLayout::Press::Rotate, rotateButton, TOUCH_HIT_SLOP)) {
             toggleRotationLock();
         } else if (activeAppIsPlayable() && !activeApp_->followsLayout) {
             /* Below the chrome, a fixed-canvas game hit-tests against its own

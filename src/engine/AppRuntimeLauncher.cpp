@@ -29,29 +29,25 @@
 
 namespace {
 /* This console's tag, read from the beacon and never retyped. Nothing at all
- * while the beacon is off. See LauncherLayout::tagLeft() for where it stands,
- * and why there. */
-int16_t consoleTagWidth(Ui::Renderer& tft) {
-    return BleBeacon::active() ? Ui::consoleTagWidth(tft, BleBeacon::configured().deviceId)
-                               : static_cast<int16_t>(0);
-}
-
-void drawConsoleTag(Ui::Renderer& tft, Board::LayoutMode mode) {
+ * while the beacon is off; its place is kept (LauncherLayout::tagLeft()). It
+ * ends where its place does, next to the signs it belongs with. */
+void drawConsoleTag(Ui::Renderer& tft, Board::LayoutMode mode, int16_t lW) {
     if (!BleBeacon::active()) return;
-    Ui::drawConsoleTag(tft, LauncherLayout::tagLeft(mode), LauncherLayout::statusBadgeCy(mode),
-                       BleBeacon::configured().deviceId);
+    const char* tag = BleBeacon::configured().deviceId;
+    Ui::drawConsoleTag(tft,
+                       static_cast<int16_t>(LauncherLayout::tagLeft(mode, lW) + LauncherLayout::TAG_W -
+                                            Ui::consoleTagWidth(tft, tag)),
+                       LauncherLayout::tellCy(mode), tag);
 }
 
-/* The header's status group, in both orientations, from LauncherLayout's one
- * packing of it: the clock with its sync check (and the gear, for the admin)
- * on the top row; the padlock, speaker, Wi-Fi and battery on the badge
- * row; and the hairline at the group's left edge. Only what is there is
- * drawn, and LauncherLayout has already closed up the space of what is not.
- * The clock's place is kept for renderClock()'s minute repaint. */
+/* What the console says and does, in both orientations, from LauncherLayout's
+ * one packing of it: the row that tells and, under it, the row that is
+ * pressed. Only what is there is drawn, and LauncherLayout has already closed
+ * up the space of what is not. The clock's place is kept for renderClock()'s
+ * minute repaint. */
 void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, int16_t lW,
                      int16_t& clockX, int16_t& clockY, int16_t& clockW) {
-    const int16_t topCy = LauncherLayout::statusTopCy(mode);
-    const int16_t badgeCy = LauncherLayout::statusBadgeCy(mode);
+    const int16_t topCy = LauncherLayout::tellCy(mode);
 
     Ui::drawSyncBadge(tft, LauncherLayout::syncCx(mode, lW), topCy, Clock::synced(), Ui::surface());
     tft.setTextColor(Ui::text(), Ui::surface());
@@ -71,7 +67,7 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     if (WasmFiles::takesCards()) {
         const bool card = WasmFiles::cardState() > 0;
         Ui::drawSdSign(tft, LauncherLayout::sdLeft(mode, lW),
-                       static_cast<int16_t>(LauncherLayout::statusSpikeCy(mode) - Ui::SIGN_H / 2), card,
+                       static_cast<int16_t>(LauncherLayout::sdCy(mode, lW) - Ui::SIGN_H / 2), card,
                        Ui::surface());
     }
 #endif
@@ -86,21 +82,16 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     }
     Ui::drawPhoneIcon(tft, LauncherLayout::phoneRect(mode, lW), Ui::surface());
     Ui::drawRotateIcon(tft, LauncherLayout::rotateRect(mode, lW), !board.autoRotate(), Ui::surface());
-    Ui::drawWifiBadge(tft, LauncherLayout::wifiCx(mode, lW), badgeCy, Ui::surface());
-    /* Left-aligned in its slot: a narrower reading gives its room back at the
-     * panel's edge, not as a gap beside Wi-Fi. Width 0 -- no battery sense, or
-     * no usable reading -- draws nothing. */
+    Ui::drawWifiBadge(tft, LauncherLayout::wifiCx(mode, lW), topCy, Ui::surface());
+    /* Width 0 -- no battery sense, or no usable reading -- draws nothing. */
     const int8_t battPct = board.getBatteryPercent();
     const int16_t battW = Ui::batteryBadgeWidth(tft, battPct);
     if (battW > 0) {
-        Ui::drawBatteryBadge(tft, static_cast<int16_t>(LauncherLayout::batteryLeft(mode, lW) + battW / 2),
-                             badgeCy, battPct, Ui::surface(), board.batteryCharger() == 1);
+        Ui::drawBatteryBadge(tft, static_cast<int16_t>(LauncherLayout::batteryLeft(mode, lW) +
+                                                       LauncherLayout::BATTERY_SLOT / 2),
+                             topCy, battPct, Ui::surface(), board.batteryCharger() == 1);
     }
-
-    const int16_t dividerTop = LauncherLayout::headerDividerTop(mode);
-    tft.drawFastVLine(LauncherLayout::headerDividerX(mode, lW), dividerTop,
-                      static_cast<int16_t>(LauncherLayout::headerDividerBottom(mode) - dividerTop),
-                      Ui::outline());
+    drawConsoleTag(tft, mode, lW);
 }
 }
 
@@ -294,14 +285,14 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
     const int16_t lH = host.display().height();
     const Board::LayoutMode mode = board.layoutMode();
 
-    const Rect name = nameButton();   // empty until the header has been drawn once
-    if (name.w > 0 && name.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    /* The name's button is empty until the header has been drawn once. The
+     * padlock and the rest of that row are the runtime's, and never get here. */
+    const LauncherLayout::Press on = LauncherLayout::pressAt(mode, lW, nameButton(), touch.x, touch.y);
+    if (on == LauncherLayout::Press::Name) {
         host.openProfiles();
         return;
     }
-
-    const Rect gearBtn = LauncherLayout::gearRect(mode, lW);
-    if (Ui::settingsShown() && gearBtn.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    if (on == LauncherLayout::Press::Gear) {
         host.openSettings();
         return;
     }
@@ -397,7 +388,7 @@ void LauncherApp::drawHeader(GameHost& host) {
          * near x=124. Roughly 44px of air between them. That slack is the whole
          * budget -- a longer product name eats it, so re-measure this row before
          * changing BRAINO_PRODUCT_NAME. Nothing else uses y=4..30 in portrait;
-         * the gear sits at y=48..72. */
+         * the rows under the rule begin at y=35. */
         tft.setTextDatum(ML_DATUM);
         /* THE MARK, WITH ITS TRADE MARK SIGN -- not the name in font 4.
          *
@@ -410,9 +401,7 @@ void LauncherApp::drawHeader(GameHost& host) {
         drawRule(host);
     } else {
         /* The same mark in landscape, where the copyright sits on its own row
-         * underneath. The player's name shares the mark's row (see
-         * profileRect()), and the clock with its sync check and the gear close
-         * it at the right, as in the top bar. */
+         * underneath. */
         Ui::drawLogo(tft,
                      static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
                      16, Ui::text(), Ui::Logo::Word);
@@ -423,19 +412,17 @@ void LauncherApp::drawHeader(GameHost& host) {
     placeNotice(host);
     const bool inPager = notice_.on == NoticePlace::On::Pager;
     if (!inPager && noticeWords(host) != nullptr) drawNotice(host);
-    /* The header's gap closed or opened (the tag beside the rune, a longer
-     * name) and took the notice to the pager row or back. A repaint of the
+    /* The header's gap closed or opened (a longer name, or
+     * none of the administrator's gear) and took the notice to the pager row or back. A repaint of the
      * whole screen draws that row anyway. */
     if (inPager != wasInPager && !needsFullRender()) drawPagerMiddle(host);
-    drawConsoleTag(tft, mode);
     drawStatusGroup(tft, board, mode, lW, clockX_, clockY_, clockW_);
     clockScreenW_ = lW;
     clockDatum_ = MR_DATUM;
 }
 
-/* The rule under the mark's row in portrait; the status group and its hairline
- * take the two rows beneath it, as they take the two in landscape, which has
- * no rule. Apart from drawHeader() because the selector's ring crosses it. */
+/* The rule under the mark's row in portrait; everything
+ * else in the header is under it. Landscape has none. Apart from drawHeader() because the selector's ring crosses it. */
 void LauncherApp::drawRule(GameHost& host) {
     if (host.board().layoutMode() != Board::LayoutMode::Vertical) return;
     Ui::Renderer& tft = host.display();
@@ -498,14 +485,12 @@ void LauncherApp::placeNotice(GameHost& host) {
     const int16_t lW = static_cast<int16_t>(tft.width());
     const Board::LayoutMode mode = board.layoutMode();
     const int16_t nameEnd = static_cast<int16_t>(nameX_ + nameW_);   // the button just drawn
-    /* Under the name: the copyright, and the tag after it. */
-    const int16_t copyEnd = max<int16_t>(static_cast<int16_t>(10 + Ui::copyrightWidth(tft)),
-                                         static_cast<int16_t>(LauncherLayout::tagLeft(mode) + consoleTagWidth(tft)));
+    const int16_t copyEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
     notice_ = NoticePlace::launcher(mode == Board::LayoutMode::Vertical, lW,
                                     static_cast<int16_t>(tft.height()),
                                     nameEnd > copyEnd ? nameEnd : copyEnd,
                                     static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word)),
-                                    LauncherLayout::headerDividerX(mode, lW),
+                                    LauncherLayout::groupLeft(mode, lW),
                                     LauncherLayout::headerHeight(mode));
 }
 

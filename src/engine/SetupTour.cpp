@@ -123,7 +123,7 @@ void drawRing(Ui::Renderer& tft, const Rect& t) {
  * Expansions tile to put it round. */
 Rect sdMarkRect(Board::LayoutMode mode, int16_t w) {
     return Rect{LauncherLayout::sdLeft(mode, w),
-                static_cast<int16_t>(LauncherLayout::statusSpikeCy(mode) - Ui::SIGN_H / 2), Ui::SD_W,
+                static_cast<int16_t>(LauncherLayout::sdCy(mode, w) - Ui::SIGN_H / 2), Ui::SD_W,
                 Ui::SIGN_H};
 }
 #endif

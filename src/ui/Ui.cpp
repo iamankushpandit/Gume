@@ -1041,29 +1041,18 @@ String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font)
 
 namespace {
 constexpr int16_t TAG_SIGN_W = 10 + 3;  // the sign's ten columns, and the gap after them
-constexpr int16_t TAG_PAD = 4;          // of the pill, either side of the characters
-
-int16_t tagPillWidth(Ui::Renderer& tft, const char* tag) {
-    return static_cast<int16_t>(tft.textWidth(tag, Ui::Type::Caption) + 2 * TAG_PAD);
-}
 }   // namespace
 
 int16_t consoleTagWidth(Ui::Renderer& tft, const char* tag) {
-    return static_cast<int16_t>(TAG_SIGN_W + tagPillWidth(tft, tag));
+    return static_cast<int16_t>(TAG_SIGN_W + tft.textWidth(tag, Ui::Type::Caption));
 }
 
 void drawConsoleTag(Ui::Renderer& tft, int16_t x, int16_t cy, const char* tag) {
     const uint16_t ground = surface();
-    const uint16_t ink = inkFor(ground);   // so the ground is as easy to read on the ink
     drawBleBadge(tft, static_cast<int16_t>(x + 5), cy, ground);
-    const int16_t pillX = static_cast<int16_t>(x + TAG_SIGN_W);
-    /* As tall as the sign beside it. Round ends where the theme rounds its
-     * buttons, square where it squares them, as the selector's ring is. */
-    tft.fillRoundRect(pillX, static_cast<int16_t>(cy - SIGN_H / 2), tagPillWidth(tft, tag), SIGN_H,
-                      COLOR_RADIUS > 0 ? SIGN_H / 2 : 0, ink);
-    tft.setTextColor(ground, ink);
+    tft.setTextColor(inkFor(ground), ground);
     tft.setTextDatum(ML_DATUM);
-    tft.drawString(tag, static_cast<int16_t>(pillX + TAG_PAD), static_cast<int16_t>(cy + 1), Ui::Type::Caption);
+    tft.drawString(tag, static_cast<int16_t>(x + TAG_SIGN_W), static_cast<int16_t>(cy + 1), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 

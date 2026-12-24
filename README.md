@@ -1618,13 +1618,13 @@ Nearby at the first console it named, which is where the administrator names
 consoles. Pokes, finds and invitations still have a notice each.
 
 **Your own tag is on the home screen.** While the beacon is on, the launcher
-shows the four characters other consoles see this one as, in a badge beside
-the Bluetooth rune and under the player's name, so people in a room can tell
+shows the four characters other consoles see this one as, beside the
+Bluetooth rune at the head of the header's top row, so people in a room can tell
 each other their numbers. It is read from what the beacon already sends, and
 every player sees it, on every panel.
 
 <p align="center">
-  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: this console's tag in a badge beside the Bluetooth rune, under the button with the player's name, and one notice naming three consoles that came into range">
+  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: the header's top row with this console's tag beside the Bluetooth rune, Wi-Fi, the battery and the clock, the padlock, speaker and gear under them, and between Prev and Next one notice naming three consoles that came into range">
 </p>
 
 **Poke.** Each peer in the list carries a *Poke* button. Pressing it nudges that
@@ -2291,8 +2291,8 @@ Portal+ takes no cards and looks at no storage.
 The beacon is **off by default** and opt-in from *Settings -> Device -> Beacon*. When it is
 on, the launcher header shows the Bluetooth sign -- drawn **only** while the radio
 is genuinely advertising, so it is never a question of whether an icon looks
-greyed out. It stands under the player's name, beside the badge with this
-console's tag, in both orientations, and nothing else in the header moves as
+greyed out. It stands with this console's tag at the head of the header's
+top row, in both orientations, and nothing else in the header moves as
 it comes or goes.
 
 With Nearby off, what goes on air is a device name and a hardware id. That is

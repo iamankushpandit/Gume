@@ -87,7 +87,7 @@ void launcher(Board::LayoutMode mode, int16_t w, int16_t h) {
         const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
         const int16_t copyEnd = 10 + COPYRIGHT_W;
         const Rect r = NoticePlace::launcher(tall, w, h, nameEnd > copyEnd ? nameEnd : copyEnd,
-                                             10 + MARK_W, headerDividerX(mode, w),
+                                             10 + MARK_W, groupLeft(mode, w),
                                              headerHeight(mode)).r;
         onPanel("the launcher", r, w, h);
         clear("Prev", r, pagerPrevRect(w, h), w, h);

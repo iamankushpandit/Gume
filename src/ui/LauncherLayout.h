@@ -44,41 +44,49 @@ Rect topBarLockRect(int16_t screenW);
 /** Where the top bar's title may start: clear of Home and the padlock. */
 int16_t topBarTitleLeft(int16_t screenW);
 
-/* THE LAUNCHER HEADER'S STATUS GROUP, the same shape in both orientations: a
- * top row of the clock, its sync check and the gear, and under it a badge row
- * of the padlock, the speaker, Wi-Fi and the battery. It
- * is packed from the right edge out of only what is there -- no gear for a
- * player who is not the admin (Ui::settingsShown()), no battery on a board
- * with no battery sense, no card mark on a console that takes no cards -- so
- * a missing thing leaves no hole. A hairline (headerDivider*) stands at the
- * group's left edge in both orientations. Left of it is who and which: the
- * player's name, which runs up to it, and under the name this console's tag.
+/* THE LAUNCHER'S HEADER IS THREE GROUPS WITH AIR BETWEEN THEM, the same in
+ * both orientations: the brand (the mark and the copyright), who is playing
+ * (the button with their name), and what the console says and does.
  *
- * The padlock and the speaker are the only things in the group anyone taps
- * besides the gear. While the gear is drawn they keep clear of its corner, so
- * a tap on the gear's lower edge cannot mute the console; without it they
- * close up too. They move only when the gear comes or goes -- a change of
- * player, which repaints the header -- never under a finger. The drawing,
- * every hit test and the d-pad's selector read these same functions. */
+ * That last is two rows ending at one right edge. THE TOP ROW TELLS: this
+ * console's tag, the card, Wi-Fi, the battery, and the clock with its sync
+ * check. THE LOWER ROW IS PRESSED: the padlock, the speaker, the phone, the
+ * rotation lock and the gear. Both are packed from the right edge out of only
+ * what is there -- no gear for a player who is not the administrator
+ * (Ui::settingsShown()), no battery on a board that senses none, no card on a
+ * console that takes none -- so a missing thing leaves no hole. Nothing that
+ * changes by itself, the time or the battery's reading or the beacon, moves
+ * any of it; the controls move only when the gear comes or goes, which is a
+ * change of player and repaints the header.
+ *
+ * The name stands by itself, half way between the two rows, where the panel
+ * has the room for it. On a narrow one it is the first thing in the row that
+ * is pressed. Drawing, every press and the d-pad's selector read these same
+ * functions. */
 Rect lockRect(Board::LayoutMode mode, int16_t screenW);
 int16_t headerHeight(Board::LayoutMode mode);
 Rect gearRect(Board::LayoutMode mode, int16_t screenW);
+
+/* WHICH CONTROL A PRESS IN THE HEADER IS ON. Each takes a press a little
+ * outside itself (TOUCH_HIT_SLOP), and those margins meet between neighbours:
+ * the nearest one has it, so a press on the gear's edge never mutes and one on
+ * the speaker's never opens Settings. `name` is the button as it was drawn. */
+enum class Press : uint8_t { None, Name, Lock, Speaker, Phone, Rotate, Gear };
+Press pressAt(Board::LayoutMode mode, int16_t screenW, const Rect& name, int16_t x, int16_t y);
 
 /* THE PLAYER'S NAME IS A BUTTON, because pressing it opens the player picker:
  * a small box as tall as the header's controls, with an outline round it and
  * the name, alone, in its middle.
  *
- * profileRect() is the most room it may take: beside the mark in landscape,
- * from the panel's edge in portrait, up to the hairline. nameButton() is the
+ * profileRect() is the most room it may take: from the brand in landscape and
+ * the panel's edge in portrait, to a gap before the console's group. nameButton() is the
  * button for one name, from that name's width at Text and at Caption. It hugs
  * the name, so that is the box a press, the selector's ring and the tour's go
  * by (LauncherApp::nameButton() keeps the one last drawn).
  *
  * THE NAME IS NEVER CUT FOR ITS BOX. What there is no room for goes in this
  * order: the air inside the box, and only then Text for Caption, nine letters
- * of which fit with the narrowest frame on every console. In landscape the box
- * takes the few columns that were left free after the mark, so it costs no
- * name its size either. */
+ * of which fit with the narrowest frame on every console. */
 struct NameButton {
     Rect box;        // its outline included
     uint8_t font;    // Ui::Type::Text or Caption
@@ -98,49 +106,40 @@ inline int16_t nameRadius() {
     return Ui::cornerRadius() < MOST ? Ui::cornerRadius() : MOST;
 }
 inline uint16_t nameOutline() { return Ui::muted(); }
-/* The two rows' centre lines. */
-int16_t statusTopCy(Board::LayoutMode mode);
-int16_t statusBadgeCy(Board::LayoutMode mode);
+/* The two rows' centre lines: what tells, and what is pressed. */
+int16_t tellCy(Board::LayoutMode mode);
+int16_t pressCy(Board::LayoutMode mode);
 /* The clock's right edge (it is drawn MR_DATUM, so a longer time grows
  * leftwards, away from its check) and the sync check's centre beside it. */
 int16_t clockRight(Board::LayoutMode mode, int16_t screenW);
 int16_t syncCx(Board::LayoutMode mode, int16_t screenW);
-/* The badge row's passive glyphs: Wi-Fi's centre, and the battery badge's
- * left edge (it is drawn left-aligned there, so a narrower reading gives its
- * room back at the panel's edge rather than opening a gap). */
+/* Wi-Fi's centre, and the left edge of the battery's slot, BATTERY_SLOT wide.
+ * The badge is one width at every reading and stands in the slot's middle. */
+constexpr int16_t BATTERY_SLOT = 32;
 int16_t wifiCx(Board::LayoutMode mode, int16_t screenW);
 int16_t batteryLeft(Board::LayoutMode mode, int16_t screenW);
 #if GUME_CARD_GAMES
-/* SPIKE: the SD card badge's left edge -- whether a card was in the slot
- * when the console last looked. In landscape it sits on the top row, left of
- * the clock, so the badge row is the controls, Wi-Fi and the battery alone;
- * in portrait, where the clock's row already holds the badges, left of the
- * padlock. statusSpikeCy() is the row it is centred on. */
+/* The SD card's sign: its left edge and its centre line. It tells, so it is on
+ * the top row, left of Wi-Fi -- but for a small panel lying down, where that
+ * row has no room for it beside the mark and the tag: there it stands left of
+ * the padlock. */
 int16_t sdLeft(Board::LayoutMode mode, int16_t screenW);
-int16_t statusSpikeCy(Board::LayoutMode mode);
+int16_t sdCy(Board::LayoutMode mode, int16_t screenW);
 #endif
-/* THIS CONSOLE'S TAG -- the Bluetooth sign and, in a badge beside it, the four
- * characters other consoles see it as (BleBeacon::configured().deviceId) --
- * while the beacon is on the air, so people in a room can tell each other
- * their numbers. Not a control: nothing presses it, and Ui::drawConsoleTag()
- * draws it so that the d-pad's selector does not stop on it.
+/* THIS CONSOLE'S TAG -- the Bluetooth sign and the four characters other
+ * consoles see it as (BleBeacon::configured().deviceId) -- while the beacon is
+ * on the air, so people in a room can tell each other their numbers. It tells
+ * and is not pressed, so it is the first thing in the top row, in small letters
+ * beside its sign, and nothing for the d-pad's selector to stop on.
  *
- * It stands under the player's name, from the button's left edge, centred on
- * the badge row (statusBadgeCy()): in landscape after the copyright, in
- * portrait at the panel's edge. That stretch is free on every panel, so every
- * player sees the tag, whatever they are called and whatever else the header
- * holds. It used to stand in the status group, left of the clock, where it had
- * to share the name's room: a 320px panel in landscape had no place for both
- * and never showed it. TAG_W is the most it takes: the sign's ten columns, a
- * gap of three, and four of the widest font-1 letters with the badge's four
- * columns either side of them. */
-constexpr int16_t TAG_W = 10 + 3 + 4 + 4 * 7 + 4;
-int16_t tagLeft(Board::LayoutMode mode);
-/* The hairline between the mark, name and copyright and the status group --
- * its x, and the rows it spans -- in both orientations. */
-int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW);
-int16_t headerDividerTop(Board::LayoutMode mode);
-int16_t headerDividerBottom(Board::LayoutMode mode);
+ * Its place is kept whether or not the beacon is on, so the beacon moves
+ * nothing, and every player on every panel has it. TAG_W is the most it takes:
+ * the sign's ten columns, a gap of three and four of the widest small letters.
+ * It is drawn up to the place's right edge. */
+constexpr int16_t TAG_W = 10 + 3 + 4 * 7;
+int16_t tagLeft(Board::LayoutMode mode, int16_t screenW);
+/* The left edge of the console's group, whichever row reaches further. */
+int16_t groupLeft(Board::LayoutMode mode, int16_t screenW);
 /* The launcher's tile grid, measured against the live panel.
  *
  * screenW/screenH are required rather than defaulted. Everything else on this

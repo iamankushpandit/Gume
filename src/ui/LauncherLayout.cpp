@@ -103,157 +103,195 @@ int16_t topBarTitleLeft(int16_t screenW) {
     return static_cast<int16_t>(last.x + last.w + 4);
 }
 
-/* THE LAUNCHER HEADER'S STATUS GROUP, both orientations -- see the header
- * for the whole rule. The mark and the copyright are fixed; everything the
- * header reports is placed here, packed from the right edge out of only what
- * is there, so the drawing and every hit test read the same numbers.
- *
- * Top row: the clock and its sync check, which belong together and stay
- * together, then the gear for the admin. Without the gear they close up to
- * the edge.
- *
- * Badge row, from the right: the battery (a slot as wide as its widest
- * reading, "100" on the charger, and only on a board that can sense one),
- * Wi-Fi, then the two controls -- speaker and padlock. The Bluetooth rune is
- * not among them: it stands with this console's tag, left of the hairline, so
- * the beacon coming on or going off moves nothing here.
- *
- * While the gear is drawn, the controls stay clear of its corner. The runtime
- * takes padlock and speaker presses before the launcher sees the gear's, all
- * with TOUCH_HIT_SLOP, so the speaker's reach ends two slops short of the
- * gear's left edge: on a board whose battery and Wi-Fi already fill that span
- * it costs nothing, and on one with no battery it is the one gap in the row,
- * there so a press on the gear can never mute the console. With no gear there
- * is nothing to keep clear of, and the row closes up. The controls move only
- * when the gear comes or goes -- a change of player, which repaints the whole
- * header -- never while anyone is pressing them. */
+/* THE LAUNCHER'S HEADER -- see LauncherLayout.h for what stands where. The
+ * mark and the copyright are fixed; the rest is packed here from the right
+ * edge out of only what is there, so the drawing and every press read the same
+ * numbers. */
 namespace {
 constexpr int16_t EDGE = 8;                   // in from the right edge, like the gear everywhere
-constexpr int16_t GAP = 6;                    // between badges
 constexpr int16_t WIFI_HALF = 8;              // the fan is 17px across
-constexpr int16_t BATTERY_SLOT = 36;          // the widest badge: "100" with the bolt
 constexpr int16_t SYNC_HALF = Ui::SIGN_H / 2;
-/* The clock grows leftwards from clockRight(); the hairline is placed clear
- * of the widest time font 2 draws ("12:59P"), so a minute never moves it. */
+/* The clock grows leftwards from clockRight(); its place is as wide as the
+ * widest time font 2 draws ("12:59P"), so a minute moves nothing. */
 constexpr int16_t CLOCK_RESERVE = 50;
-constexpr int16_t WIDE_TOP_Y = 6;             // the top row, centred on y=15
-constexpr int16_t WIDE_BOTTOM_Y = 25;         // the badge row, centred on y=34
-constexpr int16_t TALL_NAME_Y = 32;           // the name row, centred on y=41
-constexpr int16_t TALL_BADGE_Y = 51;          // the badge row, centred on y=60
+constexpr int16_t WIDE_TELL_CY = 13;
+constexpr int16_t WIDE_PRESS_CY = 35;
+constexpr int16_t TALL_TELL_CY = 42;          // under the rule at 30
+constexpr int16_t TALL_PRESS_CY = 63;
+/* Beside the name's button: half its own height at the least, and more where
+ * it stands by itself. */
+constexpr int16_t NAME_AIR = Ui::CONTROL_H / 2;
+constexpr int16_t NAME_AIR_ALONE = 14;
+/* What a name has to have to stand by itself, and what the gaps between the
+ * controls leave it before they are any wider than they must be: nine letters
+ * of Caption and their frame are 57. */
+constexpr int16_t NAME_ROOM = 80;
 
 bool tallMode(Board::LayoutMode mode) { return mode == Board::LayoutMode::Vertical; }
-int16_t topY(Board::LayoutMode mode) { return tallMode(mode) ? TALL_NAME_Y : WIDE_TOP_Y; }
-int16_t badgeY(Board::LayoutMode mode) { return tallMode(mode) ? TALL_BADGE_Y : WIDE_BOTTOM_Y; }
 
-/* The badge row's right-hand passive glyphs, then where the controls end. */
-int16_t batterySlotLeft(int16_t screenW) {
-    return static_cast<int16_t>(screenW - EDGE - BATTERY_SLOT);
+int16_t brandRight() { return static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word)); }
+/* Where the name may start, by itself or in the lower row. */
+int16_t nameLeft(Board::LayoutMode mode, bool alone) {
+    if (tallMode(mode)) return EDGE;
+    return static_cast<int16_t>(brandRight() + (alone ? 20 : NAME_AIR));
 }
-int16_t wifiCentre(int16_t screenW) {
+
+/* ---- the row that tells ---- */
+
+bool cardShown() {
+#if GUME_CARD_GAMES
+    return WasmFiles::takesCards();
+#else
+    return false;
+#endif
+}
+
+constexpr int16_t CARD_W = 11;                // Ui::SD_W, which a build without cards has not
+#if GUME_CARD_GAMES
+static_assert(CARD_W == Ui::SD_W, "the card's place is as wide as its sign");
+#endif
+
+int16_t clockEnd(int16_t screenW) {
+    return static_cast<int16_t>(screenW - EDGE - Ui::SIGN_H - 5);
+}
+int16_t batterySlot(int16_t screenW, int16_t gap) {
+    return static_cast<int16_t>(clockEnd(screenW) - CLOCK_RESERVE - gap - BATTERY_SLOT);
+}
+int16_t wifiLeft(int16_t screenW, int16_t gap) {
     const int16_t right = Board::batterySensed()
-        ? static_cast<int16_t>(batterySlotLeft(screenW) - GAP)
-        : static_cast<int16_t>(screenW - EDGE);
-    return static_cast<int16_t>(right - WIFI_HALF);
+        ? batterySlot(screenW, gap)
+        : static_cast<int16_t>(clockEnd(screenW) - CLOCK_RESERVE);
+    return static_cast<int16_t>(right - gap - 2 * WIFI_HALF);
 }
-int16_t controlsRight(int16_t screenW) {
-    const int16_t afterWifi = static_cast<int16_t>(wifiCentre(screenW) - WIFI_HALF - GAP);
-    if (!Ui::settingsShown()) return afterWifi;   // no gear: nothing to keep clear of
-    const int16_t gearX = static_cast<int16_t>(screenW - EDGE - Ui::CONTROL_H);
-    const int16_t clearOfGear = static_cast<int16_t>(gearX - 2 * TOUCH_HIT_SLOP);
-    return afterWifi < clearOfGear ? afterWifi : clearOfGear;
+int16_t tellLeft(int16_t screenW, int16_t gap, bool card) {
+    return static_cast<int16_t>(wifiLeft(screenW, gap) - (card ? gap + CARD_W : 0) - gap - TAG_W);
 }
+
+constexpr int16_t TELL_GAP = 6;
+constexpr int16_t TELL_GAP_WIDE = 8;
+
+/* Has the name a place of its own? Asked of the row that tells, which reaches
+ * further left than the controls do at their widest, and which is the same for
+ * every player: the name does not change place with the player. */
+bool nameAlone(Board::LayoutMode mode, int16_t screenW) {
+    return tellLeft(screenW, TELL_GAP_WIDE, cardShown()) - NAME_AIR_ALONE - nameLeft(mode, true) >= NAME_ROOM;
+}
+int16_t tellGap(Board::LayoutMode mode, int16_t screenW) {
+    return nameAlone(mode, screenW) ? TELL_GAP_WIDE : TELL_GAP;
+}
+/* No room for the card's sign in its own row beside the mark? */
+bool cardBelow(Board::LayoutMode mode, int16_t screenW) {
+    return cardShown() && !tallMode(mode) &&
+           tellLeft(screenW, tellGap(mode, screenW), true) < brandRight() + NAME_AIR;
+}
+
+/* ---- the row that is pressed ---- */
+
+uint8_t controlCount() {
+    return static_cast<uint8_t>(1 + (Board::hasSound() ? 1 : 0) + (PhoneLink::offered() ? 1 : 0) +
+                                (DevicePose::available() ? 1 : 0) + (Ui::settingsShown() ? 1 : 0));
+}
+int16_t pressLeft(Board::LayoutMode mode, int16_t screenW, int16_t gap) {
+    const uint8_t n = controlCount();
+    const int16_t lock = static_cast<int16_t>(screenW - EDGE - n * Ui::CONTROL_H - (n - 1) * gap);
+    return cardBelow(mode, screenW) ? static_cast<int16_t>(lock - gap - CARD_W) : lock;
+}
+/* One gap for the whole row, the widest that leaves the name its room. */
+int16_t pressGap(Board::LayoutMode mode, int16_t screenW) {
+    constexpr int16_t WIDE = 14, LEAST = 6;
+    if (nameAlone(mode, screenW)) return WIDE;
+    const int16_t from = nameLeft(mode, false);
+    for (int16_t gap = WIDE; gap > LEAST; gap = static_cast<int16_t>(gap - 4)) {
+        if (pressLeft(mode, screenW, gap) - NAME_AIR - from >= NAME_ROOM) return gap;
+    }
+    return LEAST;
+}
+/* A control's slot, `fromRight` places in from the edge. */
+Rect control(Board::LayoutMode mode, int16_t screenW, uint8_t fromRight) {
+    const int16_t step = static_cast<int16_t>(Ui::CONTROL_H + pressGap(mode, screenW));
+    return Rect{static_cast<int16_t>(screenW - EDGE - Ui::CONTROL_H - fromRight * step),
+                static_cast<int16_t>(pressCy(mode) - Ui::CONTROL_H / 2), Ui::CONTROL_H, Ui::CONTROL_H};
+}
+uint8_t gearPlaces() { return Ui::settingsShown() ? 1 : 0; }
+uint8_t rotatePlaces() { return static_cast<uint8_t>(gearPlaces() + (DevicePose::available() ? 1 : 0)); }
+uint8_t phonePlaces() { return static_cast<uint8_t>(rotatePlaces() + (PhoneLink::offered() ? 1 : 0)); }
 }   // namespace
 
-int16_t statusTopCy(Board::LayoutMode mode) {
-    return static_cast<int16_t>(topY(mode) + Ui::CONTROL_H / 2);
+int16_t tellCy(Board::LayoutMode mode) { return tallMode(mode) ? TALL_TELL_CY : WIDE_TELL_CY; }
+int16_t pressCy(Board::LayoutMode mode) { return tallMode(mode) ? TALL_PRESS_CY : WIDE_PRESS_CY; }
+
+int16_t syncCx(Board::LayoutMode, int16_t screenW) {
+    return static_cast<int16_t>(screenW - EDGE - 1 - SYNC_HALF);
+}
+int16_t clockRight(Board::LayoutMode, int16_t screenW) { return clockEnd(screenW); }
+int16_t batteryLeft(Board::LayoutMode mode, int16_t screenW) {
+    return batterySlot(screenW, tellGap(mode, screenW));
+}
+int16_t wifiCx(Board::LayoutMode mode, int16_t screenW) {
+    return static_cast<int16_t>(wifiLeft(screenW, tellGap(mode, screenW)) + WIFI_HALF);
+}
+int16_t tagLeft(Board::LayoutMode mode, int16_t screenW) {
+    return tellLeft(screenW, tellGap(mode, screenW), cardShown() && !cardBelow(mode, screenW));
 }
 
-int16_t statusBadgeCy(Board::LayoutMode mode) {
-    return static_cast<int16_t>(badgeY(mode) + Ui::CONTROL_H / 2);
-}
+Rect gearRect(Board::LayoutMode mode, int16_t screenW) { return control(mode, screenW, 0); }
 
-Rect gearRect(Board::LayoutMode mode, int16_t screenW) {
-    return Rect{static_cast<int16_t>(screenW - EDGE - Ui::CONTROL_H), topY(mode),
-                Ui::CONTROL_H, Ui::CONTROL_H};
-}
-
-int16_t syncCx(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t right = Ui::settingsShown()
-        ? static_cast<int16_t>(gearRect(mode, screenW).x - GAP)
-        : static_cast<int16_t>(screenW - EDGE);
-    return static_cast<int16_t>(right - SYNC_HALF);
-}
-
-int16_t clockRight(Board::LayoutMode mode, int16_t screenW) {
-    return static_cast<int16_t>(syncCx(mode, screenW) - SYNC_HALF - 5);
-}
-
-/* The rotation lock: the last of the controls, as in the top bar. */
 Rect rotateRect(Board::LayoutMode mode, int16_t screenW) {
-    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
-    return Rect{static_cast<int16_t>(controlsRight(screenW) - Ui::CONTROL_H), badgeY(mode),
-                Ui::CONTROL_H, Ui::CONTROL_H};
+    return DevicePose::available() ? control(mode, screenW, gearPlaces()) : Rect{0, 0, 0, 0};
 }
-
-/* The phone control: left of the rotation lock, or the last of the controls. */
 Rect phoneRect(Board::LayoutMode mode, int16_t screenW) {
-    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
-    const int16_t right = DevicePose::available()
-        ? static_cast<int16_t>(rotateRect(mode, screenW).x - 4)
-        : controlsRight(screenW);
-    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), badgeY(mode),
-                Ui::CONTROL_H, Ui::CONTROL_H};
+    return PhoneLink::offered() ? control(mode, screenW, rotatePlaces()) : Rect{0, 0, 0, 0};
 }
-
-/* Mute, on the launcher's own header, which draws no top bar: at the right of
- * the controls (or left of the phone and the rotation lock), the padlock
- * before it, as in the top bar. */
 Rect speakerRect(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t right = PhoneLink::offered()
-        ? static_cast<int16_t>(phoneRect(mode, screenW).x - 4)
-        : DevicePose::available() ? static_cast<int16_t>(rotateRect(mode, screenW).x - 4)
-                                  : controlsRight(screenW);
-    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), badgeY(mode),
-                Ui::CONTROL_H, Ui::CONTROL_H};
+    return control(mode, screenW, phonePlaces());
 }
-
 Rect lockRect(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t right = Board::hasSound()
-        ? static_cast<int16_t>(speakerRect(mode, screenW).x - 4)
-        : controlsRight(screenW);
-    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), badgeY(mode), Ui::CONTROL_H,
-                Ui::CONTROL_H};
+    return control(mode, screenW, static_cast<uint8_t>(phonePlaces() + (Board::hasSound() ? 1 : 0)));
 }
 
-int16_t wifiCx(Board::LayoutMode, int16_t screenW) { return wifiCentre(screenW); }
-
-int16_t batteryLeft(Board::LayoutMode, int16_t screenW) { return batterySlotLeft(screenW); }
-
-namespace {
-/* The name's button, and the tag under it, start here: at the panel's edge, or
- * five columns after the mark, which ends in its trade mark sign. */
-int16_t nameLeft(Board::LayoutMode mode) {
-    return tallMode(mode) ? static_cast<int16_t>(8)
-                          : static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word) + 5);
+Press pressAt(Board::LayoutMode mode, int16_t screenW, const Rect& name, int16_t x, int16_t y) {
+    const Rect none{0, 0, 0, 0};
+    const struct {
+        Press what;
+        Rect r;
+    } all[] = {{Press::Name, name},
+               {Press::Lock, lockRect(mode, screenW)},
+               {Press::Speaker, Board::hasSound() ? speakerRect(mode, screenW) : none},
+               {Press::Phone, phoneRect(mode, screenW)},
+               {Press::Rotate, rotateRect(mode, screenW)},
+               {Press::Gear, Ui::settingsShown() ? gearRect(mode, screenW) : none}};
+    Press best = Press::None;
+    int32_t nearest = 0;
+    for (const auto& c : all) {
+        if (c.r.w <= 0 || !c.r.contains(x, y, TOUCH_HIT_SLOP)) continue;
+        const int32_t dx = x < c.r.x ? c.r.x - x : x >= c.r.x + c.r.w ? x - (c.r.x + c.r.w - 1) : 0;
+        const int32_t dy = y < c.r.y ? c.r.y - y : y >= c.r.y + c.r.h ? y - (c.r.y + c.r.h - 1) : 0;
+        const int32_t away = dx * dx + dy * dy;
+        if (best == Press::None || away < nearest) {
+            best = c.what;
+            nearest = away;
+        }
+    }
+    return best;
 }
-/* The status group's top row's left edge: the clock at its widest. */
-int16_t topRowLeft(Board::LayoutMode mode, int16_t screenW) {
-    return static_cast<int16_t>(clockRight(mode, screenW) - CLOCK_RESERVE);
-}
-}   // namespace
-
-int16_t tagLeft(Board::LayoutMode mode) { return nameLeft(mode); }
 
 #if GUME_CARD_GAMES
 int16_t sdLeft(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t right = tallMode(mode) ? lockRect(mode, screenW).x : topRowLeft(mode, screenW);
-    return static_cast<int16_t>(right - GAP - Ui::SD_W);
+    if (cardBelow(mode, screenW)) return pressLeft(mode, screenW, pressGap(mode, screenW));
+    const int16_t gap = tellGap(mode, screenW);
+    return static_cast<int16_t>(wifiLeft(screenW, gap) - gap - CARD_W);
 }
 
-int16_t statusSpikeCy(Board::LayoutMode mode) {
-    return tallMode(mode) ? statusBadgeCy(mode) : statusTopCy(mode);
+int16_t sdCy(Board::LayoutMode mode, int16_t screenW) {
+    return cardBelow(mode, screenW) ? pressCy(mode) : tellCy(mode);
 }
 #endif
+
+int16_t groupLeft(Board::LayoutMode mode, int16_t screenW) {
+    const int16_t tells = tagLeft(mode, screenW);
+    const int16_t pressed = pressLeft(mode, screenW, pressGap(mode, screenW));
+    return tells < pressed ? tells : pressed;
+}
 
 /* Speaker against the right edge, 8px in like the gear everywhere else, and
  * the padlock 4px before it. Vertically on the prompt row (32..48 at font 2):
@@ -329,22 +367,17 @@ int16_t headerHeight(Board::LayoutMode mode) {
                                                : LAUNCHER_HEADER_H_WIDE;
 }
 
-/* The room for the player's name, which is drawn as a button in it. It runs
- * from its start up to the hairline, 4px short of it -- in landscape beside
- * the mark on the top row, in portrait on the second row from the left edge.
- * The hairline is the status group's left edge, so the name gets back whatever
- * the group does not need: a player who is not the admin has no gear, and a
- * board with no battery has no battery badge.
- *
- * LANDSCAPE it is beside the mark, not after the copyright: after it, every
- * control added to the badge row took pixels from the name, until it was 24px
- * on a 320px panel. Beside the mark it holds a full PROFILE_NAME_MAX name at
- * font 1 (54px for nine characters) and a shorter one at font 2, which the
- * button uses when it fits. */
+/* The room for the player's name, which is drawn as a button in it: by itself,
+ * half way between the two rows and up to the console's group, or in the lower
+ * row, up to its first control. */
 Rect profileRect(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t rightLimit = static_cast<int16_t>(headerDividerX(mode, screenW) - 4);
-    const int16_t x = nameLeft(mode);
-    return Rect{x, topY(mode), static_cast<int16_t>(rightLimit - x), Ui::CONTROL_H};
+    const bool alone = nameAlone(mode, screenW);
+    const int16_t x = nameLeft(mode, alone);
+    const int16_t right = alone
+        ? static_cast<int16_t>(groupLeft(mode, screenW) - NAME_AIR_ALONE)
+        : static_cast<int16_t>(pressLeft(mode, screenW, pressGap(mode, screenW)) - NAME_AIR);
+    const int16_t cy = alone ? static_cast<int16_t>((tellCy(mode) + pressCy(mode)) / 2) : pressCy(mode);
+    return Rect{x, static_cast<int16_t>(cy - Ui::CONTROL_H / 2), static_cast<int16_t>(right - x), Ui::CONTROL_H};
 }
 
 NameButton nameButton(Board::LayoutMode mode, int16_t screenW, int16_t textW, int16_t captionW) {
@@ -363,28 +396,6 @@ NameButton nameButton(Board::LayoutMode mode, int16_t screenW, int16_t textW, in
     const int16_t wanted = static_cast<int16_t>(nameW + 2 * pad);
     if (wanted < room.w) b.box.w = wanted;
     return b;
-}
-
-/* The hairline that sets the mark, the name and the copyright apart from
- * everything the header reports, in both orientations. Its x is the status
- * group's own left edge, a gap before whichever reaches furthest left: the
- * clock (at its widest), the padlock, or the card's mark on a console that
- * takes cards. */
-int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t clockX = topRowLeft(mode, screenW);
-    const int16_t lockX = lockRect(mode, screenW).x;
-    int16_t left = clockX < lockX ? clockX : lockX;
-#if GUME_CARD_GAMES
-    if (WasmFiles::takesCards() && sdLeft(mode, screenW) < left) left = sdLeft(mode, screenW);
-#endif
-    return static_cast<int16_t>(left - GAP);
-}
-
-/* From the top of the status group's top row to the foot of its badge row. */
-int16_t headerDividerTop(Board::LayoutMode mode) { return topY(mode); }
-
-int16_t headerDividerBottom(Board::LayoutMode mode) {
-    return static_cast<int16_t>(badgeY(mode) + Ui::CONTROL_H);
 }
 
 Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t screenH,

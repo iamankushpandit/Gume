@@ -2743,89 +2743,97 @@ def name_button(d, name, room):
     return (x, y, w, h)
 
 
-def console_tag(d, x, cy, tag, bg=None):
-    """Ui::drawConsoleTag(): the Bluetooth sign, and the four characters cut out
-    of a solid pill in its ink. Returns where it ends."""
+def console_tag(d, right, cy, tag, bg=None):
+    """Ui::drawConsoleTag(): the Bluetooth sign, and the four characters in
+    small letters beside it, ending at `right`."""
     bg = SURFACE if bg is None else bg
+    x = right - 13 - int(d.textlength(tag, font=F1))
     ble_badge(d, x + 5, cy, bg)
-    left = x + 10 + 3
-    right = left + int(d.textlength(tag, font=F1)) + 2 * 4
-    top = cy - SIGN_H // 2
-    d.rounded_rectangle([left, top, right - 1, top + SIGN_H - 1], SIGN_H // 2 if RADIUS else 0, fill=ink_for(bg))
-    d.text((left + 4, cy - 3), tag, font=F1, fill=bg)
-    return right
+    d.text((x + 13, cy - 3), tag, font=F1, fill=ink_for(bg))
+
+
+def header_places(w, tall, admin=False, battery=True, card=False, phone=False, rotate=False):
+    """Where LauncherLayout puts what is in the launcher's header, as a dict:
+    the two rows' centre lines, the rects of the controls, the signs' left
+    edges, the room for the name and the group's left edge."""
+    edge, clock_w, batt_w, wifi_w, sd_w, tag_w = 8, 50, 32, 16, 11, 41
+    air, alone_air, name_room = CONTROL_H // 2, 14, 80
+    brand = 10 + _logo_mask("WORD")[0]
+    tell_cy, press_cy = (42, 63) if tall else (13, 35)
+    clock_right = w - edge - SIGN_H - 5
+
+    def tells(gap, sd):
+        at = {"battery": clock_right - clock_w - gap - batt_w}
+        at["wifi"] = (at["battery"] if battery else clock_right - clock_w) - gap - wifi_w
+        at["sd"] = at["wifi"] - gap - sd_w
+        at["tag"] = (at["sd"] if sd else at["wifi"]) - gap - tag_w
+        return at
+
+    name_x = edge if tall else brand + 20
+    alone = tells(8, card)["tag"] - alone_air - name_x >= name_room
+    tell_gap = 8 if alone else 6
+    below = card and not tall and tells(tell_gap, True)["tag"] < brand + air
+    at = tells(tell_gap, card and not below)
+    names = ["padlock", "speaker"] + ["phone"] * phone + ["rotation"] * rotate + ["gear"] * admin
+
+    def press_left(gap):
+        lock = w - edge - len(names) * CONTROL_H - (len(names) - 1) * gap
+        return lock - gap - sd_w if below else lock
+
+    if not alone:
+        name_x = edge if tall else brand + air
+    gap = 14 if alone else next((g for g in (14, 10) if press_left(g) - air - name_x >= name_room), 6)
+    controls = {n: (w - edge - CONTROL_H - i * (CONTROL_H + gap), press_cy - CONTROL_H // 2, CONTROL_H, CONTROL_H)
+                for i, n in enumerate(reversed(names))}
+    if below:
+        at["sd"] = press_left(gap)
+    left = min(at["tag"], press_left(gap))
+    cy = (tell_cy + press_cy) // 2 if alone else press_cy
+    right = left - alone_air if alone else press_left(gap) - air
+    return dict(at, tell_cy=tell_cy, press_cy=press_cy, clock_right=clock_right, controls=controls, left=left,
+                sd_cy=press_cy if below else tell_cy, tag_right=at["tag"] + tag_w,
+                battery_cx=at["battery"] + batt_w // 2, room=(name_x, cy - CONTROL_H // 2, right - name_x, CONTROL_H))
 
 
 def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=True, tag="0BE1",
-                    card=None):
+                    card=None, phone=False, rotate=False):
     """The launcher's header, from LauncherLayout's own numbers.
 
     The mark and the copyright are fixed: on one row in portrait, with a rule
-    under it, and stacked in landscape. Everything the header reports is a
-    status group packed from the right edge out of only what is there, the
-    same shape in both orientations: the clock with its sync check and, for
-    the admin, the gear on the top row; padlock, speaker, Wi-Fi and battery
-    on the badge row. A hairline stands at the group's left edge in both
-    orientations, and the button with the player's name has the room up to it.
+    under it, and stacked in landscape. What the console says and does is two
+    rows ending at one right edge: this console's tag, the card, Wi-Fi, the
+    battery and the clock with its check over the controls. The button with
+    the player's name stands half way between them, or first in the lower row
+    on a narrow panel.
 
-    Ava is a player, so by default there is no gear. While it is drawn, the
-    padlock and speaker keep two touch slops clear of its corner -- which on
-    a board with a battery (the mock-ups' E32R28T-1) costs nothing.
+    Ava is a player, so by default there is no gear. The tag is drawn while
+    the beacon is on; its place is kept either way. `card` is for a console
+    that takes game cards: True with one in, False with none.
 
-    While the beacon is on, this console's own tag -- the Bluetooth sign and
-    `tag`, the four characters other consoles see -- stands under the name,
-    from the button's left edge (LauncherLayout::tagLeft()).
-
-    `card` is for a console that takes game cards: True with one in, False
-    with none (LauncherLayout::sdLeft()).
-
-    Returns the hairline's x, the name's button, and where the tag ends.
+    Returns header_places(), with the name's button as "name".
     """
-    EDGE, GAP, WIFI_HALF, BATTERY_SLOT, CLOCK_RESERVE, HIT_SLOP = 8, 6, 8, 36, 50, 8
-    sync_half = SIGN_H // 2
-    top_y, badge_y = (32, 51) if tall else (6, 25)
-    top_cy, badge_cy = top_y + CONTROL_H // 2, badge_y + CONTROL_H // 2
-    gear = (w - EDGE - CONTROL_H, top_y, CONTROL_H, CONTROL_H)
-    batt_left = w - EDGE - BATTERY_SLOT
-    wifi_cx = (batt_left - GAP if battery else w - EDGE) - WIFI_HALF
-    controls_right = wifi_cx - WIFI_HALF - GAP
-    if admin:
-        controls_right = min(controls_right, gear[0] - 2 * HIT_SLOP)
-    speaker_x = controls_right - CONTROL_H
-    lock_x = speaker_x - 4 - CONTROL_H
-    sync_cx = (gear[0] - GAP if admin else w - EDGE) - sync_half
-    clock_right = sync_cx - sync_half - 5
-    left = min(clock_right - CLOCK_RESERVE, lock_x)
-    if card is not None:
-        sd_left = (lock_x if tall else clock_right - CLOCK_RESERVE) - GAP - 11      # Ui::SD_W
-        left = min(left, sd_left)
-        sign(d, "card in" if card else "no card", sd_left + 5, badge_cy if tall else top_cy, SURFACE)
-    divider_x = left - GAP
-    t = "12:41A"
-
+    p = header_places(w, tall, admin, battery, card is not None, phone, rotate)
     _draw_logo(d, 10 + _logo_mask("WORD")[3], 16, TEXT, "WORD")
     if tall:
         copyright(d, w - 8 - copyright_w(d), 13, MUTED)
         d.line([(8, 30), (w - 8, 30)], fill=shade(SURFACE, 150))
-        name_x = 8
     else:
         copyright(d, 10, 34, MUTED)
-        name_x = 10 + _logo_mask("WORD")[0] + 5
-    name_box = name_button(d, name, (name_x, top_y, divider_x - 4 - name_x, CONTROL_H))
-    d.line([(divider_x, top_y), (divider_x, badge_y + CONTROL_H - 1)], fill=OUTLINE)
+    p["name"] = name_button(d, name, p["room"])
 
-    sync_badge(d, sync_cx, top_cy)
-    d.text((clock_right - d.textlength(t, font=F2), top_cy - 8), t, font=F2, fill=TEXT)
-    if admin:
-        slot_sign(d, "gear", gear, SURFACE)
-    tag_end = console_tag(d, name_x, badge_cy, tag) if beacon else name_x
-    slot_sign(d, "padlock", (lock_x, badge_y, CONTROL_H, CONTROL_H), SURFACE)
-    slot_sign(d, "speaker", (speaker_x, badge_y, CONTROL_H, CONTROL_H), SURFACE)
-    wifi_badge(d, wifi_cx, badge_cy)
+    t = "12:41A"
+    sync_badge(d, w - 8 - 1 - SIGN_H // 2, p["tell_cy"])
+    d.text((p["clock_right"] - d.textlength(t, font=F2), p["tell_cy"] - 8), t, font=F2, fill=TEXT)
     if battery:
-        batt_w = battery_width(72)
-        battery_badge(d, batt_left + batt_w // 2, badge_cy)
-    return divider_x, name_box, tag_end
+        battery_badge(d, p["battery_cx"], p["tell_cy"])
+    wifi_badge(d, p["wifi"] + 8, p["tell_cy"])
+    if card is not None:
+        sign(d, "card in" if card else "no card", p["sd"] + 5, p["sd_cy"], SURFACE)
+    if beacon:
+        console_tag(d, p["tag_right"], p["tell_cy"], tag)
+    for what, r in p["controls"].items():
+        slot_sign(d, what, r, SURFACE)
+    return p
 
 
 def launcher_wide():
@@ -4062,25 +4070,19 @@ def notice_box(d, r, text):
 def launcher_nearby():
     """The launcher on a 480x320 panel in landscape (the 4-inch board; the
     Portal+ lays out at 640x360), as the administrator sees it with the beacon on and three
-    consoles just come into range: this console's tag under the name, and
-    ONE notice for all of them in the header's empty space
-    (NoticePlace::launcher(): from 12 past the name, the copyright
-    or the tag, whichever ends last, to 8 short of the hairline)."""
+    consoles just come into range: this console's tag at the head of the top
+    row, and ONE notice for all of them between Prev and Next, in the page
+    number's place (NoticePlace::launcher(): the header's empty space is under
+    120 wide here)."""
     w, h = 480, 320
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
     d.rectangle([0, 0, w - 1, 47], fill=SURFACE)
     d.line([(0, 47), (w, 47)], fill=shade(SURFACE, 60))
-    divider_x, name_box, tag_end = launcher_header(d, w, tall=False, name="Admin", beacon=True,
-                                                   admin=True, tag="906E")
+    launcher_header(d, w, tall=False, name="Admin", beacon=True, admin=True, tag="906E")
     cols3 = [BLUE, GREEN, RED]
-    per = launcher_grid(d, w, h, False, 2, 3, lambda s, c, r: cols3[s % 3])
+    launcher_grid(d, w, h, False, 2, 3, lambda s, c, r: cols3[s % 3])
     button(d, (8, h - 28, 74, 24), "Prev"); button(d, (w - 82, h - 28, 74, 24), "Next")
-    d.text((w / 2 - 12, h - 23), page_label(per), font=F2, fill=TEXT)
-    # The gap, measured as the firmware measures it.
-    copy_end = 10 + d.textlength(COPYRIGHT_SHORT, font=F1)
-    x0 = int(max(name_box[0] + name_box[2], copy_end, tag_end)) + 12
-    x1 = divider_x - 8
-    notice_box(d, (x0, 4, x1 - x0, 40), "F343, 6417 and A53E are nearby")
+    notice_box(d, (88, h - 30, w - 176, 28), "F343, 6417 and A53E are nearby")
     return im
 
 
@@ -9267,7 +9269,8 @@ def _tour_launcher(w, h):
     tall = h > w
     header = 78 if tall else 48
     d.rectangle([0, 0, w - 1, header - 1], fill=SURFACE)
-    _, name_box, _ = launcher_header(d, w, tall, name="Sam", admin=True)
+    places = launcher_header(d, w, tall, name="Sam", admin=True)
+    lock, speaker, gear = (places["controls"][n] for n in ("padlock", "speaker", "gear"))
     cols, rows = (2, 2) if tall else (2, 3)
     fills = (BLUE, GREEN, RED, BLUE) if tall else (BLUE, GREEN, RED)
     per = launcher_grid(d, w, h, tall, cols, rows, lambda s, c, r: fills[s % len(fills)])
@@ -9286,14 +9289,12 @@ def _tour_launcher(w, h):
     pitch = min(40, area // n)
     tile_w = (w - (rail_w + 4) - 8 * (cols + 1)) // cols
     tile_h = (h - header - 32 - 8 * (rows + 1)) // rows
-    top_y, badge_y = (32, 51) if tall else (6, 25)
-    controls = min(w - 8 - 36 - 6 - 16 - 6, w - 8 - CONTROL_H - 16)
     return im, d, {
         "tile": (8, header + 8, tile_w, tile_h),
         "rail": (w - 8 - rail_w, header + 8 + (area - pitch * n) // 2, rail_w, pitch * n),
-        "name": name_box,
-        "lock": (controls - 2 * CONTROL_H - 4, badge_y, 2 * CONTROL_H + 4, CONTROL_H),
-        "gear": (w - 8 - CONTROL_H, top_y, CONTROL_H, CONTROL_H),
+        "name": places["name"],
+        "lock": (lock[0], lock[1], speaker[0] + CONTROL_H - lock[0], CONTROL_H),
+        "gear": gear,
     }
 
 

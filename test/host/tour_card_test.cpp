@@ -92,8 +92,8 @@ struct Numbers {
                      numberAfter(LAYOUT, "LAUNCHER_HEADER_H_TALL =")};
     int control = numberAfter("src/ui/Ui.h", "CONTROL_H =");
     /* Under the last row of the header's controls. */
-    int controlsEnd[2] = {numberAfter(LAYOUT, "WIDE_BOTTOM_Y =") + control,
-                          numberAfter(LAYOUT, "TALL_BADGE_Y =") + control};
+    int controlsEnd[2] = {numberAfter(LAYOUT, "WIDE_PRESS_CY =") + control / 2,
+                          numberAfter(LAYOUT, "TALL_PRESS_CY =") + control / 2};
     int footer = numberAfter(LAYOUT, "FOOTER_H =");
     int gap = numberAfter("src/ui/LauncherLayout.h", "TILE_GAP =");
     int wideRows = numberAfter(LAYOUT, "Grid GRID_WIDE{2,");

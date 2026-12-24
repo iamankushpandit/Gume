@@ -315,8 +315,8 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 173 | While the beacon is on, every player sees this console's own tag in the home screen's header, on every panel, and it covers nothing there | README | `launcher_header_test.cpp`: the header laid out at every width from 240 to 640, both ways up, for the administrator and a player, with and without a battery, phones, a rotation lock and a card slot | source | host | test |
-| 174 | The player's name in the home screen's header is a button for the list of players, and the whole name is always in it, on every panel | README | `launcher_header_test.cpp`: the button for names of one to nine letters, narrow and wide, at every one of those widths and with every set of controls, each in the button's middle; that a press opens the players' screen, `walk_test.py`, which changes player by it with the keys | source, PC | host, walk, walk-cards | test |
+| 173 | The player's name in the home screen's header is a button for the list of players, and the whole name is always in it, on every panel | README | `launcher_header_test.cpp`: the button for names of one to nine letters, narrow and wide, at every one of those widths and with every set of controls, each in the button's middle; that a press opens the players' screen, `walk_test.py`, which changes player by it with the keys | source, PC | host, walk, walk-cards | test |
+| 174 | While the beacon is on, every player sees this console's own tag in the home screen's header, on every panel, and it covers nothing there | README | `launcher_header_test.cpp`: the header laid out at every width from 240 to 640, both ways up, for the administrator and a player, with and without a battery, phones, a rotation lock and a card slot; its two rows ending at one edge with even gaps, and each press going to the nearest control | source | host | test |
 
 ## Leaving and joining Wi-Fi
 

@@ -139,6 +139,20 @@ as heavy as its neighbours, locked or not. What a finger presses has not
 moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
 sign in every state, and the mock-ups are drawn from those pixels.
 
+**The home screen's header is balanced (issue 186).** Six signs shared one
+row with only the clock and the gear on the other, and this console's tag was
+squeezed under the player's name. Now the top row tells -- the tag, the card,
+Wi-Fi, the battery and the clock with its check -- and the row under it is
+pressed: the padlock, the speaker, the phone, the rotation lock and the gear.
+Both end at the same edge with even gaps, whichever of them a console has, and
+the same way whichever way up it is held. The player's name stands by itself
+with room round it; on the smallest screens it is the first thing in the row
+that is pressed. The tag is small letters beside its sign instead of a badge.
+On a small screen lying down the card's sign stands beside the padlock, where
+there is room for it. A press between two controls goes to the nearer one, so
+the edge of the gear no longer mutes. `launcher_header_test.cpp` holds the
+rows, the gaps, the room round the name and the presses at every width.
+
 **The pencil beside a player looks like a pencil (issue 184).** It was a
 slanted wedge in a round badge, which read as a blade. It has a point, a body
 and a rubber now, and stands bare beside the player, as tall as the
@@ -153,9 +167,7 @@ theme's own colours, with the name in its middle and nothing else in it
 (issue 182 took away the small arrow it had first). The name is never cut:
 the longest one, nine letters, is whole on every screen, for the
 administrator too, whose header also has the gear. Where room is short the
-space either side of the name goes first, then the larger writing. The four
-characters of this console's Bluetooth tag, under the name, are in a solid
-badge: they are there to be read, and pressing them does nothing.
+space either side of the name goes first, then the larger writing.
 `test/host/launcher_header_test.cpp` lays the header out at every width from
 240 to 640, both ways up, for names of one to nine letters.
 
@@ -1937,8 +1949,8 @@ into range at once raise one notice -- "0BE1, 7E09 and 2 more are nearby",
 by the owner's name for any that have one -- five seconds after the first,
 instead of a notice each; pressing it opens Nearby at the first of them,
 where the administrator names consoles. While the beacon is on, the
-launcher shows this console's own tag beside the Bluetooth rune, under the
-player's name, so people can tell each other their numbers. And in portrait the page number no longer comes back on top
+launcher shows this console's own tag beside the Bluetooth rune, in its
+header, so people can tell each other their numbers. And in portrait the page number no longer comes back on top
 of a notice between Prev and Next: the two share one slot, and a notice
 coming or going repaints that slot alone.
 

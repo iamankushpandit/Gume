@@ -12,16 +12,19 @@
  *
  * THE FIRST PROMISE (issue 151). While the console is on the air its tag -- the
  * Bluetooth sign and four characters -- is in the header for every player, at
- * every width, and covers nothing: not the copyright, not the hairline, not a
- * control. It used to share the name's room and was left out where there was
- * none, which on a 320x240 board was always.
+ * every width, and covers nothing: not the copyright, not the name, not a
+ * control.
  *
  * THE SECOND (issue 160). The player's name stands in a button that opens the
  * player picker, and the box costs no name anything: every name of one to nine
- * letters, narrow and wide, is whole inside it, and lying down as large as it
- * was when it stood there bare. The name stands in the button's middle with
+ * letters, narrow and wide, is whole inside it. The name stands in the button's middle with
  * nothing beside it (issue 182), and the button hugs it and covers nothing
  * either.
+ *
+ * THE THIRD (issue 186). What the console says is one row and what is pressed
+ * is the other, both end at the same edge with even gaps, whatever is missing
+ * leaves no hole, and the name has half its own height of air beside it. A
+ * press goes to the control it is nearest, so the gear's edge never mutes.
  *
  * Every combination is tried: a panel from 320 to 640 wide lying down and from
  * 240 to 640 upright; the administrator, who has the gear, and a player; with
@@ -120,9 +123,8 @@ static void button(Board::LayoutMode mode, int16_t w, int16_t textW, int16_t cap
     CHECK(b.box.x == room.x && b.box.y == room.y && b.box.h == Ui::CONTROL_H && b.box.w <= room.w, mode, w,
           "name %d/%d: box %d+%d in %d+%d", textW, captionW, b.box.x, b.box.w, room.x, room.w);
 
-    /* Lying down the bare name began five columns further right and ran as
-     * far; upright it began where the box does, and the frame takes three. */
-    const int16_t most = static_cast<int16_t>(room.w - (mode == Board::LayoutMode::Vertical ? 3 : 5));
+    /* Text wherever it fits with the narrowest frame. */
+    const int16_t most = static_cast<int16_t>(room.w - 3);
     if (textW <= most) CHECK(text, mode, w, "name %d/%d is smaller than it need be", textW, captionW);
 
     /* Whole: one column of air on its left, inside the outline, and the
@@ -139,41 +141,93 @@ static void button(Board::LayoutMode mode, int16_t w, int16_t textW, int16_t cap
           textW, captionW, left, right);
 }
 
+/* One control or sign after another, from the right edge, and the gap before
+ * each: what is not there is passed over. */
+static void evenly(Board::LayoutMode mode, int16_t w, const char* row, const Named* r, int n, int least) {
+    int gap = 0, left = w - 8;
+    bool first = true;
+    for (int i = 0; i < n; ++i) {
+        if (r[i].r.w <= 0) continue;
+        const int here = left - (r[i].r.x + r[i].r.w);
+        if (first) {
+            CHECK(here == 0, mode, w, "the %s row ends %d short of the edge, at %s", row, here, r[i].what);
+        } else if (gap == 0) {
+            gap = here;
+            CHECK(gap >= least, mode, w, "a gap of %d before %s", gap, r[i].what);
+        } else {
+            CHECK(here == gap, mode, w, "a gap of %d before %s, %d elsewhere", here, r[i].what, gap);
+        }
+        first = false;
+        left = r[i].r.x;
+    }
+}
+
+/* Every point of the header and the slop round it: the nearest control has it. */
+static void presses(Board::LayoutMode mode, int16_t w, const Rect& name) {
+    namespace L = LauncherLayout;
+    const struct {
+        L::Press what;
+        Rect r;
+    } all[] = {{L::Press::Name, name}, {L::Press::Lock, L::lockRect(mode, w)},
+               {L::Press::Speaker, L::speakerRect(mode, w)}, {L::Press::Phone, L::phoneRect(mode, w)},
+               {L::Press::Rotate, L::rotateRect(mode, w)},
+               {L::Press::Gear, console.gear ? L::gearRect(mode, w) : Rect{}}};
+    for (int16_t y = 0; y < L::headerHeight(mode); y = static_cast<int16_t>(y + 3)) {
+        for (int16_t x = 0; x < w; ++x) {
+            const L::Press got = L::pressAt(mode, w, name, x, y);
+            bool near = false;
+            for (const auto& c : all) {
+                if (c.r.w <= 0) continue;
+                if (c.r.contains(x, y, 0)) CHECK(got == c.what, mode, w, "%d,%d is on control %d and goes to %d", x, y, int(c.what), int(got));
+                if (c.r.contains(x, y, TOUCH_HIT_SLOP)) near = true;
+            }
+            CHECK((got != L::Press::None) == near, mode, w, "%d,%d goes to %d", x, y, int(got));
+        }
+    }
+    /* Between two neighbours, a column nearer one is that one's. */
+    const auto& last = all[5].r.w > 0 ? all[5] : all[4].r.w > 0 ? all[4] : all[3].r.w > 0 ? all[3] : all[2];
+    CHECK(L::pressAt(mode, w, name, static_cast<int16_t>(last.r.x - 1), static_cast<int16_t>(last.r.y + 9)) == last.what,
+          mode, w, "beside the last control");
+}
+
 static void header(Board::LayoutMode mode, int16_t w) {
     namespace L = LauncherLayout;
     const bool upright = mode == Board::LayoutMode::Vertical;
-    const int16_t top = L::statusTopCy(mode), low = L::statusBadgeCy(mode);
+    const int16_t top = L::tellCy(mode), low = L::pressCy(mode);
     const int16_t glyph = Ui::SIGN_H;
-    const int16_t line = L::headerDividerX(mode, w);
 
     /* The copyright: its sign, a gap and the name, as Ui::drawCopyright(). On
      * the mark's row upright, under the mark lying down. */
     const int16_t copyW = static_cast<int16_t>(7 + 3 + LETTER * (std::strlen(BRAINO_COPYRIGHT_SHORT) - std::strlen("(C) ")));
     const Rect copyright = upright ? Rect{static_cast<int16_t>(w - 8 - copyW), 13, copyW, 8} : Rect{10, 38, copyW, 8};
     const Rect mark{10, 3, LogoMask::WORD_WIDTH, LogoMask::WORD_HEIGHT};
-    const Rect tag{L::tagLeft(mode), static_cast<int16_t>(low - glyph / 2), L::TAG_W, glyph};
+    const auto sign = [&](int16_t x, int16_t cy, int16_t width) {
+        return Rect{x, static_cast<int16_t>(cy - glyph / 2), width, glyph};
+    };
+    const Rect tag = sign(L::tagLeft(mode, w), top, L::TAG_W);
     const Rect name = L::profileRect(mode, w);
-    const Rect battery = console.battery ? Rect{L::batteryLeft(mode, w), static_cast<int16_t>(low - 7), 36, 15} : Rect{};
-    const Rect sd = console.cards ? Rect{L::sdLeft(mode, w), static_cast<int16_t>(L::statusSpikeCy(mode) - glyph / 2),
-                                         Ui::SD_W, glyph}
-                                  : Rect{};
+    const Rect battery = console.battery ? sign(L::batteryLeft(mode, w), top, L::BATTERY_SLOT) : Rect{};
+    const Rect sd = console.cards ? sign(L::sdLeft(mode, w), L::sdCy(mode, w), Ui::SD_W) : Rect{};
+    const Rect sync = sign(static_cast<int16_t>(L::syncCx(mode, w) - glyph / 2), top, glyph);
+    /* The clock at its widest, "12:59P", and its check: one thing. */
+    const Rect clock{static_cast<int16_t>(L::clockRight(mode, w) - 50), static_cast<int16_t>(top - 8), 50, 16};
+    const Rect clockAndCheck{clock.x, clock.y, static_cast<int16_t>(sync.x + sync.w - clock.x), 16};
+    const Rect wifi = sign(static_cast<int16_t>(L::wifiCx(mode, w) - 8), top, 16);
+    const Rect gear = console.gear ? L::gearRect(mode, w) : Rect{};
     const Named all[] = {
         {"mark", mark},
         {"copyright", copyright},
         {"name", name},
         {"tag", tag},
-        {"hairline", Rect{line, L::headerDividerTop(mode), 1,
-                          static_cast<int16_t>(L::headerDividerBottom(mode) - L::headerDividerTop(mode))}},
-        /* The clock at its widest, "12:59P". */
-        {"clock", Rect{static_cast<int16_t>(L::clockRight(mode, w) - 50), static_cast<int16_t>(top - 8), 50, 16}},
-        {"sync check", Rect{static_cast<int16_t>(L::syncCx(mode, w) - glyph / 2), static_cast<int16_t>(top - glyph / 2), glyph, glyph}},
-        {"gear", console.gear ? L::gearRect(mode, w) : Rect{}},
+        {"clock", clock},
+        {"sync check", sync},
+        {"gear", gear},
         {"card", sd},
         {"padlock", L::lockRect(mode, w)},
         {"speaker", L::speakerRect(mode, w)},
         {"phone", L::phoneRect(mode, w)},
         {"rotation lock", L::rotateRect(mode, w)},
-        {"Wi-Fi", Rect{static_cast<int16_t>(L::wifiCx(mode, w) - 8), static_cast<int16_t>(low - glyph / 2), 16, glyph}},
+        {"Wi-Fi", wifi},
         {"battery", battery},
     };
     for (const Named& a : all) {
@@ -184,11 +238,32 @@ static void header(Board::LayoutMode mode, int16_t w) {
         }
     }
 
-    /* Left of the hairline is who and which, right of it what the header
-     * reports; the tag keeps the name's distance from it. */
-    CHECK(tag.x + tag.w <= line - 4, mode, w, "tag to %d, hairline at %d", tag.x + tag.w, line);
-    CHECK(tag.x == name.x, mode, w, "tag at %d, name at %d", tag.x, name.x);
-    CHECK(tag.x >= (upright ? 8 : copyright.x + copyright.w + 4), mode, w, "tag at %d", tag.x);
+    /* The two rows. The card's sign tells, and is in the other row only where
+     * its own has no room for it, lying down on a small panel. */
+    const bool cardBelow = console.cards && L::sdCy(mode, w) == low;
+    CHECK(!cardBelow || (!upright && w < 341), mode, w, "the card is among the controls");
+    const Named tells[] = {{"clock", clockAndCheck}, {"battery", battery}, {"Wi-Fi", wifi},
+                           {"card", cardBelow ? Rect{} : sd}, {"tag", tag}};
+    const Named pressed[] = {{"gear", gear}, {"rotation lock", L::rotateRect(mode, w)}, {"phone", L::phoneRect(mode, w)},
+                             {"speaker", L::speakerRect(mode, w)}, {"padlock", L::lockRect(mode, w)},
+                             {"card", cardBelow ? sd : Rect{}}};
+    evenly(mode, w, "top", tells, 5, 6);
+    evenly(mode, w, "lower", pressed, 6, 6);
+    int left = w;
+    for (const Named& n : tells) if (n.r.w > 0 && n.r.x < left) left = n.r.x;
+    for (const Named& n : pressed) if (n.r.w > 0 && n.r.x < left) left = n.r.x;
+    CHECK(L::groupLeft(mode, w) == left, mode, w, "the group begins at %d, said to at %d", left, L::groupLeft(mode, w));
+
+    /* Air round the name: half its height beside it, more than that where it
+     * stands by itself, and then as much above it as below. */
+    const bool alone = name.y + name.h / 2 != low;
+    const int beside = alone ? left : (cardBelow ? sd.x : L::lockRect(mode, w).x);
+    CHECK(beside - (name.x + name.w) >= name.h / 2, mode, w, "name to %d, then %d", name.x + name.w, beside);
+    if (!upright) CHECK(name.x - (mark.x + mark.w) >= name.h / 2, mode, w, "name at %d", name.x);
+    if (alone) CHECK(name.y + name.h / 2 == (top + low) / 2, mode, w, "name at %d", name.y);
+    CHECK(alone || w < (upright ? 341 : 480), mode, w, "the name is among the controls");
+
+    if (w % 7 == 0) presses(mode, w, name);
 
     /* The longest name whole, nine letters of font 1 and their frame, on
      * every console there is. */
