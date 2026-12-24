@@ -954,12 +954,18 @@ class Walk:
         self.asking(6, answered=False)
 
     def setup_sound(self):
-        """The header's speaker chooses for this step as its own two cells do."""
+        """The header's speaker chooses for this step as its own two cells do.
+        And Left and Right on the slider are the volume's: a program that said
+        they lead to the - and + beside it would send go() and check() a way
+        that is not there."""
         for want in ("off", "on"):
             self.choose("speaker", True)
             if f'value="{want}"' not in self.c.ask("get sound"):
                 self.fail(f"the header's speaker did not turn the sound {want}")
             self.asking(8)
+        slider = self.find("slider")    # held upright it is no stop
+        if slider >= 0 and self.boxes[slider]["to"][2:] != [-1, -1]:
+            self.fail("Left and Right on the slider are said to lead off it, and they move it")
 
     def setup_nearby(self):
         """Nearby switched on brings the step that names the consoles in the

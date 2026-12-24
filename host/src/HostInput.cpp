@@ -354,7 +354,8 @@ void stepDrag(int dir, const TFT_eSPI::ScrollArea& area, float dt, uint32_t now)
  * (HostTestEnv.h), because a name on the screen is in it: one line of JSON whenever the
  * screen's name, its controls or the selected one changes -- each control's
  * box, its words, and where each arrow goes from it (-1 for nowhere), worked
- * out by the arithmetic the selector moves by. `back` says whether the screen
+ * out by the arithmetic the selector moves by. Left and Right on a slider move
+ * its handle (stepFocus()), so they go nowhere. `back` says whether the screen
  * has a Back of its own. */
 void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, bool stage) {
     int sel = -1;
@@ -384,7 +385,8 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
     };
     put(Watchdog::context());
     TFT_eSPI::Slider slide;
-    line += "\",\"slide\":" + std::to_string(panel && panel->slider(slide) ? slide.handle : -1);
+    const bool slides = panel && panel->slider(slide);
+    line += "\",\"slide\":" + std::to_string(slides ? slide.handle : -1);
     line += ",\"stage\":" + std::to_string(stage) + ",\"sel\":" + std::to_string(sel) +
             ",\"back\":" + std::to_string(panel && panel->backTarget(bx, by)) +
             ",\"more\":[" + std::to_string(lists && area.moreAbove) + "," +
@@ -395,14 +397,16 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
             const int n = HostFocus::step(boxes, count, b, 0, dy);
             return n >= 0 ? n : HostFocus::stepBeyond(boxes, count, b, dy);
         };
+        const bool onSlider = slides && !stage && b.x0 == slide.x0 && b.y0 == slide.y0 && b.x1 == slide.x1 &&
+                              b.y1 == slide.y1;
+        auto across = [&](int dx) { return onSlider ? -1 : HostFocus::step(boxes, count, b, dx, 0); };
         if (i) line += ',';
         line += "{\"b\":[" + std::to_string(b.x0) + "," + std::to_string(b.y0) + "," +
                 std::to_string(b.x1) + "," + std::to_string(b.y1) + "],\"h\":" + std::to_string(b.header) +
                 ",\"n\":\"";
         put(labels[i]);
         line += "\",\"to\":[" + std::to_string(vertical(-1)) + "," + std::to_string(vertical(1)) + "," +
-                std::to_string(HostFocus::step(boxes, count, b, -1, 0)) + "," +
-                std::to_string(HostFocus::step(boxes, count, b, 1, 0)) + "]}";
+                std::to_string(across(-1)) + "," + std::to_string(across(1)) + "]}";
     }
     line += "]}";
     static std::string last;
