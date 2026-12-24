@@ -19,7 +19,8 @@
  * THE SECOND (issue 160). The player's name stands in a button that opens the
  * player picker, and the box costs no name anything: every name of one to nine
  * letters, narrow and wide, is whole inside it, and lying down as large as it
- * was when it stood there bare. The button hugs the name and covers nothing
+ * was when it stood there bare. The name stands in the button's middle with
+ * nothing beside it (issue 182), and the button hugs it and covers nothing
  * either.
  *
  * Every combination is tried: a panel from 320 to 640 wide lying down and from
@@ -129,13 +130,13 @@ static void button(Board::LayoutMode mode, int16_t w, int16_t textW, int16_t cap
     CHECK(b.textW >= nameW, mode, w, "name %d/%d cut to %d", textW, captionW, b.textW);
     CHECK(b.textX >= b.box.x + 2 && b.textX + nameW <= b.box.x + b.box.w - 1, mode, w,
           "name %d/%d at %d in %d+%d", textW, captionW, b.textX, b.box.x, b.box.w);
-    /* It hugs the name: no more than its air and the arrow. */
-    CHECK(b.box.w <= nameW + 2 * 5 + (b.arrowX >= 0 ? 4 + LauncherLayout::NAME_ARROW_W : 0), mode, w,
-          "name %d/%d in a box of %d", textW, captionW, b.box.w);
-    if (b.arrowX >= 0) {
-        CHECK(b.arrowX >= b.textX + nameW + 4 && b.arrowX + LauncherLayout::NAME_ARROW_W <= b.box.x + b.box.w - 5, mode,
-              w, "name %d/%d: arrow at %d in %d+%d", textW, captionW, b.arrowX, b.box.x, b.box.w);
-    }
+    /* It hugs the name, with nothing else in it (issue 182), and the name is
+     * in its middle: as much at one end as at the other, but for the one
+     * column the narrowest frame leaves out where the room ends. */
+    const int left = b.textX - b.box.x, right = b.box.x + b.box.w - (b.textX + nameW);
+    CHECK(b.box.w <= nameW + 2 * 5, mode, w, "name %d/%d in a box of %d", textW, captionW, b.box.w);
+    CHECK(left == right || (b.box.w == room.w && left == 2 && right == 1), mode, w, "name %d/%d: %d before it, %d after",
+          textW, captionW, left, right);
 }
 
 static void header(Board::LayoutMode mode, int16_t w) {

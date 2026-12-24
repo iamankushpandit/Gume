@@ -2722,32 +2722,24 @@ def on_fill_soft(fill):
     return soft if (hi + 0.05) / (lo + 0.05) >= 4.5 else ink
 
 
-NAME_ARROW_W = 7
-
-
 def name_button(d, name, room):
     """The player's name in the launcher's header, as the button that opens the
     player picker: LauncherLayout::nameButton() for the box and
     LauncherApp::drawName() for the drawing. `room` is
     LauncherLayout::profileRect(). It hugs the name; where there is little
-    room it loses its arrow, then its air, then Text. Returns its box."""
+    room it loses its air, then Text. Returns its box."""
     air, tight = 5, 2
-    arrow_w = 4 + NAME_ARROW_W
     x, y, most, h = room
     wide, small = (int(d.textlength(name, font=f)) for f in (F2, F1))
     text = wide + tight + 1 <= most
     name_w = wide if text else small
     pad = air if name_w + 2 * air <= most else tight
-    arrow = name_w + 2 * air + arrow_w <= most
-    w = min(most, name_w + 2 * pad + (arrow_w if arrow else 0))
+    w = min(most, name_w + 2 * pad)
     r = min(RADIUS, CONTROL_H // 3)
     d.rounded_rectangle([x, y, x + w - 1, y + h - 1], r, fill=MUTED)
     d.rounded_rectangle([x + 1, y + 1, x + w - 2, y + h - 2], max(0, r - 1), fill=PANEL)
     ink, cy = ink_for(PANEL), y + h // 2
     d.text((x + pad, cy - (8 if text else 4)), name, font=F2 if text else F1, fill=ink)
-    if arrow:
-        ax = x + pad + name_w + arrow_w - NAME_ARROW_W
-        d.polygon([(ax, cy - 2), (ax + NAME_ARROW_W - 1, cy - 2), (ax + NAME_ARROW_W // 2, cy + 1)], fill=ink)
     return (x, y, w, h)
 
 

@@ -353,19 +353,15 @@ NameButton nameButton(Board::LayoutMode mode, int16_t screenW, int16_t textW, in
     /* A letter's cell ends in a blank column, so at the very least the right
      * side does with the outline alone. */
     constexpr int16_t LEAST = TIGHT + 1;
-    constexpr int16_t ARROW = 4 + NAME_ARROW_W;
     const Rect room = profileRect(mode, screenW);
     const bool textFits = textW + LEAST <= room.w;
     const int16_t nameW = textFits ? textW : captionW;
-    const bool airy = nameW + 2 * AIR <= room.w;
-    const bool arrow = nameW + 2 * AIR + ARROW <= room.w;
-    const int16_t pad = airy ? AIR : TIGHT;
+    const int16_t pad = nameW + 2 * AIR <= room.w ? AIR : TIGHT;
 
     NameButton b{room, textFits ? Ui::Type::Text : Ui::Type::Caption,
-                 static_cast<int16_t>(room.x + pad), static_cast<int16_t>(room.w - LEAST), -1};
-    const int16_t wanted = static_cast<int16_t>(nameW + 2 * pad + (arrow ? ARROW : 0));
+                 static_cast<int16_t>(room.x + pad), static_cast<int16_t>(room.w - LEAST)};
+    const int16_t wanted = static_cast<int16_t>(nameW + 2 * pad);
     if (wanted < room.w) b.box.w = wanted;
-    if (arrow) b.arrowX = static_cast<int16_t>(b.textX + nameW + ARROW - NAME_ARROW_W);
     return b;
 }
 

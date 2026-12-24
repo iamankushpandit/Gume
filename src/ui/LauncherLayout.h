@@ -65,8 +65,8 @@ int16_t headerHeight(Board::LayoutMode mode);
 Rect gearRect(Board::LayoutMode mode, int16_t screenW);
 
 /* THE PLAYER'S NAME IS A BUTTON, because pressing it opens the player picker:
- * a small box as tall as the header's controls, with the name in it and an
- * arrow down where there is room, which says there is a choice behind it.
+ * a small box as tall as the header's controls, with an outline round it and
+ * the name, alone, in its middle.
  *
  * profileRect() is the most room it may take: beside the mark in landscape,
  * from the panel's edge in portrait, up to the hairline. nameButton() is the
@@ -75,17 +75,15 @@ Rect gearRect(Board::LayoutMode mode, int16_t screenW);
  * by (LauncherApp::nameButton() keeps the one last drawn).
  *
  * THE NAME IS NEVER CUT FOR ITS BOX. What there is no room for goes in this
- * order: the arrow, the air inside the box, and only then Text for Caption,
- * nine letters of which fit with the narrowest frame on every console. In
- * landscape the box takes the few columns that were left free after the mark,
- * so it costs no name its size either. */
-constexpr int16_t NAME_ARROW_W = 7;
+ * order: the air inside the box, and only then Text for Caption, nine letters
+ * of which fit with the narrowest frame on every console. In landscape the box
+ * takes the few columns that were left free after the mark, so it costs no
+ * name its size either. */
 struct NameButton {
     Rect box;        // its outline included
     uint8_t font;    // Ui::Type::Text or Caption
     int16_t textX;   // where the name starts; its middle is the box's
     int16_t textW;   // the most it may take, so all of it but on a panel too narrow for any
-    int16_t arrowX;  // the arrow's left edge, or -1 for none
 };
 Rect profileRect(Board::LayoutMode mode, int16_t screenW);
 NameButton nameButton(Board::LayoutMode mode, int16_t screenW, int16_t textW, int16_t captionW);

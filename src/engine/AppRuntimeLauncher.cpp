@@ -483,10 +483,6 @@ void LauncherApp::drawName(GameHost& host) {
     tft.setTextDatum(ML_DATUM);
     tft.drawString(text, b.textX, cy + lower, b.font);
     tft.setTextDatum(TL_DATUM);
-    if (b.arrowX >= 0) {
-        tft.fillTriangle(b.arrowX, cy - 2, b.arrowX + LauncherLayout::NAME_ARROW_W - 1, cy - 2,
-                         b.arrowX + LauncherLayout::NAME_ARROW_W / 2, cy + 1, ink);
-    }
 }
 
 /* Kept from the last header paint: the runtime asks every frame. */
