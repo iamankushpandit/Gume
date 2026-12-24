@@ -144,9 +144,9 @@ about size on every panel.
   20 KB block, and gives the handshake eight seconds (`src/hal/UpdateGate.h`).
 - **A card badge in the launcher header**, filled when a card answered the
   last time the console looked and struck through when none did. In
-  landscape it sits on the top row with the Bluetooth rune and the tag,
-  before the clock, so the badge row keeps the controls, Wi-Fi and the
-  battery; in portrait, beside the padlock. It shows the last look, not the
+  landscape it sits on the top row, before the clock, so the badge row
+  keeps the controls, Wi-Fi and the battery; in portrait, beside the
+  padlock. It shows the last look, not the
   slot: these boards wire no card-detect pin, and looking costs about 0.7 s
   with the slot empty, so the console looks when it lists the apps and not
   every frame. On Linux and Android it is whether a card is mounted, asked

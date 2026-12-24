@@ -2716,19 +2716,17 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
     under it, and stacked in landscape. Everything the header reports is a
     status group packed from the right edge out of only what is there, the
     same shape in both orientations: the clock with its sync check and, for
-    the admin, the gear on the top row; the Bluetooth rune (only while the
-    beacon is on), padlock, speaker, Wi-Fi and battery on the badge row. A
-    hairline stands at the group's left edge in both orientations, and the
-    player's name runs up to it.
+    the admin, the gear on the top row; padlock, speaker, Wi-Fi and battery
+    on the badge row. A hairline stands at the group's left edge in both
+    orientations, and the player's name runs up to it.
 
     Ava is a player, so by default there is no gear. While it is drawn, the
     padlock and speaker keep two touch slops clear of its corner -- which on
     a board with a battery (the mock-ups' E32R28T-1) costs nothing.
 
-    While the beacon is on, this console's own tag -- `tag`, the four
-    characters other consoles see -- is written left of the rune where
-    LauncherLayout::beaconIdShown() measures room for it: the name must still
-    hold PROFILE_NAME_MAX (9) characters of font 1 beside the hairline.
+    While the beacon is on, this console's own tag -- the Bluetooth rune and
+    `tag`, the four characters other consoles see -- stands under the name,
+    from its left edge (LauncherLayout::tagLeft()).
     """
     EDGE, GAP, WIFI_HALF, BATTERY_SLOT, CLOCK_RESERVE, HIT_SLOP = 8, 6, 8, 36, 50, 8
     sync_half = BADGE_H // 2 + 1
@@ -2742,16 +2740,9 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
         controls_right = min(controls_right, gear[0] - 2 * HIT_SLOP)
     speaker_x = controls_right - CONTROL_H
     lock_x = speaker_x - 4 - CONTROL_H
-    ble_cx = lock_x - GAP - 5
     sync_cx = (gear[0] - GAP if admin else w - EDGE) - sync_half
     clock_right = sync_cx - sync_half - 5
-    tag_right = ble_cx - 5 - 3
-    tag_w = 4 * 6
-    name_left = 8 if tall else 10 + _logo_mask("WORD")[0] + 10
-    show_tag = beacon and (min(clock_right - CLOCK_RESERVE, tag_right - tag_w) - GAP
-                           - 4 - name_left) >= 9 * 6
-    badge_left = tag_right - tag_w if show_tag else ble_cx - 5 if beacon else lock_x
-    divider_x = min(clock_right - CLOCK_RESERVE, badge_left) - GAP
+    divider_x = min(clock_right - CLOCK_RESERVE, lock_x) - GAP
     t = "12:41A"
 
     _draw_logo(d, 10 + _logo_mask("WORD")[3], 16, TEXT, "WORD")
@@ -2771,9 +2762,8 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
     if admin:
         gear_icon(d, gear, TEXT, SURFACE)
     if beacon:
-        ble_badge(d, ble_cx, badge_cy)
-    if show_tag:
-        d.text((tag_right - d.textlength(tag, font=F1), badge_cy - 4), tag, font=F1, fill=TEXT)
+        ble_badge(d, name_x + 4, badge_cy)
+        d.text((name_x + 9 + 3, badge_cy - 4), tag, font=F1, fill=TEXT)
     lock_icon(d, (lock_x, badge_y, CONTROL_H, CONTROL_H))
     speaker_icon(d, (speaker_x, badge_y, CONTROL_H, CONTROL_H), False, TEXT)
     wifi_badge(d, wifi_cx, badge_cy)
@@ -4013,10 +4003,10 @@ def notice_box(d, r, text):
 def launcher_nearby():
     """The launcher on a 480x320 panel in landscape (the 4-inch board; the
     Portal+ lays out at 640x360), as the administrator sees it with the beacon on and three
-    consoles just come into range: this console's tag beside the rune, and
+    consoles just come into range: this console's tag under the name, and
     ONE notice for all of them in the header's empty space
-    (NoticePlace::launcher(): from 12 past the name or the
-    copyright, whichever ends later, to 8 short of the hairline)."""
+    (NoticePlace::launcher(): from 12 past the name, the copyright
+    or the tag, whichever ends last, to 8 short of the hairline)."""
     w, h = 480, 320
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
     d.rectangle([0, 0, w - 1, 47], fill=SURFACE)
@@ -4027,9 +4017,11 @@ def launcher_nearby():
     button(d, (8, h - 28, 74, 24), "Prev"); button(d, (w - 82, h - 28, 74, 24), "Next")
     d.text((w / 2 - 12, h - 23), page_label(per), font=F2, fill=TEXT)
     # The gap, measured as the firmware measures it.
-    name_end = 10 + _logo_mask("WORD")[0] + 10 + d.textlength("Admin", font=F2)
+    name_x = 10 + _logo_mask("WORD")[0] + 10
+    name_end = name_x + d.textlength("Admin", font=F2)
     copy_end = 10 + d.textlength(COPYRIGHT_SHORT, font=F1)
-    x0 = int(max(name_end, copy_end)) + 12
+    tag_end = name_x + 9 + 3 + d.textlength("906E", font=F1)
+    x0 = int(max(name_end, copy_end, tag_end)) + 12
     x1 = divider_x - 8
     notice_box(d, (x0, 4, x1 - x0, 40), "F343, 6417 and A53E are nearby")
     return im

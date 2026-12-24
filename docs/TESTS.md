@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**166 promises: 128 proved by a test, 17 only by hand, 21 open.**
+**167 promises: 129 proved by a test, 17 only by hand, 21 open.**
 
 ## Where the checks run
 
@@ -304,6 +304,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 166 | A sleeping console that another one looks for lights its screen once, keeps it lit for the twenty seconds it rings and goes back to sleep if nobody picks it up; muted, it rings all the same and is muted again | README | `walk_test.py`: a second console is looked for with Find, with the lock screen and without it, and every time its panel goes on or off is counted | PC | walk, walk-cards | test |
+
+## The home screen's header
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 167 | While the beacon is on, every player sees this console's own tag in the home screen's header, on every panel, and it covers nothing there | README | `launcher_header_test.cpp`: the header laid out at every width from 240 to 640, both ways up, for the administrator and a player, with and without a battery, phones, a rotation lock and a card slot | source | host | test |
 
 ## Checks and tests that guard how it works
 

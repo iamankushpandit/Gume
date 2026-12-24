@@ -46,12 +46,13 @@ int16_t topBarTitleLeft(int16_t screenW);
 
 /* THE LAUNCHER HEADER'S STATUS GROUP, the same shape in both orientations: a
  * top row of the clock, its sync check and the gear, and under it a badge row
- * of the Bluetooth rune, the padlock, the speaker, Wi-Fi and the battery. It
+ * of the padlock, the speaker, Wi-Fi and the battery. It
  * is packed from the right edge out of only what is there -- no gear for a
  * player who is not the admin (Ui::settingsShown()), no battery on a board
- * with no battery sense, no rune while the beacon is off -- so a missing
- * thing leaves no hole. A hairline (headerDivider*) stands at the group's
- * left edge in both orientations, and the player's name runs up to it.
+ * with no battery sense, no card mark on a console that takes no cards -- so
+ * a missing thing leaves no hole. A hairline (headerDivider*) stands at the
+ * group's left edge in both orientations. Left of it is who and which: the
+ * player's name, which runs up to it, and under the name this console's tag.
  *
  * The padlock and the speaker are the only things in the group anyone taps
  * besides the gear. While the gear is drawn they keep clear of its corner, so
@@ -70,36 +71,35 @@ int16_t statusBadgeCy(Board::LayoutMode mode);
  * leftwards, away from its check) and the sync check's centre beside it. */
 int16_t clockRight(Board::LayoutMode mode, int16_t screenW);
 int16_t syncCx(Board::LayoutMode mode, int16_t screenW);
-/* The badge row's passive glyphs: Wi-Fi's centre, the battery badge's left
- * edge (it is drawn left-aligned there, so a narrower reading gives its room
- * back at the panel's edge rather than opening a gap), and the rune's centre. */
+/* The badge row's passive glyphs: Wi-Fi's centre, and the battery badge's
+ * left edge (it is drawn left-aligned there, so a narrower reading gives its
+ * room back at the panel's edge rather than opening a gap). */
 int16_t wifiCx(Board::LayoutMode mode, int16_t screenW);
 int16_t batteryLeft(Board::LayoutMode mode, int16_t screenW);
-int16_t bleCx(Board::LayoutMode mode, int16_t screenW);
 #if GUME_CARD_GAMES
 /* SPIKE: the SD card badge's left edge -- whether a card was in the slot
- * when the console last looked. In landscape it, the rune and the tag sit
- * on the top row, left of the clock, so the badge row is the controls,
- * Wi-Fi and the battery alone; in portrait, where the clock's row already
- * holds the badges, between the padlock and the rune. statusSpikeCy() is
- * the row the three are centred on. */
+ * when the console last looked. In landscape it sits on the top row, left of
+ * the clock, so the badge row is the controls, Wi-Fi and the battery alone;
+ * in portrait, where the clock's row already holds the badges, left of the
+ * padlock. statusSpikeCy() is the row it is centred on. */
 int16_t sdLeft(Board::LayoutMode mode, int16_t screenW);
 int16_t statusSpikeCy(Board::LayoutMode mode);
 #endif
-/* THIS CONSOLE'S TAG -- the four characters other consoles see it as
- * (BleBeacon::configured().deviceId) -- written left of the rune while the
- * beacon is on the air, so people in a room can tell each other their
- * numbers. Plain text, not a control: nothing presses it and the d-pad's
- * selector does not stop on it, because it is not drawn as a fill and an
- * outline of one rectangle. It is shown only where it is measured to fit:
- * the name beside the mark must still hold PROFILE_NAME_MAX characters of
- * font 1 with the tag taking its room (on a 320px panel in landscape it does
- * not, and the tag is left out there). beaconIdRight() is the right edge it
- * is drawn MR_DATUM against; BEACON_ID_W its width, four font-1 glyphs of
- * 6px. */
-constexpr int16_t BEACON_ID_W = 4 * 6;
-bool beaconIdShown(Board::LayoutMode mode, int16_t screenW);
-int16_t beaconIdRight(Board::LayoutMode mode, int16_t screenW);
+/* THIS CONSOLE'S TAG -- the Bluetooth rune and the four characters other
+ * consoles see it as (BleBeacon::configured().deviceId) -- while the beacon
+ * is on the air, so people in a room can tell each other their numbers. Not a
+ * control: nothing presses it and the d-pad's selector does not stop on it.
+ *
+ * It stands under the player's name, from the same left edge, centred on the
+ * badge row (statusBadgeCy()): in landscape after the copyright, in portrait
+ * at the panel's edge. That stretch is free on every panel, so every player
+ * sees the tag, whatever they are called and whatever else the header holds.
+ * It used to stand in the status group, left of the clock, where it had to
+ * share the name's room: a 320px panel in landscape had no place for both and
+ * never showed it. TAG_W is the most it takes: the rune's nine columns, a gap
+ * of three and four of the widest font-1 letters. */
+constexpr int16_t TAG_W = 9 + 3 + 4 * 7;
+int16_t tagLeft(Board::LayoutMode mode);
 /* The hairline between the mark, name and copyright and the status group --
  * its x, and the rows it spans -- in both orientations. */
 int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW);

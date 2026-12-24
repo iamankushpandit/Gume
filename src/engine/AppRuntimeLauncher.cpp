@@ -39,9 +39,31 @@ void drawProfileName(Ui::Renderer& tft, const char* name, const Rect& r) {
     tft.drawString(text, r.x, static_cast<int16_t>(r.y + r.h / 2), font);
 }
 
+/* This console's tag: the Bluetooth rune, and after it the four characters
+ * other consoles see this one as -- read from the beacon, never retyped.
+ * Nothing at all while the beacon is off. See LauncherLayout::tagLeft() for
+ * where it stands, and why there. */
+constexpr int16_t RUNE_W = 9 + 3;             // its nine columns, and the gap after them
+int16_t consoleTagWidth(Ui::Renderer& tft) {
+    if (!BleBeacon::active()) return 0;
+    return static_cast<int16_t>(RUNE_W + tft.textWidth(BleBeacon::configured().deviceId,
+                                                       Ui::Type::Caption));
+}
+
+void drawConsoleTag(Ui::Renderer& tft, Board::LayoutMode mode) {
+    if (!BleBeacon::active()) return;
+    const int16_t x = LauncherLayout::tagLeft(mode);
+    const int16_t cy = LauncherLayout::statusBadgeCy(mode);
+    Ui::drawBleBadge(tft, static_cast<int16_t>(x + 4), cy, Ui::surface());
+    tft.setTextColor(Ui::text(), Ui::surface());
+    tft.setTextDatum(ML_DATUM);
+    tft.drawString(BleBeacon::configured().deviceId, static_cast<int16_t>(x + RUNE_W), cy,
+                   Ui::Type::Caption);
+}
+
 /* The header's status group, in both orientations, from LauncherLayout's one
  * packing of it: the clock with its sync check (and the gear, for the admin)
- * on the top row; the rune, padlock, speaker, Wi-Fi and battery on the badge
+ * on the top row; the padlock, speaker, Wi-Fi and battery on the badge
  * row; and the hairline at the group's left edge. Only what is there is
  * drawn, and LauncherLayout has already closed up the space of what is not.
  * The clock's place is kept for renderClock()'s minute repaint. */
@@ -60,31 +82,15 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     if (Ui::settingsShown()) Ui::drawGearIcon(tft, LauncherLayout::gearRect(mode, lW), Ui::text(), Ui::surface());
 
 #if GUME_CARD_GAMES
-    /* SPIKE: the rune, the tag and the SD badge on the top row in landscape
-     * (LauncherLayout::statusSpikeCy()). */
-    const int16_t runeCy = LauncherLayout::statusSpikeCy(mode);
     /* Is a card in the slot -- as the console last found it. A console that
      * takes no cards draws no mark for one. */
     if (WasmFiles::takesCards()) {
         const bool card = WasmFiles::cardState() > 0;
-        SdMark::draw(tft, LauncherLayout::sdLeft(mode, lW), static_cast<int16_t>(runeCy - SdMark::H / 2),
+        SdMark::draw(tft, LauncherLayout::sdLeft(mode, lW),
+                     static_cast<int16_t>(LauncherLayout::statusSpikeCy(mode) - SdMark::H / 2),
                      card ? Ui::text() : Ui::muted(), Ui::surface(), card, !card);
     }
-#else
-    const int16_t runeCy = badgeCy;
 #endif
-    if (BleBeacon::active()) {
-        Ui::drawBleBadge(tft, LauncherLayout::bleCx(mode, lW), runeCy, Ui::surface());
-    }
-    /* This console's tag, as the beacon carries it -- read from the beacon,
-     * never retyped -- where LauncherLayout measured room for it. Text only,
-     * so it is nothing to press and no stop for the d-pad's selector. */
-    if (LauncherLayout::beaconIdShown(mode, lW)) {
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.setTextDatum(MR_DATUM);
-        tft.drawString(BleBeacon::configured().deviceId, LauncherLayout::beaconIdRight(mode, lW),
-                       runeCy, Ui::Type::Caption);
-    }
     /* Padlock and speaker: drawn here, but their taps are taken by the runtime
      * before update() ever sees them. The speaker is absent on a board with
      * none, where it would be a control for nothing. */
@@ -446,6 +452,7 @@ void LauncherApp::drawHeader(GameHost& host) {
      * name) and took the notice to the pager row or back. A repaint of the
      * whole screen draws that row anyway. */
     if (inPager != wasInPager && !needsFullRender()) drawPagerMiddle(host);
+    drawConsoleTag(tft, mode);
     drawStatusGroup(tft, board, mode, lW, clockX_, clockY_, clockW_);
     clockScreenW_ = lW;
     clockDatum_ = MR_DATUM;
@@ -471,7 +478,9 @@ void LauncherApp::placeNotice(GameHost& host) {
     const int16_t wide = tft.textWidth(board.shownProfileName(board.activeProfile()), Ui::Type::Text);
     const int16_t narrow = tft.textWidth(board.shownProfileName(board.activeProfile()), Ui::Type::Caption);
     const int16_t nameEnd = static_cast<int16_t>(name.x + (wide <= name.w ? wide : narrow));
-    const int16_t copyEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
+    /* Under the name: the copyright, and the tag after it. */
+    const int16_t copyEnd = max<int16_t>(static_cast<int16_t>(10 + Ui::copyrightWidth(tft)),
+                                         static_cast<int16_t>(LauncherLayout::tagLeft(mode) + consoleTagWidth(tft)));
     notice_ = NoticePlace::launcher(mode == Board::LayoutMode::Vertical, lW,
                                     static_cast<int16_t>(tft.height()),
                                     nameEnd > copyEnd ? nameEnd : copyEnd,

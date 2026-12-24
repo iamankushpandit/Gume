@@ -10,13 +10,13 @@
 #include "ui/LauncherLayout.h"
 
 #include "BoardConfig.h"
-#include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
 #include "hal/PhoneLink.h"
 #include "ui/LetterRail.h"
 #if GUME_CARD_GAMES
 #include "wasm/SdMark.h"
+#include "wasm/WasmFiles.h"
 #endif
 
 namespace {
@@ -114,9 +114,9 @@ int16_t topBarTitleLeft(int16_t screenW) {
  *
  * Badge row, from the right: the battery (a slot as wide as its widest
  * reading, "100" on the charger, and only on a board that can sense one),
- * Wi-Fi, then the two controls -- speaker and padlock -- and the Bluetooth
- * rune outermost while the beacon is on. The beacon never moves the controls:
- * the rune is outside them.
+ * Wi-Fi, then the two controls -- speaker and padlock. The Bluetooth rune is
+ * not among them: it stands with this console's tag, left of the hairline, so
+ * the beacon coming on or going off moves nothing here.
  *
  * While the gear is drawn, the controls stay clear of its corner. The runtime
  * takes padlock and speaker presses before the launcher sees the gear's, all
@@ -229,23 +229,6 @@ int16_t wifiCx(Board::LayoutMode, int16_t screenW) { return wifiCentre(screenW);
 
 int16_t batteryLeft(Board::LayoutMode, int16_t screenW) { return batterySlotLeft(screenW); }
 
-#if GUME_CARD_GAMES
-/* The rune's 9px box, a badge gap before the SD badge. */
-int16_t bleCx(Board::LayoutMode mode, int16_t screenW) {
-    return static_cast<int16_t>(sdLeft(mode, screenW) - GAP - 5);
-}
-#else
-/* The rune's 9px box, a badge gap before the padlock. */
-int16_t bleCx(Board::LayoutMode mode, int16_t screenW) {
-    return static_cast<int16_t>(lockRect(mode, screenW).x - GAP - 5);
-}
-#endif
-
-/* Three pixels clear of the rune's 9px box, on its left. */
-int16_t beaconIdRight(Board::LayoutMode mode, int16_t screenW) {
-    return static_cast<int16_t>(bleCx(mode, screenW) - 5 - 3);
-}
-
 namespace {
 int16_t nameLeft(Board::LayoutMode mode) {
     return tallMode(mode) ? static_cast<int16_t>(8)
@@ -255,16 +238,9 @@ int16_t nameLeft(Board::LayoutMode mode) {
 int16_t topRowLeft(Board::LayoutMode mode, int16_t screenW) {
     return static_cast<int16_t>(clockRight(mode, screenW) - CLOCK_RESERVE);
 }
-int16_t dividerFor(Board::LayoutMode mode, int16_t screenW, int16_t badgeLeft) {
-    const int16_t topLeft = topRowLeft(mode, screenW);
-#if GUME_CARD_GAMES
-    /* The padlock stays the badge row's outermost glyph in landscape. */
-    const int16_t lockX = lockRect(mode, screenW).x;
-    if (lockX < badgeLeft) badgeLeft = lockX;
-#endif
-    return static_cast<int16_t>((topLeft < badgeLeft ? topLeft : badgeLeft) - GAP);
-}
 }   // namespace
+
+int16_t tagLeft(Board::LayoutMode mode) { return nameLeft(mode); }
 
 #if GUME_CARD_GAMES
 int16_t sdLeft(Board::LayoutMode mode, int16_t screenW) {
@@ -276,17 +252,6 @@ int16_t statusSpikeCy(Board::LayoutMode mode) {
     return tallMode(mode) ? statusBadgeCy(mode) : statusTopCy(mode);
 }
 #endif
-
-bool beaconIdShown(Board::LayoutMode mode, int16_t screenW) {
-    if (!BleBeacon::active() || BleBeacon::configured().deviceId[0] == '\0') return false;
-    /* Measured, not assumed: with the tag in the badge row, does the name
-     * beside the hairline still hold a whole name at font 1 (6px a
-     * character, as drawProfileName() falls back to)? */
-    const int16_t divider = dividerFor(mode, screenW,
-                                       static_cast<int16_t>(beaconIdRight(mode, screenW) - BEACON_ID_W));
-    const int16_t nameW = static_cast<int16_t>(divider - 4 - nameLeft(mode));
-    return nameW >= static_cast<int16_t>(Board::PROFILE_NAME_MAX * 6);
-}
 
 /* Speaker against the right edge, 8px in like the gear everywhere else, and
  * the padlock 4px before it. Vertically on the prompt row (32..48 at font 2):
@@ -382,19 +347,17 @@ Rect profileRect(Board::LayoutMode mode, int16_t screenW) {
 
 /* The hairline that sets the mark, the name and the copyright apart from
  * everything the header reports, in both orientations. Its x is the status
- * group's own left edge, a gap before whichever reaches further left: the
- * clock (at its widest) on the top row, or the badge row's outermost glyph --
- * the rune while the beacon is on, else the padlock. */
+ * group's own left edge, a gap before whichever reaches furthest left: the
+ * clock (at its widest), the padlock, or the card's mark on a console that
+ * takes cards. */
 int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW) {
-    const int16_t badgeLeft = beaconIdShown(mode, screenW)
-        ? static_cast<int16_t>(beaconIdRight(mode, screenW) - BEACON_ID_W)
-        : BleBeacon::active() ? static_cast<int16_t>(bleCx(mode, screenW) - 5)
+    const int16_t clockX = topRowLeft(mode, screenW);
+    const int16_t lockX = lockRect(mode, screenW).x;
+    int16_t left = clockX < lockX ? clockX : lockX;
 #if GUME_CARD_GAMES
-                              : sdLeft(mode, screenW);
-#else
-                              : lockRect(mode, screenW).x;
+    if (WasmFiles::takesCards() && sdLeft(mode, screenW) < left) left = sdLeft(mode, screenW);
 #endif
-    return dividerFor(mode, screenW, badgeLeft);
+    return static_cast<int16_t>(left - GAP);
 }
 
 /* From the top of the status group's top row to the foot of its badge row. */

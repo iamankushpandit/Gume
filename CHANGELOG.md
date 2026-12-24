@@ -1629,9 +1629,8 @@ into range at once raise one notice -- "0BE1, 7E09 and 2 more are nearby",
 by the owner's name for any that have one -- five seconds after the first,
 instead of a notice each; pressing it opens Nearby at the first of them,
 where the administrator names consoles. While the beacon is on, the
-launcher shows this console's own tag beside the Bluetooth rune, so people
-can tell each other their numbers; it is left out where it would squeeze the
-player's name. And in portrait the page number no longer comes back on top
+launcher shows this console's own tag beside the Bluetooth rune, under the
+player's name, so people can tell each other their numbers. And in portrait the page number no longer comes back on top
 of a notice between Prev and Next: the two share one slot, and a notice
 coming or going repaints that slot alone.
 

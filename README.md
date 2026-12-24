@@ -1588,12 +1588,12 @@ consoles. Pokes, finds and invitations still have a notice each.
 
 **Your own tag is on the home screen.** While the beacon is on, the launcher
 shows the four characters other consoles see this one as, beside the Bluetooth
-rune, so people in a room can tell each other their numbers. It is read from
-what the beacon already sends, and it is left out where the name beside the
-mark would no longer fit (a 320x240 panel in landscape, for the administrator).
+rune and under the player's name, so people in a room can tell each other
+their numbers. It is read from what the beacon already sends, and every player
+sees it, on every panel.
 
 <p align="center">
-  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: this console's tag beside the Bluetooth rune, and one notice naming three consoles that came into range">
+  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: this console's tag beside the Bluetooth rune under the player's name, and one notice naming three consoles that came into range">
 </p>
 
 **Poke.** Each peer in the list carries a *Poke* button. Pressing it nudges that
