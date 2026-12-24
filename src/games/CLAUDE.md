@@ -443,6 +443,17 @@ with two tokens and a die unplayable from the keys. The second rectangle is
 for a control that stands apart from the board and is live with it (Ludo's
 die).
 
+**A game whose first control changes what is kept says what plays it.**
+With keys the ring comes up on a screen's first control, and an OK too many
+lands there. Where that is Level, a track, Reset, New or a letter set's tab,
+the game names what plays it as it draws it, `Ui::setNextStop(tft, rect)`
+with the renderer it draws through (issue 176): the first answer, the first
+square, this console's first pit, the dot being traced. Name the same rect
+for every question, so a new one leaves the ring where the player put it;
+`check_ring_on_answers()` in `tools/walk_test.py` lists the games and the
+controls the ring must not come up on, and a new game of that kind goes in
+its `RING_NOT_ON`.
+
 Nothing about this transmits. It is derived from the ABSENCE of the beacon
 that is already there, which is why it needed no payload change and no
 agreement about what goes on the air.

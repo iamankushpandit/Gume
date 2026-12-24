@@ -65,6 +65,12 @@ void setNextStop(const Rect& control) {
     ++nextStopEpoch_;
 }
 
+void setNextStop(Renderer& drawnWith, const Rect& control) {
+    Rect r = control;
+    if (!empty(r)) drawnWith.toPanel(r.x, r.y, r.w, r.h);
+    setNextStop(r);
+}
+
 bool nextStop(Rect& control) {
     control = nextStop_;
     return !empty(nextStop_);

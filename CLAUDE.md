@@ -1459,10 +1459,17 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     screen) -- the setup's Next, or what lights a dimmed one, or Skip
     while nothing can, the PIN pad's first key and then OK, the player who
     is up in the picker, and on the launcher the game just left, on the
-    page Home shows and no other -- and a screen that names nothing starts
-    on its first control below the header and the tabs. Never name a
-    control that cannot be undone (Remove, Reset device, End game, Leave
-    setup); name the safe answer. A change of the named control is a new
+    page Home shows and no other; in a game whose first control changes
+    what is kept, what plays it (issue 176) -- the first answer of Flags,
+    State Flags, State Maps, US States and Calendar, not Level or Days;
+    Tic-Tac-Toe's first square, not Reset; Mancala's first pit, not New;
+    the dot Trace and Cursive aim at, not a set's tab -- and a screen that
+    names nothing starts on its first control below the header and the
+    tabs. A game names it through the renderer it draws with
+    (`Ui::setNextStop(tft, rect)`), which says where its canvas puts the
+    rect on the panel. Never name a control that cannot be undone
+    (Remove, Reset device, End game, Leave setup); name the safe
+    answer. A change of the named control is a new
     placement, so a step of the setup moves the ring to the next step's
     Next; OK held down is never carried into it, because the ring is placed
     only once the key is let go.

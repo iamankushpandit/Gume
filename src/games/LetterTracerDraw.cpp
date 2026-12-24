@@ -10,6 +10,7 @@
 #include "LetterTracer.h"
 #include "LetterTracerLayout.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 #include <math.h>
 
@@ -178,6 +179,10 @@ void LetterTracer::placeStop(Ui::Renderer& tft, bool force) {
         stopDrawn_ = want;
         stopOnPanel_ = true;
     }
+    /* The d-pad starts on the dot being aimed at, and follows it as it is
+     * traced, not on the first letter tab, which starts the set again from
+     * its first letter and loses the place kept for the player (issue 176). */
+    if (has) Ui::setNextStop(tft, want);
 }
 
 /* "Start here": a ring on the first dot of the stroke being traced.

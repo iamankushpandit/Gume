@@ -6,6 +6,21 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**With a remote, a game comes up on what plays it, not on its level (issue 176).**
+In Flags, State Flags, State Maps and US States the first control was the
+Level button, so the ring came up on it, and an OK too many -- the one that
+opened the game, pressed twice -- moved the player to another level, which
+is kept. Those four and Calendar now bring the ring up on the first answer,
+and leave it where the player put it for the next question. Three more
+games had a first control that throws something away: Tic-Tac-Toe's Reset
+cleared a game coming back from Carry on?, Mancala's New started the game
+over with no question, and a letter set's tab in Trace and Cursive started
+the set again from its first letter. Tic-Tac-Toe now starts on its first
+square, Mancala on this console's first pit, and the tracers on the dot
+being traced, which the ring follows. `walk_test.py` opens each by keys
+and checks where the ring is once each is up, and that an OK too
+many in the quizzes leaves the level as it was.
+
 **A search that finds one game opens it by the remote's keys (issue 174).**
 The search's matches are cards, and the selectors on the PC build, the
 Raspberry Pi, the RG40XX V, Android and the Attaky Core take one to three

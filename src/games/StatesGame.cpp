@@ -10,6 +10,7 @@
 #include "StatesGame.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -296,5 +297,10 @@ void StatesGame::render(AppContext& host) {
         const char* label = SC::label(mode_, opt->name, opt->capital, opt->code);
         Ui::drawButton(tft, r, fitLabel(tft, label, r.w - 10, 2), fill, Ui::outline(), tc, false, 2);
     }
+    /* The d-pad starts on the first answer, not on Level, where one OK too
+     * many moved the player to another level, which is kept (issue 176).
+     * The same rect for every question, so a new one leaves the ring where
+     * the player put it. */
+    Ui::setNextStop(tft, answerRect(0, w, h));
     tft.setTextDatum(TL_DATUM);
 }

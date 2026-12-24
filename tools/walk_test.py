@@ -2412,6 +2412,83 @@ def check_carry_on_upright(walk: "Walk"):
     walk.c.settle(0.4)
 
 
+# A game, and the controls its ring must not come up on: each changes
+# something kept, or throws away the game coming back (issue 176).
+RING_NOT_ON = (
+    ("Flags", ("Level",)),
+    ("State Flags", ("Level",)),
+    ("State Maps", ("Level",)),
+    ("US States", ("Level",)),
+    ("Calendar", ("Days", "Months")),
+    ("Tic-Tac-Toe", ("Reset",)),
+    ("Mancala", ("New", "1 player", "2 players", "Easy", "Hard")),
+    ("Cursive", ("ABC", "abc", "Words")),
+)
+
+
+def check_ring_on_answers(walk: "Walk"):
+    """With a remote, a game comes up with the ring on what plays it, never on
+    a control that changes what is kept (issue 176). Each game of
+    RING_NOT_ON is opened by keys, and once it is up the ring must not be on
+    one of the game's controls named there; in the four quizzes one OK more,
+    the OK too many of a player who pressed it twice, must leave the level as
+    it was. It came up on Level, and that OK moved the player to another
+    level, which is kept."""
+    walk.at("The ring on what plays a game")
+    walk.home()
+    titles = {n for _, tiles in walk.pages() for n, _ in tiles}
+    opened, failed = 0, len(walk.failures)
+    for game, never in RING_NOT_ON:
+        if game not in titles:
+            continue
+        opened += 1
+        walk.where = f"the ring in {game}"
+        pressed = False
+        for _, tiles in walk.pages():
+            box = next((b for n, b in tiles if n == game), None)
+            if box is not None:
+                pressed = walk.choose(box)       # on its page, as open_flags() does
+                break
+        if not pressed:
+            walk.fail(f"no {game} tile to open")
+            continue
+        # The splash goes on by itself, or by the tile's own OK: up is the
+        # game drawn, the ring off the header (on the splash, with nothing
+        # of its own, the ring is on the header's first control).
+        def up() -> bool:
+            sel = walk.s["sel"]
+            return walk.s["screen"] == game and sel >= 0 and not walk.boxes[sel]["h"]
+        if not walk.wait(up, 5):
+            walk.fail(f"{game} does not come up with the ring on it "
+                      f"(on {walk.s['screen']!r}: {walk.names()})")
+            walk.home()
+            continue
+        walk.c.settle(0.6)
+        if walk.find("New game") >= 0:           # a game kept by an earlier step
+            walk.choose("New game")
+            walk.c.settle(0.6)
+        sel = walk.s["sel"]
+        on = walk.boxes[sel]["n"] if sel >= 0 else None
+        if on is None:
+            walk.fail(f"{game} comes up with no ring ({walk.names(False)})")
+        elif walk.boxes[sel]["h"] or on.startswith(never):
+            walk.fail(f"{game} comes up with the ring on {on!r}, where OK changes what is kept")
+        elif never == ("Level",):
+            level = [n for n in walk.names(False) if n.startswith("Level")]
+            walk.c.press("ok", 0.12)             # the OK one too many
+            walk.c.settle(0.6)
+            after = [n for n in walk.names(False) if n.startswith("Level")]
+            if after != level:
+                walk.fail(f"an OK one too many in {game} moved {level} to {after}")
+        print(f"   {game}: the ring comes up on {on!r}", flush=True)
+        walk.home()
+    if opened < 4:
+        walk.fail(f"only {opened} of the games in RING_NOT_ON have a tile here ({sorted(titles)})")
+    if len(walk.failures) > failed:
+        return
+    print("   no game came up with the ring on a control that changes what is kept", flush=True)
+
+
 def picture(path: Path) -> tuple[int, int, list[bytes]]:
     """A photograph of the program's frame: its size, and its rows from the
     top, three bytes a pixel."""
@@ -2689,6 +2766,7 @@ def main() -> int:
                 check_notices(walk)
                 check_letters(walk)
                 check_carry_on_upright(walk)
+                check_ring_on_answers(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

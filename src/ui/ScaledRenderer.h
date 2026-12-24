@@ -119,6 +119,14 @@ public:
     int16_t toCanvasY(int16_t physicalY) const {
         return toCanvas(physicalY - offsetY_, canvasH_, spanY_);
     }
+    /* The other way: a rect on the canvas, where fillRect() puts it. */
+    void toPanel(int16_t& x, int16_t& y, int16_t& w, int16_t& h) override {
+        const int32_t px = sx(x), py = sy(y), pw = sw(w), ph = sh(h);
+        x = static_cast<int16_t>(px);
+        y = static_cast<int16_t>(py);
+        w = static_cast<int16_t>(pw);
+        h = static_cast<int16_t>(ph);
+    }
 
     /* Scale directly, for callers that are not stretching the game canvas.
      *

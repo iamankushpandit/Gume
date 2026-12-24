@@ -77,6 +77,10 @@ bool pageOn(Rect& button);
  * setPageOn(). An empty rectangle is none; the runtime clears it on every
  * screen change. */
 void setNextStop(const Rect& control);
+/** The same, for a control in the coordinates of the renderer it is drawn
+ * with: a game on the stretched canvas names it as it draws it, and the
+ * renderer says where that is on the panel. */
+void setNextStop(Renderer& drawnWith, const Rect& control);
 /** Where it is, if the screen up names one. */
 bool nextStop(Rect& control);
 /** Counts the times a screen has named a control other than the one it named

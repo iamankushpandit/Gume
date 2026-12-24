@@ -109,7 +109,11 @@ not, so a screen may say it on every paint. Clearing it is not a placement,
 and naming a control after a clear is one, even the same control: so a name
 that holds only for a while is cleared when the while is over and not said
 again -- the launcher's game just left, on the page Home showed; the PIN
-pad's first key, until a key is pressed.
+pad's first key, until a key is pressed. A game on the stretched canvas
+names its control with `setNextStop(tft, rect)`, in its own coordinates:
+`Renderer::toPanel()` says where that rect is on the panel, which
+`ScaledRenderer` works out as `fillRect()` would and every other renderer
+leaves alone (issue 176).
 Fixed tables, no allocation,
 and on every other board every call is an empty inline. `FocusMath.h` is the
 pure step-and-nearest arithmetic, shared with `host/` -- change it for both.
