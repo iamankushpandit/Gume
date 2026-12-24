@@ -330,11 +330,11 @@ on 2026-12-22 that naming them not be left for later. Once Nearby play is
 switched on at its step, the next step says how many consoles are heard and
 how many have names, and **Name them** opens Nearby's own screen, with its
 Name chips and keyboard; **Home** comes back to the setup. Until a console
-is heard it says so, and the step can be waited on or skipped: its **Next**
-reads **Skip** until one of them has a name. It is step 16, stored like the
-others, so a power cut on it comes back to it, or goes on past it if Nearby
-play has been switched off since. Names are still the administrator's, still
-kept on the console and never sent.
+is heard it says so, and the step can be waited on or passed by with
+**Skip**; its **Next** is dimmed until one of them has a name. It is step 16,
+stored like the others, so a power cut on it comes back to it, or goes on
+past it if Nearby play has been switched off since. Names are still the
+administrator's, still kept on the console and never sent.
 
 **Every ESP32 image is started in an emulator before it can be published
 (issue 34).** The owner's decision of 2026-12-22, under the rule of
@@ -371,19 +371,20 @@ radios, the SD card and the battery. `tools/esp32_qemu.py` fetches the
 emulator (one pinned release, checked against its SHA-256) and runs every
 check, the same on a laptop under WSL as in CI.
 
-**A step of the setup can be skipped on its own (issue 37).** The owner
-asked on 2026-12-22 for a way to skip one step as well as the whole setup.
-Every step that asks something now has its own Skip: until the step has been
-answered, its **Next** reads **Skip**, which goes on to the next step and
-stores nothing for this one. A step counts as answered once a choice has
-been made on it, once a Wi-Fi network is set up, or once a console nearby
-has a name. The administrator's PIN is the one question with no Skip:
-going on with 0000 is still asked in words ("Keep 0000?"). Welcome,
-Privacy and Finish only say something, and the tour has End tour, so they
-have none either. The control that ends the whole setup is now called
-**Leave setup**, the name it already had behind the PIN, so the two never
-share a word: Skip is at the right of the footer, Leave setup in the
-middle, and it still asks before it ends anything.
+**A step of the setup can be skipped on its own (issues 37 and 137).** The
+owner asked on 2026-12-22 for a way to skip one step as well as the whole
+setup, and on 2026-12-24 for it to be a button beside Next rather than
+another word on it. A step that asks something now has four buttons under
+it: **Back**, **Leave setup**, **Skip** and **Next**. Next goes on and keeps
+what the step shows. Where there is nothing to keep yet it is dimmed: on
+Wi-Fi until a network is set up, and on naming the consoles nearby until one
+has a name. Skip goes on and changes nothing: a choice already made on the
+step stays, because each is stored as it is made. The administrator's PIN is
+the one question with no Skip: going on with 0000 is still asked in words
+("Keep 0000?"). Welcome, Privacy and Finish only say something, and the tour
+has End tour, so they have none either. Leave setup is what ends the whole
+setup, the name it already had behind the PIN, and it still asks before it
+ends anything.
 
 **A console on a television with no Wi-Fi makes one for the phones.** The
 owner's decision of 2026-12-22, which replaces "no console makes a network

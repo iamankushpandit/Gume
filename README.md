@@ -1303,9 +1303,10 @@ how far along it is:
 Each choice is in force as it is made. **Next** goes on and keeps what the
 screen shows. Where there is nothing to keep yet -- no network set up, no
 console in the room named -- it is dimmed until there is. **Skip** goes on to
-the next question and stores nothing for this one. The PIN is the one question
-that has to be answered, so it has no Skip: going on with 0000 is asked in
-words ("Keep 0000?"). The pages that only say something have nothing to skip.
+the next question and changes nothing: a choice already made on the screen
+stays, because each is stored as it is made. The PIN is the one question that
+has to be answered, so it has no Skip: going on with 0000 is asked in words
+("Keep 0000?"). The pages that only say something have nothing to skip.
 **Leave setup** asks once, then ends the whole setup. What is not answered
 stays as a new console has it, and the last screen opens the player picker with
 Guest in use.
