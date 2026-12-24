@@ -603,7 +603,7 @@ msgstr "दोस्त या कंप्यूटर।"
 #: src/games/ChessGame.cpp
 #, fuzzy
 msgid "A friend or the computer. Tap to see moves."
-msgstr "दोस्त या कंप्यूटर। छुओ, चालें दिखेंगी।"
+msgstr "दोस्त या कंप्यूटर। छूकर चालें देखो।"
 
 #: src/games/SeaBattleGame.cpp
 #, fuzzy
@@ -833,7 +833,7 @@ msgstr "दीवार बनाओ।"
 #: src/games/MosaicGame.cpp
 #, fuzzy
 msgid "Pick tiles, fill rows, build a bright wall."
-msgstr "टाइल चुनो, कतार भरो, दीवार बनाओ।"
+msgstr "टाइल लो, कतार भरो, दीवार बनाओ।"
 
 #: src/games/MirabbleGame.cpp
 #, fuzzy
@@ -863,7 +863,7 @@ msgstr "खरीदो, बनाओ।"
 #: src/games/MicroPolyGame.cpp
 #, fuzzy
 msgid "Buy streets, build houses, collect rent."
-msgstr "सड़कें खरीदो, घर बनाओ, किराया लो।"
+msgstr "सड़क खरीदो, घर बनाओ, भाड़ा लो।"
 
 #: src/games/SpanishGame.cpp host/src/PartyQuizzes.cpp
 #, fuzzy

@@ -36,6 +36,12 @@ namespace {
  * typed once. A privacy statement that has drifted from the hardware is worse
  * than no statement at all, because it is believed. */
 constexpr uint8_t GAMES_PER_PAGE = 7;
+/* A row of the list of games: the name in Text, its sentence beside it. */
+constexpr int16_t GAME_ROW_TOP = 48;
+constexpr int16_t GAME_ROW_PITCH = 21;
+constexpr int16_t GAME_LINE_GAP = 2;    // between a sentence's two lines, and below them
+static_assert(Ui::Type::height(Ui::Type::Caption) * 2 + GAME_LINE_GAP * 2 <= GAME_ROW_PITCH,
+              "two lines of Caption must fit a row of the list of games");
 constexpr uint8_t GAME_PAGES =
     (playableAppCount() + GAMES_PER_PAGE - 1) / GAMES_PER_PAGE;
 constexpr uint8_t PAGE_INTRO = 0;
@@ -331,6 +337,41 @@ void AboutApp::renderIntro(Flow& f) {
     f.para(tr("Up to 5 players, plus a Guest."), Ui::muted(), LINE_GAP, Ui::Type::Caption);
 }
 
+/* A game's sentence beside its name: one line of Caption, level with the
+ * middle of the name, where it fits; otherwise two, broken between words, in
+ * the same row (issue 199: on a 320 panel the column holds about 31 letters,
+ * and "Timed runs, or Practice with n." was what was left of a sentence).
+ * Two lines are drawn only where two of this language's lines fit the row:
+ * Hindi's stand taller than their cell, and there a sentence keeps to one
+ * line and its translation is made to fit it. What is still too long is
+ * fitted with its mark, which about_fit_test.py fails. No page more and no
+ * smaller letters: the rows stay where they are. */
+void AboutApp::drawGameSentence(Ui::Renderer& tft, const char* text, int16_t x, int16_t y,
+                                int16_t maxW) {
+    const int16_t capH = Lang::lineHeight(Ui::Type::Caption);
+    const int16_t step = static_cast<int16_t>(capH + GAME_LINE_GAP);
+    const bool twoFit = capH + step <= GAME_ROW_PITCH - GAME_LINE_GAP;
+    char lines[2][Ui::WRAP_LINE_MAX];
+    const uint8_t need = Ui::wrapLines(tft, text, maxW, Ui::Type::Caption, lines, 2);
+    if (need <= 1 || !twoFit) {
+        tft.drawString(Ui::fitted(tft, text, maxW, Ui::Type::Caption), x,
+                       static_cast<int16_t>(y + 4), Ui::Type::Caption);
+        return;
+    }
+    /* The rows' top is the name's: two lines of Caption start there. */
+    tft.drawString(lines[0], x, y, Ui::Type::Caption);
+    if (need == 2) {
+        tft.drawString(lines[1], x, static_cast<int16_t>(y + step), Ui::Type::Caption);
+        return;
+    }
+    /* Three lines' worth: the rest after the first line, fitted, so the cut
+     * is seen (and failed) rather than a word quietly dropped. */
+    const char* rest = text + strlen(lines[0]);
+    while (*rest == ' ' || *rest == '\n' || *rest == '\t') ++rest;
+    tft.drawString(Ui::fitted(tft, rest, maxW, Ui::Type::Caption), x,
+                   static_cast<int16_t>(y + step), Ui::Type::Caption);
+}
+
 void AboutApp::renderGames(Ui::Renderer& tft, int16_t w) {
     /* The pages are sized for every game in the firmware; a console that
      * leaves some out (playableHereCount()) spreads the rest over the same
@@ -346,7 +387,7 @@ void AboutApp::renderGames(Ui::Renderer& tft, int16_t w) {
     for (uint8_t i = 0; i < perPage; ++i) {
         const uint8_t idx = static_cast<uint8_t>(start + i);
         if (idx >= here) break;
-        const int16_t y = static_cast<int16_t>(48 + i * 21);
+        const int16_t y = static_cast<int16_t>(GAME_ROW_TOP + i * GAME_ROW_PITCH);
         const AppDefinition& app = playableHereAt(idx);
 
         /* The game's own version straight after its name, small and muted,
@@ -368,8 +409,7 @@ void AboutApp::renderGames(Ui::Renderer& tft, int16_t w) {
                            static_cast<int16_t>(y + 4), Ui::Type::Caption);
         }
         tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(Ui::fitted(tft, tr(app.blurb()), blurbMaxW, Ui::Type::Caption),
-                       blurbX, static_cast<int16_t>(y + 4), Ui::Type::Caption);
+        drawGameSentence(tft, tr(app.blurb()), blurbX, y, blurbMaxW);
     }
 }
 

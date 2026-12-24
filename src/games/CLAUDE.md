@@ -1514,6 +1514,14 @@ the next screen when it would end past the panel's foot. Four things follow:
   `para()` (wrapped, in Text or Caption, never shrunk to fit), a `value()`
   (one line fitted with the mark) or a `label()` (kept on the screen of the
   value under it).
+- **A game's sentence in the list of games is whole.** The rows are 21px
+  apart; a sentence that does not fit on one line of Caption beside the name
+  takes two in the same row (`drawGameSentence()`, broken between words by
+  `Ui::wrapLines()`), and one that fits keeps to one, level with the name.
+  Where two of a language's lines are taller than a row -- Hindi's -- it
+  keeps to one, and its translation is said in fewer words until it fits
+  (issue 199: "Timed runs, or Practice with n." was what a 320 panel left of
+  a sentence). No page more and no smaller letters.
 - **Each page is laid out twice a repaint**: once without drawing, to count
   every page's screens before the counter is drawn, then drawn. A render
   function must therefore make the same calls whether `f.draw` is set or
@@ -1529,8 +1537,9 @@ the next screen when it would end past the panel's foot. Four things follow:
 - **`tools/about_fit_test.py` is the check**: it turns every screen in all
   five languages at 320x240 and 480x320 on the PC build -- as a Linux
   console, as a board and as a tablet that takes no cards -- and fails on text
-  on a control, under the outline or over other words, or on a page that is
-  shown where it should not be. It needs a build with
+  on a control, under the outline or over other words, on a line of words
+  shortened to fit (a text with no space in it, a commit or an address, is
+  fitted on purpose), or on a page that is shown where it should not be. It needs a build with
   `-DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON`. Run it after
   changing a sentence About shows or a translation of one.
 

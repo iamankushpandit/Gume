@@ -35,6 +35,9 @@ struct Box {
 };
 
 std::deque<std::string> s_measured;   // the last few strings asked about
+/* How many texts had been drawn when each of s_measured was asked about. */
+std::deque<uint32_t> s_measuredAt;
+uint32_t s_drawn = 0;
 std::vector<Box> s_words;             // words on the panel, oldest first
 std::vector<Box> s_outlines;          // outlines on the panel, oldest first
 Box s_fill{0, 0, 0, 0, ""};           // the last box filled
@@ -183,7 +186,11 @@ void measuredNow(const char* text) {
     if (text == nullptr || *text == '\0' || std::strlen(text) < 2) return;
     if (!s_measured.empty() && s_measured.back() == text) return;
     s_measured.push_back(text);
-    if (s_measured.size() > 80) s_measured.pop_front();
+    s_measuredAt.push_back(s_drawn);
+    if (s_measured.size() > 80) {
+        s_measured.pop_front();
+        s_measuredAt.pop_front();
+    }
 }
 
 void drawnNow(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, int32_t h,
@@ -192,11 +199,23 @@ void drawnNow(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, i
     const std::string now = text;
     noteCounter(now);
 
-    /* Ui::fitted() leaves a '.' where it cut, having measured the whole. */
+    /* Ui::fitted() leaves a '.' where it cut, having measured the whole --
+     * just now: a whole is looked for among what was measured since the text
+     * drawn before last, so that a fitting done ahead of one other draw is
+     * still seen. Wrapping a sentence measures longer lines than it draws,
+     * and draws other lines in between; a line it draws is not a cut of a
+     * longer one measured for another line or row (issue 199: "capital." on
+     * the second line of one sentence, after "capitales." in the row above),
+     * nor of its own words up to its own full stop ("...a casa." with
+     * "...a casa. Amigos" measured to see it did not fit). */
+    ++s_drawn;
     if (now.size() > 1 && now.back() == '.') {
         const std::string kept = now.substr(0, now.size() - 1);
         const std::string* all = nullptr;
-        for (const std::string& m : s_measured) {
+        for (size_t i = 0; i < s_measured.size(); ++i) {
+            const std::string& m = s_measured[i];
+            if (s_drawn - s_measuredAt[i] > 2) continue;
+            if (m.compare(0, now.size(), now) == 0) continue;   // its own words, to its full stop
             if (m.size() > now.size() && m.compare(0, kept.size(), kept) == 0 &&
                 (all == nullptr || m.size() > all->size())) {
                 all = &m;

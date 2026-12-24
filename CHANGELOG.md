@@ -48,6 +48,15 @@ The lines are all alike, so they say nothing about the words. A real word
 nobody hid still counts, and fills no line: it is a "+1" beside the count,
 and is named below where there is room.
 
+**About says every game's sentence whole (issue 199).** On a 320x240
+panel the column beside a game's name holds about thirty letters, and some
+twenty sentences were cut short with a mark ("Timed runs, or Practice with
+n."), more in a translation. A sentence that does not fit on one line now
+takes two, in the same row and the same size, broken between words; three
+Hindi sentences, whose lines are too tall for two in a row, are said in
+fewer words. `about_fit_test.py` fails on a sentence cut, in every language
+at both sizes.
+
 **Every game has a version of its own (issue 191).** Its opening card says
 it beside the hint -- "Version 2 · Tap to start" -- and About's list of
 games after its name. It goes up when the game is played or looks so that
