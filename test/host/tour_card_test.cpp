@@ -33,6 +33,7 @@
 
 #include "engine/TourCard.h"
 #include "games/PlayerBubbles.h"
+#include "ui/HeaderLayout.h"
 
 #define CHECK(cond, ...)                                             \
     do {                                                             \
@@ -95,14 +96,27 @@ static int numberAfter(const char* path, const char* first, const char* then = "
 static const char* const LAYOUT = "src/ui/LauncherLayout.cpp";
 static const char* const PLAYERS = "src/games/ProfileApp.cpp";
 
+/* The middle of the lower row of the header's signs, from the rule that lays
+ * them out: the padlock and the speaker are in it on every console. */
+static int lowerRow(bool tall) {
+    HeaderLayout::Facts f;
+    f.tall = tall;
+    f.w = tall ? 240 : 320;
+    f.signs = HeaderLayout::signBit(HeaderLayout::Wifi) | HeaderLayout::signBit(HeaderLayout::Lock) |
+              HeaderLayout::signBit(HeaderLayout::Speaker) | HeaderLayout::signBit(HeaderLayout::Check);
+    f.timeW = 32;
+    const int cy = HeaderLayout::layout(f).lowerCy;
+    CHECK(cy > 0, "no lower row in the header, tall %d", tall ? 1 : 0);
+    return cy;
+}
+
 struct Numbers {
     /* [0] landscape, [1] portrait. */
     int header[2] = {numberAfter(LAYOUT, "LAUNCHER_HEADER_H_WIDE ="),
                      numberAfter(LAYOUT, "LAUNCHER_HEADER_H_TALL =")};
     int control = numberAfter("src/ui/Ui.h", "CONTROL_H =");
     /* Under the last row of the header's controls. */
-    int controlsEnd[2] = {numberAfter(LAYOUT, "WIDE_PRESS_CY =") + control / 2,
-                          numberAfter(LAYOUT, "TALL_PRESS_CY =") + control / 2};
+    int controlsEnd[2] = {lowerRow(false) + control / 2, lowerRow(true) + control / 2};
     int footer = numberAfter(LAYOUT, "FOOTER_H =");
     int gap = numberAfter("src/ui/LauncherLayout.h", "TILE_GAP =");
     int wideRows = numberAfter(LAYOUT, "Grid GRID_WIDE{2,");
