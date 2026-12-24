@@ -101,6 +101,11 @@ same rule `host/src/HostTftFocus.cpp` applies. `Stops.h` also carries the one
 button that goes on where a screen has no pager: `Ui::setPageOn()`, said by
 the first-time setup's footer as it is drawn, cleared as the screen is left,
 and pressed by the page-forward key where there is no Next to turn a page.
+Beside it, `Ui::setNextStop()`: the control a screen goes on by, said as it is
+drawn and cleared on every change of screen, where both selectors put the
+ring when the screen came up after a key (issue 157). Naming another control
+counts as a new placement (`nextStopEpoch()`); naming the same one again does
+not, so a screen may say it on every paint.
 Fixed tables, no allocation,
 and on every other board every call is an empty inline. `FocusMath.h` is the
 pure step-and-nearest arithmetic, shared with `host/` -- change it for both.

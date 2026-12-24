@@ -259,3 +259,10 @@ bool TFT_eSPI::pageOnTarget(int16_t& fx, int16_t& fy) const {
     logicalToFrame(r.x + r.w / 2, r.y + r.h / 2, fx, fy);
     return true;
 }
+
+bool TFT_eSPI::nextStopTarget(int16_t& fx, int16_t& fy) const {
+    Rect r;
+    if (!Ui::nextStop(r)) return false;
+    logicalToFrame(r.x + r.w / 2, r.y + r.h / 2, fx, fy);
+    return true;
+}

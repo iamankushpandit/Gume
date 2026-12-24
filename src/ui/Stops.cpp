@@ -19,6 +19,8 @@ bool boardLive_ = false;
 Rect overlay_{0, 0, 0, 0};
 Rect lock_{0, 0, 0, 0};
 Rect pageOn_{0, 0, 0, 0};
+Rect nextStop_{0, 0, 0, 0};
+uint32_t nextStopEpoch_ = 0;
 const ScaledRenderer* canvas_ = nullptr;
 
 bool empty(const Rect& r) { return r.w <= 0 || r.h <= 0; }
@@ -50,6 +52,25 @@ bool pageOn(Rect& button) {
     button = pageOn_;
     return !empty(pageOn_);
 }
+
+void setNextStop(const Rect& control) {
+    if (empty(control)) {
+        nextStop_ = Rect{0, 0, 0, 0};
+        return;
+    }
+    const bool same = nextStop_.x == control.x && nextStop_.y == control.y &&
+                      nextStop_.w == control.w && nextStop_.h == control.h;
+    if (same) return;
+    nextStop_ = control;
+    ++nextStopEpoch_;
+}
+
+bool nextStop(Rect& control) {
+    control = nextStop_;
+    return !empty(nextStop_);
+}
+
+uint32_t nextStopEpoch() { return nextStopEpoch_; }
 
 StopRule stopRuleAt(int16_t cx, int16_t cy) {
     if (!empty(lock_)) {

@@ -111,6 +111,19 @@ bool TFT_eSPI::iconTarget(Icon icon, int16_t& fx, int16_t& fy) const {
 }
 bool TFT_eSPI::backTarget(int16_t&, int16_t&) const { return false; }
 bool TFT_eSPI::pageOnTarget(int16_t&, int16_t&) const { return false; }
+/* The control the screen names as the one to go on with (issue 157): a cell,
+ * or none, and how many times another has been named. */
+namespace {
+int namedC = -1, namedR = -1;
+uint32_t namedEpoch = 0;
+const char* screenUp = "Test";
+}   // namespace
+bool TFT_eSPI::nextStopTarget(int16_t& fx, int16_t& fy) const {
+    if (namedC < 0) return false;
+    fx = static_cast<int16_t>(cellX(namedC) + 20);
+    fy = static_cast<int16_t>(cellY(namedR) + 20);
+    return true;
+}
 bool TFT_eSPI::nextTabTarget(int16_t&, int16_t&) const { return false; }
 bool TFT_eSPI::scrollArea(ScrollArea&) const { return false; }
 bool TFT_eSPI::slider(Slider&) const { return false; }
@@ -148,9 +161,10 @@ const Profile& detect() {
 Source source() { return Source::Computer; }
 }   // namespace HostConsole
 namespace Watchdog {
-const char* context() { return "Test"; }
+const char* context() { return screenUp; }
 }
 namespace Ui {
+uint32_t nextStopEpoch() { return namedEpoch; }
 Theme currentTheme() { return Theme{}; }
 uint8_t cornerRadius() { return 4; }
 uint16_t bg() { return 0x0000; }
@@ -570,6 +584,58 @@ void joinCard() {
     }
 }
 
+/* Issue 157: after keys, the selector is on the control a screen names as
+ * soon as it names it, without a press; a held OK does not carry over to it;
+ * a new screen naming nothing gets its first control; and after a finger no
+ * ring comes up by itself. */
+void namedControl() {
+    const auto name = [](int c, int r) {
+        return Event{1, [c, r] {
+                         namedC = c;
+                         namedR = r;
+                         ++namedEpoch;
+                     }};
+    };
+    toMiddle();
+    running = "a control named, after keys";
+    play({name(4, 2)});
+    CHECK(on(4, 2));
+    CHECK(touches.empty() && homes == 0);
+
+    running = "a control named while OK is held";
+    std::vector<Event> held{ok(1, true), name(0, 0), ok(900, false)};
+    held[1].at = 300;
+    play(held);
+    CHECK(touches.size() == 1);
+    CHECK(pressedCell(touches[0], 4, 2));   // OK was on the control it was pressed on
+    CHECK(on(0, 0));                        // and the selector went on once it was let go
+
+    running = "a new screen that names nothing";
+    toMiddle();
+    namedC = namedR = -1;
+    play({Event{1, [] { screenUp = "Another"; }}});
+    CHECK(on(0, 0));
+    CHECK(touches.empty());
+
+    running = "after a finger, nothing comes up by itself";
+    toMiddle();
+    play({Event{1, [] { HostInput::mouseButton(true, 50, 50); }},
+          Event{40, [] { HostInput::mouseButton(false, 50, 50); }}});
+    moves = 0;
+    const Box was = ring;
+    play({name(3, 0), Event{2, [] { screenUp = "Test"; }}});
+    CHECK(moves == 0);
+    CHECK(!HostInput::overlay(now).selector);
+    CHECK(ring.same(was));
+
+    running = "the first key after a finger goes to the named control";
+    play({key(1, Dir::Down, true), key(60, Dir::Down, false)});
+    CHECK(on(3, 0));
+    CHECK(touches.empty());
+    touches.clear();
+    namedC = namedR = -1;
+}
+
 /* The firmware never hears of a stick, so a push of one is told on as use of
  * the console: once however far it goes and however long it is held, and never
  * for one that only drifts, or a console in a bag would stay awake. */
@@ -623,6 +689,7 @@ int main() {
             phoneKeys();
             aTypedPressIsWaitedFor();
             joinCard();
+            namedControl();
         }
     }
     aStickIsUse();

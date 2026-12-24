@@ -466,7 +466,8 @@ microSD card of 1 GB or more, a television with HDMI and a power supply,
   passes its keys on over HDMI-CEC (not every one does); a **USB keyboard**;
   or a **USB gamepad**. A keyboard or gamepad goes in the port marked USB,
   not PWR, through a micro-USB OTG adapter. The first-time setup and joining
-  Wi-Fi are done with it.
+  Wi-Fi are done with it. Each screen comes up with the selector already on
+  the button that goes on, so going on is OK.
 - **To play**, the same, or **a phone on the same Wi-Fi network** as the
   console, with nothing to install: it scans the code the television shows
   and is the buzzer in group games, and a remote as well once the four digits

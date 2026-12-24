@@ -33,6 +33,7 @@
 #include "HostTestEnv.h"
 #include "hal/Watchdog.h"
 #include "ui/RingColour.h"
+#include "ui/Stops.h"
 #include "ui/Ui.h"
 
 #include <cstdio>
@@ -50,6 +51,12 @@ constexpr uint32_t FOCUS_REPEAT_MS = 130;
 /* A screen change clears the panel before it draws the next screen, so an empty
  * list means nothing until it has stayed empty for longer than a repaint. */
 constexpr uint32_t FOCUS_LOST_MS = 500;
+/* How long a control a screen named is waited for before the selector goes
+ * to the first control instead, and how long a new screen is waited for at
+ * all: a game's splash has nothing of its own to go to for a second and a
+ * half. */
+constexpr uint32_t PLACE_WAIT_MS = 400;
+constexpr uint32_t PLACE_GIVE_UP_MS = 4000;
 constexpr uint32_t QUIT_HOLD_MS = 3000;
 constexpr int STICK_DEADZONE = 8000;
 /* The stick at full push, in canvas pixels per second. */
@@ -200,6 +207,17 @@ uint32_t pagedAtMs = 0;
 /* The selector was put away for a new question; the next press brings it
  * back on the first of the screen's controls, not where the last answer was. */
 bool freshContent = false;
+/* Keys were the last thing used: an arrow, or OK with the selector up, and
+ * no finger, mouse or stick since. Then a new screen, or a screen naming a
+ * new place to go (Ui::setNextStop()), has the selector on it already, so
+ * OK goes straight on (issue 157). After a finger no ring comes up by
+ * itself. */
+bool keysInUse = false;
+/* A screen came up, or named another control, and the selector is to be put
+ * there once the screen is drawn and nothing is pressed. */
+bool placeWanted = false;
+uint32_t placeWantedAtMs = 0;
+uint32_t placeWantedFrame = 0;
 
 bool padTouch = false;
 bool padStickClick = false;
@@ -265,6 +283,7 @@ void homeChanged() {
 HostFrameTaps::Button aButton;
 HostFrameTaps::Button phoneOk;
 void holdA(HostFrameTaps::Button& button, bool held) {
+    if (held && focusOn) keysInUse = true;
     if (button.hold(held, arrows.pushed(), pressOrder + 1)) ++pressOrder;
 }
 void aChanged(bool held) { holdA(aButton, held); }
@@ -433,6 +452,38 @@ int firstOwn(const HostFocus::Box* boxes, int count) {
     return best;
 }
 
+/* Where a screen that names nothing to go on with is started: its first
+ * control under the tabs, since a tab strip is what a person is already on
+ * (Settings opens on its first setting), and the tabs where there is nothing
+ * else. */
+int firstToGoOn(const HostFocus::Box* boxes, const TFT_eSPI::FocusBox* raw, int count) {
+    HostFocus::Box rest[TFT_eSPI::MAX_FOCUS];
+    int map[TFT_eSPI::MAX_FOCUS];
+    int n = 0;
+    for (int i = 0; i < count; ++i) {
+        if (raw[i].label && std::strcmp(raw[i].label, "tab") == 0) continue;
+        map[n] = i;
+        rest[n++] = boxes[i];
+    }
+    const int at = firstOwn(rest, n);
+    return at >= 0 ? map[at] : firstOwn(boxes, count);
+}
+
+/* The drawn control, not the header's, holding the centre of the one the
+ * screen names to go on with (Ui::setNextStop()); -1 if it names none or
+ * it is not drawn yet. `named` says whether it names one. */
+int namedStop(const HostFocus::Box* boxes, int count, bool& named) {
+    int16_t fx = 0, fy = 0;
+    named = panel->nextStopTarget(fx, fy);
+    for (int i = 0; named && i < count; ++i) {
+        if (!boxes[i].header && fx >= boxes[i].x0 && fx <= boxes[i].x1 && fy >= boxes[i].y0 &&
+            fy <= boxes[i].y1) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 /* Where the screen's own controls are, as one number: a new question keeps
  * its buttons where they were, a new page of the same screen moves them. */
 uint32_t layoutHash(const HostFocus::Box* boxes, int count) {
@@ -585,8 +636,25 @@ int stepFocus(uint32_t now) {
     }
     const bool newPress = arrow.fresh;
     const bool repeat = arrow.repeat;
+    if (newPress) keysInUse = true;
+    /* A new screen, or the screen naming another place to go on to. */
+    {
+        static std::string placedFor;
+        static uint32_t placedEpoch = 0;
+        const char* ctx = Watchdog::context();
+        const bool newScreen = placedFor != (ctx ? ctx : "");
+        const bool newStop = Ui::nextStopEpoch() != placedEpoch;
+        if (newScreen || newStop) {
+            placedFor = ctx ? ctx : "";
+            placedEpoch = Ui::nextStopEpoch();
+            placeWanted = true;
+            placeWantedAtMs = now;
+            placeWantedFrame = frameNo;
+        }
+        if (!keysInUse) placeWanted = false;
+    }
     static const bool walkLog = HostTestEnv::get("BRAINO_WALK_LOG") != nullptr;
-    if (!focusOn && dx == 0 && dy == 0 && !walkLog) return 0;
+    if (!focusOn && dx == 0 && dy == 0 && !walkLog && !placeWanted) return 0;
 
     TFT_eSPI::FocusBox raw[TFT_eSPI::MAX_FOCUS];
     HostFocus::Box boxes[TFT_eSPI::MAX_FOCUS];
@@ -648,6 +716,29 @@ int stepFocus(uint32_t now) {
     if (newPress) arrived = true;
     noticeNewContent(boxes, raw, count, owned, now);
     noticeAnswered(boxes, raw, count, owned, now);
+    /* Where the screen says a person goes next, or its first control. Not
+     * while OK is held -- the press that brought this screen up is not its
+     * own -- nor on the frame an arrow moves the selector, nor over a group
+     * game, which keeps its own stops. Once a frame has drawn the screen;
+     * a control named and not drawn yet is waited for a moment. */
+    if (placeWanted && (owned > 0 || now - placeWantedAtMs > PLACE_GIVE_UP_MS)) placeWanted = false;
+    if (placeWanted && !newPress && !pressingNow() && screenUp() && frameNo > placeWantedFrame) {
+        bool named = false;
+        int to = namedStop(boxes, count, named);
+        if (to < 0 && (!named || now - placeWantedAtMs > PLACE_WAIT_MS)) to = firstToGoOn(boxes, raw, count);
+        if (to >= 0) {
+            placeWanted = false;
+            focusOn = true;
+            focusShown = true;
+            freshContent = false;
+            focusBox = boxes[to];
+            arrived = true;
+            cursorX = static_cast<float>(focusBox.cx());
+            cursorY = static_cast<float>(focusBox.cy());
+            focusLook = raw[to];
+            return 0;
+        }
+    }
     if (!focusOn && !newPress) return 0;
 
     /* The first press only brings the selector up, on what the crosshair was
@@ -660,7 +751,11 @@ int stepFocus(uint32_t now) {
         at = firstOwn(boxes, count);
         if (at < 0) at = HostFocus::nearest(boxes, count, static_cast<int>(cursorX), static_cast<int>(cursorY));
     } else if (arriving) {
-        at = HostFocus::nearest(boxes, count, static_cast<int>(cursorX), static_cast<int>(cursorY));
+        /* What the screen names, if it is drawn: the first key on a screen
+         * nobody has pressed a key on yet goes there too (issue 157). */
+        bool named = false;
+        at = namedStop(boxes, count, named);
+        if (at < 0) at = HostFocus::nearest(boxes, count, static_cast<int>(cursorX), static_cast<int>(cursorY));
     } else {
         for (int i = 0; i < count && at < 0; ++i) {
             if (boxes[i].same(focusBox)) at = i;
@@ -756,7 +851,10 @@ void stepCursor(uint32_t now) {
     const float startY = cursorY;
 
     /* The stick takes over from the selector the moment it is pushed. */
-    if (std::abs(stickX) > STICK_DEADZONE || std::abs(stickY) > STICK_DEADZONE) focusOn = false;
+    if (std::abs(stickX) > STICK_DEADZONE || std::abs(stickY) > STICK_DEADZONE) {
+        focusOn = false;
+        keysInUse = false;
+    }
     byPhone = arrowByPhone;   // a page the arrow turns, or a slider it moves
     const int padScroll = stepFocus(now);
     byPhone = false;
@@ -1137,6 +1235,7 @@ void mouseButton(bool down, int x, int y) {
         mouseY = y;
         cursorShownAtMs = 0;
         focusOn = false;
+        keysInUse = false;
     }
 }
 
@@ -1330,6 +1429,7 @@ HostPlatform::Contact contact(uint32_t now) {
              * The selector gives way, as it does to a real finger. */
             focusOn = false;
             focusShown = false;
+            keysInUse = false;
             cursorX = fx;
             cursorY = fy;
             cursorShownAtMs = now;

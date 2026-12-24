@@ -48,6 +48,10 @@ public:
     void drawAsPicture(GameHost& host, uint8_t page = 0);
     Rect railBox(GameHost& host) const;
     int slotOf(GameHost& host, const char* id);
+    /* The app left on the way back Home, whose tile is where the d-pad goes
+     * on coming back (Ui::setNextStop(), issue 157): told by goHome() before
+     * begin(), none for a start. Its id is a listing's, which lasts. */
+    void cameFrom(const char* id) { cameFrom_ = id; }
 
     /* The player's name in the header, which is a button and opens the player
      * picker (LauncherLayout::nameButton()): its box as last drawn, for the
@@ -169,6 +173,7 @@ private:
     uint8_t clockDatum_ = 0;
 
     uint8_t page_ = 0;
+    const char* cameFrom_ = nullptr;
     LetterRail::Index letters_;
     uint8_t firstSystem_ = 0;   // the entry index of the first system app, or the count
     bool railDown_ = false;

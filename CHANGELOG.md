@@ -6,6 +6,27 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**With a remote, the selector is already on what goes on (issue 157).**
+A screen came up with no selector, the first arrow only brought it up, and
+it came up on the first control, not on the one that goes on: the PIN pad,
+Wi-Fi's step, Finish, the player picker and the launcher each cost presses
+to reach what a person was always going to press. Now a screen names the control that goes on (`Ui::setNextStop()`
+in `src/ui/Stops.h`) and, when the last press was a key, the selector is
+on it as the screen comes up: the setup's Next on each step, or what lights
+it where it is dimmed; the PIN pad's first key, then OK once four are in;
+the player who is up in the picker; on the launcher, the game last opened.
+A screen that names nothing starts on its first control under its tabs, so
+Settings opens on its first setting. A question never starts on what
+cannot be undone. After a finger nothing appears by itself, and the first
+key brings the selector up on that same control. OK held
+down does not run on into the next screen: the ring is placed once it is
+let go. On the PC build, Linux and Android, and on the Attaky Core with its
+keys. Counted on the PC build with a remote's keys, at 426x240 and 640x480:
+the whole setup with its defaults went from 36 and 37 presses to 27, changing
+player from 5 to 4, and playing the same game again from 4 to 2; at 1280x720
+as a Raspberry Pi the setup went from 38 to 26.
+`walk_consoles_test.py` holds the setup to its count.
+
 **The signs in every header are one family (issues 149, 150, 152 and 153).**
 The padlock, speaker, phone, rotation lock, gear, Home, card, sync check,
 Bluetooth, Wi-Fi and battery were 13, 15, 18 and 20 rows tall, in green,

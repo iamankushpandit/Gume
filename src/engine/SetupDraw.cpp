@@ -340,6 +340,30 @@ void SetupScreen::drawFooter(GameHost& host) {
     Ui::setPageOn(on && step_ != Step::Finish ? f.next : Rect{});
 }
 
+void SetupScreen::nameNextStop(GameHost& host) {
+    Rect to{};
+    Cell c;
+    auto firstCell = [&](Style style) {
+        for (uint8_t i = 0; cell(host, i, c); ++i) {
+            if (c.style == style) return c.r;
+        }
+        return Rect{};
+    };
+    if (onStep(Step::Tour)) {
+        to = tourButton(host, 2);                  // Next, page after page
+    } else if (pane_ == Pane::Step) {
+        /* Next, Start or Finish; dimmed, what lights it: Choose a network,
+         * a console's name. Every step's choice is in force from the start,
+         * so going on is what is left to do. */
+        to = nextGoesOn(host.board()) ? footer(host).next : firstCell(Style::Plain);
+    } else if (onPad()) {
+        if (cell(host, padNextKey(), c)) to = c.r;
+    } else if (pane_ == Pane::Leave || pane_ == Pane::KeepPin || pane_ == Pane::Remove) {
+        to = firstCell(Style::Chosen);             // Carry on, Choose a PIN, Keep
+    }
+    Ui::setNextStop(to);
+}
+
 /* The question and its few words, in what the cells leave: the question in
  * the large font where it fits on one line with room under it, the words in
  * the middle font where all of them fit and in the small one otherwise. */

@@ -97,6 +97,7 @@ void SetupScreen::show(Pane pane) {
     /* What the footer says of its Next, which it says again as it is drawn. */
     Ui::clearBoardStops();
     Ui::setPageOn(Rect{});
+    Ui::setNextStop(Rect{});     // named again as the pane is drawn, so a new one is gone to
     markFullDirty();
 }
 
@@ -387,6 +388,7 @@ void SetupScreen::renderStatic(GameHost& host) {
     footerChanged_ = false;
     if (onStep(Step::Tour)) {
         drawTour(host);
+        nameNextStop(host);
         return;
     }
     drawHeader(host);
@@ -397,6 +399,7 @@ void SetupScreen::renderStatic(GameHost& host) {
     } else {
         drawWords(host);
     }
+    nameNextStop(host);
 }
 
 void SetupScreen::renderDynamic(GameHost& host) {
@@ -422,6 +425,7 @@ void SetupScreen::renderDynamic(GameHost& host) {
     for (uint8_t i = 0; cell(host, i, c); ++i) drawCell(host.display(), c);
     drawSlider(host);
     if (onPad()) drawPinDots(host);
+    nameNextStop(host);
 }
 
 /* The strip alone: the speaker's and the rotation lock's glyphs change by

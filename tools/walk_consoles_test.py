@@ -35,6 +35,9 @@ that turns and takes cards. This makes short starts of the others:
     and medium brightness -- but under a television at the whole brightness,
     because the light of that screen is the television's own.
 
+Each start goes through the setup by the remote's keys, and counts the
+presses, which may be no more than SETUP_PRESSES says (issue 157).
+
 With --apps the setups of the consoles that take a card give a player its
 games, one by one, before any launcher has been up, and that player has them
 after it; the first start's card goes in while that list is open. That
@@ -80,6 +83,13 @@ NEVER_STORED = ("setupStage", "sndVol", "bright")
 # What each place says of games from a card, and says nowhere else.
 TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unticked.")
 ABOUT_CARDS = "Games from a card"
+# The most presses of the remote's keys the setup may take from its first
+# screen to its last, going on by its own button each time, by start and
+# whether it takes cards: issue 157 brought them from 39 and 38 down to
+# these, which hold them there. A start not listed -- the ones with card
+# games on -- is counted and said, and not yet held. A change that needs
+# more says why here, with the new number.
+SETUP_PRESSES = {("no profile", False): 27, ("Raspberry Pi", False): 26}
 
 
 # The games the Raspberry Pi does not play (test/host/game_needs_test.cpp).
@@ -153,10 +163,19 @@ class Start(Walk):
         self.cable("profile-add Ann")
         met: set[int] = set()
         tour = ""
+        pressed = {"n": 0, "counting": True}
+        plain = self.c.press
+
+        def press(key, hold=0.07):
+            pressed["n"] += pressed["counting"]
+            return plain(key, hold)
+        self.c.press = press
         for _ in range(60):
             step = self.step()
             if step == GAMES and step not in met:
+                pressed["counting"] = False   # giving Ann her games is the check's, not the setup's
                 self.anns_games()
+                pressed["counting"] = True
                 self.where = f"{self.name}: the setup"
             met.add(step)
             go_on = next((n for n in ("Start", "Next", "Keep 0000", "Yes", "Finish", "Done", "Skip")
@@ -166,8 +185,14 @@ class Start(Walk):
                 break
             if self.step() == TOUR:
                 tour += " " + self.said()
+        self.c.press = plain
         if self.s["screen"] == "Setup":
             self.fail(f"it does not end (on step {self.step()}, with {self.names()})")
+        most = SETUP_PRESSES.get((self.name, self.cards))
+        print(f"  the setup took {pressed['n']} presses"
+              f"{f' (at most {most})' if most is not None else ''}", flush=True)
+        if most is not None and pressed["n"] > most:
+            self.fail(f"the setup took {pressed['n']} presses of the remote's keys, more than {most}")
         self.expect(ORIENTATION in met, self.turns, "the step about which way up the screen is")
         self.expect(GAMES in met, True, "the step about the players' games")
         if "Every game has a tile." not in tour:

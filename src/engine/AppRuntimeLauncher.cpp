@@ -19,6 +19,7 @@
 #include "ui/Lang.h"
 #include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
+#include "ui/Stops.h"
 #if GUME_CARD_GAMES
 #include "ui/HeaderSigns.h"
 #include "wasm/WasmApp.h"
@@ -683,6 +684,11 @@ void LauncherApp::renderDynamic(GameHost& host) {
         } else {
             drawTileContents(tft, entry, r, fill, tall, styles.title, styles.sub,
                              wrapSubtitles, styles.wideLines);
+        }
+        /* The game just left, if it is on this page: playing it again is one
+         * OK. Anywhere else the first tile, as the selector would anyway. */
+        if (!picture_ && cameFrom_ != nullptr && strcmp(entry.id(), cameFrom_) == 0) {
+            Ui::setNextStop(r);
         }
     }
 

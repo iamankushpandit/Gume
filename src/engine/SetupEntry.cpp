@@ -115,6 +115,8 @@ bool SetupScreen::entryCell(GameHost& host, uint8_t i, Cell& out) {
     return true;
 }
 
+uint8_t SetupScreen::padNextKey() const { return digits_ >= PIN_LENGTH ? KEY_OK : 0; }
+
 void SetupScreen::entryPress(GameHost& host, uint8_t i) {
     if (pane_ == Pane::KeepPin) {
         if (i == 0) {

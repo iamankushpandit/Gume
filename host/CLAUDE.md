@@ -331,6 +331,17 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   there made the first OK in every game Mute, or Settings for the
   administrator. Until an arrow is pressed, `stepFocus()` moves it to the
   nearest control of the screen's own as soon as there is one.
+- **After a key, a new screen comes up with the selector on what goes on**
+  (issue 157). The screen names it (`Ui::setNextStop()`, read through
+  `TFT_eSPI::nextStopTarget()`); `stepFocus()` places the ring on the box
+  holding its centre, a frame after the screen changed or the named control
+  did, and with nothing named on the first control below the header and the
+  tabs. A screen that is still drawing is given `PLACE_WAIT_MS` (400ms) to
+  name one. It is placed only while OK and the phone's OK are up, so a held
+  key cannot press through a second screen, and never after a finger: the
+  mouse, the touch pad and the stick put it away until the next key, which
+  brings it up on the named control rather than by the crosshair.
+  `host_input_keys_test.cpp`'s `namedControl()` holds all five.
 - **Under a group game or the join card, nothing of the firmware's is pressed**
   (`HostPhones::covers()`, asked by `screenUp()`): not by paging, scrolling,
   tabs or the Lock and Mute buttons. An arrow past the end of the group games'

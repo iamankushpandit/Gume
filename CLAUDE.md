@@ -1448,9 +1448,21 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     screen. Erasing happens only where the control is still drawn exactly
     as recorded (`Focus::stillDrawn()`); anywhere else the screen has
     already painted over the ring.
-  - **A selection belongs to one screen.** A new screen starts with none
-    and the next press brings it up afresh; carried over, the ring landed
-    on whatever was nearest the last screen's control.
+  - **A selection belongs to one screen.** It is never carried over:
+    carried, the ring landed on whatever was nearest the last screen's
+    control. After a finger, a new screen starts with none and the next
+    press brings it up, on the control that goes on. **After a key, it is
+    already there** (issue 157): a screen names that control as it draws it,
+    with `Ui::setNextStop()` (`src/ui/Stops.h`, cleared on every change of
+    screen) -- the setup's Next, or what lights a dimmed one, the PIN pad's
+    first key and then OK, the player who is up in the picker, the game
+    last opened on the launcher -- and a screen that names nothing starts
+    on its first control below the header and the tabs. Never name a
+    control that cannot be undone (Remove, Reset device, End game, Leave
+    setup); name the safe answer. A change of the named control is a new
+    placement, so a step of the setup moves the ring to the next step's
+    Next; OK held down is never carried into it, because the ring is placed
+    only once the key is let go.
   - **Its colour is measured against what it sits on and beside**, by
     WCAG contrast, never one fixed accent (`src/ui/RingColour.h`): on a
     control, 3:1 against the ground outside it and 1.5:1 against the
