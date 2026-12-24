@@ -172,29 +172,34 @@ void findPanel(int winW, int winH, const AndroidWindowFit::Insets& in) {
                 thePanel.insetsKept ? "" : ", whole", density, FRAME_W, FRAME_H);
 }
 
-/* The window's size in its own pixels, which are a touch's: the decor
- * view's size (the glue's content rect) once Android has laid it out;
- * before that, the surface's own size -- which is that only while no buffer
- * geometry has been set, since after it ANativeWindow_getWidth() answers
- * the geometry. */
-bool measureWindow(int& w, int& h) {
+/* What Android says about the window, three ways (AndroidWindowFit.h): the
+ * decor view's size, the glue's content rect -- the native content view,
+ * which a navigation bar can make smaller than the window -- and the
+ * surface's own size, which is the window's only while no buffer geometry
+ * has been set. */
+AndroidWindowFit::WindowReport reportWindow() {
+    AndroidWindowFit::WindowReport r;
+    HostAndroidScreen::windowSize(r.decorW, r.decorH);
     if (theApp) {
         pthread_mutex_lock(&theApp->mutex);
-        const ARect r = theApp->contentRect;
+        const ARect c = theApp->contentRect;
         pthread_mutex_unlock(&theApp->mutex);
-        if (r.right - r.left > 0 && r.bottom - r.top > 0) {
-            w = r.right - r.left;
-            h = r.bottom - r.top;
-            return true;
-        }
+        r.contentLeft = c.left;
+        r.contentTop = c.top;
+        r.contentRight = c.right;
+        r.contentBottom = c.bottom;
     }
-    if (window && geometry == Geometry::None) {
-        w = ANativeWindow_getWidth(window);
-        h = ANativeWindow_getHeight(window);
-        return w > 0 && h > 0;
+    if (window) {
+        r.surfaceW = ANativeWindow_getWidth(window);
+        r.surfaceH = ANativeWindow_getHeight(window);
     }
-    return false;
+    r.geometrySet = geometry != Geometry::None;
+    return r;
 }
+
+/* The window's size in its own pixels, which are a touch's: the decor
+ * view's once Android has laid it out (AndroidWindowFit::windowSize()). */
+bool measureWindow(int& w, int& h) { return AndroidWindowFit::windowSize(reportWindow(), w, h); }
 
 AndroidWindowFit::Insets readInsets(bool& ok) {
     int v[4] = {0, 0, 0, 0};
@@ -502,6 +507,15 @@ bool begin(int, char**) {
     if (!window) {
         std::fprintf(stderr, "[host] the window went before it could be measured\n");
         return false;
+    }
+    {
+        /* Once, the three answers side by side, so a device where the
+         * content view is not the window says so in the log. */
+        const AndroidWindowFit::WindowReport r = reportWindow();
+        std::printf("[host] window: decor %dx%d, content view %d,%d %dx%d, surface %dx%d%s\n", r.decorW,
+                    r.decorH, r.contentLeft, r.contentTop, r.contentRight - r.contentLeft,
+                    r.contentBottom - r.contentTop, r.surfaceW, r.surfaceH,
+                    r.geometrySet ? " (its buffer's)" : "");
     }
     if (!AndroidWindowFit::landscape(w, h)) {
         std::printf("[host] window still %dx%d after a second: laid out landscape, and shrunk to fit "

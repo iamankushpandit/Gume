@@ -119,8 +119,9 @@ over the turned window, until the app was started again. So:
 - `begin()` waits, a second at most, for a window wider than high as well
   as for the insets, and says in the log if it is still not landscape.
 - The panel is laid out once and keeps its size. The window's size -- the
-  glue's content rect, which is the decor view's, or the surface's own size
-  before any buffer geometry is set -- is measured again on
+  decor view's (`BrainoScreen.windowSize()`), which is the whole window and
+  the space a touch is reported in; before it is laid out, the surface's own
+  size while no buffer geometry is set -- is measured again on
   `APP_CMD_INIT_WINDOW`, `WINDOW_RESIZED`, `CONFIG_CHANGED` and
   `CONTENT_RECT_CHANGED`, and looked at twice a second besides, with the
   insets; a change moves the buffer and the offsets and is logged
@@ -131,11 +132,20 @@ over the turned window, until the app was started again. So:
   window is measured again.
 - `present()` clamps the offsets to the buffer whatever they say.
 
-The arithmetic -- panel, window and insets to the buffer, the offsets and a
-touch -- is `src/AndroidWindowFit.h`, pure and tested by
+**Never the glue's content rect alone.** It is NativeActivity's content
+*view*, which a phone's navigation bar lays out short of the window under
+the full-screen theme, and the system's insets are measured from the whole
+window: taking it as the window took the bars off twice, and a phone with
+its buttons on the right was laid out 708 wide instead of 744. It is used
+only where nothing else is known, out to its right and bottom edges, and
+`begin()` logs all three answers once (`[host] window: decor ...`).
+
+The arithmetic -- panel, window and insets to the buffer, the offsets, a
+touch, and which of Android's answers is the window -- is
+`src/AndroidWindowFit.h`, pure and tested by
 `test/host/android_window_fit_test.cpp`: the Tab A turned and upright, the
-Portal+, phones with on-screen buttons and a cutout, and every window size
-from 16 pixels to 4000.
+Portal+, phones with on-screen buttons and a cutout, a content view laid out
+short of the window, and every window size from 16 pixels to 4000.
 
 The window is given a buffer of its own size and the frame's format
 (`RGB_565`), so a present is a row copy into the buffer

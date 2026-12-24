@@ -9,8 +9,8 @@
 
 /* Where the panel goes in an Android window (issue 128): the Galaxy Tab A
  * turned and started upright, the Portal+, phones with on-screen buttons and
- * a camera cutout, a window caught mid-change, and a touch mapped back to the
- * panel. Whatever the window, the panel is inside its buffer -- never at a
+ * a camera cutout, a window caught mid-change, a touch mapped back to the
+ * panel, and which of Android's three answers is the window. Whatever the window, the panel is inside its buffer -- never at a
  * negative offset, never past the edge -- and never stretched.
  *
  * Built against host/android/src/AndroidWindowFit.h (pure, header-only):
@@ -292,6 +292,59 @@ void cutoutTouches() {
     }
 }
 
+WindowReport report(int decorW, int decorH, int cl, int ct, int cr, int cb, int sw, int sh, bool geometry) {
+    WindowReport r;
+    r.decorW = decorW;
+    r.decorH = decorH;
+    r.contentLeft = cl;
+    r.contentTop = ct;
+    r.contentRight = cr;
+    r.contentBottom = cb;
+    r.surfaceW = sw;
+    r.surfaceH = sh;
+    r.geometrySet = geometry;
+    return r;
+}
+
+/* Which of Android's answers is the window. NativeActivity reports its
+ * content VIEW, which a navigation bar lays out short of the window, while
+ * the system's insets are measured from the whole window. */
+void windowMeasured() {
+    int w = 0, h = 0;
+    /* A phone sideways, its buttons on the right: the content view stops
+     * at them, the decor view and the surface do not. */
+    const Insets in = insets(0, 0, 144, 0);
+    check(windowSize(report(3120, 1440, 0, 0, 2976, 1440, 3120, 1440, false), w, h) && w == 3120 && h == 1440,
+          "phone, buttons on the right: the window is the decor view, 3120x1440");
+    const Panel p = choosePanel(w, h, in, CW, CH);
+    const Panel old = choosePanel(2976, 1440, in, CW, CH);
+    check(p.frameW == 744 && old.frameW == 708,
+          "phone, buttons on the right: the content view alone, less the buttons again, laid out 708 wide, not 744");
+    const Fit f = fit(w, h, in, p.physW, p.physH);
+    check(f.bufW == 3120 && inside(f, p) && clearOf(f, p, 3120, 1440, in),
+          "phone, buttons on the right: measured from the decor view, the panel is clear of them");
+    int16_t x = 0, y = 0;
+    toPanel(static_cast<float>(f.offX + p.physW - 1), static_cast<float>(f.offY + p.physH - 1), w, h, f, p, x, y);
+    check(x == p.frameW - 1 && y == p.frameH - 1, "phone, buttons on the right: the panel's far corner is its far corner");
+
+    /* The Tab A and the Portal+: no bars, every answer the same. */
+    check(windowSize(report(1024, 768, 0, 0, 1024, 768, 1024, 768, false), w, h) && w == 1024 && h == 768,
+          "Tab A: the window reads 1024x768");
+    check(windowSize(report(1920, 1080, 0, 0, 1920, 1080, 1920, 1080, false), w, h) && w == 1920 && h == 1080,
+          "Portal+: the window reads 1920x1080");
+
+    /* Before the decor view is laid out: the surface, while it is still the window's. */
+    check(windowSize(report(0, 0, 0, 0, 0, 0, 1024, 768, false), w, h) && w == 1024 && h == 768,
+          "no decor view yet: the surface's own size");
+    /* Once a buffer is set the surface answers the buffer, never the window. */
+    check(windowSize(report(0, 0, 0, 0, 1024, 768, 1366, 1024, true), w, h) && w == 1024 && h == 768,
+          "a buffer set and no decor view: the content rect, not the buffer");
+    /* A content view pushed down and in by bars: out to the window's top-left. */
+    check(windowSize(report(0, 0, 40, 24, 1024, 768, 1366, 1024, true), w, h) && w == 1024 && h == 768,
+          "a content view inset at the top-left: its right and bottom edges are the window's");
+    check(!windowSize(report(0, 0, 0, 0, 0, 0, 0, 0, false), w, h), "nothing known yet: no window");
+}
+
 }   // namespace
 
 int main() {
@@ -305,6 +358,7 @@ int main() {
     phones();
     oddWindows();
     cutoutTouches();
+    windowMeasured();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

@@ -24,6 +24,8 @@
  *                  in it, whenever the window is measured. The panel keeps
  *                  its size for the run; the window may not.
  *   toPanel()      a touch, in the window's pixels, to the panel's.
+ *   windowSize()   which of Android's answers is the window: the decor
+ *                  view's size, never the native content view's alone.
  *
  * Why fit() exists (issue 128): a Galaxy Tab A started while upright handed
  * over its window as 768x1024 before it had turned. The panel was laid out
@@ -86,6 +88,46 @@ struct Fit {
 
 /* The activity is landscape, so a window higher than wide has not turned yet. */
 inline bool landscape(int w, int h) { return w > 0 && h > 0 && w > h; }
+
+/* What Android says about the window's size, three ways. The glue's
+ * content rect is NativeActivity's onGlobalLayout(): the native content
+ * VIEW's place and size in the window. Under the full-screen theme the
+ * status bar is hidden but a phone's navigation bar is not, and the content
+ * view is laid out short of it, while the surface, and every touch's
+ * coordinates, cover the whole window. The system's insets (the bars, the
+ * cutout) are measured from the whole window too, so a window taken from
+ * the content rect would lose the bars twice. */
+struct WindowReport {
+    int decorW = 0, decorH = 0;      // the decor view: the whole window
+    int contentLeft = 0, contentTop = 0, contentRight = 0, contentBottom = 0;
+    int surfaceW = 0, surfaceH = 0;  // ANativeWindow_getWidth/Height()
+    bool geometrySet = false;        // after which the surface answers the buffer
+};
+
+/* The window, in a touch's pixels: the decor view's size where Android has
+ * laid it out; else the surface's own size while no buffer geometry is set;
+ * else the content rect taken out to the window's top-left corner, its
+ * right and bottom edges, which is short of the window only by a bar on
+ * the right or along the bottom. False when none is known yet. */
+inline bool windowSize(const WindowReport& r, int& w, int& h) {
+    if (r.decorW > 0 && r.decorH > 0) {
+        w = r.decorW;
+        h = r.decorH;
+        return true;
+    }
+    if (!r.geometrySet && r.surfaceW > 0 && r.surfaceH > 0) {
+        w = r.surfaceW;
+        h = r.surfaceH;
+        return true;
+    }
+    if (r.contentRight > r.contentLeft && r.contentBottom > r.contentTop && r.contentRight > 0 &&
+        r.contentBottom > 0) {
+        w = r.contentRight;
+        h = r.contentBottom;
+        return true;
+    }
+    return false;
+}
 
 namespace detail {
 
