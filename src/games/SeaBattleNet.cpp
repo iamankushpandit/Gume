@@ -12,6 +12,9 @@
 #include <string.h>
 
 #include "engine/NearbyPlay.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Sea Battle on two consoles: the lobby that starts it and the poll that
  * plays it. Everything on the air is the nearby service's two-player turn --
@@ -62,13 +65,13 @@ void SeaBattleGame::renderLobby(AppContext& host) {
 
     const int16_t w = tft.width(), h = tft.height();
     Ui::drawButton(tft, lobbyRowRect(0, w, h),
-                   keptLocal_ ? "Continue your game" : "Pass and play", Ui::panel(),
+                   keptLocal_ ? tr("Continue your game") : tr("Pass and play"), Ui::panel(),
                    Ui::outline(), Ui::text(), false, 2);
 
     /* One row a console, saying what it is doing: a player can see who is
      * there, who is already in a game and with whom, and why a console they
      * asked is not answering. */
-    char label[48];
+    char label[128];
     uint8_t row = 1;
     for (uint8_t i = 0; i < seatCount_ && row <= LOBBY_PEER_ROWS; ++i, ++row) {
         const NearbySeat& seat = seats_[i];
@@ -80,22 +83,22 @@ void SeaBattleGame::renderLobby(AppContext& host) {
         label[0] = 0;
         switch (kind) {
             case Row::Invites:
-                snprintf(label, sizeof(label), "%s invites you", who);
+                snprintf(label, sizeof(label), tr("%s invites you"), who);
                 break;
             case Row::Asking:
-                snprintf(label, sizeof(label), "%s is asking %s", who, partner);
+                snprintf(label, sizeof(label), tr("%s is asking %s"), who, partner);
                 break;
             case Row::Playing:
-                snprintf(label, sizeof(label), "%s is playing %s", who, partner);
+                snprintf(label, sizeof(label), tr("%s is playing %s"), who, partner);
                 break;
             case Row::Busy:
                 /* In a game, and its other console is not in this room, so
                  * whose game is not known. Asking is still allowed: the
                  * banner on their console tells them somebody is. */
-                snprintf(label, sizeof(label), "Play %s (in a game)", who);
+                snprintf(label, sizeof(label), tr("Play %s (in a game)"), who);
                 break;
             case Row::Free:
-                snprintf(label, sizeof(label), "Play %s", who);
+                snprintf(label, sizeof(label), tr("Play %s"), who);
                 break;
         }
         if (!rowTakesPress(kind)) {
@@ -113,17 +116,18 @@ void SeaBattleGame::renderLobby(AppContext& host) {
         }
         Ui::drawButton(tft, r, label,
                        kind == Row::Invites ? Ui::success() : Ui::panel(),
-                       Ui::outline(), Ui::text(), false, 2);
+                       Ui::outline(),
+                       kind == Row::Invites ? Ui::inkFor(Ui::success()) : Ui::text(), false, 2);
     }
 
     tft.setTextDatum(BC_DATUM);
     /* A low battery outranks the usual note: a console that dies mid-game
      * cannot tell anyone, so this is the moment to say it. */
     const bool low = seatCount_ > 0 && host.batteryLow();
-    tft.setTextColor(low ? Ui::warning() : Ui::muted(), Ui::bg());
-    const char* note = low             ? "Battery low: a nearby game may not finish."
-                       : seatCount_ > 0 ? "Shots travel by Bluetooth. Ships never do."
-                                        : "An administrator can switch Beacon and Nearby on.";
+    tft.setTextColor(Ui::readOn(low ? Ui::warning() : Ui::muted(), Ui::bg()), Ui::bg());
+    const char* note = low             ? tr("Battery low: a nearby game may not finish.")
+                       : seatCount_ > 0 ? tr("Shots travel by Bluetooth. Ships never do.")
+                                        : tr("An administrator can switch Beacon and Nearby on.");
     /* One line where it fits, which is landscape; two on portrait's
      * narrower canvas, the second on the line the one would have used. */
     const int16_t noteW = static_cast<int16_t>(w - 20);
@@ -132,8 +136,9 @@ void SeaBattleGame::renderLobby(AppContext& host) {
     } else {
         char lines[2][Ui::WRAP_LINE_MAX];
         const uint8_t n = Ui::wrapLines(tft, note, noteW, 1, lines, 2);
+        const int16_t step = max<int16_t>(11, Lang::lineHeight(Ui::Type::Caption));
         for (uint8_t i = 0; i < n && i < 2; ++i) {
-            tft.drawString(lines[i], w / 2, static_cast<int16_t>(h - 6 - (n - 1 - i) * 11), 1);
+            tft.drawString(lines[i], w / 2, static_cast<int16_t>(h - 6 - (n - 1 - i) * step), Ui::Type::Caption);
         }
     }
     tft.setTextDatum(TL_DATUM);

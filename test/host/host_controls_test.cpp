@@ -232,6 +232,50 @@ void profiles() {
         CHECK(jobs.unassigned == bits({X, Y}));
     }
 
+    /* A handheld keeps the old defaults: its own panel, the station always
+     * joined, the 1080p cap on a television. It may make a network of its
+     * own for phones when it has none (HotspotPolicy.h), as the Pis may. */
+    CHECK(v.display == HostConsole::Display::Panel && v.wifi == HostConsole::Wifi::Always);
+    CHECK(v.displayMaxW == 1920 && v.displayMaxH == 1080 && v.hotspot && !v.attached);
+    CHECK(!family.hotspot);   // unsaid is no
+
+    /* A box with nothing on its case: the television is the panel, what is
+     * plugged in brings every control, and Wi-Fi joins only when needed. */
+    HostConsole::Profile pi;
+    CHECK(HostConsole::parse(slurp("host/consoles/raspberrypi-zero-2-w.conf"), pi, error));
+    CHECK(pi.display == HostConsole::Display::Hdmi && pi.attached && pi.controls == ALL);
+    CHECK(pi.displayMaxW == 1920 && pi.displayMaxH == 1080);
+    /* Phones use the network it is on, or its own when it has none. */
+    CHECK(pi.wifi == HostConsole::Wifi::OnDemand && pi.hotspot);
+    CHECK(HostConsole::choose({v, family, pi}, {"raspberrypi,model-zero-2-w", "brcm,bcm2837"}) == 2);
+    CHECK(HostConsole::choose({v, family, pi}, {"raspberrypi,3-model-b", "brcm,bcm2837"}) == -1);
+
+    /* The new keys refuse what they do not know, like controls. */
+    CHECK(HostConsole::parse("name = T\nmatch = m\ncontrols = a\ndisplay_max = 3840x2160\n", p, error));
+    CHECK(p.displayMaxW == 3840 && p.displayMaxH == 2160);
+    CHECK(!HostConsole::parse("name = T\nmatch = m\ncontrols = a\ndisplay = tv\n", p, error));
+    CHECK(!HostConsole::parse("name = T\nmatch = m\ncontrols = a\ndisplay_max = 4k\n", p, error));
+    CHECK(!HostConsole::parse("name = T\nmatch = m\ncontrols = a\ndisplay_max = 1920x1080p\n", p, error));
+    CHECK(!HostConsole::parse("name = T\nmatch = m\ncontrols = a\nwifi = sometimes\n", p, error));
+    CHECK(!HostConsole::parse("name = T\nmatch = m\ncontrols = a\nhotspot = maybe\n", p, error));
+
+    /* What a console plays well (PlayAbilities.h): unsaid is everything, an
+     * empty `plays =` is nothing, and a word it does not know is refused.
+     * The handheld and its family play none of the four; the Pis draw and
+     * type with the phone, and neither drag nor tap quickly. */
+    CHECK(HostConsole::parse("name = T\nmatch = m\ncontrols = a\n", p, error));
+    CHECK(p.plays == PlayAbilities::ALL);
+    CHECK(HostConsole::parse("name = T\nmatch = m\ncontrols = a\nplays =\n", p, error));
+    CHECK(p.plays == 0);
+    CHECK(HostConsole::parse("name = T\nmatch = m\ncontrols = a\nplays = typing dragging\n", p, error));
+    CHECK(p.plays == (PlayAbilities::TYPING | PlayAbilities::DRAGGING));
+    CHECK(!HostConsole::parse("name = T\nmatch = m\ncontrols = a\nplays = flying\n", p, error));
+    CHECK(v.plays == 0 && family.plays == 0);
+    CHECK(pi.plays == (PlayAbilities::DRAWING | PlayAbilities::TYPING));
+    HostConsole::Profile zero;
+    CHECK(HostConsole::parse(slurp("host/consoles/raspberrypi-zero-w.conf"), zero, error));
+    CHECK(zero.plays == pi.plays);
+
     /* The console's own profile wins whichever order the files come in, and
      * a console the image has not been taught gets the family's. */
     CHECK(HostConsole::choose({family, v}, compatible) == 1);

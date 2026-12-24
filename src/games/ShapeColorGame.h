@@ -14,10 +14,7 @@
 #include "ui/Ui.h"
 
 #include "ShapesCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& shapeColorAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Shapes: a course in what a shape is. Each round is four shapes on the left
  * and four targets on the right, and the level decides what a target is --

@@ -12,11 +12,10 @@
 #include "engine/Game.h"
 #include "engine/Course.h"
 #include "ElementsCourse.h"
+#include "ElementAtom.h"
+#include "ElementGroups.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& elementsAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * The periodic table, for a player who has never taken chemistry.
@@ -24,11 +23,16 @@ const AppMetadata& elementsAppMetadata();
  * Three tabs, and the order matters: Explore first, because a quiz about
  * something you have never seen is a test, not a lesson.
  *
- *   Explore  the real 118-cell wall chart. Tap a square to select it, tap the
- *            strip above to open a card with the name, the atomic number, what
- *            kind of element it is and one line about where the player has
- *            already met it. From the card, "Quiz me" starts a round about
- *            that element.
+ *   Explore  the real 118-cell wall chart, every square coloured by its
+ *            family. Tap a square to select it, tap the strip above to open
+ *            a card with the name, the atomic number, what kind of element
+ *            it is, one line about where the player has already met it, and
+ *            its atom -- the nucleus with its protons and neutrons, and the
+ *            electrons going round on their shells. From the card, "Quiz me"
+ *            starts a round about that element. The panel in the chart's
+ *            empty corner says what a colour means; tapped, it opens the
+ *            groups, and picking one (the noble gases, or every gas) dims
+ *            the rest of the chart.
  *   Quiz     six question shapes generated from the same table, so the bank
  *            cannot drift from the data. One of them ("tap it in the table")
  *            reuses the chart itself, which is the only one that teaches where
@@ -43,6 +47,18 @@ const AppMetadata& elementsAppMetadata();
  */
 class ElementsGame : public AppGame {
 public:
+    /* Where the card's atom sits: centre, nucleus and the first and last
+     * ring's radii, on the canvas up now (ElementsCard.cpp). */
+    struct AtomGeom { int16_t cx, cy, nucleus, inner, outer; };
+    /* The atom on the panel's own pixels (ElementsCard.cpp): where the
+     * canvas is stretched more one way than the other, rings drawn on it are
+     * circles and positions are not, so the atom is drawn unscaled. */
+    struct AtomPanel {
+        Ui::Renderer* out;
+        float cx, cy, scale;
+        int16_t dot, box, reach;
+    };
+
 #if GUME_HAS_NAV_KEYS
     /* Puts back what the d-pad selector's ring covered (Game.h). */
     bool repaintUnderRing(AppContext& host, const Rect& box) override;
@@ -63,10 +79,13 @@ private:
     enum class CellStyle : uint8_t { Normal, Dimmed, Selected, Pending, Correct, Wrong };
 
     static constexpr uint8_t MAX_OPTIONS = 4;
-    /* The fact is capped at 46 chars by tools/gen_elements.py, which is two
-     * lines here with room to spare. Wrapped once per card, not per frame. */
-    static constexpr uint8_t FACT_LINES = 2;
-    static constexpr uint8_t FACT_COLS  = 34;
+    /* The group picker's buttons: every group, then Back. */
+    static constexpr uint8_t PICK_SLOTS = ElementGroups::COUNT + 1;
+    /* How often the atom's electrons move: 25 a second, and a frame moves at
+     * most ATOM_MOVES_PER_FRAME of them (whole shells, in turn), so even
+     * Oganesson's 118 stay well inside the frame budget. */
+    static constexpr uint32_t ATOM_FRAME_MS = 40;
+    static constexpr uint8_t ATOM_MOVES_PER_FRAME = 40;
 
     // ---- geometry (see ElementsGame.cpp for why these numbers) ----
     static Rect tabRect(int16_t w, uint8_t index);
@@ -86,6 +105,29 @@ private:
 
     static uint16_t categoryColor(uint8_t category);
 
+    // ---- groups (ElementsGroups.cpp) ----
+    /** The panel in the chart's empty corner, above the transition metals. */
+    static Rect gapRect(int16_t w, int16_t h);
+    /** Slot `slot` of the group picker: PICK_ORDER, then Back. */
+    static Rect pickRect(int16_t w, int16_t h, uint8_t slot);
+    /** Whether element `index` is in the group lit up (all are, with none). */
+    bool lit(uint8_t index) const;
+    void drawGapPanel(Ui::Renderer& tft);
+    void renderPicker(AppContext& host);
+    void updatePicker(AppContext& host, const TouchPoint& touch);
+    /** A square's writing: the symbol, and where the panel has the pixels
+     *  the atomic number and the name as well. */
+    void drawCellText(Ui::Renderer& tft, const ElementFact& e, const Rect& r,
+                      uint16_t ink, uint16_t fill);
+
+    // ---- the card and its atom (ElementsCard.cpp) ----
+    static AtomGeom atomGeom(int16_t w, int16_t h);
+    void drawAtom(Ui::Renderer& tft);
+    void stepAtom(Ui::Renderer& tft);
+    static AtomPanel atomPanel(Ui::Renderer& tft, const AtomGeom& g);
+    void eraseElectron(const AtomPanel& p, const AtomGeom& g, uint8_t shells,
+                       int16_t x, int16_t y);
+
     // ---- level ----
     /** The level questions are asked at: the ladder's, or 3 / 6 / 9 while
      * the Level tab pins Easy / Common / All. */
@@ -97,7 +139,6 @@ private:
     // ---- quiz ----
     void nextQuestion();
     void buildOptions();
-    void writePrompt();
     void answer(AppContext& host, bool correct);
     /** True when the current question is answered on the chart rather than on
      *  four buttons. Drives whether a tab switch needs a full repaint. */
@@ -111,17 +152,12 @@ private:
     void drawCell(Ui::Renderer& tft, uint8_t index, CellStyle style);
     /** Repaint one cell in its resting style: Normal, or Dimmed if out of level. */
     void drawCellResting(Ui::Renderer& tft, uint8_t index);
+    CellStyle restingStyle(uint8_t index) const;
     void drawStrip(Ui::Renderer& tft, const char* text, uint16_t ink);
     void renderExplore(AppContext& host);
     void renderCard(AppContext& host);
-    /** The card's portrait body: symbol, name, kind and fact, stacked. */
-    void drawCardPortrait(Ui::Renderer& tft, const ElementFact& e, uint16_t fill);
     void renderQuiz(AppContext& host);
     void renderLevel(AppContext& host);
-
-    void rewrapIfStale();
-    static void wrapInto(const char* src, char dst[FACT_LINES][FACT_COLS + 1],
-                         uint8_t& lineCount);
 
     Course::Ladder ladder_;
     Course::QuestionDeck deck_;
@@ -138,6 +174,15 @@ private:
     uint8_t selected_     = 0xFF;     // element index, 0xFF = nothing yet
     uint8_t lastSelected_ = 0xFF;     // so a move repaints two cells, not 118
     bool    cardOpen_     = false;
+    bool    pickerOpen_   = false;
+    uint8_t group_        = ElementGroups::NONE;   // lit up on the chart
+
+    // The card's atom: where each electron was last drawn, shell by shell.
+    uint32_t atomFrameMs_ = 0;        // the last frame that moved any
+    uint8_t  atomShell_   = 0;        // the shell whose turn it is to move
+    bool     atomDrawn_   = false;    // electronX_/Y_ are on the panel, in its own pixels
+    int16_t  electronX_[ELEMENT_ATOM_COUNT] = {};
+    int16_t  electronY_[ELEMENT_ATOM_COUNT] = {};
 
     // Quiz
     uint8_t  qElement_      = 0;
@@ -153,9 +198,4 @@ private:
     uint8_t  restoreB_      = 0xFF;
     int16_t  forcedElement_ = -1;     // set by the card's "Quiz me"
     uint32_t revealUntilMs_ = 0;
-    char     prompt_[72]    = {};
-
-    char    factLines_[FACT_LINES][FACT_COLS + 1] = {};
-    uint8_t factLineCount_ = 0;
-    uint8_t wrappedFor_    = 0xFF;    // which element factLines_ describes
 };

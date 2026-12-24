@@ -23,12 +23,17 @@ name: Card image
 # stored OS base" below), which takes minutes.
 #
 # Every run uploads two artifacts: the image as testers get it, and the
-# source bundle that has to go beside it. Pushing a tag named
-# card-rg40xxv-v<version> beside a v<version> tag builds that commit and
-# publishes both as that version's card release, which is what the site's
-# Install tab links to (any other card-rg40xxv-* tag publishes a test build as
-# a pre-release): a release asset needs no GitHub sign-in to download and does
-# not expire, where an artifact needs both.
+# source bundle that has to go beside it.
+#
+# release.yml CALLS it on the tag (workflow_call), and publishes both as
+# card-rg40xxv-v<version> -- the release the site's Install tab links to --
+# only once this and every other image and emulator test has passed. This
+# workflow never publishes a versioned card itself, and refuses a
+# card-rg40xxv-v<version> tag; any other card-rg40xxv-* tag publishes a test
+# build as a pre-release. A release asset needs no GitHub sign-in to
+# download and does not expire, where an artifact needs both. QEMU has no
+# model of the RG40XX V, so this image is built and not booted; its Braino
+# is the program the Raspberry Pi Zero 2 W's image boots in QEMU.
 #
 # Why the sources are published with the image at all: Linux, U-Boot and
 # busybox are GPL-2.0, and the GPL asks that whoever offers the binary offer
@@ -46,6 +51,8 @@ on:
       - "src/**"
       - "include/**"
       - "tools/braino-badge.svg"
+      - "tools/wasm3_patch.py"
+      - "wasm/braino.h"
       - "tools/card_inputs.py"
       - "LICENSE"
       - "NOTICE.md"
@@ -59,6 +66,8 @@ on:
       - "src/**"
       - "include/**"
       - "tools/braino-badge.svg"
+      - "tools/wasm3_patch.py"
+      - "wasm/braino.h"
       - "tools/card_inputs.py"
       - "LICENSE"
       - "NOTICE.md"
@@ -82,6 +91,12 @@ on:
         description: "Build everything from source, ignoring any stored OS base"
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build; empty for the caller's own"
+        type: string
+        default: ""
 
 # A newer push to a pull request makes its older build worthless, so that one
 # is cancelled.
@@ -97,7 +112,7 @@ on:
 # The weekly build has a group of its own: it runs on the default branch, and a
 # push there must not wait behind the one full build of the week.
 concurrency:
-  group: card-image-${{ github.event_name == 'schedule' && 'weekly' || github.ref }}
+  group: card-image-${{ github.event_name == 'schedule' && 'weekly' || format('{0}-{1}', github.workflow_ref, inputs.ref || github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -115,6 +130,8 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install what Buildroot needs from the host
         run: |
@@ -313,9 +330,12 @@ jobs:
             (cd "$L" && find . -type f ! -name legal-info.sha256 | sed 's|^\./||' | LC_ALL=C sort \
               | xargs sha256sum >legal-info.sha256)
           fi
+          # The commit that was checked out. GITHUB_SHA is the run's: started
+          # by hand from main to finish a release, it names main's newest
+          # commit and not the tag's.
           cat >"$L/BRAINO-SOURCES.txt" <<EOF
           The corresponding source of the Braino card image for the Anbernic RG40XX V,
-          built from ${GITHUB_SHA} of ${GITHUB_REPOSITORY}.
+          built from $(git rev-parse HEAD) of ${GITHUB_REPOSITORY}.
 
           sources/      every package on the card: its source and the patches applied
           licenses/     every package's licence texts
@@ -402,54 +422,22 @@ jobs:
           pattern: braino-rg40xxv*
           merge-multiple: true
 
-      # card-rg40xxv-v<version> is the card for that release: it is pushed on
-      # the same commit as the v<version> tag (CLAUDE.md, "Cutting a release"),
-      # and the site links to it by that name. It is published as a full
-      # release but never marked latest, so the newest Braino on the releases
-      # page stays the ESP32 release with the same number; and
-      # tools/fetch_release_firmware.py skips it, because the tag is not a
-      # bare version. Any other card-rg40xxv-* tag is a test build, published
-      # as a pre-release.
-      - name: Publish
+      # A test build only: a card-rg40xxv-* tag that is not
+      # card-rg40xxv-v<version>, published as a pre-release. A versioned
+      # card is release.yml's to publish, in the run that has built every
+      # image and passed every emulator test, so this refuses one.
+      - name: Publish the test build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ls -l dist
           tag="$GITHUB_REF_NAME"
-          version="$(grep -oP 'BRAINO_VERSION\s+"\K[^"]+' include/AppVersion.h)"
-          site="https://iamankushpandit.github.io/Gume/#flash-handheld"
-          if [ "$tag" = "card-rg40xxv-v$version" ]; then
-            case "$version" in *SNAPSHOT*|*+*)
-              echo "::error::$tag would publish $version, which is not a release"; exit 1;;
-            esac
-            kind=(--latest=false)
-            title="Braino $version for the Anbernic RG40XX V"
-            intro="Braino $version for the Anbernic RG40XX V, built by CI from \`$(git rev-parse --short=7 HEAD)\`: the same release as [v$version]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$version), on a card."
-          else
-            case "$tag" in card-rg40xxv-v*)
-              echo "::error::$tag names a version, but this commit is $version"; exit 1;;
-            esac
-            kind=(--prerelease)
-            title="Braino for the Anbernic RG40XX V (test build, $tag)"
-            intro="A test build of the Anbernic RG40XX V card, built by CI from \`$(git rev-parse --short=7 HEAD)\`. For the released card, see the newest card-rg40xxv-v release."
-          fi
-          cat >notes.md <<EOF
-          $intro
-
-          **Already have Braino on the card? Use the update, not the image.** Writing the image replaces everything on the card, the players, their scores and levels and the Wi-Fi network included. The update replaces only the system on the card's BRAINO partition and keeps all of that.
-
-          A new card needs a microSD card of 1 GB or more.
-
-          - \`braino-rg40xxv-update.zip\`: the update, for a card that already has Braino.
-          - \`update-card.ps1\`: puts the update on the card from Windows. On Linux or macOS, unzip it over the card's BRAINO drive.
-          - \`braino-rg40xxv-update.sha256\`: the checksum of the update.
-          - \`braino-rg40xxv.img.gz\`: the card image, for a new card.
-          - \`write-card.ps1\`: writes it from Windows without Windows touching the card afterwards.
-          - \`braino-rg40xxv.sha256\`: the checksums of the image, packed and unpacked.
-          - \`braino-rg40xxv-sources.tar\`: the corresponding source of everything on the card, and the licences.
-
-          Step-by-step commands for Windows, Linux and macOS, ready to paste: $site
-          EOF
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag "${kind[@]}" \
-            --title "$title" --notes-file notes.md dist/*
+          case "$tag" in card-rg40xxv-v[0-9]*)
+            echo "::error::$tag names a version. A version's RG40XX V card is published by release.yml, after every image is built and tested; push v<version> instead."
+            exit 1;;
+          esac
+          python3 tools/card_notes.py rg40xxv "$tag" "$(git rev-parse --short=7 HEAD)" \
+            --title-file title.txt --notes-file notes.md
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "$(cat title.txt)" --notes-file notes.md dist/*

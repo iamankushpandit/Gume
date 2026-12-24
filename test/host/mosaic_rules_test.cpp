@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: mosaic
+
 // Host-side test of the Mosaic rules and computer player, compiled against the
 // real src/games/MosaicRules.cpp. The rules are pure C++ with no Arduino in
 // them; this file is what proves it, since it will not compile otherwise. Run
@@ -315,7 +317,7 @@ static void acrossConsoles() {
     CHECK(!Net::decode(6 * 8, 48, junk));
     for (int g = 0; g < 300; ++g) {
         const uint32_t seed = tableSeed(static_cast<uint8_t>(g & 63), "A4F2", "B1C3");
-        State a, b;
+        State a{}, b{};   // zeroed: the memcmp below reads the padding too
         newGame(a, seed, 0);
         newGame(b, seed, 0);
         uint32_t r = static_cast<uint32_t>(g) * 11U + 3U;

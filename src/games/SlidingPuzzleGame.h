@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& slidingPuzzleAppMetadata();
+#include "catalog/GameListings.h"
 
 class SlidingPuzzleGame : public AppGame {
 public:

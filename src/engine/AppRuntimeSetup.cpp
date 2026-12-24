@@ -18,7 +18,8 @@
  * in which order is engine/SetupFlow.h; the screens are engine/Setup*.cpp.
  *
  * IT RUNS AS THE ADMINISTRATOR, because it does what only the administrator
- * may: it opens the Wi-Fi screen through the ordinary launch(), and the tour
+ * may: it opens the Wi-Fi screen through the ordinary launch(), and Nearby,
+ * whose Name chips are the administrator's alone; and the tour
  * shows the launcher with the gear in it. Nothing else about being the
  * administrator is relaxed for it. Going idle ends the session as it does
  * anywhere, and every way out of the setup goes through closeSetup(), which
@@ -68,8 +69,9 @@ void BrainoApp::startSetup(SetupFlow::Mode mode) {
 }
 
 /* The setup on the panel, at the step it is on: from the start, and again on
- * the way back from the Wi-Fi screen. */
+ * the way back from the Wi-Fi or the Nearby screen. */
 void BrainoApp::showSetup() {
+    if (deferMove(DeferredMove::Setup, nullptr)) return;
     leaveActiveGame();
     NearbyPlay::setActiveApp(board_, nullptr);
     Watchdog::setContext("Setup");
@@ -77,7 +79,7 @@ void BrainoApp::showSetup() {
     activeApp_ = nullptr;
     view_ = View::Game;
     applyRotation(rotationForActiveScreen());
-    heapAtLaunch_ = ESP.getFreeHeap();
+    heapAtLaunch_ = Watchdog::screenHeap();
     activeGame_->begin(*this);
     pressedInGame_ = false;
     activeGame_->requestRender();
@@ -99,6 +101,11 @@ void BrainoApp::settleSetup() {
             return;
         case SetupScreen::Want::Wifi:
             openWifi();
+            return;
+        case SetupScreen::Want::Nearby:
+            /* Nearby's own screen, its Name chips and keyboard: the setup
+             * has no second way of naming a console. Home comes back. */
+            launch(appById("nearby"));
             return;
         case SetupScreen::Want::Leave:
             closeSetup();
@@ -123,8 +130,8 @@ void BrainoApp::closeSetup() {
 }
 
 /* Home while the setup is open. On a step it is one step back, so the BOOT
- * key and a gamepad's B do what Back does; on the Wi-Fi screen it is the way
- * back to the setup. True when it has been dealt with. */
+ * key and a gamepad's B do what Back does; on the Wi-Fi or the Nearby screen
+ * it is the way back to the setup. True when it has been dealt with. */
 bool BrainoApp::setupTakesHome() {
     if (!setupOpen_) return false;
     if (activeGame_ == &setup_) {

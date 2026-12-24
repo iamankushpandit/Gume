@@ -10,22 +10,14 @@
 #include "CoinFlipGame.h"
 #include "engine/AppRegistry.h"
 #include "engine/Entropy.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
+using Lang::trc;
 
 #include <math.h>
 
 namespace {
-constexpr AppMetadata COIN_FLIP_METADATA = {
-    "coinflip",
-    "Coin Flip",
-    nullptr,
-    "Heads or tails.",
-    "Coin Flip",
-    "Spin a coin, best of 1, 3 or 5.",
-    nullptr,
-    LauncherIcon::CoinFlip,
-    29,
-    true,
-};
 
 /* Two layouts, one per canvas (Game::playsInPortrait()): landscape is the one
  * this screen always had, number for number, and portrait uses the turned
@@ -79,10 +71,6 @@ static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
 uint16_t coinFace() { return Ui::rgb(226, 182, 72); }
 uint16_t coinEdge() { return Ui::rgb(150, 116, 34); }
 }   // namespace
-
-const AppMetadata& coinFlipAppMetadata() {
-    return COIN_FLIP_METADATA;
-}
 
 const char* CoinFlipGame::title() const {
     return coinFlipAppMetadata().screenTitle != nullptr
@@ -253,7 +241,7 @@ void CoinFlipGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t r
     if (!edgeOn && halfWidth > r / 2) {
         tft.setTextColor(coinEdge(), coinFace());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(heads ? "H" : "T", cx, cy, 4);
+        tft.drawString(heads ? trc("a coin's face: Heads", "H") : trc("a coin's face: Tails", "T"), cx, cy, 4);
         tft.setTextDatum(TL_DATUM);
     }
 }
@@ -268,7 +256,7 @@ void CoinFlipGame::renderStatic(AppContext& host) {
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString("Best of how many?", static_cast<int16_t>(w / 2), 34, 1);
+    tft.drawString(tr("Best of how many?"), static_cast<int16_t>(w / 2), 34, 1);
 
     for (uint8_t i = 0; i < CHOICES; ++i) {
         const bool on = (i == choice_);
@@ -278,7 +266,7 @@ void CoinFlipGame::renderStatic(AppContext& host) {
                        Ui::outline(), on ? TFT_WHITE : Ui::text(), false, 2);
     }
 
-    Ui::drawButton(tft, flipRect(w, h), "Flip", Ui::rgb(45, 154, 96),
+    Ui::drawButton(tft, flipRect(w, h), tr("Flip"), Ui::rgb(45, 154, 96),
                    Ui::outline(), TFT_WHITE, false, 4);
     drawnSpinning_ = false;
     drawnRevealed_ = 0xFF;
@@ -339,33 +327,33 @@ void CoinFlipGame::renderDynamic(AppContext& host) {
             tft.fillCircle(px, l.pipY, l.pipR, coinFace());
             tft.drawCircle(px, l.pipY, l.pipR, coinEdge());
             tft.setTextColor(coinEdge(), coinFace());
-            tft.drawString(heads_[i] ? "H" : "T", px, l.pipY, l.pipFont);
+            tft.drawString(heads_[i] ? trc("a coin's face: Heads", "H") : trc("a coin's face: Tails", "T"), px, l.pipY, l.pipFont);
         } else {
             tft.drawCircle(px, l.pipY, l.pipR, Ui::outline());
         }
     }
 
     // ---- verdict ----
-    char line[28];
+    char line[84];
     const uint8_t heads = headsCount();
     const uint8_t tails = static_cast<uint8_t>(revealed_ - heads);
     if (busy_) {
-        snprintf(line, sizeof(line), "Spin %u of %u",
+        snprintf(line, sizeof(line), tr("Spin %u of %u"),
                  static_cast<unsigned>(revealed_ + (spinning_ ? 1 : 0)),
                  static_cast<unsigned>(flips));
         tft.setTextColor(Ui::muted(), Ui::bg());
     } else if (finished_) {
         if (flips == 1) {
-            snprintf(line, sizeof(line), "%s!", heads > 0 ? "Heads" : "Tails");
+            snprintf(line, sizeof(line), "%s", heads > 0 ? tr("Heads!") : tr("Tails!"));
         } else {
-            snprintf(line, sizeof(line), "%s wins %u-%u",
-                     heads > tails ? "Heads" : "Tails",
+            /* Two whole sentences, so a translation can say each its own way. */
+            snprintf(line, sizeof(line), heads > tails ? tr("Heads wins %u-%u") : tr("Tails wins %u-%u"),
                      static_cast<unsigned>(heads > tails ? heads : tails),
                      static_cast<unsigned>(heads > tails ? tails : heads));
         }
         tft.setTextColor(Ui::text(), Ui::bg());
     } else {
-        snprintf(line, sizeof(line), "Tap Flip to spin");
+        snprintf(line, sizeof(line), "%s", tr("Tap Flip to spin"));
         tft.setTextColor(Ui::muted(), Ui::bg());
     }
     tft.drawString(line, coinCx, l.verdictY, 2);

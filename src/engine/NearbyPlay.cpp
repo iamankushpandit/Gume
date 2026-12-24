@@ -17,6 +17,9 @@
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "ui/Lang.h"
+#if GUME_CARD_GAMES
+#include "wasm/WasmShelf.h"
+#endif
 
 namespace NearbyPlay {
 
@@ -543,6 +546,20 @@ bool active() {
     return enabled_ && BleBeacon::active() && BleScan::scanning();
 }
 
+#if GUME_CARD_GAMES
+uint8_t spikeGameIndex_ = BleBeacon::GAME_NONE;
+Board* spikeBoard_ = nullptr;   // set while the wasm screen is the open app
+void setSpikeGameIndex(uint8_t index) {
+    spikeGameIndex_ = index;
+    /* Picked on the Apps screen, which is already open: the change is
+     * advertised now rather than at the next launch. */
+    if (spikeBoard_ != nullptr && activeGameIndex_ != index) {
+        activeGameIndex_ = index;
+        publish(*spikeBoard_);
+    }
+}
+#endif
+
 void setActiveApp(Board& board, const AppDefinition* app) {
     uint8_t index = BleBeacon::GAME_NONE;
     if (app != nullptr) {
@@ -552,7 +569,15 @@ void setActiveApp(Board& board, const AppDefinition* app) {
                 break;
             }
         }
+#if GUME_CARD_GAMES
+        if (index == BleBeacon::GAME_NONE && WasmShelf::runsWasm(*app)) {
+            index = spikeGameIndex_;
+        }
+#endif
     }
+#if GUME_CARD_GAMES
+    spikeBoard_ = (app != nullptr && WasmShelf::runsWasm(*app)) ? &board : nullptr;
+#endif
     if (index == activeGameIndex_) {
         return;
     }

@@ -1,6 +1,6 @@
 # Braino privacy policy
 
-**Last updated: 3 December 2026.**
+**Last updated: 23 December 2026.**
 
 Braino is open-source firmware for handheld learning consoles. This policy
 covers the Braino firmware on every device it runs on, and this project's
@@ -22,15 +22,19 @@ it (see [Contact](#contact)).
   requests at all. With Wi-Fi, it makes three kinds, listed below, and none of
   them carries anything about a player.
 - **Bluetooth is off** until the administrator switches it on.
+- **A phone in the room talks to the console and to nothing else.** On a
+  console that can show on a television, a phone on the same Wi-Fi network can
+  be a buzzer in group games and, once it has typed the code on the screen,
+  the console's remote. That stays between the phone and the console.
 
 ## Who decides
 
 One profile on each console is the **administrator**, protected by a
 four-digit PIN. Only the administrator can set up Wi-Fi, change settings,
 switch Bluetooth on, choose which games each player sees, or erase the
-device. Other players can play, and can read the settings, but cannot change
-them. A new console asks for a PIN when it is first set up; until one is
-chosen it is `0000`, the same as on every new console.
+device. Other players can play, but do not see the settings. A new console
+asks for a PIN when it is first set up; until one is chosen it is `0000`, the
+same as on every new console.
 
 ## What Braino stores, and where
 
@@ -45,12 +49,20 @@ All of this is kept on the device and nowhere else:
   Wi-Fi network name and password; and the administrator's PIN.
 - **Names for other consoles,** if the administrator gives any. They are
   never sent.
+- **A record of the console's own requests to the internet** in the last 31
+  days, for the administrator to read in System Info: when, which service,
+  and a short summary of the result, such as the time zone offset. It holds
+  no IP address, no network name and no place.
+- **For a game from a card** that the administrator has given to a player:
+  which players have it, and a checksum of the game's file, so that a
+  different file under the same name is not taken for it. The game's own
+  scores and saves are on its card, not on the console.
 
 On an ESP32 console these live in the console's own flash memory, and the
 Wi-Fi password is stored there unencrypted. The README explains why and what
 that means in practice:
 [Where the Wi-Fi password is kept](README.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth).
-On the PC, handheld and Android builds they live in a data folder on that
+On the Linux and Android builds they live in a data folder on that
 device, with the Wi-Fi password and PIN sealed.
 
 ## What leaves the device
@@ -77,7 +89,8 @@ Each of these is listed with its evidence in
    the time is turned off or Wi-Fi is not set up. It never installs anything.
 
 Joining a network also tells that network's router the console's hardware
-network address, as every device does, and the fixed name `braino`.
+network address, as every device does. An ESP32 board gives it the fixed name
+`braino` as well; a console started from a card image gives it no name.
 
 **Only if the administrator switches Bluetooth on:**
 
@@ -93,9 +106,97 @@ network address, as every device does, and the fixed name `braino`.
    game number, a move number, two squares); everyone in range can hear the
    moves, and only the two consoles playing act on them.
 
+**Games from a card**, on a console that runs them (the ESP32 boards, the
+RG40XX V, the Raspberry Pi, and Android tablets with a card slot or a USB
+stick; not the Meta Portal+), are programs somebody
+else wrote, and the console runs them shut in. A game from a card can draw,
+read the controls, play sounds and keep files in its own folder on its own
+card. It cannot reach the internet, another game's files, a player's name or
+the console's settings. If Bluetooth and Nearby are both on, a game for two
+consoles sends its moves on the same beacon as the built-in games, as a few
+small numbers. The files it keeps are named with numbers, never a player's
+name, and they go wherever the card goes. Nobody but the administrator sees
+a card's games until the administrator gives one to a player.
+
 **Only over a USB cable:** a computer plugged into the console can ask what
 it is and how it is set up. Player names and levels need the administrator's
 PIN, and the Wi-Fi password is never given out.
+
+**Only on the network the console has joined, and only on a console with an
+HDMI socket** (a Raspberry Pi, the RG40XX V, or a PC or tablet that has
+one): phones in the room. The console serves
+one web page to the Wi-Fi network it is on. A phone on that network that
+scans the picture code on the screen opens the page. It can then be a buzzer
+in group games, and can become the console's remote once it has typed the
+four-digit code the screen shows.
+
+- **What the phone sends the console:** the buttons pressed, anything typed
+  or drawn on the page, a finger's place on its touch pad, a pin put on a
+  group game's map, the four-digit code, and the name a player types to join
+  a group game.
+- **Where it goes:** to the console, across the local network, and no
+  further. In a group game, names, answers, drawings and map pins are held
+  in memory only: a name until about a minute after its phone leaves the
+  page, the rest until another round or game takes its place, and all of it
+  gone when the console is switched off. What a paired phone types into one
+  of the console's own screens -- a player's name, the Wi-Fi password -- is
+  kept exactly as if it had been typed on the console. None of it is sent
+  anywhere.
+- **What the phone keeps:** in its browser, two random numbers from the
+  console, so that a page opened again has the same seat and need not type
+  the code again. The console forgets both when it is switched off.
+- **What the page loads:** nothing from the internet. The whole page comes
+  from the console.
+- **Who can open it:** anyone on the same network, while the page is
+  being served (the console answers private network addresses only) -- on the console's own network, anyone who reads its
+  password off the television -- and play group games on it. To be the
+  console's remote a phone must first type the four-digit code the
+  television shows, on its phone card and in About; until then the console
+  ignores that phone's buttons, typing and touch pad, and the one thing it
+  can press is an answer to a quiz played in a group: one of four equal
+  buttons in two rows while a game is on the screen, and nothing on any
+  other screen. The code is made when
+  the console starts, is kept in memory only and is never stored or written
+  to a log; the administrator can make a new one from About, which every
+  phone then has to type. After three wrong codes, or three wrong PINs typed
+  on phones, no phone may try again for 30 seconds. A paired phone can press
+  what a remote can press, so everything the administrator's PIN guards
+  stays guarded.
+- **When it is served:** a Raspberry Pi on a television serves it from
+  start-up, because the phone is its remote. Every other console serves it
+  only after the phone button is pressed, and stops after ten minutes with
+  no phone.
+- **How long the code can be read off the television:** the phone card has
+  the four-digit code on it and, where the console has made its own network,
+  that network's password. It is up for twenty seconds when somebody asks for
+  it, or when the network changes while a phone has the page open, and longer
+  while its buttons are being used. On a Raspberry Pi that nothing has been
+  pressed on yet, it is up from the start, and again when the network changes,
+  until a phone has used it or something is pressed, and the console stays
+  awake for it for up to half an hour. While group games are on the screen,
+  the picture code in their corner holds that password too. About shows the
+  four-digit code for as long as its page on phones is open.
+- **The network:** the one the console is already on. A console on a
+  television that has no network to be on -- none saved, or the saved one
+  out of reach for a minute and a half -- makes a Wi-Fi network of its own
+  for the phones and gives it up once it is on Wi-Fi. It is WPA2, with a
+  name and a password drawn at random each time it starts; both are shown
+  on the television and in its code, and written nowhere else -- not to the
+  settings, not to a log. It reaches nothing: the console forwards nothing
+  through it, and its DNS answers every name with the console's own
+  address. A console without HDMI never makes one.
+
+This adds no request to the internet: the console answers phones that ask
+it, on the local network, and asks nothing itself. An ESP32 console has no
+such page, and nor does a tablet or PC without an HDMI socket.
+
+The console says this itself, in About: on a console that serves the page,
+the radios page names the phones among the things its Wi-Fi is for, and the
+next page, **Phones in the room**, says what the page is for, that nothing
+leaves the network for it, that the code, which phone it is and the name
+given to join a group game are never stored, and that what a phone types
+into a screen is kept, with whether the page is up just now, how many phones have
+it open, and the code.
 
 **Never:** player names, profile names, answers, practice history, the Wi-Fi
 password or any location. Braino does not read a location on any device.
@@ -106,13 +207,18 @@ password or any location. Braino does not read a location on any device.
   from Braino on a computer that uses NetworkManager, that network and its
   password are also saved in the computer's own network settings.
 - **Anbernic RG40XX V card.** The card holds Braino and the minimum of Linux
-  under it, and nothing listens on the network.
+  under it. Nothing listens on the network except the page for phones
+  described above, and that only after its button is pressed.
+- **Raspberry Pi card (Zero W, Zero 2 W).** The card holds Braino and the
+  minimum of Linux under it. The one thing that listens on the network is
+  the page for phones described above.
 - **Android (experimental, not published).** The Wi-Fi network is added to
   Android's own Wi-Fi settings. While Braino's beacon is on, the tablet's
   Bluetooth name is changed to `Braino-` and its id, and put back afterwards.
   The app asks for Android's location permission because Android requires it
   to scan for Wi-Fi and Bluetooth; Braino does not read a location. The
-  daily update check does not run on Android. Android itself, and any Google
+  daily update check cannot complete on Android: the request fails before
+  anything is sent. Android itself, and any Google
   services on the tablet, have their own privacy policies.
 
 ## Erasing all data
@@ -127,6 +233,7 @@ password or any location. Braino does not read a location on any device.
   computer's network settings too.
 - **RG40XX V card:** *Reset device*, or write the card image again. Updating
   the card does not erase players.
+- **Raspberry Pi card:** *Reset device*, or write the card image again.
 - **Android:** *Reset device*, or uninstall Braino, which removes all its
   data. Remove the Wi-Fi network from Android's Wi-Fi settings.
 
@@ -151,8 +258,7 @@ nothing about the board is sent anywhere.
 
 ## FERPA and COPPA
 
-*This section is not legal advice. It describes what the software does and
-has not been reviewed by a lawyer. To be reviewed by the maintainer.*
+*This section is not legal advice. It describes what the software does.*
 
 Braino collects no personal information from players. It has no accounts, no
 servers and no way to receive data from a console, so no player's name,
@@ -186,10 +292,6 @@ sends is a change to the product's own rules and is announced in the
 Questions, corrections and reports go through the project on GitHub:
 [open an issue](https://github.com/iamankushpandit/Gume/issues) or
 [start a discussion](https://github.com/iamankushpandit/Gume/discussions).
-
----
-
-*Part of [Braino!](https://github.com/iamankushpandit/Gume) by [iamankushpandit](https://github.com/iamankushpandit). Copyright © 2026 iamankushpandit, licensed [GPL-3.0-or-later](https://github.com/iamankushpandit/Gume/blob/main/LICENSE) alongside the code — reuse of this document, in whole or in part, must keep this attribution and stay under the same licence. See [NOTICE.md](https://github.com/iamankushpandit/Gume/blob/main/NOTICE.md).*
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

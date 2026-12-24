@@ -112,6 +112,33 @@ struct Pause {
  * alone will not show you: plenty free, no single block big enough. */
 void noteScreenLeft(const char* screen, uint32_t heapAtEntry);
 
+/* Heap taken on purpose by something whose life is not any one screen's, said
+ * where it is taken (positive bytes) and where it is given back (negative):
+ * the card watcher's task, made while the launcher is up and ended by the
+ * loop once the launcher has gone, and the heap made once for the console's
+ * life -- the watcher's list, the shelf of card games, the data partition's
+ * mount.
+ *
+ * The comparison above counts it out, because the screen it happened under
+ * did not take it. Without this every return to the launcher logged "left
+ * 6520 bytes short": the watcher's stack and control block, still alive when
+ * the launcher was left and back a frame later. Only what is said here is
+ * counted out, by the bytes it took, so a screen that really keeps something
+ * is still named. Safe from any task. */
+void heldOutsideScreens(int32_t bytes);
+
+/* Heap borrowed for a moment by a task of its own, how much not known until
+ * it is over: a look at the card, which mounts it (WasmFilesEsp32.cpp). Said
+ * true before the first byte is taken and false once the last is back; while
+ * it is true a screen that is left is not said to be short, because nothing
+ * can say whose the bytes are. Only for a stretch that ends by itself, and
+ * for one task: it is a flag, not a count. */
+void borrowedOutsideScreens(bool on);
+/** Free heap as the screen comparison counts it: what is free plus what
+ *  heldOutsideScreens() was told is held. A screen's baseline is captured
+ *  with this, never with ESP.getFreeHeap(). */
+uint32_t screenHeap();
+
 /** 0 = one contiguous free block, 100 = free space entirely shattered. */
 uint8_t heapFragmentation();
 

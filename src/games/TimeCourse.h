@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT TIME TEACHES, LEVEL BY LEVEL.
  *
  * The game asked "which time is shown?" at five levels worked out of the
@@ -55,16 +57,16 @@ struct Level {
 /* Pools: 12 + 24 + 48 + 72 + 60 + drawn + 144 + 144 + drawn + 132. The test
  * checks each one is exactly the number of different questions. */
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"O'clock", 12},                // minute hand on 12
-    {"Half past", 24},              // :00 and :30
-    {"Quarter past and to", 48},    // :00 :15 :30 :45
-    {"Minutes past", 72},           // :05 .. :30
-    {"Minutes to", 60},             // :35 .. :55, hour hand near the next
-    {"Any minute", 0},              // the 576 times not on a five
-    {"Time in words", 144},         // quarter to 5, 20 past 3
-    {"24-hour time", 144},          // p.m. and just after midnight
-    {"Later and earlier", 0},       // 20 minutes later
-    {"How long until", 132},        // minutes to the next o'clock
+    {Lang::key("O'clock"), 12},                // minute hand on 12
+    {Lang::key("Half past"), 24},              // :00 and :30
+    {Lang::key("Quarter past and to"), 48},    // :00 :15 :30 :45
+    {Lang::key("Minutes past"), 72},           // :05 .. :30
+    {Lang::key("Minutes to"), 60},             // :35 .. :55, hour hand near the next
+    {Lang::key("Any minute"), 0},              // the 576 times not on a five
+    {Lang::key("Time in words"), 144},         // quarter to 5, 20 past 3
+    {Lang::key("24-hour time"), 144},          // p.m. and just after midnight
+    {Lang::key("Later and earlier"), 0},       // 20 minutes later
+    {Lang::key("How long until"), 132},        // minutes to the next o'clock
 };
 
 constexpr uint8_t textLength(const char* s) {
@@ -82,12 +84,14 @@ constexpr uint8_t longestName() {
     return best;
 }
 
+/* Each is three times the English, room for a translation: a letter may be
+ * two bytes, and a language's words longer than English's. */
 /* "Level 10: " and the longest name. */
-constexpr uint8_t LEVEL_LINE_MAX = 10 + longestName();
+constexpr uint8_t LEVEL_LINE_MAX = 3 * (10 + longestName());
 /* "quarter past 12" is the longest button. */
-constexpr uint8_t LABEL_MAX = 16;
+constexpr uint8_t LABEL_MAX = 3 * 16;
 /* "What time was it 15 minutes earlier?" is the longest question. */
-constexpr uint8_t PROMPT_MAX = 40;
+constexpr uint8_t PROMPT_MAX = 3 * 40;
 
 inline uint8_t clampLevel(uint8_t level) {
     return level == 0 ? 1 : (level > LEVEL_COUNT ? LEVEL_COUNT : level);
@@ -97,9 +101,9 @@ inline uint16_t poolSize(uint8_t level) { return LEVELS[clampLevel(level) - 1].p
 inline bool numbered(uint8_t level) { return poolSize(level) > 0; }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* Later and earlier: the changes asked about, in minutes; negative is
@@ -148,26 +152,27 @@ inline uint16_t swapped(uint16_t t) {
     return at(m / 5, minutes);
 }
 
-/* One option, written for its button. */
-inline int format(Label label, uint16_t v, char* out, size_t len) {
+/* One option, written for its button. A time in words is translated whole;
+ * a time in digits is not translated at all. */
+inline int format(Label label, uint16_t v, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     switch (label) {
         case Label::Words: {
             const uint16_t t = onClock(v);
             const unsigned m = t % 60;
             const unsigned h = clockHour(t);
             const unsigned next = clockHour(onClock(t + 60));
-            if (m == 0) return snprintf(out, len, "%u o'clock", h);
-            if (m == 15) return snprintf(out, len, "quarter past %u", h);
-            if (m == 30) return snprintf(out, len, "half past %u", h);
-            if (m == 45) return snprintf(out, len, "quarter to %u", next);
-            if (m < 30) return snprintf(out, len, "%u past %u", m, h);
-            return snprintf(out, len, "%u to %u", 60 - m, next);
+            if (m == 0) return snprintf(out, len, tr("%u o'clock"), h);
+            if (m == 15) return snprintf(out, len, tr("quarter past %u"), h);
+            if (m == 30) return snprintf(out, len, tr("half past %u"), h);
+            if (m == 45) return snprintf(out, len, tr("quarter to %u"), next);
+            if (m < 30) return snprintf(out, len, tr("%u past %u"), m, h);
+            return snprintf(out, len, tr("%u to %u"), 60 - m, next);
         }
         case Label::Day:
             return snprintf(out, len, "%02u:%02u", static_cast<unsigned>(v / 60),
                             static_cast<unsigned>(v % 60));
         case Label::Minutes:
-            return snprintf(out, len, "%u min", static_cast<unsigned>(v));
+            return snprintf(out, len, tr("%u min"), static_cast<unsigned>(v));
         case Label::Clock:
         default:
             return snprintf(out, len, "%u:%02u", clockHour(v), static_cast<unsigned>(v % 60));
@@ -175,27 +180,27 @@ inline int format(Label label, uint16_t v, char* out, size_t len) {
 }
 
 /* The line above the buttons. */
-inline int prompt(const Question& q, char* out, size_t len) {
+inline int prompt(const Question& q, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     switch (q.label) {
         case Label::Words:
-            return snprintf(out, len, "Which words say this time?");
+            return snprintf(out, len, "%s", tr("Which words say this time?"));
         case Label::Day:
-            return snprintf(out, len, q.afterMidnight ? "Just after midnight. 24-hour time?"
-                                                      : "It is p.m. Which 24-hour time?");
+            return snprintf(out, len, "%s", q.afterMidnight ? tr("Just after midnight. 24-hour time?")
+                                                            : tr("It is p.m. Which 24-hour time?"));
         case Label::Minutes:
-            return snprintf(out, len, "How many minutes until %u o'clock?",
+            return snprintf(out, len, tr("How many minutes until %u o'clock?"),
                             clockHour(onClock(q.shown + 60)));
         case Label::Clock:
         default:
             break;
     }
     if (q.change > 0) {
-        return snprintf(out, len, "What time will it be %d minutes later?", q.change);
+        return snprintf(out, len, tr("What time will it be %d minutes later?"), q.change);
     }
     if (q.change < 0) {
-        return snprintf(out, len, "What time was it %d minutes earlier?", -q.change);
+        return snprintf(out, len, tr("What time was it %d minutes earlier?"), -q.change);
     }
-    return snprintf(out, len, "Which time is shown?");
+    return snprintf(out, len, "%s", tr("Which time is shown?"));
 }
 
 namespace detail {

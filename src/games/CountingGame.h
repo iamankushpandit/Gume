@@ -14,10 +14,7 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& countingAppMetadata();
+#include "catalog/GameListings.h"
 
 class CountingGame : public AppGame {
 public:

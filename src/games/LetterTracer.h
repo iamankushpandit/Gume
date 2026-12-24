@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "TracingCourse.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
@@ -161,9 +162,11 @@ public:
     void setAids(uint8_t aids);
     /** The tab being traced, for a shell counting finished glyphs by tab. */
     uint8_t setIndex() const { return setIndex_; }
-    /* Words for the "Great job" badge in place of its own, on the glyph just
-     * finished only; the pointer must outlive the badge. */
-    void setNote(const char* note) { note_ = note; }
+    /* The stage the glyph just finished moved the player on to: the "Great
+     * job" badge says "Next: <stage>" in its place, on that glyph only. The
+     * stage is kept rather than its words, which are written as the badge is
+     * drawn, in the language that is current then. */
+    void setNote(const TracingCourse::Stage* next) { note_ = next; }
     void update(AppContext& host, const TouchPoint& touch);
     /* `fullRender` comes from the shell's needsFullRender(), because whether
      * the chrome needs repainting is the Game's business and not the
@@ -342,7 +345,7 @@ private:
     Arrow guide_ = {};
     bool guideShown_ = false;
     uint8_t aids_ = 0;
-    const char* note_ = nullptr;
+    const TracingCourse::Stage* note_ = nullptr;
     /* What the panel actually has, so a partial frame can erase exactly the
      * pixels it drew last time. */
     Arrow guideDrawn_ = {};

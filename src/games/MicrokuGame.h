@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& microkuAppMetadata();
+#include "catalog/GameListings.h"
 
 class MicrokuGame : public AppGame {
 public:
@@ -48,7 +45,9 @@ private:
     int8_t selected_ = -1;
     uint16_t solvedThisRun_ = 0;
     uint8_t bestSize_ = 0;
-    String message_;
+    /* English, translated as it is drawn; the puzzle's own line is a format
+     * taking the size twice. */
+    const char* message_ = "";
     uint32_t messageUntil_ = 0;
     bool solved_ = false;
 };

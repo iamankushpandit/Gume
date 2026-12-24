@@ -42,7 +42,7 @@ struct AppDefinition;
 
 namespace NearbyPlay {
 
-/* How long one notice stays along the bottom before it is removed. Long
+/* How long one notice stays up before it is removed. Long
  * enough to read a short line, short enough that it is gone before it becomes
  * furniture. */
 constexpr uint32_t BANNER_MS = 5000;
@@ -97,6 +97,15 @@ bool active();
  * the best score for that game from the active profile and hands both to the
  * beacon; a no-op when sharing is off or the app records no score. */
 void setActiveApp(Board& board, const AppDefinition* app);
+
+#if GUME_CARD_GAMES
+/* SPIKE: the game byte an app loaded from the card is known by on the air.
+ * It has no place in the registry, so without this it advertised GAME_NONE
+ * and no invitation could name it (NearbySeat::forThisGame was never true).
+ * 0xC0..0xFE, from the file's name; the registry's indices are far below,
+ * and a console that has no such game shows it as no game it knows. */
+void setSpikeGameIndex(uint8_t index);
+#endif
 
 /* Re-read and re-publish the score for the app that is already open. Call
  * after a record is saved, so a peer sees the new number rather than the one

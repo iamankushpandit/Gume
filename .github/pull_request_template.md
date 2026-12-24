@@ -18,7 +18,7 @@ for. It is not acceptable for `main`.
 
 - [ ] `pio run` succeeds
 - [ ] Every `python tools/check_*.py` is clean, and `python tools/run_host_tests.py` if `src/` changed
-- [ ] Used on the device it changes: an ESP32 board, the Attaky Cyber Deck Plus or the Anbernic RG40XX V
+- [ ] Used on the device it changes: an ESP32 board, the Attaky Cyber Deck Plus, the Anbernic RG40XX V, a Raspberry Pi on a television or an Android tablet
 - [ ] Both orientations checked (system/UI screens only — they must read `tft.width()`/`height()`, never `SCREEN_WIDTH`/`SCREEN_HEIGHT`)
 
 **Size figures** (from your own `pio run`, if the firmware changed):
@@ -59,10 +59,13 @@ applied; delete what did not.
       tool cannot hold. Using AI tools is fine and is disclosed in NOTICE.md;
       mention it in the commit body in plain words if it is worth saying.
 
+# Contribution terms
+
+- [ ] I accept the [contribution terms](https://github.com/iamankushpandit/Gume/blob/dev/NOTICE.md#contribution-terms).
+
 <!--
 Targeting: open against `dev` unless you are a maintainer cutting a release.
 Please leave "Allow edits by maintainers" ticked so a check can be fixed for you.
-By opening this PR you agree your contribution is GPL-3.0-or-later. No CLA.
 -->
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->

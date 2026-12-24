@@ -14,10 +14,7 @@
 #include "StatesCourse.h"
 #include "ui/Ui.h"
 #include "StateData.h"
-
-struct AppMetadata;
-
-const AppMetadata& statesAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * US States and capitals.

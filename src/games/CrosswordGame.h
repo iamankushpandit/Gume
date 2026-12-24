@@ -14,10 +14,7 @@
 #include "ui/Ui.h"
 
 #include "CrosswordCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& crosswordAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A small crossword for young players. A word is chosen by pressing one of
  * its squares, or the clue panel for the next word still to do; its clue

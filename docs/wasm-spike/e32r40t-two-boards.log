@@ -1,0 +1,314 @@
+# E32R40T side, 10 KB native stack (spike after 9f4f9ac)
+# The duel app (wasm/duel/duel.wasm, 5,417 bytes) played between an E32R40T
+# (COM8: Wi-Fi connected, beacon and Nearby on) and an E32R28T-1 (COM11:
+# beacon and Nearby on, no Wi-Fi saved), each with the app in its own flash.
+# Device ids are redacted. Lines are as the board printed them.
+
+[wdt] up=240s frames=10742 worst=250ms heap=45732 min=7316 ctx='Profiles'
+[power] t=241 pct=98 mv=4190 ma=-1 charger=-1 cpu=0 mhz=240 state="Awake full WB" Wi-Fi radio="On, modem sleep" BT control="Up"
+[wdt] LOW HEAP 18252 bytes (min 7316, largest block 11764) in 'Profiles'
+[heap] 'Profiles' left 3880 bytes short (49612 -> 45732)
+[wasm] ---- duel.wasm, runtime wasm3 0.5.0, area 480x290
+[wasm] heap before load: free=45732 min=6412 largest=38900 stack_left=4628
+[249672][W][WiFiGeneric.cpp:1062] _eventCallback(): Reason: 8 - ASSOC_LEAVE
+[sleep] wifi station stopped while the panel sleeps
+[wasm] wifi: station stopped for the app, heap 45704 -> 49472
+[wasm] native stack: 10240 B of the heap
+[wasm] SD cs=5: no card in 9 ms, type=0 size=0MB
+[wasm] read from flash:/apps
+[wasm] heap after runtime: free=31428 largest=22516 code_pages=0
+[wasm] heap after parse: free=24976 largest=17396 code_pages=0
+[wasm] linear memory 2048 B (app's __heap_base 1600, cap 49152)
+[wasm] heap after load: free=21860 largest=14324 code_pages=0
+[wasm] heap after compile: free=9012 largest=2676 code_pages=12
+[wasm] heap after freeing the file: free=14448 largest=5364 code_pages=12
+[wasm] app: duel ready
+[wasm] load: file=5417 B read=129.2ms runtime=0.4ms parse=3.9ms load=0.6ms link=2.0ms compile=8.2ms init=2.3ms total=146.5ms
+[wasm] memory: linear=2048 B (cap 49152, app uses 1600 to __heap_base) wasm_stack=1024 B runtime_heap=24768 B largest_block 28660 -> 5364
+[wasm] heap after load: free=14184 min=6412 largest=5364 stack_left=4628
+ok running="duel"
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[ble] game invite to xxxx, session 43
+[wasm] app: invited xxxx session 43
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: they answered
+[wasm] app: they took 1, left 20
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: took 3, left 17
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: they took 1, left 16
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: took 2, left 14
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: they took 1, left 13
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: took 1, left 12
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: they took 3, left 9
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: took 3, left 6
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: they took 1, left 5
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: took 3, left 2
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14040 bytes (min 7316, largest block 5364) in 'Wasm'
+[wasm] app: won: they took the last stone
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[power] t=301 pct=98 mv=4152 ma=-1 charger=-1 cpu=5 mhz=240 state="Awake full B" Wi-Fi radio="On, modem sleep" BT control="Up"
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'Wasm'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[power] t=361 pct=98 mv=4156 ma=-1 charger=-1 cpu=0 mhz=240 state="Saver full B" Wi-Fi radio="On, modem sleep" BT control="Up"
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14184 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[power] t=421 pct=98 mv=4200 ma=-1 charger=-1 cpu=0 mhz=240 state="Saver full B" Wi-Fi radio="On, modem sleep" BT control="Up"
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[power] t=481 pct=98 mv=4206 ma=-1 charger=-1 cpu=0 mhz=240 state="Saver full B" Wi-Fi radio="On, modem sleep" BT control="Up"
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+[wdt] LOW HEAP 14212 bytes (min 7316, largest block 5364) in 'ScreenSaver'
+
+## duel.log as kept
+  249664 ---- duel.wasm, runtime wasm3 0.5.0, area 480x290
+  249665 heap before load: free=45732 min=6412 largest=38900 stack_left=4628
+  249785 wifi: station stopped for the app, heap 45704 -> 49472
+  249796 native stack: 10240 B of the heap
+  249925 read from flash:/apps
+  249926 heap after runtime: free=31428 largest=22516 code_pages=0
+  249930 heap after parse: free=24976 largest=17396 code_pages=0
+  249941 linear memory 2048 B (app's __heap_base 1600, cap 49152)
+  249942 heap after load: free=21860 largest=14324 code_pages=0
+  249952 heap after compile: free=9012 largest=2676 code_pages=12
+  249965 app: duel ready
+  253342 app: invited xxxx session 43
+  258425 app: they answered
+  258523 app: they took 1, left 20
+  260016 app: took 3, left 17
+  264597 app: they took 1, left 16
+  266093 app: took 2, left 14
+  271691 app: they took 1, left 13
+  273189 app: took 1, left 12
+  278793 app: they took 3, left 9
+  280287 app: took 3, left 6
+  284861 app: they took 1, left 5
+  286359 app: took 3, left 2
+  291941 app: won: they took the last stone
+  492406 mark duel        242429ms frames=2521 fps_avg=48.9 fps_min=10.1 frame_ms_avg=0.81 frame_ms_max=94.95 native=53% calls/frame=0 free=10952 largest=4340 stack_deepest=7936

@@ -17,6 +17,8 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include <atomic>
+
 namespace Watchdog {
 namespace {
 
@@ -56,6 +58,12 @@ volatile bool armed_ = false;
 volatile bool paused_ = false;
 volatile uint8_t pauseDepth_ = 0;   // pause() nests: DNS inside a probe, etc.
 volatile bool started_ = false;
+/* heldOutsideScreens(): what is held on purpose by something whose life is
+ * not a screen's. Atomic, because the data partition is mounted by whichever
+ * task reads it first. */
+std::atomic<int32_t> heldOutside_{0};
+/* borrowedOutsideScreens(): a look at the card has heap of its own just now. */
+std::atomic<bool> borrowed_{false};
 
 char context_[CONTEXT_MAX] = "boot";
 LastRun lastRun_;
@@ -334,12 +342,29 @@ uint8_t heapFragmentation() {
     return static_cast<uint8_t>(100UL - (largest * 100UL) / freeHeap);
 }
 
+void heldOutsideScreens(int32_t bytes) {
+    heldOutside_.fetch_add(bytes);
+}
+
+void borrowedOutsideScreens(bool on) {
+    borrowed_.store(on);
+}
+
+uint32_t screenHeap() {
+    const int32_t held = heldOutside_.load();
+    return ESP.getFreeHeap() + static_cast<uint32_t>(held > 0 ? held : 0);
+}
+
 void noteScreenLeft(const char* screen, uint32_t heapAtEntry) {
     if (heapAtEntry == 0) {
         return;   // no baseline captured, nothing to compare against
     }
-    const uint32_t now = ESP.getFreeHeap();
-    if (heapAtEntry > now && (heapAtEntry - now) >= SCREEN_LEAK_WARN_BYTES) {
+    /* Both ends of the comparison are screenHeap(): what the card watcher and
+     * the allocations made once for the console's life took meanwhile is not
+     * the screen's. Nothing is said while a look has the card mounted: those
+     * bytes are the look's and are back in a moment. */
+    const uint32_t now = screenHeap();
+    if (!borrowed_.load() && heapAtEntry > now && (heapAtEntry - now) >= SCREEN_LEAK_WARN_BYTES) {
         Serial.printf("[heap] '%s' left %lu bytes short (%lu -> %lu)\n",
                       screen == nullptr ? "?" : screen,
                       static_cast<unsigned long>(heapAtEntry - now),
@@ -350,7 +375,7 @@ void noteScreenLeft(const char* screen, uint32_t heapAtEntry) {
     if (frag >= FRAGMENTATION_WARN_PCT) {
         Serial.printf("[heap] fragmentation %u%% after '%s' (free %lu, largest %lu)\n",
                       frag, screen == nullptr ? "?" : screen,
-                      static_cast<unsigned long>(now),
+                      static_cast<unsigned long>(ESP.getFreeHeap()),
                       static_cast<unsigned long>(ESP.getMaxAllocHeap()));
     }
 }

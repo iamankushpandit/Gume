@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 /* Board geometry and every pixel of Go.
  *
  * Nothing on the board repaints wholesale during play. Each point has a
@@ -130,18 +134,19 @@ void GoGame::drawResult(Ui::Renderer& tft) const {
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 8, Ui::surface());
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 8, Ui::warning());
 
-    char title[32];
+    char title[96];   // three times the English, for a translation
     const uint8_t w = state_.winner;
     const uint8_t l = Go::other(w);
     if (Go::isCapture(state_.rules)) {
-        snprintf(title, sizeof(title), "%.10s wins!", sideName(w));
+        snprintf(title, sizeof(title), tr("%s wins!"), sideLabel(w));
     } else {
         const int16_t by = static_cast<int16_t>(score_.half[w] - score_.half[l]);
-        snprintf(title, sizeof(title), "%.10s wins by %d.%d", sideName(w), by / 2, (by % 2) * 5);
+        snprintf(title, sizeof(title), tr("%s wins by %d.%d"), sideLabel(w), by / 2, (by % 2) * 5);
     }
     /* On portrait's narrower card a long title ("White wins by 12.5") is
-     * asked again at font 2 rather than running past the card's edge. */
-    const uint8_t titleFont = tall_ && tft.textWidth(title, 4) > r.w - 16 ? 2 : 4;
+     * asked again at font 2 rather than running past the card's edge; so is
+     * a translation's, on either card. */
+    const uint8_t titleFont = tft.textWidth(title, Ui::Type::Display) > r.w - 16 ? 2 : 4;
     Ui::drawLabel(tft, Rect{static_cast<int16_t>(r.x + 8), static_cast<int16_t>(r.y + 6),
                             static_cast<int16_t>(r.w - 16), 22},
                   title, Ui::warning(), titleFont, Align::Center);
@@ -152,44 +157,48 @@ void GoGame::drawResult(Ui::Renderer& tft) const {
     const int16_t colW = static_cast<int16_t>(r.x + (tall_ ? 188 : 215));
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::text(), Ui::surface());
-    tft.drawString("Black", colB, r.y + 40, 2);
-    tft.drawString("White", colW, r.y + 40, 2);
+    tft.drawString(tr("Black"), colB, r.y + 40, Ui::Type::Text);
+    tft.drawString(tr("White"), colW, r.y + 40, Ui::Type::Text);
 
     const char* labels[3];
     uint16_t b[3];
     uint16_t wv[3];
     uint8_t rows = 0;
     if (Go::isCapture(state_.rules)) {
-        labels[rows] = "Stones captured";
+        labels[rows] = Lang::key("Stones captured");
         b[rows] = state_.captured[Go::BLACK];
         wv[rows] = state_.captured[Go::WHITE];
         ++rows;
-        labels[rows] = "Needed to win";
+        labels[rows] = Lang::key("Needed to win");
         b[rows] = wv[rows] = Go::captureTarget(state_.rules);
         ++rows;
     } else if (state_.rules == Go::Rules::Area) {
-        labels[0] = "Stones on the board";
+        labels[0] = Lang::key("Stones on the board");
         b[0] = score_.stones[Go::BLACK];
         wv[0] = score_.stones[Go::WHITE];
-        labels[1] = "Points surrounded";
+        labels[1] = Lang::key("Points surrounded");
         b[1] = score_.territory[Go::BLACK];
         wv[1] = score_.territory[Go::WHITE];
         rows = 2;
     } else {
-        labels[0] = "Points surrounded";
+        labels[0] = Lang::key("Points surrounded");
         b[0] = score_.territory[Go::BLACK];
         wv[0] = score_.territory[Go::WHITE];
-        labels[1] = "Prisoners";
+        labels[1] = Lang::key("Prisoners");
         b[1] = score_.prisoners[Go::BLACK];
         wv[1] = score_.prisoners[Go::WHITE];
         rows = 2;
     }
     int16_t y = static_cast<int16_t>(r.y + 60);
     char n[12];
+    /* A label runs from the card's edge to short of Black's column. */
+    const int16_t labelW = static_cast<int16_t>(colB - 18 - (r.x + 14));
+    char label[64];
     for (uint8_t i = 0; i < rows; ++i) {
         tft.setTextDatum(ML_DATUM);
         tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(labels[i], r.x + 14, y, 1);
+        Ui::fitInto(tft, tr(labels[i]), label, sizeof(label), labelW, Ui::Type::Caption);
+        tft.drawString(label, r.x + 14, y, Ui::Type::Caption);
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(Ui::text(), Ui::surface());
         snprintf(n, sizeof(n), "%u", static_cast<unsigned>(b[i]));
@@ -201,7 +210,8 @@ void GoGame::drawResult(Ui::Renderer& tft) const {
     if (!Go::isCapture(state_.rules)) {
         tft.setTextDatum(ML_DATUM);
         tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString("Komi", r.x + 14, y, 1);
+        Ui::fitInto(tft, tr("Komi"), label, sizeof(label), labelW, Ui::Type::Caption);
+        tft.drawString(label, r.x + 14, y, Ui::Type::Caption);
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(Ui::text(), Ui::surface());
         tft.drawString("-", colB, y, 2);
@@ -211,21 +221,22 @@ void GoGame::drawResult(Ui::Renderer& tft) const {
         tft.drawFastHLine(r.x + 14, y - 4, r.w - 28, Ui::outline());
         tft.setTextDatum(ML_DATUM);
         tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString("Total", r.x + 14, y + 6, 2);
+        Ui::fitInto(tft, tr("Total"), label, sizeof(label), labelW, Ui::Type::Text);
+        tft.drawString(label, r.x + 14, y + 6, Ui::Type::Text);
         tft.setTextDatum(MC_DATUM);
         snprintf(n, sizeof(n), "%d%s", score_.half[Go::BLACK] / 2,
                  score_.half[Go::BLACK] % 2 ? ".5" : "");
-        tft.setTextColor(w == Go::BLACK ? Ui::success() : Ui::text(), Ui::surface());
+        tft.setTextColor(Ui::readOn(w == Go::BLACK ? Ui::success() : Ui::text(), Ui::surface()), Ui::surface());
         tft.drawString(n, colB, y + 6, 4);
         snprintf(n, sizeof(n), "%d%s", score_.half[Go::WHITE] / 2,
                  score_.half[Go::WHITE] % 2 ? ".5" : "");
-        tft.setTextColor(w == Go::WHITE ? Ui::success() : Ui::text(), Ui::surface());
+        tft.setTextColor(Ui::readOn(w == Go::WHITE ? Ui::success() : Ui::text(), Ui::surface()), Ui::surface());
         tft.drawString(n, colW, y + 6, 4);
     }
     tft.setTextDatum(TL_DATUM);
-    Ui::drawButton(tft, resultButtonRect(0), mode_ == Mode::Remote ? "Lobby" : "Play again",
+    Ui::drawButton(tft, resultButtonRect(0), mode_ == Mode::Remote ? tr("Lobby") : tr("Play again"),
                    Ui::panel(), Ui::outline(), Ui::text());
-    Ui::drawButton(tft, resultButtonRect(1), "Done", Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawButton(tft, resultButtonRect(1), tr("Done"), Ui::panel(), Ui::outline(), Ui::text());
 }
 
 // ---- render -------------------------------------------------------------------------------

@@ -51,6 +51,7 @@
 #include "ui/FocusMath.h"
 #include "ui/LauncherLayout.h"
 #include "ui/RingColour.h"
+#include "ui/Stops.h"
 
 namespace {
 
@@ -123,7 +124,9 @@ RingColour::Tones ringTones(const Focus::Target& t) {
 Focus::Target headerTarget(const Rect& r, uint16_t ground, uint16_t ink, Focus::Ring ring) {
     Focus::Target t;
     t.box = r;
-    t.radius = 4;
+    /* Rounded where the theme rounds its buttons and tiles, square where it
+     * squares them, like the ring on a control, which takes the control's own. */
+    t.radius = Ui::cornerRadius() > 0 ? 4 : 0;
     t.fill = ground;
     t.outline = ground;
     t.ink = ink;
@@ -160,6 +163,8 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
         add(LauncherLayout::profileRect(mode, w), Focus::Ring::Under);
         add(LauncherLayout::lockRect(mode, w));
         if (Board::hasSound()) add(LauncherLayout::speakerRect(mode, w));
+        add(LauncherLayout::phoneRect(mode, w));
+        add(LauncherLayout::rotateRect(mode, w));
         if (Ui::settingsShown()) add(LauncherLayout::gearRect(mode, w));   // the admin's only
         return n;
     }
@@ -167,6 +172,12 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
     if (activeGame_->headerControls(w, h, lock, speaker)) {
         add(lock);
         if (Board::hasSound()) add(speaker);
+        Rect phone{};
+        activeGame_->headerPhone(w, phone);
+        add(phone);
+        Rect rotate{};
+        activeGame_->headerRotate(w, rotate);
+        add(rotate);
         return n;
     }
     ground = Ui::bar();
@@ -174,6 +185,8 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
     add(LauncherLayout::topBarHomeRect(), Focus::Ring::Inset);
     add(LauncherLayout::topBarLockRect(w));
     if (Board::hasSound()) add(LauncherLayout::topBarSpeakerRect(w));
+    add(LauncherLayout::topBarPhoneRect(w));
+    add(LauncherLayout::topBarRotateRect(w));
     if (Ui::settingsShown()) add(LauncherLayout::topBarSettingsRect(w));   // the admin's only
     return n;
 }
@@ -267,12 +280,17 @@ void BrainoApp::selectorPaintRing(const Focus::Target& t, bool on) {
         renderer_.fillRect(b.x + 6, b.y + b.h - 5, b.w - 12, 2, on ? ring : t.fill);
     } else if (t.ring == Focus::Ring::Around) {
         /* In the gap the header leaves round a glyph: two rows of the ring,
-         * on a ground and beside a glyph it was measured against. */
-        renderer_.drawRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2, on ? ring : ground);
-        renderer_.drawRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4, on ? ring : ground);
+         * on a ground and beside a glyph it was measured against, with the
+         * theme's corners (headerTarget()). Taken off by the same two
+         * outlines in the ground's colour. */
+        const int16_t r = t.radius;
+        renderer_.drawRoundRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2, r > 0 ? r + 1 : 0, on ? ring : ground);
+        renderer_.drawRoundRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4, r > 0 ? r + 2 : 0, on ? ring : ground);
     } else if (t.ring == Focus::Ring::Inset) {
-        renderer_.drawRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, on ? ring : ground);
-        renderer_.drawRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4, on ? ring : ground);
+        const int16_t r1 = t.radius > 1 ? static_cast<int16_t>(t.radius - 1) : 0;
+        const int16_t r2 = t.radius > 2 ? static_cast<int16_t>(t.radius - 2) : 0;
+        renderer_.drawRoundRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, r1, on ? ring : ground);
+        renderer_.drawRoundRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4, r2, on ? ring : ground);
     } else if (t.ring == Focus::Ring::Under) {
         renderer_.fillRect(b.x, b.y + b.h - 2, b.w, 2, on ? ring : ground);
     } else if (b.w > 8 && b.h > 8) {
@@ -348,7 +366,7 @@ void BrainoApp::selectorMove(int dx, int dy) {
     for (int i = 0; i < n; ++i) {
         if (sameBox(targets[i].box, sel_.sel.box)) at = i;
     }
-    if (at < 0) at = FocusMath::nearest(boxes, n, centreX(sel_.sel.box), centreY(sel_.sel.box));
+    if (at < 0) at = FocusMath::follow(boxes, n, toBox(sel_.sel));
     const FocusMath::Box& from = boxes[at];
 
     int next = FocusMath::step(boxes, n, from, dx, dy);
@@ -485,7 +503,7 @@ uint8_t BrainoApp::selectorFrame(TouchPoint& touch, const FrameKeys& keys) {
         Rect r;
         if (pressed(PagePrev) && Focus::pager(false, r)) {
             selectorTap(centreX(r), centreY(r));
-        } else if (pressed(PageNext) && Focus::pager(true, r)) {
+        } else if (pressed(PageNext) && (Focus::pager(true, r) || Ui::pageOn(r))) {
             selectorTap(centreX(r), centreY(r));
         } else if (pressed(Tab)) {
             if (Focus::nextTab(r) || selectorSettingsRect(r)) selectorTap(centreX(r), centreY(r));
@@ -646,7 +664,7 @@ void BrainoApp::paintSelector(bool repainted) {
     if (at < 0) {
         FocusMath::Box* boxes = s_boxes;
         for (int i = 0; i < n; ++i) boxes[i] = toBox(targets[i]);
-        at = FocusMath::nearest(boxes, n, centreX(sel_.sel.box), centreY(sel_.sel.box));
+        at = FocusMath::follow(boxes, n, toBox(sel_.sel));
     }
     sel_.sel = targets[at];
     selectorPaintRing(sel_.sel, true);

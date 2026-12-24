@@ -17,6 +17,22 @@ namespace LauncherLayout {
 Rect topBarSettingsRect(int16_t screenW);
 /* Mute/unmute, right of the padlock and the same size. See Ui::CONTROL_H. */
 Rect topBarSpeakerRect(int16_t screenW);
+/* The phone control, right of the speaker and the same size, where phones are
+ * offered (hal/PhoneLink.h). An empty rect anywhere they are not, and nothing
+ * then moves to make room for it. The launcher, the player picker and the
+ * first-time setup have it in the same place: after the speaker. */
+Rect topBarPhoneRect(int16_t screenW);
+Rect phoneRect(Board::LayoutMode mode, int16_t screenW);
+Rect pickerPhoneRect(int16_t screenW);
+Rect setupPhoneRect(int16_t screenW);
+/* The rotation lock, the last of the controls: after the phone where phones
+ * are offered, after the speaker where they are not. Only on a device whose
+ * pose can turn the screen (hal/DevicePose.h); an empty rect everywhere else,
+ * every ESP32 board among them, and nothing then moves to make room for it. */
+Rect topBarRotateRect(int16_t screenW);
+Rect rotateRect(Board::LayoutMode mode, int16_t screenW);
+Rect pickerRotateRect(int16_t screenW);
+Rect setupRotateRect(int16_t screenW);
 
 /* The shared top bar's two left-hand controls. Home has always been there;
  * Lock sits beside it, which is why the home slot narrowed from 42px to 32px
@@ -60,6 +76,16 @@ int16_t syncCx(Board::LayoutMode mode, int16_t screenW);
 int16_t wifiCx(Board::LayoutMode mode, int16_t screenW);
 int16_t batteryLeft(Board::LayoutMode mode, int16_t screenW);
 int16_t bleCx(Board::LayoutMode mode, int16_t screenW);
+#if GUME_CARD_GAMES
+/* SPIKE: the SD card badge's left edge -- whether a card was in the slot
+ * when the console last looked. In landscape it, the rune and the tag sit
+ * on the top row, left of the clock, so the badge row is the controls,
+ * Wi-Fi and the battery alone; in portrait, where the clock's row already
+ * holds the badges, between the padlock and the rune. statusSpikeCy() is
+ * the row the three are centred on. */
+int16_t sdLeft(Board::LayoutMode mode, int16_t screenW);
+int16_t statusSpikeCy(Board::LayoutMode mode);
+#endif
 /* THIS CONSOLE'S TAG -- the four characters other consoles see it as
  * (BleBeacon::configured().deviceId) -- written left of the rune while the
  * beacon is on the air, so people in a room can tell each other their
@@ -119,10 +145,6 @@ struct Grid {
     uint8_t cols;
     uint8_t rows;
 };
-/* The short side the Android build lays its frame out to have at least
- * (HostPlatformAndroid.cpp's findPanel()): room for a portrait grid with
- * readable tiles. */
-constexpr int16_t DENSE_PORTRAIT_MIN_W = 320;
 /** The most tiles any grid puts on one page. */
 constexpr uint8_t MAX_PAGE_SIZE = 9;
 /* Mute/unmute on the launcher's own header, beside the padlock. */

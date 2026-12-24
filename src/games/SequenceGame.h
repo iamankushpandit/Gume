@@ -14,10 +14,7 @@
 #include "ui/Ui.h"
 
 #include "CalendarCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& sequenceAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Calendar: a course in the week and the year. Each of the two buttons is a
  * track with its own level; what each level asks, and the wrong tiles, are
@@ -48,6 +45,9 @@ private:
     Course::QuestionDeck deck_;
     CalendarCourse::Question q_;
     uint16_t item_ = 0;
+    /* The question's own random number, so that its words can be made again
+     * as they are drawn, in the language that is current: q_ keeps English. */
+    uint32_t rnd_ = 0;
     bool    announce_  = false;
     bool    banner_    = false;
     int8_t  selected_  = -1;

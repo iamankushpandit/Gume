@@ -2,8 +2,9 @@
 
 The typeface the Linux build draws its text in, at the panel's own
 resolution, instead of the ESP32's bitmap fonts. It is compiled into the
-`braino` binary (`host/cmake/EmbedFont.cmake`), so the PC build and the
-RG40XX V image carry it without installing anything.
+`braino` binary (`host/cmake/EmbedFont.cmake`), so every Linux build -- the
+PC program, the RG40XX V and Raspberry Pi images, the Android program and
+the web build -- carries it without installing anything.
 
 **The ESP32 boards carry part of it too.** Their own bitmap fonts are English
 only, so `tools/gen_lang.py` draws the accented, Cyrillic and Hindi letters

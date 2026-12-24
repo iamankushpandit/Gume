@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+# Applied over the Raspberry Pi kernel's bcmrpi_defconfig (BCM2835, ARMv6).
+CONFIG_LOCALVERSION="-braino"
+# Nothing but Braino ever draws on the television: no text console, so the
+# screen stays dark from power-on until Braino's splash. Boot messages go to
+# the serial port only (cmdline.txt).
+# CONFIG_FRAMEBUFFER_CONSOLE is not set
+# CONFIG_LOGO is not set
+# No IPv6 at all, as on every Braino image: left on, the kernel would give wlan0
+# an address built from the radio's MAC, and Braino's requests would carry
+# it. board/post-build.sh fails the build if it comes back.
+# CONFIG_IPV6 is not set
+# A television's remote over HDMI-CEC arrives as an input device, which
+# Braino reads like a keyboard (host/src/HostEvdevKeys.cpp).
+CONFIG_RC_CORE=y
+CONFIG_MEDIA_CEC_RC=y
+CONFIG_RC_MAP=y
+# Not used by Braino.
+# CONFIG_KVM is not set
+# CONFIG_VIRTUALIZATION is not set
+# CONFIG_WIREGUARD is not set
+# CONFIG_NFSD is not set
+# CONFIG_NFS_FS is not set
+# CONFIG_BTRFS_FS is not set
+# CONFIG_F2FS_FS is not set
+# Modules uncompressed: the image's modprobe is BusyBox's, built without
+# gzip or xz, which hands a compressed module to the kernel as it is
+# ("Invalid ELF header magic", found booting the image in QEMU), so no
+# driver loaded -- Wi-Fi and CEC included. On 6.12 compression is a switch
+# of its own; MODULE_COMPRESS_NONE no longer exists.
+# CONFIG_MODULE_COMPRESS is not set

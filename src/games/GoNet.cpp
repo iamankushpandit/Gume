@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 /* Go on two consoles, and the lobby that starts it.
  *
  * Everything on the air is the nearby service's two-player turn -- the same
@@ -157,12 +161,10 @@ bool GoGame::startRemote(AppContext& host, const NearbySeat& seat, uint8_t sessi
     haveAck_ = false;
     lastWordAtMs_ = 0;   // whatever was left on the air is replaced by this game
     if (waiting) {
-        char line[26];
-        snprintf(line, sizeof(line), "Asking %.10s...", sideName(Go::other(humanColour_)));
-        setMessage(line);
+        setMessage(Lang::key("Asking %s..."), Go::other(humanColour_));
     } else {
         publishOurs(host);   // ply 0, 0,0: our presence is the acceptance
-        setMessage(humanTurn() ? "Tap a point" : "Their move first");
+        setMessage(humanTurn() ? Lang::key("Tap a point") : Lang::key("Their move first"));
         saveGame(host);
     }
     return true;
@@ -181,7 +183,7 @@ void GoGame::sendWord(AppContext& host, Go::Net::Kind kind, uint16_t p) {
 bool GoGame::remoteMayMark(AppContext& host) {
     if (mode_ != Mode::Remote || peerCaughtUp()) return true;
     host.beepError();   // our last word is still on its way to them
-    setMessage("Wait for them...");
+    setMessage(Lang::key("Wait for them..."));
     markDirty();
     return false;
 }
@@ -217,7 +219,7 @@ void GoGame::pollRemote(AppContext& host) {
             confirmUntilMs_ = 0;
             publishOurs(host);
             saveGame(host);
-            setMessage(humanTurn() ? "Tap a point" : "Their move first");
+            setMessage(humanTurn() ? Lang::key("Tap a point") : Lang::key("Their move first"));
             turnStale_ = buttonsStale_ = true;
             markFullDirty();
             return;
@@ -238,7 +240,8 @@ void GoGame::pollRemote(AppContext& host) {
             } else {
                 /* Theirs is a game this console cannot play. Back to the
                  * lobby, whose row for them says why. */
-                snprintf(lobbyNote_, sizeof(lobbyNote_), "That game cannot be played here");
+                lobbyNote_ = Lang::key("That game cannot be played here");
+                lobbyNoteWho_[0] = 0;
                 mode_ = Mode::Lobby;
                 lobbyStale_ = true;
                 refreshSeats(host);
@@ -272,9 +275,7 @@ void GoGame::pollRemote(AppContext& host) {
         const uint8_t ahead = static_cast<uint8_t>((t.ply - theirPly_) & 0x7F);
         if (ahead != 1 && ahead != 2) return;
         theirPly_ = t.ply;
-        char note[32];
-        snprintf(note, sizeof(note), "%s ended the game", who);
-        leaveRemote(host, note);
+        leaveRemote(host, Lang::key("%s ended the game"), who);
         return;
     }
 
@@ -323,9 +324,7 @@ void GoGame::pollRemote(AppContext& host) {
                 finishGame(host);
             } else {
                 saveGame(host);
-                char line[26];
-                snprintf(line, sizeof(line), "%.10s agrees. You?", who);
-                setMessage(line);
+                setMessage(Lang::key("%s agrees. You?"), Go::other(humanColour_));
                 host.playSound(Sound::Reveal);
                 markDirty();
             }
@@ -350,12 +349,10 @@ bool GoGame::updatePause(AppContext& host, const TouchPoint& touch, uint32_t now
         if (watch_.state() != before) {
             /* Away is heard but in no game of ours: it lost the game or
              * began another, which silence is not. */
-            const char* what = watch_.state() == NearbyWatch::State::Gone   ? "out of range"
-                               : watch_.state() == NearbyWatch::State::Away ? "not in game"
-                                                                            : "gone quiet";
-            char line[26];
-            snprintf(line, sizeof(line), "%.10s %s", sideName(Go::other(humanColour_)), what);
-            setMessage(line);
+            setMessage(watch_.state() == NearbyWatch::State::Gone   ? Lang::key("%s out of range")
+                       : watch_.state() == NearbyWatch::State::Away ? Lang::key("%s not in game")
+                                                                    : Lang::key("%s gone quiet"),
+                       Go::other(humanColour_));
             /* A ghost left from before the pause would make the first tap
              * afterwards play a stone. */
             setGhost(Go::NO_POINT);
@@ -364,9 +361,9 @@ bool GoGame::updatePause(AppContext& host, const TouchPoint& touch, uint32_t now
     }
     if (watch_.resumed()) {
         host.playSound(Sound::Pop);
-        setMessage(phase_ == Phase::Marking ? "Tap groups that cannot live"
-                   : humanTurn()             ? "Tap a point"
-                                             : "Their move");
+        setMessage(phase_ == Phase::Marking ? Lang::key("Tap groups that cannot live")
+                   : humanTurn()             ? Lang::key("Tap a point")
+                                             : Lang::key("Their move"));
         pausePainted_ = false;
         markFullDirty();
     }
@@ -402,7 +399,7 @@ void GoGame::drawPause(Ui::Renderer& tft) {
     }
     const Rect area = boardRect();
     if (!pausePainted_) {
-        watch_.draw(tft, area, sideName(Go::other(humanColour_)), nullptr);
+        watch_.draw(tft, area, sideLabel(Go::other(humanColour_)), nullptr);
         pausePainted_ = true;
         pauseSecondsDrawn_ = watch_.silentSeconds();
     } else if (pauseSecondsDrawn_ != watch_.silentSeconds()) {

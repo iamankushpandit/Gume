@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT SHAPE ARITH TEACHES, LEVEL BY LEVEL.
  *
  * The game used to ask one thing: a sum of two groups of one to four shapes,
@@ -61,14 +63,14 @@ struct Level {
 /* Pools: 10 + 10 + 35 + 35 + 40 + 39 + 36 + 36. Each is the number of items
  * make() numbers below; the test checks every one of them. */
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Add to five", 10},            // a + b <= 5
-    {"Take away to five", 10},      // a 2..5, b 1..a-1
-    {"Add to ten", 35},             // a + b = 6..10
-    {"Take away to ten", 35},       // a 6..10, b 1..a-1
-    {"Zero", 40},                   // a + 0, 0 + a, a - 0, a - a
-    {"How many more", 39},          // a + ? = whole, whole 5..10
-    {"Past ten", 36},               // a + b = 11..18, a, b 2..9
-    {"Back past ten", 36},          // a 11..18 take away b 2..9, left 2..9
+    {Lang::key("Add to five"), 10},            // a + b <= 5
+    {Lang::key("Take away to five"), 10},      // a 2..5, b 1..a-1
+    {Lang::key("Add to ten"), 35},             // a + b = 6..10
+    {Lang::key("Take away to ten"), 35},       // a 6..10, b 1..a-1
+    {Lang::key("Zero"), 40},                   // a + 0, 0 + a, a - 0, a - a
+    {Lang::key("How many more"), 39},          // a + ? = whole, whole 5..10
+    {Lang::key("Past ten"), 36},               // a + b = 11..18, a, b 2..9
+    {Lang::key("Back past ten"), 36},          // a 11..18 take away b 2..9, left 2..9
 };
 
 constexpr uint8_t textLength(const char* s) {
@@ -88,7 +90,9 @@ constexpr uint8_t longestName() {
 
 /* "Level 8: " is nine characters; one digit is all the ladder needs. */
 static_assert(LEVEL_COUNT <= 9, "the level line has room for one digit");
-constexpr uint8_t LEVEL_LINE_MAX = 9 + longestName();
+/* Room for a translation: a letter may be two bytes, and a language's words
+ * longer than English's. */
+constexpr uint8_t LEVEL_LINE_MAX = 3 * (9 + longestName());
 
 inline uint8_t clampLevel(uint8_t level) {
     return level == 0 ? 1 : (level > LEVEL_COUNT ? LEVEL_COUNT : level);
@@ -102,9 +106,9 @@ inline const char* levelName(uint8_t level) {
     return LEVELS[clampLevel(level) - 1].name;
 }
 
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 struct Question {

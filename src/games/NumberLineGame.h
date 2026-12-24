@@ -13,10 +13,7 @@
 #include "ui/Ui.h"
 
 #include "NumberLineCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& numberLineAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course in the number line: what each level asks, and the wrong options,
  * are in NumberLineCourse.h; this is the screen. */

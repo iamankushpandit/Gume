@@ -40,24 +40,7 @@ namespace {
 constexpr uint32_t CPU_THINK_MS = 650;
 constexpr uint32_t CPU_SLICE_US = 4000;
 
-constexpr AppMetadata CHESS_METADATA = {
-    "chess",
-    "Chess",
-    nullptr,
-    "Friend or computer.",
-    "Chess",
-    "A friend or the computer. Tap to see moves.",
-    nullptr,
-    LauncherIcon::Chess,
-    32,
-    true,
-};
-
 }   // namespace
-
-const AppMetadata& chessAppMetadata() {
-    return CHESS_METADATA;
-}
 
 const char* ChessGame::title() const {
     return chessAppMetadata().screenTitle != nullptr
@@ -137,7 +120,6 @@ void ChessGame::begin(AppContext& host) {
     openSaved(host);
     markFullDirty();
 }
-
 
 /* Leaving the screen does not end a game played across consoles: only End
  * game does. So a nearby game's last move stays on the air while this console
@@ -402,7 +384,6 @@ void ChessGame::refreshStatus() {
     }
     statusStale_ = true;
 }
-
 
 void ChessGame::update(AppContext& host, const TouchPoint& touch) {
     /* The player pressed this console's invitation on the launcher and said

@@ -52,6 +52,7 @@ import math
 import os
 import random
 import sys
+import tempfile
 
 # The licence notice these generators emit into what they write. One
 # definition, in the checker that looks for it -- a second copy of a
@@ -61,10 +62,12 @@ from check_licenses import header_for
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # The font is not committed -- it is 9MB and Braino ships geometry, not fonts.
-# Point this at a local copy to regenerate.
+# Point this at a local copy to regenerate, or leave one in the temporary
+# folder under this name.
 FONT = os.environ.get(
     'CURSIVE_FONT',
-    r'C:/Users/Ankus/AppData/Local/Temp/FrbAmericanCursiveArrowpath-0WLvr.otf')
+    os.path.join(tempfile.gettempdir(),
+                 'FrbAmericanCursiveArrowpath-0WLvr.otf'))
 
 # THE BOX THESE GLYPHS ARE AUTHORED IN, and it is not square.
 #

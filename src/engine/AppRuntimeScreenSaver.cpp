@@ -13,9 +13,11 @@
 
 #include <math.h>
 #include "AppVersion.h"
+#include "hal/RadioDuty.h"
 #include "hal/SleepPower.h"
 #include "hal/SystemSuspend.h"
 #include "hal/Watchdog.h"
+#include "ui/Stops.h"
 
 /* See the comment on the declaration: idle ends an admin session, for the
  * same reason a reboot does. Both idle entries call it, so there is no way
@@ -25,6 +27,35 @@ void BrainoApp::endAdminSessionForIdle() {
     if (!board_.isAdminProfile(board_.activeProfile())) return;
     board_.setActiveProfile(Board::GUEST_INDEX);
     adminEndedByIdle_ = true;
+}
+
+/* A room is playing on its phones, so the console is awake, and nobody has
+ * been at its controls for the idle time. The session ends as it would have
+ * with nobody there, but with no saver, no dark panel and no lock screen put
+ * in front of the room. A group game is drawn over all of this and goes on.
+ *
+ * What is under it, or on the screen by itself:
+ *
+ *   - A game goes on as it stands, as Guest's. There is nothing of the
+ *     administrator's in one to guard, and it may be the quiz the room is
+ *     buzzing in on. Its practice record is closed: what is answered from here
+ *     is not the administrator's.
+ *   - Anything else is what a wake from idle makes of it
+ *     (resumeUnderlyingScreen()): one of the administrator's own screens, or a
+ *     game from a card, goes Home; another screen is started over; a setup is
+ *     put away, or asks for the PIN. */
+void BrainoApp::endAdminSessionUnderPlay(uint32_t nowMs) {
+    idle_.sessionEnded(nowMs);
+    endAdminSessionForIdle();
+    if (games_.playable.holds(activeGame_)) {
+        adminEndedByIdle_ = false;   // answered here: nothing is started over later
+        if (practiceOn_) practiceBegin(practiceLog_.levels);
+        requestChromeRender();       // the gear goes with the session
+        return;
+    }
+    ssavPrevView_ = view_;
+    idleSinceMs_ = nowMs;
+    resumeUnderlyingScreen();
 }
 
 void BrainoApp::enterScreenSaver() {
@@ -117,7 +148,9 @@ void BrainoApp::wakeFromSleep() {
          * owner unlocks. The join itself is the state machine's and does not
          * block. */
         SleepPower::restoreClock();
-        board_.wakeWifiFromSleep();
+        /* Where the station is on demand, waking the panel is not work for
+         * it: Board::tickRadioDuty() starts it when something is due. */
+        if (!RadioDuty::stationOnDemand()) board_.wakeWifiFromSleep();
         board_.displayWake();
         /* The lock screen's first paint goes inside the guard as well. The
          * panel has to be painted in the same frame it lights -- otherwise it
@@ -135,7 +168,7 @@ void BrainoApp::wakeFromSleep() {
         return;
     }
 
-    lastActivityMs_ = millis();
+    idle_.start(millis());
     resumeUnderlyingScreen();
 }
 
@@ -150,7 +183,7 @@ void BrainoApp::exitScreenSaver() {
         return;
     }
 
-    lastActivityMs_ = millis();
+    idle_.start(millis());
     resumeUnderlyingScreen();
 }
 
@@ -171,12 +204,17 @@ void BrainoApp::resumeUnderlyingScreen() {
     }
     /* An admin-only screen (Settings, Wi-Fi, System Info) left up when the
      * idle ended the admin session is not the player's to come back to:
-     * idle has made them Guest, and Guest does not see these apps at all. */
-    const bool screenStillTheirs = activeApp_ == nullptr || activeApp_->availableTo(board_);
+     * idle has made them Guest, and Guest does not see these apps at all.
+     * Nor is a game from a card the administrator was playing: Guest is
+     * given none, and starting it over would hand it to whoever picked the
+     * console up. */
+    const bool screenStillTheirs =
+        activeApp_ == nullptr || (activeApp_->availableTo(board_) && !openCardGameRefused());
     if (ssavPrevView_ == View::Game && activeGame_ != nullptr && screenStillTheirs) {
         applyRotation(rotationForActiveScreen());
         Watchdog::setContext(activeAppTitle());
         view_ = View::Game;
+        Ui::setLockStops(Rect{0, 0, 0, 0});
         if (restart) {
             relaunchActiveGame();   // requests its own full repaint
         } else {
@@ -413,9 +451,14 @@ void BrainoApp::renderScreenSaver() {
      * it now repaints on a change -- erasing the old box first, because the
      * badge's width follows its digits -- or when the ball has cut into it,
      * in which case an overdraw is enough. */
-    /* Top centre on its own; in the top right corner beside the mark. */
+    /* Top centre on its own; in the top right corner beside the mark, and
+     * clear of the right paddle's column. The paddle repaints only itself,
+     * so a badge it passed over lost the rows it erased: the terminal nub,
+     * which sat exactly where the paddle runs. The badge's right edge is
+     * derived from the paddle's left one, with a few pixels of daylight. */
+    const int16_t batRight = static_cast<int16_t>(RX - PAD_W / 2 - 4);
     const int16_t batCx = withClock
-        ? static_cast<int16_t>(effW - 10 - Ui::batteryBadgeWidth(tft, board_.getBatteryPercent()) / 2)
+        ? static_cast<int16_t>(batRight - Ui::batteryBadgeWidth(tft, board_.getBatteryPercent()) / 2)
         : midX;
     const int16_t batCy = 14;
     const int8_t batPct = board_.getBatteryPercent();

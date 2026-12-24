@@ -76,7 +76,7 @@ void drawDate(const State& s, Ui::Renderer& tft) {
     if (strcmp(date, "--") != 0) {
         tft.setTextDatum(TC_DATUM);
         tft.setTextColor(dim, BLACK);
-        tft.drawString(date, s.markCx, s.dateY, 2);
+        tft.drawString(date, s.markCx, s.dateY, Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
     }
 }

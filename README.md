@@ -5,10 +5,10 @@
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.16.0--SNAPSHOT-9a6700)](CHANGELOG.md)
 [![Games](https://img.shields.io/badge/games-53-2d7d9a)](#the-games)
-[![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V-e25822)](#pick-your-device)
+[![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-98.3%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-94.7%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -34,7 +34,20 @@ questions, ideas and feedback, in public, where the next person finds them.
 
 - **Thirteen new games since 5.14** -- Pencil Math, Sign ABC, Circuits, Word
   Search, Mancala, Mosaic, Mirabble, Vepoly, Spanish, Crossword, Botany, Human Body and Animals -- and the
-  launcher lists all 53 from A to Z, with a rail of letters to jump to.
+  launcher lists all 53 from A to Z, with a rail of letters to jump to and
+  a search at the top of it: type a few letters, open the game from what is
+  found.
+- **Braino on a television.** A Raspberry Pi Zero W, WH or Zero 2 W becomes
+  a Braino console on any TV with HDMI: write a card, plug it in. Phones in
+  the room are its remotes, with nothing to install, and its buzzers in
+  group games.
+- **Games from a card.** A console with a card slot plays games somebody
+  else made, from a microSD card, with no restart. The administrator sees
+  them first and decides who else may play. See
+  [Games from a card](#games-from-a-card).
+- **Five languages.** The screens come in English, Spanish, French, Hindi
+  and Russian, and on the Raspberry Pi, the RG40XX V and Android the games
+  do too.
 - **The Attaky Cyber Deck Plus is a full product**, installed like any other
   board, and Braino also runs, experimentally, on the Meta Portal+ and a
   Samsung Galaxy Tab A.
@@ -44,7 +57,7 @@ questions, ideas and feedback, in public, where the next person finds them.
 - **Every game opens on its own card** -- its icon, name and what it is --
   and **Money counts notes as well as coins, in six currencies**, the player's
   own picked first.
-- **Seven screen savers and twenty-four themes**, one of them for players
+- **Seven screen savers and twenty-five themes**, one of them for players
   who see colour differently, a clock on the lock
   screen, and clocks drawn in lines like the mark. See them moving under
   [Screen saver and sleep](#screen-saver-and-sleep) and [Settings](#settings).
@@ -52,8 +65,7 @@ questions, ideas and feedback, in public, where the next person finds them.
 The rest, change by change, is in [CHANGELOG.md](CHANGELOG.md).
 
 A 53-game learning console for young players. Hand it over and it boots into
-learning games and nothing else. The same firmware runs on three kinds of
-device:
+learning games and nothing else. One console, on multiple platforms:
 
 ## Pick your device
 
@@ -62,12 +74,20 @@ device:
 | **ESP32 touchscreen boards** | The Cheap Yellow Display family and its relatives, 2.8 to 4 inch, resistive or capacitive touch | [Install from the browser](https://iamankushpandit.github.io/Gume/), no toolchain. See [Which board do you have?](#which-board-do-you-have) |
 | **Attaky Cyber Deck Plus** | Attaky's handheld deck on the ESP32-S3 Attaky Core, with a keyboard and a gamepad | [Attaky's firmware store](https://fwstore.attaky.com/en/), or the [browser installer](https://iamankushpandit.github.io/Gume/) from 5.16.0. See [the Attaky Core](docs/boards/Attaky-Core.md) |
 | **Anbernic RG40XX V** | A handheld games console; Braino replaces its whole system | A card image that boots straight into Braino, from [the releases page](https://github.com/iamankushpandit/Gume/releases). See [the RG40XX V card](host/rg40xxv/README.md) |
+| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone (the phone not yet tried on a board). See [A Raspberry Pi Zero, on a television](#a-raspberry-pi-zero-on-a-television) |
 
-Everything is baked into the firmware: **no SD card, no accounts, no telemetry,
-no data collection.** Two radios exist and both are narrow by design:
+Braino also runs on two Android devices, the Meta Portal+ and the Samsung
+Galaxy Tab A, as an
+[experimental build](https://iamankushpandit.github.io/Gume/android.html)
+that is not offered for download.
+
+Everything is baked into the firmware: **no SD card needed, no accounts, no
+telemetry, no data collection.** A card is only for [games somebody else
+made](#games-from-a-card). Two radios exist and both are narrow by design:
 
 - **Wi-Fi** makes three requests, and none is about the player: the time
-  from an NTP server, a one-off public-IP lookup to guess the time zone, and a
+  from an NTP server, a public-IP lookup to guess the time zone at each start
+  until a zone is picked, and a
   daily check for a newer Braino that says nothing about the device. See
   [The update check](#the-update-check).
 - **Bluetooth LE** is **off by default**. Turned on, it broadcasts a device
@@ -79,9 +99,9 @@ no data collection.** Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 53 |
-| Flash | 3,606,081 / 3,670,016 bytes of the app partition (**98.3%**) |
-| RAM | 122,420 / 327,680 bytes (**37.4%**) |
-| Artwork | 195 country flags, 50 state flags, 50 state outlines — about 755 KB (30% of the image) |
+| Flash | 3,475,913 / 3,670,016 bytes of the app partition (**94.7%**) |
+| RAM | 99,844 / 327,680 bytes (**30.5%**) |
+| Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
 a [code of conduct](CODE_OF_CONDUCT.md), a
@@ -149,11 +169,20 @@ the most valuable of all.
 
 **Something that needs no hardware at all.** The firmware also builds on a
 Linux computer as a test bench (see
-[The Linux build](#the-linux-build-the-rg40xx-v-and-a-test-bench)), and the pure logic --
-courses, chess, Go, Backgammon, Ludo, Mirabble, the synthesiser, the radio payload and
+[The Linux build](#the-linux-build-the-card-images-and-a-test-bench)), and the pure logic --
+courses, chess, Go, Backgammon, Ludo, Mirabble, the synthesiser and
 more -- has host tests in [`test/host/`](test/host/) that CI runs on every pull
 request. More of them are always welcome. The rest of what this firmware does
 not do yet is [on the tracker](https://github.com/iamankushpandit/Gume/issues).
+
+**A game of your own.** A [game from a card](#games-from-a-card) is a small
+program in a folder on a microSD card: nothing is added to the firmware and
+nothing is flashed. It is written in C against
+[`wasm/braino.h`](wasm/braino.h); [docs/WASM_SPIKE.md](docs/WASM_SPIKE.md)
+says how, and [Tap Square](wasm/tapsquare/) is one to start from. A tool that
+writes one with a free coding model on your own computer,
+[`tools/game_maker/`](tools/game_maker/README.md), is in this repository and
+still being worked on.
 
 **Ideas, written down.** Every idea and future plan discussed for Braino --
 agreed or not -- is in [docs/IDEAS.md](docs/IDEAS.md), a backlog rather than
@@ -223,10 +252,10 @@ different image is likely to give a blank or wrongly coloured screen.
 
 **The Freenove FNK0104B** is a 2.8-inch ESP32-S3 board with the same ILI9341
 240×320 panel, an **FT6336U capacitive** touch controller, 16 MB flash and
-8 MB PSRAM. It is flashable from the web installer and every game works on
-it. It was brought up on real hardware rather than from a published pin map:
-display, backlight, touch at all four rotations, battery sense and the audio
-path were each confirmed on a device.
+8 MB PSRAM. It is flashable from the web installer and every game the ESP32
+boards carry works on it. It was brought up on real hardware rather than
+from a published pin map: display, backlight, touch at all four rotations,
+battery sense and the audio path were each confirmed on a device.
 
 Its USB-C is on a short edge, so unlike the other boards no landscape rotation
 puts the socket at the bottom — Braino uses rotation 3, which puts the cable on
@@ -411,13 +440,61 @@ asked for it and what to look at. The bytes are the ones CI built, never a
 rebuild. The console never offers to update to one.
 
 That page is generated by `tools/gen_site.py` and published by
-`.github/workflows/pages.yml`, which builds every PlatformIO environment `platformio.ini` declares on
-every push to `main` and puts the real binaries behind the button. The page
-derives its version, game list and blurbs from the firmware for the same reason
+`.github/workflows/pages.yml`, which builds every product environment in
+`platformio.ini` and puts the real binaries behind the button: at the end of
+a release, and on a push to `main` once every release of that version is out.
+The page derives its version, game list and blurbs from the firmware for the same reason
 the About app does — see [Layout of the code](#layout-of-the-code).
 
 Flashing replaces the firmware and leaves NVS alone; *erasing* throws away the
 touch calibration, the profiles, the scores and the mastery data.
+
+### A Raspberry Pi Zero, on a television
+
+A Zero W or Zero WH takes `braino-rpizerow.img.gz`, a Zero 2 W
+`braino-rpizero2w.img.gz`, from the `card-rpi-v<version>` release; the
+[Install tab](https://iamankushpandit.github.io/Gume/#flash-pi) has the
+commands. The Pi has no buttons and no screen of its own, so besides a
+microSD card of 1 GB or more, a television with HDMI and a power supply,
+**it needs something to press with**:
+
+- **To set it up**, one of: the **television's remote**, if the television
+  passes its keys on over HDMI-CEC (not every one does); a **USB keyboard**;
+  or a **USB gamepad**. A keyboard or gamepad goes in the port marked USB,
+  not PWR, through a micro-USB OTG adapter. The first-time setup and joining
+  Wi-Fi are done with it.
+- **To play**, the same, or **a phone on the same Wi-Fi network** as the
+  console, with nothing to install: it scans the code the television shows
+  and is the buzzer in group games, and a remote as well once the four digits
+  beside that code are typed into it. With no Wi-Fi network saved, the
+  console makes one of its own and the code joins the phone to it, so a phone
+  can set the console up too (not yet tried on a board). The code is on the
+  television from the start, until a phone has used it or something else is
+  pressed, and the console stays awake for it for up to half an hour. Then
+  it goes to sleep like any console nobody is using: with only a phone to
+  press with, turn it off and on to see the code again.
+- Bluetooth gamepads are not supported yet.
+
+**Updating keeps the players.** Writing the card image again replaces
+everything on the card: the players, their scores and levels, the settings
+and the Wi-Fi network. A card that already has Braino takes the update
+instead, from the same release: `braino-rpizerow-update.zip` or
+`braino-rpizero2w-update.zip`, with its `.sha256`. It holds the card's boot
+partition and its system partition, byte for byte, and replaces only those;
+the third partition, `BRAINODATA`, where everything the players have is
+kept, is not written. On Windows, `update-card.ps1` from the same release
+does it, from PowerShell opened as administrator. It checks the update
+against its checksum, refuses a card that is not a Braino Pi card or is the
+other board's, and reads `BRAINODATA` before and after to show it did not
+change. On Linux and macOS the two parts are written to the card's first and
+second partitions with `dd`. Changes made by hand to `config.txt` on the
+boot partition are replaced too.
+
+How the card is built, what each control does, what to check at the first
+start and what has been tried on a board are in
+[host/rpizero2w/README.md](host/rpizero2w/README.md) for the Zero 2 W, and
+[host/rpizerow/README.md](host/rpizerow/README.md) for what differs on the
+Zero W and Zero WH.
 
 ---
 
@@ -432,9 +509,51 @@ touch calibration, the profiles, the scores and the mastery data.
 
 ## The games
 
-Ages are a guide, not a gate. Every game can be hidden from a player's launcher
+Every game can be hidden from a player's launcher
 in **Profiles → Edit → Games**, so you can pare the list down to what one player
 needs without touching anyone else's. Only the admin can change it.
+
+**A console plays only the games its own controls play well, and says so
+about the rest.** Every game can be reached with a d-pad, but tracing a
+letter with a stick, or catching a mole by remote, is a game a player gives
+up on. So a game says what it needs, a console says what it gives, and a
+game a console does not play keeps its tile, dimmed. Pressing it opens the
+**Compatibility** screen: what the game needs, whether this console gives
+each of those, and the kinds of console that do play it.
+
+| Game | Needs | Not played on |
+|---|---|---|
+| **Trace**, **Cursive** | a finger to draw | the RG40XX V |
+| **Maze** | a finger to drag | the RG40XX V, the Raspberry Pi on a TV |
+| **Whack** | quick taps anywhere on the screen | the RG40XX V, the Raspberry Pi on a TV |
+| **Crossword** | typing | the RG40XX V |
+| **State Flags**, **State Maps** | room for their flags and outlines | the ESP32 boards, which leave them out |
+
+A game also says whether it needs a colour screen (Color Mix, Shapes, Flags,
+State Flags, Mosaic, Ludo, Cinnamon) or a fast one (Trace, Cursive, Maze,
+Whack, Cinnamon, Piano). Every console today has both. Odd One does not need
+colour: where its odd card differs only by colour, it has a hole in its middle
+as well, drawn on a screen without colour and in the Colour-safe theme.
+
+On a Raspberry Pi the phone is the controller, and its touch pad draws and
+its keyboard types, so Trace, Cursive and Crossword stay. Tablets and the
+PC build have a touchscreen or a mouse and play every game. The ESP32
+boards, the Attaky Core among them, have a touchscreen too and dim none, but
+their image leaves two games out.
+
+**Why the ESP32 boards come without State Flags and State Maps.** An ESP32
+board has 4 MB of flash, and Braino's part of it is 3.5 MB. The 53 games,
+their maps, flags and word lists, five languages and the two radios filled
+99.6% of that, so nothing new fitted beside them. Running games from a card
+needs a small program of its own on the board, about 81 KB, and the only way
+to find that room is for the board's image to carry fewer built-in games. So
+the ESP32 images leave out two: **State Flags** and **State Maps**, whose
+fifty flags and fifty outlines are about 300 KB between them. With them out
+and the card-game program in, the image is 94.7% of its space. Both are still listed on those boards:
+the tile is dimmed, and pressing it opens the Compatibility screen, which
+says the game was left out of this console. Neither game is gone. Both are in the image of every console
+with the room for them: the Raspberry Pi, the RG40XX V, the Android tablets
+and the PC build. US States, the third of the set, stays on every board.
 
 ### Numbers and early maths
 
@@ -459,8 +578,8 @@ needs without touching anyone else's. Only the admin can change it.
 |---|---|---|
 | **Flags** | A real flag, name the country. Correct answers unlock a **capital-city bonus**. Nine levels: the famous flags, the well known, then Europe, the Americas, Asia, Oceania and Africa one at a time with every wrong answer from the same continent, the whole world, and last the whole world with the capital counting as much as the flag | 195 flags with a genuine reward loop; capitals arrive as a bonus rather than a chore. Each player's level is kept between visits and moves up or down with their answers, every flag of a level comes up before any repeats, a missed flag comes back a few flags later, and flags that cannot be told apart at this size (Indonesia and Monaco, Chad and Romania) are never offered against each other |
 | **US States** | Name the state, then its capital, over eight levels: the nine famous states' capitals, the same nine the other way round, the next eighteen, those twenty-seven both ways, the last twenty-three, all fifty both ways, the postal codes (*TX*), and everything mixed | US geography as a name-then-capital pair, the same loop as Flags, then the postal codes. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong codes share a first letter where they can (the eight *M* states) |
-| **State Flags** | A real state flag, name the state, then its capital. Five levels: the nine famous states, the next eighteen, the last twenty-three, all fifty, and all fifty with the capital counting as much as the flag | Fifty more flags with the same reward loop. Each player's level is kept between visits and moves up or down with their answers, and every flag of a level comes up before any repeats |
-| **State Maps** | A real state outline, name the state, then its capital. Five levels: the nine famous states, the next eighteen, the last twenty-three, all fifty, and all fifty with the capital counting as much as the outline | Map-shape recognition. Each player's level is kept between visits and moves up or down with their answers, every outline of a level comes up before any repeats, and Colorado and Wyoming, the same rectangle, are never offered against each other |
+| **State Flags** | A real state flag, name the state, then its capital. Five levels: the nine famous states, the next eighteen, the last twenty-three, all fifty, and all fifty with the capital counting as much as the flag | Fifty more flags with the same reward loop. Each player's level is kept between visits and moves up or down with their answers, and every flag of a level comes up before any repeats. Played on the Raspberry Pi, the RG40XX V and Android; left out of the ESP32 boards for room. |
+| **State Maps** | A real state outline, name the state, then its capital. Five levels: the nine famous states, the next eighteen, the last twenty-three, all fifty, and all fifty with the capital counting as much as the outline | Map-shape recognition. Each player's level is kept between visits and moves up or down with their answers, every outline of a level comes up before any repeats, and Colorado and Wyoming, the same rectangle, are never offered against each other. Played on the Raspberry Pi, the RG40XX V and Android; left out of the ESP32 boards for room. |
 | **Calendar** | Days and months in order, as two courses with a level each. Days: the next day, then round the week (*after Sunday*), two or three days on, then a week and more (*10 days after Wednesday*). Months: the next month, round the year, which month is number 9, how many days a month has — and a week, a year and a leap year — then several months on | Sequence and cyclical time: the week and the year as circles rather than lists, a week on bringing the same day back, and the facts a calendar is built from. Each player's level on each is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong tiles are the mistakes players make — the day before given for the day after, the starting day counted as the first |
 | **Time** | Reading an analogue clock, over ten levels: o'clock, half past, quarter past and quarter to, minutes past and minutes to in fives, then any minute with the minutes marked round the rim; then the same clock said in words (*"quarter to 4"*), in 24-hour time, twenty minutes later or fifteen earlier, and how many minutes until the next o'clock | Telling the time from the hands, then saying it the ways people say it and working with it. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong buttons are the readings players really make: the hands read the wrong way round, the hour hand read as the next number when it is nearly there, 2:20 read as 2:04, "past" and "to" mixed up, 3 p.m. written as 13:00 |
 | **Space** | 176 questions about the solar system and the layers of air above it, over eight levels: the Sun, Earth and Moon; the eight planets, in order (*Which planet is fifth from the Sun?*); rocky worlds and giants; moons and small worlds; the air above us; days, years and seasons; exploring space; stars and beyond. Every answer, right or wrong, is followed by one plain sentence saying why | The sky as one continuous thing: "where does space start" and "how far up does the air go" are the same question, and a quiz that answers one and not the other leaves the join out. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the order of the planets and of the layers of air is asked every way round rather than learned as a list |
@@ -468,7 +587,7 @@ needs without touching anyone else's. Only the admin can change it.
 | **Botany** | A whole course about plants: 390 questions over sixteen levels, each building on the last -- the parts of a plant (with a drawn plant and an arrow at its flower, leaf, stem or root) and what each part does; what plants need and why; seeds and growing; water's journey from root hairs to the leaves; making food from light; using food, day and night; flowers and pollen; fruits and seeds on the move; life cycles; plant groups, from flowering plants and conifers to ferns and mosses; plants and their habitats; food chains; the parts we eat (*Which part of a potato do we eat?*); plants in our lives; and amazing plants. Every answer, right or wrong, is followed by a line or two saying why | How a plant works as one living thing, and why: from naming its parts up through photosynthesis and respiration in simple words, water rising through a stem, pollination, seed dispersal and adaptations to desert, rainforest, pond and mountain. The wrong answers are the mistakes people make -- a potato is always offered as a root, and Spanish moss as a moss. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
 | **Human Body** | A whole course in how the body works, 325 questions over twelve levels that each build on the last: the five senses; what each organ does; where the organs are; the skeleton's sixteen main bones by name, the longest and the smallest, and how many there are; what bones do and the four kinds of bone; muscles, tendons, ligaments and joints, and how a move goes from brain to nerve to muscle to bone; breathing, step by step down to the air sacs; the heart, its chambers and valves, and what blood is made of; food's journey and the kinds of teeth; the brain, nerves, reflexes, and how seeing, hearing and touch reach the brain; skin, hair, healing and growing; and staying healthy, with true-or-false facts. A body outline stands beside every question, with its skeleton inside on the bones levels and for any bone or joint: where-is-it questions light a part to name, and every other question lights its part once answered. Every answer, right or wrong, is followed by a line saying why | The body as parts that each have a job and a place, the journeys of air, blood, food, light, sound and a touch put in order step by step, both ways round, and the habits that keep it well. The wrong answers are the real mix-ups: the parts nearest the lit one, the jobs of its neighbours, the other steps of the same journey. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
 | **Animals** | A whole course on how animals live: 366 questions over fourteen levels, each building on the last. The six groups (*What kind of animal is a whale?*); babies and how parents care for them; body parts and their jobs; what makes a group a group, and the tricky ones -- whale, bat, penguin, platypus; how animals move and breathe; what they eat; their senses; homes and habitats; fitting in -- camouflage, hibernation, migration, keeping warm and cool; food chains and webs; life cycles of the frog, the butterfly and the chicken; how animals talk to each other; keeping animals safe -- endangered, extinct and how to help; and amazing animals. Every answer, right or wrong, is followed by one plain sentence saying why | How animals are sorted and why, and how each one's body, food and home fit together. The wrong answers are the mistakes players make -- a whale offered as a fish, a bat as a bird, a frog as a reptile -- and never a second right answer. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
-| **Elements** | **Explore** the real 118-cell periodic table, tap any square to read what it is and where you have met it; **Quiz** is a course of nine levels: the 26 famous elements' names, then their symbols and states, then where they sit and their protons; the 63 common elements the same ways, with families and which element comes next; then all 118, names and then places -- row, column and family; then all of it. **Level** follows the player, or pins the easy, common or whole table | The periodic table as a place rather than a list — a player who has never taken chemistry can find Oxygen on the chart, learn that Helium is what makes balloons float, and never be asked about an element they have not seen |
+| **Elements** | **Explore** the real 118-cell periodic table, every square coloured by its family, with a key in the chart's empty corner that says in plain words what the colour means; tap the key to light up one group -- the gases, the liquids, the solids, or a family -- and dim the rest. On a bigger screen each square also shows its atomic number, and on a television its name. Tap any square to read what it is and where you have met it, and to watch its atom: the nucleus with its protons and neutrons, and every electron going round on its own shell (silver's 2, 8, 18, 18 and 1); **Quiz** is a course of nine levels: the 26 famous elements' names, then their symbols and states, then where they sit and their protons; the 63 common elements the same ways, with families and which element comes next; then all 118, names and then places -- row, column and family; then all of it. **Level** follows the player, or pins the easy, common or whole table | The periodic table as a place rather than a list — a player who has never taken chemistry can find Oxygen on the chart, learn that Helium is what makes balloons float, and never be asked about an element they have not seen |
 | **Circuits** | A half-built circuit, a tray of parts and a Power button: fill the sockets, switch on, and see what the circuit does — bulbs glow bright or dim, live wires light up, a short circuit shows red. Twelve levels, from the first idea to the last: close the loop; find the gap that matters; what conducts (a coin, a nail) and what does not (an eraser, a stick); add a switch; add the bulb, and find out that wire alone is a short circuit; two bulbs on one path, then a path each; cells in a row, the right way round; a switch for one path only; resistors that protect a bulb from 6, 9 and 12 V; Ohm's law, read on an ammeter; and resistors side by side. A circuit that does not work is told why (*"Too dim: the bulbs share one path"*), and after three tries the course shows one way | What a circuit is, and then how to design one: closed loops, conductors and insulators, series and parallel, voltage, current and resistance, as far as *amps = volts / ohms*. The answer is built rather than picked from four, and it is judged by working the circuit out, so any design that does the job is right. Each player's level is kept |
 | **Piano** | One octave, C to C, with the note name on every key; tap or hold a key and it sounds for as long as you hold it | The first thing here with no right answer — a young player can make something rather than be tested on it, and the note names are on the keys so the naming comes for free |
 | **Chess** | The full rules, against a friend or against the console — on one device, on two in the same room over Bluetooth, or on your own at Easy or Medium. Tap a piece and every square it may legally move to is ringed, including castling and en passant. Check and checkmate are called out, and so are the draws, each with its reason: stalemate, too few pieces to mate with, and fifty moves without a capture. Captured pieces are shown for both sides, the game is remembered if you put the device down, and either player can end one nobody can finish | Learning chess by seeing what is legal rather than being told when you are wrong — and the one game here two people play against each other — or, on your own, an opponent that is beatable on purpose |
@@ -480,11 +599,11 @@ needs without touching anyone else's. Only the admin can change it.
 | **Go** | The oldest board game there is, on a 9x9 board (19x19 on the 4-inch console), for two on one console, against the computer at Easy or Medium, or against another console in the room over Bluetooth. Five rule sets, chosen before the game: *Capture 1*, *3* or *5* -- first to take that many stones wins, the way it is taught in schools -- *Area*, and *Territory*, which ends with both players marking the groups that cannot live. A stone is placed in two taps, the first a ghost so a misplaced finger costs nothing, and on 19x19 the panel magnifies the five-by-five around it. Undo takes back your move and the computer's reply; the game is remembered if you put the device down | Surrounding rather than attacking, and the idea that a group lives or dies by its liberties -- the computer never fills its own eye, and a young player who watches it learns why |
 | **Mancala** | The seed-sowing game played on boards like this for well over a thousand years, in its Kalah form: two rows of six pits, four seeds in each, a store at either end -- against the computer at Easy or Hard, for two passing one console, or against another console in the room over Bluetooth, each console seeing its own row at the bottom and the other's move sown live. Tap a pit and its seeds are sown one at a time round the board, a glowing ring following each seed and the seeds still in hand counted down above it. Last seed in your own store and you go again; last seed in an empty pit on your side and you capture the seeds opposite | Counting on every move, and planning: working out where a pit's seeds will end before tapping it, which is the first step from counting to thinking ahead |
 | **Vepoly** | A property-trading board game on a small ring of 24 squares, for two to four on one console -- each seat a player or the computer -- or two consoles in the room over Bluetooth. Roll and walk your token round; buy the streets you land on, pay rent on everybody else's, own both streets of a colour to double the rent and build three houses and then a tower. Two Lucky squares turn over a card, Tolls fill a pot that whoever lands on Rest Stop collects, and Jail waits for three doubles in a row. Tap any square for its card -- price, rent, houses, owner. The bank lends half a street's price on it (**Loan**), repaid with ten percent on top, and a street with a loan collects no rent. Tap another player's street and press **Deal** to buy it, sell one of yours, or swap, with money either way: a computer counters an offer that is too low and gives way a little with each new one -- how much is the lobby's *Deals* choice, Easy, Fair or Tough -- and two people at one console pass it to answer Agree, Counter or No deal. Short of a street's price, borrow on your own streets and buy it the same turn. When a player goes out the news says why -- what they owed and how short they were after loans -- and the last card ranks everyone. The streets take the names of US or Indian states when the console's clock is in those time zones. A Short game ends after 15 rounds and the richest player wins; a Long one is played until one player is left. Every colour of token has its own shape, and the game is remembered if you put the device down | Money as a running total: adding rent, taking away prices, and deciding whether a street is worth what it costs now for what it may earn later -- keeping enough back to pay your way, because the bank sells your houses for half if you cannot; borrowing and paying it back with interest; and bargaining -- what a street is worth to you and to the other side |
-
 | **Sign ABC** | The American Sign Language (ASL) hand alphabet as a course of seven short lessons, A–D to Y–Z. Each lesson first **teaches** its new hands one at a time, big, beside their letters, then **quizzes** them six times -- a hand, which letter? and a letter, which hand? -- with two questions from earlier lessons from the second lesson on. Five right opens the next lesson; fewer offers the cards again. **Practice** quizzes every letter learnt so far, for as long as you like. J and Z are signed by moving the hand, and their drawings carry the motion as an arrow | Fingerspelling, the way into signing, taught before it is tested. The wrong answers are only ever hands the player has been shown, and more often the ones that look alike -- the six fists A E M N S T, the raised fingers of K R U V -- as the alphabet is learnt |
 
-Flags, Elements, Sign ABC and the three US States games all use **spaced repetition**; Flags also
-uses **adaptive difficulty** — see below.
+The quizzes here keep a level for each player, and Sign ABC a score for each
+letter, so what a player misses comes back: see
+[What makes it more than a quiz](#what-makes-it-more-than-a-quiz).
 
 ### Logic, memory and attention
 
@@ -492,18 +611,18 @@ uses **adaptive difficulty** — see below.
 |---|---|---|
 | **Cinnamon** | Repeat the colour sequence, over six levels: one step at a time, then quicker, then a new sequence every round so it cannot be learned by heart, then the same at speed, then backwards, last pad first, and backwards with a new sequence every round | Working memory and sustained attention, then holding a sequence well enough to turn it round. Each player's level is kept between visits and moves on rounds of four steps or more repeated correctly; the pace never reaches three flashes a second |
 | **Memory** | Match pairs face-down, over eight levels: six cards, eight, twelve, sixteen, twenty, the full board of 24, look-alike faces (*O* and *Q*, *6* and *9*), and pairs that belong together rather than match (*G* with *g*, *7* with *3+4*) | Visual working memory. The faces change every board, each player's level is kept between visits, and a board cleared in no more than two moves a pair moves the player on |
-| **Odd One** | "Tap the one that is different", over eight levels: a different colour, then a different shape, size and turn, each on its own; any of them without saying which; a colour only a shade away; one difference hidden among cards that differ in a way that does not matter; and the smallest steps | Categorisation — spotting the attribute that doesn't fit, then holding on to the one that matters while others vary. Each player's level is kept between visits and moves up or down with their answers, and the odd card can be bigger or smaller, upside down or the right way up, so no rule but looking finds it. Two modes: *Timed* races the clock and shows each right answer's time beside the player's fastest at that level as two bars, and how far behind or ahead of it they were; *Practice* has no clock and a Next button |
+| **Odd One** | "Tap the one that is different", over eight levels: a different colour, then a different shape, size and turn, each on its own; any of them without saying which; a colour only a shade away; one difference hidden among cards that differ in a way that does not matter; and the smallest steps | Categorisation — spotting the attribute that doesn't fit, then holding on to the one that matters while others vary. Each player's level is kept between visits and moves up or down with their answers, and the odd card can be bigger or smaller, upside down or the right way up, so no rule but looking finds it. Two modes: *Timed* races the clock and shows each right answer's time beside the player's fastest at that level as two bars, and how far behind or ahead of it they were; *Practice* has no clock and a Next button. In the Colour-safe theme, and on a screen without colour, a card that differs only by its colour has a hole in its middle as well, so every level can be answered |
 | **Shapes** | Match four shapes to four targets, over seven levels that each ask something new about a shape: its outline, in any colour (*"purple star"*); the **lookalikes** a young player calls circle and square (oval, rectangle, diamond, trapezium, parallelogram, kite); how many **sides** it has; its **name**, with none on the picture; its outline **turned**; **concave or convex**, with the word on the row; and the sides of any shape, stars and the cross included | Holding two attributes in mind at once, then shape vocabulary a young player can use: that a hexagon is a hexagon because it has six sides, that an oval is not a circle, that a triangle is still a triangle upside down, and that concave and convex are the names for bending in and bulging out. Each player's level is kept between visits and moves on a round with no wrong match, every shape of a level comes up before any repeats, and a shape matched wrongly comes back a few shapes later |
 | **Color Mix** | Mixing paint, over six levels: the first mixes (*red + yellow*), lighter and darker with white or black, the same mixes backwards (*red + ? = pink*), the colours between a primary and its neighbour, opposite colours that make brown, and last mixing light, where red and green make yellow | Colour theory, and that mixing is predictable — then that it can be run backwards, and that light does not mix like paint. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong buttons are the colours a mix is mistaken for — another mix sharing one of its colours, darker for lighter, and for light, what the same two make as paint |
 | **Microku** | 2×2 up to 6×6 grids | Constraint reasoning, scaled to a player's level |
 | **Slide** | Slide numbered tiles into order | Planning several moves ahead |
 | **Maze** | Drag a dot to the exit | Fine motor control and route planning |
 | **Whack** | Tap the smiles before they vanish | Reaction time and visual scanning |
-| **Tic-Tac-Toe** | Two players | Turn-taking and blocking — best played with a grown-up |
+| **Tic-Tac-Toe** | Two players | Turn-taking and blocking |
 | **Trace** | Trace uppercase, lowercase, digits and fifty-four short printed words following dots. A numbered arrow beside each stroke, outside the letter, shows where it starts and which way it goes, with an extra arrow at a sharp turn like the top of an A. Words are spelled out of the same lowercase letters, so a young player writes 'cat' with the strokes they practised on c, a and t. Six stages: capitals, small letters, numbers and words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits | Letter formation and stroke order, with Again and Next controls so a player can repeat any character, then putting letters together into words |
 | **GRE Words** | **Study** flips a card to its meaning and an example; **Quiz** asks over six levels: pick the meaning, with the wrong ones another part of speech; pick it from four of the same part of speech; pick the word from its meaning; pick the word that fills the gap in its own sentence; tell a word from its look-alikes, the words beside it in the alphabet; and all of them mixed | 250 GRE-level words. Each player's level is kept between visits and moves up or down with their quiz answers, every word comes up before any repeats, and a word missed or marked *Didn't* comes back a few words later. Aimed at an older player, not a younger one |
 | **Crossword** | A small crossword made fresh each time from everyday words, each asked by a clue a parent would give ("A pet that barks."). Press a word's squares, or the clue to go to the next word; a row of letter tiles under the grid holds that word's letters, shuffled, and pressing one puts it in the next square. A right word turns green and stays, a wrong one shows red and its letters go back. Eight levels: two crossing words, then three and four; extra tiles that are not in the word; five words; longer words; six; and a grid of seven. **Hint** fills a square. A puzzle finished with no more than one slip counts towards the level | Reading a short clue and spelling the answer: choosing the right letters among a few and putting them in order, with the crossing letters as a check. Each player's level is kept |
-| **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found plays a second-long scene of what it names across its own letters -- waves rolling over SEA, a fish swimming along FISH, a star twinkling in STAR, a rock dropping into ROCK -- before its letters settle green. A puzzle cleared with no more than one slip counts towards the level. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
+| **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found ends on a picture of itself, drawn part by part in front of the player -- a crab gets its body, then its legs, its claws and its eyes -- and all 159 words have their own; a press finishes the picture and another goes back to the grid. A puzzle cleared with no more than one slip counts towards the level, and six dots and a number say how many more the next level takes. **No list** deals the same grids without saying what is in them: any real word of three letters or more counts, hidden there or not, and Done lights the ones that were missed; it has a level of its own. Two players can pass one console and take turns instead, over four words, each with a colour and a shape of their own: a word marked exactly is a point, one marked with extra letters goes to the other player, and two each is a draw. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
 | **Dice** | Pick one, two or three dice and throw them | A physical randomiser to play board games with when the real dice are lost. Keeps no score, because a best total would be luck |
 | **Coin Flip** | Spin a coin, best of one, three or five | Settling an argument fairly, and seeing that best-of-five is not the same as one toss. Keeps no score, for the same reason |
 | **Mosaic** | A tile-drafting game for two — against the computer, passing one console, or against another console in the room over Bluetooth. Five plates of bright tiles sit on the table: tap a colour and you take every tile of it, while the rest slide to the middle. Put them on one of your five rows; a full row sends one tile to its place on your wall at the end of the round, scoring more the more it touches. Tiles that do not fit fall to the floor and cost points. The rows that can take your tiles light up, with the tiles shown where they would land, and every colour has its own shape as well as its hue | Planning a turn ahead, weighing a sure point now against a bigger one later, and counting what a choice leaves for the other player. Bonuses for a full row, column or colour reward a plan over a whole game |
@@ -514,25 +633,17 @@ uses **adaptive difficulty** — see below.
 
 ### Spaced repetition
 
-Questions used to be drawn uniformly at random, so a player saw Brazil exactly as
-often as Bhutan and got no extra practice on the ones they missed.
+In a course (see [A level kept for each player](#a-level-kept-for-each-player))
+a question answered wrong comes back after three others, until it is answered
+right.
 
-Flags and the US States games now keep a mastery score per item
-(`src/engine/Progress.cpp`). A miss costs **twice** what a correct answer earns,
-so a missed country returns quickly and only leaves the rotation after repeated
-success. Weighting runs from **8×** for a recently-missed country down to **1×**
-for a mastered one — mastered items still appear, just rarely, so the mix stays
-varied.
-
-Each game tracks **separately**: recognising Italy's flag says little about
-recognising Texas's outline. Mastery is also stored **per player profile**, so
-one player's progress never moves another's.
-
-### Adaptive difficulty
-
-Three tiers — **Easy** (30 familiar countries), **Medium** (62), **Hard** (all
-195). Six correct in a row promotes a tier automatically. The tier button still
-overrides by hand, and the choice persists.
+**Sign ABC** also remembers from one visit to the next. It keeps a score for
+each letter, for each player (`src/engine/Progress.cpp`): a right answer adds
+one and a miss takes off two. Those scores choose the letters from earlier
+lessons in each lesson's quiz, and every letter in **Practice**. A letter
+missed often is **8 times** as likely to come up as one the player knows
+well, and one never asked is three times as likely. A letter they know still
+comes up, just rarely.
 
 ### A level kept for each player
 
@@ -551,7 +662,7 @@ of putting numbers in order, eight of
 remembering where cards are, six of repeating a sequence, nine of flags and
 capitals, five of state flags, five of state outlines, eight of states,
 capitals and postal codes, eight of the solar system and the sky, ten of
-first words in Spanish, nine of plants, twelve of the human body, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, six stages of tracing letters, numbers
+first words in Spanish, sixteen of plants, twelve of the human body, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, eight of crosswords, six stages of tracing letters, numbers
 and words, five stages of joined-up writing. Each
 player's level in each of them is kept between visits, so a player starts
 where they left off, not at the first level.
@@ -598,18 +709,296 @@ and lost the game they were in. A game left in the middle is now kept. Open
 it again and it asks **Carry on?** or **New game**; Carry on puts back the
 question that was on the screen, the score, the puzzle half done. Screens that
 hold a place rather than a game come straight back with no question: the
-letter being traced, the tab that was open, and every board game, which has
-its own End game.
+letter being traced, the tab that was open, and most board games, which have
+their own End game.
 
 <p>
   <img src="docs/screens/carry-on.png" width="280" alt="The Carry on? question: two buttons, Carry on and New game, under the game's own title">
+  <img src="docs/screens/compatibility.png" width="280" alt="The Compatibility screen: what a game needs, this console's Yes or No to each, and the kinds of console that play it">
+  <img src="docs/screens/search.png" width="280" alt="Search: CH typed in the field, Chess and Word Search found under it, the keypad below">
 </p>
 
-It is kept until the console is switched off, for the player who left it:
-somebody else opening the same game gets a new one. Nothing is stored for it.
-And time away does not count. A countdown or a stopwatch stops while the game
+It is kept until another game is opened or the console is switched off, and
+only for the player who left it: somebody else opening the same game gets a
+new one. Chess, Go, Ludo, Backgammon, Sea Battle, Mirabble and Vepoly save
+theirs as well, except Guest's, so it is still there after either; so is any
+game against another console. Nothing is stored for the rest.
+
+Time away does not count. A countdown or a stopwatch stops while the game
 is off the screen, and while the console sleeps or is locked -- before this, a
 timed game ran out behind a dark panel.
+
+### Phones as remotes, and group games
+
+On a console with an HDMI socket -- a Raspberry Pi Zero, the RG40XX V on a
+television -- the phones in the room can join in. Nothing is installed on
+them:
+
+- **Press the phone control** in the header, beside the speaker. The screen
+  shows a code to scan. A phone on the same Wi-Fi network as the console
+  opens a page the console itself serves. A console with no network to be
+  on makes one of its own, and then the code joins the phone to it. The card
+  with the code is up for twenty seconds, longer while its buttons are being
+  used, and says so while the console is still looking for a network. A
+  Raspberry Pi shows it as it starts too, and that one stays until a phone
+  has used it or something is pressed. A sleeping console shows no card, so
+  that one keeps the console awake as well, for up to half an hour.
+- **The phone is a remote.** It has the arrows, OK, Back and Home, a number
+  pad when the screen asks for a PIN, the phone's own keyboard when the
+  screen asks for a name, and a touch pad that draws for Trace and Cursive.
+  A Raspberry Pi has no controls of its own, so it listens from the moment
+  it starts.
+- **A phone types a code before it is the remote.** The join card and
+  About's **Phones in the room** page show a four-digit code; until a phone
+  has typed it, the console ignores that phone's arrows, keys, typing and
+  touch pad. All it can do is ask for the join card, open and play the
+  group games, and answer a quiz played in a group, which presses one of four
+  equal buttons in two rows while a game is on the screen, and nothing on any
+  other screen. So a phone that is only on the same Wi-Fi cannot drive the
+  console. The code is new each time
+  the console starts, and the administrator can change it from About (**New
+  code**), which makes every phone type the new one. After three wrong
+  codes, or three wrong PINs typed on phones, no phone may try again for 30
+  seconds. The console's own controls are never made to wait.
+- **Group games** turn every phone into a buzzer and the television into
+  the stage: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number
+  race, Which is more?, Name one and Quiz time. The first phone to join
+  leads: it picks the game, starts it and moves it on. Eight players fit,
+  and every one of them is on the television.
+- **Playing keeps the console awake.** Every answer in a group game, from
+  a phone that has joined it, and every key a remote phone presses, counts
+  as using the console, so the screen saver and the lock screen do not
+  come over a game the room is playing. A phone that only opens the page,
+  joins or types a code does not count, so a phone left on the page cannot
+  keep the console awake. Once the room stops for longer than the idle
+  time, the saver comes as usual. **It does not keep the administrator signed
+  in**: joining a group game needs no code, so when nobody has pressed
+  anything on the console, or on a phone that typed the code, for the idle
+  time, the administrator's session ends and the game goes on.
+
+<p>
+  <img src="docs/screens/tv/join.png" width="420" alt="The join card over the home screen on a television: a code to scan, the page's address, and Group games and Close">
+  <img src="docs/screens/tv/join-own.png" width="420" alt="The join card on a console with no Wi-Fi network: the network it made, its password, the page's address, and one code that joins it">
+  <img src="docs/screens/tv/games.png" width="420" alt="The eight group games on the television, each with a line on how it is played, and the four players along the foot">
+</p>
+
+<p>
+  <img src="docs/screens/tv/pin-drop.png" width="420" alt="Pin drop: where is a country, four pins on the world map with each player's distance and points">
+  <img src="docs/screens/tv/draw.png" width="420" alt="Draw and guess: a player's drawing, the word as blanks, and who has got it">
+  <img src="docs/screens/tv/bluff.png" width="420" alt="Bluff quiz: the real answer among the players' fakes, and who each one fooled">
+  <img src="docs/screens/tv/spell.png" width="420" alt="Spelling bee: the team's word in a sentence with a gap, the letters so far, and whose letter is next">
+  <img src="docs/screens/tv/race.png" width="420" alt="Number race: a sum, four answers with who chose each, and who was fastest">
+  <img src="docs/screens/tv/more.png" width="420" alt="Which is more?: two real things, how big each is, and about how many times as much">
+  <img src="docs/screens/tv/names.png" width="420" alt="Name one: a fruit or vegetable beginning with S, every player's answers and the points each scored">
+  <img src="docs/screens/tv/quiz.png" width="420" alt="Quiz time: a question from the Animals quiz, the right answer lit, and who was fastest">
+  <img src="docs/screens/tv/scores.png" width="420" alt="The final scores of a group game, with Play again and Other game">
+</p>
+
+<p>
+  <img src="docs/screens/phone/pair.png" width="200" alt="The page on a phone that has just joined: type the code the television shows to use it as a remote">
+  <img src="docs/screens/phone/remote.png" width="200" alt="The page on a phone, as a remote: arrows, OK, Back and Home">
+  <img src="docs/screens/phone/games.png" width="200" alt="The page on the leading phone: the group games to choose from">
+  <img src="docs/screens/phone/race.png" width="200" alt="The page on a phone during Number race: four answers to press">
+</p>
+
+The television, the join card and the phones' page are all in the
+console's language, and change with it. What Draw and
+guess, Bluff quiz, Spelling bee and Name one are played with stays English
+-- the word to draw, Bluff quiz's questions and their real answers, the word
+to spell and the sentence read with it, and the lists Name one's answers are
+checked against -- because the answers are typed on a phone, in English, and
+the questions belong with them; the lobby says so in the other languages.
+No buzzer round opens while the join card is up.
+
+The console joins the network you already have. With none saved, or the
+saved one out of reach for a minute and a half, it makes a Wi-Fi network of
+its own for the phones and gives it up once it is on Wi-Fi again: WPA2, with
+a name and a password drawn afresh each time it starts, shown on the join
+card and in its code, and kept nowhere else. It does the same when the
+network goes while it is on -- a router switched off -- and the card comes
+back with the new code if a phone was in use. That network reaches nothing:
+the console routes nothing through it and its DNS answers every name with
+the console's own address. On a network that gives its devices public
+addresses, as some campuses' do, no phone can join, and the card says there
+is no network for phones. Everything stays in the room: the phones talk to
+the console and the console asks the internet for nothing. A name given to
+join a group game is kept in memory only and gone about a minute after its
+phone leaves, and the code for the remote is kept in memory only: never
+stored and never written to a log. The console
+says the same in About, on a **Phones in the room** page after the radios,
+with whether the page is up, how many phones have it open, and the code. The ESP32 boards and the
+tablets do not offer this: it is for a room looking at one big screen.
+
+### Games from a card
+
+Braino's own games are built in. A console with a card slot can also play
+games somebody else made, from a microSD card, with nothing installed and no
+restart:
+
+- **Put the card in.** A card holds an `apps` folder with one folder a game:
+  the game, a short listing that says what it is called and what it needs,
+  and a `saves` folder the game keeps its scores in. Every console reads the
+  same layout, from a card formatted FAT32, so one card works in all of
+  them: [Putting a game on a card](#putting-a-game-on-a-card) says where it
+  goes in each.
+- **The administrator sees it first.** A card's games appear on the
+  administrator's launcher, marked with a card. Nobody else sees one until
+  the administrator ticks it in that player's games list in Profiles, the
+  same list that shows and hides the built-in games. Guest is never given
+  one.
+- **Only the administrator finds new games.** While anybody else is
+  playing, Guest included, the console reads only the games on the card
+  that the administrator has already given to a player. Any other game's
+  folder is passed over by its name: its listing, its code and its saves
+  are not opened at all. The next time the administrator plays, the console
+  reads the whole card again and the new games appear on their launcher and
+  in Expansions.
+- **A game given is that file, not just that name.** When the administrator
+  gives a game, the console keeps the SHA-256 of its `game.wasm` beside its
+  name. If the file on the card changes -- a card swapped, a game copied
+  over another with the same name -- the game is new again: the players it
+  was given to lose it, and the administrator sees it as *Waiting* in
+  Expansions and gives it again. A listing that names its file's SHA-256
+  must name this file, or the game is not played at all.
+- **Expansions** is the list of what the card brought: each game, what it
+  needs, and whether this console plays it; for the administrator, which
+  games wait to be given. A player sees only the games given to them; with
+  none to show, they are asked whether the card is in and sent to the
+  administrator. A game that needs something the
+  console does not have (a touchscreen on a console with only buttons, say)
+  is shown dimmed, and pressing it says what it needs and which consoles
+  play it.
+- **Only a game in its own folder is played.** A game is its folder and its
+  listing; a loose `.wasm` file with neither is ignored.
+- **A game comes with its data and leaves with it.** Scores and progress are
+  written into the game's own folder on the card, never into the console --
+  not even a log of how it ran. Each console, and each player on it, has files
+  of its own there: on another console the game starts afresh, and when the
+  card comes back its scores are there again. Scores lists a card game's best
+  while its card is in. An Android tablet keeps a game's saves in another
+  place on the same card, because Android lets an app write on a card only
+  inside its own folder:
+  `Android/data/io.github.iamankushpandit.braino/apps/<game>/saves`. They
+  leave with the card too, and Android deletes that folder if Braino is
+  uninstalled from the tablet.
+- **Take the card out** and its games leave the launcher. A card pulled
+  while its game is being played ends that game and goes home, with a
+  notice saying why. On an ESP32 board a game that fills the memory is the
+  exception: the console cannot look at the card beside it, so the game
+  plays on and what it saves after that is not kept. On the Anbernic, the
+  Raspberry Pi and an Android tablet whatever a game stores is written out
+  to the card before the game goes on, so a card pulled a moment later has
+  it.
+
+<p>
+  <img src="docs/screens/expansions.png" width="280" alt="Expansions as the administrator sees it: the card's games, each with Plays here in green, Not here in red or Waiting in yellow, and Prev and Next under the list">
+  <img src="docs/screens/about-cards.png" width="280" alt="About's page on games from a card: somebody else's program, run shut in; how many are in; on a board, that Wi-Fi is off while one is open; what it cannot reach">
+</p>
+
+| Console | Where its card games come from | When it looks |
+|---|---|---|
+| E32R28T-1, ESP32-2432S028, E32R32P | The microSD slot | Every ten seconds, while the home screen is up |
+| Attaky Core | The microSD slot of the module that has one | Every ten seconds, while the home screen is up |
+| E32R40T, FNK0104B | No slot the firmware can read yet, so none, and the console shows no card mark and no Expansions; the bench image (`env:wasmspike_e32r40t`) takes one over the USB cable (`tools/wasm_bench.py`) | -- |
+| Anbernic RG40XX V | `apps/` on the `BRAINODATA` partition of the card it starts from, and `apps/` at the top of a FAT32 or exFAT card in the second slot | Every two seconds, while the home screen is up; the second slot's card can be put in and taken out while Braino runs |
+| Raspberry Pi Zero | `apps/` at the top of a FAT32 or exFAT card in a USB card reader, or a USB stick, in its USB port; and `apps/` on the `BRAINODATA` partition of the card it starts from | Once, as it starts, and again when the administrator starts or stops playing |
+| Android tablets | `apps/` at the top of a microSD card in the tablet's own slot, or a USB stick, as Android mounts it; a tablet with neither has no card games. Saves go to Braino's own folder on the same card, `Android/data/io.github.iamankushpandit.braino/apps/`, which only the tablet reads and Android deletes with Braino; not yet checked on a tablet | Every two seconds, while the home screen is up; a card can be put in and taken out while Braino runs |
+| Meta Portal+ | None: it takes games from no card or stick | -- |
+
+A game from a card is a small WebAssembly program, and the console runs it
+shut in: it can draw, read the controls, play the console's sounds, keep
+files in its own folder and, with Nearby on, play another console the way
+the built-in games do. It cannot reach the internet, another game's files, a
+player's name or the console's settings, it is given a fixed amount of
+memory, and a game that stops answering is stopped. The
+[Privacy](#privacy) section says the same in full; how a game is written is
+in [docs/WASM_SPIKE.md](docs/WASM_SPIKE.md).
+
+When the console wakes from its screen saver, sleep or the lock screen, the
+game's screen comes back with it. A game says how it draws its screen again
+(`redraw()` in `wasm/braino.h`) and carries on where it was; one that has no
+way to, and leaves its screen empty for a second, is started from the
+beginning.
+
+On an ESP32 board the card is read and let go each time, never kept open,
+so a card costs the console no memory while it sits in the slot. Each look
+also sees whether it is another card, or has other games on it, so a card
+changed while Settings or a game was open is read when the home screen comes
+back.
+
+**On an ESP32 board, Wi-Fi is off while a game from a card is open.** A
+board has little memory, and the memory the Wi-Fi station holds is what
+lets a card game load. So opening one stops the station, and leaving it, by
+Home or any other way, starts the station again and joins the saved network.
+Bluetooth stays on, so Nearby and a game's moves to another console carry
+on. While the game is open, the clock is not synced, the time-zone lookup
+waits and the daily update check waits; each one runs once the game is
+closed, as after the console has slept. The clock keeps time meanwhile, and
+About's page on games from a card says it on the boards it is true of. The
+other consoles leave their Wi-Fi alone: a Raspberry Pi Zero W or Zero 2 W on
+a network keeps it on for phones, card game or not. On every console the
+update check waits until the card game is closed.
+
+#### Putting a game on a card
+
+A game comes as a folder named after it, holding `game.txt` and
+`game.wasm`.
+
+**From 5.16.0, every release carries one ready to copy**:
+`braino-<version>-card-games.zip`, on the release's page beside the
+firmware, and the site's Install tab links it. Today it holds Tap Square (`wasm/tapsquare/`). Nothing compiled is
+kept in this repository for it: CI builds the game from its C source for
+every pull request and for the release, and the release is not published
+unless it built (`tools/pack_card_games.py`, `.github/workflows/card-games.yml`).
+Its `game.txt` names the SHA-256 of its `game.wasm`, and a console checks it
+before the game runs. The zip holds an `apps` folder: unzip it at the top
+of the card and step 2 below is done. The other folders under
+`wasm/` are test apps for the runtime, not games, and are compiled by the
+same job but not shipped.
+
+1. **Use a microSD card formatted FAT32.** Most cards of 32 GB or less come
+   that way. A larger card usually comes as exFAT, which the Raspberry Pi
+   and the RG40XX V read too; for a card meant for every console, format it
+   FAT32 on the computer.
+2. **On a computer, make a folder called `apps` at the top of the card** and
+   copy the game's folder into it, so the card holds
+   `apps/tapsquare/game.txt` and `apps/tapsquare/game.wasm`. The game makes
+   its own `saves` folder the first time it keeps something.
+3. **Put the card in the console.**
+   - **An ESP32 board:** its microSD slot, or on the Attaky Core the slot of
+     a module that has one. The E32R40T and the FNK0104B have a slot Braino
+     cannot read yet, so they take no card. The game is on the
+     administrator's launcher within ten seconds, at the home screen, while
+     the administrator is the one playing: for anybody else a new game is
+     not read until the administrator plays again.
+   - **The Anbernic RG40XX V:** the second slot. The first holds Braino
+     itself.
+   - **A Raspberry Pi Zero:** its one slot holds Braino, so the card goes in
+     a USB card reader, plugged into the port marked USB (not PWR) through
+     an OTG adapter; a USB hub takes the reader and a gamepad together. A
+     USB stick formatted FAT32 or exFAT, with `apps` at its top, does the
+     same. Plug it in before switching the Pi on: the Pi reads its games
+     once, as it starts, so a card plugged in later is read at the next
+     start. It reads the card again whenever the administrator starts or
+     stops playing, and a console never starts with the administrator
+     playing, so a new game on the card is found when the administrator
+     first plays. Leave the card in while playing, because the game writes
+     its saves to it.
+4. **Give the game to a player**, as the administrator, in that player's
+   games list in Profiles.
+
+The card's games keep their saves on the card, and each console and each
+player on it has their own there: a game played on a Pi starts afresh on a
+board, and its scores are there again when the card goes back to the Pi. An
+Android tablet keeps them on the card too, but in its own folder there,
+`Android/data/io.github.iamankushpandit.braino/apps/<game>/saves`, because
+Android lets an app write nowhere else on a card. Uninstalling Braino from
+the tablet deletes that folder and the saves in it. If Android gives Braino no folder on a card, the tablet plays
+the card's games and keeps nothing; a save is never written to the tablet
+itself. The RG40XX V and the Pi also read `apps/` on
+the `BRAINODATA` partition of the card they start from, but that partition is
+ext4, which Windows and macOS do not write; a game put there stays with that
+console.
 
 ### Profiles
 
@@ -764,6 +1153,8 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/elements-quiz.png" width="300" alt="Elements: find it in the table">
+  <img src="docs/screens/elements-groups.png" width="300" alt="Elements: the gases lit up">
+  <img src="docs/screens/elements-picker.png" width="300" alt="Elements: the groups to light up">
   <img src="docs/screens/space.png" width="300" alt="Space: the solar system and the air above us">
 </p>
 <p align="center">
@@ -821,6 +1212,7 @@ One screen per game, in launcher order.
   <img src="docs/screens/cinnamon.png" width="300" alt="Cinnamon Says">
   <img src="docs/screens/memory.png" width="300" alt="Memory Match">
   <img src="docs/screens/oddone.png" width="300" alt="Odd One Out">
+  <img src="docs/screens/oddone-marked.png" width="300" alt="Odd One Out in the Colour-safe theme: nine circles, one a shade lighter, and that one has a hole in its middle as well">
 </p>
 <p align="center">
   <img src="docs/screens/shapes.png" width="300" alt="Shape & Color">
@@ -844,6 +1236,13 @@ One screen per game, in launcher order.
   <img src="docs/screens/coinflip.png" width="300" alt="Coin Flip: best of five">
   <img src="docs/screens/wordsearch.png" width="300" alt="Word Search: two words found, one line being dragged">
   <img src="docs/screens/wordsearch-tall.png" width="225" alt="Word Search, Tall layout">
+  <img src="docs/screens/wordsearch-picture.png" width="300" alt="Word Search: ROBIN is found, and a robin is drawn part by part">
+  <img src="docs/screens/wordsearch-choose.png" width="300" alt="Word Search: with the list, without it, or two players">
+  <img src="docs/screens/wordsearch-no-list.png" width="300" alt="Word Search with no list: three words found so far">
+  <img src="docs/screens/wordsearch-no-list-over.png" width="300" alt="Word Search with no list: the words that were missed are lit">
+  <img src="docs/screens/wordsearch-two.png" width="300" alt="Word Search, two players: a line waiting for Check">
+  <img src="docs/screens/wordsearch-two-miss.png" width="300" alt="Word Search, two players: a letter too many gives the word away">
+  <img src="docs/screens/wordsearch-two-result.png" width="300" alt="Word Search, two players: the result">
   <img src="docs/screens/crossword.png" width="300" alt="Crossword: one word in, the next being spelled">
 </p>
 <p align="center">
@@ -869,7 +1268,8 @@ A new console asks how it is to be set up, one question a screen, with
 **Back**, **Next** and a bar that shows how far along it is:
 
 1. the language, when the firmware carries more than one;
-2. which way up the screen goes;
+2. which way up the screen goes, where it can be turned -- not under a
+   television, which stands one way up, so the Raspberry Pi is not asked;
 3. the administrator's name, and a PIN typed twice. Keeping 0000 is possible,
    and takes a second press;
 4. Wi-Fi, which is optional, and the time zone once there is a network. If
@@ -880,15 +1280,31 @@ A new console asks how it is to be set up, one question a screen, with
    administrator;
 7. each player's games: all of them, by subject (Numbers, Words, World and
    science, Puzzles, Board games), or one by one. Scores, About, Nearby and
-   Profiles can be given to a player there too;
-8. nearby play, which uses Bluetooth and stays off unless it is switched on;
+   Profiles can be given to a player there too. A game from a card is given
+   one by one only, by its name, because giving it is also the
+   administrator's approval of that game. With the card in, its games are in
+   that list from the first setup on;
+8. nearby play, which uses Bluetooth and stays off unless it is switched on.
+   Switched on, the next question offers to name the consoles in the room
+   there and then, on Nearby's own screen, with **Home** to come back. Until
+   a console is heard it says so, and the step can be waited on or skipped
+   until one of them has a name;
 9. what stays on the console and what leaves it;
-10. a tour: where the games, the player's name, the padlock, the speaker, the
-    gear, Home, the player picker and the games lists are.
+10. a tour: the games, and what a dimmed tile means where this console does
+    not play one of them; then the player's name, the padlock, the speaker,
+    the gear, Home, the player picker and the games lists. On a console that
+    takes games from a card it says too that a player's list starts with
+    those unticked, where Expansions is, and that their tiles have a card in
+    the corner.
 
-Each choice is in force as it is made, and every question can be skipped:
-what is not answered stays as a new console has it. **Skip setup** leaves
-the rest, and the last screen opens the player picker with Guest in use.
+Each choice is in force as it is made. Every question but the PIN can be
+skipped on its own: until it has been answered, **Next** reads **Skip**,
+which goes on to the next question and stores nothing for this one. The PIN
+is the one that has to be answered, so it has no Skip: going on with 0000 is
+asked in words ("Keep 0000?"). The pages that only say something have nothing
+to skip. **Leave setup**, in the middle of the footer, is the other control:
+it asks once, then ends the whole setup. What is not answered stays as a new
+console has it, and the last screen opens the player picker with Guest in use.
 
 It runs once. The step it has reached is kept, so a console switched off half
 way carries on there, and asks for the PIN first if one has been chosen. A
@@ -908,12 +1324,13 @@ questions back.
   <img src="docs/screens/settings-admin.png" width="360" alt="Settings: the admin PIN">
 </p>
 
-**Twenty-four themes**, chosen with the button beside *Theme* on the
+**Twenty-five themes**, chosen with the button beside *Theme* on the
 **Device** tab; every screen follows the one chosen. **Colour-safe** is for
 players who see colour differently -- red-green (deuteranopia, protanopia) or
 blue-yellow (tritanopia): a right answer, a wrong one and the three kinds of
 launcher tile differ in lightness as well as colour, and are checked through a
-simulation of each of the three. The animation below predates it:
+simulation of each of the three. The animation below is older than it and
+than Coast:
 
 <p align="center">
   <img src="docs/showcase/themes.gif" width="480" alt="The home screen in twenty-three of the themes in turn">
@@ -958,8 +1375,8 @@ The tab's last row is **Find alert**, which decides whether a *Find* from
 another console makes this one ring. It is the one control here that stays live
 while the console is muted, because muted is exactly the state it governs: on
 **Ring** a find briefly unmutes the console so it can answer and mutes it again
-afterwards; on **Quiet** the console still shows the banner and blinks its LED
-and never makes a sound. See [Find my Braino](#nearby-play).
+afterwards; on **Quiet** the console still shows the notice and blinks its LED
+and never makes a sound. See [Find my Braino](#nearby).
 
 **Admin** holds the PIN and **Recalibrate touch**. The calibration wizard runs
 on its own only when nothing is stored, which leaves one hole it cannot fill: a
@@ -997,6 +1414,21 @@ as they do on every board. A device carried across a room does not turn at
 every step: a pose counts once it has held for half a second, and a device
 lying flat keeps the last one. Choosing any of the four turns Auto off and
 fixes the screen there.
+
+**A television has none.** It stands one way up, so a console whose only
+screen is one -- the Raspberry Pi -- offers no orientation in Settings or the
+setup, and is always drawn landscape and the right way up. A Pi that stored
+*Portrait* or a 180 before that control went is drawn landscape too; what it
+stored is left as it was, not rewritten.
+
+On a device with a motion sensor the header also has a **rotation lock**,
+beside the padlock and the speaker: two arrows chasing round a ring. Pressing
+it stops the screen turning and keeps it the way it is held now; the arrows get
+a slash through them, and Settings reads that position rather than Auto.
+Pressing it again lets the screen turn again. It is Auto itself, not a second
+switch, so it needs no PIN and the two cannot disagree; on the serial console it is
+`set auto_rotate on|off`. The ESP32 boards have no motion sensor, so they have
+no rotation lock either and their header is laid out as before.
 
 To turn the screen for a case:
 
@@ -1037,9 +1469,15 @@ pressing it changes every screen at once, with no restart. It is the console's
 setting, like the theme, not a player's. The launcher sorts the games by their
 names in that language, and its rail of letters follows.
 
-**The games themselves are still in English**, apart from their names and the
-card each one opens with. So is the keyboard: a player's name is typed in
-Latin letters whatever the language.
+**On Linux and Android the games are translated too** -- every question,
+button, fact and result, the element, country and capital names included,
+and the group games on the television and on the phones.
+**On the ESP32 boards the games stay in English**, apart from their names and
+the card each one opens with: the flash has no room for them
+([docs/LANGUAGES.md](docs/LANGUAGES.md#what-the-games-cost) has the numbers).
+What a game teaches stays as it is in every language: the GRE and Spanish
+words, the crossword's words, the letters traced and signed. The keyboard is
+Latin too: a player's name is typed in Latin letters whatever the language.
 
 **The translations are machine drafts that no native speaker has read yet**,
 and every one is marked so in the files. If you speak one of these languages,
@@ -1088,8 +1526,10 @@ player as a set of games, and the controls that change the device are not
 part of that set. Signing in as the admin — Profiles, then the PIN — brings
 all three back; leaving the admin profile takes them away again, and so does
 the device going idle, which ends an admin session — a screen that was open
-for the admin is not where the next player wakes up. Profiles stays visible to
-everyone, because it is how the admin gets back in.
+for the admin is not where the next player wakes up. A room playing on its
+phones keeps the picture on, and the session ends at the idle time all the
+same. Profiles stays visible to everyone, because it is how the admin gets
+back in.
 
 The device also refuses to **boot** into the admin profile: if admin was active
 at power-off, the next boot drops to Guest. The picker's *Done* button goes home
@@ -1107,8 +1547,9 @@ would lock the owner out of their own device with no recovery short of a
 factory reset.
 
 What the PIN is **not**: it is a parental control, not a security boundary. It
-is four digits, there is no attempt limiting, and anyone who can reflash the
-board can clear it. It is sized to stop a player changing settings, not an
+is four digits, and anyone who can reflash the board can clear it. Three wrong
+PINs over the USB cable or from phones mean a 30-second wait; on the console's
+own screen there is no limit. It is sized to stop a player changing settings, not an
 adversary.
 
 ### Nearby
@@ -1120,9 +1561,8 @@ adversary.
 
 **Off by default.** Turned on, the console listens for other Brainos in range
 and shows who is there, which game they have open, and their best score for it.
-When somebody's score beats the record on this device, a strip appears along
-the bottom of the screen for a few seconds and is then removed (see
-[Notices](#notices)).
+When somebody's score beats the record on this device, a
+[notice](#notices) says so for a few seconds.
 
 It is anonymous by construction. A peer is **four hex digits of its own
 Bluetooth MAC** — the same id already used to name the device — and the only
@@ -1149,14 +1589,14 @@ what the beacon already sends, and it is left out where the name beside the
 mark would no longer fit (a 320x240 panel in landscape, for the administrator).
 
 <p align="center">
-  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a tablet: this console's tag beside the Bluetooth rune, and one notice naming three consoles that came into range">
+  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: this console's tag beside the Bluetooth rune, and one notice naming three consoles that came into range">
 </p>
 
 **Poke.** Each peer in the list carries a *Poke* button. Pressing it nudges that
-console: a strip appears along the bottom of its screen saying who poked it,
-and it makes a sound. It is the one notification here that does — everything else Nearby raises
-is ambient news about the room, while a poke is a person asking for your
-attention.
+console: a [notice](#notices) on it says who poked it, and it makes a sound. So
+do an invitation to a game and a *Find*, below: each is a person asking for
+your attention. Everything else Nearby raises is news about the room, and
+silent.
 
 Two honest details about how it works, because the mechanism is visible and
 should be:
@@ -1188,7 +1628,7 @@ that works when you need it and one that does not:
   that has been silenced is exactly the one you cannot find, so a find flips
   the switch to answer and puts it back the moment the alert ends. If you would
   rather it never did that, **Settings > Sound > Find alert: Quiet** leaves the
-  banner and the LED and takes the bell -- and with it the unmuting.
+  notice and the LED and takes the bell -- and with it the unmuting.
 - **It wakes the screen even from sleep**, arriving at the lock screen if you
   use hold-to-unlock, which is the screen that shows the wordmark and the
   battery. It puts itself back to sleep if nobody picks it up.
@@ -1225,7 +1665,7 @@ The list scrolls, with a scroll bar, once there are more peers than fit.
 </p>
 
 Wi-Fi exists **only** to set the clock. The time zone is detected from the
-public IP on first connect; the picker overrides it with named zones carrying
+public IP at each start-up and Sync until a zone is picked; the picker overrides it with named zones carrying
 POSIX rules (`CST6CDT,M3.2.0,M11.1.0`), so daylight saving is handled without
 anyone touching it in March and November.
 
@@ -1291,8 +1731,8 @@ Three policies, set in **Settings → Power**:
 | **Saver only** | Pong runs and the screen never blanks |
 
 Both delays are configurable: **Idle after** (30s / 1m / 2m / 5m) is the wait
-from the last touch, and **Sleep after** (15s / 30s / 1m / 2m / 5m) is how long
-the saver runs before the screen goes dark.
+from the last touch, key or push of a stick, and **Sleep after** (15s / 30s /
+1m / 2m / 5m) is how long the saver runs before the screen goes dark.
 
 **Sleep is not `esp_deep_sleep`.** The CPU stays up so it can poll the touch
 panel — there is no wake source wired for a true deep sleep on this board. But
@@ -1356,9 +1796,10 @@ It is a shortcut and never the only way to do anything. Everything it reaches
 is reachable by touch, so a board that does not wire the key behaves as it
 always did. Two places ignore it on purpose: the **Hold to unlock** screen,
 because a key pressed through the side of a bag is the accident that screen
-exists to catch, and the launcher, where you are already home. While a
-[notice](#notices) is up, the first press puts the notice away instead, on
-every screen; the next one is Home as usual.
+exists to catch, and the launcher, where you are already home. Where a
+[notice](#notices) is a strip along the bottom of the screen, the first press
+puts the notice away instead, on the launcher too; the next one is Home as
+usual.
 
 Holding it while the console starts is unchanged and has nothing to do with
 this — that is a message to the chip's own ROM, which reads the pin at reset,
@@ -1375,35 +1816,46 @@ firmware never sees that press and does nothing with it.
 the gamepad's, or the Core's own -- moves a selector from control to control:
 every button, tile, keyboard key and tab, and the header's Home, padlock,
 speaker, gear and player name. **A** presses what it is on, **B** is Home,
-**L1** and **R1** turn pages, **L2** mutes, **R2** locks, **Menu** goes to
+**L1** and **R1** turn pages (**R1** goes on from a step of the first-time
+setup too), **L2** mutes, **R2** locks, **Menu** goes to
 the next tab (or Settings), and **Select + Start** held for three seconds
 restarts. Pushing past the end of a row turns the page, and past the end of a
 list scrolls it. A finger on the glass puts the selector away. It stops on
-every square of every board too, so every game plays from the keys.
+every square of every board too, so the board games play from the keys.
 
 ### Notices
 
-Three things can interrupt a screen to say something: a low battery, a newer
-firmware, and Nearby. Each is one line on a strip **along the bottom of the
-screen**, shown for a few seconds and then taken away. The header stays whole
-above it: Home, the padlock, the clock and the battery badge are all still
-there, and still work, while a notice is up.
+A notice is a line or two that comes up by itself and goes again after a few
+seconds: the battery is low, there is a newer Braino, another console nearby
+has done something -- arrived, beaten a record, poked this one, asked it to a
+game -- or a card of games has been put in or taken out. The offer of a tour,
+made once to the administrator of a console that was in use before there was
+a [first-time setup](#the-first-time-it-is-switched-on), is one too.
 
 <p>
-  <img src="docs/screens/notice.png" width="280" alt="Math with a notice along its bottom edge: Battery low, time to charge. The top bar is untouched, and the lower half of the bottom two answers is under the strip">
+  <img src="docs/screens/notice.png" width="280" alt="Math with a notice in its top bar, where the title was: Battery low, time to charge. Home, the padlock, the speaker and the battery are where they always are, and nothing of the question or its answers is covered">
 </p>
 
-Down there it lies over part of the screen, such as the bottom row of answers
-or the launcher's Prev and Next. So **a press on the notice puts it away**, and
-does nothing else: whatever is under it is not pressed. On a console with no
-touch screen the **BOOT** key (B on a gamepad) does the same. Left alone, it
-goes by itself.
+In a game, and on every other screen with a top bar, a notice takes **the
+title's place in the bar**. Home, the padlock, the speaker, the gear, Wi-Fi
+and the battery stay where they are and still work, and nothing of the screen
+below is covered. The title and the clock come back when it goes.
 
-While a notice is up, nothing else is drawn on its strip. A game that repaints
-under it does not disturb it, and the d-pad's selector stops at its edge
-instead of being drawn across the words. A control the notice hides completely
-cannot be selected until it has gone. When it goes, only the strip it covered
-is redrawn; the rest of the screen does not blink.
+On the home screen it is in the header, beside the player's name, or with the
+console upright between Prev and Next, where the page number was. Only where
+there is no room for that is it a strip along the bottom of the screen: on
+the home screen of a small panel, on the player picker and in the first-time
+setup. A button the strip hides completely cannot be picked with a d-pad until
+the notice has gone.
+
+**A press on a notice puts it away**, and nothing under it is pressed. Three
+do one thing more: an invitation asks whether to join that game, the arrival
+of other consoles opens Nearby, and the offer of a tour starts it. Left
+alone, every notice goes by itself. Where it is a strip, the **BOOT** key (B
+on a gamepad) puts it away too; anywhere else that key is Home, as usual.
+
+As it comes and goes a notice redraws its own place and no more, so the rest
+of the screen does not blink.
 
 ### Scores, Profiles, About and System Info
 
@@ -1422,6 +1874,22 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
   rather than typed in: the playable app list comes from `AppRegistry`, the
   version from the firmware constant, Wi-Fi state from `Board`, and beacon
   state and the advertised name from `BleBeacon`. It cannot drift out of date.
+  On a console where phones can join (an HDMI socket: a Raspberry Pi, the
+  RG40XX V), the Wi-Fi line names the phones beside the clock and the daily
+  update check,
+  and a **Phones in the room** page follows: phones on the same Wi-Fi open a
+  page the console serves, as its remote and for group games; nothing leaves
+  the network for it, and the code a phone types to be the remote, which
+  phone it is and the name a player gives to join a group game are never
+  stored, while what a phone types into one of the console's screens is kept
+  like anything typed there. Whether the page is up, how many
+  phones have it open, whether they are on a network the console made for
+  them and the code are read from `PhoneLink`; the administrator has
+  **New code** there. Elsewhere the page is not there, and nor is the page
+  about games from a card on a console that takes no cards. How the Wi-Fi
+  password is kept is asked of the platform too: plain text on an ESP32
+  board, sealed on Linux and Android, and not stored at all where there is
+  no key to seal it with.
   The last page is **This build** -- the branch, the abbreviated commit and
   the build time, stamped in at compile time by `tools/build_stamp.py`. The
   version number cannot answer "which firmware is on this board?", because
@@ -1445,6 +1913,8 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 <p align="center">
   <img src="docs/screens/profiles.png" width="360" alt="Profiles: who is playing">
   <img src="docs/screens/about-radios.png" width="360" alt="About: what the radios do">
+  <img src="docs/screens/about-phones.png" width="360" alt="About: phones in the room, on a console they can join">
+  <img src="docs/screens/about-cards.png" width="360" alt="About: games from a card, how many are in, Wi-Fi off while one is open on a board, and what one can reach">
   <img src="docs/screens/about-build.png" width="360" alt="About: which build is on the device">
   <img src="docs/screens/about-updates.png" width="360" alt="About: whether a newer firmware exists">
   <img src="docs/screens/systeminfo-memory.png" width="360" alt="System Info: heap and CPU">
@@ -1504,11 +1974,13 @@ number centred inside it, so it does not shrink as the battery drops from 10%
 to 9%. The status rows around it are still laid out from its measured width,
 because a board with no battery sense shows no icon at all.
 
-At **15% or less** a strip also appears along the bottom of whatever screen is
-open: *Battery low — time to charge*, escalating to *Battery empty — plug in the
+At **15% or less** a [notice](#notices) says so too, on whatever screen is
+open: *Battery low - time to charge*, and *Battery empty - plug in the
 charger* at 5%. It shows for six seconds and repeats every two minutes, so it
-stays a warning rather than becoming furniture. It is driven by the percentage
-alone, so on the charger it clears once the reading climbs back above 15%.
+stays a warning rather than becoming furniture. A board cannot tell that it is
+charging, so there the notice goes by the percentage alone and stops once the
+reading climbs back above 15%. A console that can tell shows none while it is
+on the charger.
 
 The divider ratio itself is still an assumption pending a meter on the board.
 
@@ -1542,6 +2014,10 @@ researchers who would like to run one are invited to
 - [Privacy policy](PRIVACY.md) -- what is stored, what is sent, and how to
   erase it, built from [an audit of the code](docs/DATA-FLOWS.md). On the
   site as [Privacy](https://iamankushpandit.github.io/Gume/privacy.html).
+- [What we promise, and what proves it](docs/TESTS.md) -- every promise
+  these documents and the site make, with the test that proves it, the
+  check a person makes where only a device can prove it, and the ones
+  still open.
 - [Certification checklist](docs/CERTIFICATION.md) -- what education
   certification programs ask for, what is covered, and how a reviewer can
   try Braino on a computer without any hardware.
@@ -1553,8 +2029,8 @@ Wi-Fi and Bluetooth LE features make only the limited exchanges described
 below, and each one is listed. Scores and mastery data live in the console's own
 storage and never leave it.
 
-Wi-Fi connects only to reach an NTP server, to make one lookup to `ip-api.com`
-to guess the time zone on first connect (the picker overrides it), and to make
+Wi-Fi connects only to reach an NTP server, to ask `ip-api.com`
+to guess the time zone at each start-up until one is picked (the picker overrides it), and to make
 the daily [update check](#the-update-check), which says nothing about the
 device. You can skip Wi-Fi entirely. After the first clock set, automatic NTP resync is configurable
 from 1 to 24 hours and defaults to 6 hours.
@@ -1563,6 +2039,58 @@ The battery diagnostic (*System Info -> Batt*) is held in memory and starts over
 at every restart. It stores nothing in flash and adds nothing to what leaves the
 device; its log lines go to the serial cable, or on a handheld to the log file
 on its own card.
+
+Group games, on a console with an HDMI socket (a Raspberry Pi Zero, the
+RG40XX V, or a PC or tablet that has one, never an ESP32 board) -- Pin drop,
+Draw and guess, Bluff quiz, Spelling bee, Number race, Which is more?, Name one
+and Quiz time, played on the television with phones as the controllers --
+answer phones in the room and add no request: the phones open a
+page Braino serves, which turns away any connection from outside a private
+network, a name given to join one is kept in memory only and gone about a
+minute after its phone leaves, and
+nothing leaves the room. It is not a fifth outbound flow, because
+Braino makes no request for it. The page listens only once somebody presses
+the phone button in a game, and stops again after ten minutes with no phone;
+a television device with no other controls is the exception, and listens
+from start-up so a phone can be its remote. Being on the same network is not
+enough to drive the console: a phone becomes the remote only after typing the
+four-digit code the television shows, and until then the one thing it can
+press is an answer to a quiz played in a group: one of four equal buttons in
+two rows while a game is on the screen, and nothing on any other screen. The
+code is drawn afresh at each start, held in memory only and never stored or
+logged; the
+administrator can draw a new one from About, and three wrong codes, or three
+wrong PINs typed on phones, make every phone wait 30 seconds. Such a console,
+with no Wi-Fi network to be on, makes one of its own for the phones: WPA2,
+its name and password drawn afresh at each start and shown only on the
+television -- never logged or stored, and handed to the system's access point
+on a pipe rather than in a command line -- and it forwards nothing, its DNS
+answering every name with the console's own address; it stops once the console
+is on Wi-Fi. On such a console About's radio page says the Wi-Fi is for the clock
+and the phones, and its **Phones in the room** page says the rest, reading
+whether the page is up, whether it is on the console's own network, and the
+code from the console.
+
+Games from a card, on the builds that run them (the ESP32 boards, the
+RG40XX V's and the Raspberry Pi's card images, and Android tablets with a
+card slot; never the Meta Portal+), are
+programs somebody else wrote, so they are run shut in. A game can draw, read
+the controls, play the console's sounds and keep files in its own folder on
+its card, and that is all: it has no way to ask the internet for anything, to
+read another game's folder, a player's name, the Wi-Fi settings or anything
+in the console's storage, to write to the console's storage -- nothing it
+does is kept there, not even a log -- or to draw outside its own part of
+the screen. With Bluetooth and Nearby both on, a game for two
+consoles sends its moves the way the built-in ones do -- a game number and a
+few small numbers, on the same beacon -- and nothing else. Its files are
+named by the console's generated id and a number the console drew for the
+player, never a name, and they leave with the card (on an Android tablet,
+in Braino's own folder on that card, which Android deletes if Braino is
+uninstalled). Only the administrator
+is shown a card's games until the administrator gives one to a player, and
+while anybody else plays a game nobody was given is not even read. What is
+given is that file: if it changes on the card, no player has it until the
+administrator gives it again.
 
 **The console keeps a record of what it asked the internet, and shows it to
 you.** *System Info -> Traffic* lists every NTP time query, time-zone lookup
@@ -1577,8 +2105,9 @@ ip-api.com for the offset alone, so no address or place comes back to keep.
 The Bluetooth beacon is not a request and is not listed; see below. Only an
 administrator can open System Info, and a factory reset clears the record.
 
-On your own network every console gives the router the same name, `braino`,
-so the router's list of connected devices says what it is and not which one.
+On your own network every ESP32 board gives the router the same name,
+`braino`, so the router's list of connected devices says what it is and not
+which one. A console started from a card image gives the router no name.
 The router also sees the console's Wi-Fi hardware address, as it does for
 anything that joins it.
 
@@ -1611,27 +2140,33 @@ issue about.
 
 A computer connected by USB can ask the device what it is (board, firmware
 version, an id the firmware generated) and what its settings are (as counts
-and on/off flags). It never answers with a player's name, a score, the Wi-Fi
-network's name or its password. Changing settings over the cable needs the
-admin PIN, the same one the device asks for on screen. Nothing about this
-involves a radio.
+and on/off flags), and gets nothing about a player. With the admin PIN, the
+same one the device asks for on screen, it can also change settings, list the
+players' names, and read or set the level of the player in use. It never
+answers with a score, the Wi-Fi network's name or its password, PIN or no
+PIN. Nothing about this involves a radio.
 
-### The Anbernic RG40XX V
+### The card images (the RG40XX V and the Raspberry Pi)
 
-The RG40XX V's card holds Braino and the Linux under it, and nothing else:
-no other program on it uses the network, there is no login or remote access
-of any kind, and Wi-Fi is started only when Braino joins a network from its
-Wi-Fi screen. It then makes the same three requests a board makes over
-Wi-Fi -- the clock sync, the one timezone lookup and the daily update check
--- from the same code, and sends nothing in them that a board would not. Its
-Bluetooth beacon is a board's opt-in beacon, built by the same code and off
-until it is switched on in Settings; it advertises from a random address the
-device made up, never the chip's own. The card has no IPv6 at all, because a
-Linux system's default IPv6 address is built from the Wi-Fi chip's hardware
-address, and when it asks the router for an address it sends no name, no
-client identifier and no software version. The router and other devices on
-the same network still see the Wi-Fi chip's hardware address, as they do for
-a board and for every other Wi-Fi device; it does not leave that network.
+Each card holds Braino and the Linux under it, and nothing else: no other
+program on it uses the network, and there is no login or remote access of any
+kind. Only Braino starts Wi-Fi: to join the network chosen on its Wi-Fi
+screen, or, on a television with no network to be on, to make its own for the
+phones, which reaches nothing beyond the console. The one thing that answers a
+connection is the phones' page described above.
+
+On a network it makes the same three requests a board makes over Wi-Fi -- the
+clock sync, the time-zone lookup at each start until a zone is picked, and
+the daily update check -- from the same code, and sends nothing in them that
+a board would not. Its Bluetooth beacon is a board's opt-in beacon, built by
+the same code and off until it is switched on in Settings; it advertises from
+a random address the device made up, never the chip's own. The card has no
+IPv6 at all, because a Linux system's default IPv6 address is built from the
+Wi-Fi chip's hardware address, and when it asks the router for an address it
+sends no name, no client identifier and no software version. The router and
+other devices on the same network still see the Wi-Fi chip's hardware
+address, as they do for a board and for every other Wi-Fi device; it does not
+leave that network.
 
 Profiles and scores are kept on the microSD card, which any laptop can read,
 so the Wi-Fi network's name and password and the admin PIN are **encrypted**
@@ -1659,9 +2194,11 @@ every other Braino makes — which is exactly why the file lists all boards rath
 than being fetched per board. What it unavoidably reveals is the same thing any
 web request reveals: an IP address, and that something asked.
 
-Two honest notes. The check is **not separately declinable** — if Wi-Fi is set
-up it runs, and the only way to stop it is to not configure Wi-Fi. And the
-address shown to you is compiled into the firmware, never taken from the
+While a [game from a card](#games-from-a-card) is open the check waits,
+and it runs once the game is closed.
+
+Two honest notes. The check has no switch of its own: it stops when the time is
+turned off or Wi-Fi is not set up. And the address shown to you is compiled into the firmware, never taken from the
 downloaded file, so a tampered response can at worst display a wrong version
 number; it cannot point you somewhere else.
 
@@ -1677,6 +2214,20 @@ tablet's Bluetooth name, which Braino sets while the beacon is on and puts back
 when it stops. Listening for other consoles needs Android's location
 permission, which Android puts in front of Bluetooth and Wi-Fi scans; Braino
 never reads a location.
+
+Two settings are the device's own rather than copies of them, and nothing
+about either leaves the device: Braino's volume slider sets Android's media
+volume (and follows the volume keys), and its brightness slider sets Android's
+screen brightness when the install has let it change system settings. The
+Wi-Fi screen reads the network Android is on from the device's own list of
+saved networks, so it can name it with location switched off.
+
+On a tablet with a card slot, Braino holds Android's storage permission to
+read a card's `apps/` folder. It keeps those games' saves in its own folder on
+the same card, and reads nothing else on the card or in the tablet's own
+storage. Its log names a card by its place in the list, never by
+the path Android mounts it at, which carries the card's serial number. The
+Portal+ takes no cards and looks at no storage.
 
 ### The BLE beacon
 
@@ -1841,16 +2392,27 @@ pio run -e app -t upload
 
 Requires **PlatformIO**. The partition table, `partitions.csv` (3.5 MB for the app), is already set in
 `platformio.ini` — the default 4 MB scheme gives the app only 1.31 MB, which is
-less than the country artwork alone.
+less than half of what Braino needs.
 
-Dependencies resolve automatically:
+Dependencies resolve automatically. These are all the libraries of other
+people's that any build compiles in; their licences and holders are under
+[Credits and licensing](#credits-and-licensing), with what the ESP32's own
+platform brings into its images.
+[`tools/third_party.py`](tools/third_party.py) is the list, and
+`tools/check_credits.py` fails when a build starts compiling in a library
+the list does not have:
 
-| Library | Purpose |
-|---|---|
-| `bodmer/TFT_eSPI` | Display and touch |
-| `bblanchon/ArduinoJson` | Optional SD content configs |
-| `h2zero/NimBLE-Arduino` | BLE beacon -- ~192 KB for host plus controller, against several times that for the core's Bluedroid stack |
-| [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork |
+| Library | Purpose | Compiled into |
+|---|---|---|
+| `bodmer/TFT_eSPI` | Display and touch | Every build |
+| `bblanchon/ArduinoJson` | Optional SD content configs | Every build |
+| `h2zero/NimBLE-Arduino` | BLE beacon -- ~192 KB for host plus controller, against several times that for the core's Bluedroid stack | ESP32 images |
+| [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork | Every build |
+| [`wasm3`](https://github.com/wasm3/wasm3) | Games from a card: the WebAssembly interpreter that runs them | Every ESP32 product image, the Linux card images, the Android build, and a PC build that asks for it |
+| `stb_truetype` | Draws the font on the PC, handheld and Android builds | Linux and Android builds |
+| `curl` | Wi-Fi requests on Android, which ships no HTTP library | The Android build |
+| `CPython` | The Python the game maker runs on, as python-build-standalone builds it | The game maker's Windows installer; its FydeOS installer downloads the same build |
+| `Inno Setup` | Makes the game maker's Windows installer and its uninstaller | The game maker's Windows installer |
 
 The console is on the [web installer](#install-it-without-a-toolchain), one
 firmware per supported board — useful when the board is not on the machine that
@@ -1860,7 +2422,7 @@ holding the board, and a copy frozen into a release would only ever be older
 than the one in the tree.
 
 Every platform carries one version, and every image says which device it was
-built for after a `+`: `5.14.0+e32r28t1` on the E32R28T-1, `5.14.0+h700` on the
+built for after a `+`: `5.14.0+e32r28t1` on the E32R28T-1, `5.14.0+linux-aarch64` on the
 handheld card image. That is what the `[boot]` line,
 `identify`, About and System Info show. The part after the `+` names the
 device and nothing else: releases, tags and the update check use the plain
@@ -1883,13 +2445,15 @@ if the page references an asset that is missing, or if an asset in the tree is
 referenced by nothing -- a broken image on the landing page and dead weight in
 every clone are both worth failing a build over.
 
-### The Linux build: the RG40XX V, and a test bench
+### The Linux build: the card images, and a test bench
 
-The RG40XX V runs the same firmware built for Linux. For developers, the same
-build runs on a Linux computer (or WSL) with no board attached, which is how a
-screen is checked without flashing anything. It is a test bench, not a
-release: Braino is published for the ESP32 boards, the Attaky Cyber Deck Plus
-and the RG40XX V, and for nothing else.
+The RG40XX V and the Raspberry Pi Zeros run the same firmware built for Linux,
+each from a card image that is nothing but Braino and the Linux under it. For
+developers, the same build runs on a Linux computer (or WSL) with no board
+attached, which is how a screen is checked without flashing anything. On a
+computer it is a test bench, not a release: Braino is published for the ESP32
+boards, the Attaky Cyber Deck Plus, the RG40XX V, and the Raspberry Pi Zero W,
+Zero WH and Zero 2 W.
 
 ```bash
 sudo apt install build-essential cmake pkg-config libsdl2-dev libcurl4-openssl-dev
@@ -1899,9 +2463,12 @@ cmake --build build/host -j
 ```
 
 On the test bench, all 53 games, the launcher and every system screen run
-from the same code as on a board. The mouse is a finger on the glass. With a gamepad or the arrow
+from the same code as on a board. The mouse is a finger on the glass, and a
+quick swipe left or right with it turns the page wherever there are Prev and
+Next buttons, as on an Android tablet. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
-R1 (PageUp, PageDown) turn the launcher's pages. Settings
+R1 (PageUp, PageDown) turn the launcher's pages; R1 also goes on from a step
+of the first-time setup. Settings
 and scores are kept in `~/.local/share/braino` on that computer. Wi-Fi is the
 computer's own radio: the Wi-Fi screen scans and joins through the system's
 network manager (NetworkManager or wpa_supplicant), so the clock, the
@@ -1927,13 +2494,13 @@ stick. Nothing is lost with a job, because a button is only ever a shortcut:
 Home, the padlock, the speaker, the gear, the tabs and the page buttons are
 all on the screen, and the D-pad's selector reaches every one.
 
-**Every game plays from the D-pad, with or without a stick.** The squares of
-every board -- Chess, Go, Sea Battle, Backgammon, Ludo, Mirabble, Tic-Tac-Toe, Whack A
-Mole, Maze, Microku, the Elements table and Piano's keys -- are each a stop
-for the selector, and A presses the one it is on. In Maze, A steps the dot
-towards the square selected. In the two tracing games the selector waits on
-the next dot of the letter and A draws to it, so a letter is traced in the
-order it is written.
+**The board games play from the D-pad, with or without a stick.** The
+squares of every board -- Chess, Go, Sea Battle, Backgammon, Ludo, Mirabble,
+Tic-Tac-Toe, Microku, the Elements table and Piano's keys -- are each a stop
+for the selector, and A presses the one it is on. Trace, Cursive, Maze, Whack
+and Crossword are not played on the RG40XX V: they need a finger on a screen
+or a keyboard, so their tiles are dimmed, and pressing one opens the
+Compatibility screen (see [The games](#the-games)).
 
 When Braino sleeps it switches off the console's backlight, its Wi-Fi
 and three of its four cores, and any button wakes it; Wi-Fi
@@ -1951,21 +2518,29 @@ straight to the panel with no GPU driver -- and is 17 MB to download.
 [host/rg40xxv/README.md](host/rg40xxv/README.md) explains how to build it and
 what is on it.
 
+The **Raspberry Pi Zeros** have card images of the same kind, built from
+source the same way: a 32-bit one for the Zero W and Zero WH, and a 64-bit
+one for the Zero 2 W. [host/rpizerow/README.md](host/rpizerow/README.md) and
+[host/rpizero2w/README.md](host/rpizero2w/README.md) explain them.
+
 ### Diagnostics
 
-Fourteen environments in `platformio.ini` are hardware probes rather than the
-console — `bringup`, `batdiag`, `audiodiag`, `wifidiag`, `s3diag`, `diag4`,
-`diag32p` and their per-board copies. Each environment declares which it is
+Some environments in `platformio.ini` are for the bench and not for players:
+hardware probes -- `bringup`, `batdiag`, `audiodiag`, `wifidiag`, `s3diag`,
+`diag4`, `diag32p` and their per-board copies -- and two builds of the whole
+console: `wasmspike`, which measures [games from a card](#games-from-a-card),
+and `qemu`, which runs in the emulator. Each environment declares which it is
 with `custom_env_kind`, and `tools/envs.py` is what every workflow asks:
 
 ```bash
-python tools/envs.py --product        # the five that are Braino!
+python tools/envs.py --product        # Braino!, one environment a board
 python tools/envs.py --experimental   # Braino! for a board not offered yet
-python tools/envs.py --diagnostic     # the fourteen bench probes
+python tools/envs.py --diagnostic     # the ones for the bench
 ```
 
-CI builds a probe when its own source or `platformio.ini` changes, and not
-otherwise; nothing publishes one. Build the one you need by name:
+CI builds one of these when its own source or `platformio.ini` changes, and
+`qemu` whenever it has built a board's image to start in the emulator; nothing
+publishes one. Build the one you need by name:
 
 ```bash
 pio run -e batdiag -t upload
@@ -2004,8 +2579,9 @@ PIN: after `unlock <PIN>`,
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
 | A player's look | `look <slot>` (their theme and saver, or `console`), `look <slot> theme <name>`, `look <slot> saver <key>`, `look <slot> console` (back to the console's). Not for the administrator or Guest, who see the console's |
-| A notice | `notice "<words>"` shows the words as a [notice](#notices) for six seconds, to look at the strip on a panel; `notice ""` takes it down |
+| A notice | `notice "<words>"` shows the words as a [notice](#notices) for six seconds, to look at one on a panel; `notice ""` takes it down |
 | Levels | `level <game-id>` (the level the player in use has reached in that game; 0 if never set), `level <game-id> <1-63>` (put them on that level), `level <game-id>:<track> [<level>]` for a game that keeps more than one, tracks 0-3 |
+| Games from a card | In an image with card games: `wasm <name>` opens one for the player using the console -- only a game the launcher would give that player, anything for the administrator, nothing for Guest; a refusal leaves the game that is open as it was, and a game this console does not play opens the page that says why -- `wasm stop` goes Home. On a bench image only (`env:wasmspike*`, or a PC build with `-DBRAINO_CARD_BENCH=ON`), `wasm log <name>` and `wasm clear <name>` read and delete its measurements and `wasm-put <name> <offset> <hex>` writes part of a game over the cable (`tools/wasm_bench.py` sends a whole one); every other image keeps no log and answers `wasm-put` with `err bench`. `wasm` alone lists the apps folder and needs no PIN |
 | Lights | `lights` blinks every light the firmware drives, one at a time and each for four seconds: the status LED's red, green and blue, then the lights of any module clipped on, and last of all every light at rest. The serial log names each step as it starts. `lights <step>` holds one step for twelve seconds, `lights off` stops |
 
 then `lock`. Every change goes through the same code the screens use, with the
@@ -2035,6 +2611,168 @@ The main firmware also traces the clock over serial at 115200:
 
 ---
 
+## How a change is checked and a release is made
+
+Everything runs in GitHub Actions, on a clean runner, from the commit itself.
+Nothing is built on a maintainer's machine and uploaded.
+
+**On every pull request**
+
+- **The repository's own rules.** Every `tools/check_*.py` runs, found by
+  name, so a new rule is enforced from the commit that adds it: the docs
+  against the firmware (version, game count, build figures, screenshots, the
+  site), every file's licence notice, the closed list of what leaves the
+  device, no hardware address or public IP anywhere in the tree, theme
+  contrast, translations, the frame and memory rules, the game catalogue.
+- **The repository's About box against `.github/about.json`.** The file is
+  changed in a pull request and the live box by the maintainer when the
+  change is released, so on a pull request, a push to `dev` or a manual run
+  a difference is a notice carrying the `gh repo edit` command that fixes
+  it. On a push to `main` or a `v*` tag it fails.
+- **Every board the change reaches**, each in its own job in parallel, named
+  after the board. Which environments exist is read from `platformio.ini` by
+  `tools/envs.py`; no workflow keeps a list. A change to a tool or a workflow
+  that one of the checks below runs starts that check as well, so none is
+  skipped over a change to itself (`tools/check_ci_inputs.py`).
+- **Every ESP32 image it built, started in QEMU, and Braino walked in
+  it.** Espressif's emulator models the chip, its flash, its serial ports
+  and a plain virtual screen. Each merged image, the
+  file the web installer writes, is put at the start of an emulated flash;
+  it passes only if the bootloader reads the partition table, finds and
+  verifies the app in its partition, and the app starts and prints its
+  first line. An app too big for its partition, a partition table that
+  does not match the app, or a missing part fails here, before anybody
+  flashes it. Then a build made for the emulator, `env:qemu` (the 2.8-inch
+  board's firmware with nothing the emulator cannot answer), is booted
+  until Braino answers `identify` on its serial console with the commit it
+  was built from, and a few commands that only read. Then the same build
+  is walked: it draws into the emulator's screen and takes taps from its
+  second serial port, and every game is opened as Guest and every system
+  app as the administrator, each screen photographed. A reset, a crash, a
+  frame past the watchdog's stall line, a screen that leaves memory short, a
+  blank screen or a press that changed nothing fails it, and the pictures
+  are kept with the run. The chip's own watchdogs are switched off there,
+  because on a busy machine the emulator's clock runs late and they reset a
+  console that is well; a hang is found by Braino's stall line and by the
+  check's time limits instead. **What still needs a board:**
+  the real panel's controller and its SPI timing, resistive touch and its
+  calibration, sound, the radios, the SD card and the battery, none of which the emulator has (`tools/esp32_qemu.py`).
+- **Every host test.** The rules of the games, the courses, the audio
+  synthesiser, the layouts and the wire encodings are plain C++ and are
+  compiled and run as they are: each test in `test/host/` states its own
+  build line, and a test without one fails.
+- **Every screen, walked.** The PC build is `src/` unchanged, which makes it
+  the emulator every platform shares. `tools/walk_test.py` starts it with
+  the sanitizers on and presses a remote's keys through the first-time
+  setup, every game, every system screen, the PIN pads, the lock screen and
+  the group games, as Guest, as a player and as the administrator. A control
+  that cannot be reached, a screen that cannot be left, a crash or a
+  sanitizer's report fails the pull request. Each walk uses a port and a
+  folder of its own, so two on one machine cannot press each other's
+  keys, and it waits for the program rather than for the clock.
+- **Every screen walked again, with card games on.** Every Linux card image
+  runs games from a card, which the desktop program leaves out, so a second
+  walk builds it the way the card images do and puts a card game in its
+  apps folder: Tap Square, the game maker's starting game, compiled from
+  `wasm/tapsquare/`. It fails unless the administrator's launcher offers
+  the game and it opens and is left like any other, and unless Guest's and
+  a player's launcher do not offer it. Both walks run when a change reaches
+  the PC build or the walk itself.
+- **Started as the consoles that lack something.** After each walk
+  `tools/walk_consoles_test.py` starts the same program as a Raspberry Pi,
+  whose only screen is a television, and with card games on as a Meta
+  Portal+, which takes no cards. It fails if the first is asked or offered
+  which way up its screen is, or if the second shows Expansions, a card's
+  game or About's page about them.
+- **The Android build.** The same `src/` is compiled for both Android
+  processors with the NDK, and the Java beside it against the SDK. Its
+  compiler refuses things the others let through. Nothing is packed or
+  published from it: the APK is built by hand.
+- **Every game from a card.** Each game under `wasm/` is compiled from its C
+  source, and the ones a release ships are packed as they go on a card
+  (`tools/pack_card_games.py`). One that no longer builds fails the pull
+  request.
+- **The game maker's two installers**, when a change reaches the game
+  maker. The Windows one is built from source with Inno Setup on a Windows
+  runner, then installed as a person would, without an administrator; the
+  game maker is started and its page asked what its first start would
+  download; then it is uninstalled, and the run fails if anything of it is
+  left. The FydeOS one is built from source and tried the same way in
+  fresh Debian 12 and 13 containers, as an ordinary user, started and
+  stopped from its launcher entries, and uninstalled twice -- keeping the
+  model and the games, then deleting them -- until the home folder is as it
+  was.
+- **The Raspberry Pi card update, run on made-up cards.** On a Windows
+  runner, `tools/pi_update_test.py` makes small card images with a players'
+  partition on them and updates them with the script a release ships. The
+  players' partition must be the same byte for byte afterwards, and an
+  update with a wrong checksum, the other board's update, a card that is not
+  Braino's and a card laid out another way must each be refused with nothing
+  written. It uses no real card, so finding one in a reader and locking it
+  are tried by hand.
+- **One required check, `verify`,** judges all of it, so a documentation-only
+  change and a change to every board wait on the same name.
+
+**The card images**
+
+- The Raspberry Pi's two images, 32- and 64-bit, are built from source with
+  Buildroot on every pull request that reaches what they are made of --
+  `src/`, `include/` or the Pi's trees under `host/` -- and on a push to
+  `dev` or `main`. That adds about an hour to such a pull request, the two
+  images side by side, though nothing waits on it: it is not part of
+  `verify`. A compiler cache kept from `dev` and `main` should shorten it;
+  by how much has not been measured on GitHub yet.
+- Each Raspberry Pi image is then **booted in QEMU until Braino answers**:
+  the kernel starts, the read-only system mounts, the image's own scripts
+  run, Braino starts with no screen, and it replies to `identify` on its
+  serial console with the commit it was built from. An image that does not
+  answer is not kept. The update that keeps the players is then taken out
+  of that same image (`tools/pack_pi_update.py`): its boot and system
+  partitions, byte for byte, with their checksums.
+- The RG40XX V's image is built when what it is made of changes, and in
+  full once a week, so an upstream download that has vanished is found on a
+  Monday. QEMU has no model of the RG40XX V, so its card is built and not
+  booted; the Braino program on it is the one the Zero 2 W's image boots.
+
+**A release is a tag, and nothing is published until everything has passed**
+
+- Pushing `v<version>` starts one run that does all of it from the tag's
+  commit: it refuses a version the firmware itself calls a snapshot or a
+  tag that disagrees with it, runs every repository check and compares the
+  About box; walks the PC build with the sanitizers, as it is and with
+  card games on, and runs every host test; compiles Android; builds every product board
+  and starts each image in QEMU as far as its app, boots `env:qemu`
+  until Braino answers and walks every screen of it; builds both Raspberry
+  Pi images and boots each until Braino answers; builds the RG40XX V's
+  card; runs the Raspberry Pi card update on made-up cards; and builds
+  every game from a card. The game maker's Windows and FydeOS installers
+  are held back from the release: a tag does not build them, and nothing
+  of them is published.
+- Only when every one of those has passed is anything published. The cards
+  go first, each its own release on its own tag at the same commit, with
+  the update that keeps a card's players and its corresponding source: the
+  RG40XX V's and both Raspberry Pi cards. Then the release itself, with the
+  notes lifted from `CHANGELOG.md`, every ESP32 image and the games from a
+  card, with their checksums, and the licences of every library in the
+  images.
+- The website is rebuilt last, from the same firmware, with the installer
+  and the older releases it still offers. It is not deployed while any
+  release of the version on `main` is missing, so the Install tab never
+  links to a card that is still being built, and no console is told about
+  an update before it can be downloaded.
+- A tool, `tools/check_release_gate.py`, fails if the release stops waiting
+  for any of these, if one of them is switched off, or if anything else
+  starts publishing. Another, `tools/check_release_run.py`, runs the
+  publishing steps themselves against a stand-in for GitHub: a release that
+  goes through, and one that stops part-way and is finished by hand.
+
+**What is not emulated yet.** On the ESP32 boards the emulator has a plain
+virtual screen that takes taps, and nothing else a player sees, touches or
+hears: not the board's own panel or touch, no sound, no Wi-Fi or
+Bluetooth, no battery, no SD card. The RG40XX V's card is built and not
+started. Android is compiled and never published: the APK is built by
+hand. All of them are checked on the devices before a release.
+
 ## Layout of the code
 
 ```
@@ -2053,6 +2791,10 @@ src/
   diag4.cpp             standalone bring-up probe: 4-inch ST7796 and
                         3.2-inch ST7789P3 (env:diag4, env:diag32p)
   audiodiag.cpp         standalone DAC audio bring-up probe (env:audiodiag only)
+  catalog/
+    GameListings.cpp    every game's listing -- title, icon, blurb, score,
+                        place -- apart from the game's code
+    GameListings.h      one accessor a game
   engine/
     AppCapabilities.h   system-app capability flags
     AppRegistry.cpp     authoritative app registry + instance bindings
@@ -2065,10 +2807,13 @@ src/
     AppRuntimeScreenSaver.cpp  screen saver and panel sleep/wake
     AppRuntimeLock.cpp  hold-to-unlock guard on the way back
     AppRuntimePose.cpp  auto-rotate: the screen turns when the device does
-    AppRuntimeKeep.cpp  the game a player left, kept until switch-off
+    AppRuntimeKeep.cpp  the game a player left, kept until another opens
     AppRuntimePractice.cpp  each player's practice record, kept per game
     CarryOnScreen.cpp  the Carry on? / New game question on the way back in
     SplashScreen.cpp  the card every game opens with: icon, title, subtitle
+    SearchScreen.cpp  the launcher's search: a field, the matches, the keypad
+    GameSearch.h      which titles a few typed letters find, and in what
+                      order (pure, host-tested)
     SetupFlow.h         the first-time setup's order, resume and who is asked
     SetupScreen.cpp     the setup and the tour as one screen: steps and presses
     SetupDraw.cpp       its frame, progress bar and controls
@@ -2077,14 +2822,30 @@ src/
     SetupPlayers.cpp    its players, and the games each of them sees
     SetupTour.cpp       the administrator's tour, drawn over the real screens
     GameSubjects.cpp    the subject each game is in, for giving games by subject
+    GameSets.h          what one press of the setup gives a player: a subject,
+                        all the games, the apps, never a game from a card;
+                        pure, host-tested
+    TourCard.h          the card on a page of the tour: where it goes and how
+                        many lines it has room for; pure, host-tested
+    GameNeeds.cpp       what a game needs beyond pressing (drawing, dragging,
+                        quick taps, typing, colour, a fast screen)
+    Compatibility.h     the words for each need and the consoles that give
+                        them; pure, host-tested
+    CompatibilityScreen.cpp  what a dimmed tile opens: needs, this console's
+                        answers, where the game does play
     AppRuntimeSetup.cpp  when the setup opens, and the one way it ends
-    AppRuntimeNotify.cpp  the notice strip: battery, update, nearby
+    AppRuntimeNotify.cpp  notices: where one goes, and what a press on it does
     AppRuntimeIdentity.cpp  boot banner: which board, which build
+    AppRuntimeOnScreen.cpp  what kind of screen is up, for code outside the
+                        runtime that has to know
+    ScreenKind.h        the rules it is asked by: a game, or a pad that asks
+                        for the PIN (pure, host-tested)
     AppRuntimeLights.cpp  the console's light test: each light, by name
     AppRuntimeNearby.cpp  the nearby-play calls an app is given, forwarded
     AppRuntimeConsole.cpp  serial console: one command table, PIN-gated writes
     AppRuntimeConsoleSettings.cpp  console: get/set over one settings table
     AppRuntimeConsoleProfiles.cpp  console: players and their games (CRUD)
+    AppRuntimeWasm.cpp  games from a card: finding them, the notices, `wasm` and `wasm-put`
     ConsoleText.h       console argument parsing, allocation-free
     Game.h              base class; lifecycle + full vs partial invalidation
     LauncherApp.h      home screen lifecycle object
@@ -2094,10 +2855,28 @@ src/
     NearbySession.cpp   games on nearby consoles: seats, invites, turns
     Progress.cpp        per-item mastery, spaced repetition
     Savers.cpp          the screen savers beside Pong: flip, analog, digital, bounce, stars
+    ScreenArena.h       the static RAM the open system screen and game are built in
+    TouchSwallow.h      keeps the press that opened a screen from pressing it
     Course.h            a quiz as a course: the kept level, and a deck that
                         deals all of a level before anything repeats
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
+  wasm/                 games from a card: WebAssembly games run by wasm3
+                        (GUME_CARD_GAMES) -- see docs/WASM_SPIKE.md
+    CardGame.h          a card game's folder and its listing (pure, host-tested)
+    CardLook.h          when an ESP32 board lists its card again (pure, host-tested)
+    WasmShelf.cpp       the card's games as launcher tiles
+    ExpansionsApp.cpp   Expansions: what the card brought, and whether it plays here
+    CardScores.cpp      a card game's best scores, read for the Scores app
+    CardBench.h         what only a bench image does: bare files, wasm-put, the log
+    WasmApp.cpp         loads, links and runs one app; the log, on a bench
+    WasmLog.h           how much an app may make the console log (pure, host-tested)
+    WasmClip.h          where an app's drawing may land (pure, host-tested)
+    WifiRest.h          a board's Wi-Fi while an app is open (pure, host-tested)
+    WasmDraw.cpp        the host API's drawing, input and time
+    WasmPlay.cpp        the host API's storage, sound and nearby play
+    WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
+    WasmStack*.cpp      the interpreter's own native stack
   games/                one .cpp/.h pair per game and per system app
     SettingsApp.cpp    Settings: lifecycle, the four tabs, touch routing
     SettingsPanels.cpp  the Device, Power and Sound tab bodies
@@ -2106,6 +2885,7 @@ src/
     CountryDataTable.cpp  generated -- see tools/gen_country_facts.py
     ElementData.cpp     lookups over the 118-element table
     ElementDataTable.cpp  generated -- see tools/gen_elements.py
+    ElementAtomTable.cpp  generated -- each element's shells and neutrons
     MazeData.cpp        maze layouts kept out of the redraw logic
     StateData.cpp       50 US states: code, name, capital, tier
     TraceGlyphData.cpp  letter/number stroke guides
@@ -2138,6 +2918,7 @@ src/
     ControlJobs.h       which button does which job (shared with host/)
     BoardPower.cpp      battery telemetry, backlight, panel sleep/wake
     BoardNetwork.cpp    Wi-Fi credentials, timezone, NTP sync
+    BoardRadioDuty.cpp  Wi-Fi on demand: up for the time and the update check only
     BoardUpdate.cpp     is a newer firmware available (a notice, not an OTA)
     TrafficLog.cpp      every request to the internet, kept 31 days (pure)
     PlayerLook.h        a player's own theme and saver, or the console's (pure)
@@ -2149,12 +2930,23 @@ src/
     PanelSizeEsp32.cpp  a board's: the profile's panel
     DevicePose.h        which way up the device is held, where a sensor knows
     DevicePoseEsp32.cpp a board's: no sensor, so no Auto
+    ScreenTurns.h       whether the screen can be turned at all (a television cannot)
+    ScreenTurnsEsp32.cpp  a board's: yes
+    SecretStore.h       how the Wi-Fi password is kept, for About's page on it
+    SecretStoreEsp32.cpp  a board's: readable, in plain flash
+    ScreenOrientation.h which way up the screen is read and turned, from all of those (pure)
     DataFilesEsp32.cpp  a small file store on the spare flash partition
     SystemFactsEsp32.cpp  what System Info says about the machine: a board's answer
+    AppImage.h          how long the running app is, read from its headers (pure)
     SystemSuspendEsp32.cpp  Deep sleep: a board cannot be woken from it, so no
     SleepPowerEsp32.cpp what sleep switches off: a slower clock, the station
+    RadioDutyEsp32.cpp  a board's: the station stays joined while awake
     LauncherText.h      whether launcher text is sized for this way up alone
     LauncherTextEsp32.cpp  a board's: no, one size for both ways up
+    PhoneLink.h         whether phones can join as controllers, and the press that asks
+    PhoneLinkEsp32.cpp  a board's: no, so no phone control in the header
+    PlayAbilities.h     what this platform's controls do comfortably
+    PlayAbilitiesEsp32.cpp  a board's: everything, it has a touchscreen
     BoardFeedback.cpp   RGB LED, BLE and Nearby toggles
     AudioSynth.cpp      the synthesiser: script, oscillator, resonators (pure)
     BoardAudio.cpp      arming the synthesiser, and the task that runs it
@@ -2211,9 +3003,9 @@ host/
                         device from Android 7.0 on 64- or 32-bit ARM, that
                         is the device's home screen (tried on the Meta
                         Portal+ and a Galaxy Tab A 8.0; experimental),
-                        packed without Gradle; three small Java classes,
-                        for the Home key, Bluetooth's callbacks and the
-                        screen
+                        packed without Gradle; five small Java classes, for
+                        the Home key, Bluetooth's callbacks, the screen, a
+                        hotspot for phones, and the volumes a card is on
   rg40xxv/              the RG40XX V's Braino-only card image (Buildroot):
                         mainline Linux with ROCKNIX's H700 support, U-Boot,
                         Braino drawing through DRM, nothing else
@@ -2221,18 +3013,28 @@ tools/
   gen_country_facts.py  regenerates the capital/continent table
   gen_elements.py       regenerates the 118-element table, checking it
   gen_screens.py        regenerates the images in this README
+  screen_art.py         its fonts and artwork, and how it saves a picture
+  check_screen_art.py   fails if a run would rewrite a picture over nothing
   gen_gameplay.py       plays them: a few seconds of every game, for the site
   gen_board_launch.py   animates the landing page's three boards launching games
   gen_site.py           builds the GitHub Pages site and its flash manifests
+  console_games.py      which games each kind of console plays, from the code
   gen_site_anims.py     draws the site's Privacy and Get started animations
   doc_pages.py          renders PRIVACY.md and docs/RESEARCH.md as site pages,
                         and fails on a relative link that leads nowhere
   check_docs.py         fails if these docs have drifted from the code
   check_boards.py       fails if a board is described inconsistently
   check_catalog.py      fails if launcher metadata indices misalign
-  check_frame_rules.py  ratchet on heap/String/delay in render paths
+  check_frame_rules.py  ratchet on heap/String/delay in render paths; no
+                        call that hashes the whole image
+  check_type.py         ratchet on font numbers: a screen names a type role
   gen_lang.py           turns lang/*.po into the firmware's strings and letters
   check_lang.py         fails if a screen string is untranslated or will not fit
+  game_maker/           make a game from a card with a free local coding model:
+                        what it needs and who plays it first, one C file
+                        against wasm/braino.h, compiled, checked, tried on
+                        every shape of console in the PC build, packed as
+                        apps/<id>/ for a card (see its README)
 lang/
   es.po fr.po hi.po ru.po  the translations, one file a language; any .po
                         editor opens them
@@ -2253,6 +3055,7 @@ site/
 docs/
   BLE_BEACON_SPEC.md    what the beacon broadcasts, and why that is checkable
   DATA-FLOWS.md         every flow of data off the device, with code references
+  TESTS.md              every promise made to players, and what proves it
   RESEARCH.md           the learning research behind the shared engine
   STANDARDS-ALIGNMENT.md  self-assessed, intended alignment to standards
   CERTIFICATION.md      what certification programs ask for, and what is missing
@@ -2305,26 +3108,96 @@ corresponding source under the same terms. That is deliberate — this is a
 project for players' hardware that people are invited to port, and the ports
 should stay available to the people who own the devices.
 
-The bundled artwork and libraries keep their own, more permissive licences, all
-of which are compatible with GPL-3.0: `TFT_eSPI` (FreeBSD), `ArduinoJson`
-(MIT), `NimBLE-Arduino` (Apache-2.0, which is GPLv3-compatible) and
-[map-n-flag](https://github.com/iamankushpandit/map-n-flag) (MIT). Combining
-them under GPL-3.0 does not relicense them; it licenses *this* work.
+The bundled libraries and artwork keep their own licences, all of which are
+compatible with GPL-3.0. Combining them under GPL-3.0 does not relicense
+them; it licenses *this* work. The libraries, and who holds each:
+
+| Library | Version | Copyright | Licence |
+|---|---|---|---|
+| [TFT_eSPI](https://github.com/Bodmer/TFT_eSPI) | 2.5.43 | Bodmer; the parts taken from Adafruit's libraries, Adafruit Industries | FreeBSD (BSD-2-Clause), with BSD and MIT parts from Adafruit |
+| [ArduinoJson](https://github.com/bblanchon/ArduinoJson) | 7.4.3 | Benoit Blanchon | MIT |
+| [map-n-flag](https://github.com/iamankushpandit/map-n-flag) | pinned commit | iamankushpandit | MIT |
+| [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) | 1.4.3 | h2zero; the NimBLE stack it carries, the Apache Software Foundation | Apache-2.0, which is GPLv3-compatible |
+| [wasm3](https://github.com/wasm3/wasm3) | 0.5.0 | Steven Massey, Volodymyr Shymanskyy | MIT |
+| [stb_truetype](https://github.com/nothings/stb) (Linux and Android) | 1.26 | Sean Barrett | Public domain or MIT, at your choice |
+| [curl](https://curl.se) (Android) | 8.11.1 | Daniel Stenberg, and the curl contributors | curl, an MIT-style licence |
+| [CPython](https://github.com/astral-sh/python-build-standalone) (the game maker's Windows installer, and the one its FydeOS installer downloads) | 3.12.16 | the Python Software Foundation; the parts its Windows build carries (OpenSSL, libffi, SQLite, zlib, xz, mpdecimal, Expat, bzip2), their own authors | PSF License Version 2, with its parts' own licences |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) (the game maker's Windows installer) | 6 | Jordan Russell, Martijn Laan | the Inno Setup licence, a permissive one |
+
+The ESP32 images are built on two more, Espressif's Arduino core and
+ESP-IDF, which arrive already compiled and bring other people's work into
+every one of those images:
+
+| In every ESP32 image | Version | Copyright | Licence |
+|---|---|---|---|
+| [arduino-esp32](https://github.com/espressif/arduino-esp32), Espressif's Arduino core | 2.0.17 | Espressif Systems | LGPL-2.1-or-later, with Apache-2.0 and MIT parts |
+| [ESP-IDF](https://github.com/espressif/esp-idf), Espressif's own framework under it | 4.4.7 | Espressif Systems | Apache-2.0 |
+| [FreeRTOS](https://www.freertos.org), which runs the tasks | 10.4.3 | Amazon.com, Inc. or its affiliates | MIT |
+| Xtensa HAL, the processor's own layer, with FreeRTOS's port to it | 12.0.9 | Cadence Design Systems, Inc. | MIT |
+| [lwIP](https://savannah.nongnu.org/projects/lwip/), the network stack | 2.1.2 | the Swedish Institute of Computer Science | BSD-3-Clause |
+| [Mbed TLS](https://www.trustedfirmware.org/projects/mbed-tls/), encryption | 2.28.7 | the Mbed TLS Contributors | Apache-2.0 or GPL-2.0-or-later, at your choice |
+| [wpa_supplicant](https://w1.fi/wpa_supplicant/), joining a Wi-Fi network | as in ESP-IDF 4.4.7 | Jouni Malinen and contributors | BSD-3-Clause |
+| [fastpbkdf2](https://github.com/ctz/fastpbkdf2), inside it | as in ESP-IDF 4.4.7 | Joseph Birr-Pixton | CC0-1.0 |
+| net80211, from FreeBSD, inside Espressif's Wi-Fi library | as in ESP-IDF 4.4.7 | Sam Leffler, Errno Consulting | BSD-2-Clause |
+| [littlefs](https://github.com/littlefs-project/littlefs), the file system the practice records are kept on | 2.9.0 | the littlefs authors, Arm Limited | BSD-3-Clause |
+| [esp_littlefs](https://github.com/joltwallet/esp_littlefs), which joins it to ESP-IDF | 1.14.1 | Brian Pugh | MIT |
+| [FatFs](http://elm-chan.org/fsw/ff/), reading an SD card | R0.13c | ChaN | its own, a BSD-style licence of one condition |
+| [cJSON](https://github.com/DaveGamble/cJSON) | 1.7.17 | Dave Gamble and cJSON contributors | MIT |
+| [TLSF](https://github.com/mattconte/tlsf), the memory allocator | 3.1 | Matthew Conte | BSD-3-Clause |
+| UBSAN runtime | as in ESP-IDF 4.4.7 | Linaro Limited, Jiří Zárevúcky | BSD-2-Clause |
+| [ESP Insights](https://github.com/espressif/esp-insights) | 203a87f6 | Espressif Systems | Apache-2.0 |
+| [newlib](https://sourceware.org/newlib/), the C library | 3.3.0 | Red Hat, Inc., the University of California, Berkeley, and the others its licence file names | BSD and other permissive licences, file by file |
+| [GCC runtime](https://gcc.gnu.org), libgcc and libstdc++ | 8.4.0 | the Free Software Foundation, Inc. | GPL-3.0-or-later with the GCC Runtime Library Exception |
+
+Their notices go with the binaries. Each release carries
+`THIRD-PARTY-LICENSES.txt` beside the ESP32 images, and the web installer
+serves the same file beside its firmware: every library the images contain,
+the Arduino core and ESP-IDF they are built on, and what those bring, each
+followed by its licence texts in full, exactly as the project ships them
+(`tools/third_party.py notices`). The texts are those of the versions the
+images were built from, but for two, and the file says so: the UBSAN
+runtime's is from ESP-IDF 6.1, and net80211's from FreeBSD 8.0.0. They are kept
+in this repository, in `tools/third_party/licences/`, each with its SHA-256
+recorded, rather than fetched when a release is made. What finds a part
+nobody listed is the image itself: `tools/check_credits.py --map` reads the
+linker's own record of each board's image, on every pull request that builds
+one, and fails on anything in it that the list does not have. Each
+card image's source bundle has every package's licence files in `licenses/`,
+put there by Buildroot's `make legal-info`; wasm3 is the `braino-wasm3`
+package there. The game maker's Windows installer puts its own
+`THIRD-PARTY-LICENSES.txt` in the folder it installs: CPython's licence and
+Inno Setup's, as each ships them, and in full the licences of the libraries
+python-build-standalone builds that Python with -- OpenSSL, libffi, SQLite,
+zlib, xz, mpdecimal and Expat -- whose files its archive leaves out. They are
+kept in `tools/third_party/licences/` like the rest
+(`tools/third_party.py installer-notices`), and the build refuses a Python
+or an Inno Setup that is not the one those texts are for.
+`tools/check_credits.py` writes both files as they are given out and fails
+if a licence text kept here is missing from one or cut short.
+Its FydeOS installer carries nobody else's software:
+the Python it downloads at install brings its own licence, in
+`.game-maker/runtime/python/` in the folder it installs.
 
 | Asset | Source | Licence |
 |---|---|---|
 | Country flags | [lipis/flag-icons](https://github.com/lipis/flag-icons) | MIT |
 | US state flags | [fonttools/region-flags](https://github.com/fonttools/region-flags) | Public domain |
 | US state outlines | [Natural Earth](https://www.naturalearthdata.com/) | Public domain (ODC PDDL) |
+| Group games' world map (Linux and Android builds only) | [Natural Earth](https://www.naturalearthdata.com/) 1:110m countries, via `tools/gen_party_world.py` | Public domain |
 | Capitals / regions | [mledoze/countries](https://github.com/mledoze/countries) | ODbL |
+| Human Body's organs and skeleton | DBCLS (Database Center for Life Science), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:202403_human_anatomy_skeleton.svg), traced by `tools/gen_body_art.py` | CC BY 4.0 |
+| Human Body's heart | "Surface anatomy of the heart", by Mikael Häggström, via Wikimedia Commons | Public domain |
 | Chess piece silhouettes | [svgsilh.com](https://svgsilh.com/image/26774.html) | CC0 (public domain) |
 | ASL hand alphabet | WPClipart, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sign_language_A.svg), in map-n-flag | Public domain (CC0) |
 | Cursive letterforms | FRB American Cursive ArrowPath, by Fredrick R. Brennan | GPLv3 — same licence as this project |
 | Accented, Cyrillic and Hindi letters; all text on the PC, handheld and Android builds | [GNU FreeSans](https://www.gnu.org/software/freefont/), by the GNU FreeFont contributors, cut down; see [host/fonts](host/fonts/README.md) | GPL-3.0-or-later with the font exception — same licence as this project |
 | Mirabble's word list | [ENABLE](https://github.com/dolph/dictionary) (`enable1.txt`), cut to two to eight letters; see [tools/third_party/wordlist](tools/third_party/wordlist/README.md) | Public domain |
 
-**Every picture and data table compiled into this firmware is MIT or public
-domain, and the letters are under the project's own GPL.**
+**Every picture compiled into this firmware is MIT, public domain or CC BY
+4.0, the capitals and regions are ODbL, and the letters are under the
+project's own GPL.** CC BY 4.0 and ODbL both ask for credit, which is why
+Human Body's drawings and the capitals are named here and in
+[NOTICE.md](NOTICE.md#bundled-work).
 
 This used to carry a warning that the country outlines came from
 [djaiss/mapsicon](https://github.com/djaiss/mapsicon), whose terms are *"don't

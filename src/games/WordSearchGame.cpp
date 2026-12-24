@@ -16,8 +16,9 @@
 namespace {
 namespace WS = WordSearch;
 
-/* A finished puzzle stays up this long, with its words all marked. */
-constexpr uint32_t DONE_MS = 1800;
+/* A finished puzzle stays up this long after its last picture, with its
+ * words all marked. */
+constexpr uint32_t DONE_MS = 1500;
 /* A line that is not a word shows red this long. */
 constexpr uint32_t WRONG_MS = 600;
 /* A hint lights the first letter of a word this long. */
@@ -25,46 +26,47 @@ constexpr uint32_t HINT_MS = 1600;
 /* Slips allowed in a puzzle that still counts as right. */
 constexpr uint8_t SLIPS_ALLOWED = 1;
 
-constexpr AppScoreInfo WORD_SEARCH_SCORE = {
-    "wordsearch", "Word Search", "wsBest", "pts", false
-};
-
-constexpr AppMetadata WORD_SEARCH_METADATA = {
-    "wordsearch",
-    "Word Search",
-    nullptr,
-    "Find hidden words.",
-    "Word Search",
-    "Find every word hidden in the letters.",
-    &WORD_SEARCH_SCORE,
-    LauncherIcon::WordSearch,
-    43,
-    true,
-};
-}
-
-const AppMetadata& wordSearchAppMetadata() {
-    return WORD_SEARCH_METADATA;
 }
 
 const char* WordSearchGame::title() const {
-    return WORD_SEARCH_METADATA.title;
+    return wordSearchAppMetadata().title;
 }
 
 /* A new visit, or New game from the Carry on card: the score starts over,
- * the level does not. */
+ * the level does not. How to play is asked every time. */
 void WordSearchGame::begin(AppContext& host) {
+    ladder_.start(WS::LEVEL_COUNT, host.courseLevel());
+    two_ = noList_ = false;
+    phase_ = Phase::Choose;
+    markFullDirty();
+}
+
+void WordSearchGame::updateChoose(AppContext& host, const TouchPoint& touch) {
+    if (!touch.justPressed) return;
+    for (uint8_t i = 0; i < 3; ++i) {
+        if (!chooseRect(i).contains(touch.x, touch.y)) continue;
+        host.playSound(Sound::Select);
+        i == 0 ? startOne(host) : i == 1 ? startNoList(host) : startTwo(host);
+        return;
+    }
+}
+
+void WordSearchGame::startOne(AppContext& host) {
+    two_ = noList_ = false;
+    ladder_.start(WS::LEVEL_COUNT, host.courseLevel());
     score_ = 0;
     streak_ = 0;
     announce_ = false;
-    ladder_.start(WS::LEVEL_COUNT, host.courseLevel());
     newPuzzle();
     markFullDirty();
 }
 
-/* A grid with words already found is worth coming back to. */
+/* A grid with words already found is worth coming back to, one player's or
+ * two's. The choice, a result two players have seen and a puzzle whose
+ * missed words are lit are not. */
 Game::Keep WordSearchGame::keepsGame() const {
-    return Keep::Ask;
+    const bool over = phase_ == Phase::Result || (noList_ && phase_ == Phase::Done);
+    return phase_ == Phase::Choose || over ? Keep::No : Keep::Ask;
 }
 
 void WordSearchGame::resume(AppContext& host, uint32_t awayMs) {
@@ -72,23 +74,30 @@ void WordSearchGame::resume(AppContext& host, uint32_t awayMs) {
     movedOn(until_, awayMs);
     movedOn(wrongUntil_, awayMs);
     movedOn(hintUntil_, awayMs);
-    movedOn(sceneStart_, awayMs);
+    movedOn(cardStart_, awayMs);
+    /* A line still under a finger when the game was left is let go, not
+     * judged -- a turn is not lost to the screen going dark. */
+    if ((two_ || noList_) && phase_ == Phase::Play && dragging_) letGo(Say::Turn);
 }
 
 void WordSearchGame::newPuzzle() {
     /* make() has never failed in the host test's 24,000 puzzles; another
      * seed is the answer if it ever does. */
-    while (!WS::make(ladder_.level(), esp_random(), puzzle_)) {
+    while (!WS::make(ladder_.level(), esp_random(), puzzle_, two_ ? WS::WORDS_FOR_TWO : 0)) {
     }
     phase_ = Phase::Play;
     found_ = 0;
+    finds_.count = 0;
     misses_ = 0;
     anchor_ = NONE;
     dragTo_ = NONE;
     dragging_ = false;
+    liftedAt_ = 0;
+    given_ = 0;
+    say_ = Say::Turn;
     wrongFrom_ = wrongTo_ = NONE;
     hintCell_ = NONE;
-    sceneWord_ = NONE;
+    cardPicture_ = nullptr;
     drawnGrid_ = false;
     drawnPanel_ = false;
 }
@@ -119,7 +128,7 @@ void WordSearchGame::pick(AppContext& host, uint8_t from, uint8_t to) {
         return;
     }
     found_ = static_cast<uint8_t>(found_ | (1u << word));
-    startScene(static_cast<uint8_t>(word));
+    openCard(puzzle_.words[word].word);
     if (hintCell_ != NONE) {
         const WS::Placed& w = puzzle_.words[word];
         if (hintCell_ == w.row * WS::MAX_COLS + w.col) hintCell_ = NONE;
@@ -138,7 +147,7 @@ void WordSearchGame::puzzleDone(AppContext& host) {
     if (right) {
         ++score_;
         ++streak_;
-        host.saveBestScore(WORD_SEARCH_SCORE.bestKey, streak_, false);
+        host.saveBestScore(wordSearchAppMetadata().score->bestKey, streak_, false);
     } else {
         streak_ = 0;
     }
@@ -156,32 +165,6 @@ void WordSearchGame::puzzleDone(AppContext& host) {
     phase_ = Phase::Done;
     hintCell_ = NONE;
     until_ = millis() + DONE_MS;
-}
-
-/* The found word's scene starts; one plays at a time, so a word found while
- * the last one's is still running cuts that one short and its cells settle. */
-void WordSearchGame::startScene(uint8_t word) {
-    sceneWord_ = word;
-    sceneArt_ = WS::artFor(WS::WORDS[puzzle_.words[word].word]);
-    sceneStart_ = millis();
-    sceneStep_ = 0;
-}
-
-/* A frame of the scene is due when its step moves on; past the last, the
- * cells go back to Found. Repaints are the word's cells and nothing else. */
-void WordSearchGame::tickScene(uint32_t now) {
-    if (sceneWord_ == NONE) return;
-    const uint32_t ran = now - sceneStart_;
-    if (ran >= WordSearchArt::PLAY_MS) {
-        sceneWord_ = NONE;
-        markDirty();
-        return;
-    }
-    const uint8_t step = static_cast<uint8_t>(ran * WordSearchArt::STEPS / WordSearchArt::PLAY_MS);
-    if (step != sceneStep_) {
-        sceneStep_ = step;
-        markDirty();
-    }
 }
 
 /* Light the first letter of the first word not yet found. It costs a slip:
@@ -202,8 +185,30 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
     const uint32_t now = millis();
     canvasW_ = static_cast<int16_t>(host.display().width());
     canvasH_ = static_cast<int16_t>(host.display().height());
+    if (phase_ == Phase::Choose || phase_ == Phase::Result) {
+        Ui::clearBoardStops();
+        phase_ == Phase::Choose ? updateChoose(host, touch) : updateResult(host, touch);
+        return;
+    }
     Ui::setBoardStops(gridRect(), phase_ == Phase::Play);
-    tickScene(now);
+    if (cardUp()) {
+        Ui::setOverlayStops(cardRect());      // the card, and nothing beside it
+        /* Nothing under the card is played until it goes; the press that
+         * closes it does nothing else. */
+        if (tickCard(touch, now)) return;
+        Ui::clearOverlayStops();
+        if (phase_ == Phase::Beat) until_ = now;
+        if (phase_ == Phase::Done) until_ = now + DONE_MS;
+        return;
+    }
+    if (noList_ && phase_ == Phase::Done) {
+        updateNoListDone(host, touch);
+        return;
+    }
+    if (two_) {
+        updateLine(host, touch, now);
+        return;
+    }
 
     if (phase_ == Phase::Done) {
         if (now >= until_) {
@@ -217,6 +222,10 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
         wrongFrom_ = wrongTo_ = NONE;
         markDirty();
     }
+    if (noList_) {
+        updateLine(host, touch, now);
+        return;
+    }
     if (hintCell_ != NONE && now >= hintUntil_) {
         hintCell_ = NONE;
         markDirty();
@@ -225,6 +234,7 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
     if (touch.justPressed) {
         if (hintRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP / 2)) {
             anchor_ = NONE;
+            dragTo_ = NONE;
             dragging_ = false;
             hint(host);
             return;
@@ -232,14 +242,25 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
         const uint8_t cell = cellAt(touch.x, touch.y);
         if (cell == NONE) return;
         if (anchor_ != NONE && !dragging_) {
-            /* The second tap of two. The same cell again lets go of it. */
-            if (cell == anchor_) {
+            /* A later tap of a line made by taps (WS::tapStep()). A tap off
+             * the line falls through and starts a new one here. */
+            switch (WS::tapStep(puzzle_, WS::MAX_COLS, NONE, anchor_, dragTo_, cell)) {
+            case WS::Tap::LetGo:
                 anchor_ = NONE;
+                dragTo_ = NONE;
                 markDirty();
-            } else {
+                return;
+            case WS::Tap::Word:
                 pick(host, anchor_, cell);
+                return;
+            case WS::Tap::Extend:
+                dragTo_ = cell;
+                host.playSound(Sound::Tap);
+                markDirty();
+                return;
+            case WS::Tap::Start:
+                break;
             }
-            return;
         }
         anchor_ = cell;
         dragTo_ = NONE;
@@ -280,6 +301,11 @@ bool WordSearchGame::repaintUnderRing(AppContext& host, const Rect& box) {
     if (cell == NONE) return false;
     const uint8_t r = cell / WS::MAX_COLS, c = cell % WS::MAX_COLS;
     drawCell(host.display(), r, c, lookOf(r, c));
+    if (drawnCard_ && cardPicture_ != nullptr && underCard(r, c)) {
+        drawnParts_ = 0;                      // the card goes back over it, whole and at once
+        drawnBlink_ = false;
+        drawCard(host.display());
+    }
     return true;
 }
 #endif

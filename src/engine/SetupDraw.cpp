@@ -11,6 +11,7 @@
 
 #include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -57,7 +58,7 @@ int16_t linePitch(uint8_t font) {
 
 /* A label at the larger of two sizes it fits at. */
 uint8_t fontFor(Ui::Renderer& tft, const char* text, int16_t room) {
-    return tft.textWidth(text, 2) <= room ? 2 : 1;
+    return tft.textWidth(text, Ui::Type::Text) <= room ? 2 : 1;
 }
 }   // namespace
 
@@ -79,7 +80,9 @@ Rect SetupScreen::nextRect(int16_t w, int16_t h) {
 }
 
 Rect SetupScreen::middleRect(int16_t w, int16_t h) {
-    const int16_t room = static_cast<int16_t>(w - 2 * (MARGIN + footerW(w) + MARGIN));
+    /* Half a margin either side of it, so "Leave setup" keeps the middle
+     * font on a 240px-wide panel; from 280px up it is 110 either way. */
+    const int16_t room = static_cast<int16_t>(w - 2 * (MARGIN + footerW(w) + MARGIN / 2));
     const int16_t mw = room > 110 ? 110 : room;
     return Rect{static_cast<int16_t>((w - mw) / 2), static_cast<int16_t>(h - FOOTER_UP), mw,
                 FOOTER_H};
@@ -132,21 +135,23 @@ bool SetupScreen::pagerCell(int16_t w, int16_t h, uint8_t which, uint8_t count, 
 bool SetupScreen::hasBack(Board& board) const {
     if (pane_ == Pane::Gate) return false;
     if (pane_ != Pane::Step) return true;
-    if (step_ == Step::Tour && tourPage_ > 0) return true;
+    if (step_ == Step::Tour && SetupFlow::tourBack(tourPage_, facts(board)) != tourPage_) return true;
     return mode_ != SetupFlow::Mode::Tour && SetupFlow::back(step_, facts(board)) != step_;
 }
 
+/* Close is the button's, with a translation of its own: the word by itself is
+ * how near a console is on Nearby's screen. */
 const char* SetupScreen::middleLabel() const {
-    if (pane_ == Pane::Gate) return Lang::key("Leave setup");
+    if (pane_ == Pane::Gate) return tr("Leave setup");
     if (pane_ != Pane::Step || step_ == Step::Finish) return nullptr;
-    if (step_ == Step::Tour) return Lang::key("End tour");
-    return mode_ == SetupFlow::Mode::First ? Lang::key("Skip setup") : Lang::key("Close");
+    if (step_ == Step::Tour) return tr("End tour");
+    return mode_ == SetupFlow::Mode::First ? tr("Leave setup") : Lang::trc("button", "Close");
 }
 
 const char* SetupScreen::heading() const {
     if (note_ != nullptr) return note_;
     switch (pane_) {
-        case Pane::Skip:        return Lang::key("Skip setup");
+        case Pane::Leave:       return Lang::key("Leave setup");
         case Pane::Name:        return nameFor_ == NO_PLAYER ? Lang::key("New player") : Lang::key("Name");
         case Pane::Pin:         return Lang::key("New PIN");
         case Pane::PinAgain:    return Lang::key("Once more");
@@ -171,6 +176,7 @@ const char* SetupScreen::heading() const {
         case Step::Players:     return Lang::key("Players");
         case Step::Games:       return Lang::key("Games");
         case Step::Nearby:      return Lang::key("Nearby play");
+        case Step::NearbyNames: return Lang::key("Name consoles");
         case Step::Privacy:     return Lang::key("Privacy");
         case Step::Tour:        return Lang::key("Tour");
         case Step::Finish:      return Lang::key("Finished");
@@ -194,6 +200,16 @@ bool SetupScreen::headerControls(int16_t screenW, int16_t, Rect& lock, Rect& spe
     return true;
 }
 
+void SetupScreen::headerPhone(int16_t screenW, Rect& phone) const {
+    if (onStep(Step::Tour) && onPicture()) return;
+    phone = LauncherLayout::setupPhoneRect(screenW);
+}
+
+void SetupScreen::headerRotate(int16_t screenW, Rect& rotate) const {
+    if (onStep(Step::Tour) && onPicture()) return;
+    rotate = LauncherLayout::setupRotateRect(screenW);
+}
+
 void SetupScreen::drawHeader(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = static_cast<int16_t>(tft.width());
@@ -210,13 +226,21 @@ void SetupScreen::drawHeader(GameHost& host) {
                    fontFor(tft, title, static_cast<int16_t>(lock.x - 2 * MARGIN)));
     tft.setTextDatum(TL_DATUM);
     Ui::drawLockIcon(tft, lock, Ui::text(), Ui::surface());
+    Rect phone{};
+    headerPhone(w, phone);
+    Ui::drawPhoneIcon(tft, phone, Ui::text(), Ui::surface());
+    Rect rotate{};
+    headerRotate(w, rotate);
+    Ui::drawRotateIcon(tft, rotate, !host.board().autoRotate(), Ui::text(), Ui::surface());
     if (Board::hasSound()) {
         Ui::drawSpeakerIcon(tft, speaker, !host.board().soundEnabled(), Ui::text());
     }
 }
 
 /* One piece a step, those done and this one in the accent. Not over the
- * keyboard, which needs the rows, nor on the tour by itself. */
+ * keyboard, which needs the rows, nor on the tour by itself. The strip is
+ * cleared first, so it can be drawn again alone when Nearby play switched on
+ * or off adds a step or takes one away and every gap moves. */
 void SetupScreen::drawProgress(GameHost& host) {
     if (mode_ == SetupFlow::Mode::Tour || pane_ == Pane::Name) return;
     Ui::Renderer& tft = host.display();
@@ -224,6 +248,7 @@ void SetupScreen::drawProgress(GameHost& host) {
     const int16_t n = SetupFlow::count(f);
     const int16_t at = SetupFlow::position(step_, f);
     const int16_t w = static_cast<int16_t>(tft.width() - 2 * MARGIN);
+    tft.fillRect(MARGIN, PROGRESS_Y, w, PROGRESS_H, Ui::bg());
     for (int16_t i = 0; i < n; ++i) {
         const int16_t x0 = static_cast<int16_t>(MARGIN + w * i / n);
         const int16_t x1 = static_cast<int16_t>(MARGIN + w * (i + 1) / n - 3);
@@ -242,8 +267,7 @@ void SetupScreen::drawFooter(GameHost& host) {
         Ui::drawButton(tft, r, label, Ui::panel(), Ui::outline(), Ui::text(), false,
                        fontFor(tft, label, static_cast<int16_t>(r.w - 12)));
     }
-    if (middleLabel() != nullptr) {
-        const char* label = tr(middleLabel());
+    if (const char* label = middleLabel()) {
         const Rect r = middleRect(w, h);
         Ui::drawButton(tft, r, label, Ui::panel(), Ui::outline(), Ui::text(), false,
                        fontFor(tft, label, static_cast<int16_t>(r.w - 12)));
@@ -251,10 +275,14 @@ void SetupScreen::drawFooter(GameHost& host) {
     if (pane_ == Pane::Step) {
         const char* label = tr(step_ == Step::Welcome  ? "Start"
                                : step_ == Step::Finish ? "Finish"
+                               : SetupFlow::showsSkip(step_, answered(host.board())) ? "Skip"
                                                        : "Next");
         const Rect r = nextRect(w, h);
         Ui::drawButton(tft, r, label, Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()), false,
                        fontFor(tft, label, static_cast<int16_t>(r.w - 12)));
+        /* The page key goes on from a step whatever its button reads, and
+         * stops at the last one, whose Finish ends the setup. */
+        if (step_ != Step::Finish) Ui::setPageOn(r);
     }
 }
 
@@ -276,14 +304,18 @@ void SetupScreen::drawWords(GameHost& host) {
     words(host, say);
     const int16_t headlineLarge = linePitch(4);
     const int16_t lineMiddle = linePitch(2);
+    /* Ui::wrapLines() answers how many lines the words need, and writes no
+     * more than it is given room for: what is drawn is never more than was
+     * written. */
     char lines[12][Ui::WRAP_LINE_MAX];
     constexpr uint8_t MAX_LINES = sizeof(lines) / sizeof(lines[0]);
+    constexpr uint8_t HEADLINE_LINES = 2;
     /* What the paragraphs take at the middle size. */
     int16_t need = 0;
     for (const char* text : say.text) {
         if (text == nullptr) continue;
         need = static_cast<int16_t>(
-            need + Ui::wrapLines(tft, text, body.w, 2, lines, MAX_LINES) * lineMiddle +
+            need + Ui::wrapLines(tft, text, body.w, Ui::Type::Text, lines, MAX_LINES) * lineMiddle +
             PARAGRAPH_GAP);
     }
     need = static_cast<int16_t>(need - PARAGRAPH_GAP);
@@ -304,13 +336,15 @@ void SetupScreen::drawWords(GameHost& host) {
          * the words have the half that is left. */
         const int16_t room = onPad() && body.w > body.h ? static_cast<int16_t>(body.w / 2 - 12)
                                                         : body.w;
-        if (tft.textWidth(say.headline, 4) <= room && bottom - y >= headlineLarge + lineMiddle) {
-            tft.drawString(say.headline, body.x, y, 4);
+        if (tft.textWidth(say.headline, Ui::Type::Display) <= room && bottom - y >= headlineLarge + lineMiddle) {
+            tft.drawString(say.headline, body.x, y, Ui::Type::Display);
             y = static_cast<int16_t>(y + headlineLarge);
         } else {
-            const uint8_t n = Ui::wrapLines(tft, say.headline, room, 2, lines, 2);
+            const uint8_t n = min<uint8_t>(
+                HEADLINE_LINES,
+                Ui::wrapLines(tft, say.headline, room, Ui::Type::Text, lines, HEADLINE_LINES));
             for (uint8_t i = 0; i < n; ++i) {
-                tft.drawString(lines[i], body.x, y, 2);
+                tft.drawString(lines[i], body.x, y, Ui::Type::Text);
                 y = static_cast<int16_t>(y + lineMiddle);
             }
         }
@@ -321,7 +355,8 @@ void SetupScreen::drawWords(GameHost& host) {
     const int16_t pitch = linePitch(font);
     for (const char* text : say.text) {
         if (text == nullptr) continue;
-        const uint8_t n = Ui::wrapLines(tft, text, body.w, font, lines, MAX_LINES);
+        const uint8_t n =
+            min<uint8_t>(MAX_LINES, Ui::wrapLines(tft, text, body.w, font, lines, MAX_LINES));
         for (uint8_t i = 0; i < n && y + pitch <= bottom + 3; ++i) {
             tft.drawString(lines[i], body.x, y, font);
             y = static_cast<int16_t>(y + pitch);
@@ -348,12 +383,12 @@ void SetupScreen::drawCell(Ui::Renderer& tft, const Cell& c) {
                  * and the first small over the second where it does not. */
                 char line[sizeof(c.side) + sizeof(c.text) + 2];
                 snprintf(line, sizeof(line), "%s: %s", c.side, c.text);
-                if (tft.textWidth(line, 2) <= r.w) {
-                    tft.drawString(line, cx, cy, 2);
+                if (tft.textWidth(line, Ui::Type::Text) <= r.w) {
+                    tft.drawString(line, cx, cy, Ui::Type::Text);
                     break;
                 }
                 tft.setTextColor(Ui::muted(), Ui::bg());
-                tft.drawString(c.side, cx, static_cast<int16_t>(r.y + 5), 1);
+                tft.drawString(c.side, cx, static_cast<int16_t>(r.y + 5), Ui::Type::Caption);
                 tft.setTextColor(Ui::text(), Ui::bg());
                 tft.drawString(c.text, cx, static_cast<int16_t>(r.y + r.h - 10),
                                fontFor(tft, c.text, r.w));
@@ -396,8 +431,8 @@ void SetupScreen::drawCell(Ui::Renderer& tft, const Cell& c) {
             if (c.side[0] != '\0') {
                 tft.setTextColor(Ui::muted(), Ui::panel());
                 tft.setTextDatum(MR_DATUM);
-                tft.drawString(c.side, right, cy, 1);
-                right = static_cast<int16_t>(right - tft.textWidth(c.side, 1) - 8);
+                tft.drawString(c.side, right, cy, Ui::Type::Caption);
+                right = static_cast<int16_t>(right - tft.textWidth(c.side, Ui::Type::Caption) - 8);
             }
             tft.setTextColor(Ui::text(), Ui::panel());
             tft.setTextDatum(ML_DATUM);
@@ -415,7 +450,7 @@ void SetupScreen::drawCell(Ui::Renderer& tft, const Cell& c) {
             tft.setTextDatum(MC_DATUM);
             tft.drawString(c.text, cx, static_cast<int16_t>(r.y + 10),
                            fontFor(tft, c.text, static_cast<int16_t>(r.w - 8)));
-            tft.drawString(c.side, cx, static_cast<int16_t>(r.y + r.h - 8), 1);
+            tft.drawString(c.side, cx, static_cast<int16_t>(r.y + r.h - 8), Ui::Type::Caption);
             break;
         }
     }

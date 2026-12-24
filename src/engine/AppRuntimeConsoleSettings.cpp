@@ -12,6 +12,8 @@
 #include "engine/ConsoleText.h"
 #include "engine/NearbyPlay.h"
 #include "engine/Savers.h"
+#include "hal/DevicePose.h"
+#include "hal/ScreenTurns.h"
 #include "hal/SystemSuspend.h"
 #include "ui/Lang.h"
 
@@ -26,8 +28,8 @@ using namespace ConsoleText;
  * Board call that screen makes. A key the glass cannot reach does not belong
  * here either.
  *
- * Deliberately not settable: the update check (not declinable, by the privacy
- * statement), the NTP server (it is where a request goes), and anything
+ * Deliberately not settable: the update check (it has no switch of its own; it
+ * stops with the time), the NTP server (it is where a request goes), and anything
  * about the admin. Add a row only for something the owner can already change
  * on the device, and state its choices the way that screen does.
  *
@@ -145,6 +147,11 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              if (strcasecmp(v, "horizontal") == 0) m = Board::LayoutMode::Horizontal;
              else if (strcasecmp(v, "vertical") == 0) m = Board::LayoutMode::Vertical;
              else return "range layout is horizontal|vertical";
+             /* As Settings, which offers no such control under a television. */
+             if (!ScreenTurns::possible()) return "refused this screen cannot turn";
+             /* As Settings does: a position chosen is Auto turned off, or the
+              * pose would go on deciding and the choice would do nothing. */
+             if (DevicePose::available()) a.board_.setAutoRotate(false);
              a.board_.setLayoutMode(m);
              // What launch() does: the screen that is up takes the new rotation.
              a.applyOrientation();
@@ -160,8 +167,26 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
          [](BrainoApp& a, const char* v) -> const char* {
              bool on = false;
              if (!parseOnOff(v, on)) return "range flip is on|off";
+             if (!ScreenTurns::possible()) return "refused this screen cannot turn";
+             if (DevicePose::available()) a.board_.setAutoRotate(false);
              a.board_.setScreenFlipped(on);
              a.applyOrientation();
+             return nullptr;
+         }},
+        /* Settings' Auto, and the header's rotation lock, which is the same
+         * setting: off is locked. Off keeps the screen the way the device is
+         * held now (Board::setAutoRotate()). Only where a sensor can turn the
+         * screen; elsewhere it reads off and refuses, like deep_sleep. */
+        {"auto_rotate", "on|off", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             onOff(o, n, DevicePose::available() && a.board_.autoRotate());
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             bool on = false;
+             if (!parseOnOff(v, on)) return "range auto_rotate is on|off";
+             if (!DevicePose::available()) return "refused this device has no motion sensor";
+             a.board_.setAutoRotate(on);
+             a.requestChromeRender();
              return nullptr;
          }},
         {"sound", "on|off", nullptr,

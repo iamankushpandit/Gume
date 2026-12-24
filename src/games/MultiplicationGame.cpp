@@ -9,8 +9,11 @@
 
 #include "MultiplicationGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
 
 #include <esp_system.h>   // esp_random(), for dealing and for the options
+
+using Lang::tr;
 
 namespace MC = MultiplicationCourse;
 
@@ -115,26 +118,6 @@ static_assert(2 * DIVIDE_BAR_STEP + FONT4_MINUS < 2 * MC::Screen::OP_GAP,
 static_assert(MC::MAX_POOL <= Course::QuestionDeck::MAX_ITEMS,
               "the course numbers more questions than the deck can deal");
 
-constexpr AppScoreInfo MULTIPLICATION_SCORE = {
-    "multiply", "Multiply", "multBest", "pts", false
-};
-
-constexpr AppMetadata MULTIPLICATION_METADATA = {
-    "multiply",
-    "Multiply",
-    "Multiplication",
-    "Times tables.",
-    "Multiply",
-    "Times tables, then division.",
-    &MULTIPLICATION_SCORE,
-    LauncherIcon::Multiplication,
-    10,
-    true,
-};
-}
-
-const AppMetadata& multiplicationAppMetadata() {
-    return MULTIPLICATION_METADATA;
 }
 
 const char* MultiplicationGame::title() const {
@@ -333,20 +316,20 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
         questionLevel_ != drawnLevel_) {
         tft.fillRect(10, HEADER_Y, l.leftW, HEADER_H, Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - 10 - l.rightW), HEADER_Y, l.rightW, HEADER_H, Ui::bg());
-        char buf[28];
+        char buf[84];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(questionLevel_));
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(questionLevel_));
         tft.drawString(buf, 10, 35, 2);
-        snprintf(buf, sizeof(buf), "Score %u", static_cast<unsigned>(score_));
+        snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
         tft.drawString(buf, 10, 52, 1);
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
+        snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
         tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
         if (bestStreak_ > 0) {
-            snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
+            snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestStreak_));
         } else {
-            snprintf(buf, sizeof(buf), "Best --");
+            snprintf(buf, sizeof(buf), "%s", tr("Best --"));
         }
         tft.drawString(buf, static_cast<int16_t>(w - 10), 52, 1);
         tft.setTextDatum(TL_DATUM);
@@ -381,18 +364,18 @@ void MultiplicationGame::renderDynamic(AppContext& host) {
         const int16_t cy = static_cast<int16_t>(l.promptY() + l.promptH() / 2);
         tft.setTextDatum(MC_DATUM);
         if (answered_) {
-            tft.setTextColor(selected_ == question_.correct ? GREEN : RED, Ui::bg());
-            tft.drawString(selected_ == question_.correct ? "Correct - tap for next"
-                                                          : "Green is correct - tap next",
+            tft.setTextColor(Ui::readOn(selected_ == question_.correct ? GREEN : RED, Ui::bg()), Ui::bg());
+            tft.drawString(selected_ == question_.correct ? tr("Correct - tap for next")
+                                                          : tr("Green is correct - tap next"),
                            static_cast<int16_t>(w / 2), cy, 2);
         } else if (banner_) {
             char banner[MC::BANNER_SIZE];
-            MC::levelBanner(banner, sizeof(banner), questionLevel_);
-            tft.setTextColor(YELLOW, Ui::bg());
+            MC::levelBanner(banner, sizeof(banner), questionLevel_, Lang::tr);
+            tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
             tft.drawString(banner, static_cast<int16_t>(w / 2), cy, 2);
         } else {
-            tft.setTextColor(YELLOW, Ui::bg());
-            tft.drawString(question_.prompt(), static_cast<int16_t>(w / 2), cy, 2);
+            tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
+            tft.drawString(tr(question_.prompt()), static_cast<int16_t>(w / 2), cy, 2);
         }
         tft.setTextDatum(TL_DATUM);
         drawnAnswered_ = answered_;

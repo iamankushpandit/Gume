@@ -12,22 +12,27 @@
 /* Which of a television's modes Braino uses, and whether it uses the
  * television at all. Pure arithmetic, so test/host/tv_mode_test.cpp checks it
  * without a display; HostDrm feeds it the modes the kernel read from the
- * television's EDID.
+ * television's EDID, and the largest mode the device's profile allows
+ * (HostConsole::Profile::displayMaxW/H).
  *
- * The frame is the built-in panel's (640x480 on the RG40XX V), shown at a
- * whole scale, centred. So a mode is worth using if it holds that frame at
- * least once, and nothing above 1920x1080 is: two buffers at 1080p are 16 MB
- * of the kernel's contiguous memory, a 4K mode's would be 66 MB, and 4K only
- * adds a wider black border around the same 2x picture. Interlaced modes are
- * left out: the display engine is not set up for them here, and a TV offers
- * a progressive mode of the same size anyway. */
+ * On a handheld the frame is the built-in panel's (640x480 on the RG40XX V),
+ * shown at a whole scale, centred. So a mode is worth using if it holds that
+ * frame at least once, and nothing above 1920x1080 is: two buffers at 1080p
+ * are 16 MB of the kernel's contiguous memory, a 4K mode's would be 66 MB,
+ * and 4K only adds a wider black border around the same 2x picture. That is
+ * DEFAULT_MAX. On a device whose only display is HDMI the television is the
+ * panel and its mode is what Braino lays out on, so the cap is the device's
+ * own: 1920x1080 on the Raspberry Pi Zero 2 W, whose HDMI goes no higher (a
+ * 4K television upscales it), and 3840x2160 on a box that can drive native
+ * 4K. Interlaced modes are left out: the display engine is not set up for
+ * them here, and a TV offers a progressive mode of the same size anyway. */
 
 #include <cstdint>
 
 namespace HostTvMode {
 
-constexpr uint16_t MAX_W = 1920;
-constexpr uint16_t MAX_H = 1080;
+constexpr uint16_t DEFAULT_MAX_W = 1920;
+constexpr uint16_t DEFAULT_MAX_H = 1080;
 
 struct Mode {
     uint16_t w = 0;
@@ -37,7 +42,9 @@ struct Mode {
     bool interlaced = false;
 };
 
-inline bool usable(const Mode& m) { return !m.interlaced && m.w <= MAX_W && m.h <= MAX_H && m.w && m.h; }
+inline bool usable(const Mode& m, uint16_t maxW = DEFAULT_MAX_W, uint16_t maxH = DEFAULT_MAX_H) {
+    return !m.interlaced && m.w <= maxW && m.h <= maxH && m.w && m.h;
+}
 
 /* Nearest 60 Hz without going over ranks highest; above 60 ranks below all
  * of those, nearer first. */
@@ -50,14 +57,15 @@ inline int refreshRank(const Mode& m) {
  * refresh. -1 if none is usable. The preferred mode wins over a larger one
  * because it is the panel's own resolution, which a TV shows without
  * rescaling. */
-inline int pick(const Mode* modes, int count) {
+inline int pick(const Mode* modes, int count, uint16_t maxW = DEFAULT_MAX_W,
+                uint16_t maxH = DEFAULT_MAX_H) {
     for (int i = 0; i < count; ++i) {
-        if (modes[i].preferred && usable(modes[i])) return i;
+        if (modes[i].preferred && usable(modes[i], maxW, maxH)) return i;
     }
     int best = -1;
     for (int i = 0; i < count; ++i) {
         const Mode& m = modes[i];
-        if (!usable(m)) continue;
+        if (!usable(m, maxW, maxH)) continue;
         if (best < 0) {
             best = i;
             continue;

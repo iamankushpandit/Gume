@@ -13,6 +13,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* Pencil Math' worksheet: a sum written out on squared paper, and the list of
  * boxes the player fills in to work it.
  *
@@ -119,15 +121,16 @@ inline uint8_t digitsOf(uint32_t n) {
     return d;
 }
 
-/* The place-value name of a column counted from the ones. */
+/* The place-value name of a column counted from the ones, in English: the
+ * course's words hand it to their `tr` as they write it. */
 inline const char* columnName(uint8_t col) {
-    static const char* const NAMES[] = {"Ones", "Tens", "Hundreds", "Thousands",
-                                        "Ten thousands"};
+    static const char* const NAMES[] = {Lang::key("Ones"), Lang::key("Tens"), Lang::key("Hundreds"),
+                                        Lang::key("Thousands"), Lang::key("Ten thousands")};
     return NAMES[col < 5 ? col : 4];
 }
 inline const char* columnNameLower(uint8_t col) {
-    static const char* const NAMES[] = {"ones", "tens", "hundreds", "thousands",
-                                        "ten thousands"};
+    static const char* const NAMES[] = {Lang::key("ones"), Lang::key("tens"), Lang::key("hundreds"),
+                                        Lang::key("thousands"), Lang::key("ten thousands")};
     return NAMES[col < 5 ? col : 4];
 }
 

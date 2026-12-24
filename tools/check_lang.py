@@ -22,10 +22,15 @@ Five things, each of which compiles cleanly when it is wrong:
      what it read, and this compares the stamp.
   4. A translation fits where it is drawn, where the source says how wide that
      is (tools/lang_fit.py) -- measured in the characters and at the widths of
-     a 320x240 board. Only a string whose English fits is held to it.
+     a 320x240 board. Only a string whose English fits is held to it, but for
+     the tour's pages: those are held to their lines in English too.
   5. A screen that draws its words through Lang::tr() keeps doing so. Words
      handed straight to a drawing call in a converted file are counted, and
-     the count may only fall: the same ratchet as check_frame_rules.py.
+     the count may only fall: the same ratchet as check_frame_rules.py. The
+     group games are held to more, because they compose a line first and draw
+     or send it later: any literal there that reads as something said -- a
+     capital first or two words together -- is counted wherever it stands,
+     assigned, returned, in a list or handed to jsonText() for the phones.
 
     python tools/check_lang.py
     python tools/check_lang.py --update-baseline    # after converting more
@@ -33,7 +38,7 @@ Five things, each of which compiles cleanly when it is wrong:
 What it cannot tell is whether a translation is any good. Entries still marked
 "fuzzy" are machine drafts nobody who speaks the language has read, and the
 last line counts them. For a text drawn somewhere no table knows, run the PC
-build with BRAINO_FIT_LOG=1 BRAINO_TEXT=board (host/CLAUDE.md).
+test build with BRAINO_FIT_LOG=1 BRAINO_TEXT=board (host/CLAUDE.md).
 """
 
 import json
@@ -46,7 +51,8 @@ import lang_catalog as catalog
 import lang_fit as fit
 
 BASELINE = os.path.join(catalog.ROOT, "tools", "lang_baseline.json")
-GENERATED = ("src/ui/LangStrings.cpp", "src/ui/LangGlyphs.cpp", "host/src/HostLangGlyphs.h")
+GENERATED = ("src/ui/LangStrings.cpp", "src/ui/LangGlyphs.cpp", "host/src/HostLangStrings.cpp",
+             "host/src/HostLangGlyphs.cpp", "host/src/HostLangGlyphs.h")
 
 # Two columns of eleven, 13 pixels a stop, in the 144 a 320x240 panel gives the
 # rail: LetterRail.h's MIN_PITCH, below which the d-pad's selector misses one.
@@ -56,6 +62,21 @@ DRAWS = re.compile(
     r"\b(drawString|drawCentreString|drawRightString|drawButton|drawLabel|drawTab|drawChip"
     r"|drawWrappedText|drawPagerButton|drawSentence|drawLines|fitted|shortened|wrapLines"
     r"|markNotification|addRow|setNotice|ask)\s*\(")
+# The group games and the phones' join card paint the television themselves
+# (host/src/HostStage.cpp, HostPhonesCard.cpp), with calls of their own; they
+# are held to the same count from the day they were converted, which is zero.
+GROUP = re.compile(r"host/src/(HostParty|Party|HostPhones|HostStage)\w*\.cpp$")
+GROUP_DRAWS = re.compile(r"\b(text|paragraph|button|addStop|note|badge|push_back|fmt)\s*\(")
+# Their literals nobody reads: a line of the log, a build's own assertion, a
+# message or a code compared, and the pieces of JSON and SVG they compose.
+GROUP_UNSEEN = re.compile(r"\b(printf|fprintf|static_assert|rfind|compare|strcmp|getenv|fopen)\s*\(")
+GROUP_MARKUP = re.compile(r'\\"|[<>{}=/]')
+# Spelling bee tells the phone which team is which by these; the page compares
+# them and shows the console's own translated line.
+GROUP_NAMES = re.compile(r'",\\"(?:team|playing)\\":"\s*\+\s*jsonText\(')
+# What is played with, and the lists it comes from, stay English on purpose
+# (docs/LANGUAGES.md); what is translated there says Lang::key().
+GROUP_CONTENT = re.compile(r"/Party(Content|WorldMap)\.cpp$")
 TRANSLATES = re.compile(r"(?<![\w:])(?:Lang::)?(?:trc|tr)\s*\(|\bLang::key\s*\(")
 
 
@@ -64,6 +85,31 @@ def words(literal):
     or a single letter."""
     bare = catalog.PLACEHOLDER.sub("", catalog.unescape(literal))
     return re.search(r"[A-Za-z]{2,}", bare) is not None
+
+
+def said(literal):
+    """Whether a literal reads as something said to a player: words, with a
+    capital first or two of them together."""
+    if GROUP_MARKUP.search(literal[1:-1]):
+        return False
+    bare = catalog.PLACEHOLDER.sub("", literal[1:-1])
+    return re.search(r"^\W*[A-Z][a-z]+|[A-Za-z]{2,} [A-Za-z]{2,}", bare) is not None
+
+
+def said_untranslated(text, done):
+    """Where a group game's file has words outside Lang::tr() and Lang::key(),
+    however they reach the screen."""
+    skip = list(done)
+    for pattern in (GROUP_UNSEEN, GROUP_NAMES):
+        skip += [(m.end(), catalog.balanced(text, m.end())) for m in pattern.finditer(text)]
+    out = set()
+    for lit in re.finditer(catalog.LITERAL, text):
+        at, line = lit.start(), text[text.rfind("\n", 0, lit.start()) + 1:lit.start()]
+        if line.lstrip().startswith("#") or re.search(r"[=!]=\s*$", line):
+            continue
+        if said(lit.group(0)) and not any(a <= at < b for a, b in skip):
+            out.add(at)
+    return out
 
 
 # The screens that are not games, and whatever else draws them, are held to
@@ -78,16 +124,17 @@ def untranslated():
     """{file: literals handed straight to a drawing call}."""
     counts = {}
     for rel, path in catalog.source_files():
-        if not rel.startswith("src/") or NOT_SHIPPED.match(rel):
+        group = GROUP.match(rel) is not None
+        if not (rel.startswith("src/") or group) or NOT_SHIPPED.match(rel):
             continue
         with open(path, encoding="utf-8") as handle:
             text = catalog.without_comments(handle.read())
-        if not SCREENS.match(rel) and not TRANSLATES.search(text):
+        if not group and not SCREENS.match(rel) and not TRANSLATES.search(text):
             continue
         done, left = [], set()
         for m in TRANSLATES.finditer(text):
             done.append((m.end(), catalog.balanced(text, m.end())))
-        for m in DRAWS.finditer(text):
+        for m in (GROUP_DRAWS if group else DRAWS).finditer(text):
             end = catalog.balanced(text, m.end())
             first = m.group(1) == "addRow"      # RowList translates its label itself
             for lit in re.finditer(catalog.LITERAL, text[m.end():end]):
@@ -96,6 +143,8 @@ def untranslated():
                     continue
                 if words(lit.group(0)) and not any(a <= at < b for a, b in done):
                     left.add(at)
+        if group and not GROUP_CONTENT.search(rel):
+            left |= said_untranslated(text, done)
         counts[rel] = sorted((text.count("\n", 0, at) + 1) for at in left)
     return counts
 
@@ -156,6 +205,11 @@ def check_widths(keys, problems):
         if len(stops) + 1 > RAIL_STOPS:
             problems.append("%s titles are filed under %d letters, and the launcher's rail has "
                             "room for %d and the system apps" % (code, len(stops), RAIL_STOPS - 1))
+    for code, page, english, lines, most, panel in fit.tour_overruns(tables):
+        problems.append("%s: the tour's %s page takes %d lines on a %s panel, which has room for "
+                        "%d under its ring: %r%s"
+                        % ("lang/%s.po" % code if code else "src/engine/SetupTour.cpp", page,
+                           lines, panel, most, english, ", translated" if code else ""))
 
 
 def check_ratchet(problems, update):

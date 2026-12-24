@@ -9,6 +9,9 @@
 
 #include "PercentCircleGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t PERCENT_FILL = 0xFCA8;     // Ui::rgb(255, 202, 84) - golden/orange
@@ -86,26 +89,6 @@ static_assert(PC::LEVEL_LINE_MAX * 6 <= PORT.note.w - 16, "a level line would no
  * round's OK. */
 constexpr int8_t SUBMIT = 4;
 
-constexpr AppScoreInfo PERCENT_SCORE = {
-    "percent", "Percent", "pctBest", "pts", false
-};
-
-constexpr AppMetadata PERCENT_METADATA = {
-    "percent",
-    "Percent",
-    nullptr,
-    "Circle parts.",
-    "Percent",
-    "Percentages on a circle.",
-    &PERCENT_SCORE,
-    LauncherIcon::Percent,
-    27,
-    true,
-};
-}
-
-const AppMetadata& percentCircleAppMetadata() {
-    return PERCENT_METADATA;
 }
 
 const char* PercentCircleGame::title() const {
@@ -291,7 +274,7 @@ void PercentCircleGame::drawShadeControls(Ui::Renderer& tft) const {
      * pressed, green or red. */
     uint16_t okFill = Ui::accent();
     if (roundComplete_) okFill = currentPercent_ == q_.answer ? Ui::success() : Ui::error();
-    Ui::drawButton(tft, okRect(w, h), "OK", okFill, Ui::outline(), Ui::onFill(okFill), false, 2);
+    Ui::drawButton(tft, okRect(w, h), tr("OK"), okFill, Ui::outline(), Ui::onFill(okFill), false, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -354,14 +337,18 @@ void PercentCircleGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
     const Layout l = layoutFor(w, h);
-    char buf[48];
+    /* Room for a translation: a letter may be two bytes. */
+    char buf[144];
+    char fit[sizeof(buf)];
 
     /* The question, in font 4 where it fits beside nothing. */
-    PC::prompt(q_, buf, sizeof(buf));
+    PC::prompt(q_, buf, sizeof(buf), Lang::tr);
     tft.fillRect(0, l.promptY, w, l.promptH, Ui::bg());
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(buf, static_cast<int16_t>(w / 2), l.promptCy, tft.textWidth(buf, 4) <= w - 20 ? 4 : 2);
+    const uint8_t promptFont = tft.textWidth(buf, Ui::Type::Display) <= w - 20 ? 4 : 2;
+    Ui::fitInto(tft, buf, fit, sizeof(fit), static_cast<int16_t>(w - 20), promptFont);
+    tft.drawString(fit, static_cast<int16_t>(w / 2), l.promptCy, promptFont);
 
     /* The circle: what was asked about -- and for a fraction or "what
      * percent", nothing until answered, then the answer. While shading, what
@@ -387,28 +374,32 @@ void PercentCircleGame::renderDynamic(AppContext& host) {
     if (roundComplete_) {
         const bool right = q_.mode == PC::Mode::Shade ? currentPercent_ == q_.answer
                                                        : selected_ == static_cast<int8_t>(q_.correct);
-        tft.setTextColor(right ? Ui::success() : Ui::error(), Ui::bg());
+        tft.setTextColor(Ui::readOn(right ? Ui::success() : Ui::error(), Ui::bg()), Ui::bg());
         if (right) {
-            tft.drawString("Correct!", cx, note.y + 8, 2);
+            Ui::fitInto(tft, tr("Correct!"), fit, sizeof(fit), note.w, Ui::Type::Text);
+            tft.drawString(fit, cx, note.y + 8, Ui::Type::Text);
         } else {
             char answerText[12];
             PC::optionText(q_, q_.answer, answerText, sizeof(answerText));
             if (q_.mode == PC::Mode::Shade) snprintf(answerText, sizeof(answerText), "%u%%", q_.answer);
-            snprintf(buf, sizeof(buf), "It is %s", answerText);
-            tft.drawString(buf, cx, note.y + 8, 2);
+            snprintf(buf, sizeof(buf), tr("It is %s"), answerText);
+            Ui::fitInto(tft, buf, fit, sizeof(fit), note.w, Ui::Type::Text);
+            tft.drawString(fit, cx, note.y + 8, Ui::Type::Text);
         }
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString("Tap for the next", cx, note.y + 24, 1);
+        Ui::fitInto(tft, tr("Tap for the next"), fit, sizeof(fit), note.w, Ui::Type::Caption);
+        tft.drawString(fit, cx, note.y + 24, Ui::Type::Caption);
     } else if (banner_) {
-        PC::levelLine(q_.level, buf, sizeof(buf));
-        tft.setTextColor(YELLOW, Ui::bg());
-        tft.drawString(buf, cx, note.y + 14, 1);
+        PC::levelLine(q_.level, buf, sizeof(buf), Lang::tr);
+        Ui::fitInto(tft, buf, fit, sizeof(fit), note.w, Ui::Type::Caption);
+        tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
+        tft.drawString(fit, cx, note.y + 14, Ui::Type::Caption);
     }
 
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
     tft.fillRect(0, l.statusY, w, l.statusH, Ui::bg());
-    snprintf(buf, sizeof(buf), "Level %u  Score %u  Streak %u", static_cast<unsigned>(q_.level),
+    snprintf(buf, sizeof(buf), tr("Level %u  Score %u  Streak %u"), static_cast<unsigned>(q_.level),
              static_cast<unsigned>(score_), static_cast<unsigned>(streak_));
     tft.drawString(buf, 8, l.statusTextY, 1);
 }

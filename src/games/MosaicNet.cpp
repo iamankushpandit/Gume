@@ -14,6 +14,9 @@
 
 #include "engine/NearbyPlay.h"
 #include "games/MosaicArt.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 using namespace MosaicArt;
 
@@ -320,8 +323,8 @@ void MosaicGame::pollRemote(AppContext& host, uint32_t now) {
     /* They stopped: only an ending numbered past everything played here, so
      * an old game's ending under this session number is not this game's. */
     if (heard && t.ended && t.ply != applied_ && atOrAfter(t.ply, applied_)) {
-        char note[32];
-        snprintf(note, sizeof(note), "%s ended the game", opponentLabel());
+        char note[96];
+        snprintf(note, sizeof(note), tr("%s ended the game"), opponentLabel());
         leaveRemote(host, note);
         return;
     }
@@ -336,7 +339,7 @@ void MosaicGame::pollRemote(AppContext& host, uint32_t now) {
         }
         const char* self = host.nearbySelfId();
         if (self[0] == 0) {
-            cancelAsk(host, "Nearby was switched off");
+            cancelAsk(host, Lang::key("Nearby was switched off"));
             return;
         }
         /* Both asked each other at once: the greater tag gives way and
@@ -383,8 +386,8 @@ void MosaicGame::pollRemote(AppContext& host, uint32_t now) {
     selSource_ = m.source;
     selColour_ = m.colour;
     dirtySource(m.source);
-    char line2[64];
-    snprintf(line2, sizeof(line2), "%s takes %u %s", opponentLabel(),
+    char line2[192];
+    snprintf(line2, sizeof(line2), tr("%s takes %u %s"), opponentLabel(),
              static_cast<unsigned>(Mo::available(state_, m.source, m.colour)), colourName(m.colour));
     setStatus(status1_, line2);
     phase_ = Phase::CpuShow;

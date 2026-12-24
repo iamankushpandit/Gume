@@ -71,6 +71,12 @@ void resume() {
 
 void noteScreenLeft(const char*, uint32_t) {}
 
+void heldOutsideScreens(int32_t) {}
+
+void borrowedOutsideScreens(bool) {}
+
+uint32_t screenHeap() { return ESP.getFreeHeap(); }
+
 uint8_t heapFragmentation() { return 0; }
 
 Stats stats() { return stats_; }

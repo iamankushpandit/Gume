@@ -15,10 +15,7 @@
 #include "MathCourse.h"
 #include "PracticeFront.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& mathAppMetadata();
+#include "catalog/GameListings.h"
 
 class MathGame : public AppGame {
 public:
@@ -88,7 +85,10 @@ private:
      * A fixed buffer rather than a String, and filled once per question: the
      * memory rule in the root CLAUDE.md is about small allocations repeated
      * for hours, and a quiz question every few seconds is exactly that shape. */
-    char problem_[MathCourse::STORY_MAX] = {};
+    /* The story is told as it is drawn, from this, so that it is in the
+     * language that is current then: a game kept across a change of
+     * language would otherwise come back with its question in the old one. */
+    uint32_t storySeed_ = 0;
     bool wordProblem_ = false;
 
     /* What each button currently shows: 0 unanswered, 1 correct, 2 wrong.

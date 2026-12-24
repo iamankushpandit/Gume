@@ -12,6 +12,10 @@
 #include <stdio.h>
 #include <string.h>
 
+/* Relative, so the host test finds it with only -I src/games: header-only,
+ * for Lang::key() and Lang::Words. */
+#include "../ui/Lang.h"
+
 namespace Mp {
 
 namespace {
@@ -19,30 +23,30 @@ namespace {
 /* The ring, counted the way tokens travel. Each side is a colour pair, a
  * special square and a second colour pair, between two corners. */
 const Square BOARD[SQUARES] = {
-    {Kind::Start, 0xFF, 0, "Start", "Start"},
-    {Kind::Street, 0, 60, "Pebble Path", "Pebble"},
-    {Kind::Street, 0, 70, "Acorn Alley", "Acorn"},
-    {Kind::Lucky, 0xFF, 0, "Lucky", "Lucky"},
-    {Kind::Street, 1, 80, "Kite Hill", "Kite"},
-    {Kind::Street, 1, 90, "Cloud Court", "Cloud"},
-    {Kind::Jail, 0xFF, 0, "Jail", "Jail"},
-    {Kind::Street, 2, 100, "Candy Lane", "Candy"},
-    {Kind::Street, 2, 110, "Cupcake Row", "Cupcake"},
-    {Kind::Toll, 0xFF, 0, "Toll Bridge", "Toll"},
-    {Kind::Street, 3, 120, "Pumpkin Patch", "Pumpkin"},
-    {Kind::Street, 3, 125, "Marigold Way", "Marigold"},
-    {Kind::Rest, 0xFF, 0, "Rest Stop", "Rest"},
-    {Kind::Street, 4, 140, "Robin Road", "Robin"},
-    {Kind::Street, 4, 150, "Ruby Square", "Ruby"},
-    {Kind::Lucky, 0xFF, 0, "Lucky", "Lucky"},
-    {Kind::Street, 5, 160, "Sunny Street", "Sunny"},
-    {Kind::Street, 5, 170, "Honey Hollow", "Honey"},
-    {Kind::GoToJail, 0xFF, 0, "Go to Jail", "To Jail"},
-    {Kind::Street, 6, 180, "Fern Gardens", "Fern"},
-    {Kind::Street, 6, 190, "Maple Grove", "Maple"},
-    {Kind::Toll, 0xFF, 0, "Toll Gate", "Toll"},
-    {Kind::Street, 7, 200, "Starlight Ave", "Starlite"},
-    {Kind::Street, 7, 220, "Moon Plaza", "Moon"},
+    {Kind::Start, 0xFF, 0, Lang::key("Start"), Lang::key("Start")},
+    {Kind::Street, 0, 60, Lang::key("Pebble Path"), Lang::key("Pebble")},
+    {Kind::Street, 0, 70, Lang::key("Acorn Alley"), Lang::key("Acorn")},
+    {Kind::Lucky, 0xFF, 0, Lang::key("Lucky"), Lang::key("Lucky")},
+    {Kind::Street, 1, 80, Lang::key("Kite Hill"), Lang::key("Kite")},
+    {Kind::Street, 1, 90, Lang::key("Cloud Court"), Lang::key("Cloud")},
+    {Kind::Jail, 0xFF, 0, Lang::key("Jail"), Lang::key("Jail")},
+    {Kind::Street, 2, 100, Lang::key("Candy Lane"), Lang::key("Candy")},
+    {Kind::Street, 2, 110, Lang::key("Cupcake Row"), Lang::key("Cupcake")},
+    {Kind::Toll, 0xFF, 0, Lang::key("Toll Bridge"), Lang::key("Toll")},
+    {Kind::Street, 3, 120, Lang::key("Pumpkin Patch"), Lang::key("Pumpkin")},
+    {Kind::Street, 3, 125, Lang::key("Marigold Way"), Lang::key("Marigold")},
+    {Kind::Rest, 0xFF, 0, Lang::key("Rest Stop"), Lang::key("Rest")},
+    {Kind::Street, 4, 140, Lang::key("Robin Road"), Lang::key("Robin")},
+    {Kind::Street, 4, 150, Lang::key("Ruby Square"), Lang::key("Ruby")},
+    {Kind::Lucky, 0xFF, 0, Lang::key("Lucky"), Lang::key("Lucky")},
+    {Kind::Street, 5, 160, Lang::key("Sunny Street"), Lang::key("Sunny")},
+    {Kind::Street, 5, 170, Lang::key("Honey Hollow"), Lang::key("Honey")},
+    {Kind::GoToJail, 0xFF, 0, Lang::key("Go to Jail"), Lang::key("To Jail")},
+    {Kind::Street, 6, 180, Lang::key("Fern Gardens"), Lang::key("Fern")},
+    {Kind::Street, 6, 190, Lang::key("Maple Grove"), Lang::key("Maple")},
+    {Kind::Toll, 0xFF, 0, Lang::key("Toll Gate"), Lang::key("Toll")},
+    {Kind::Street, 7, 200, Lang::key("Starlight Ave"), Lang::key("Starlite")},
+    {Kind::Street, 7, 220, Lang::key("Moon Plaza"), Lang::key("Moon")},
 };
 
 /* The names each set gives the streets, in board order (the sixteen
@@ -54,44 +58,44 @@ struct Place {
 };
 const Place PLACES[NAME_SETS - 1][16] = {
     {   // US Eastern
-        {"Vermont", "Vermont"}, {"New York", "New York"},
-        {"New Jersey", "New Jersey"}, {"Delaware", "Delaware"},
-        {"Maryland", "Maryland"}, {"Virginia", "Virginia"},
-        {"North Carolina", "N.Carolina"}, {"South Carolina", "S.Carolina"},
-        {"Georgia", "Georgia"}, {"Florida", "Florida"},
-        {"Ohio", "Ohio"}, {"West Virginia", "W.Virginia"},
-        {"Michigan", "Michigan"}, {"Indiana", "Indiana"},
-        {"Kentucky", "Kentucky"}, {"Tennessee", "Tennessee"},
+        {Lang::key("Vermont"), Lang::key("Vermont")}, {Lang::key("New York"), Lang::key("New York")},
+        {Lang::key("New Jersey"), Lang::key("New Jersey")}, {Lang::key("Delaware"), Lang::key("Delaware")},
+        {Lang::key("Maryland"), Lang::key("Maryland")}, {Lang::key("Virginia"), Lang::key("Virginia")},
+        {Lang::key("North Carolina"), Lang::key("N.Carolina")}, {Lang::key("South Carolina"), Lang::key("S.Carolina")},
+        {Lang::key("Georgia"), Lang::key("Georgia")}, {Lang::key("Florida"), Lang::key("Florida")},
+        {Lang::key("Ohio"), Lang::key("Ohio")}, {Lang::key("West Virginia"), Lang::key("W.Virginia")},
+        {Lang::key("Michigan"), Lang::key("Michigan")}, {Lang::key("Indiana"), Lang::key("Indiana")},
+        {Lang::key("Kentucky"), Lang::key("Kentucky")}, {Lang::key("Tennessee"), Lang::key("Tennessee")},
     },
     {   // US Central
-        {"Texas", "Texas"}, {"Oklahoma", "Oklahoma"},
-        {"Kansas", "Kansas"}, {"Nebraska", "Nebraska"},
-        {"South Dakota", "S.Dakota"}, {"North Dakota", "N.Dakota"},
-        {"Minnesota", "Minnesota"}, {"Wisconsin", "Wisconsin"},
-        {"Iowa", "Iowa"}, {"Illinois", "Illinois"},
-        {"Missouri", "Missouri"}, {"Kentucky", "Kentucky"},
-        {"Louisiana", "Louisiana"}, {"Arkansas", "Arkansas"},
-        {"Alabama", "Alabama"}, {"Tennessee", "Tennessee"},
+        {Lang::key("Texas"), Lang::key("Texas")}, {Lang::key("Oklahoma"), Lang::key("Oklahoma")},
+        {Lang::key("Kansas"), Lang::key("Kansas")}, {Lang::key("Nebraska"), Lang::key("Nebraska")},
+        {Lang::key("South Dakota"), Lang::key("S.Dakota")}, {Lang::key("North Dakota"), Lang::key("N.Dakota")},
+        {Lang::key("Minnesota"), Lang::key("Minnesota")}, {Lang::key("Wisconsin"), Lang::key("Wisconsin")},
+        {Lang::key("Iowa"), Lang::key("Iowa")}, {Lang::key("Illinois"), Lang::key("Illinois")},
+        {Lang::key("Missouri"), Lang::key("Missouri")}, {Lang::key("Kentucky"), Lang::key("Kentucky")},
+        {Lang::key("Louisiana"), Lang::key("Louisiana")}, {Lang::key("Arkansas"), Lang::key("Arkansas")},
+        {Lang::key("Alabama"), Lang::key("Alabama")}, {Lang::key("Tennessee"), Lang::key("Tennessee")},
     },
     {   // US West: Mountain, Pacific, Alaska, Hawaii
-        {"New Mexico", "New Mexico"}, {"Texas", "Texas"},
-        {"North Dakota", "N.Dakota"}, {"South Dakota", "S.Dakota"},
-        {"Utah", "Utah"}, {"Arizona", "Arizona"},
-        {"Wyoming", "Wyoming"}, {"Colorado", "Colorado"},
-        {"Idaho", "Idaho"}, {"Montana", "Montana"},
-        {"California", "California"}, {"Nevada", "Nevada"},
-        {"Washington", "Washington"}, {"Oregon", "Oregon"},
-        {"Alaska", "Alaska"}, {"Hawaii", "Hawaii"},
+        {Lang::key("New Mexico"), Lang::key("New Mexico")}, {Lang::key("Texas"), Lang::key("Texas")},
+        {Lang::key("North Dakota"), Lang::key("N.Dakota")}, {Lang::key("South Dakota"), Lang::key("S.Dakota")},
+        {Lang::key("Utah"), Lang::key("Utah")}, {Lang::key("Arizona"), Lang::key("Arizona")},
+        {Lang::key("Wyoming"), Lang::key("Wyoming")}, {Lang::key("Colorado"), Lang::key("Colorado")},
+        {Lang::key("Idaho"), Lang::key("Idaho")}, {Lang::key("Montana"), Lang::key("Montana")},
+        {Lang::key("California"), Lang::key("California")}, {Lang::key("Nevada"), Lang::key("Nevada")},
+        {Lang::key("Washington"), Lang::key("Washington")}, {Lang::key("Oregon"), Lang::key("Oregon")},
+        {Lang::key("Alaska"), Lang::key("Alaska")}, {Lang::key("Hawaii"), Lang::key("Hawaii")},
     },
     {   // India
-        {"Goa", "Goa"}, {"Karnataka", "Karnataka"},
-        {"Kerala", "Kerala"}, {"Tamil Nadu", "Tamil Nadu"},
-        {"Odisha", "Odisha"}, {"Andhra Pradesh", "Andhra"},
-        {"Bihar", "Bihar"}, {"Jharkhand", "Jharkhand"},
-        {"Gujarat", "Gujarat"}, {"Rajasthan", "Rajasthan"},
-        {"Punjab", "Punjab"}, {"Haryana", "Haryana"},
-        {"Assam", "Assam"}, {"Nagaland", "Nagaland"},
-        {"Manipur", "Manipur"}, {"Mizoram", "Mizoram"},
+        {Lang::key("Goa"), Lang::key("Goa")}, {Lang::key("Karnataka"), Lang::key("Karnataka")},
+        {Lang::key("Kerala"), Lang::key("Kerala")}, {Lang::key("Tamil Nadu"), Lang::key("Tamil Nadu")},
+        {Lang::key("Odisha"), Lang::key("Odisha")}, {Lang::key("Andhra Pradesh"), Lang::key("Andhra")},
+        {Lang::key("Bihar"), Lang::key("Bihar")}, {Lang::key("Jharkhand"), Lang::key("Jharkhand")},
+        {Lang::key("Gujarat"), Lang::key("Gujarat")}, {Lang::key("Rajasthan"), Lang::key("Rajasthan")},
+        {Lang::key("Punjab"), Lang::key("Punjab")}, {Lang::key("Haryana"), Lang::key("Haryana")},
+        {Lang::key("Assam"), Lang::key("Assam")}, {Lang::key("Nagaland"), Lang::key("Nagaland")},
+        {Lang::key("Manipur"), Lang::key("Manipur")}, {Lang::key("Mizoram"), Lang::key("Mizoram")},
     },
 };
 
@@ -116,22 +120,22 @@ void fillCurrent() {
 }
 
 const char* const LUCKY_TEXT[LUCKY_CARDS] = {
-    "Advance to Start. Collect $100.",
-    "You found $50 in your coat!",
-    "Your lemonade stand earns $100.",
-    "Library book late. Pay $25.",
-    "Go straight to Jail.",
-    "Birthday! Everyone gives you $20.",
-    "Treat your friends: pay each $25.",
-    "Go back three squares.",
-    "Take a break: go to Rest Stop.",
-    "Repairs: pay $25 per house.",
-    "Spelling bee prize: collect $75.",
-    "Bike trip to %s.",
-    "Dentist visit. Pay $50.",
-    "Bake sale win: collect $40.",
-    "Flat tyre! Pay $40.",
-    "Kite day: advance to %s.",
+    Lang::key("Advance to Start. Collect $100."),
+    Lang::key("You found $50 in your coat!"),
+    Lang::key("Your lemonade stand earns $100."),
+    Lang::key("Library book late. Pay $25."),
+    Lang::key("Go straight to Jail."),
+    Lang::key("Birthday! Everyone gives you $20."),
+    Lang::key("Treat your friends: pay each $25."),
+    Lang::key("Go back three squares."),
+    Lang::key("Take a break: go to Rest Stop."),
+    Lang::key("Repairs: pay $25 per house."),
+    Lang::key("Spelling bee prize: collect $75."),
+    Lang::key("Bike trip to %s."),
+    Lang::key("Dentist visit. Pay $50."),
+    Lang::key("Bake sale win: collect $40."),
+    Lang::key("Flat tyre! Pay $40."),
+    Lang::key("Kite day: advance to %s."),
 };
 
 
@@ -444,18 +448,19 @@ uint8_t luckyCard(uint32_t seed, uint8_t draw) {
 
 /* A card that sends a token to a street names it as the streets are named
  * now: square 23 is the last street, square 4 the third. */
-const char* luckyText(uint8_t card) {
-    static char text[48];
+const char* luckyText(uint8_t card, Lang::Words tr) {
+    /* Three times the longest English card, for a translation. */
+    static char text[144];
     const char* t = LUCKY_TEXT[card % LUCKY_CARDS];
     if (card % LUCKY_CARDS == 11) {
-        snprintf(text, sizeof(text), t, square(23).name);
+        snprintf(text, sizeof(text), tr(t), tr(square(23).name));
         return text;
     }
     if (card % LUCKY_CARDS == 15) {
-        snprintf(text, sizeof(text), t, square(4).name);
+        snprintf(text, sizeof(text), tr(t), tr(square(4).name));
         return text;
     }
-    return t;
+    return tr(t);
 }
 
 void reset(State& s, uint8_t players, uint8_t first, uint8_t roundLimit) {

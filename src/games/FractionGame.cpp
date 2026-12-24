@@ -9,6 +9,9 @@
 
 #include "FractionGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t BLUE = 0x24BD;
@@ -114,26 +117,6 @@ static_assert(7 * 8 <= PORT.optW - 12 && 7 * 8 <= LAND.optW - 12,
 static_assert(5 * 14 + 5 + 8 <= PORT.optW - 12 && 60 <= PORT.cmpBtnW - 12,
               "a portrait answer would not fit its button at font 4");
 
-constexpr AppScoreInfo FRACTION_SCORE = {
-    "fractions", "Fractions", "fracBest", "pts", false
-};
-
-constexpr AppMetadata FRACTION_METADATA = {
-    "fractions",
-    "Fractions",
-    nullptr,
-    "Pie slices.",
-    "Fractions",
-    "Match the pie chart.",
-    &FRACTION_SCORE,
-    LauncherIcon::Fractions,
-    15,
-    true,
-};
-}
-
-const AppMetadata& fractionAppMetadata() {
-    return FRACTION_METADATA;
 }
 
 const char* FractionGame::title() const {
@@ -381,8 +364,9 @@ void FractionGame::drawCompare(Ui::Renderer& tft) const {
             fill = RED;
             text = TFT_BLACK;
         }
-        Ui::drawButton(tft, compareRect(i, w, h), i == 0 ? "Left" : "Right", fill, Ui::outline(), text,
-                       false, l.buttonFont);
+        Ui::drawButton(tft, compareRect(i, w, h),
+                       i == 0 ? Lang::trc("a side", "Left") : Lang::trc("a side", "Right"), fill, Ui::outline(),
+                       text, false, l.buttonFont);
     }
 }
 
@@ -391,8 +375,8 @@ void FractionGame::drawCompare(Ui::Renderer& tft) const {
 void FractionGame::drawWritten(Ui::Renderer& tft) const {
     const int16_t w = tft.width();
     const Layout l = layoutFor(w, tft.height());
-    char line[24];
-    FC::questionText(q_, line, sizeof(line));
+    char line[72];
+    FC::questionText(q_, line, sizeof(line), Lang::tr);
     tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
     tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::panel());
@@ -401,8 +385,8 @@ void FractionGame::drawWritten(Ui::Renderer& tft) const {
     tft.drawString(line, static_cast<int16_t>(w / 2), static_cast<int16_t>(l.panelY + l.panelH / 2), font);
     if (q_.op >= 3) {
         tft.setTextColor(Ui::muted(), Ui::panel());
-        tft.drawString(q_.op == 3 ? "as a mixed number" : "as a fraction", static_cast<int16_t>(w / 2),
-                       static_cast<int16_t>(l.panelY + l.panelH - 8), 1);
+        tft.drawString(q_.op == 3 ? tr("as a mixed number") : tr("as a fraction"), static_cast<int16_t>(w / 2),
+                       static_cast<int16_t>(l.panelY + l.panelH - 8), Ui::Type::Caption);
     }
     drawTextOptions(tft);
 }
@@ -421,42 +405,45 @@ void FractionGame::renderDynamic(AppContext& host) {
      * buttons and rewrites the line, and a new question changes the rest. */
     tft.fillRect(0, TOP_BAR_HEIGHT, w, static_cast<int16_t>(h - TOP_BAR_HEIGHT), Ui::bg());
 
-    char buf[48];
+    char buf[3 * (FC::LEVEL_LINE_MAX + 14)];
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(q_.level));
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(q_.level));
     tft.drawString(buf, 8, 35, 2);
-    snprintf(buf, sizeof(buf), "Score %u", static_cast<unsigned>(score_));
+    snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
     tft.drawString(buf, 8, 51, 1);
     tft.setTextDatum(TR_DATUM);
-    snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
+    snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
-    snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
+    snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestStreak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
 
     /* The line: what to do, a new level's name, or how the answer went --
      * where a panel used to be drawn over the answer it confirmed. */
     uint16_t colour = Ui::muted();
-    const char* line = FC::prompt(q_);
+    const char* line = FC::prompt(q_, Lang::tr);
     if (roundComplete_) {
         const bool right = selected_ == static_cast<int8_t>(q_.correct);
         colour = right ? GREEN : RED;
         if (right) {
-            line = "Correct - tap for the next";
+            line = tr("Correct - tap for the next");
         } else {
             char answer[12];
             FC::text(q_.answer, answer, sizeof(answer));
-            snprintf(buf, sizeof(buf), "It is %s - tap for the next", answer);
+            snprintf(buf, sizeof(buf), tr("It is %s - tap for the next"), answer);
             line = buf;
         }
     } else if (banner_) {
-        FC::levelLine(q_.level, buf, sizeof(buf));
+        FC::levelLine(q_.level, buf, sizeof(buf), Lang::tr);
         line = buf;
         colour = YELLOW;
     }
-    tft.setTextColor(colour, Ui::bg());
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(line, static_cast<int16_t>(w / 2), l.lineY, 1);
+    /* English fits by the static_assert above; a translation may not. */
+    char fit[sizeof(buf)];
+    Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(w - 16), Ui::Type::Caption);
+    tft.drawString(fit, static_cast<int16_t>(w / 2), l.lineY, Ui::Type::Caption);
 
     switch (q_.mode) {
         case FC::Mode::NameThePie:

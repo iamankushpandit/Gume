@@ -44,9 +44,28 @@ launcher tiles, can be told apart WITHOUT their hue. So each colour in it is
 put through a simulation of protanopia, deuteranopia and tritanopia (Machado,
 Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB) and the
 pairs are measured by luminance ratio in each view as well as in normal
-vision -- see CVD_SAFE_THEMES and cvd_pairs(). The simulation is a model and
+vision -- see CVD_SAFE_THEMES and cvd_pairs(). Right, wrong and warning are
+measured again as the words Ui::readOn() draws in them on each ground. The simulation is a model and
 the panel is not a monitor, so this is a floor again, not a proof; the theme
 sheets, put through the same matrices, are what to look at.
+
+WORDS AND LABELS THAT TAKE A STATUS COLOUR ARE MEASURED THE WAY THEY ARE DRAWN
+
+success, error and warning are held to GRAPHIC on a theme's grounds: they are
+chosen to be seen. Words drawn in them have to be read, so the firmware draws
+them through Ui::readOn(), and a label on a fill of one through Ui::inkFor().
+Both are restated here and measured on every ground and fill (words()), with
+Chess's rings on its two wooden squares (chess_rings()).
+
+That arithmetic passes whatever the screens do, so the source is read as well
+(scan_source()): a status colour used bare as the ink of words, a fixed colour
+used for words on one of the theme's grounds, or a fixed black, white or ground
+colour used as the ink on a status fill, fails with its file and line. The
+functions that draw words in an ink they are handed are found from the source
+(ink_helpers()), so a new one is covered from the commit that adds it. What it
+cannot judge: a colour kept in a table or a member, and a fixed colour drawn
+where the ground is not named beside it. Pocket's wrong answers were black on near-black in eight places
+while every number in the palette table was fine.
 """
 
 import io
@@ -174,6 +193,26 @@ def check_cvd(p):
                 if r < GRAPHIC:
                     out.append("%s: %s on %s is %.1f:1 in %s, needs %.1f"
                                % (p["name"], role, ground, r, kind, GRAPHIC))
+    # Words are drawn in what Ui::readOn() makes of a colour, which is lighter
+    # or darker than the colour itself where it has to be, and so can bring
+    # right and wrong together: on the panel they were 1.29:1 apart while the
+    # colours above were 1.58. So the words are held to the same floors, on
+    # each ground, and have to be seen on it in every view.
+    for ground in ("bg", "surface", "panel"):
+        words_in = {r: rgb565_to_rgb(read_on(p, p[r], p[ground])) for r in STATUS}
+        for view, kind in views:
+            seen = {r: simulate(c, kind) if kind else c for r, c in words_in.items()}
+            under = rgb565_to_rgb(p[ground])
+            under = simulate(under, kind) if kind else under
+            for a, b, floor, why in cvd_pairs():
+                if a in seen and b in seen and ratio(seen[a], seen[b]) < floor:
+                    out.append("%s: %s and %s words on %s differ by only %.2f:1 in %s, "
+                               "needs %.1f -- %s" % (p["name"], a, b, ground,
+                                                     ratio(seen[a], seen[b]), view, floor, why))
+            for r in STATUS:
+                if ratio(seen[r], under) < GRAPHIC:
+                    out.append("%s: %s words on %s are %.1f:1 in %s, needs %.1f"
+                               % (p["name"], r, ground, ratio(seen[r], under), view, GRAPHIC))
     return out
 
 
@@ -188,6 +227,317 @@ def on_fill_soft(rgb):
     ink = on_fill(rgb)
     soft = tuple(int(f + (i - f) * SOFT_MIX / 100) for f, i in zip(rgb, ink))
     return soft if ratio(soft, rgb) >= TEXT else ink
+
+
+def mix565(a, b, pct):
+    """Ui::mix(): per channel, truncating towards `a` as the C++ does."""
+    out = []
+    for shift, mask in ((11, 0x1F), (5, 0x3F), (0, 0x1F)):
+        fa, fb = (a >> shift) & mask, (b >> shift) & mask
+        out.append(fa + int((fb - fa) * pct / 100))
+    return (out[0] << 11) | (out[1] << 5) | out[2]
+
+
+def ratio565(a, b):
+    return ratio(rgb565_to_rgb(a), rgb565_to_rgb(b))
+
+
+def ink_for(p, ground):
+    """Ui::inkFor(): the theme's text, its bar text, or black or white."""
+    for ink in (p["text"], p["barText"]):
+        if ratio565(ink, ground) >= TEXT:
+            return ink
+    return 0x0000 if on_fill(rgb565_to_rgb(ground)) == (0, 0, 0) else 0xFFFF
+
+
+def seen_on(p, colour, ground):
+    """Ui::seenOn(): the colour where it can be seen, else the ink."""
+    return colour if ratio565(colour, ground) >= GRAPHIC else ink_for(p, ground)
+
+
+def read_on(p, colour, ground):
+    """Ui::readOn(): the colour where it can be read, else the nearest quarter
+    step towards the ink that can."""
+    if ratio565(colour, ground) >= TEXT:
+        return colour
+    ink = ink_for(p, ground)
+    for pct in (25, 50, 75):
+        step = mix565(colour, ink, pct)
+        if ratio565(step, ground) >= TEXT:
+            return step
+    return ink
+
+
+STATUS = ("success", "error", "warning")
+
+
+def words(p):
+    """(what, on what, ratio, floor, why) for words in a status colour on every
+    ground, and for the label on every fill that means something."""
+    out = []
+    for role in STATUS + ("accent",):
+        for ground in ("bg", "surface", "panel"):
+            out.append(("%s words" % role, ground,
+                        ratio565(read_on(p, p[role], p[ground]), p[ground]), TEXT,
+                        "words drawn in a colour that means something"))
+    fills = [(role, p[role]) for role in STATUS + ("accent",)]
+    fills.append(("OK key", mix565(p["panel"], p["success"], 60)))    # Ui::goFill()
+    fills.append(("DEL key", mix565(p["panel"], p["error"], 60)))     # Ui::stopFill()
+    for name, fill in fills:
+        out.append(("label", name, ratio565(ink_for(p, fill), fill), TEXT,
+                    "a right or wrong answer, Sure?, OK and DEL"))
+    return out
+
+
+CHESS = os.path.join(ROOT, "src", "games", "ChessDraw.cpp")
+
+
+def chess_woods():
+    """The two squares' colours, read out of ChessDraw.cpp."""
+    src = io.open(CHESS, encoding="utf-8").read()
+    m = re.search(r"fill = light \? Ui::rgb\((\d+), (\d+), (\d+)\) : "
+                  r"Ui::rgb\((\d+), (\d+), (\d+)\)", src)
+    if not m:
+        raise SystemExit("could not find the squares' colours in ChessDraw.cpp")
+    v = [int(x) for x in m.groups()]
+
+    def pack(r, g, b):
+        return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
+    return (("the light square", pack(*v[:3])), ("the dark square", pack(*v[3:])))
+
+
+def chess_rings(p, woods):
+    return [("move ring", name, ratio565(seen_on(p, p["success"], wood), wood), GRAPHIC,
+             "Chess's legal moves have to be seen on both woods") for name, wood in woods]
+
+
+# ---- the source: is the ink measured where it is drawn? ----------------------
+
+STATUS_RE = re.compile(r"Ui::(?:success|error|warning)\(\)")
+GROUND_RE = re.compile(r"Ui::(?:bg|panel|surface)\(\)")
+# A colour no theme chose: a literal, or a constant whose name is in capitals
+# (GREEN, YELLOW, SELECTED). Fine on a fill of the game's own; on a theme's
+# ground, words in one have to be measured like any other.
+FIXED_COLOUR_RE = re.compile(r"Ui::rgb\(|\b0x[0-9A-Fa-f]{4}\b|\b[A-Z][A-Z0-9_]{2,}\b")
+FIXED_INK_RE = re.compile(r"\bTFT_(?:BLACK|WHITE)\b|Ui::(?:bg|panel|surface)\(\)")
+MEASURED = ("readOn", "inkFor", "onFill", "onFillSoft", "seenOn")
+
+
+def call_args(src, start):
+    """The arguments of the call whose opening bracket is just before
+    `start`, split at its own commas."""
+    depth, out, at = 0, [], start
+    for i in range(start, len(src)):
+        ch = src[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            if depth == 0:
+                out.append(src[at:i])
+                return out
+            depth -= 1
+        elif ch == "," and depth == 0:
+            out.append(src[at:i])
+            at = i + 1
+    return out
+
+
+def unmeasured(expr):
+    """`expr` without the calls that measure: what is left is used bare."""
+    while True:
+        m = re.search(r"(?:Ui::)?\b(?:%s)\(" % "|".join(MEASURED), expr)
+        if not m:
+            return expr
+        inner = ",".join(call_args(expr, m.end()))
+        expr = expr[:m.start()] + "0" + expr[m.end() + len(inner) + 1:]
+
+
+def strip_comments(src):
+    """`src` with its comments blanked and its line numbers kept."""
+    return re.sub(r"/\*.*?\*/|//[^\n]*",
+                  lambda m: re.sub(r"[^\n]", " ", m.group(0)), src, flags=re.S)
+
+
+def functions(src):
+    """(name, [parameter names], body) for each function and each named
+    lambda defined in `src`."""
+    for m in re.finditer(r"^[ \t]*(?:[\w:<>&*]+[ \t]+)+[&*]?(?:\w+::)*(\w+)\("
+                         r"|\bauto\s+(\w+)\s*=\s*\[[^\]]*\]\s*\(", src, re.M):
+        if re.match(r"\s*(?:return|else|new|case)\b", m.group(0)):
+            continue
+        params = call_args(src, m.end())
+        close = m.end() + len(",".join(params)) + 1
+        brace = re.match(r"\s*(?:const\s*)?(?:override\s*)?\{", src[close:])
+        if not brace:
+            continue
+        depth, start = 1, close + brace.end()
+        for i in range(start, len(src)):
+            depth += {"{": 1, "}": -1}.get(src[i], 0)
+            if depth == 0:
+                break
+        names = [re.search(r"(\w+)\s*(?:=.*|\[\d*\])?$", p.strip(), re.S) for p in params]
+        yield m.group(1) or m.group(2), [n.group(1) if n else "" for n in names], src[start:i]
+
+
+def ink_helpers(sources):
+    """{(name, how many parameters): {(which is the ink, the ground)}} for
+    every function that draws words in an ink it is handed without measuring
+    it. The ground is True for one of the theme's, a parameter's index, or
+    None. Worked out from the source rather than listed: a list missed
+    MoneyDraw's drawParts() and About's para() the first time."""
+    defs = [d for src in sources for d in functions(src)]
+    found = {}
+    while True:
+        before = sum(len(v) for v in found.values())
+        for name, params, body in defs:
+            def learn(ink, ground):
+                ink = unmeasured(ink)
+                for i, p in enumerate(params):
+                    if not p or not re.search(r"\b%s\b(?!\s*[(.\[])" % p, ink):
+                        continue
+                    # Inside a condition it picks the colour; it is not one.
+                    if re.search(r"\b%s\b[^?:]*\?" % p, ink):
+                        continue
+                    if any(re.search(r"\b%s\(" % f, a) for f in MEASURED for a in
+                           re.findall(r"\b%s\s*=(?!=)([^;]*);" % p, body)):
+                        continue
+                    where = True if GROUND_RE.search(ground) else (
+                        params.index(ground.strip()) if ground.strip() in params else None)
+                    found.setdefault((name, len(params)), set()).add((i, where))
+            for m in re.finditer(r"\bsetTextColor\(", body):
+                args = call_args(body, m.end())
+                learn(args[0], args[1] if len(args) > 1 else "")
+            for m in re.finditer(r"\b(\w+)\(", body):
+                args = call_args(body, m.end())
+                for i, ground in list(found.get((m.group(1), len(args or [])), ())):
+                    learn(args[i], "Ui::bg()" if ground is True
+                          else args[ground] if ground is not None else "")
+        if sum(len(v) for v in found.values()) == before:
+            break
+    # Drawn once with its ground and once without: the ground is known.
+    for inks in found.values():
+        known = {i for i, ground in inks if ground is not None}
+        inks -= {(i, None) for i in known}
+    # A call may leave the defaulted arguments off the end.
+    for (name, count), inks in list(found.items()):
+        for src in sources:
+            for m in re.finditer(r"\b(?:void|bool|int16_t)\s+(?:\w+::)*%s\(" % name, src):
+                params = call_args(src, m.end())
+                if params and len(params) == count:
+                    least = sum("=" not in p for p in params)
+                    for n in range(least, count):
+                        found.setdefault((name, n), set()).update(
+                            (i, g) for i, g in inks if i < n and (g in (True, None) or g < n))
+    return found
+
+
+def colour_functions(sources):
+    """Functions that hand back a bare status colour: a call to one is one."""
+    return {name for src in sources for name, _, body in functions(src)
+            if any(STATUS_RE.search(unmeasured(e)) for e in
+                   re.findall(r"\breturn\b([^;]*);", body))} - {"success", "error", "warning"}
+
+
+def arms(ink, ground):
+    """[(ink, ground)] as they are drawn together: `on ? A : B` as the ink on
+    `on ? C : D` is A on C and B on D, and never A on D."""
+    a, b = (re.match(r"\s*([^?]+?)\s*\?(.*)$", e, re.S) for e in (ink, ground))
+    if not a or not b or a.group(1) != b.group(1):
+        return [(ink, ground)]
+    split = []
+    for rest in (a.group(2), b.group(2)):
+        depth = at = 0
+        for i, ch in enumerate(rest):
+            depth += ch in "([{?"
+            depth -= ch in ")]}"
+            if ch == ":" and ":" not in (rest[i - 1:i], rest[i + 1:i + 2]):
+                if depth == 0:
+                    at = i
+                    break
+                depth -= 1
+        split.append((rest[:at], rest[at + 1:]))
+    return list(zip(*split))
+
+
+def scan_text(src, helpers, colours):
+    """[(line, what)] for one file's text, its comments already out."""
+    found = {}
+
+    def report(pos, what):
+        found.setdefault(src.count("\n", 0, pos) + 1, what)
+
+    def judge(pos, whole, on):
+        for expr, ground in arms(whole, on):
+            judge_one(pos, expr, ground)
+
+    def judge_one(pos, expr, ground):
+        """The ink `expr`, drawn at `pos` on `ground` ("" where that is not
+        known). Ui::bg() on Ui::text() is the pair the palette is measured
+        for, turned round."""
+        on_theme = bool(GROUND_RE.search(ground))
+        ink = unmeasured(expr)
+        exprs = [(ink, "")]
+        if re.fullmatch(r"\s*[a-z]\w*\s*", ink):
+            # A variable: what was it given in this function?
+            body = src[src.rfind("\n}", 0, pos) + 1:pos]
+            exprs = [(unmeasured(a.group(1)), " in `%s`" % ink.strip()) for a in
+                     re.finditer(r"\b%s\s*=(?!=)([^;]*);" % ink.strip(), body)]
+        for e, name in exprs:
+            if STATUS_RE.search(e) or any(c in colours for c in re.findall(r"\b(\w+)\(", e)):
+                report(pos, "words%s in a bare status colour -- use Ui::readOn()" % name)
+            elif not name and GROUND_RE.search(e) and "Ui::text()" not in ground:
+                report(pos, "words in a ground's colour -- use Ui::inkFor(fill)")
+            elif on_theme and FIXED_COLOUR_RE.search(e):
+                report(pos, "words%s in a fixed colour on the theme's ground "
+                            "-- use Ui::readOn()" % name)
+
+    for m in re.finditer(r"\bsetTextColor\(", src):
+        args = call_args(src, m.end())
+        if args:
+            judge(m.start(), args[0], args[1] if len(args) > 1 else "")
+    for m in re.finditer(r"\b(\w+)\(", src):
+        args = call_args(src, m.end())
+        for i, ground in helpers.get((m.group(1), len(args or [])), ()):
+            judge(m.start(), args[i], "Ui::bg()" if ground is True
+                  else args[ground] if ground is not None else "")
+    for m in re.finditer(r"\bdrawButton\(", src):
+        args = call_args(src, m.end())
+        if len(args) > 5 and STATUS_RE.search(args[3]) and FIXED_INK_RE.search(unmeasured(args[5])):
+            report(m.start(), "a fixed ink on a status fill -- use Ui::inkFor(fill)")
+    # fill = Ui::error(); ink = TFT_BLACK;  -- and the same as two declarations.
+    for m in re.finditer(r"\b\w*(?:fill|Fill|Bg|ground)\s*=(?!=)([^;]*);\s*"
+                         r"(?:const\s+)?(?:uint16_t\s+)?\w+\s*=(?!=)([^;]*);", src):
+        if STATUS_RE.search(m.group(1)) and FIXED_INK_RE.search(unmeasured(m.group(2))):
+            report(m.start(2), "a fixed ink on a status fill -- use Ui::inkFor(fill)")
+    return sorted(found.items())
+
+
+def scan_source(root):
+    """Problems in every screen under `root`/src. The files directly in src/
+    are bench probes with fixed colours of their own."""
+    files = []
+    for folder, _, names in sorted(os.walk(os.path.join(root, "src"))):
+        if os.path.samefile(folder, os.path.join(root, "src")):
+            continue
+        for name in sorted(names):
+            if name.endswith((".cpp", ".h")):
+                path = os.path.join(folder, name)
+                files.append((path, name, strip_comments(io.open(path, encoding="utf-8").read())))
+    # The data tables draw nothing, and are most of the bytes.
+    files = [f for f in files if "setTextColor(" in f[2] or "Ui::" in f[2]]
+    helpers = ink_helpers([src for _, _, src in files])
+    colours = colour_functions([src for _, _, src in files])
+    out = []
+    for path, name, src in files:
+        hits = scan_text(src, helpers, colours)
+        if name == "ChessDraw.cpp":
+            for m in re.finditer(r"\bdrawCircle\(", src):
+                if STATUS_RE.search(unmeasured(",".join(call_args(src, m.end())))):
+                    hits.append((src.count("\n", 0, m.start()) + 1,
+                                 "a ring on the wood in a bare status colour -- use Ui::seenOn()"))
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        out += ["%s:%d: %s" % (rel, line, what) for line, what in hits]
+    return out
 
 
 def parse_palettes():
@@ -284,6 +634,12 @@ def pairs(p):
         ("barText", "bar", TEXT, "the top bar's title and glyphs"),
         ("success", "bg", GRAPHIC, "a right answer has to read as one"),
         ("success", "surface", GRAPHIC, "same, on a card"),
+        # Success is also WORDS on a control: the line under "Maze solved!"
+        # and "Microku solved", Odd One Out's chart heading and Expansions'
+        # "Plays here" are font 2 in success on panel. So it is text there,
+        # not a mark -- this pairing was missing, and Pocket's green measured
+        # 3.0:1 and the light themes' as low as 2.5 before anybody looked.
+        ("success", "panel", TEXT, "right-answer words on a control"),
         ("error", "bg", GRAPHIC, "a wrong answer has to read as one"),
         ("error", "surface", GRAPHIC, "same, on a card"),
         ("warning", "bg", GRAPHIC, "warnings and the tracing guide arrow"),
@@ -314,6 +670,7 @@ def edges(p):
 
 def check(palettes):
     problems = []
+    woods = chess_woods()
     print("%-13s %-26s %6s  %s" % ("theme", "pairing", "ratio", ""))
     for p in palettes:
         rows = []
@@ -346,6 +703,11 @@ def check(palettes):
             rows.append(("accent label", "accent", r, TEXT, "label on a primary action"))
             problems.append("%s: the label on the accent is %.1f:1, needs %.1f"
                             % (p["name"], r, TEXT))
+        for what, on, r, floor, why in words(p) + chess_rings(p, woods):
+            if r < floor:
+                rows.append((what, on, r, floor, why))
+                problems.append("%s: %s on %s is %.1f:1, needs %.1f -- %s"
+                                % (p["name"], what, on, r, floor, why))
         for i, tile in enumerate(p["tile"]):
             fill = rgb565_to_rgb(tile)
             for what, colour in (("label", on_fill(fill)),
@@ -372,6 +734,12 @@ def check(palettes):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--source":
+        # The source rules alone, over another tree: how a rule is shown to
+        # fail on the code from before it.
+        found = scan_source(sys.argv[2])
+        print("\n".join(found) or "Source: clean.")
+        return 1 if found else 0
     palettes = parse_palettes()
     print("Contrast check -- %d themes\n" % len(palettes))
     missing = [n for n in CVD_SAFE_THEMES if n not in [p["name"] for p in palettes]]
@@ -380,6 +748,11 @@ def main():
         print("CVD_SAFE_THEMES names %s, which is not a palette row" % ", ".join(missing))
         return 1
     problems = check(palettes)
+    source = scan_source(ROOT)
+    if source:
+        print("\nInk that is not measured where it is drawn:")
+        print("\n".join("  " + s for s in source))
+    problems += source
     if problems:
         print("\n%d problem(s). Fix the palette in src/ui/Ui.cpp, or the "
               "drawing code that pairs them." % len(problems))

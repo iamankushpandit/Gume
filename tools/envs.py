@@ -50,6 +50,7 @@ There are three kinds:
     python tools/envs.py --all
     python tools/envs.py --for-changes file [file ...]
     python tools/envs.py --for-changes --reaches-host file [file ...]
+    python tools/envs.py --for-changes --reaches-game-maker file [file ...]
 
 `--for-changes` is what CI asks: given the paths a push or a pull request
 touched, which environments actually need building? The product side answers
@@ -62,7 +63,19 @@ environment's own `build_src_filter`, so touching `src/battery_diag.cpp`
 builds the four batdiag environments and nothing else.
 
 `--for-changes --reaches-host` answers the same question for the PC build of
-host/: true or false.
+host/: true or false. `--reaches-game-maker` answers it for the game maker's
+two installers (game-maker-installer.yml): the game maker's own files, the
+tools and the firmware's headers they read, the two checks they run in an
+installed copy, the licence texts they carry, the version they are named by
+and the icon the FydeOS installer puts in the launcher.
+
+A change to what a job itself runs -- a script its steps name, what that
+script uses, the workflow it is written in -- starts that job as well
+(BOARD_JOBS, WALK_INPUTS, HOST_JOBS, GAME_MAKER). A job left out is skipped,
+and `verify` takes a skip for a pass, so a pull request that broke only the
+emulator's walk used to merge and be found on the push to dev.
+tools/check_ci_inputs.py follows the steps of every such job and fails on a
+file these lists do not name.
 """
 
 import argparse
@@ -120,12 +133,44 @@ BOARD_HEADERS = "include/boards/"
 NOT_FIRMWARE = re.compile(r"^(docs/|cases/|site/|tools/|host/|test/|\.github/|LICENSE$)")
 
 # What the PC build (host/, ci.yml's `host` job) is compiled from: Braino's
-# source, the host's own, the product mark it embeds and the library versions
-# platformio.ini pins. Not the card image's Buildroot tree, not the muOS
-# packer, not Markdown.
+# source, the host's own, the product mark it embeds, the change it makes to
+# wasm3 for games from a card and the library versions platformio.ini pins.
+# Not the card image's Buildroot tree, not the muOS packer, not Markdown.
 HOST_BUILD = ("src/", "include/", "lib/", "host/", "tools/braino-badge.svg",
-              "platformio.ini")
+              "tools/wasm3_patch.py", "platformio.ini")
 NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/")
+# What the walks (walk.yml) run with besides the PC build itself: the two
+# that walk, the three that turn About's pages, try what a phone may do and
+# set every variable a test sets, the workflow that runs them, and the card
+# game the card-games walk opens,
+# wasm/tapsquare/ against wasm/braino.h, and the checks run after it on games
+# made for them, wasm/sandbox/, which try the bench tool and the mask it puts
+# over its logs as well. A change to any of them walks again: otherwise a
+# broken walk is first seen on a release tag.
+WALK_INPUTS = ("tools/walk_test.py", "tools/walk_consoles_test.py",
+               "tools/about_fit_test.py",
+               "tools/phone_guard_test.py", "tools/test_switches_test.py",
+               ".github/workflows/walk.yml",
+               "wasm/braino.h", "wasm/tapsquare/", "wasm/sandbox/",
+               "tools/wasm_bench.py", "tools/check_identifiers.py")
+
+# What the walks' scripts use in turn, and the two other workflows whose own
+# steps compile the PC build: ci.yml's `host` job, and Android's.
+HOST_JOBS = ("tools/app_registry_parser.py", "wasm/stuck/",
+             ".github/workflows/ci.yml", ".github/workflows/android.yml")
+
+# What the jobs that build a board and start its image in the emulator run
+# besides the firmware: the scripts platformio.ini runs before a build, the two
+# checks of a built image, the packing, the emulator's tool, what each of them
+# imports, and the workflows themselves. NOT_FIRMWARE skips all of tools/ and
+# .github/, so a change to one of these builds REFERENCE_ENV by name, and the
+# emulator starts on what was built.
+BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py",
+              "tools/app_registry_parser.py", "tools/wasm3_patch.py",
+              "tools/check_platforms.py", "tools/check_credits.py",
+              "tools/pack_release.py", "tools/third_party.py",
+              "tools/envs.py", "tools/esp32_qemu.py",
+              ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
 
 # A bringup environment builds the whole tree with -D CYD_BRINGUP_ONLY, so its
 # build_src_filter names no file of its own. What is actually distinct about it
@@ -279,10 +324,11 @@ def for_changes(paths, ini=None, with_product=False):
 
     product_wide = touched(PRODUCT_WIDE)
     owners = board_header_envs(ini)
-    code = any(path not in probe_only
-               and path not in owners
-               and not NOT_FIRMWARE.match(path)
-               and not path.endswith(".md") for path in paths)
+    code = any(path in BOARD_JOBS
+               or (path not in probe_only
+                   and path not in owners
+                   and not NOT_FIRMWARE.match(path)
+                   and not path.endswith(".md")) for path in paths)
 
     for env, kind in kinds.items():
         if kind in FIRMWARE_KINDS and (with_product or product_wide
@@ -327,7 +373,8 @@ def board_header_envs(ini=None):
 
 
 def reaches_host(paths, with_product=False):
-    """Whether these changed paths reach the PC build of host/.
+    """Whether these changed paths reach the PC build of host/, or what the
+    jobs that build and walk it run it with (WALK_INPUTS, HOST_JOBS).
 
     `with_product` says yes regardless, as a push to main or dev does for the
     boards. The host TESTS are not decided here: they run on every pull
@@ -338,9 +385,32 @@ def reaches_host(paths, with_product=False):
     for path in (path.replace("\\", "/") for path in paths):
         if path.endswith(".md") or path.startswith(NOT_HOST_BUILD):
             continue
-        if path == "platformio.ini" or path.startswith(HOST_BUILD):
+        if path == "platformio.ini" or path.startswith(HOST_BUILD + WALK_INPUTS + HOST_JOBS):
             return True
     return False
+
+
+# What the game maker's installers are made of and tried with, beyond the
+# copy of the repository they carry, which reaches them only through these:
+# their own files, the tools they import, the licence texts they carry, and
+# what the installed copy's tests and its page read of the firmware -- a
+# card game's limits and calls, and every console's screen and controls.
+GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.py",
+              "tools/check_identifiers.py", "include/AppVersion.h", "tools/braino-badge.svg",
+              "tools/third_party.py", "tools/third_party/licences/",
+              "tools/app_registry_parser.py", "tools/envs.py", "tools/gen_board_docs.py",
+              "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
+              "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "wasm/braino.h",
+              "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "platformio.ini",
+              ".github/workflows/game-maker-installer.yml")
+
+
+def reaches_game_maker(paths, with_product=False):
+    """Whether these changed paths reach the game maker's installers.
+    A push to main or dev says yes, as it does for the boards."""
+    if with_product:
+        return True
+    return any(path.replace("\\", "/").startswith(GAME_MAKER) for path in paths)
 
 
 def main():
@@ -367,6 +437,10 @@ def main():
                         help="with --for-changes: print true or false -- "
                              "whether the change reaches the PC build of "
                              "host/ -- instead of environments")
+    parser.add_argument("--reaches-game-maker", action="store_true",
+                        help="with --for-changes: print true or false -- "
+                             "whether the change reaches the game maker's "
+                             "installers")
     parser.add_argument("--pio-args", action="store_true",
                         help="print as `-e name` arguments for `pio run`")
     parser.add_argument("--matrix", action="store_true",
@@ -382,6 +456,9 @@ def main():
                                      if line.strip()]
         if args.reaches_host:
             print("true" if reaches_host(paths, args.with_product) else "false")
+            return
+        if args.reaches_game_maker:
+            print("true" if reaches_game_maker(paths, args.with_product) else "false")
             return
         envs = for_changes(paths, ini, with_product=args.with_product)
     else:

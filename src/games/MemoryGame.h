@@ -14,10 +14,7 @@
 #include "engine/Course.h"
 #include "MemoryCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& memoryAppMetadata();
+#include "catalog/GameListings.h"
 
 class MemoryGame : public AppGame {
 public:

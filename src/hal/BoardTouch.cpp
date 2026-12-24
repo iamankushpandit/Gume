@@ -357,7 +357,7 @@ void Board::runTouchCalibration() {
         if (!waitForStableRaw(rawPts[i][0], rawPts[i][1])) {
             tft_.fillScreen(Ui::bg());
             panel.setTextDatum(MC_DATUM);
-            panel.setTextColor(Ui::error(), Ui::bg());
+            panel.setTextColor(Ui::readOn(Ui::error(), Ui::bg()), Ui::bg());
             panel.drawString(Lang::tr("Calibration timed out"), SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
             delay(1500);
             panel.setTextDatum(TL_DATUM);
@@ -374,13 +374,13 @@ void Board::runTouchCalibration() {
         saveTouchCalibration();
         tft_.fillScreen(Ui::bg());
         panel.setTextDatum(MC_DATUM);
-        panel.setTextColor(Ui::success(), Ui::bg());
+        panel.setTextColor(Ui::readOn(Ui::success(), Ui::bg()), Ui::bg());
         panel.drawString(Lang::tr("Calibration saved"), SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
         delay(1200);
     } else {
         tft_.fillScreen(Ui::bg());
         panel.setTextDatum(MC_DATUM);
-        panel.setTextColor(Ui::error(), Ui::bg());
+        panel.setTextColor(Ui::readOn(Ui::error(), Ui::bg()), Ui::bg());
         panel.drawString(Lang::tr("Calibration failed"), SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 4);
         delay(1500);
     }

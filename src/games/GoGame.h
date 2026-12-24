@@ -13,10 +13,7 @@
 #include "games/GoRules.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& goAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Go: passing one console, against the computer, or against another console
  * in the room.
@@ -117,8 +114,18 @@ private:
     /** Is it a person on this console who moves now? */
     bool humanTurn() const;
     void setGhost(uint16_t p);
-    void setMessage(const char* text);
+    /** The info box's words: an English literal, marked Lang::key() where
+     *  it is written, translated only when drawn. With a side, the literal
+     *  is a format whose %s is that side's label and whose %u is `n`. */
+    void setMessage(const char* english);
+    void setMessage(const char* englishFormat, uint8_t side, unsigned n = 0);
+    /** What the info box says now, in the current language. */
+    void messageText(char* out, size_t size) const;
+    /** English for a colour -- "You", "CPU", "Black", "White" -- or the
+     *  other console's own name, which is never translated. */
     const char* sideName(uint8_t colour) const;
+    /** sideName() as drawn: translated, unless it is a console's name. */
+    const char* sideLabel(uint8_t colour) const;
     /** Every point that differs between `before` and state_, marked dirty. */
     void markChanged(const Go::State& before);
     void markPoint(uint16_t p);
@@ -190,7 +197,8 @@ private:
     bool lastWordUp() const;
     /** A nearby game is finished with: forgotten, and the lobby shown. */
     void lobbyAfterNearby(AppContext& host);
-    void leaveRemote(AppContext& host, const char* note);
+    /** `note` is an English format whose %s is `who`, or nullptr. */
+    void leaveRemote(AppContext& host, const char* note, const char* who);
     void endRemoteByUs(AppContext& host);
 
     // ---- save (GoSave.cpp) ----------------------------------------------------
@@ -313,7 +321,13 @@ private:
      * message: two lines of 15 font-1 characters, so the buffer is never the
      * limit. It was 26, which cut the last letter off "Tap groups that cannot
      * live" and "CPU marked. Fix, then Agree". */
-    char message_[31] = {0};
+    /* Kept as English and the pieces that fill it, never as translated text:
+     * a game kept across a change of language would draw the old language's
+     * bytes. messageText() composes it in the language of the moment. */
+    const char* messageFmt_ = "";
+    uint8_t messageSide_ = NO_SIDE;
+    uint16_t messageNum_ = 0;
+    static constexpr uint8_t NO_SIDE = 0xFF;
     uint32_t confirmUntilMs_ = 0;
 
     // ---- a nearby game ------------------------------------------------------------
@@ -349,7 +363,10 @@ private:
     NearbySeat seats_[LOBBY_SEATS] = {};
     uint8_t seatCount_ = 0;
     uint32_t seatsAtMs_ = 0;
-    char lobbyNote_[32] = {0};
+    /* Why a game just vanished: an English literal, nullptr for none, and
+     * the console it names (its own name, never translated). */
+    const char* lobbyNote_ = nullptr;
+    char lobbyNoteWho_[11] = {0};
     NearbyWatch watch_;
     bool pausePainted_ = false;
     uint16_t pauseSecondsDrawn_ = 0;

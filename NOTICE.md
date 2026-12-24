@@ -30,6 +30,32 @@ where a file that has travelled on its own can still be read. Keep them if you
 copy a file; that, and the source obligation above, is the whole of what is
 asked.
 
+### One additional term, under section 7(b) of the GPL
+
+Section 7(b) of GPL-3.0 allows a licensor to require that "reasonable legal
+notices or author attributions" be preserved. This work uses it, once:
+**every copy and every modified version must keep the author attributions it
+carries** -- the copyright and author lines in each file's notice, and the
+credits in this file and in `README.md`. That is the only additional term. It
+applies from the version that first carries this section onwards; versions
+published before it are unchanged.
+
+### Contribution terms
+
+A contribution is licensed GPL-3.0-or-later like everything else here. In
+addition:
+
+> By submitting a contribution, you grant Ankush Pandit (iamankushpandit),
+> the project's maintainer and copyright holder, a perpetual, worldwide,
+> irrevocable licence to use, modify, distribute and
+> relicense it for any purpose, under any terms. You keep your copyright and
+> will be credited as its author. Attribution is the sole consideration for
+> this grant, and the project has no further obligation to you.
+
+Opening a pull request, and ticking the box for these terms in its template,
+is accepting them, and confirms that you are old enough to accept them where
+you live.
+
 ## How this is built
 
 Most of the code and documentation in this repository was drafted with AI
@@ -44,7 +70,7 @@ What the project does *not* do is put a tool's name in a commit's
 trailer is a claim of authorship and, under the GPL, of copyright. A tool holds
 neither, cannot accept the licence and cannot answer for a defect, so a trailer
 naming one would record something false in exactly the place that downstream
-tooling and downstream lawyers read literally. The author of each commit is
+tooling and every reader take literally. The author of each commit is
 the person accountable for it. The rule is written out, with this reasoning,
 in [CONTRIBUTING.md](CONTRIBUTING.md) and in the agent instructions, and it is
 a rule about what a trailer means, not a rule about what may be said: the
@@ -74,7 +100,7 @@ installer page serving one:
 
 | | |
 |---|---|
-| **Change** | The product identity in [`include/AppVersion.h`](include/AppVersion.h) — `BRAINO_PRODUCT_NAME` and both copyright strings. That one header is the only place the firmware spells either, so it is a one-file rename by design. Also the BLE beacon's `NAME_PREFIX` in `src/hal/BleBeacon.h`, your installer page, and the case artwork. |
+| **Change** | The product identity in [`include/AppVersion.h`](include/AppVersion.h) — `BRAINO_PRODUCT_NAME` and both copyright strings. That one header is the only place the firmware spells either, so it is a one-file rename by design. Also the BLE beacon's `FAMILY_ID` and `NAME_PREFIX` in `src/hal/BleBeacon.h`, the Wi-Fi host name `WIFI_HOSTNAME` in `src/hal/Board.h`, the sentences that name the product (About's update line, the phone page in `host/src/HostPhonePage.h`, and their translations in `lang/`), your installer page, and the case artwork. |
 | **Keep freely** | Everything else in the source. Game titles as identifiers, file and symbol names, `AppMetadata` strings you have not changed, this repository's documentation, and any factual statement that your work derives from Braino!. |
 
 Attribute to the author, not to the brand. A fork that says
@@ -90,17 +116,89 @@ goes somewhere a reader can actually follow. The one thing asked of you is
 that you not ship to strangers *as* Braino!.
 
 Contributions **to this repository** need no trademark permission at all. The
-names stay where they are, and opening a pull request grants nothing beyond the
-GPL terms already described in
-[CONTRIBUTING.md](CONTRIBUTING.md#licensing).
+names stay where they are. What opening a pull request does grant is under
+[Contribution terms](#contribution-terms) above.
 
 ## Bundled work
 
-The artwork compiled into the firmware is MIT or public domain, the letters
-are under the GPL like the code, and the libraries keep their own permissive
-licences. The full table, including the one attribution obligation that
-survives (`mledoze/countries`, ODbL), is in the README's
+The artwork compiled into the firmware is MIT, public domain or CC BY 4.0,
+the letters are under the GPL like the code, and the libraries keep their own
+permissive licences. The full table, including the ODbL data
+(`mledoze/countries`), is in the README's
 [Credits and licensing](README.md#credits-and-licensing) section.
+
+**The libraries compiled in are other people's work, under their own
+licences:**
+
+- **TFT_eSPI** 2.5.43, copyright Bodmer, under the FreeBSD licence
+  (BSD-2-Clause), with parts taken from Adafruit's libraries, copyright
+  Adafruit Industries, under the BSD and MIT licences. Every build.
+- **ArduinoJson** 7.4.3, copyright Benoit Blanchon, MIT. Every build.
+- **map-n-flag**, copyright iamankushpandit, MIT. Every build.
+- **NimBLE-Arduino** 1.4.3, copyright h2zero, and the NimBLE stack it
+  carries, from Apache Mynewt, copyright the Apache Software Foundation;
+  Apache-2.0. The ESP32 images.
+- **wasm3** 0.5.0, the WebAssembly interpreter that runs games from a card,
+  copyright Steven Massey and Volodymyr Shymanskyy, MIT. Every ESP32 product
+  image, the Linux card images and the Android build.
+- **stb_truetype** 1.26, by Sean Barrett, public domain or MIT at your
+  choice. The Linux and Android builds.
+- **curl** 8.11.1, copyright Daniel Stenberg and the curl contributors, under
+  the curl licence. The Android build.
+- **CPython** 3.12.16, copyright the Python Software Foundation, under the
+  PSF License Version 2, as python-build-standalone builds it, with the
+  parts its Windows build carries under their own licences: OpenSSL,
+  libffi, SQLite, zlib, xz, mpdecimal and Expat, whose licence texts are
+  kept in `tools/third_party/licences/` and travel in full in the
+  installer's `THIRD-PARTY-LICENSES.txt`. The game maker's Windows
+  installer, which carries it to run the game maker on, and its FydeOS
+  installer, which downloads the same build when it installs.
+- **Inno Setup** 6, copyright Jordan Russell and Martijn Laan, under the
+  Inno Setup licence. It makes the game maker's Windows installer, which
+  carries its uninstaller.
+
+**The ESP32 images are built on Espressif Systems' Arduino core for the
+ESP32** (arduino-esp32 2.0.17, LGPL-2.1-or-later, with Apache-2.0 and MIT
+parts) **and ESP-IDF** 4.4.7 (Apache-2.0), which bring other people's work
+into every one of those images:
+
+- **FreeRTOS** 10.4.3, copyright Amazon.com, Inc. or its affiliates, MIT.
+- **Xtensa HAL** 12.0.9, with FreeRTOS's port to the processor, copyright
+  Cadence Design Systems, Inc., MIT.
+- **lwIP** 2.1.2, copyright the Swedish Institute of Computer Science,
+  BSD-3-Clause.
+- **Mbed TLS** 2.28.7, copyright the Mbed TLS Contributors, Apache-2.0 or
+  GPL-2.0-or-later at your choice.
+- **wpa_supplicant**, copyright Jouni Malinen and contributors,
+  BSD-3-Clause, and inside it **fastpbkdf2**, by Joseph Birr-Pixton,
+  CC0-1.0.
+- **net80211**, from FreeBSD, inside Espressif's Wi-Fi library, copyright
+  Sam Leffler, Errno Consulting, BSD-2-Clause.
+- **littlefs** 2.9.0, copyright the littlefs authors and Arm Limited,
+  BSD-3-Clause, and **esp_littlefs** 1.14.1, which joins it to ESP-IDF,
+  copyright Brian Pugh, MIT.
+- **FatFs** R0.13c, copyright ChaN, under its own BSD-style licence of one
+  condition.
+- **cJSON** 1.7.17, copyright Dave Gamble and cJSON contributors, MIT.
+- **TLSF** 3.1, copyright Matthew Conte, BSD-3-Clause.
+- **UBSAN runtime**, copyright Linaro Limited, modified by Jiří Zárevúcky
+  and by Espressif Systems, BSD-2-Clause.
+- **ESP Insights**, copyright Espressif Systems, Apache-2.0.
+- **newlib** 3.3.0, copyright Red Hat, Inc., the University of California,
+  Berkeley, and the others its licence file names, under BSD and other
+  permissive licences, file by file.
+- **GCC runtime** 8.4.0 (libgcc and libstdc++), copyright the Free Software
+  Foundation, Inc., GPL-3.0-or-later with the GCC Runtime Library Exception.
+
+A copy of a binary has to carry these notices. A release carries them in
+`THIRD-PARTY-LICENSES.txt` beside the ESP32 images, each licence in full,
+the web installer beside its firmware, and a card image's source bundle in
+`licenses/`.
+[`tools/third_party.py`](tools/third_party.py) is the list, the texts are
+kept in `tools/third_party/licences/`, and `tools/check_credits.py` fails if
+a build compiles in a library that this page and the README do not name, one
+whose licence text is not kept or is not whole in `THIRD-PARTY-LICENSES.txt`,
+or, reading each board's image, anything the list does not have.
 
 **The typeface is GNU FreeSans**, from GNU FreeFont 20120503, copyright the
 GNU FreeFont contributors, under the GNU GPL version 3 or any later version
@@ -110,6 +208,47 @@ use. The PC, handheld and Android builds carry it as a font file
 the licence); every ESP32 image carries small pictures of its accented,
 Cyrillic and Devanagari letters, drawn from that file by `tools/gen_lang.py`
 (`src/ui/LangGlyphs.cpp`).
+
+**Human Body's organs and skeleton are traced from DBCLS's anatomy
+drawings**, under Creative Commons Attribution 4.0
+(<https://creativecommons.org/licenses/by/4.0/>): "202403 human anatomy
+skeleton.svg" and the DBCLS organ drawings, by the Database Center for Life
+Science (DBCLS), from Wikimedia Commons
+(<https://commons.wikimedia.org/wiki/File:202403_human_anatomy_skeleton.svg>).
+They are modified: the skin removed, each organ and bone separated, scaled to
+the game's figure, each limb's bones fitted to the figure's limb, and reduced
+to outlines and one-bit masks by
+`tools/gen_body_art.py`, which `tools/human_organs.svg` and
+`tools/human_skeleton.svg` are the inputs to. The liver, stomach, kidneys,
+food pipe, spinal cord, diaphragm and muscles are not DBCLS's: the generator
+draws them itself. The body's outline and the heart
+are public domain (Wikimedia Commons; the heart is from Mikael Häggström's
+"Surface anatomy of the heart.svg"). A copy of the game's pictures has to keep
+this attribution.
+
+**The website's photograph of the Raspberry Pi Zero 2 W is Anil Öztas's**, under
+Creative Commons Attribution 4.0 (<https://creativecommons.org/licenses/by/4.0/>):
+"Raspberry Pi Zero 2 W -- 2024 -- 0008.jpg", from Wikimedia Commons
+(<https://commons.wikimedia.org/wiki/File:Raspberry_Pi_Zero_2_W_--_2024_--_0008.jpg>).
+It is scaled down and otherwise unchanged in `site/assets/device-pi-zero.jpg`,
+the Pi's device card. In `site/assets/devices-lineup5.jpg` it is changed: cut
+out of its white background and set beside a drawn television, beside the
+other consoles. The cut-out is kept as `tools/lineup/pi-zero-2w.png`, which
+`tools/gen_pi_tv.py` builds that picture from. It is not part of the firmware, and is not covered by the
+project's GPL: a copy has to keep this attribution.
+
+**The website's LG OLED television is drawn from Dennis S. Hurd's
+photograph**, under Creative Commons Attribution 4.0
+(<https://creativecommons.org/licenses/by/4.0/>): "No Live YouTube the Last
+Time", 6 April 2026, from Flickr
+(<https://www.flickr.com/photos/dennissylvesterhurd/55191445713/>). The
+television is an LG OLED evo G5. The photograph is kept unchanged, at
+Flickr's 2048x1152 size, as `tools/lineup/lg-oled-g5-hurd.jpg`. In
+`site/assets/devices-lineup5.jpg` the television is drawn in its outline and at its angle -- the set's corners
+were measured on it -- with a metal rim, a black border, a stand and
+Braino's home screen in place of what it showed, on black, with the
+Raspberry Pi beside it on two cables. It is not part of the firmware, and is
+not covered by the project's GPL: a copy has to keep this attribution.
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

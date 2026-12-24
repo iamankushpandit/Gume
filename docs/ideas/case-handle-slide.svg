@@ -1,0 +1,64 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 420" width="940" height="420" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2a7a3a"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="940" height="420" fill="#ffffff"/>
+
+  <!-- 1. Pushed in: the shackle sits inside the case, flush with the short end -->
+  <text x="155" y="32" text-anchor="middle" font-size="16" font-weight="bold">1. Pushed in: flush</text>
+  <rect x="90" y="110" width="130" height="200" rx="14" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <rect x="115" y="150" width="80" height="140" rx="4" fill="#4a6fa5" opacity="0.55"/>
+  <path d="M102,250 L102,169 A53,53 0 0 1 208,169 L208,250" fill="none" stroke="#c0702a" stroke-width="5" opacity="0.85" stroke-dasharray="10 7"/>
+  <text x="155" y="345" text-anchor="middle">The semicircle slides down into two</text>
+  <text x="155" y="363" text-anchor="middle">channels in the case (dashed: hidden).</text>
+  <text x="155" y="381" text-anchor="middle">Its top is flush with the short end.</text>
+
+  <!-- 2. Pulled out: the shackle stands above the short end, portrait only -->
+  <text x="455" y="32" text-anchor="middle" font-size="16" font-weight="bold">2. Pulled out: purse</text>
+  <rect x="390" y="110" width="130" height="200" rx="14" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <rect x="415" y="150" width="80" height="140" rx="4" fill="#4a6fa5" opacity="0.55"/>
+  <path d="M402,110 L402,99 A53,53 0 0 1 508,99 L508,110" fill="none" stroke="#c0702a" stroke-width="7"/>
+  <path d="M402,110 L402,180 M508,110 L508,180" fill="none" stroke="#c0702a" stroke-width="5" opacity="0.85" stroke-dasharray="10 7"/>
+  <text x="455" y="345" text-anchor="middle">Pulled straight up like a padlock's</text>
+  <text x="455" y="363" text-anchor="middle">shackle: the console hangs upright,</text>
+  <text x="455" y="381" text-anchor="middle">in portrait, from the short end.</text>
+
+  <!-- 3. Inside one channel: straight in and out, a stop at each end -->
+  <text x="780" y="32" text-anchor="middle" font-size="16" font-weight="bold">3. Inside: straight only</text>
+  <!-- the case wall around one channel -->
+  <rect x="730" y="110" width="80" height="220" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <!-- narrow lip, then a wider bore -->
+  <rect x="762" y="109" width="16" height="22" fill="#ffffff"/>
+  <rect x="751" y="130" width="38" height="190" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+  <line x1="762" y1="110" x2="762" y2="130" stroke="#333" stroke-width="1.5"/>
+  <line x1="778" y1="110" x2="778" y2="130" stroke="#333" stroke-width="1.5"/>
+  <!-- the leg, pulled out: its collar is against the lip -->
+  <rect x="763" y="50" width="14" height="96" fill="#c0702a"/>
+  <rect x="753" y="132" width="34" height="12" fill="#c0702a"/>
+  <!-- where the collar sits when pushed in -->
+  <rect x="753" y="306" width="34" height="12" fill="none" stroke="#c0702a" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="720" y="142" text-anchor="end">stop: out</text>
+  <text x="720" y="158" text-anchor="end" font-size="12">collar meets the lip,</text>
+  <text x="720" y="172" text-anchor="end" font-size="12">it cannot come out</text>
+  <text x="720" y="316" text-anchor="end">stop: in</text>
+  <!-- one axis of travel -->
+  <line x1="840" y1="150" x2="840" y2="300" stroke="#2a7a3a" stroke-width="3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="852" y="214" fill="#2a7a3a">slides</text>
+  <text x="852" y="230" fill="#2a7a3a">up and</text>
+  <text x="852" y="246" fill="#2a7a3a">down only</text>
+  <text x="780" y="363" text-anchor="middle">A click holds it at each end,</text>
+  <text x="780" y="381" text-anchor="middle">so it does not drop out of a pocket.</text>
+</svg>

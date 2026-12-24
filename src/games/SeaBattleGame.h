@@ -12,10 +12,7 @@
 #include "engine/Game.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& seaBattleAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Sea Battle -- battleships, for two players on one console or two nearby.
  *

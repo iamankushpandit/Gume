@@ -7,8 +7,10 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* SHA-256 (FIPS 180-4), for mbedtls_sha256() -- the one call the firmware
- * makes, turning the device-id seed into an id nobody can reverse. Written
+/* SHA-256 (FIPS 180-4), for the mbedtls calls the firmware makes: the
+ * one-shot mbedtls_sha256(), which turns the device-id seed into an id
+ * nobody can reverse and checks a card game as it loads, and the same a
+ * piece at a time, which discovery hashes a card game's file with. Written
  * from the specification; checked against the standard "abc" test vector
  * when the host starts (see HostMain.cpp). */
 
@@ -58,28 +60,65 @@ void block(uint32_t h[8], const uint8_t* p) {
 
 }   // namespace
 
-int mbedtls_sha256(const unsigned char* input, size_t len, unsigned char output[32], int is224) {
-    if (is224) return -1;   // the firmware never asks for SHA-224
-    uint32_t h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-                     0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
-    size_t at = 0;
-    for (; at + 64 <= len; at += 64) block(h, input + at);
+void mbedtls_sha256_init(mbedtls_sha256_context* ctx) { std::memset(ctx, 0, sizeof(*ctx)); }
 
+void mbedtls_sha256_free(mbedtls_sha256_context* ctx) {
+    if (ctx != nullptr) std::memset(ctx, 0, sizeof(*ctx));
+}
+
+int mbedtls_sha256_starts_ret(mbedtls_sha256_context* ctx, int is224) {
+    if (is224) return -1;   // the firmware never asks for SHA-224
+    static constexpr uint32_t H0[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                                       0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+    std::memcpy(ctx->state, H0, sizeof(H0));
+    ctx->total = 0;
+    return 0;
+}
+
+int mbedtls_sha256_update_ret(mbedtls_sha256_context* ctx, const unsigned char* input, size_t len) {
+    size_t used = static_cast<size_t>(ctx->total % 64);
+    ctx->total += len;
+    if (used != 0) {
+        const size_t take = len < 64 - used ? len : 64 - used;
+        std::memcpy(ctx->buffer + used, input, take);
+        input += take;
+        len -= take;
+        used += take;
+        if (used < 64) return 0;
+        block(ctx->state, ctx->buffer);
+    }
+    for (; len >= 64; input += 64, len -= 64) block(ctx->state, input);
+    std::memcpy(ctx->buffer, input, len);
+    return 0;
+}
+
+int mbedtls_sha256_finish_ret(mbedtls_sha256_context* ctx, unsigned char output[32]) {
+    const uint64_t bits = ctx->total * 8;
+    const size_t rest = static_cast<size_t>(ctx->total % 64);
     uint8_t tail[128] = {0};
-    const size_t rest = len - at;
-    std::memcpy(tail, input + at, rest);
+    std::memcpy(tail, ctx->buffer, rest);
     tail[rest] = 0x80;
     const size_t tailLen = rest + 9 <= 64 ? 64 : 128;
-    const uint64_t bits = static_cast<uint64_t>(len) * 8;
     for (int i = 0; i < 8; ++i) tail[tailLen - 1 - i] = static_cast<uint8_t>(bits >> (8 * i));
-    block(h, tail);
-    if (tailLen == 128) block(h, tail + 64);
-
+    block(ctx->state, tail);
+    if (tailLen == 128) block(ctx->state, tail + 64);
     for (int i = 0; i < 8; ++i) {
-        output[i * 4] = static_cast<uint8_t>(h[i] >> 24);
-        output[i * 4 + 1] = static_cast<uint8_t>(h[i] >> 16);
-        output[i * 4 + 2] = static_cast<uint8_t>(h[i] >> 8);
-        output[i * 4 + 3] = static_cast<uint8_t>(h[i]);
+        output[i * 4] = static_cast<uint8_t>(ctx->state[i] >> 24);
+        output[i * 4 + 1] = static_cast<uint8_t>(ctx->state[i] >> 16);
+        output[i * 4 + 2] = static_cast<uint8_t>(ctx->state[i] >> 8);
+        output[i * 4 + 3] = static_cast<uint8_t>(ctx->state[i]);
     }
     return 0;
+}
+
+int mbedtls_sha256(const unsigned char* input, size_t len, unsigned char output[32], int is224) {
+    mbedtls_sha256_context ctx;
+    mbedtls_sha256_init(&ctx);
+    const int r = mbedtls_sha256_starts_ret(&ctx, is224);
+    if (r == 0) {
+        mbedtls_sha256_update_ret(&ctx, input, len);
+        mbedtls_sha256_finish_ret(&ctx, output);
+    }
+    mbedtls_sha256_free(&ctx);
+    return r;
 }

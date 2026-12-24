@@ -15,10 +15,7 @@
 #include "ui/Ui.h"
 
 #include "TimeCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& timeGameAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course in reading the clock: what each level asks, and the wrong
  * options each question offers, are in TimeCourse.h; this is the screen. */

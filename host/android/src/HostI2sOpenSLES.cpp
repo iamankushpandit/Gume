@@ -20,6 +20,7 @@
  * cue, takes a quarter of a second to be heard. The firmware's 16 kHz is
  * resampled by the system mixer. */
 
+#include "HostAndroid.h"
 #include "HostI2s.h"
 
 #include <SLES/OpenSLES.h>
@@ -151,7 +152,15 @@ bool open(int rate) {
     return available;
 }
 
-void setVolume(uint8_t percent) { volumePercent = percent > 100 ? 100 : percent; }
+/* Android's media volume carries the level where it will
+ * (HostSystemVolumeAndroid.cpp); the percentage below is only the fallback
+ * for a device that will not let an app set it. */
+void setVolume(uint8_t percent, uint8_t ceiling) {
+    volumePercent = percent > 100 ? 100 : percent;
+    HostAndroidVolume::set(percent, ceiling);
+}
+
+bool takeOutsideVolume(uint8_t& percent) { return HostAndroidVolume::takeOutside(percent); }
 
 void release() {
     if (released.exchange(true)) return;
@@ -176,7 +185,7 @@ esp_err_t i2s_write(i2s_port_t, const void* src, size_t size, size_t* written, T
 
     const auto* in = static_cast<const int16_t*>(src);
     const size_t samples = size / sizeof(int16_t);
-    const int32_t vol = volumePercent;
+    const int32_t vol = HostAndroidVolume::control() ? 100 : volumePercent.load();
     /* The whole write waits at most `ticks` milliseconds, as the stream did. */
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(ticks);
     for (size_t done = 0; done < samples;) {

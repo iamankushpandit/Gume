@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: memory
+
 // Host-side test of src/games/MemoryCourse.h: the boards Memory deals at each
 // level. The header is pure C++, and this file is what proves it, since it
 // will not compile otherwise.

@@ -26,7 +26,14 @@
 #include "HostInput.h"
 
 #include "HostConsole.h"
+#include "HostFrameTaps.h"
 #include "HostLed.h"
+#include "HostPhones.h"
+#include "HostSwipe.h"
+#include "HostTestEnv.h"
+#include "hal/Watchdog.h"
+#include "ui/RingColour.h"
+#include "ui/Ui.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -66,31 +73,49 @@ int mouseX = 0, mouseY = 0;
 /* BRAINO_TAPS="ms:x,y,hold;..." ("ms:next", "ms:prev" for the page keys)
  * presses the panel at frame coordinates (x, y) at that time for `hold` ms
  * (default 120): a screen can be walked to and photographed with no one at
- * the window. */
+ * the window. "ms:x,y>x2,y2,hold" is a finger dragged in a straight line
+ * from the one point to the other over `hold` ms, then lifted: it goes
+ * through the swipe recogniser as the mouse does, so a quick one across a
+ * pager turns the page. */
 struct ScriptedTap {
     uint32_t atMs;
     int16_t x;
     int16_t y;
     uint32_t holdMs;
+    bool drag = false;
+    int16_t x2 = 0;
+    int16_t y2 = 0;
 };
 constexpr int MAX_SCRIPT = 64;
 ScriptedTap taps[MAX_SCRIPT];
 int tapCount = 0;
 
 /* The page keys -- X and Y on a pad, PageUp and PageDown on a keyboard --
- * press the screen's own Prev or Next button for PAGE_TAP_MS, exactly as a
- * finger would. The panel shim knows where those buttons are because it drew
- * their labels (TFT_eSPI::pagerTarget()); on a screen with no pager the keys
- * do nothing, rather than pressing whatever happens to sit in that corner. */
-constexpr uint32_t PAGE_TAP_MS = 100;
-constexpr uint32_t PAGE_TAP_GAP_MS = 60;   // lifted between taps, or the second is not a press
-ScriptedTap pageTap{0, 0, 0, 0};
+ * press the screen's own Prev or Next button, exactly as a finger would; so
+ * do Back, Tab and an arrow on a slider. The panel shim knows where those
+ * buttons are because it drew them (TFT_eSPI::pagerTarget()); on a screen
+ * with no pager the keys do nothing, rather than pressing whatever happens
+ * to sit in that corner. Each tap is down for a whole frame of the
+ * firmware's and up for one, and at least TAP_DOWN_MS and TAP_UP_MS
+ * (HostFrameTaps.h): by the clock alone, a slow frame swallowed it. */
+HostFrameTaps::Taps controlTaps;
+/* Every press in controlTaps, homeTaps, aButton and phoneOk, numbered as it
+ * is made: they go down in this order (frameBegins()). */
+uint32_t pressOrder = 0;
+/* The firmware's frames so far: frameBegins() counts one before each loop(). */
+uint32_t frameNo = 0;
+
+/* The finger -- the mouse, or a scripted drag -- goes through this on its way
+ * to the firmware: on a screen with a Prev and a Next, a quick swipe across
+ * presses one of them instead (HostSwipe.h). */
+HostSwipe::Recogniser swipe;
+int swipeTurnsLogged = 0;
 
 /* BRAINO_TAPS can press keys too: "ms:prev" and "ms:next" are the page keys,
  * "ms:up", "ms:down", "ms:left" and "ms:right" hold the d-pad (for 1000 ms,
  * or ",hold"), "ms:a" holds A (for 120 ms unless given), and "ms:menu",
  * "ms:mute" and "ms:lock" are M, L2 and R2. */
-enum class Key : uint8_t { Prev, Next, Up, Down, Left, Right, Menu, Mute, Lock, A };
+enum class Key : uint8_t { Prev, Next, Up, Down, Left, Right, Menu, Mute, Lock, A, Back, Home };
 struct ScriptKey {
     uint32_t atMs;
     uint32_t holdMs;
@@ -101,6 +126,25 @@ int scriptKeyCount = 0;
 int scriptKeyNext = 0;
 bool scriptUp = false, scriptDown = false, scriptLeft = false, scriptRight = false;
 bool scriptA = false;
+
+/* A key's name in BRAINO_TAPS and @key. */
+bool keyNamed(const char* word, Key& k) {
+    static const struct { const char* name; Key key; } NAMES[] = {
+        {"prev", Key::Prev}, {"next", Key::Next}, {"up", Key::Up},     {"down", Key::Down},
+        {"left", Key::Left}, {"right", Key::Right}, {"menu", Key::Menu}, {"mute", Key::Mute},
+        {"lock", Key::Lock}, {"a", Key::A},         {"back", Key::Back}, {"home", Key::Home},
+    };
+    for (const auto& n : NAMES) {
+        if (std::strcmp(word, n.name) == 0) {
+            k = n.key;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A is a press (120 ms); everything else is held for a second unless told. */
+uint32_t defaultHold(Key k) { return k == Key::A ? 120 : 1000; }
 
 /* Pushing the cursor against the top or bottom of a list that has more to
  * show scrolls it: the cursor stays put and an invisible finger drags the
@@ -138,9 +182,24 @@ uint32_t cursorShownAtMs = 0;
 bool focusOn = false;
 bool focusShown = false;
 HostFocus::Box focusBox;
-int focusDx = 0, focusDy = 0;
-uint32_t focusRepeatAtMs = 0;
+/* How the selected control was drawn (radius, fill, outline), when the panel
+ * saw it drawn; `drawn` false for a tab, the slider, a header icon or a party
+ * game's button, whose colours are read off the frame instead. */
+TFT_eSPI::FocusBox focusLook{};
+/* Each arrow press is one step, and a held arrow repeats by time and by
+ * frames (HostFrameTaps.h). */
+HostFrameTaps::Arrows arrows;
+/* Whose key is being worked on, and whose the last arrow was: a phone's
+ * press is judged as it lands (HostPhones::mayPress()). */
+bool byPhone = false;
+bool arrowByPhone = false;
 uint32_t focusEmptySinceMs = 0;
+/* When the d-pad last turned a page or scrolled a list: what that changes
+ * on the screen is the selector's own doing, not a new question. */
+uint32_t pagedAtMs = 0;
+/* The selector was put away for a new question; the next press brings it
+ * back on the first of the screen's controls, not where the last answer was. */
+bool freshContent = false;
 
 bool padTouch = false;
 bool padStickClick = false;
@@ -157,12 +216,13 @@ HostControls::Assignment assigned = HostControls::assign(HostControls::ALL);
 bool keyUp = false, keyDown = false, keyLeft = false, keyRight = false;
 bool padUp = false, padDown = false, padLeft = false, padRight = false;
 int16_t stickX = 0, stickY = 0;
-/* Pushing a stick well over asks the light ring for the battery. Well past the
- * cursor's deadzone, and once per push with hysteresis, because a stick drifts
- * and a console in a bag must not keep lighting up. */
-constexpr int16_t STICK_ASK_ON = 16000;
-constexpr int16_t STICK_ASK_OFF = 8000;
-bool stickAsking[4] = {false, false, false, false};
+/* A stick pushed well over is somebody using the console, and asks the light
+ * ring for the battery. Well past the cursor's deadzone, and once per push with
+ * hysteresis, because a stick drifts and a console in a bag must not stay awake
+ * or keep lighting up. */
+constexpr int16_t STICK_OVER_ON = 16000;
+constexpr int16_t STICK_OVER_OFF = 8000;
+bool stickOver[4] = {false, false, false, false};
 /* L2 mutes, R2 locks. Hysteresis, so a trigger resting half in does not
  * fire twice. */
 constexpr int16_t TRIGGER_ON = 16000;
@@ -176,7 +236,48 @@ bool leftTriggerHeld = false, rightTriggerHeld = false;
  * the firmware's 100ms sleep poll, so one poll always sees it. The stick does
  * not wake it: a stick drifts, and a console in a bag would never stay dark. */
 constexpr uint32_t WAKE_PULSE_MS = 200;
-uint32_t wakePulseUntilMs = 0;
+HostFrameTaps::Pulse wakePulse;
+void wakePulseFrom(uint32_t now) { wakePulse.start(now, frameNo, WAKE_PULSE_MS); }
+/* A remote's Back on a screen with no Back, or Home: a BOOT press each,
+ * queued, so two inside one frame are two. One whole frame is all it needs:
+ * held longer by the clock, a second Home soon after waited for the first. */
+HostFrameTaps::Taps homeTaps(0, 0);
+void pressHome() { homeTaps.push(0, 0, 0, ++pressOrder); }
+
+/* Home itself -- the pad's button, a keyboard's or a remote's key -- is that
+ * press as it goes down, and holds it while it is down. Read as a level, a
+ * press let go inside one slow frame was never seen. */
+bool homeWasHeld = false;
+void homeChanged() {
+    const bool held = padHome || keyHomeHeld;
+    if (held && !homeWasHeld) pressHome();
+    homeTaps.hold(held);
+    homeWasHeld = held;
+}
+
+/* A, Enter or the stick pressed in, and a phone's OK, hold the finger down
+ * for as long as they are held, and for at least the whole frame after they
+ * went down, so a press and its release read in one service still reach the
+ * screen. It lands on what the selector is on, so it waits for the arrows
+ * pressed before it, and an arrow pressed after it waits for it
+ * (HostFrameTaps.h). A phone's is a button of its own, so that one it is
+ * refused leaves the console's A as it was. */
+HostFrameTaps::Button aButton;
+HostFrameTaps::Button phoneOk;
+void holdA(HostFrameTaps::Button& button, bool held) {
+    if (button.hold(held, arrows.pushed(), pressOrder + 1)) ++pressOrder;
+}
+void aChanged(bool held) { holdA(aButton, held); }
+/* The keys A is on, apart from the scripted one. */
+bool aKeysHeld() { return padTouch || padStickClick || keyTouchHeld; }
+
+/* Presses of both so far, and how many of them a whole frame has seen: an
+ * arrow waits for those before it, whoever pressed them. */
+uint32_t aPushed() { return aButton.pushed() + phoneOk.pushed(); }
+uint32_t aSeen() { return aButton.seen() + phoneOk.seen(); }
+
+/* An arrow went down, after every A pressed before it. */
+void arrowPressed(int dx, int dy) { arrows.pressed(dx, dy, aPushed()); }
 
 bool panelAsleep() { return panel && panel->asleep(); }
 
@@ -187,33 +288,38 @@ HostControls::Control stickOf(uint8_t axis) {
     return HostControls::ControlCount;
 }
 
-/* While the screen is on the crosshair's stick is the cursor, and showing the
+/* A push of a stick is use of the console, said here because nothing but the
+ * host knows of one: the crosshair is drawn over the screen, not on it.
+ *
+ * While the screen is on the crosshair's stick is the cursor, and showing the
  * battery every time it moved would take the ring away from everything else.
  * So that stick asks only in the dark, and a second stick, which does nothing
  * else, asks at any time. An axis this console has no stick on is not read at
  * all: with nothing wired to it, it reads whatever it likes. */
-void watchStickForBattery(uint8_t axis, int16_t value) {
+void watchStick(uint8_t axis, int16_t value) {
     const HostControls::Control stick = stickOf(axis);
     if (stick == HostControls::ControlCount) return;
     const bool isCursor = assigned.is(HostControls::Cursor, stick);
     const bool asksAnyTime = assigned.is(HostControls::AskBattery, stick);
     if (!isCursor && !asksAnyTime) return;
-    bool& asking = stickAsking[axis];
-    if (!asking && std::abs(value) > STICK_ASK_ON) {
-        asking = true;
+    bool& over = stickOver[axis];
+    if (!over && std::abs(value) > STICK_OVER_ON) {
+        over = true;
+        if (!panelAsleep()) HostPhones::noteLocalUse();
         if (asksAnyTime || panelAsleep()) HostLed::showBattery();
-    } else if (asking && std::abs(value) < STICK_ASK_OFF) {
-        asking = false;
+    } else if (over && std::abs(value) < STICK_OVER_OFF) {
+        over = false;
     }
 }
 
-/* Press the panel at (x, y) for PAGE_TAP_MS, after any press still running. */
-void tapAt(int16_t x, int16_t y, uint32_t now) {
-    const uint32_t freeAt = pageTap.atMs + pageTap.holdMs + PAGE_TAP_GAP_MS;
-    pageTap = ScriptedTap{now > freeAt ? now : freeAt, x, y, PAGE_TAP_MS};
+/* Press the panel at (x, y), after every tap still waiting or running. */
+void tapAt(int16_t x, int16_t y) {
+    if (!controlTaps.push(x, y, 0, ++pressOrder, byPhone)) std::printf("[host] taps waiting: dropped one\n");
 }
 
-bool pressingNow() { return padTouch || padStickClick || keyTouchHeld; }
+/* The finger A holds down: from the frame after it was pressed, for as long
+ * as it is held and at least that whole frame. */
+bool pressingNow() { return aButton.down() || phoneOk.down(); }
 
 /* Drag the list one step in `dir` (+1 shows more of what is below), or let
  * go when dir is 0. */
@@ -236,12 +342,222 @@ void stepDrag(int dir, const TFT_eSPI::ScrollArea& area, float dt, uint32_t now)
         drag.y = dir > 0 ? hi : lo;
         return;
     }
+    pagedAtMs = now;
     drag.y -= static_cast<float>(dir) * SCROLL_SPEED * uiScale * dt;
     if (drag.y < lo || drag.y > hi) {
         drag.active = false;
         drag.liftedUntilMs = now + SCROLL_REGRAB_MS;
     }
 }
+
+/* BRAINO_WALK_LOG=1, for tools/walk_test.py and only in a test build
+ * (HostTestEnv.h), because a name on the screen is in it: one line of JSON whenever the
+ * screen's name, its controls or the selected one changes -- each control's
+ * box, its words, and where each arrow goes from it (-1 for nowhere), worked
+ * out by the arithmetic the selector moves by. `back` says whether the screen
+ * has a Back of its own. */
+void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, bool stage) {
+    int sel = -1;
+    for (int i = 0; i < count && focusOn; ++i) {
+        if (boxes[i].same(focusBox)) sel = i;
+    }
+    int16_t bx = 0, by = 0;
+    TFT_eSPI::ScrollArea area;
+    const bool lists = panel && panel->scrollArea(area);
+    std::string line = "[walk] {\"screen\":\"";
+    /* A translated label is in the language's own encoding, not UTF-8, so
+     * each byte past ASCII goes out as \u00XX: dropped, every Cyrillic or
+     * Hindi label read as "" and the walker took two pages for one. */
+    auto put = [&line](const char* s) {
+        static const char DIGITS[] = "0123456789abcdef";
+        for (; *s; ++s) {
+            const unsigned char c = static_cast<unsigned char>(*s);
+            if (c >= 0x80) {
+                line += "\\u00";
+                line += DIGITS[c >> 4];
+                line += DIGITS[c & 15];
+                continue;
+            }
+            if (*s == '"' || *s == '\\') line += '\\';
+            if (c >= 0x20 && c < 0x7f) line += *s;
+        }
+    };
+    put(Watchdog::context());
+    TFT_eSPI::Slider slide;
+    line += "\",\"slide\":" + std::to_string(panel && panel->slider(slide) ? slide.handle : -1);
+    line += ",\"stage\":" + std::to_string(stage) + ",\"sel\":" + std::to_string(sel) +
+            ",\"back\":" + std::to_string(panel && panel->backTarget(bx, by)) +
+            ",\"more\":[" + std::to_string(lists && area.moreAbove) + "," +
+            std::to_string(lists && area.moreBelow) + "],\"boxes\":[";
+    for (int i = 0; i < count; ++i) {
+        const HostFocus::Box& b = boxes[i];
+        auto vertical = [&](int dy) {
+            const int n = HostFocus::step(boxes, count, b, 0, dy);
+            return n >= 0 ? n : HostFocus::stepBeyond(boxes, count, b, dy);
+        };
+        if (i) line += ',';
+        line += "{\"b\":[" + std::to_string(b.x0) + "," + std::to_string(b.y0) + "," +
+                std::to_string(b.x1) + "," + std::to_string(b.y1) + "],\"h\":" + std::to_string(b.header) +
+                ",\"n\":\"";
+        put(labels[i]);
+        line += "\",\"to\":[" + std::to_string(vertical(-1)) + "," + std::to_string(vertical(1)) + "," +
+                std::to_string(HostFocus::step(boxes, count, b, -1, 0)) + "," +
+                std::to_string(HostFocus::step(boxes, count, b, 1, 0)) + "]}";
+    }
+    line += "]}";
+    static std::string last;
+    if (line == last) return;
+    last = line;
+    std::printf("%s\n", line.c_str());
+}
+
+/* The first of the screen's own controls, reading as a page is read: the
+ * topmost row, then its leftmost. -1 when it has none. */
+int firstOwn(const HostFocus::Box* boxes, int count) {
+    int best = -1;
+    for (int i = 0; i < count; ++i) {
+        if (boxes[i].header) continue;
+        if (best < 0) {
+            best = i;
+            continue;
+        }
+        const HostFocus::Box& a = boxes[i];
+        const HostFocus::Box& b = boxes[best];
+        const bool sameRow = a.y0 < b.y1 && b.y0 < a.y1;
+        if (sameRow ? a.x0 < b.x0 : a.y0 < b.y0) best = i;
+    }
+    return best;
+}
+
+/* Where the screen's own controls are, as one number: a new question keeps
+ * its buttons where they were, a new page of the same screen moves them. */
+uint32_t layoutHash(const HostFocus::Box* boxes, int count) {
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < count; ++i) {
+        if (boxes[i].header) continue;
+        const int v[4] = {boxes[i].x0, boxes[i].y0, boxes[i].x1, boxes[i].y1};
+        for (int k = 0; k < 4; ++k) h = (h ^ static_cast<uint32_t>(v[k])) * 16777619u;
+    }
+    return h;
+}
+
+uint32_t labelHash(const char* s) {
+    uint32_t h = 2166136261u;
+    for (; s && *s; ++s) h = (h ^ static_cast<uint8_t>(*s)) * 16777619u;
+    return h;
+}
+
+/* A new question on the same screen puts the selector away. The owner found
+ * it left on the third answer when the next question came, where it pointed
+ * at an answer nobody had chosen yet. A question is new when the control
+ * the selector is on changed its words and so did at least half of the
+ * others, none of it by the d-pad's own paging or scrolling: a switch that
+ * says On or Off, a tab pressed, the launcher's pages, a list scrolled and a
+ * keyboard's case all leave it where it is. */
+void noticeNewContent(const HostFocus::Box* boxes, const TFT_eSPI::FocusBox* raw, int count, int owned,
+                      uint32_t now) {
+    static char lastScreen[48] = "";
+    static uint32_t was[TFT_eSPI::MAX_FOCUS];
+    static int wasCount = 0;
+    static uint32_t wasSelected = 0;
+    if (owned > 0) return;
+    uint32_t is[TFT_eSPI::MAX_FOCUS];
+    int isCount = 0;
+    uint32_t selected = 0;
+    for (int i = 0; i < count; ++i) {
+        if (boxes[i].header || !raw[i].label || !raw[i].label[0]) continue;
+        is[isCount++] = labelHash(raw[i].label);
+        if (focusOn && boxes[i].same(focusBox)) selected = is[isCount - 1];
+    }
+    const char* screen = Watchdog::context();
+    if (!screen) screen = "";
+    const bool sameScreen = lastScreen[0] && std::strncmp(lastScreen, screen, sizeof lastScreen - 1) == 0;
+    int gone = 0;
+    for (int i = 0; i < wasCount; ++i) {
+        bool found = false;
+        for (int j = 0; j < isCount && !found; ++j) found = is[j] == was[i];
+        if (!found) ++gone;
+    }
+    bool selectedStays = false;
+    for (int j = 0; j < isCount && !selectedStays; ++j) selectedStays = wasSelected != 0 && is[j] == wasSelected;
+    if (sameScreen && focusOn && !focusBox.header && wasSelected != 0 && !selectedStays && wasCount >= 2 &&
+        gone >= 2 && gone * 2 >= wasCount && now - pagedAtMs > 1500 && std::strcmp(screen, "Launcher") != 0) {
+        focusOn = false;
+        focusShown = false;
+        freshContent = true;
+    }
+    std::snprintf(lastScreen, sizeof lastScreen, "%s", screen);
+    std::memcpy(was, is, sizeof(uint32_t) * static_cast<size_t>(isCount));
+    wasCount = isCount;
+    if (selected != 0 || !focusOn) wasSelected = selected;
+}
+
+/* OK on one of the screen's buttons, then the next question: the selector is
+ * put away, as for new words above, because a question asked with the same
+ * four answers (Human Body's senses) changes no words at all. The next
+ * question shows as the pressed button turning another colour -- right or
+ * wrong -- and then back to its own, or as the screen repainting whole. A
+ * switch that stays its new colour, a tab, the slider or the header does
+ * neither, and keeps the selector where it is. */
+void noticeAnswered(const HostFocus::Box* boxes, const TFT_eSPI::FocusBox* raw, int count, int owned,
+                    uint32_t now) {
+    static bool wasPressing = false;
+    static bool armed = false, recoloured = false;
+    static uint32_t armedAtMs = 0, armedClears = 0, armedLayout = 0;
+    static uint16_t armedFill = 0;
+    static HostFocus::Box armedBox;
+    static char armedScreen[48] = "";
+    const bool pressing = pressingNow();
+    const char* screen = Watchdog::context();
+    if (!screen) screen = "";
+    /* A game that shows right or wrong until the next press (Human Body)
+     * asks the next question on that second press: the button is still
+     * green or red then, so the colour to come back to is the first one. */
+    if (pressing && !wasPressing && owned == 0 && panel && focusOn && !focusBox.header && focusLook.drawn) {
+        const bool second = armed && recoloured && focusBox.same(armedBox);
+        armed = true;
+        armedAtMs = now;
+        armedClears = panel->screenClears();
+        armedLayout = layoutHash(boxes, count);
+        if (!second) {
+            recoloured = false;
+            armedFill = focusLook.fill;
+            armedBox = focusBox;
+        }
+        std::snprintf(armedScreen, sizeof armedScreen, "%s", screen);
+    }
+    wasPressing = pressing;
+    if (!armed) return;
+    if (now - armedAtMs > 15000 || std::strncmp(armedScreen, screen, sizeof armedScreen - 1) != 0) {
+        armed = false;
+        return;
+    }
+    bool backToOwn = false;
+    for (int i = 0; i < count && owned == 0; ++i) {
+        if (!boxes[i].same(armedBox) || !raw[i].drawn) continue;
+        if (raw[i].fill != armedFill) recoloured = true;
+        else if (recoloured && !pressing) backToOwn = true;
+    }
+    const bool repainted = panel && panel->screenClears() != armedClears;
+    if (repainted && !pressing && layoutHash(boxes, count) != armedLayout) {
+        armed = false;   // a new page of the same screen, not a new question
+        return;
+    }
+    if (!pressing && panel && (backToOwn || repainted)) {
+        armed = false;
+        if (focusOn && std::strcmp(screen, "Launcher") != 0) {
+            focusOn = false;
+            focusShown = false;
+            freshContent = true;
+        }
+    }
+}
+
+/* The firmware's screen is there to be pressed: no party game or join card
+ * over it. Every way of reaching one of its controls other than the selector's
+ * stops asks this -- an arrow past the end of the party games' list pressed the
+ * launcher's Next underneath, which is where the list's End is. */
+bool screenUp() { return panel && !HostPhones::covers(); }
 
 /* The selector for this frame: follow the control it was on, take a d-pad press
  * or repeat, and put the cursor under it. Answers how a list should scroll, for
@@ -254,21 +570,38 @@ int stepFocus(uint32_t now) {
         if (padLeft || keyLeft || scriptLeft) dx -= 1;
         if (padRight || keyRight || scriptRight) dx += 1;
     }
-    const bool newPress = (dx != 0 || dy != 0) && (dx != focusDx || dy != focusDy);
-    const bool repeat = !newPress && (dx != 0 || dy != 0) && now >= focusRepeatAtMs;
-    focusDx = dx;
-    focusDy = dy;
-    if (!focusOn && dx == 0 && dy == 0) return 0;
+    /* A press is taken even if it was let go before this step, and taken
+     * once however many steps come in one millisecond; a held arrow repeats
+     * by its time and by frames, so one slow frame cannot make it two. */
+    const HostFrameTaps::ArrowStep arrow =
+        arrows.step(dx, dy, now, frameNo, FOCUS_REPEAT_AFTER_MS, FOCUS_REPEAT_MS, aSeen(), aPushed());
+    if (arrow.any() || arrow.waiting) {   // waiting: nothing moves or scrolls yet
+        dx = arrow.dx;
+        dy = arrow.dy;
+    }
+    const bool newPress = arrow.fresh;
+    const bool repeat = arrow.repeat;
+    static const bool walkLog = HostTestEnv::get("BRAINO_WALK_LOG") != nullptr;
+    if (!focusOn && dx == 0 && dy == 0 && !walkLog) return 0;
 
     TFT_eSPI::FocusBox raw[TFT_eSPI::MAX_FOCUS];
     HostFocus::Box boxes[TFT_eSPI::MAX_FOCUS];
-    const int count = panel ? panel->focusTargets(raw, TFT_eSPI::MAX_FOCUS) : 0;
+    /* A party game or the join card over the picture owns the stops. */
+    int16_t sx0[16], sy0[16], sx1[16], sy1[16];
+    const int owned = HostPhones::stops(sx0, sy0, sx1, sy1, 16);
+    int count = owned > 0 ? owned : panel ? panel->focusTargets(raw, TFT_eSPI::MAX_FOCUS) : 0;
     for (int i = 0; i < count; ++i) {
-        boxes[i].x0 = raw[i].x0;
-        boxes[i].y0 = raw[i].y0;
-        boxes[i].x1 = raw[i].x1;
-        boxes[i].y1 = raw[i].y1;
-        boxes[i].header = raw[i].header;
+        boxes[i] = HostFocus::Box{};
+        boxes[i].x0 = owned ? sx0[i] : raw[i].x0;
+        boxes[i].y0 = owned ? sy0[i] : raw[i].y0;
+        boxes[i].x1 = owned ? sx1[i] : raw[i].x1;
+        boxes[i].y1 = owned ? sy1[i] : raw[i].y1;
+        boxes[i].header = owned ? false : raw[i].header;
+    }
+    if (walkLog) {
+        const char* labels[TFT_eSPI::MAX_FOCUS];
+        for (int i = 0; i < count; ++i) labels[i] = owned ? "" : raw[i].label;
+        logWalk(boxes, labels, count, owned > 0);
     }
     if (count == 0) {
         focusShown = false;
@@ -298,6 +631,19 @@ int stepFocus(uint32_t now) {
             std::printf("\n");
         }
     }
+    /* A new screen starts on its own controls, never on the header: the card
+     * a game opens with has nothing else to stop on, and left there the first
+     * OK in every game pressed the speaker or the gear. Until an arrow is
+     * pressed, so a player who goes to the header stays on it. */
+    static std::string screenName;
+    static bool arrived = true;
+    if (screenName != Watchdog::context()) {
+        screenName = Watchdog::context();
+        arrived = false;
+    }
+    if (newPress) arrived = true;
+    noticeNewContent(boxes, raw, count, owned, now);
+    noticeAnswered(boxes, raw, count, owned, now);
     if (!focusOn && !newPress) return 0;
 
     /* The first press only brings the selector up, on what the crosshair was
@@ -306,25 +652,42 @@ int stepFocus(uint32_t now) {
      * to where it was, which is how a scrolled list or a new page is followed. */
     int at = -1;
     const bool arriving = !focusOn;
-    if (arriving) {
+    if (arriving && freshContent) {
+        at = firstOwn(boxes, count);
+        if (at < 0) at = HostFocus::nearest(boxes, count, static_cast<int>(cursorX), static_cast<int>(cursorY));
+    } else if (arriving) {
         at = HostFocus::nearest(boxes, count, static_cast<int>(cursorX), static_cast<int>(cursorY));
     } else {
         for (int i = 0; i < count && at < 0; ++i) {
             if (boxes[i].same(focusBox)) at = i;
         }
-        if (at < 0) at = HostFocus::nearest(boxes, count, focusBox.cx(), focusBox.cy());
+        if (at < 0) at = HostFocus::follow(boxes, count, focusBox);
+        if (!arrived && boxes[at].header) {
+            const int own = HostFocus::nearestOwn(boxes, count, focusBox.cx(), focusBox.cy());
+            if (own >= 0) at = own;
+        }
     }
     focusOn = true;
     focusShown = true;
+    freshContent = false;
     focusBox = boxes[at];
 
     int scroll = 0;
-    if (!arriving && (dx != 0 || dy != 0)) {
+    TFT_eSPI::Slider slide;
+    const bool onSlider = owned == 0 && screenUp() && panel->slider(slide) && focusBox.x0 == slide.x0 &&
+                          focusBox.y0 == slide.y0 && focusBox.x1 == slide.x1 && focusBox.y1 == slide.y1;
+    if (onSlider && !arriving && dx != 0) {
+        /* Along its track by a tenth, as a press there. Never off its end. */
+        if (newPress || repeat) {
+            const int to = std::max<int>(slide.from, std::min<int>(slide.to, slide.handle + dx * (slide.to - slide.from) / 10));
+            if (to != slide.handle) tapAt(static_cast<int16_t>(to), static_cast<int16_t>(focusBox.cy()));
+        }
+    } else if (!arriving && (dx != 0 || dy != 0)) {
         int next = HostFocus::step(boxes, count, focusBox, dx, dy);
         /* Up from the top of a list that has more above is the list, not the
          * header over it: the header is there when the list has run out. */
         TFT_eSPI::ScrollArea area;
-        if (next >= 0 && dy < 0 && boxes[next].header && !focusBox.header && panel &&
+        if (next >= 0 && dy < 0 && boxes[next].header && !focusBox.header && screenUp() &&
             panel->scrollArea(area) && area.moreAbove) {
             next = -1;
         }
@@ -332,7 +695,7 @@ int stepFocus(uint32_t now) {
          * the nearest control that way, wherever it sits along the row. The
          * firmware's selector does the same (AppRuntimeSelector.cpp). */
         if (next < 0 && dy != 0) {
-            const bool listMoves = panel && panel->scrollArea(area) &&
+            const bool listMoves = screenUp() && panel->scrollArea(area) &&
                                    (dy > 0 ? area.moreBelow : area.moreAbove);
             if (!listMoves) next = HostFocus::stepBeyond(boxes, count, focusBox, dy);
         }
@@ -347,7 +710,7 @@ int stepFocus(uint32_t now) {
                  * Next: the first-time setup has a Next of its own, and a held
                  * d-pad would run through the questions. */
                 int16_t px = 0, py = 0;
-                if (panel && panel->pagerTarget(dx < 0, px, py) &&
+                if (screenUp() && panel->pagerTarget(dx < 0, px, py) &&
                     panel->pagerTarget(dx > 0, px, py)) {
                     pressPager(dx > 0, now);
                     const int end = HostFocus::rowEnd(boxes, count, focusBox, dx > 0);
@@ -356,22 +719,32 @@ int stepFocus(uint32_t now) {
             }
         }
     }
-    if (newPress) focusRepeatAtMs = now + FOCUS_REPEAT_AFTER_MS;
-    else if (repeat) focusRepeatAtMs = now + FOCUS_REPEAT_MS;
-
-    cursorX = static_cast<float>(focusBox.cx());
+    cursorX = static_cast<float>(onSlider ? slide.handle : focusBox.cx());   // OK leaves a slider as it is
     cursorY = static_cast<float>(focusBox.cy());
+    focusLook = TFT_eSPI::FocusBox{};
+    focusLook.header = focusBox.header;
+    for (int i = 0; i < count && owned == 0; ++i) {
+        if (boxes[i].same(focusBox)) {
+            focusLook = raw[i];
+            break;
+        }
+    }
     return scroll;
 }
 
-/* Move the cursor for the time since the last step. */
+/* Move the cursor for the time since the last step. Every step runs, however
+ * soon or late it comes: one in the same millisecond as the last moves the
+ * crosshair nowhere, one after a long frame moves it LONGEST_STEP_MS' worth,
+ * and either way the selector takes its arrow. Skipping them lost the arrow. */
 void stepCursor(uint32_t now) {
-    const float dt = lastStepMs ? (now - lastStepMs) / 1000.0f : 0.0f;
+    const float dt = HostFrameTaps::stepSeconds(now, lastStepMs);
     lastStepMs = now;
-    if (dt <= 0.0f || dt > 0.25f) return;
     /* Nothing the cursor does in the dark may press anything: a stick
      * resting against an edge would turn pages and wake the panel. */
     if (panelAsleep()) {
+        arrows.clear();   // an arrow pressed in the dark only woke it
+        static const bool walkLog = HostTestEnv::get("BRAINO_WALK_LOG") != nullptr;
+        if (walkLog) logWalk(nullptr, nullptr, 0, false);
         drag.active = false;
         edgeSide = 0;
         return;
@@ -380,7 +753,9 @@ void stepCursor(uint32_t now) {
 
     /* The stick takes over from the selector the moment it is pushed. */
     if (std::abs(stickX) > STICK_DEADZONE || std::abs(stickY) > STICK_DEADZONE) focusOn = false;
+    byPhone = arrowByPhone;   // a page the arrow turns, or a slider it moves
     const int padScroll = stepFocus(now);
+    byPhone = false;
 
     auto axis = [](int16_t v) {
         if (std::abs(v) <= STICK_DEADZONE) return 0.0f;
@@ -402,11 +777,11 @@ void stepCursor(uint32_t now) {
     TFT_eSPI::ScrollArea area;
     int dir = 0;
     const bool pressing = mouseDown || pressingNow();
-    if (!pressing && padScroll != 0 && panel && panel->scrollArea(area)) {
+    if (!pressing && padScroll != 0 && screenUp() && panel->scrollArea(area)) {
         /* The d-pad, with no control left that way: wherever the selector is. */
         if (padScroll > 0 && area.moreBelow) dir = 1;
         if (padScroll < 0 && area.moreAbove) dir = -1;
-    } else if (!pressing && push != 0.0f && panel && panel->scrollArea(area) &&
+    } else if (!pressing && push != 0.0f && screenUp() && panel->scrollArea(area) &&
         cursorX >= area.x0 && cursorX <= area.x1 && startY >= area.y0 - 1 &&
         startY <= area.y1) {
         const int edge = SCROLL_EDGE * uiScale;
@@ -440,9 +815,40 @@ void stepCursor(uint32_t now) {
 /* The scripted tap in progress at `now`, if any. */
 const ScriptedTap* scriptedTap(uint32_t now) {
     for (int i = 0; i < tapCount; ++i) {
+        if (taps[i].drag) continue;
         if (now >= taps[i].atMs && now < taps[i].atMs + taps[i].holdMs) return &taps[i];
     }
     return nullptr;
+}
+
+/* The finger on the glass: a scripted drag in progress, else the mouse. */
+HostSwipe::Point finger(uint32_t now) {
+    HostSwipe::Point f;
+    for (int i = 0; i < tapCount; ++i) {
+        const ScriptedTap& t = taps[i];
+        if (!t.drag || now < t.atMs || now >= t.atMs + t.holdMs) continue;
+        const long along = static_cast<long>(now - t.atMs);
+        const long span = t.holdMs > 1 ? static_cast<long>(t.holdMs - 1) : 1;
+        f.down = true;
+        f.x = static_cast<int16_t>(t.x + (t.x2 - t.x) * along / span);
+        f.y = static_cast<int16_t>(t.y + (t.y2 - t.y) * along / span);
+        return f;
+    }
+    if (mouseDown) {
+        f.down = true;
+        f.x = static_cast<int16_t>(mouseX < 0 ? 0 : (mouseX >= FRAME_W ? FRAME_W - 1 : mouseX));
+        f.y = static_cast<int16_t>(mouseY < 0 ? 0 : (mouseY >= FRAME_H ? FRAME_H - 1 : mouseY));
+    }
+    return f;
+}
+
+/* Where the screen's Prev and Next are, if it has both and is awake. */
+HostSwipe::Pager pagerNow() {
+    HostSwipe::Pager p;
+    if (!panel || panel->asleep()) return p;
+    p.shown = panel->pagerTarget(false, p.prevX, p.prevY) &&
+              panel->pagerTarget(true, p.nextX, p.nextY);
+    return p;
 }
 
 /* Where the selector may be drawn: the whole frame, or with a notice up, all
@@ -459,14 +865,75 @@ Rect selectorField() {
     return Rect{0, 0, FRAME_W, FRAME_H};
 }
 
-bool intersect(const Rect& a, const Rect& b, Rect& out) {
-    const int x0 = a.x > b.x ? a.x : b.x;
-    const int y0 = a.y > b.y ? a.y : b.y;
-    const int x1 = (a.x + a.w) < (b.x + b.w) ? (a.x + a.w) : (b.x + b.w);
-    const int y1 = (a.y + a.h) < (b.y + b.h) ? (a.y + a.h) : (b.y + b.h);
-    if (a.w <= 0 || a.h <= 0 || b.w <= 0 || b.h <= 0 || x1 <= x0 || y1 <= y0) return false;
-    out = Rect{x0, y0, x1 - x0, y1 - y0};
-    return true;
+/* A logical pixel of the panel's frame, as drawn. */
+uint16_t framePixel(int x, int y) {
+    if (!panel) return 0;
+    const int d = panel->frameScale() < 1 ? 1 : panel->frameScale();
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x >= FRAME_W) x = FRAME_W - 1;
+    if (y >= FRAME_H) y = FRAME_H - 1;
+    return panel->frame()[static_cast<size_t>(y) * d * FRAME_W * d + static_cast<size_t>(x) * d];
+}
+
+/* The ring's corners and tones for the selected control, by the firmware's
+ * rules (AppRuntimeSelector.cpp's ringTones()): a control against its fill,
+ * its outline and either ground; a glyph against the ground it sits on and
+ * its ink. Worked out again only when what it depends on changed. */
+void ringLook(Overlay& o) {
+    struct Key {
+        HostFocus::Box box;
+        int16_t radius;
+        uint16_t fill, outline, sampled;
+        bool drawn, header;
+        uint8_t theme;
+        bool operator==(const Key& k) const {
+            return box.same(k.box) && radius == k.radius && fill == k.fill && outline == k.outline &&
+                   sampled == k.sampled && drawn == k.drawn && header == k.header && theme == k.theme;
+        }
+    };
+    static Key last{};
+    static bool known = false;
+    static Overlay cached;
+    const HostFocus::Box& b = o.box;
+    const bool header = focusLook.header;
+    /* The ground under a header glyph's ring, or a tab's or a slider's own
+     * fill: read off the frame where the ring will sit, or just inside. */
+    const uint16_t sampled = focusLook.drawn ? 0
+                             : header        ? framePixel(b.x0 - 1, b.y0 - 1)
+                                             : framePixel(b.x0 + 2, (b.y0 + b.y1) / 2);
+    const Key key{b, focusLook.radius, focusLook.fill, focusLook.outline, sampled, focusLook.drawn, header,
+                  static_cast<uint8_t>(Ui::currentTheme())};
+    if (!(known && key == last)) {
+        const RingColour::Theme theme{Ui::accent(), Ui::warning(), Ui::success(), Ui::error(),
+                                      Ui::text(),   Ui::barText(), Ui::bg()};
+        RingColour::Tones tones{};
+        const bool rounds = Ui::cornerRadius() > 0;
+        cached.around = false;
+        if (focusLook.drawn) {
+            tones = RingColour::forControl(theme, focusLook.fill, focusLook.outline, Ui::bg(), Ui::surface());
+            cached.radius = focusLook.radius;
+        } else if (header) {
+            /* The glyph is drawn in whichever ink the header's ground takes. */
+            const uint16_t ink = RingColour::contrast(Ui::text(), sampled) >= RingColour::contrast(Ui::barText(), sampled)
+                                     ? Ui::text()
+                                     : Ui::barText();
+            tones = RingColour::forGlyph(theme, sampled, ink);
+            cached.radius = rounds ? 4 : 0;
+            cached.around = true;
+        } else {
+            tones = RingColour::forGlyph(theme, sampled, Ui::text());
+            cached.radius = rounds ? Ui::cornerRadius() : 0;
+        }
+        cached.ring = tones.ring;
+        cached.keyline = tones.keyline;
+        last = key;
+        known = true;
+    }
+    o.radius = cached.radius;
+    o.around = cached.around;
+    o.ring = cached.ring;
+    o.keyline = cached.keyline;
 }
 
 }   // namespace
@@ -475,6 +942,7 @@ void setFrame(int frameW, int frameH, int scale) {
     FRAME_W = frameW;
     FRAME_H = frameH;
     uiScale = scale < 1 ? 1 : scale;
+    swipe.setFrame(FRAME_W, FRAME_H);
     cursorX = FRAME_W / 2.0f;
     cursorY = FRAME_H / 2.0f;
 }
@@ -517,41 +985,70 @@ const HostControls::Assignment& jobs() { return assigned; }
 
 bool wakeInstead(uint32_t now) {
     if (!panelAsleep()) return false;
-    wakePulseUntilMs = now + WAKE_PULSE_MS;
+    wakePulseFrom(now);
     return true;
 }
+
+bool forTheCard(bool worksCard) { return HostPhones::noteLocalInput(worksCard) && !panelAsleep(); }
 
 /* M, R2 and L2: the header's gear, padlock and speaker, wherever the screen
  * has drawn them -- top bar or launcher header -- and nothing where it has
  * not (TFT_eSPI::iconTarget()). */
 void pressIcon(TFT_eSPI::Icon icon, uint32_t now) {
     int16_t x = 0, y = 0;
-    if (panel && panel->iconTarget(icon, x, y)) tapAt(x, y, now);
+    if (screenUp() && panel->iconTarget(icon, x, y)) tapAt(x, y);
 }
 
 /* M: the next tab on a screen that has tabs, wrapping round; Settings on one
  * that does not. */
 void pressMenu(uint32_t now) {
     int16_t x = 0, y = 0;
-    if (panel && panel->nextTabTarget(x, y)) {
-        tapAt(x, y, now);
+    if (screenUp() && panel->nextTabTarget(x, y)) {
+        tapAt(x, y);
         return;
     }
     pressIcon(TFT_eSPI::Icon::Settings, now);
 }
 
+void pressBack(uint32_t now) {
+    int16_t x = 0, y = 0;
+    if (HostPhones::back()) return;
+    if (screenUp() && panel->backTarget(x, y)) {
+        tapAt(x, y);
+        return;
+    }
+    pressHome();   // a BOOT press, which is Home
+}
+
 void pressPager(bool next, uint32_t now) {
     int16_t x = 0, y = 0;
-    if (panel && panel->pagerTarget(next, x, y)) tapAt(x, y, now);
+    pagedAtMs = now;
+    if (!screenUp()) return;
+    if (panel->pagerTarget(next, x, y) || (next && panel->pageOnTarget(x, y))) tapAt(x, y);
 }
 
 /* A control went down or up: do the job this console gives it
  * (HostControls.h). One with no job does nothing -- but it still wakes a
  * sleeping panel, as any press does. */
+/* One of the four ways of an arrow went down or up. A press is told to the
+ * selector as it happens, so it is one step even if it is let go before the
+ * next service looks. */
+static void holdArrow(Dir dir, bool down, bool& up, bool& downward, bool& left, bool& right) {
+    bool& held = dir == Dir::Up ? up : dir == Dir::Down ? downward : dir == Dir::Left ? left : right;
+    if (down) arrowByPhone = byPhone;
+    if (down && !held) {
+        arrowPressed(dir == Dir::Left ? -1 : dir == Dir::Right ? 1 : 0,
+                     dir == Dir::Up ? -1 : dir == Dir::Down ? 1 : 0);
+    }
+    held = down;
+}
+
 void control(HostControls::Control c, bool down, uint32_t now) {
     using namespace HostControls;
+    const Task task = assigned.taskOf(c);
+    if (down && forTheCard(task == Press || task == CursorPress)) return;
     if (down && wakeInstead(now)) return;
-    switch (assigned.taskOf(c)) {
+    switch (task) {
         case Tab: if (down) pressMenu(now); return;
         case PageNext: if (down) pressPager(true, now); return;
         case PagePrev: if (down) pressPager(false, now); return;
@@ -560,9 +1057,9 @@ void control(HostControls::Control c, bool down, uint32_t now) {
         /* The button, or pressing the stick in -- the click a mouse-shaped
          * control invites. Both hold the finger down for as long as they are
          * held. */
-        case Press: padTouch = down; break;
-        case CursorPress: padStickClick = down; break;
-        case Home: padHome = down; break;
+        case Press: padTouch = down; aChanged(aKeysHeld() || scriptA); break;
+        case CursorPress: padStickClick = down; aChanged(aKeysHeld() || scriptA); break;
+        case Home: padHome = down; homeChanged(); break;
         case RestartA: padRestartA = down; break;
         case RestartB: padRestartB = down; break;
         default: return;
@@ -577,28 +1074,33 @@ void control(HostControls::Control c, bool down, uint32_t now) {
 
 /* The d-pad is one control with four ways to push it. */
 void dpad(Dir dir, bool down, uint32_t now) {
+    if (down && forTheCard(true)) return;
     if (down && wakeInstead(now)) return;
     if (!assigned.is(HostControls::Move, HostControls::DPad)) return;
-    if (dir == Dir::Up) padUp = down;
-    if (dir == Dir::Down) padDown = down;
-    if (dir == Dir::Left) padLeft = down;
-    if (dir == Dir::Right) padRight = down;
+    holdArrow(dir, down, padUp, padDown, padLeft, padRight);
     cursorShownAtMs = now;
 }
 
-void key(Dir dir, bool down) {
-    if (dir == Dir::Up) keyUp = down;
-    if (dir == Dir::Down) keyDown = down;
-    if (dir == Dir::Left) keyLeft = down;
-    if (dir == Dir::Right) keyRight = down;
-}
+void key(Dir dir, bool down) { holdArrow(dir, down, keyUp, keyDown, keyLeft, keyRight); }
 
-void keyTouch(bool down) { keyTouchHeld = down; }
-void keyHome(bool down) { keyHomeHeld = down; }
+void fromPhone(bool phone) { byPhone = phone; }
+
+void keyTouch(bool down) {
+    if (byPhone) {
+        holdA(phoneOk, down);
+        return;
+    }
+    keyTouchHeld = down;
+    aChanged(aKeysHeld() || scriptA);
+}
+void keyHome(bool down) {
+    keyHomeHeld = down;
+    homeChanged();
+}
 void showCursor(uint32_t now) { cursorShownAtMs = now; }
 
 void stickAxis(uint8_t axis, int16_t value, uint32_t now) {
-    watchStickForBattery(axis, value);
+    watchStick(axis, value);
     /* Only the stick this console's crosshair is on moves it. */
     if (assigned.has(HostControls::Cursor) && assigned.is(HostControls::Cursor, stickOf(axis))) {
         const bool isX = axis == 0 || axis == 2;
@@ -637,7 +1139,7 @@ void mouseMove(int x, int y) {
 }
 
 void parseScript() {
-    const char* script = std::getenv("BRAINO_TAPS");
+    const char* script = HostTestEnv::get("BRAINO_TAPS");
     if (!script) return;
     const char* p = script;
     while (*p && tapCount < MAX_SCRIPT) {
@@ -648,19 +1150,9 @@ void parseScript() {
         int keyUsed = 0;
         if (std::sscanf(p, "%lu:%5[a-z]%n", &keyMs, word, &keyUsed) == 2) {
             Key k;
-            if (std::strcmp(word, "prev") == 0) k = Key::Prev;
-            else if (std::strcmp(word, "next") == 0) k = Key::Next;
-            else if (std::strcmp(word, "up") == 0) k = Key::Up;
-            else if (std::strcmp(word, "down") == 0) k = Key::Down;
-            else if (std::strcmp(word, "left") == 0) k = Key::Left;
-            else if (std::strcmp(word, "right") == 0) k = Key::Right;
-            else if (std::strcmp(word, "menu") == 0) k = Key::Menu;
-            else if (std::strcmp(word, "mute") == 0) k = Key::Mute;
-            else if (std::strcmp(word, "lock") == 0) k = Key::Lock;
-            else if (std::strcmp(word, "a") == 0) k = Key::A;
-            else break;
+            if (!keyNamed(word, k)) break;
             p += keyUsed;
-            unsigned long keyHold = k == Key::A ? 120 : 1000;
+            unsigned long keyHold = defaultHold(k);
             if (*p == ',') {
                 ++p;
                 keyHold = std::strtoul(p, const_cast<char**>(&p), 10);
@@ -678,6 +1170,15 @@ void parseScript() {
         const int n = std::sscanf(p, "%lu:%d,%d%n", &ms, &x, &y, &used);
         if (n < 3) break;
         p += used;
+        int x2 = 0, y2 = 0;
+        if (*p == '>') {
+            int used2 = 0;
+            if (std::sscanf(p + 1, "%d,%d%n", &x2, &y2, &used2) < 2) break;
+            p += 1 + used2;
+            t.drag = true;
+            t.x2 = static_cast<int16_t>(x2);
+            t.y2 = static_cast<int16_t>(y2);
+        }
         if (*p == ',') {
             ++p;
             hold = std::strtoul(p, const_cast<char**>(&p), 10);
@@ -691,8 +1192,101 @@ void parseScript() {
     }
 }
 
+void scriptTap(int x, int y, uint32_t holdMs, uint32_t now) {
+    /* Reuse a finished slot first, so a long-running driver never runs out. */
+    int slot = -1;
+    for (int i = 0; i < tapCount; ++i) {
+        if (now >= taps[i].atMs + taps[i].holdMs) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        if (tapCount >= MAX_SCRIPT) return;
+        slot = tapCount++;
+    }
+    taps[slot] = ScriptedTap{now, static_cast<int16_t>(x), static_cast<int16_t>(y), holdMs};
+}
+
+bool scriptKey(const char* name, uint32_t holdMs, uint32_t now) {
+    Key k;
+    if (!keyNamed(name, k)) return false;
+    /* Keys already acted on and let go are dropped first, so a long-running
+     * driver never runs out; scriptKeyNext moves back by as many. */
+    int kept = 0;
+    for (int i = 0; i < scriptKeyCount; ++i) {
+        const ScriptKey& s = scriptKeys[i];
+        if (i < scriptKeyNext && now >= s.atMs + s.holdMs) continue;
+        scriptKeys[kept++] = s;
+    }
+    scriptKeyNext -= scriptKeyCount - kept;
+    if (scriptKeyNext < 0) scriptKeyNext = 0;
+    scriptKeyCount = kept;
+    if (scriptKeyCount >= MAX_SCRIPT) return false;
+    /* In time order among the keys still to come: step() acts on them by
+     * walking the table from scriptKeyNext. */
+    int at = scriptKeyCount;
+    while (at > scriptKeyNext && scriptKeys[at - 1].atMs > now) {
+        scriptKeys[at] = scriptKeys[at - 1];
+        --at;
+    }
+    scriptKeys[at] = ScriptKey{now, holdMs ? holdMs : defaultHold(k), k};
+    ++scriptKeyCount;
+    return true;
+}
+
+void frameBegins(uint32_t now) {
+    ++frameNo;
+    /* A tap, Home and A go down one at a time, in the order they were made. */
+    const HostFrameTaps::Taps* const queues[] = {&controlTaps, &homeTaps, &aButton, &phoneOk};
+    /* What phones typed, answered or touched never goes down with one of
+     * them: it waits while there are any, and they wait for one that is down
+     * already. */
+    bool pressed = false;
+    for (const HostFrameTaps::Taps* q : queues) pressed = pressed || !q->idle();
+    const bool phonesPress = HostPhones::frameBegins(now, pressed);
+    const auto turn = [&queues, phonesPress](const HostFrameTaps::Taps& mine) {
+        if (mine.waiting() == 0) return true;
+        if (phonesPress) return false;
+        for (const HostFrameTaps::Taps* other : queues) {
+            if (other != &mine && other->unfinishedBefore(mine.nextOrder())) return false;
+        }
+        return true;
+    };
+    controlTaps.frameBegins(now, 0, turn(controlTaps));
+    homeTaps.frameBegins(now, 0, turn(homeTaps));
+    aButton.frameBegins(now, arrows.taken(), turn(aButton));
+    phoneOk.frameBegins(now, arrows.taken(), turn(phoneOk));
+}
+
 bool step(uint32_t now) {
     stepCursor(now);
+    while (scriptKeyNext < scriptKeyCount && now >= scriptKeys[scriptKeyNext].atMs) {
+        ScriptKey& pressed = scriptKeys[scriptKeyNext++];
+        const Key k = pressed.key;
+        if (forTheCard(k == Key::Up || k == Key::Down || k == Key::Left || k == Key::Right || k == Key::A ||
+                       k == Key::Back)) {
+            pressed.holdMs = 0;   // nor is it held for anything below
+            continue;
+        }
+        if (wakeInstead(now)) continue;
+        /* An arrow and A are a press as their time comes, held or not by the
+         * next step, and in the order the script has them. */
+        if (k == Key::Up) arrowPressed(0, -1);
+        if (k == Key::Down) arrowPressed(0, 1);
+        if (k == Key::Left) arrowPressed(-1, 0);
+        if (k == Key::Right) arrowPressed(1, 0);
+        if (k == Key::A) {
+            aChanged(aKeysHeld());   // the scripted A before it is let go
+            aChanged(true);
+        }
+        if (k == Key::Prev || k == Key::Next) pressPager(k == Key::Next, now);
+        if (k == Key::Menu) pressMenu(now);
+        if (k == Key::Back) pressBack(now);
+        if (k == Key::Home) pressHome();
+        if (k == Key::Mute) pressIcon(TFT_eSPI::Icon::Mute, now);
+        if (k == Key::Lock) pressIcon(TFT_eSPI::Icon::Lock, now);
+    }
     scriptUp = scriptDown = scriptLeft = scriptRight = scriptA = false;
     for (int i = 0; i < scriptKeyCount; ++i) {
         const ScriptKey& k = scriptKeys[i];
@@ -703,52 +1297,71 @@ bool step(uint32_t now) {
         if (k.key == Key::Right && held) scriptRight = true;
         if (k.key == Key::A && held) scriptA = true;
     }
-    while (scriptKeyNext < scriptKeyCount && now >= scriptKeys[scriptKeyNext].atMs) {
-        const Key k = scriptKeys[scriptKeyNext++].key;
-        if (wakeInstead(now)) continue;
-        if (k == Key::Prev || k == Key::Next) pressPager(k == Key::Next, now);
-        if (k == Key::Menu) pressMenu(now);
-        if (k == Key::Mute) pressIcon(TFT_eSPI::Icon::Mute, now);
-        if (k == Key::Lock) pressIcon(TFT_eSPI::Icon::Lock, now);
-    }
+    aChanged(aKeysHeld() || scriptA);
     return quitHeldSinceMs != 0 && now - quitHeldSinceMs >= QUIT_HOLD_MS;
 }
 
 HostPlatform::Contact contact(uint32_t now) {
     HostPlatform::Contact c;
+    /* Every poll, whatever else is pressing: the recogniser is told when the
+     * finger lands and lifts, and answers the same when asked twice. */
+    const HostSwipe::Point f = swipe.update(now, finger(now), pagerNow());
+    if (swipe.turns() != swipeTurnsLogged) {
+        swipeTurnsLogged = swipe.turns();
+        std::printf("[host] swipe: %s page\n", swipe.lastTurn() > 0 ? "next" : "previous");
+    }
     if (const ScriptedTap* t = scriptedTap(now)) {
         c.down = true;
         c.x = t->x;
         c.y = t->y;
-    } else if (now >= pageTap.atMs && now < pageTap.atMs + pageTap.holdMs) {
-        c.down = true;
-        c.x = pageTap.x;
-        c.y = pageTap.y;
+    } else if (HostPhones::tap(now, c.x, c.y)) {
+        c.down = true;   // typed, answered or touched on a phone: HostPhonesPress.cpp
+        int16_t fx = 0, fy = 0;
+        if (HostPhones::padFinger(fx, fy)) {
+            /* The phone's touch pad: show where the finger is, as the
+             * crosshair, so a player tracing on the television can see it.
+             * The selector gives way, as it does to a real finger. */
+            focusOn = false;
+            focusShown = false;
+            cursorX = fx;
+            cursorY = fy;
+            cursorShownAtMs = now;
+        }
+    } else if (controlTaps.down(c.x, c.y) &&
+               (!controlTaps.fromPhone() || HostPhones::mayPress(now, c.x, c.y))) {
+        c.down = true;   // Back, Tab, a page key, a slider's arrow: HostFrameTaps.h
     } else if (drag.active) {
         c.down = true;
         c.x = drag.x;
         c.y = static_cast<int16_t>(drag.y);
-    } else if (mouseDown) {
+    } else if (f.down) {
         c.down = true;
-        c.x = static_cast<int16_t>(mouseX < 0 ? 0 : (mouseX >= FRAME_W ? FRAME_W - 1 : mouseX));
-        c.y = static_cast<int16_t>(mouseY < 0 ? 0 : (mouseY >= FRAME_H ? FRAME_H - 1 : mouseY));
-    } else if (pressingNow() || scriptA) {
+        c.x = f.x;
+        c.y = f.y;
+    } else if (aButton.down() ||
+               (phoneOk.down() && HostPhones::mayPress(now, static_cast<int16_t>(cursorX),
+                                                       static_cast<int16_t>(cursorY)))) {
         c.down = true;
         c.x = static_cast<int16_t>(cursorX);
         c.y = static_cast<int16_t>(cursorY);
     }
+    /* While the join card or a party game is up the press is theirs. */
+    if (HostPhones::claims(now, c.down, c.x, c.y)) c.down = false;
     return c;
 }
 
 /* Whichever button this console gives Home (HostControls.h). A button pressed
  * while the panel sleeps is a BOOT press too (wakeInstead()). */
-bool homeHeld(uint32_t now) { return padHome || keyHomeHeld || now < wakePulseUntilMs; }
+bool homeHeld(uint32_t now) { return wakePulse.on(now, frameNo) || homeTaps.down(); }
 
 Overlay overlay(uint32_t now) {
     Overlay o;
     o.pressing = pressingNow();
     o.selector = focusOn && focusShown;
-    if (o.selector) o.box = focusBox;
+    if (o.selector) {
+        o.box = focusBox;
+        ringLook(o);
+    }
     o.cursor = !focusOn && cursorShownAtMs != 0 && now - cursorShownAtMs < CURSOR_SHOW_MS;
     if (o.cursor) {
         o.cursorX = static_cast<int16_t>(cursorX);
@@ -762,31 +1375,41 @@ void cursorAt(int& x, int& y) {
     y = static_cast<int>(cursorY);
 }
 
-/* A ring two pixels thick, just outside the control. Kept on the screen: Home
- * sits in the corner, and a ring just outside it would lose two whole sides. */
-Rect selectorRect() {
-    const int x0 = focusBox.x0 - 2 < 0 ? 0 : focusBox.x0 - 2;
-    const int y0 = focusBox.y0 - 2 < 0 ? 0 : focusBox.y0 - 2;
-    const int x1 = focusBox.x1 + 2 > FRAME_W - 1 ? FRAME_W - 1 : focusBox.x1 + 2;
-    const int y1 = focusBox.y1 + 2 > FRAME_H - 1 ? FRAME_H - 1 : focusBox.y1 + 2;
-    return Rect{x0, y0, x1 - x0 + 1, y1 - y0 + 1};
-}
-
-int inSelectorField(const Rect* in, int count, Rect* out) {
+/* The ring, as the firmware's selector draws it (AppRuntimeSelector.cpp's
+ * selectorPaintRing()), at the real resolution:
+ *  - on a control, the outline and the row inside it in the ring's colour and
+ *    a keyline on the row inside that, with the control's own corners. All of
+ *    it inside the control, so a button keeps its shadow -- the old ring went
+ *    two pixels outside, which is where Ui::drawButton() puts the shadow, and
+ *    a selected button lost it.
+ *  - round a header glyph, which has no outline of its own, two rows in the
+ *    gap the header leaves round it; inside instead where that would run off
+ *    the frame (Home, in the corner). */
+int selectorSpans(const Overlay& o, int density, HostRing::Span* out, int max) {
+    if (!o.selector) return 0;
+    const int d = density < 1 ? 1 : density;
     const Rect field = selectorField();
+    const int cx0 = field.x * d, cy0 = field.y * d;
+    const int cx1 = (field.x + field.w) * d - 1, cy1 = (field.y + field.h) * d - 1;
+    const uint16_t ring = o.pressing ? o.keyline : o.ring;
+    const uint16_t key = o.pressing ? o.ring : o.keyline;
+    const int x = o.box.x0, y = o.box.y0;
+    const int w = o.box.x1 - o.box.x0 + 1, h = o.box.y1 - o.box.y0 + 1;
+    const bool around = o.around && x >= 2 && y >= 2 && o.box.x1 + 2 < FRAME_W && o.box.y1 + 2 < FRAME_H;
     int n = 0;
-    for (int i = 0; i < count; ++i) {
-        if (intersect(in[i], field, out[n])) ++n;
+    if (around) {
+        const int r = o.radius > 0 ? o.radius + 2 : 0;
+        return HostRing::outline((x - 2) * d, (y - 2) * d, (w + 4) * d, (h + 4) * d, r * d, 2 * d, ring,
+                                 cx0, cy0, cx1, cy1, out, n, max);
+    }
+    n = HostRing::outline(x * d, y * d, w * d, h * d, o.radius * d, 2 * d, ring, cx0, cy0, cx1, cy1, out, n,
+                          max);
+    if (w > 8 && h > 8) {
+        const int r = o.radius > 2 ? o.radius - 2 : 0;
+        n = HostRing::outline((x + 2) * d, (y + 2) * d, (w - 4) * d, (h - 4) * d, r * d, d, key, cx0, cy0, cx1,
+                              cy1, out, n, max);
     }
     return n;
-}
-
-int outlineInField(const Rect& r, Rect out[4]) {
-    const Rect edges[4] = {{r.x, r.y, r.w, 1},
-                           {r.x, r.y + r.h - 1, r.w, 1},
-                           {r.x, r.y, 1, r.h},
-                           {r.x + r.w - 1, r.y, 1, r.h}};
-    return inSelectorField(edges, 4, out);
 }
 
 }   // namespace HostInput

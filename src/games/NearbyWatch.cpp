@@ -178,7 +178,7 @@ void NearbyWatch::draw(Ui::Renderer& tft, const Rect& area, const char* who,
     snprintf(line, sizeof(line), tr("Waiting for %s"), who != nullptr ? who : "");
     Ui::drawLabel(tft, Rect{static_cast<int16_t>(c.x + PAD), static_cast<int16_t>(c.y + PAD),
                             static_cast<int16_t>(c.w - 2 * PAD), TITLE_H},
-                  Ui::fitted(tft, line, static_cast<int16_t>(c.w - 2 * PAD), 2), Ui::text(), 2,
+                  Ui::fitted(tft, line, static_cast<int16_t>(c.w - 2 * PAD), Ui::Type::Text), Ui::text(), Ui::Type::Text,
                   Align::Center);
     drawSeconds(tft, area, hasExtra);
 
@@ -186,14 +186,14 @@ void NearbyWatch::draw(Ui::Renderer& tft, const Rect& area, const char* who,
      * each button 84, which cuts "Keep waiting" at font 2 to "Keep waiti.".
      * Both buttons take the smaller font together, so they read as a pair. */
     const Rect wait = waitRect(area, hasExtra);
-    const uint8_t font = tft.textWidth(tr("Keep waiting"), 2) <= wait.w - 12 ? 2 : 1;
+    const uint8_t font = tft.textWidth(tr("Keep waiting"), Ui::Type::Text) <= wait.w - 12 ? 2 : 1;
     Ui::drawButton(tft, wait, tr("Keep waiting"), Ui::panel(), Ui::outline(), Ui::text(), false,
                    font);
     Ui::drawButton(tft, endRect(area, hasExtra), tr("End game"), Ui::panel(), Ui::outline(),
                    Ui::text(), false, font);
     if (hasExtra) {
         Ui::drawButton(tft, extraRect(area), extra, Ui::panel(), Ui::outline(), Ui::text(),
-                       false, 2);
+                       false, Ui::Type::Text);
     }
 }
 
@@ -210,7 +210,7 @@ void NearbyWatch::drawSeconds(Ui::Renderer& tft, const Rect& area, bool hasExtra
     } else {
         snprintf(line, sizeof(line), tr("Nothing heard for %us"), static_cast<unsigned>(seconds_));
     }
-    Ui::drawLabel(tft, r, line, state_ == State::Gone ? Ui::error() : Ui::muted(), 1,
+    Ui::drawLabel(tft, r, line, state_ == State::Gone ? Ui::error() : Ui::muted(), Ui::Type::Caption,
                   Align::Center);
 }
 

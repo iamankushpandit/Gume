@@ -15,6 +15,8 @@
 
 #include "HostControls.h"
 
+#include <cstdio>
+
 namespace HostConsole {
 namespace {
 
@@ -71,8 +73,75 @@ bool parse(const std::string& text, Profile& out, std::string& error) {
         } else if (key == "match") {
             if (!value.empty()) out.match.push_back(value);
         } else if (key == "controls") {
-            if (!readControls(value, out.controls, error)) {
+            if (value == "attached") {
+                out.attached = true;
+                out.controls = HostControls::ALL;
+            } else if (!readControls(value, out.controls, error)) {
                 error = "line " + std::to_string(lineNo) + ": " + error;
+                return false;
+            }
+        } else if (key == "display") {
+            if (value == "panel") {
+                out.display = Display::Panel;
+            } else if (value == "hdmi") {
+                out.display = Display::Hdmi;
+            } else {
+                error = "line " + std::to_string(lineNo) + ": display is panel or hdmi";
+                return false;
+            }
+        } else if (key == "display_max") {
+            unsigned w = 0, h = 0;
+            char tail = 0;
+            if (std::sscanf(value.c_str(), "%ux%u%c", &w, &h, &tail) != 2 || w < 320 || h < 240 ||
+                w > 7680 || h > 4320) {
+                error = "line " + std::to_string(lineNo) + ": display_max is WxH, 320x240 to 7680x4320";
+                return false;
+            }
+            out.displayMaxW = static_cast<uint16_t>(w);
+            out.displayMaxH = static_cast<uint16_t>(h);
+        } else if (key == "wifi") {
+            if (value == "always") {
+                out.wifi = Wifi::Always;
+            } else if (value == "on-demand") {
+                out.wifi = Wifi::OnDemand;
+            } else {
+                error = "line " + std::to_string(lineNo) + ": wifi is always or on-demand";
+                return false;
+            }
+        } else if (key == "plays") {
+            out.plays = 0;
+            size_t from = 0;
+            while (from < value.size()) {
+                size_t to = value.find(' ', from);
+                if (to == std::string::npos) to = value.size();
+                const std::string word = value.substr(from, to - from);
+                from = to + 1;
+                if (word.empty()) continue;
+                if (word == "drawing") out.plays |= PlayAbilities::DRAWING;
+                else if (word == "dragging") out.plays |= PlayAbilities::DRAGGING;
+                else if (word == "quick-taps") out.plays |= PlayAbilities::QUICK_TAPS;
+                else if (word == "typing") out.plays |= PlayAbilities::TYPING;
+                else {
+                    error = "line " + std::to_string(lineNo) + ": plays takes drawing, dragging, quick-taps or typing, not \"" + word + "\"";
+                    return false;
+                }
+            }
+        } else if (key == "cards") {
+            if (value == "watch") {
+                out.cards = Cards::Watch;
+            } else if (value == "start") {
+                out.cards = Cards::Start;
+            } else if (value == "none") {
+                out.cards = Cards::None;
+            } else {
+                error = "line " + std::to_string(lineNo) + ": cards is watch, start or none";
+                return false;
+            }
+        } else if (key == "hotspot") {
+            if (value == "yes" || value == "no") {
+                out.hotspot = value == "yes";
+            } else {
+                error = "line " + std::to_string(lineNo) + ": hotspot is yes or no";
                 return false;
             }
         } else {

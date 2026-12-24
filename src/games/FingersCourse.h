@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT FINGERS TEACHES, LEVEL BY LEVEL.
  *
  * The game asked two things at random: how many fingers are up (1..10,
@@ -55,12 +57,12 @@ struct Level {
 /* Pools: 10 + 10 + 20 + 11 + 36 + 110. Each is the number of items make()
  * numbers below; the test checks every one of them. */
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"One hand", 10},               // 1..5 in order, counted and shown
-    {"A hand and more", 10},        // 6..10 as five and some more
-    {"Any fingers", 20},            // 1..10 anywhere, counted and shown
-    {"How many are down", 11},      // 0..10 up, the partner to ten
-    {"Both hands", 36},             // 0..5 on each hand, how many in all
-    {"Change it", 110},             // k up, make it N
+    {Lang::key("One hand"), 10},               // 1..5 in order, counted and shown
+    {Lang::key("A hand and more"), 10},        // 6..10 as five and some more
+    {Lang::key("Any fingers"), 20},            // 1..10 anywhere, counted and shown
+    {Lang::key("How many are down"), 11},      // 0..10 up, the partner to ten
+    {Lang::key("Both hands"), 36},             // 0..5 on each hand, how many in all
+    {Lang::key("Change it"), 110},             // k up, make it N
 };
 
 constexpr uint8_t textLength(const char* s) {
@@ -79,7 +81,9 @@ constexpr uint8_t longestName() {
 }
 
 static_assert(LEVEL_COUNT <= 9, "the level line has room for one digit");
-constexpr uint8_t LEVEL_LINE_MAX = 9 + longestName();
+/* Room for a translation: a letter may be two bytes, and a language's words
+ * longer than English's. */
+constexpr uint8_t LEVEL_LINE_MAX = 3 * (9 + longestName());
 
 inline uint8_t clampLevel(uint8_t level) {
     return level == 0 ? 1 : (level > LEVEL_COUNT ? LEVEL_COUNT : level);
@@ -93,9 +97,9 @@ inline const char* levelName(uint8_t level) {
     return LEVELS[clampLevel(level) - 1].name;
 }
 
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* Whether the player answers with the hands (and Done) rather than with

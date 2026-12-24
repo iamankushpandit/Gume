@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& pianoAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A one-octave keyboard, C4 to C5.
  *

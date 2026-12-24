@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Card games
+
+# The games from a card that a release ships, built from their C source.
+# The repository keeps no compiled game a release ships: tools/
+# pack_card_games.py compiles every game under wasm/ with clang for wasm32,
+# looks inside each file for anything a console would refuse, and packs the
+# ones with a game.txt (Tap Square) into apps/<id>/, the listing carrying the
+# file's SHA-256, zipped as braino-<version>-card-games.zip.
+#
+# Called, never started on its own: by ci.yml on every pull request, so a
+# change to wasm/braino.h or a game that stops one compiling is found there,
+# and by release.yml on the tag, whose publish job needs this one and
+# attaches the zip it uploads. One definition, so the release cannot build a
+# game differently from a pull request.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build; empty for the caller's own"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install clang and lld
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends clang lld
+          clang --version
+          clang --print-targets | grep -q wasm32 || { echo "::error::this clang cannot make wasm32"; exit 1; }
+
+      - name: Build every game under wasm/ and pack the shipped ones
+        run: python3 tools/pack_card_games.py --out dist-cards
+
+      - name: Verify the checksum
+        run: cd dist-cards && sha256sum -c ./*-card-games.zip.sha256
+
+      - name: Say what was packed
+        run: |
+          {
+            echo "### Card games"
+            echo
+            echo '| Game | Bytes | SHA-256 |'
+            echo '|---|---:|---|'
+            for f in dist-cards/apps/*/game.wasm; do
+              id="$(basename "$(dirname "$f")")"
+              printf '| %s | %s | `%s` |\n' "$id" "$(stat -c%s "$f")" "$(sha256sum "$f" | cut -c1-64)"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: card-games
+          path: |
+            dist-cards/*-card-games.zip
+            dist-cards/*-card-games.zip.sha256
+          if-no-files-found: error
+          retention-days: 7

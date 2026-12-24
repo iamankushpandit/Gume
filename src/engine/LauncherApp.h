@@ -31,11 +31,12 @@ public:
     bool renderChrome(GameHost& host) override;
     bool renderClock(GameHost& host) override;
 
-    /* Where a notice goes in the header: the empty space between the player's
-     * name (or the copyright under it) and the status icons' hairline, in
-     * landscape, when it is at least NOTICE_MIN_W wide. Empty otherwise --
-     * portrait, or a panel too narrow -- and the notice is then the bottom
-     * strip. Measured from what the header draws, so it moves with the name. */
+    /* Where a notice goes on the launcher. In landscape, the header's empty
+     * space between the player's name (or the copyright under it) and the
+     * status icons' hairline, measured from what the header draws, so it moves
+     * with the name; in portrait, the pager row between Prev and Next. Either
+     * has to be NOTICE_MIN_W wide. Empty otherwise -- a narrow panel -- and
+     * the notice is then the bottom strip. */
     Rect noticeArea(GameHost& host);
     /* The notice came, went or changed: in portrait it is drawn in the pager
      * row, so that row's middle is repainted and nothing else -- not the
@@ -49,10 +50,12 @@ public:
     static constexpr int16_t NOTICE_MIN_W = 120;
 
     /* For the administrator's tour (engine/SetupTour.cpp), which shows the
-     * launcher and points at parts of it: the first page painted on the
-     * panel, and the box the A-Z rail is laid out in. */
-    void drawAsPicture(GameHost& host);
+     * launcher and points at parts of it: a page painted on the panel (the
+     * first, unless the tour asks for the one an app is on), the box the A-Z
+     * rail is laid out in, and the slot an app's tile is in. */
+    void drawAsPicture(GameHost& host, uint8_t page = 0);
     Rect railBox(GameHost& host) const;
+    int slotOf(GameHost& host, const char* id);
 
 private:
     Rect measureNoticeArea(GameHost& host);
@@ -109,6 +112,7 @@ private:
     LetterRail::Geometry railGeometry(GameHost& host, int16_t railW) const;
     void drawRail(GameHost& host, int16_t railW, uint8_t pageSize, uint8_t total);
     bool scrubRail(GameHost& host, const TouchPoint& touch);
+    bool onSearchStop(GameHost& host, const TouchPoint& touch);
 
     /* The system apps start a page of their own, so the gear opens on them
      * and on nothing else. The grid is laid out in SLOTS: the games' slots,
@@ -152,7 +156,13 @@ private:
     bool railDown_ = false;
     /* The layout the 1x fallback was last logged for, so it is said once. */
     uint32_t loggedScaleKey_ = 0;
-
+    /* chooseStyles()'s last answer and what it was worked out from: the
+     * panel, the language, which apps the launcher shows and whether sizes
+     * are per orientation. Measuring every title and every subtitle's
+     * two-line split in both orientations is too much to do on every
+     * repaint, and the answer only changes with those. */
+    uint32_t stylesKey_ = 0;
+    Styles styles_;
     /* Whether each slot currently has a tile BUTTON painted in it, as opposed
      * to bare background. renderDynamic() skips the button chrome on a content
      * change because a tile's frame is identical from page to page -- but that
@@ -165,4 +175,5 @@ private:
      * renderStatic() static_asserts. */
     static constexpr uint8_t MAX_TILES = 9;
     bool slotHasButton_[MAX_TILES] = {};
+    bool slotDimmed_[MAX_TILES] = {};      // that frame is a dimmed tile's
 };

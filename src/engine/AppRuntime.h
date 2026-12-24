@@ -12,10 +12,16 @@
 #include <Arduino.h>
 #include "engine/AppRegistry.h"
 #include "engine/CarryOnScreen.h"
+#include "engine/CompatibilityScreen.h"
+#include "engine/ScreenKind.h"
+#include "engine/SearchScreen.h"
 #include "engine/SetupScreen.h"
 #include "engine/SplashScreen.h"
+#include "engine/TouchSwallow.h"
 #include "engine/ContentLoader.h"
 #include "engine/Game.h"
+#include "engine/IdleClock.h"
+#include "engine/KeptGames.h"
 #include "engine/LauncherApp.h"
 #include "engine/Savers.h"
 #include "games/GameInstances.h"
@@ -50,6 +56,11 @@ private:
         uint8_t argsMin;
         uint8_t argsMax;
         void (BrainoApp::*run)(int argc, char** argv, Print& out);
+        /* With no arguments the command only reads the device, and is open
+         * whatever its capability: `wasm` lists what is in the apps folder
+         * openly, while `wasm <name>` runs one and needs the PIN. The one place a row's gate depends on its
+         * arguments, and it is said here, by the row, not by a string. */
+        bool bareIsRead = false;
     };
     /* One row per device setting, behind `get` and `set`
      * (AppRuntimeConsoleSettings.cpp). `set` returns nullptr on success or
@@ -86,6 +97,22 @@ private:
     void cmdLevel(int argc, char** argv, Print& out);
     void cmdLook(int argc, char** argv, Print& out);
     void cmdNotice(int argc, char** argv, Print& out);
+#if GUME_CARD_GAMES
+    // AppRuntimeWasm.cpp: the WebAssembly spike's apps on the card
+    void cmdWasm(int argc, char** argv, Print& out);
+    void cmdWasmPut(int argc, char** argv, Print& out);
+    /* Discovery: a card's apps arriving on the launcher, with a notice. */
+    void tickWasmShelf(uint32_t nowMs);
+    void settleCardGames();
+    /* The daily update check, told whether a game from a card is open and
+     * whether the card watcher runs; it may ask the watcher to stop. */
+    void tickCardsUpdateCheck();
+    bool updateWantsCardsQuiet_ = false;
+    bool shelfFirst_ = true;
+    uint8_t shelfOnCard_ = 0;
+    uint32_t shelfReadingMs_ = 0;   // when "Reading the card" went up, 0 if not
+    char shelfResult_[48] = {0};     // the words that follow it
+#endif
     void replyIdentify(Print& out);
     void repaintAfterConsoleChange();
     void refreshAfterProfileChange();
@@ -159,6 +186,8 @@ public:
                         NearbyTurn& out) override;
     uint32_t nearbyPeerSilentMs(const char* deviceId) override;
     void openSettings() override;
+    void openSearch() override;
+    void showCompatibilityFrom(const AppDefinition& app) override;
     const char* headerNotice() override { return headerNotice_; }
     void openWifi() override;
     void openProfiles() override;
@@ -187,6 +216,12 @@ public:
     static constexpr uint32_t LOCK_HOLD_MS = 900;
     /* Resistive contact drops out mid-hold. Forgive gaps up to this long. */
     static constexpr uint32_t LOCK_CONTACT_GRACE_MS = 150;
+    /* How soon a contact that dropped out is still the same finger, after a
+     * change of screen (TouchSwallow.h). A read or two on a resistive panel,
+     * and shorter than anyone lifts a finger and puts it back; none on a
+     * capacitive one. */
+    static constexpr uint32_t TOUCH_DROPOUT_MS =
+        BOARD.touch.kind == TouchKind::ResistiveXpt2046 ? 60 : 0;
     /* Nobody unlocked: go back where we came from rather than sitting lit. */
     static constexpr uint32_t LOCK_TIMEOUT_MS = 12000;
 
@@ -211,18 +246,30 @@ private:
     uint8_t rotationForActiveScreen();
     void applyRotation(uint8_t rotation);
     void leaveActiveGame();
+    /* A screen in the screen arena (engine/ScreenArena.h) that moves to
+     * another screen from inside its own update() would be destroyed, and
+     * the next one built in the same bytes, while its update() is still on
+     * the stack. So while such a screen is updating, a move is held here and
+     * made as soon as update() returns, in the same frame: deferMove() says
+     * whether it held one, runDeferredMove() makes it. */
+    enum class DeferredMove : uint8_t { None, Home, Launch, Setup };
+    bool deferMove(DeferredMove move, const AppDefinition* app);
+    void runDeferredMove();
     /* What the console keeps for a player between two visits to a game
-     * (AppRuntimeKeep.cpp): the game itself until the console is switched
-     * off, and the level reached in it for good. */
-    struct KeptGame {
-        uint32_t leftAtMs = 0;
-        uint8_t profile = 0;
-        uint8_t epoch = 0;
-        Game::Keep how = Game::Keep::No;
-    };
+     * (AppRuntimeKeep.cpp): the game itself until another is opened or the
+     * console is switched off, and the level reached in it for good. */
+    using KeptTable = KeptGames::Table<Game::Keep, PLAYABLE_APP_COUNT>;
+    static_assert(Game::Keep{} == Game::Keep::No, "the table's empty entry is Keep::No");
+    /* app's place in kept_, or 0xFF for anything that has none: a system
+     * app, the hidden `wasm` entry, a game from a card. Only the registry's
+     * own playable games are built in the games' arena. */
+    static uint8_t keptIndex(const AppDefinition& app);
     void noteGameLeft();
     Game::Keep keptHow(const AppDefinition& app);
     void enterApp(const AppDefinition& app, bool carryOn, uint32_t awayMs);
+    /* The screen for app -- for a game, from the games' arena, forgetting the
+     * kept game it replaces. */
+    Game& gameFor(const AppDefinition& app);
     void askCarryOn(const AppDefinition& app);
     /* An invitation's notice was pressed: ask "Play <game>?" in front of it,
      * and on Join open the game with joinFrom_ set (nearbyTakeJoin()). */
@@ -236,9 +283,14 @@ private:
      * settleSplash() goes on into the game once it is done. */
     void showSplash(const AppDefinition& app);
     void settleSplash();
+    /* A game this console does not play (GameNeeds.h) opens on the
+     * Compatibility screen instead: what it needs, what this console gives,
+     * where it does play. The game is never built. OK goes Home. */
+    void showCompatibility(const AppDefinition& app);
+    void settleCompatibility();
     /* The first-time setup and the administrator's tour (AppRuntimeSetup.cpp).
-     * setupOpen_ from the first step to the last, the Wi-Fi screen it opens
-     * included: goHome() and openSettings() come back to it while it is set. */
+     * setupOpen_ from the first step to the last, the Wi-Fi and Nearby
+     * screens it opens included: goHome() and openSettings() come back to it while it is set. */
     void firstScreen(bool hadPlayers);
     void startSetup(SetupFlow::Mode mode);
     void showSetup();
@@ -278,6 +330,17 @@ private:
 
     const AppDefinition& appById(const char* id) const;
     void launch(const AppDefinition& app);
+    /* True for a game from a card the active player was not given
+     * (WasmShelf::mayRun()): the administrator's until given, and never
+     * Guest's. openApp() and launch() refuse it; false for every other app,
+     * and in a build without card games. */
+    bool cardGameRefused(const AppDefinition& app);
+    /* The same about the card game that is up -- open, on its splash, or on
+     * the page that says why it is not played here -- asked by its file's
+     * name (WasmShelf::mayRunFile()), because its entry on the shelf may be
+     * another game's since it was opened. The way back from an idle, the
+     * look every ten seconds and the end of a splash ask it. */
+    bool openCardGameRefused();
 
     void enterScreenSaver();
     void enterSleep();
@@ -313,6 +376,12 @@ private:
      * nothing, which is the right thing to be holding until somebody
      * chooses again. */
     void endAdminSessionForIdle();
+    /* The same end for a console nobody has been at the controls of while a
+     * room played on its phones (idle_): it has not gone idle, so there is no
+     * way in or out to do it on, and it is done where the console stands. */
+    void endAdminSessionUnderPlay(uint32_t nowMs);
+    /* Settings' "Idle after", in the unit idle_ counts in. */
+    uint32_t idleAfterMs() { return static_cast<uint32_t>(board_.screenSaverSeconds()) * 1000UL; }
 
     /* The lock screen -- an accidental-touch guard, nothing to do with the
      * admin PIN. Coming out of the saver or out of panel sleep, a single
@@ -330,6 +399,13 @@ private:
     Rect activeLockRect();
     /** Where the mute control is on whatever screen is up right now. */
     Rect activeSpeakerRect();
+    /** Where the phone control is, or empty where phones are not offered. */
+    Rect activePhoneRect();
+    /** Where the rotation lock is, or empty where no pose turns the screen. */
+    Rect activeRotateRect();
+    /* Lock or free the screen's turning from the header: Auto off, holding the
+     * way the device is held now, or Auto on again. */
+    void toggleRotationLock();
     /* Mute or unmute from the header, without Settings and without the admin
      * PIN. See the comment on the definition for why that gate is absent. */
     void toggleMute();
@@ -365,11 +441,11 @@ private:
      * strip repaint, and a screen already due a full render absorbs it. */
     void requestChromeRender();
 
-    /* Raise, escalate and retire the "charge me" strip. Cheap enough to call
+    /* Raise, escalate and retire the "charge me" notice. Cheap enough to call
      * every frame -- it reads the cached battery sample and returns early
      * until BATTERY_CHECK_MS has passed. */
     void tickBatteryWarning(uint32_t nowMs);
-    /* Raises the "newer firmware exists" strip. Every player sees it, not just
+    /* Raises the "newer firmware exists" notice. Every player sees it, not just
      * the admin: a parent who is not holding the device has no other way to
      * learn, and the wording tells a young player what to do about it. */
     void tickUpdateNotice(uint32_t nowMs);
@@ -400,7 +476,7 @@ private:
     void lightTestBegin(uint32_t nowMs);
     void lightTestEnd();
 
-    /* Mark the strip as needing to be looked at again: a notice has appeared,
+    /* Mark the notice as needing to be looked at again: one has appeared,
      * changed its words or gone. */
     void requestBannerRepaint();
     void composeUpdateNotice();
@@ -411,7 +487,7 @@ private:
     /* Long enough to read at a glance, and repeated rarely enough that it
      * stays a warning rather than becoming furniture a player learns to ignore.
      * A low battery is not an emergency: it has tens of minutes left at the
-     * point the strip first appears. */
+     * point the notice first appears. */
     static constexpr uint32_t BATTERY_CHECK_MS = 2000;
     static constexpr uint32_t BATTERY_BANNER_MS = 6000;
     /* Long enough to read a version number and an instruction, and no longer:
@@ -457,8 +533,15 @@ private:
     LauncherApp launcher_;
     CarryOnScreen carryOn_;
     SplashScreen splash_;
+    CompatibilityScreen compat_;
+    /* The app whose screen asked for the Compatibility screen, which its OK
+     * goes back to; nullptr when a tile did, and OK goes home. */
+    const AppDefinition* compatBack_ = nullptr;
+    SearchScreen search_;
     SetupScreen setup_;
-    KeptGame kept_[PLAYABLE_APP_COUNT];
+    /* The games left, and which one the games' arena holds: the one entry
+     * that can still be carried on (engine/KeptGames.h). */
+    KeptTable kept_;
     /* A press has reached the game since it was begun. A game opened and
      * left untouched has nothing in it to keep. */
     bool pressedInGame_ = false;
@@ -485,6 +568,9 @@ private:
 
     View view_ = View::Game;
     uint32_t heapAtLaunch_ = 0;
+    Game* updating_ = nullptr;                 // the screen whose update() is running
+    DeferredMove deferredMove_ = DeferredMove::None;
+    const AppDefinition* deferredApp_ = nullptr;
 
     float ssav_bx_ = 160.0f;
     float ssav_by_ = 120.0f;
@@ -494,7 +580,8 @@ private:
     float ssav_ry_ = 120.0f;
     bool ssav_initialized_ = false;
     View ssavPrevView_ = View::Game;
-    bool swallowTouch_ = false;
+    /* The press that brought this screen up is not the screen's. */
+    TouchSwallow touchSwallow_{TOUCH_DROPOUT_MS};
     /* This frame's keys, polled once at the top of loop(): the navigation key
      * and the typed character, on the boards that have them. On every other
      * board the struct is empty and each question below is a constant false,
@@ -629,7 +716,8 @@ private:
      * switched the wake lock off: they asked for this one. */
     bool lockOnWake_ = false;
     /* Set by endAdminSessionForIdle() when it actually demoted somebody,
-     * cleared by resumeUnderlyingScreen(). The screen that was up was drawn
+     * cleared by resumeUnderlyingScreen(), or by endAdminSessionUnderPlay()
+     * for a game that goes on. The screen that was up was drawn
      * for an admin and may be holding admin-only state mid-flight -- the
      * change-PIN pad on Settings is the sharp one: it sits ABOVE that
      * screen's own admin gate, because it is only reachable by an admin, so
@@ -698,6 +786,9 @@ private:
     uint32_t barDrawsSeen_ = 0;
 public:
     const char* topBarNotice() const { return topBarNotice_; }
+    /* What kind of screen is up: a game, a pad that asks for the PIN, or
+     * neither. The host asks before a phone may press it (ScreenKind.h). */
+    ScreenKind::Facts screenUp() const;
 private:
     /* Take the bottom strip off the panel, giving the screen the rows it
      * covered back. True if there was one. */
@@ -731,7 +822,12 @@ private:
     uint8_t batteryWarnLevel_ = 0;   // 0 none, 1 low, 2 critical
     uint32_t lastClockMinute_ = 0;
     uint32_t lastPowerPublishMs_ = 0;
-    uint32_t lastActivityMs_ = 0;
+    /* When the console was last used, and by whom: what the saver, sleep and
+     * the end of an administrator's session are counted from. */
+    IdleClock idle_;
+    /* The touch that is down, or has just come up, is a group's answer to a
+     * quiz (PhoneLink::Use::answer). */
+    bool roomsTouch_ = false;
     uint32_t screenSaverStartMs_ = 0;
 
     /* The percentage last drawn, so the battery badge updates in real time

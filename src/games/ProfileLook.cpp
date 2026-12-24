@@ -137,9 +137,9 @@ void ProfileApp::renderLook(GameHost& host) {
     if (needsFullRender()) {
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
-        tft.drawString(board.profileName(menuFor_), W / 2, 8, 4);
+        tft.drawString(board.profileName(menuFor_), W / 2, 8, Ui::Type::Display);
         Ui::drawButton(tft, gamesBackRect(W), Lang::tr("Back"), Ui::panel(), Ui::outline(),
-                       Ui::text(), false, 2);
+                       Ui::text(), false, Ui::Type::Text);
     }
 
     const uint8_t consoleTheme = static_cast<uint8_t>(board.themeMode());
@@ -160,12 +160,12 @@ void ProfileApp::renderLook(GameHost& host) {
         const char* caption = theme ? (given ? Lang::tr("Theme") : Lang::tr("Theme: the console's"))
                                     : (given ? Lang::tr("Screen saver")
                                              : Lang::tr("Screen saver: the console's"));
-        tft.drawString(caption, W / 2, capY, 1);
+        tft.drawString(caption, W / 2, capY, Ui::Type::Caption);
 
         Ui::drawButton(tft, lookArrowRect(row, false, W, H), "<", Ui::panel(), Ui::outline(),
-                       Ui::text(), false, 2);
+                       Ui::text(), false, Ui::Type::Text);
         Ui::drawButton(tft, lookArrowRect(row, true, W, H), ">", Ui::panel(), Ui::outline(),
-                       Ui::text(), false, 2);
+                       Ui::text(), false, Ui::Type::Text);
         const Rect r = lookNameRect(row, W, H);
         tft.fillRect(r.x, r.y, r.w, r.h, Ui::surface());
         tft.drawRect(r.x, r.y, r.w, r.h, Ui::outline());
@@ -174,7 +174,7 @@ void ProfileApp::renderLook(GameHost& host) {
         const char* name = theme ? Ui::themeName(static_cast<Ui::Theme>(shown))
                                  : Savers::name(static_cast<Savers::Style>(shown));
         tft.drawString(Lang::tr(name), static_cast<int16_t>(r.x + r.w / 2),
-                       static_cast<int16_t>(r.y + r.h / 2), 2);
+                       static_cast<int16_t>(r.y + r.h / 2), Ui::Type::Text);
     }
     tft.setTextDatum(TL_DATUM);
 

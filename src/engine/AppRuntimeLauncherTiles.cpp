@@ -16,6 +16,10 @@
 #include "ui/LauncherIconArt.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
+#if GUME_CARD_GAMES
+#include "wasm/SdMark.h"
+#include "wasm/WasmShelf.h"
+#endif
 
 /* What goes inside one launcher tile: its icon, title and subtitle, in either
  * orientation. Split out of AppRuntimeLauncher.cpp, which keeps the grid, the
@@ -200,12 +204,28 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
                          static_cast<int16_t>(iconX / iconScale),
                          static_cast<int16_t>(midY / iconScale));
 
-        /* Title above the line and subtitle below it, each by half its own
-         * height, so the gap between them does not grow with the tile. */
+        /* The title, 4px, then the subtitle's two lines, as one block
+         * centred on the tile's middle, so the gap between them does not
+         * grow with the tile. Like portrait, the block is laid out for two
+         * lines on EVERY tile -- titles at two heights on one page would
+         * read as a fault -- and a one-line subtitle sits in the middle of
+         * its two. */
         const int16_t titleH = title.height();
         const int16_t subH = sub.height();
+        const int16_t subPitch = static_cast<int16_t>(subH + (Lang::tall() ? 0 : 2 * sub.size));
+        const int16_t top = static_cast<int16_t>(midY - (titleH + 4 + subPitch + subH) / 2);
+        const int16_t titleY = static_cast<int16_t>(top + titleH / 2);
+        const int16_t firstY = static_cast<int16_t>(top + titleH + 4 + subH / 2);
         const int16_t textX = static_cast<int16_t>(r.x + r.w * 0.34f);
-        const int16_t textW = static_cast<int16_t>(r.w - (r.x + r.w * 0.34f - r.x) - 8);
+        const int16_t textW = static_cast<int16_t>(r.w - (r.x + r.w * 0.34f - r.x) - 4);
+#if GUME_CARD_GAMES
+        /* The card mark sits in the top right corner, at the title's height:
+         * a title from the card stops short of it. */
+        const int16_t titleW = WasmShelf::onCard(entry)
+            ? static_cast<int16_t>(textW - SdMark::W - 6) : textW;
+#else
+        const int16_t titleW = textW;
+#endif
 
         /* THE INK FOLLOWS THE FILL, which the theme chose. A fixed
          * white here is how Classic drew white labels on light grey tiles
@@ -214,12 +234,30 @@ void LauncherApp::drawTileContents(Ui::Renderer& tft, const AppDefinition& entry
         tft.setTextColor(Ui::onFill(fill), fill);
         tft.setTextDatum(ML_DATUM);
         tft.setTextSize(title.size);
-        Ui::shortenInto(tft, titleText, label, sizeof(label), textW, title.font);
-        tft.drawString(label, textX, static_cast<int16_t>(midY - subH / 2 - 2), title.font);
+        Ui::shortenInto(tft, titleText, label, sizeof(label), titleW, title.font);
+        tft.drawString(label, textX, titleY, title.font);
         tft.setTextSize(sub.size);
         tft.setTextColor(Ui::onFillSoft(fill), fill);
-        Ui::shortenInto(tft, subtitle, label, sizeof(label), textW, sub.font);
-        tft.drawString(label, textX, static_cast<int16_t>(midY + titleH / 2 + 2), sub.font);
+        char second[sizeof(label)];
+        if (wrapSubtitles && tft.textWidth(subtitle, sub.font) > textW &&
+            splitIntoTwoLines(tft, subtitle, label, second, sizeof(label), textW, sub.font)) {
+            tft.drawString(label, textX, firstY, sub.font);
+            tft.drawString(second, textX, static_cast<int16_t>(firstY + subPitch), sub.font);
+        } else {
+            Ui::shortenInto(tft, subtitle, label, sizeof(label), textW, sub.font);
+            const size_t kept = strlen(label);
+            if (kept > 1 && kept < strlen(subtitle)) {
+                strcpy(label + LangText::safeLength(label, kept - 1), ".");
+            }
+            tft.drawString(label, textX, static_cast<int16_t>(firstY + subPitch / 2), sub.font);
+        }
         tft.setTextSize(1);
     }
+#if GUME_CARD_GAMES
+    /* SPIKE: what this tile opens comes from the card, not the firmware. */
+    if (WasmShelf::onCard(entry)) {
+        SdMark::draw(tft, static_cast<int16_t>(r.x + r.w - SdMark::W - 5), static_cast<int16_t>(r.y + 5),
+                     Ui::onFill(fill), fill, true, false);
+    }
+#endif
 }

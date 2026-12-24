@@ -15,10 +15,7 @@
 #include "ui/Ui.h"
 
 #include "PencilMathCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& pencilMathAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Pencil Math: adding, taking away, times and dividing, written out on
  * squared paper one digit to a box, the way they are in an exercise book.

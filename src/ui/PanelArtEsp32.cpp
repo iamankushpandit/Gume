@@ -30,4 +30,12 @@ bool PanelArt::drawArc(TFT_eSPI&, int16_t, int16_t, int16_t, int16_t, int16_t, u
     return false;
 }
 
+bool PanelArt::drawPicture(TFT_eSPI&, uint8_t, float, float, float, float, float, uint16_t) {
+    return false;   // the mask was drawn for these pixels
+}
+
 bool PanelArt::drawsEveryLetter() { return false; }
+
+bool PanelArt::zoomsText() { return false; }   // the fonts are bitmaps
+
+void PanelArt::setTextZoom(TFT_eSPI&, uint16_t) {}

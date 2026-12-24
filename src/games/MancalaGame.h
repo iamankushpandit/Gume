@@ -13,10 +13,7 @@
 #include "games/MancalaRules.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& mancalaAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Mancala (Kalah): against the computer, two players passing one console, or
  * against another console in the room over the nearby service. The rules are
@@ -84,6 +81,8 @@ private:
     bool remote() const { return mode_ == Mode::Remote; }
     /* Over by the rules, or ended from either console. */
     bool finished() const { return board_.over || endedByUs_ || endedByThem_; }
+    /* A side's name as it is drawn: in the current language, or the other
+     * console's label, which is data. */
     const char* sideName(uint8_t player) const;
     static uint8_t slotAt(int16_t x, int16_t y);
 
@@ -143,8 +142,30 @@ private:
     uint32_t lost_ = 0;
     uint32_t drawn_ = 0;
 
-    char turnText_[32] = {0};
-    char eventText_[44] = {0};
+    /* A line of the message strip, kept as the English it is made of and
+     * composed in the current language only as it is drawn (compose()): a
+     * sentence kept translated would draw as noise after a change of
+     * language. `who` is the %s -- a side (0 or 1), NOBODY, or NAMED for
+     * `name`, a console's label, which is data -- and `a`, `b` the numbers
+     * after it, in the order the English names them. */
+    struct Line {
+        static constexpr uint8_t NOBODY = 0xFF;
+        static constexpr uint8_t NAMED = 0xFE;
+        const char* english = "";
+        uint8_t who = NOBODY;
+        uint16_t a = 0;
+        uint16_t b = 0;
+        char name[11] = {};
+        bool operator==(const Line& o) const;
+        bool operator!=(const Line& o) const { return !(*this == o); }
+    };
+    static void setLine(Line& line, const char* english, uint8_t who = Line::NOBODY,
+                        unsigned a = 0, unsigned b = 0);
+    static void setNamed(Line& line, const char* english, const char* name);
+    void compose(const Line& line, char* out, size_t size) const;
+
+    Line turn_;
+    Line event_;
 
     // ---- a nearby game -----------------------------------------------------
     /* Plies count every move of the game, by either console, so an extra
@@ -176,8 +197,9 @@ private:
     // ---- what is on the panel ----------------------------------------------
     uint8_t drawnSeeds_[Mancala::SLOTS] = {};
     uint8_t drawnLook_[Mancala::SLOTS] = {};
-    char drawnTurn_[32] = {0};
-    char drawnEvent_[44] = {0};
+    Line drawnTurn_;
+    Line drawnEvent_;
+    bool drawnLines_ = false;
     uint32_t drawnWon_ = 0xFFFFFFFF;
     uint32_t drawnLost_ = 0xFFFFFFFF;
     uint8_t drawnButtons_ = 0xFF;

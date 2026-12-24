@@ -9,6 +9,9 @@
 
 #include "SpaceGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t BLUE = 0x24BD;
@@ -16,29 +19,8 @@ constexpr uint16_t GREEN = 0x05D1;
 constexpr uint16_t RED = 0xE8E4;
 constexpr uint16_t YELLOW = 0xFEC0;
 
-constexpr AppScoreInfo SPACE_SCORE = {
-    "space", "Space", "spaceBest", "pts", false
-};
-
-constexpr AppMetadata SPACE_METADATA = {
-    "space",
-    "Space",
-    "Space Quiz",
-    "Planets & the air above.",
-    "Space",
-    "The solar system, and the air above us.",
-    &SPACE_SCORE,
-    LauncherIcon::Space,
-    38,
-    true,
-};
-
 /* The questions, their levels and the four generators are in SpaceCourse.h,
  * where test/host/space_course_test.cpp checks every one fits the screen. */
-}
-
-const AppMetadata& spaceAppMetadata() {
-    return SPACE_METADATA;
 }
 
 const char* SpaceGame::title() const {
@@ -72,8 +54,11 @@ uint8_t SpaceGame::level() const {
  * 137px at font 2 and 126 at font 1, and a half-width portrait button has
  * 92px for it. So the answers are four full-width rows (206px of label
  * room, every option at font 2), the frame the knowledge games share, and
- * the fact after an answer gets a third line, which the narrower strip
- * needs. Every draw and hit test asks layoutFor() with the canvas it has
+ * the fact after an answer is Text, on up to three lines: it is a sentence,
+ * and in Caption it was the small print the owner found far too small. The
+ * answers gave the strip 16 rows for it (34-row steps, 30-row buttons) and
+ * every fact in SpaceCourse.h fits. Landscape keeps its strip one Caption
+ * line high for now. Every draw and hit test asks layoutFor() with the canvas it has
  * now, so a device pivoted mid-question redraws it the other way up. */
 namespace {
 struct Layout {
@@ -82,7 +67,8 @@ struct Layout {
     uint8_t cols;                             // answers per row
     int16_t colStep, rowStep;
     int16_t noteX;                            // the strip between panel and answers
-    uint8_t factLines;                        // lines of font 1 the fact may take there
+    uint8_t factLines;                        // lines the fact may take there
+    uint8_t factType;                         // and the role it is set in
     int16_t headerW;                          // each half of the counters
     bool centreNote;                          // the note centred in its strip, or at its top
 };
@@ -90,11 +76,11 @@ struct Layout {
 constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
         ? Layout{12, 66, static_cast<int16_t>(w - 24), 62,
-                 12, 168, static_cast<int16_t>(w - 24), 34, 1, 0, 38,
-                 12, 3, static_cast<int16_t>(w / 2 - 10), true}
+                 12, 184, static_cast<int16_t>(w - 24), 30, 1, 0, 34,
+                 12, 3, Ui::Type::Text, static_cast<int16_t>(w / 2 - 10), true}
         : Layout{20, 66, 280, 58,
                  18, 144, 132, 38, 2, 152, 46,
-                 14, 2, 150, false};
+                 14, 2, Ui::Type::Caption, 150, false};
 }
 
 /* The note strip runs from the panel's bottom edge to the first answer, so
@@ -120,14 +106,20 @@ static_assert(LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_D
               "the answers would leave the canvas");
 static_assert(LAND.panelH >= 3 * 18 && PORT.panelH >= 3 * 18,
               "the question panel cannot hold three lines of font 2");
-/* Fact lines are 10px apart and font 1 is 8px tall. */
-static_assert(noteH(LAND) >= (LAND.factLines - 1) * 10 + 8 && noteH(PORT) >= (PORT.factLines - 1) * 10 + 8 &&
+/* A fact's lines are its role's height apart, plus 2 rows in Caption and 1
+ * in Text -- drawNote() steps by the same. */
+constexpr int16_t factBlock(const Layout& l) {
+    return static_cast<int16_t>((l.factLines - 1) * (Ui::Type::height(l.factType) +
+                                                     (l.factType == Ui::Type::Text ? 1 : 2)) +
+                                Ui::Type::height(l.factType));
+}
+static_assert(noteH(LAND) >= factBlock(LAND) && noteH(PORT) >= factBlock(PORT) &&
                   noteH(LAND) >= 16 && noteH(PORT) >= 16,
               "the note strip cannot hold its prompt or its fact");
 /* What space_course_test.cpp holds the course to, against these: a question
  * in three lines of 36 characters (landscape) or 25 (portrait: 200px at
  * font 2's widest common advance, 8px), a fact in two lines of 48 (288px at
- * font 1's 6px) or three of 36 (216px), an option in 20 characters (160px
+ * font 1's 6px) or three of Text in 216px, measured, an option in 20 characters (160px
  * at 8px, inside a 206px portrait row). */
 static_assert(PORT.panelW - 16 >= 25 * 8 && PORT.noteX + 36 * 6 <= GAME_CANVAS_HEIGHT - PORT.noteX &&
                   PORT.buttonW - 10 >= 20 * 8,
@@ -155,7 +147,9 @@ Rect SpaceGame::noteRect(int16_t w, int16_t h) const {
 
 void SpaceGame::newQuestion() {
     item_ = deck_.next(esp_random());
-    SpC::make(level(), item_, esp_random(), q_);
+    madeLevel_ = level();
+    madeSeed_ = esp_random();
+    makeQuestion();
 
     for (uint8_t i = 0; i < 4; ++i) {
         order_[i] = i;
@@ -248,8 +242,19 @@ void SpaceGame::update(AppContext& host, const TouchPoint& touch) {
     }
 }
 
+void SpaceGame::makeQuestion() {
+    SpC::make(madeLevel_, item_, madeSeed_, q_, Lang::tr);
+    madeIn_ = Lang::current();
+}
+
 void SpaceGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    /* The question was written in the language that was current when it
+     * was made. A change of language reaches a game as a full repaint --
+     * kept and come back to, or changed from the serial console while it
+     * is up -- so the same question is written again here, from the same
+     * level, item and seed, before anything of it is drawn. */
+    if (madeIn_ != Lang::current()) makeQuestion();
     Ui::clear(tft);
     host.drawTopBar(title());
 
@@ -283,7 +288,7 @@ void SpaceGame::drawQuestion(Ui::Renderer& tft) {
         needed = Ui::wrapLines(tft, q_.text, textW, font, lines, 3);
     }
     const uint8_t shown = min<uint8_t>(needed, 3);
-    const int16_t lineH = font == 2 ? 18 : 11;
+    const int16_t lineH = max<int16_t>(font == 2 ? 18 : 11, Lang::lineHeight(font));
     int16_t y = static_cast<int16_t>(r.y + (r.h - shown * lineH) / 2);
 
     tft.setTextColor(Ui::text(), Ui::panel());
@@ -308,26 +313,31 @@ void SpaceGame::drawNote(Ui::Renderer& tft) {
 
     if (!answered_) {
         /* A step up names the new level over its first question. */
-        char prompt[SpC::LEVEL_LINE_MAX + 1];
+        char prompt[SpC::LEVEL_LINE_ROOM + 1];
         if (announce_) {
-            SpC::levelLine(level(), prompt, sizeof(prompt));
+            SpC::levelLine(level(), prompt, sizeof(prompt), Lang::tr);
         } else {
-            snprintf(prompt, sizeof(prompt), "Tap the answer");
+            snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
         }
-        tft.setTextColor(YELLOW, Ui::bg());
+        tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
         tft.drawString(prompt, cx,
-                       static_cast<int16_t>(l.centreNote ? r.y + (r.h - 16) / 2 : r.y + 1), 2);
+                       static_cast<int16_t>(l.centreNote ? r.y + (r.h - 16) / 2 : r.y + 1), Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         return;
     }
 
     char lines[3][Ui::WRAP_LINE_MAX];
-    const uint8_t needed = Ui::wrapLines(tft, q_.fact, r.w, 1, lines, l.factLines);
+    const uint8_t needed = Ui::wrapLines(tft, tr(q_.fact), r.w, l.factType, lines, l.factLines);
     const uint8_t shown = min<uint8_t>(needed, l.factLines);
-    tft.setTextColor(selected_ == correctButton_ ? GREEN : RED, Ui::bg());
+    const int16_t glyphH = Ui::Type::height(l.factType);
+    /* A language whose letters stand taller than the font's cell gets its
+     * own line height. */
+    const int16_t pitch = max<int16_t>(static_cast<int16_t>(glyphH + (l.factType == Ui::Type::Text ? 1 : 2)),
+                                       Lang::lineHeight(l.factType));
+    tft.setTextColor(Ui::readOn(selected_ == correctButton_ ? GREEN : RED, Ui::bg()), Ui::bg());
     for (uint8_t i = 0; i < shown; ++i) {
-        const int16_t top = l.centreNote ? static_cast<int16_t>(r.y + (r.h - (shown - 1) * 10 - 8) / 2) : r.y;
-        tft.drawString(lines[i], cx, static_cast<int16_t>(top + i * 10), 1);
+        const int16_t top = l.centreNote ? static_cast<int16_t>(r.y + (r.h - (shown - 1) * pitch - glyphH) / 2) : r.y;
+        tft.drawString(lines[i], cx, static_cast<int16_t>(top + i * pitch), l.factType);
     }
     tft.setTextDatum(TL_DATUM);
 }
@@ -349,22 +359,22 @@ void SpaceGame::renderDynamic(AppContext& host) {
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_) {
         tft.fillRect(10, HEADER_Y, l.headerW, headerH(l), Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - 10 - l.headerW), HEADER_Y, l.headerW, headerH(l), Ui::bg());
-        char buf[32];
+        char buf[96];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(level()));
-        tft.drawString(buf, 10, 35, 2);
-        snprintf(buf, sizeof(buf), "Correct %u", static_cast<unsigned>(score_));
-        tft.drawString(buf, 10, 52, 1);
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level()));
+        tft.drawString(buf, 10, 35, Ui::Type::Text);
+        snprintf(buf, sizeof(buf), tr("Correct %u"), static_cast<unsigned>(score_));
+        tft.drawString(buf, 10, 52, Ui::Type::Caption);
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
-        tft.drawString(buf, static_cast<int16_t>(w - 10), 35, 2);
+        snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 35, Ui::Type::Text);
         if (best_ > 0) {
-            snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(best_));
+            snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(best_));
         } else {
-            snprintf(buf, sizeof(buf), "Best --");
+            snprintf(buf, sizeof(buf), "%s", tr("Best --"));
         }
-        tft.drawString(buf, static_cast<int16_t>(w - 10), 52, 1);
+        tft.drawString(buf, static_cast<int16_t>(w - 10), 52, Ui::Type::Caption);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnStreak_ = streak_;
@@ -385,12 +395,12 @@ void SpaceGame::renderDynamic(AppContext& host) {
         const uint16_t fill = state == 1 ? GREEN : (state == 2 ? RED : BLUE);
         const uint16_t ink = state == 0 ? TFT_WHITE : TFT_BLACK;
         const Rect r = answerRect(i, w, h);
-        const char* label = q_.options[order_[i]];
+        const char* label = tr(q_.options[order_[i]]);
         /* An option like "Carbon dioxide" is wider than the button at font 2.
          * Measured rather than guessed: TFT_eSPI cuts a string at the viewport
          * edge with no mark, mid-word, and gen_screens.py cannot reproduce
          * that -- so a label that overflows looks fine in every mock-up. */
-        const uint8_t font = tft.textWidth(label, 2) <= r.w - 10 ? 2 : 1;
+        const uint8_t font = tft.textWidth(label, Ui::Type::Text) <= r.w - 10 ? 2 : 1;
         Ui::drawButton(tft, r, label, fill, TFT_DARKGREY, ink, false, font);
         drawnButton_[i] = state;
     }

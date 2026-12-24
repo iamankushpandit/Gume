@@ -13,6 +13,8 @@
 #include <string.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* Multiply as a course: the tables in the order they are taught, then the
  * missing number, then division as the same facts read backwards, then both
  * mixed.
@@ -68,19 +70,19 @@ constexpr uint16_t between(uint8_t lo, uint8_t hi) {
  * starts at 2: x1 has been learned, and it was filling the hard levels with
  * questions that are not hard. */
 inline constexpr LevelSpec LEVELS[] = {
-    {"Twos, fives, tens",  Kind::Tables,  bits(2) | bits(5) | bits(10), 1, 10},
-    {"Threes and fours",   Kind::Tables,  bits(3) | bits(4), 1, 10},
-    {"Mix with 0 and 1",   Kind::Tables,
+    {Lang::key("Twos, fives, tens"),  Kind::Tables,  bits(2) | bits(5) | bits(10), 1, 10},
+    {Lang::key("Threes and fours"),   Kind::Tables,  bits(3) | bits(4), 1, 10},
+    {Lang::key("Mix with 0 and 1"),   Kind::Tables,
         bits(0) | bits(1) | bits(2) | bits(3) | bits(4) | bits(5) | bits(10), 0, 12},
-    {"Sixes and eights",   Kind::Tables,  bits(6) | bits(8), 2, 12},
-    {"Sevens and nines",   Kind::Tables,  bits(7) | bits(9), 2, 12},
-    {"Elevens, twelves",   Kind::Tables,  bits(11) | bits(12), 2, 12},
-    {"All the tables",     Kind::Tables,  between(2, 12), 2, 12},
-    {"Missing number",     Kind::Missing, between(2, 12), 2, 12},
-    {"Divide by 2, 5, 10", Kind::Divide,  bits(2) | bits(5) | bits(10), 1, 12},
-    {"Divide by 3, 4, 6, 8", Kind::Divide, bits(3) | bits(4) | bits(6) | bits(8), 2, 12},
-    {"Divide by 7, 9, 11, 12", Kind::Divide, bits(7) | bits(9) | bits(11) | bits(12), 2, 12},
-    {"Times and divide",   Kind::Mixed,   between(2, 12), 2, 12},
+    {Lang::key("Sixes and eights"),   Kind::Tables,  bits(6) | bits(8), 2, 12},
+    {Lang::key("Sevens and nines"),   Kind::Tables,  bits(7) | bits(9), 2, 12},
+    {Lang::key("Elevens, twelves"),   Kind::Tables,  bits(11) | bits(12), 2, 12},
+    {Lang::key("All the tables"),     Kind::Tables,  between(2, 12), 2, 12},
+    {Lang::key("Missing number"),     Kind::Missing, between(2, 12), 2, 12},
+    {Lang::key("Divide by 2, 5, 10"), Kind::Divide,  bits(2) | bits(5) | bits(10), 1, 12},
+    {Lang::key("Divide by 3, 4, 6, 8"), Kind::Divide, bits(3) | bits(4) | bits(6) | bits(8), 2, 12},
+    {Lang::key("Divide by 7, 9, 11, 12"), Kind::Divide, bits(7) | bits(9) | bits(11) | bits(12), 2, 12},
+    {Lang::key("Times and divide"),   Kind::Mixed,   between(2, 12), 2, 12},
 };
 inline constexpr uint8_t LEVEL_COUNT = sizeof(LEVELS) / sizeof(LEVELS[0]);
 
@@ -222,8 +224,8 @@ struct Question {
     uint8_t correct = 0;            // which option is the answer
 
     const char* prompt() const {
-        if (op == Op::Divide) return "Tap the answer";
-        return hidden == 2 ? "Tap the product" : "Tap the missing number";
+        if (op == Op::Divide) return Lang::key("Tap the answer");
+        return hidden == 2 ? Lang::key("Tap the product") : Lang::key("Tap the missing number");
     }
 
     /* The text either side of the operator. */
@@ -485,10 +487,11 @@ inline Question makeQuestion(uint8_t level, uint16_t item, uint32_t rnd) {
 }
 
 /* "Level 4: Sixes and eights", for the prompt line after a climb. */
-inline void levelBanner(char* out, size_t size, uint8_t level) {
-    snprintf(out, size, "Level %u: %s", static_cast<unsigned>(level), spec(level).name);
+inline void levelBanner(char* out, size_t size, uint8_t level, Lang::Words tr = Lang::asIs) {
+    snprintf(out, size, tr("Level %u: %s"), static_cast<unsigned>(level), tr(spec(level).name));
 }
-/* "Level 12: " plus the longest name, and its terminator. */
-inline constexpr size_t BANNER_SIZE = 10 + LEVEL_NAME_MAX + 1;
+/* "Level 12: " plus the longest name, and its terminator -- three times over,
+ * for a translation: a letter may be two bytes, and a word longer. */
+inline constexpr size_t BANNER_SIZE = 3 * (10 + LEVEL_NAME_MAX + 1);
 
 }   // namespace MultiplicationCourse

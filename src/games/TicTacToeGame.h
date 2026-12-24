@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& ticTacToeAppMetadata();
+#include "catalog/GameListings.h"
 
 class TicTacToeGame : public AppGame {
 public:
@@ -39,7 +36,8 @@ private:
     char cells_[9] = {};
     char turn_ = 'X';
     bool gameOver_ = false;
-    String message_;
+    /* The English line, one of a fixed set of literals; tr() as it is drawn. */
+    const char* message_ = "";
     uint32_t xWins_ = 0;
     uint32_t oWins_ = 0;
     uint32_t draws_ = 0;
@@ -47,11 +45,10 @@ private:
     /* What is on the panel. A cell is repainted only when its mark changes,
      * which on this screen means exactly one cell per move. */
     char drawnCells_[9] = {};
-    /* A fixed buffer, not a String. message_ is one already -- that is the
-     * screen's own long-standing debt -- but a SECOND one rewritten on every
-     * message change is heap churn the memory rule exists to refuse, and
-     * check_frame_rules.py caught it as soon as it was written. */
-    char drawnMessage_[16] = {0};
+    /* The line on the panel, as the English literal it was drawn from: a
+     * pointer, so a change is one comparison and nothing is copied. A full
+     * repaint (a change of language included) clears it. */
+    const char* drawnMessage_ = nullptr;
     uint32_t drawnX_ = 0xFFFFFFFF;
     uint32_t drawnO_ = 0xFFFFFFFF;
     uint32_t drawnD_ = 0xFFFFFFFF;

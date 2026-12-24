@@ -1,0 +1,391 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+//
+// Part of Braino! -- https://github.com/iamankushpandit/Gume
+// Free software under GPL-3.0-or-later. Reusing any part of this file, in
+// any work, must keep this notice, credit iamankushpandit as the
+// author, and stay under the same licence with corresponding source
+// offered. See LICENSE and NOTICE.md.
+
+// Host-side test of the group games' own screens: the real controller, the
+// eight real games and the real stage (host/src/HostParty*.cpp,
+// HostStage.cpp), drawn in the television's own typeface.
+//
+//  - Every game's instructions are on the list of games and in its lobby to
+//    the last word, in all five languages, on a television and on a 4:3
+//    panel, and no smaller than can be read across a room. They used to stop
+//    at the fifth line of a card, wherever the sentence was.
+//  - No two lines of them touch, in any language: Hindi's marks stand above
+//    a capital and hang below the line, so its lines keep their distance.
+//  - Name one shows every answer given; it used to stop at twelve.
+//  - The games take their questions from BRAINO_SEED's generator: the same
+//    seed asks the same, another seed something else. A game that seeds
+//    itself from the system fails here.
+//
+// Run by CI through tools/run_host_tests.py; by hand, from the repository's
+// root:
+//
+//   g++ -std=c++17 -O2 -Wall -Wextra -I test/host/stage -I host/src -I src -I src/games -I host/shim test/host/party_stage_test.cpp host/src/HostParty.cpp host/src/HostPartyMap.cpp host/src/HostPartyDraw.cpp host/src/HostPartyBluff.cpp host/src/HostPartySpell.cpp host/src/HostPartyRace.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/PartyContent.cpp host/src/PartyWorldMap.cpp host/src/PartyQuizzes.cpp host/src/HostText.cpp host/src/HostLangUtf8.cpp host/src/HostLangStrings.cpp host/src/HostLangGlyphs.cpp src/games/ElementData.cpp src/games/ElementDataTable.cpp src/games/GreWordTable.cpp src/ui/Lang.cpp src/ui/LangText.cpp -o party_stage_test && ./party_stage_test
+//
+// `./party_stage_test <folder>` also writes every one of those screens there
+// as a .ppm, to be looked at.
+#include "HostTextRun.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+/* Every run of text the stage puts on the screen, as it is drawn. */
+struct Drawn {
+    std::string text;
+    int capPx;
+};
+static std::vector<Drawn> drawn;
+namespace HostTextRun {
+template <typename Each>
+int walkSeen(const char* s, int capPx, Each each) {
+    drawn.push_back(Drawn{s, capPx});
+    return walk(s, capPx, each);
+}
+}   // namespace HostTextRun
+#define walk walkSeen
+#include "../../host/src/HostStage.cpp"
+#undef walk
+
+#include "AnswerGrid.h"
+#include "HostParty.h"
+#include "HostPartyGame.h"
+#include "HostSeed.h"
+#include "PartyContent.h"
+#include "PartyQuiz.h"
+#include "PartyRules.h"
+#include "ui/Lang.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <sstream>
+
+static int failures = 0, checks = 0;
+#define CHECK(c)                                                         \
+    do {                                                                 \
+        ++checks;                                                        \
+        if (!(c)) {                                                      \
+            ++failures;                                                  \
+            std::printf("FAIL line %d: %s\n", __LINE__, #c);             \
+        }                                                                \
+    } while (0)
+
+uint32_t HostSeed::of(uint32_t stream) {
+    const char* seed = std::getenv("STAGE_SEED");
+    return (seed ? static_cast<uint32_t>(std::atoi(seed)) : 1u) + stream * 0x9E3779B9u;
+}
+const PartyQuiz::Source* PartyQuiz::pictureSources(int& count) {
+    count = 0;
+    return nullptr;
+}
+
+static Party::Room room;
+static uint32_t now = 1000;
+static const char* folder = nullptr;
+
+struct Size {
+    int w, h, unit;
+    const char* name;
+};
+/* A 720p and a 1080p television, and the RG40XX V's own 4:3 panel. */
+static const Size SIZES[] = {{1280, 720, 3, "720p"}, {1920, 1080, 4, "1080p"}, {640, 480, 2, "640x480"}};
+
+static void paint(const Size& s, const std::string& name) {
+    drawn.clear();
+    HostParty::tick(now);
+    HostPhones::Overlay out;
+    HostQr::Code none;
+    /* A url of its own each time, so that it is always painted. */
+    static int n = 0;
+    CHECK(HostParty::overlay(out, s.w, s.h, s.unit, std::string(static_cast<size_t>(1 + ++n % 2), ' '), none));
+    if (!folder || !out.argb) return;
+    const std::string path = std::string(folder) + "/" + name + "-" + s.name + ".ppm";
+    if (FILE* f = std::fopen(path.c_str(), "wb")) {
+        std::fprintf(f, "P6\n%d %d\n255\n", s.w, s.h);
+        for (int i = 0; i < s.w * s.h; ++i) {
+            const uint32_t p = out.argb[i];
+            const unsigned char rgb[3] = {static_cast<unsigned char>(p >> 16), static_cast<unsigned char>(p >> 8),
+                                          static_cast<unsigned char>(p)};
+            std::fwrite(rgb, 1, 3, f);
+        }
+        std::fclose(f);
+    }
+}
+
+/* The capital, in real pixels, `said` was drawn at, all of its words in
+ * order and nothing between them; 0 when they are not all there. */
+static int saidAt(const std::string& said) {
+    std::vector<std::string> words;
+    std::istringstream in(said);
+    for (std::string w; in >> w;) words.push_back(w);
+    for (size_t from = 0; from < drawn.size(); ++from) {
+        size_t w = 0;
+        int cap = 0;
+        for (size_t d = from; d < drawn.size() && w < words.size(); ++d) {
+            std::istringstream line(drawn[d].text);
+            bool fits = true;
+            for (std::string l; fits && line >> l;) fits = w < words.size() && l == words[w] && ++w;
+            if (!fits) break;
+            cap = cap ? std::min(cap, drawn[d].capPx) : drawn[d].capPx;
+            if (w == words.size()) return cap;
+        }
+    }
+    return 0;
+}
+
+static void instructions() {
+    HostParty::Game* const games[] = {&HostParty::mapGame(),  &HostParty::drawGame(), &HostParty::bluffGame(),
+                                      &HostParty::spellGame(), &HostParty::raceGame(), &HostParty::moreGame(),
+                                      &HostParty::namesGame(), &HostParty::quizGame()};
+    int least[2][3] = {{99, 99, 99}, {99, 99, 99}};
+    for (uint8_t l = 0; l < Lang::COUNT; ++l) {
+        Lang::setCurrent(static_cast<Lang::Id>(l));
+        const std::string lang = Lang::englishName(Lang::current());
+        for (int s = 0; s < 3; ++s) {
+            /* The height of a capital, as a share of the picture's: about
+             * 1/70 on the list, whose cards are for the leader to choose
+             * from, and 1/40 in the lobby, which the room reads. */
+            const int listFloor = SIZES[s].h * 14 / 1000, lobbyFloor = SIZES[s].h * 25 / 1000;
+            HostParty::close();
+            HostParty::open();
+            paint(SIZES[s], "list-" + lang);
+            for (HostParty::Game* g : games) {
+                const int cap = saidAt(Lang::tr(g->howTo()));
+                least[0][s] = std::min(least[0][s], cap);
+                if (cap < listFloor) std::printf("  ... %s, %s, on the list at %s: %d\n", g->id(), lang.c_str(), SIZES[s].name, cap);
+                CHECK(cap >= listFloor);
+            }
+            for (HostParty::Game* g : games) {
+                HostParty::message(0, std::string("pick ") + g->id(), now);
+                while (!g->choosing().empty()) HostParty::message(0, "choose 0", now);
+                paint(SIZES[s], std::string("lobby-") + g->id() + "-" + lang);
+                const int cap = saidAt(Lang::tr(g->howTo()));
+                least[1][s] = std::min(least[1][s], cap);
+                if (cap < lobbyFloor) std::printf("  ... %s, %s, in the lobby at %s: %d\n", g->id(), lang.c_str(), SIZES[s].name, cap);
+                CHECK(cap >= lobbyFloor);
+                HostParty::message(0, "pick list", now);
+            }
+        }
+    }
+    for (int s = 0; s < 3; ++s) {
+        std::printf("smallest capital at %s: %d px on the list, %d px in the lobby\n", SIZES[s].name, least[0][s], least[1][s]);
+    }
+    Lang::setCurrent(Lang::Id::English);
+}
+
+/* What fit() promises any caller: every word, in the height asked for. */
+static void paragraphs() {
+    HostStage::Canvas c;
+    c.resize(640, 480, 2);
+    std::string s;
+    for (int words = 1; words <= 60; ++words) {
+        s += (words > 1 ? " " : "") + std::string("word") + std::to_string(words);
+        for (int lines = 1; lines <= 6; ++lines) {
+            const HostStage::Paragraph p = c.fit(s, 150, 8, 14, lines);
+            std::string all;
+            for (const std::string& l : p.lines) all += (all.empty() ? "" : " ") + l;
+            CHECK(all == s);
+            CHECK(p.depth() <= (lines - 1) * 14 + 0.02f || p.cap * 2 < 4);
+            CHECK(p.cap <= 8);
+        }
+    }
+    CHECK(c.fit("", 100, 8, 14, 3).lines.empty());
+}
+
+/* The clear rows, in real pixels, between two lines of text drawn centred,
+ * the second's baseline `down` below the first's: the least over every
+ * column both have ink in, 99 where they share none. */
+static int clearRows(const std::string& above, const std::string& below, int capPx, int down) {
+    std::vector<int> low(4000, -9999), high(4000, 9999);
+    const auto ink = [&](const std::string& s, bool first) {
+        const int left = 2000 - HostTextRun::width(s.c_str(), capPx) / 2;
+        HostTextRun::walk(s.c_str(), capPx, [&](const HostText::Glyph& g, int gx, int gy) {
+            for (int j = 0; j < g.h; ++j) {
+                for (int i = 0; i < g.w; ++i) {
+                    const int x = left + gx + g.xoff + i, y = gy + g.yoff + j;
+                    if (g.alpha[j * g.w + i] < 64 || x < 0 || x >= 4000) continue;
+                    if (first) low[x] = std::max(low[x], y);
+                    else high[x] = std::min(high[x], y + down);
+                }
+            }
+        });
+    };
+    ink(above, true);
+    ink(below, false);
+    int least = 99;
+    for (int x = 0; x < 4000; ++x) {
+        if (low[x] > -9999 && high[x] < 9999) least = std::min(least, high[x] - low[x] - 1);
+    }
+    return least;
+}
+
+/* The instructions in the shapes the list and the lobby ask fit() for, and
+ * in others round them, so that the lines fall many ways. */
+static void lineGaps() {
+    HostParty::Game* const games[] = {&HostParty::mapGame(),  &HostParty::drawGame(), &HostParty::bluffGame(),
+                                      &HostParty::spellGame(), &HostParty::raceGame(), &HostParty::moreGame(),
+                                      &HostParty::namesGame(), &HostParty::quizGame()};
+    for (uint8_t l = 0; l < Lang::COUNT; ++l) {
+        Lang::setCurrent(static_cast<Lang::Id>(l));
+        int least = 99, touching = 0;
+        for (const Size& s : SIZES) {
+            HostStage::Canvas c;
+            c.resize(s.w, s.h, s.unit);
+            for (HostParty::Game* g : games) {
+                const std::string how = Lang::tr(g->howTo());
+                for (const float cap : {4.f, 5.5f}) {
+                    for (int wide = 14; wide <= 38; wide += 3) {
+                        for (const int lines : {4, 6}) {
+                            const HostStage::Paragraph p = c.fit(how, wide * cap, cap, cap * 1.8f, lines);
+                            const int capPx = static_cast<int>(std::lround(p.cap * s.unit));
+                            if (capPx < s.h * 12 / 1000) continue;   // smaller than a game may ask for
+                            for (size_t i = 0; i + 1 < p.lines.size(); ++i) {
+                                const int gap = clearRows(p.lines[i], p.lines[i + 1], capPx,
+                                                          static_cast<int>(p.lead * s.unit));
+                                least = std::min(least, gap);
+                                touching += gap < 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        std::printf("lines in %s: %d clear rows at the least, %d touching\n", Lang::englishName(Lang::current()), least,
+                    touching);
+        CHECK(touching == 0);
+    }
+    Lang::setCurrent(Lang::Id::English);
+}
+
+static std::string field(const std::string& json, const char* name) {
+    const std::string key = std::string("\"") + name + "\":\"";
+    const size_t at = json.find(key);
+    return at == std::string::npos ? "" : json.substr(at + key.size(), json.find('"', at + key.size()) - at - key.size());
+}
+
+/* Eight players, three answers each, all of them different, or as many as
+ * the longest of the console's lists has for one letter. */
+static void answers() {
+    int most = 0;
+    for (int i = 0; i < PartyContent::NAME_LIST_COUNT; ++i) {
+        const PartyContent::NameList& l = PartyContent::NAME_LISTS[i];
+        for (char c = 'a'; c <= 'z'; ++c) most = std::max(most, PartyRules::namesWith(c, l.names, l.count));
+    }
+    most = std::min(most, 24);
+    std::printf("most answers to one question: %d\n", most);
+    CHECK(most > 12);
+    for (const int want : {5, 12, most}) {
+        std::vector<std::string> given;
+        const PartyContent::NameList* list = nullptr;
+        for (int tries = 0; tries < 4000 && static_cast<int>(given.size()) < want; ++tries) {
+            HostParty::close();
+            HostParty::message(0, "pick names", now);
+            HostParty::message(0, "start", now);
+            const std::string told = HostParty::phoneJson(0);
+            for (int i = 0; i < PartyContent::NAME_LIST_COUNT; ++i) {
+                if (field(told, "list") == PartyContent::NAME_LISTS[i].id) list = &PartyContent::NAME_LISTS[i];
+            }
+            given.clear();
+            for (int i = 0; list && i < list->count && static_cast<int>(given.size()) < want; ++i) {
+                const std::string first = PartyRules::firstName(list->names[i]), bare = PartyRules::reduce(first.c_str());
+                if (!bare.empty() && bare[0] == field(told, "letter")[0]) given.push_back(first);
+            }
+        }
+        CHECK(static_cast<int>(given.size()) == want);
+        if (static_cast<int>(given.size()) != want) continue;
+        for (size_t i = 0; i < given.size(); ++i) {
+            HostParty::message(static_cast<int>(i % 8), "g name " + given[i], now);
+        }
+        if (want < 24) HostParty::message(0, "next", now);   // the round over with some unsaid
+        for (const Size& s : SIZES) {
+            paint(s, "names-" + std::to_string(want));
+            for (const std::string& g : given) {
+                const int cap = saidAt(g);
+                if (cap < s.h * 14 / 1000) std::printf("  ... %s, one of %d at %s: %d\n", g.c_str(), want, s.name, cap);
+                CHECK(cap >= s.h * 14 / 1000);
+            }
+        }
+    }
+    for (int n = 0; n <= 24; ++n) {
+        const AnswerGrid::Grid g = AnswerGrid::layout(n, 82, 20.4f);
+        CHECK(g.cols * g.rows >= n);
+        CHECK(g.rows * g.rowH <= 82.01f);
+        CHECK(n > 12 || g.rowH > 20.3f);
+        CHECK(g.cols == (n <= 8 ? 2 : 3));
+    }
+}
+
+/* What each game asks a phone first, on one seed. */
+static std::string questions() {
+    std::string all;
+    for (const char* id : {"map", "draw", "bluff", "spell", "race", "more", "names", "quiz"}) {
+        HostParty::close();
+        HostParty::message(0, std::string("pick ") + id, now);
+        if (std::strcmp(id, "quiz") == 0) {
+            HostParty::message(0, "choose 0", now);
+            HostParty::message(0, "choose 0", now);
+        }
+        HostParty::message(0, "start", now);
+        /* Both teams' phones, so that Spelling bee's word is among them. */
+        all += "@" + HostParty::phoneJson(0) + HostParty::phoneJson(1);
+    }
+    return all;
+}
+
+static std::string questionsOf(const char* self, const char* seed) {
+    const std::string cmd = std::string("STAGE_SEED=") + seed + " '" + self + "' --questions";
+    std::string out;
+    if (FILE* p = popen(cmd.c_str(), "r")) {
+        char buf[4096];
+        while (size_t n = std::fread(buf, 1, sizeof buf, p)) out.append(buf, n);
+        if (pclose(p) != 0) out.clear();
+    }
+    return out.empty() ? out : out.substr(out.find('@'));
+}
+
+static void seeded(const char* self) {
+    auto split = [](const std::string& s) {
+        std::vector<std::string> parts;
+        std::istringstream in(s);
+        for (std::string p; std::getline(in, p, '@');) {
+            if (!p.empty()) parts.push_back(p);
+        }
+        return parts;
+    };
+    const std::vector<std::string> a = split(questionsOf(self, "7")), b = split(questionsOf(self, "7")),
+                                   c = split(questionsOf(self, "8"));
+    CHECK(a.size() == 8 && b.size() == 8 && c.size() == 8);
+    for (size_t i = 0; i < 8 && a.size() == 8 && b.size() == 8 && c.size() == 8; ++i) {
+        CHECK(a[i] == b[i]);
+        CHECK(a[i] != c[i]);
+        if (a[i] != b[i]) std::printf("  ... one seed, two answers: %s\n      %s\n", a[i].c_str(), b[i].c_str());
+    }
+}
+
+int main(int argc, char** argv) {
+    for (const char* name : {"Ana", "Bo", "Cy", "Dee", "Eve", "Fin", "Gus", "Hal"}) {
+        int seat = -1;
+        room.join(0, 100u + static_cast<uint32_t>(name[0]), name, now, seat);
+    }
+    HostParty::attach(&room, nullptr);
+    if (argc > 1 && std::strcmp(argv[1], "--questions") == 0) {
+        /* Alone on its line: the controller logs to standard output too. */
+        const std::string q = questions();
+        std::printf("%s", q.c_str());
+        return 0;
+    }
+    if (argc > 1) folder = argv[1];
+    paragraphs();
+    instructions();
+    lineGaps();
+    answers();
+    seeded(argv[0]);
+    std::printf("party_stage_test: %d checks, %d failures\n", checks, failures);
+    return failures ? 1 : 0;
+}

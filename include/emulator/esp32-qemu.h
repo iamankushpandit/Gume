@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+//
+// Part of Braino! -- https://github.com/iamankushpandit/Gume
+// Free software under GPL-3.0-or-later. Reusing any part of this file, in
+// any work, must keep this notice, credit iamankushpandit as the
+// author, and stay under the same licence with corresponding source
+// offered. See LICENSE and NOTICE.md.
+
+#pragma once
+
+/* The board env:qemu is built for: an ESP32 in Espressif's QEMU, which
+ * models the chip, its flash and its serial port and nothing on the board
+ * around them. Not a board anybody owns, so it is not in include/boards/ --
+ * a header there is a claim of support -- and it names no GPIO of its own.
+ *
+ * It is the E32R28T-1's profile, the reference board env:app is built for,
+ * with four things taken away because QEMU cannot answer them; each of the
+ * first three stops Braino before it reaches its loop, and the fourth stops
+ * it every time it makes a sound:
+ *
+ *   - the battery sense line. QEMU has no ADC: the first conversion waits
+ *     for a done bit that never comes, and the interrupt watchdog reboots
+ *     the chip from inside Board::begin().
+ *   - the SD slot. There is no card on QEMU's SPI bus to answer a mount.
+ *   - the resistive touch panel. With no calibration stored, boot runs the
+ *     calibration wizard, which waits for three presses nobody can make.
+ *     A capacitive controller needs no calibration, so this profile says the
+ *     panel has one, on the resistive controller's own MOSI and CS lines; it
+ *     is answered by env:qemu's own touch, which takes its presses from
+ *     QEMU's second serial port (include/emulator/esp32-qemu/QemuTouch.cpp).
+ *   - the speaker. QEMU has no I2S, and with the speaker on every press
+ *     held the loop for three to four seconds -- the watchdog's stall line,
+ *     each time a cue played -- while with sound switched off no press did.
+ *     The audio task runs above the loop on the loop's core and, with no
+ *     DMA to wait for, does not let go of it. With no speaker,
+ *     Board::playSound() has nothing to play; the mute logic is the same.
+ *
+ * Everything else -- the BOOT key, the LED, the panel's own flags -- is the
+ * E32R28T-1's, so env:qemu compiles the same firmware the product does for
+ * that board, and drives outputs QEMU quietly ignores. The panel is drawn by
+ * TFT_eSPI as on the board, into QEMU's virtual RGB panel
+ * (include/emulator/esp32-qemu/QemuPanel.h). Its version says +qemu, so no
+ * build of it can be taken for the board's.
+ *
+ * Selected by env:qemu's build_src_flags (platformio.ini), never by a
+ * [board_*] section: nothing publishes it, and the web installer must never
+ * offer it. tools/esp32_qemu.py is what boots it. */
+
+#include "BoardProfile.h"
+
+/* The E32R28T-1's profile, in a namespace of its own so that this file can
+ * define BOARD. Its macros (the audio backend, the touch kind) come with it. */
+namespace gume_qemu_base {
+#include "boards/e32r28t1.h"
+}
+
+#undef GUME_TOUCH_CAPACITIVE
+#define GUME_TOUCH_CAPACITIVE 1
+#undef GUME_VERSION_TAG
+#define GUME_VERSION_TAG "qemu"
+#undef GUME_HAS_AUDIO_DAC
+#define GUME_HAS_AUDIO_DAC 0
+
+inline constexpr BoardProfile BOARD = [] {
+    BoardProfile board = gume_qemu_base::BOARD;
+    board.name = "QEMU ESP32";
+    board.idTag = "QEMU";
+
+    board.battery.adcPin = PIN_NONE;
+    board.sd.cs = PIN_NONE;
+    board.audio.speakerPin = PIN_NONE;
+    board.audio.ampEnablePin = PIN_NONE;
+    board.audio.maxVolume = 0;
+
+    board.touch.kind = TouchKind::CapacitiveFt6336u;
+    board.touch.sda = board.touch.mosi;
+    board.touch.scl = board.touch.cs;
+    board.touch.i2cAddress = 0x38;      // the FT6336U's, as the S3 boards state it
+    board.touch.i2cHz = 400000;
+    return board;
+}();

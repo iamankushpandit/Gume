@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* WHAT PERCENT TEACHES, LEVEL BY LEVEL.
  *
  * The game marked four wrong answers right -- 25% of 10 was "2", 75% of 50
@@ -54,16 +56,16 @@ struct Level {
 
 /* Pools: 8, 20, 20, 17, 70, 50, 70, 48, 60, 64. */
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Quarters of a circle", 8},
-    {"Tens", 20},
-    {"Fives", 20},
-    {"Fractions as percents", 17},
-    {"Half and a tenth", 70},
-    {"A quarter and three", 50},
-    {"Tens of percent", 70},
-    {"Fives of percent", 48},
-    {"What percent is it?", 60},
-    {"More and less", 64},
+    {Lang::key("Quarters of a circle"), 8},
+    {Lang::key("Tens"), 20},
+    {Lang::key("Fives"), 20},
+    {Lang::key("Fractions as percents"), 17},
+    {Lang::key("Half and a tenth"), 70},
+    {Lang::key("A quarter and three"), 50},
+    {Lang::key("Tens of percent"), 70},
+    {Lang::key("Fives of percent"), 48},
+    {Lang::key("What percent is it?"), 60},
+    {Lang::key("More and less"), 64},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -72,10 +74,12 @@ inline uint8_t clampLevel(uint8_t level) {
 inline uint16_t poolSize(uint8_t level) { return LEVELS[clampLevel(level) - 1].pool; }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
+/* The longest English level line, in characters: what the test holds every
+ * one to. A buffer for a translated one takes three times this. */
 constexpr uint8_t LEVEL_LINE_MAX = 32;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* How far one press of - or + moves the shading. */
@@ -108,24 +112,24 @@ struct Question {
 };
 
 /* The question above the buttons. */
-inline int prompt(const Question& q, char* out, size_t len) {
+inline int prompt(const Question& q, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     switch (q.mode) {
-        case Mode::Read: return snprintf(out, len, "What percent?");
-        case Mode::Shade: return snprintf(out, len, "Shade %u%%", static_cast<unsigned>(q.percent));
+        case Mode::Read: return snprintf(out, len, "%s", tr("What percent?"));
+        case Mode::Shade: return snprintf(out, len, tr("Shade %u%%"), static_cast<unsigned>(q.percent));
         case Mode::Fraction:
             return snprintf(out, len, "%u/%u = ?", static_cast<unsigned>(q.top),
                             static_cast<unsigned>(q.bottom));
         case Mode::Of:
-            return snprintf(out, len, "%u%% of %u = ?", static_cast<unsigned>(q.percent),
+            return snprintf(out, len, tr("%u%% of %u = ?"), static_cast<unsigned>(q.percent),
                             static_cast<unsigned>(q.base));
         case Mode::WhatPercent:
-            return snprintf(out, len, "%u is what %% of %u?", static_cast<unsigned>(q.part),
+            return snprintf(out, len, tr("%u is what %% of %u?"), static_cast<unsigned>(q.part),
                             static_cast<unsigned>(q.base));
         case Mode::MoreLess:
         default:
-            return q.more ? snprintf(out, len, "Add %u%% to %u", static_cast<unsigned>(q.percent),
+            return q.more ? snprintf(out, len, tr("Add %u%% to %u"), static_cast<unsigned>(q.percent),
                                      static_cast<unsigned>(q.base))
-                          : snprintf(out, len, "Take %u%% off %u", static_cast<unsigned>(q.percent),
+                          : snprintf(out, len, tr("Take %u%% off %u"), static_cast<unsigned>(q.percent),
                                      static_cast<unsigned>(q.base));
     }
 }

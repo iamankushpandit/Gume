@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: multiply
+
 // Host-side test of games/MultiplicationCourse.h: the twelve levels of
 // Multiply, the questions each one numbers for the deck, and the four options
 // each question offers. The header is pure C++ with no Arduino in it, and this

@@ -18,6 +18,7 @@
 #include "ui/Lang.h"
 #include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
+#include "ui/Stops.h"
 
 namespace {
 void drawCenteredFitted(Ui::Renderer& tft, const char* text, int16_t cx,
@@ -193,7 +194,7 @@ LockLayout lockLayout(int16_t w, int16_t h) {
  * The problem it solves is not security. A console in a bag or a coat pocket
  * gets pressed constantly, and a single stray press used to dismiss the saver
  * and land straight on a live screen -- mid-game, or on Settings.
- * `swallowTouch_` suppressed the *next* press after that, which never helped:
+ * The runtime suppressed the *next* press after that, which never helped:
  * the press that dismissed the saver was itself the unintended one.
  *
  * It is deliberately NOT a PIN. The admin PIN guards the admin profile and is
@@ -236,6 +237,48 @@ Rect BrainoApp::activeSpeakerRect() {
     return LauncherLayout::topBarSpeakerRect(static_cast<int16_t>(renderer_.width()));
 }
 
+Rect BrainoApp::activePhoneRect() {
+    const int16_t w = static_cast<int16_t>(renderer_.width());
+    if (activeGame_ == &launcher_) return LauncherLayout::phoneRect(board_.layoutMode(), w);
+    Rect lock{}, speaker{};
+    if (activeGame_ != nullptr &&
+        activeGame_->headerControls(w, static_cast<int16_t>(renderer_.height()), lock, speaker)) {
+        Rect phone{};
+        activeGame_->headerPhone(w, phone);
+        return phone;
+    }
+    return LauncherLayout::topBarPhoneRect(w);
+}
+
+Rect BrainoApp::activeRotateRect() {
+    const int16_t w = static_cast<int16_t>(renderer_.width());
+    if (activeGame_ == &launcher_) return LauncherLayout::rotateRect(board_.layoutMode(), w);
+    Rect lock{}, speaker{};
+    if (activeGame_ != nullptr &&
+        activeGame_->headerControls(w, static_cast<int16_t>(renderer_.height()), lock, speaker)) {
+        Rect rotate{};
+        activeGame_->headerRotate(w, rotate);
+        return rotate;
+    }
+    return LauncherLayout::topBarRotateRect(w);
+}
+
+/* THE ROTATION LOCK IS AUTO, NOT A SECOND SETTING, and like Mute it is not
+ * the administrator's alone: which way up a tablet stays is a question for
+ * whoever is holding it, and it is no more than Settings' Auto, which the
+ * lock turns off and on. Off holds the screen where it is now
+ * (Board::setAutoRotate()); on hands it back to the pose, and followPose()
+ * turns it on the next frame if the device has been turned meanwhile.
+ *
+ * Nothing on the screen moves on a lock, so only the header is asked for:
+ * the glyph is all that changed. */
+void BrainoApp::toggleRotationLock() {
+    const bool on = !board_.autoRotate();
+    board_.setAutoRotate(on);
+    board_.playSound(Sound::Select);
+    requestChromeRender();
+}
+
 /* MUTE IS NOT ADMIN-ONLY, and that is deliberate.
  *
  * Every other route to this setting is: Settings is the admin's alone
@@ -274,7 +317,7 @@ void BrainoApp::lockAndSleepNow() {
     /* The finger that pressed Lock is still on the panel. Without this the
      * Asleep branch takes that same contact as the press that wakes it, and
      * the screen lights again before it has gone dark. Cleared on release. */
-    swallowTouch_ = true;
+    touchSwallow_.change();
     enterSleep();
 }
 
@@ -311,7 +354,8 @@ void BrainoApp::enterLock() {
      * means the hold cannot start until the finger has come off, so a press
      * held through a bag can never complete the gesture however long it
      * lasts. */
-    swallowTouch_ = true;
+    touchSwallow_.change();
+    Ui::setLockStops(lockButtonRect());
     renderLock();
 }
 
@@ -345,7 +389,7 @@ void BrainoApp::updateLock(const TouchPoint& touch, uint32_t nowMs) {
     if (lockHolding_ && nowMs - lockHoldStartMs_ >= LOCK_HOLD_MS) {
         board_.beepOk();
         lockHolding_ = false;
-        lastActivityMs_ = nowMs;
+        idle_.start(nowMs);
         resumeUnderlyingScreen();
         return;
     }
@@ -353,8 +397,11 @@ void BrainoApp::updateLock(const TouchPoint& touch, uint32_t nowMs) {
     /* Nobody unlocked. Go back the way we came rather than sitting lit: a
      * lock screen burning the battery for the rest of the afternoon is the
      * failure the saver and sleep exist to prevent. SaverOnly says the panel
-     * must never blank, so that policy gets the saver back instead. */
-    if (nowMs - lockActivityMs_ > LOCK_TIMEOUT_MS) {
+     * must never blank, so that policy gets the saver back instead.
+     *
+     * Not while a room plays a group game drawn over this screen, which takes
+     * every press: nobody can hold the button, and the game would go dark. */
+    if (nowMs - lockActivityMs_ > LOCK_TIMEOUT_MS && !idle_.playing(nowMs, idleAfterMs())) {
         if (board_.idleAction() == Board::IdleAction::SaverOnly) {
             enterScreenSaver();
         } else {
@@ -419,7 +466,7 @@ void BrainoApp::renderLock() {
          * room. */
         constexpr int16_t GLYPH = 24;
         constexpr int16_t GLYPH_GAP = 8;
-        const int16_t lockedW = static_cast<int16_t>(tft.textWidth(Lang::tr("Locked"), 4));
+        const int16_t lockedW = static_cast<int16_t>(tft.textWidth(Lang::tr("Locked"), Ui::Type::Display));
         const int16_t groupW = static_cast<int16_t>(GLYPH + GLYPH_GAP + lockedW);
         const int16_t groupX = static_cast<int16_t>(W / 2 - groupW / 2);
         const int16_t lockedY = l.lockedY;
@@ -429,7 +476,7 @@ void BrainoApp::renderLock() {
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.drawString(Lang::tr("Locked"),
                        static_cast<int16_t>(groupX + GLYPH + GLYPH_GAP),
-                       lockedY, 4);
+                       lockedY, Ui::Type::Display);
         if (l.hintY >= 0) {
             tft.setTextDatum(TC_DATUM);
             tft.setTextColor(Ui::muted(), Ui::bg());
@@ -437,7 +484,7 @@ void BrainoApp::renderLock() {
         }
 
         Ui::drawButton(tft, btn, Lang::tr("Hold to unlock"), Ui::accent(), Ui::outline(),
-                       Ui::onFill(Ui::accent()), false, 2);
+                       Ui::onFill(Ui::accent()), false, Ui::Type::Text);
 
         tft.drawRoundRect(bar.x, bar.y, bar.w, bar.h, 4, Ui::outline());
         tft.setTextColor(Ui::muted(), Ui::bg());
@@ -450,7 +497,7 @@ void BrainoApp::renderLock() {
          * mock-ups cannot answer either question. */
         Serial.printf("[lock] panel=%dx%d footer=%dpx of %dpx '%s'\n",
                       static_cast<int>(W), static_cast<int>(tft.height()),
-                      static_cast<int>(tft.textWidth(Lang::tr(footer), 1)),
+                      static_cast<int>(tft.textWidth(Lang::tr(footer), Ui::Type::Caption)),
                       static_cast<int>(textMaxW), footer);
         tft.setTextDatum(TL_DATUM);
         lockPaintedPct_ = -1;

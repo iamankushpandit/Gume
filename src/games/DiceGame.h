@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& diceAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A dice roller: pick one, two or three dice and throw them.
  *

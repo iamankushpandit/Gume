@@ -48,5 +48,7 @@ export BRAINO_GIT_COMMIT BRAINO_GIT_BRANCH
 
 # The defconfig is the whole configuration: read it again every time, so a
 # change to it can never be shadowed by an older .config.
-make -C "$BR" O="$OUT" BR2_EXTERNAL="$HERE" braino_rg40xxv_defconfig >/dev/null
+# Two external trees: Braino itself, shared with every Linux image
+# (host/buildroot/), and this board's own.
+make -C "$BR" O="$OUT" BR2_EXTERNAL="$HERE/../buildroot:$HERE" braino_rg40xxv_defconfig >/dev/null
 make -C "$OUT" "$@"

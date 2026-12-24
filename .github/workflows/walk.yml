@@ -1,0 +1,226 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Walk
+
+# The PC build is the emulator every platform shares: it is src/ unchanged,
+# so a screen that cannot be reached or left there cannot be on a device
+# either. tools/walk_test.py starts it at a television's size and presses a
+# remote's keys through the first-time setup, every game, every system
+# screen, the PIN pads, the lock screen and the group games, as Guest, a
+# player and the administrator, and fails on a control that cannot be
+# reached, a screen that cannot be left, a crash or a sanitizer's report.
+#
+# Twice, each a job of the caller's: as the desktop program is built, and
+# with card games on (card-games: true, BRAINO_CARD_GAMES), as every Linux
+# card image is built. The second puts a card game in the walk's apps folder
+# -- wasm/tapsquare/, the starting game the game maker makes, compiled here
+# from its source -- and fails unless the administrator's launcher offers it
+# and it opens and is left like any other game, and unless Guest's and a
+# player's do not.
+#
+# Called, never started on its own: by ci.yml when the diff reaches the PC
+# build or the walk (tools/envs.py --reaches-host), and by release.yml on the
+# tag, with every host test as well, before anything is published. One
+# definition, so the release walks exactly what a pull request walks.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build; empty for the caller's own"
+        type: string
+        default: ""
+      host-tests:
+        description: "Also run every test in test/host/"
+        type: boolean
+        default: false
+      card-games:
+        description: "Build with card games on, and walk with a card game in the apps folder"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    name: ${{ inputs.card-games && 'walk with card games' || 'walk' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Week of the year, for the package cache
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      # Restore only: ci.yml's host job is the one that saves it.
+      - name: Restore the downloaded packages
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/apt-archives
+          key: apt-host-${{ runner.os }}-24.04-${{ steps.week.outputs.week }}
+          restore-keys: apt-host-${{ runner.os }}-24.04-
+
+      # clang and lld (wasm-ld) only for the card game, which is WebAssembly.
+      - name: Install the host build's libraries
+        env:
+          CARD_TOOLS: ${{ inputs.card-games && 'clang lld' || '' }}
+        run: |
+          mkdir -p "$HOME/apt-archives/partial"
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 -o Dir::Cache::Archives="$HOME/apt-archives" \
+            install -y --no-install-recommends cmake pkg-config libsdl2-dev libcurl4-openssl-dev $CARD_TOOLS
+
+      # The sanitizers are the point: the walk fails on a report from either,
+      # and a Release build would walk past a read of freed memory. The test
+      # hooks are how the walk knows the pairing code it types and reads the
+      # screen (BRAINO_PHONE_CODE, BRAINO_WALK_LOG); no other build reads those
+      # variables (issues 57 and 69).
+      - name: Build Braino for a PC, with the sanitizers
+        env:
+          CARD_GAMES: ${{ inputs.card-games && 'ON' || 'OFF' }}
+        run: |
+          cmake -S host -B build/walk -DCMAKE_BUILD_TYPE=Debug -DBRAINO_CARD_GAMES="$CARD_GAMES" -DBRAINO_TEST_HOOKS=ON \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          cmake --build build/walk -j "$(nproc)"
+
+      # As a card holds it: apps/<game>/game.txt and game.wasm.
+      - name: Put a card game in the walk's apps folder
+        if: inputs.card-games
+        run: |
+          sh wasm/tapsquare/build.sh
+          mkdir -p "$RUNNER_TEMP/apps/tapsquare"
+          cp wasm/tapsquare/game.txt "$RUNNER_TEMP/apps/tapsquare/game.txt"
+          cp wasm/tapsquare/tapsquare.wasm "$RUNNER_TEMP/apps/tapsquare/game.wasm"
+
+      - name: Walk every screen with a remote's keys
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+          CARD_GAMES: ${{ inputs.card-games }}
+        run: |
+          if [ "$CARD_GAMES" = true ]; then
+            python3 tools/walk_test.py build/walk/braino --apps "$RUNNER_TEMP/apps"
+          else
+            # With a motion sensor, so the header's rotation lock is walked too.
+            python3 tools/walk_test.py build/walk/braino --pose landscape
+          fi
+
+      # The consoles that are not like this PC: the Raspberry Pi, whose only
+      # screen is a television, and, with card games on, the Meta Portal+,
+      # which takes no cards. A short start of each from its own profile, and
+      # one with none to compare them with (issue 96).
+      - name: Started as a Raspberry Pi, and as a console that takes no cards
+        if: ${{ !cancelled() }}
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+          CARD_GAMES: ${{ inputs.card-games }}
+        run: |
+          if [ "$CARD_GAMES" = true ]; then
+            python3 tools/walk_consoles_test.py build/walk/braino --apps "$RUNNER_TEMP/apps"
+          else
+            python3 tools/walk_consoles_test.py build/walk/braino
+          fi
+
+      # About in every language at the 2.8-inch and the 4-inch board's sizes,
+      # with the boards' fonts: no line on Prev and Next, under the panel's
+      # outline or over another line (issue 58). In the card walk alone: that
+      # build has the page about games from a card, which the plain walk's
+      # leaves out, and every other page is the same in both.
+      - name: About's words inside its panel, in every language
+        if: ${{ inputs.card-games && !cancelled() }}
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 tools/about_fit_test.py build/walk/braino
+
+      # Every variable a test sets, set on this test build: each must do its
+      # job, or the same check on ci.yml's product build would pass because
+      # it looks for the wrong thing (issue 69).
+      - name: A test build honours the variables a test sets
+        if: ${{ !inputs.card-games && !cancelled() }}
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 tools/test_switches_test.py build/walk/braino --expect honoured
+
+      # What a phone may do (issue 72): one that never typed the television's
+      # code sends every message there is on every kind of screen and changes
+      # nothing outside a game, and three wrong PINs from phones start a wait
+      # that nothing a phone sends gets round. And how one gets there (issue
+      # 82): the join card stays while it is needed, and comes back when the
+      # network it was for has gone. And what a room playing does to the idle
+      # time (issue 83): no saver comes over it, and the administrator's
+      # session ends all the same. And that what a phone types, taps or
+      # answers arrives whole on a slow console (issue 85). The phones' code
+      # is the same with card games on, so it runs once.
+      - name: What a phone may do, with and without the code
+        if: ${{ !inputs.card-games && !cancelled() }}
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 tools/phone_guard_test.py build/walk/braino
+
+      # Games that try to reach past their own area and their own folder
+      # (wasm/sandbox/make.py writes them by hand, so no clang): nothing drawn
+      # outside the game's part of the screen, its score and slot kept in its
+      # own folder's saves/ and no key of it in the console's nvs.txt, its log
+      # heard four times a second at most and never written, and a bare .wasm
+      # neither listed nor run. The promise that a card game's data comes and
+      # goes with its card is proved here (docs/TESTS.md), and so is who may
+      # open one: the PIN on every card command, a refusal that changes
+      # nothing, and a console locked with one open waking as Guest's.
+      - name: Games that reach past the sandbox
+        if: inputs.card-games && !cancelled()
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 wasm/sandbox/check.py build/walk/braino "$RUNNER_TEMP/sandbox"
+
+      # One game in two folders, as two cards that both hold it: played from
+      # the first, which is taken away while it is open. The game must end,
+      # the second copy must not be written to, and Scores must then read the
+      # copy that is there (issue 81).
+      - name: One card game in two folders
+        if: inputs.card-games && !cancelled()
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 wasm/sandbox/two_folders.py build/walk/braino "$RUNNER_TEMP/two-folders"
+
+      # A game's screen after the lock and the saver, told to draw it again or
+      # not, Tap Square's menu among them; and a card that takes four seconds
+      # over a save, which must not end the game (issue 107).
+      - name: A card game after the console wakes
+        if: inputs.card-games && !cancelled()
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 wasm/sandbox/wake.py build/walk/braino "$RUNNER_TEMP/wake" "$RUNNER_TEMP/apps/tapsquare"
+
+      # Games that try to keep the console (wasm/stuck/make.py, by hand too):
+      # loops at load, in init() and in a frame, a loop of big memory copies,
+      # and drawing calls asked for far too much. Each must be stopped at
+      # three seconds and the console go home and still answer. This is the
+      # one test that wasm3 was really patched (tools/wasm3_patch.py) and that
+      # every way into a game is under the limit.
+      - name: Games that never stop
+        if: inputs.card-games && !cancelled()
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: python3 wasm/stuck/check.py build/walk/braino "$RUNNER_TEMP/stuck"
+
+      - name: Host tests -- every test in test/host/
+        if: inputs.host-tests && !cancelled()
+        run: python3 tools/run_host_tests.py

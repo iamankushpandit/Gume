@@ -24,28 +24,13 @@
       "delay": 0,
       "heap": 0
     },
-    "src/games/AboutApp.cpp": {
-      "String": 3,
-      "delay": 0,
-      "heap": 0
-    },
-    "src/games/AboutApp.h": {
-      "String": 1,
-      "delay": 0,
-      "heap": 0
-    },
     "src/games/FlagGame.cpp": {
-      "String": 2,
+      "String": 1,
       "delay": 0,
       "heap": 0
     },
     "src/games/MicrokuGame.cpp": {
-      "String": 5,
-      "delay": 0,
-      "heap": 0
-    },
-    "src/games/MicrokuGame.h": {
-      "String": 1,
+      "String": 2,
       "delay": 0,
       "heap": 0
     },
@@ -55,22 +40,12 @@
       "heap": 0
     },
     "src/games/StatesGame.cpp": {
-      "String": 2,
+      "String": 1,
       "delay": 0,
       "heap": 0
     },
     "src/games/SystemInfoApp.cpp": {
       "String": 35,
-      "delay": 0,
-      "heap": 0
-    },
-    "src/games/TicTacToeGame.cpp": {
-      "String": 2,
-      "delay": 0,
-      "heap": 0
-    },
-    "src/games/TicTacToeGame.h": {
-      "String": 1,
       "delay": 0,
       "heap": 0
     },
@@ -114,6 +89,11 @@
       "delay": 0,
       "heap": 0
     },
+    "src/hal/BoardAudio.cpp": {
+      "String": 0,
+      "delay": 0,
+      "heap": 2
+    },
     "src/hal/BoardNetwork.cpp": {
       "String": 12,
       "delay": 1,
@@ -122,7 +102,7 @@
     "src/hal/BoardPower.cpp": {
       "String": 0,
       "delay": 2,
-      "heap": 0
+      "heap": 1
     },
     "src/hal/BoardTouch.cpp": {
       "String": 0,
@@ -139,6 +119,21 @@
       "delay": 0,
       "heap": 0
     },
+    "src/hal/PowerMonitor.cpp": {
+      "String": 0,
+      "delay": 0,
+      "heap": 1
+    },
+    "src/hal/Watchdog.cpp": {
+      "String": 0,
+      "delay": 0,
+      "heap": 1
+    },
+    "src/main.cpp": {
+      "String": 3,
+      "delay": 1,
+      "heap": 0
+    },
     "src/ui/RowList.h": {
       "String": 3,
       "delay": 0,
@@ -153,6 +148,26 @@
       "String": 7,
       "delay": 0,
       "heap": 0
+    },
+    "src/wasm/WasmApp.cpp": {
+      "String": 0,
+      "delay": 0,
+      "heap": 10
+    },
+    "src/wasm/WasmFilesEsp32.cpp": {
+      "String": 0,
+      "delay": 0,
+      "heap": 3
+    },
+    "src/wasm/WasmShelf.cpp": {
+      "String": 0,
+      "delay": 0,
+      "heap": 1
+    },
+    "src/wasm/WasmStackEsp32.cpp": {
+      "String": 0,
+      "delay": 0,
+      "heap": 3
     }
   }
 }

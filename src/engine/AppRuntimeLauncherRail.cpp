@@ -13,6 +13,7 @@
 #include "ui/Lang.h"
 #include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
+#include "ui/PanelArt.h"
 
 /* The launcher's A-Z rail, and the one text size it writes in. Split out of
  * AppRuntimeLauncher.cpp, which keeps the grid, the paging and the header.
@@ -33,6 +34,31 @@ void LauncherApp::buildLetters(GameHost& host) {
         /* The gear's first app is in the first slot of the system page. */
         letters_.first[letters_.count - 1] = systemFrom(host.launcherPageSize());
     }
+    /* The search stop goes above the letters, where there is anything to
+     * search and a slot left for it. */
+    if (total > 0 && letters_.count > 0 && letters_.count < LetterRail::MAX_LETTERS) {
+        for (uint8_t i = letters_.count; i > 0; --i) {
+            letters_.letter[i] = letters_.letter[i - 1];
+            letters_.first[i] = letters_.first[i - 1];
+        }
+        letters_.letter[0] = LetterRail::SEARCH;
+        letters_.first[0] = 0;
+        ++letters_.count;
+    }
+}
+
+/* Whether a press is on the search stop. Asked before the scrub starts: a
+ * finger that slides onto it from a letter is still scrubbing. */
+bool LauncherApp::onSearchStop(GameHost& host, const TouchPoint& touch) {
+    Ui::Renderer& tft = host.display();
+    const int16_t w = static_cast<int16_t>(tft.width());
+    const int16_t h = static_cast<int16_t>(tft.height());
+    const Board::LayoutMode mode = host.board().layoutMode();
+    buildLetters(host);
+    const int16_t railW = LauncherLayout::railWidth(mode, w, h, letters_.count);
+    if (railW <= 0) return false;
+    const int slot = railGeometry(host, railW).letterAt(touch.x, touch.y, 2);
+    return slot >= 0 && letters_.letter[slot] == LetterRail::SEARCH;
 }
 
 /* The slot the system apps start in: the first slot of the page after the
@@ -66,7 +92,9 @@ LetterRail::Geometry LauncherApp::railGeometry(GameHost& host, int16_t railW) co
                                      letters_.count);
 }
 
-/* A box a letter, the letters on the page up now lit. Each box is a fill and
+/* A box a letter, the letters on the page up now lit. Each box has the
+ * theme's corners, as the tiles beside it do -- square in a square theme
+ * (Silver, the period ones), rounded in a rounded one -- and is a fill and
  * an outline of the same rectangle, which is what the d-pad's selector takes
  * for a control (ui/FocusRecorder.cpp, host/src/HostTftFocus.cpp): on a
  * console with keys the rail is reached and pressed like any button, with
@@ -88,13 +116,55 @@ void LauncherApp::drawRail(GameHost& host, int16_t railW, uint8_t pageSize, uint
     for (uint8_t i = 0; i < letters_.count; ++i) {
         int16_t x, y, cw, ch;
         g.cell(i, x, y, cw, ch);
-        const Rect box{static_cast<int16_t>(x + 1), static_cast<int16_t>(y + 1),
-                       static_cast<int16_t>(cw - 2), static_cast<int16_t>(ch - 2)};
-        const bool lit = letters_.onPage(i, page_, pageSize, total);
+        Rect box{static_cast<int16_t>(x + 1), static_cast<int16_t>(y + 1),
+                 static_cast<int16_t>(cw - 2), static_cast<int16_t>(ch - 2)};
+        const uint8_t font = (box.h >= 18 && box.w >= 14) ? 2 : 1;
+        /* A capital is 7 rows of font 1 and 10 of font 2, so it sits exactly
+         * in the middle of a box only of the same parity: a row off it is
+         * half a pixel high or low, which at three real pixels a logical one
+         * (a television) reads as a letter sitting low. The box gives up its
+         * bottom row instead -- or, where that would take it under the 12
+         * pixels the d-pad's selector stops on, takes one of the gap's. The
+         * bitmap fonts' capitals also leave a column
+         * or two blank at the right of their advance, so on a board the box
+         * is made odd and the letter is centred on its ink; a platform that
+         * draws its own typeface (PanelArt::drawsEveryLetter()) centres it
+         * on the advance, as that typeface's side bearings are even. */
+        const bool bitmapText = !PanelArt::drawsEveryLetter();
+        const bool glyph = letters_.letter[i] == LetterRail::SYSTEM ||
+                           letters_.letter[i] == LetterRail::SEARCH;
+        if (!glyph) {
+            constexpr int16_t SMALLEST_STOP = LetterRail::MIN_PITCH - 1;
+            if ((box.h & 1) != (font == 1 ? 1 : 0)) box.h += box.h - 1 >= SMALLEST_STOP ? -1 : 1;
+            if (bitmapText && font == 1 && (box.w & 1) == 0) box.w += box.w - 1 >= SMALLEST_STOP ? -1 : 1;
+        }
+        const bool lit = letters_.letter[i] != LetterRail::SEARCH &&
+                         letters_.onPage(i, page_, pageSize, total);
         const uint16_t fill = lit ? Ui::accent() : Ui::surface();
-        tft.fillRect(box.x, box.y, box.w, box.h, fill);
-        tft.drawRect(box.x, box.y, box.w, box.h, Ui::outline());
+        /* The tiles' radius, held to a third of the box's short side: a stop
+         * is a fraction of a tile's size, and the tiles' 6px on a 13px box
+         * would make it a pill. */
+        const int16_t shortSide = box.w < box.h ? box.w : box.h;
+        const int16_t radius = static_cast<int16_t>(Ui::cornerRadius() < shortSide / 3 ? Ui::cornerRadius()
+                                                                                       : shortSide / 3);
+        tft.fillRoundRect(box.x, box.y, box.w, box.h, radius, fill);
+        tft.drawRoundRect(box.x, box.y, box.w, box.h, radius, Ui::outline());
         const uint16_t ink = lit ? Ui::onFill(fill) : Ui::text();
+        if (letters_.letter[i] == LetterRail::SEARCH) {
+            /* The search stop: a magnifier -- a ring and its handle down to
+             * the right -- in the letters' ink, sized to the box. */
+            const int16_t side = static_cast<int16_t>((box.w < box.h ? box.w : box.h) - 4);
+            const int16_t r = static_cast<int16_t>(side / 3);
+            const int16_t cx = static_cast<int16_t>(box.x + box.w / 2 - side / 2 + r);
+            const int16_t cy = static_cast<int16_t>(box.y + box.h / 2 - side / 2 + r);
+            tft.drawCircle(cx, cy, r, ink);
+            if (side >= 18) tft.drawCircle(cx, cy, static_cast<int16_t>(r - 1), ink);
+            const int16_t from = static_cast<int16_t>(r * 7 / 10 + 1);
+            const int16_t to = static_cast<int16_t>(side - r - 1);
+            tft.drawLine(cx + from, cy + from, cx + to, cy + to, ink);
+            if (side >= 18) tft.drawLine(cx + from + 1, cy + from, cx + to + 1, cy + to, ink);
+            continue;
+        }
         if (letters_.letter[i] == LetterRail::SYSTEM) {
             /* The system apps' stop: a computer -- a screen on a stand -- in
              * the letters' ink, sized to the box. */
@@ -117,9 +187,13 @@ void LauncherApp::drawRail(GameHost& host, int16_t railW, uint8_t pageSize, uint
         char text[4];
         LangText::encode(letters_.letter[i], text);
         tft.setTextColor(ink, fill);
-        const uint8_t font = (box.h >= 18 && box.w >= 14) ? 2 : 1;
-        tft.drawString(text, static_cast<int16_t>(box.x + box.w / 2),
-                       static_cast<int16_t>(box.y + box.h / 2 + 1), font);
+        /* The middle datum puts the cell's middle at y: font 1's capitals
+         * are rows 0..6 of its 8, so their middle is a row above the cell's;
+         * font 2's are rows 3..12 of its 16, half a row above. */
+        const int16_t cy = font == 1 ? static_cast<int16_t>(box.y + (box.h + 1) / 2)
+                                     : static_cast<int16_t>(box.y + box.h / 2);
+        const int16_t cx = static_cast<int16_t>(bitmapText ? box.x + (box.w - 1) / 2 + 1 : box.x + box.w / 2);
+        tft.drawString(text, cx, cy, font);
     }
     tft.setTextDatum(TL_DATUM);
 }
@@ -140,6 +214,8 @@ bool LauncherApp::scrubRail(GameHost& host, const TouchPoint& touch) {
     const int16_t slop = railDown_ ? static_cast<int16_t>(g.cellW * 3) : 2;
     const int slot = g.letterAt(touch.x, touch.y, slop);
     if (slot < 0) return false;
+    /* Not a page: a scrub that reaches it stays on the page it had. */
+    if (letters_.letter[slot] == LetterRail::SEARCH) return true;
     const uint8_t pageSize = host.launcherPageSize();
     const uint8_t page = letters_.pageOf(static_cast<uint8_t>(slot), pageSize);
     if (page != page_) {
@@ -164,8 +240,8 @@ bool LauncherApp::scrubRail(GameHost& host, const TouchPoint& touch) {
  *
  * Two sizes for a title (font 4, font 2 -- font 2 doubled read as shouting on
  * the Portal+ in landscape, so 26px is the top) and two for a
- * subtitle (font 2, font 1), largest first. A portrait subtitle may take two
- * lines, a landscape one has one. The log says, once per layout, what held
+ * subtitle (font 2, font 1), largest first. A subtitle may take two lines in
+ * either orientation. The log says, once per layout, what held
  * each kind below its largest size. */
 LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
     static constexpr TextStyle TITLES[] = {{4, 1}, {2, 1}};
@@ -187,6 +263,24 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
     /* Both orientations, or on a tablet only the one up now. */
     const bool own = LauncherText::perOrientation();
     const bool tallNow = host.board().layoutMode() == Board::LayoutMode::Vertical;
+
+    /* The same answer as last time unless something it depends on moved:
+     * FNV-1a over the panel, the language, the apps in order (their
+     * definitions are static, so an address is an identity) and, per
+     * orientation, which way up. */
+    uint32_t key = 2166136261u;
+    auto mix = [&key](uint32_t v) {
+        for (uint8_t b = 0; b < 4; ++b) {
+            key = (key ^ ((v >> (8 * b)) & 0xFFu)) * 16777619u;
+        }
+    };
+    mix(static_cast<uint32_t>(w) << 16 | static_cast<uint16_t>(h));
+    mix(static_cast<uint32_t>(Lang::current()) << 8 | total);
+    mix(own ? (tallNow ? 3u : 2u) : 1u);
+    for (uint8_t i = 0; i < total; ++i) {
+        mix(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&host.launcherEntry(i))));
+    }
+    if (key != 0 && key == stylesKey_) return styles_;
     Room rooms[2];
     uint8_t roomCount = 0;
     for (uint8_t k = 0; k < 2; ++k) {
@@ -197,7 +291,7 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
         const int16_t rh = tall ? longSide : shortSide;
         const int16_t railW = LauncherLayout::railWidth(m, rw, rh, letters_.count);
         const Rect t = LauncherLayout::tileRect(0, m, rw, rh, railW);
-        rooms[roomCount++] = Room{tall, static_cast<int16_t>(tall ? t.w - 6 : t.w * 0.66f - 8), t.h};
+        rooms[roomCount++] = Room{tall, static_cast<int16_t>(tall ? t.w - 6 : t.w * 0.66f - 4), t.h};
     }
 
     Styles out;
@@ -237,8 +331,11 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
         bool fits = true;
         for (uint8_t k = 0; k < roomCount; ++k) {
             const Room& r = rooms[k];
+            /* The title and two subtitle lines; in landscape 4px between
+             * them and 8px clear of the tile's edges, as drawn. */
             const int16_t need = r.tall ? static_cast<int16_t>(out.title.height() + 2 * (s.height() + 2))
-                                        : static_cast<int16_t>(out.title.height() + s.height() + 12);
+                                        : static_cast<int16_t>(out.title.height() + 4 +
+                                                               2 * s.height() + 2 * s.size + 8);
             if (r.tall ? need > r.tileH * 52 / 100 : need > r.tileH) fits = false;
         }
         tft.setTextSize(s.size);
@@ -246,7 +343,7 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
             const AppDefinition& e = host.launcherEntry(i);
             for (uint8_t k = 0; k < roomCount; ++k) {
                 const Room& r = rooms[k];
-                if (!subtitleFits(tft, Lang::tr(e.subtitle()), r.textW, r.tall, s.font)) {
+                if (!subtitleFits(tft, Lang::tr(e.subtitle()), r.textW, true, s.font)) {
                     fits = false;
                     subHeldBy = e.id();
                     break;
@@ -258,10 +355,12 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
     out.sub = SUBS[si < SUB_COUNT ? si : SUB_COUNT - 1];
     tft.setTextSize(1);
 
-    const uint32_t key = (static_cast<uint32_t>(w) << 16) ^ static_cast<uint32_t>(h) ^ total ^ (own ? 0x8000U : 0U) ^
-                         (static_cast<uint32_t>(Lang::current()) << 12);
-    if (key != loggedScaleKey_) {
-        loggedScaleKey_ = key;
+    stylesKey_ = key;
+    styles_ = out;
+    const uint32_t logKey = (static_cast<uint32_t>(w) << 16) ^ static_cast<uint32_t>(h) ^ total ^ (own ? 0x8000U : 0U) ^
+                            (static_cast<uint32_t>(Lang::current()) << 12);
+    if (logKey != loggedScaleKey_) {
+        loggedScaleKey_ = logKey;
         Serial.printf("[launcher] %dx%d%s: titles font %u x%u%s%s, subtitles font %u x%u%s%s\n",
                       static_cast<int>(w), static_cast<int>(h), own ? " (this way up only)" : "",
                       static_cast<unsigned>(out.title.font), static_cast<unsigned>(out.title.size),

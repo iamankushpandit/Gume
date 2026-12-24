@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "GreWordTable.h"
+#include "ui/Lang.h"
 
 /* WHAT GRE WORDS TEACHES, LEVEL BY LEVEL.
  *
@@ -45,7 +46,8 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Recognise"}, {"Tell apart"}, {"Recall"}, {"In a sentence"}, {"Look-alikes"}, {"Mastery mix"},
+    {Lang::key("Recognise")}, {Lang::key("Tell apart")}, {Lang::key("Recall")},
+    {Lang::key("In a sentence")}, {Lang::key("Look-alikes")}, {Lang::key("Mastery mix")},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -53,10 +55,11 @@ inline uint8_t clampLevel(uint8_t level) {
 }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 24;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 24 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 72;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* The sentence with the word taken out: the whole token that starts with the

@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: elements
+
 // Host-side test of src/games/ElementsCourse.h against the real element
 // table, compiled through the PC build's Arduino shim.
 //

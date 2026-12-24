@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "games/MancalaLayout.h"
+#include "ui/Lang.h"
 
 /* Mancala on two consoles: the lobby that starts it, the poll that plays it,
  * and the save that keeps it. Everything on the air is the nearby service's
@@ -125,7 +126,7 @@ void MancalaGame::updateLobby(AppContext& host, const TouchPoint& touch, uint32_
         if (host.nearbyTurnFrom(opponent_, session_, turn) && !turn.ended) {
             mode_ = Mode::Remote;
             sayTurn();
-            snprintf(eventText_, sizeof(eventText_), "Your row is the bottom one.");
+            setLine(event_, Lang::key("Your row is the bottom one."));
             saveRemote(host);
             host.playSound(board_.turn == 0 ? Sound::YourTurn : Sound::Select);
             markFullDirty();
@@ -214,7 +215,7 @@ void MancalaGame::startRemote(const NearbySeat& seat, uint8_t session, bool weMo
     watch_.reset();
     pausePainted_ = false;
     sayTurn();
-    snprintf(eventText_, sizeof(eventText_), "Your row is the bottom one.");
+    setLine(event_, Lang::key("Your row is the bottom one."));
     markFullDirty();
 }
 
@@ -241,8 +242,8 @@ void MancalaGame::pollRemote(AppContext& host, uint32_t now) {
      * waiting as often as while moving. */
     if (turn.ended) {
         endedByThem_ = true;
-        snprintf(turnText_, sizeof(turnText_), "%s ended the game", sideName(1));
-        snprintf(eventText_, sizeof(eventText_), "Tap New for the lobby.");
+        setLine(turn_, Lang::key("%s ended the game"), 1);
+        setLine(event_, Lang::key("Tap New for the lobby."));
         host.playSound(Sound::GameOver);
         saveRemote(host);
         markDirty();
@@ -262,7 +263,7 @@ void MancalaGame::pollRemote(AppContext& host, uint32_t now) {
      * the one just accepted. Their move means they had ours. */
     plies_ = turn.ply;
     lastAcked_ = true;
-    eventText_[0] = '\0';
+    event_ = Line{};
     startMove(slot, now);
     republish(host);
 }
@@ -272,8 +273,8 @@ void MancalaGame::endByUs(AppContext& host) {
     if (board_.over) return;   // the last seeds finished it first
     endedByUs_ = true;
     republish(host);
-    snprintf(turnText_, sizeof(turnText_), "You ended the game");
-    snprintf(eventText_, sizeof(eventText_), "Tap New for the lobby.");
+    setLine(turn_, Lang::key("You ended the game"));
+    setLine(event_, Lang::key("Tap New for the lobby."));
     host.playSound(Sound::GameOver);
     saveRemote(host);
     markDirty();
@@ -321,7 +322,7 @@ bool MancalaGame::updatePause(AppContext& host, const TouchPoint& touch, uint32_
         case NearbyWatch::Press::Wait:
             watch_.dismiss();
             pausePainted_ = false;
-            snprintf(eventText_, sizeof(eventText_), "Waiting for %s to come back.", sideName(1));
+            setLine(event_, Lang::key("Waiting for %s to come back."), 1);
             host.playSound(Sound::Tap);
             markFullDirty();
             break;
@@ -341,11 +342,11 @@ void MancalaGame::noticeInvitation(AppContext& host, uint32_t now) {
     inviteCheckMs_ = now == 0 ? 1 : now;
     NearbySeat seat;
     if (!invitationHere(host, nullptr, seat)) return;
-    char note[sizeof(eventText_)];
-    snprintf(note, sizeof(note), "%s invites you: switch to Nearby.",
+    Line note;
+    setNamed(note, Lang::key("%s invites you: switch to Nearby."),
              seat.name[0] != 0 ? seat.name : seat.deviceId);
-    if (strcmp(note, eventText_) != 0) {
-        memcpy(eventText_, note, sizeof(eventText_));
+    if (note != event_) {
+        event_ = note;
         markDirty();
     }
 }
@@ -400,7 +401,7 @@ bool MancalaGame::restoreRemote(AppContext& host) {
     lastAcked_ = s.lastAcked != 0;
     moved_ = true;
     sayTurn();
-    eventText_[0] = '\0';
+    event_ = Line{};
     republish(host);
     markFullDirty();
     return true;

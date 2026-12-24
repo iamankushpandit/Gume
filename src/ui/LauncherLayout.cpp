@@ -12,7 +12,12 @@
 #include "BoardConfig.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
+#include "hal/DevicePose.h"
+#include "hal/PhoneLink.h"
 #include "ui/LetterRail.h"
+#if GUME_CARD_GAMES
+#include "wasm/SdMark.h"
+#endif
 
 namespace {
 
@@ -46,6 +51,22 @@ Rect topBarSpeakerRect(int16_t screenW) {
                 Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
+Rect topBarPhoneRect(int16_t screenW) {
+    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
+    const Rect speaker = topBarSpeakerRect(screenW);
+    return Rect{static_cast<int16_t>(speaker.x + speaker.w + 6), speaker.y,
+                Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+/* The rotation lock: the last of the controls, after the phone where there is
+ * one, and only on a device whose pose turns the screen. */
+Rect topBarRotateRect(int16_t screenW) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
+    const Rect phone = topBarPhoneRect(screenW);
+    const Rect last = phone.w > 0 ? phone : topBarSpeakerRect(screenW);
+    return Rect{static_cast<int16_t>(last.x + last.w + 6), last.y, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
 Rect topBarHomeRect() {
     return Rect{0, 0, 32, TOP_BAR_HEIGHT};
 }
@@ -76,8 +97,10 @@ Rect topBarLockRect(int16_t screenW) {
  * over it when the lock moves. At 320px this is 40 + 18 + 4 = 62, which is
  * exactly where the title has always started. */
 int16_t topBarTitleLeft(int16_t screenW) {
-    const Rect speaker = topBarSpeakerRect(screenW);
-    return static_cast<int16_t>(speaker.x + speaker.w + 4);
+    const Rect rotate = topBarRotateRect(screenW);
+    const Rect phone = topBarPhoneRect(screenW);
+    const Rect last = rotate.w > 0 ? rotate : phone.w > 0 ? phone : topBarSpeakerRect(screenW);
+    return static_cast<int16_t>(last.x + last.w + 4);
 }
 
 /* THE LAUNCHER HEADER'S STATUS GROUP, both orientations -- see the header
@@ -165,10 +188,32 @@ int16_t clockRight(Board::LayoutMode mode, int16_t screenW) {
     return static_cast<int16_t>(syncCx(mode, screenW) - SYNC_HALF - 5);
 }
 
-/* Mute, on the launcher's own header, which draws no top bar: at the right of
- * the two controls, the padlock before it, as in the top bar. */
-Rect speakerRect(Board::LayoutMode mode, int16_t screenW) {
+/* The rotation lock: the last of the controls, as in the top bar. */
+Rect rotateRect(Board::LayoutMode mode, int16_t screenW) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
     return Rect{static_cast<int16_t>(controlsRight(screenW) - Ui::CONTROL_H), badgeY(mode),
+                Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+/* The phone control: left of the rotation lock, or the last of the controls. */
+Rect phoneRect(Board::LayoutMode mode, int16_t screenW) {
+    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
+    const int16_t right = DevicePose::available()
+        ? static_cast<int16_t>(rotateRect(mode, screenW).x - 4)
+        : controlsRight(screenW);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), badgeY(mode),
+                Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+/* Mute, on the launcher's own header, which draws no top bar: at the right of
+ * the controls (or left of the phone and the rotation lock), the padlock
+ * before it, as in the top bar. */
+Rect speakerRect(Board::LayoutMode mode, int16_t screenW) {
+    const int16_t right = PhoneLink::offered()
+        ? static_cast<int16_t>(phoneRect(mode, screenW).x - 4)
+        : DevicePose::available() ? static_cast<int16_t>(rotateRect(mode, screenW).x - 4)
+                                  : controlsRight(screenW);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), badgeY(mode),
                 Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
@@ -184,10 +229,17 @@ int16_t wifiCx(Board::LayoutMode, int16_t screenW) { return wifiCentre(screenW);
 
 int16_t batteryLeft(Board::LayoutMode, int16_t screenW) { return batterySlotLeft(screenW); }
 
+#if GUME_CARD_GAMES
+/* The rune's 9px box, a badge gap before the SD badge. */
+int16_t bleCx(Board::LayoutMode mode, int16_t screenW) {
+    return static_cast<int16_t>(sdLeft(mode, screenW) - GAP - 5);
+}
+#else
 /* The rune's 9px box, a badge gap before the padlock. */
 int16_t bleCx(Board::LayoutMode mode, int16_t screenW) {
     return static_cast<int16_t>(lockRect(mode, screenW).x - GAP - 5);
 }
+#endif
 
 /* Three pixels clear of the rune's 9px box, on its left. */
 int16_t beaconIdRight(Board::LayoutMode mode, int16_t screenW) {
@@ -205,9 +257,25 @@ int16_t topRowLeft(Board::LayoutMode mode, int16_t screenW) {
 }
 int16_t dividerFor(Board::LayoutMode mode, int16_t screenW, int16_t badgeLeft) {
     const int16_t topLeft = topRowLeft(mode, screenW);
+#if GUME_CARD_GAMES
+    /* The padlock stays the badge row's outermost glyph in landscape. */
+    const int16_t lockX = lockRect(mode, screenW).x;
+    if (lockX < badgeLeft) badgeLeft = lockX;
+#endif
     return static_cast<int16_t>((topLeft < badgeLeft ? topLeft : badgeLeft) - GAP);
 }
 }   // namespace
+
+#if GUME_CARD_GAMES
+int16_t sdLeft(Board::LayoutMode mode, int16_t screenW) {
+    const int16_t right = tallMode(mode) ? lockRect(mode, screenW).x : topRowLeft(mode, screenW);
+    return static_cast<int16_t>(right - GAP - SdMark::W);
+}
+
+int16_t statusSpikeCy(Board::LayoutMode mode) {
+    return tallMode(mode) ? statusBadgeCy(mode) : statusTopCy(mode);
+}
+#endif
 
 bool beaconIdShown(Board::LayoutMode mode, int16_t screenW) {
     if (!BleBeacon::active() || BleBeacon::configured().deviceId[0] == '\0') return false;
@@ -235,8 +303,25 @@ Rect pagerNextRect(int16_t screenW, int16_t screenH) {
     return Rect{static_cast<int16_t>(screenW - 82), static_cast<int16_t>(screenH - 28), 74, 24};
 }
 
-Rect pickerSpeakerRect(int16_t screenW) {
+Rect pickerRotateRect(int16_t screenW) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
     return Rect{static_cast<int16_t>(screenW - 8 - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect pickerPhoneRect(int16_t screenW) {
+    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
+    const int16_t right = DevicePose::available()
+        ? static_cast<int16_t>(pickerRotateRect(screenW).x - 4)
+        : static_cast<int16_t>(screenW - 8);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect pickerSpeakerRect(int16_t screenW) {
+    const int16_t right = PhoneLink::offered()
+        ? static_cast<int16_t>(pickerPhoneRect(screenW).x - 4)
+        : DevicePose::available() ? static_cast<int16_t>(pickerRotateRect(screenW).x - 4)
+                                  : static_cast<int16_t>(screenW - 8);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 31, Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
 Rect pickerLockRect(int16_t screenW) {
@@ -245,8 +330,25 @@ Rect pickerLockRect(int16_t screenW) {
                 Ui::CONTROL_H};
 }
 
-Rect setupSpeakerRect(int16_t screenW) {
+Rect setupRotateRect(int16_t screenW) {
+    if (!DevicePose::available()) return Rect{0, 0, 0, 0};
     return Rect{static_cast<int16_t>(screenW - 8 - Ui::CONTROL_H), 6, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect setupPhoneRect(int16_t screenW) {
+    if (!PhoneLink::offered()) return Rect{0, 0, 0, 0};
+    const int16_t right = DevicePose::available()
+        ? static_cast<int16_t>(setupRotateRect(screenW).x - 8)
+        : static_cast<int16_t>(screenW - 8);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 6, Ui::CONTROL_H, Ui::CONTROL_H};
+}
+
+Rect setupSpeakerRect(int16_t screenW) {
+    const int16_t right = PhoneLink::offered()
+        ? static_cast<int16_t>(setupPhoneRect(screenW).x - 8)
+        : DevicePose::available() ? static_cast<int16_t>(setupRotateRect(screenW).x - 8)
+                                  : static_cast<int16_t>(screenW - 8);
+    return Rect{static_cast<int16_t>(right - Ui::CONTROL_H), 6, Ui::CONTROL_H, Ui::CONTROL_H};
 }
 
 Rect setupLockRect(int16_t screenW) {
@@ -287,7 +389,11 @@ int16_t headerDividerX(Board::LayoutMode mode, int16_t screenW) {
     const int16_t badgeLeft = beaconIdShown(mode, screenW)
         ? static_cast<int16_t>(beaconIdRight(mode, screenW) - BEACON_ID_W)
         : BleBeacon::active() ? static_cast<int16_t>(bleCx(mode, screenW) - 5)
+#if GUME_CARD_GAMES
+                              : sdLeft(mode, screenW);
+#else
                               : lockRect(mode, screenW).x;
+#endif
     return dividerFor(mode, screenW, badgeLeft);
 }
 

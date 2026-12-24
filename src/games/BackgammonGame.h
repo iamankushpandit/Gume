@@ -12,11 +12,9 @@
 #include "engine/Game.h"
 #include "games/BackgammonRules.h"
 #include "games/NearbyWatch.h"
+#include "ui/Lang.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& backgammonAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Backgammon for two: passing one console, against the computer, or against
  * another console in the room.
@@ -255,9 +253,14 @@ private:
     bool planned_ = false;
     uint32_t timerMs_ = 0;
 
-    char message_[24] = {0};
+    /* An English literal, translated as it is drawn, or a line composed in
+     * the language of messageIn_ -- room for a translation. A game kept
+     * across a change of language says its phase again (resume()). The
+     * lobby's note likewise. */
+    char message_[96] = {0};
+    Lang::Id messageIn_ = Lang::Id::English;
     uint32_t confirmUntilMs_ = 0;
-    char lobbyNote_[32] = {0};
+    char lobbyNote_[96] = {0};
     /* The lobby is up in front of a game the player has saved -- a console is
      * asking this one to play, or a nearby game has just finished -- and this
      * is that game's mode; Lobby when there is none. Its row carries the game

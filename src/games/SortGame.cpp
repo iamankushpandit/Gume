@@ -9,6 +9,9 @@
 
 #include "SortGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t TILE = 0x24BD;
@@ -73,26 +76,6 @@ static_assert(PORT.sorted.y - 4 >= PORT.tileY + 2 * PORT.rowStep + PORT.tileH + 
 static_assert(PORT.singleW <= GAME_CANVAS_HEIGHT - 24 && PORT.singleW >= PORT.tileW,
               "one column of portrait tiles");
 
-constexpr AppScoreInfo SORT_SCORE = {
-    "sort", "Sorting", "sortBest", "pts", false
-};
-
-constexpr AppMetadata SORT_METADATA = {
-    "sort",
-    "Sorting",
-    nullptr,
-    "Order nums.",
-    "Sorting",
-    "Order numbers up or down.",
-    &SORT_SCORE,
-    LauncherIcon::Sort,
-    17,
-    true,
-};
-}
-
-const AppMetadata& sortAppMetadata() {
-    return SORT_METADATA;
 }
 
 const char* SortGame::title() const {
@@ -257,7 +240,7 @@ void SortGame::renderStatic(AppContext& host) {
     /* The direction is fixed for the round, and a new round is a full repaint,
      * so this is static even though it is not constant. */
     Ui::drawLabel(tft, Rect{10, 55, static_cast<int16_t>(tft.width() - 20), 18},
-                  round_.ascending ? "Tap smallest to largest" : "Tap largest to smallest",
+                  round_.ascending ? tr("Tap smallest to largest") : tr("Tap largest to smallest"),
                   Ui::text(), 2, Align::Center);
 
     for (uint8_t i = 0; i < 6; ++i) {
@@ -298,13 +281,13 @@ void SortGame::renderDynamic(AppContext& host) {
         tft.fillRect(10, 33, l.leftClearW, 20, Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - 8 - l.rightClearW), 33, l.rightClearW, 20, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
-        char buf[32];
+        char buf[96];
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u  Rounds %u", static_cast<unsigned>(round_.level),
+        snprintf(buf, sizeof(buf), tr("Level %u  Rounds %u"), static_cast<unsigned>(round_.level),
                  static_cast<unsigned>(score_));
         tft.drawString(buf, 10, 35, 2);
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), l.shortBest ? "Best %u" : "Best streak %u",
+        snprintf(buf, sizeof(buf), l.shortBest ? tr("Best %u") : tr("Best streak %u"),
                  static_cast<unsigned>(bestStreak_));
         tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
         tft.setTextDatum(TL_DATUM);
@@ -322,12 +305,12 @@ void SortGame::renderDynamic(AppContext& host) {
         char line[SC::LEVEL_LINE_MAX + 1];
         uint16_t colour = Ui::success();
         if (climbed_) {
-            SC::levelLine(ladder_.level(), line, sizeof(line));
+            SC::levelLine(ladder_.level(), line, sizeof(line), Lang::tr);
             colour = YELLOW;
         } else {
-            snprintf(line, sizeof(line), "%s", slipped_ ? "Sorted - tap next" : "Sorted first time!");
+            snprintf(line, sizeof(line), "%s", slipped_ ? tr("Sorted - tap next") : tr("Sorted first time!"));
         }
-        tft.setTextColor(colour, Ui::panel());
+        tft.setTextColor(Ui::readOn(colour, Ui::panel()), Ui::panel());
         tft.setTextDatum(MC_DATUM);
         tft.drawString(line, static_cast<int16_t>(p.x + p.w / 2),
                        static_cast<int16_t>(p.y + p.h / 2), 2);

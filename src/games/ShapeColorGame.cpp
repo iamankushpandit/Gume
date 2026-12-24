@@ -9,29 +9,16 @@
 
 #include "ShapeColorGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
+using Lang::trc;
 
 #include <math.h>
 
 namespace {
 constexpr uint16_t SELECTED = 0xFEC0;
 constexpr uint16_t EMPTY_TARGET = 0xD6BA;
-
-constexpr AppScoreInfo SHAPE_COLOR_SCORE = {
-    "shapecolor", "Shapes", "shapeBest", "taps", true
-};
-
-constexpr AppMetadata SHAPE_COLOR_METADATA = {
-    "shapecolor",
-    "Shapes",
-    "Shape & Color",
-    "Match outlines.",
-    "Shapes",
-    "Shapes by outline, sides, name and turn.",
-    &SHAPE_COLOR_SCORE,
-    LauncherIcon::ShapeColor,
-    14,
-    true,
-};
 
 namespace SC = ShapesCourse;
 using Shape = ShapeColorGame::Shape;
@@ -98,7 +85,39 @@ static_assert(PORT.instruction.w * 2 >= 251 + 40 && PORT.instruction.h >= 2 * 16
               "the portrait instruction does not fit two lines");
 static_assert(PORT.win.w - 16 >= 182 && LAND.win.w - 16 >= 182, "the card is narrower than its title");
 
-/* The round colours, in ShapesCourse::COLOUR_NAMES order: level 1 names the
+/* A shape's name in the current language, asked for as a shape: "square",
+ * "star", "cross" and "kite" are other words too. Spelled out beside its
+ * context so the tools find each; ShapesCourse::FACTS keeps the English and
+ * hands it here, and a shape added there and not here is drawn in English. */
+const char* shapeWord(const char* english) {
+    for (uint8_t i = 0; i < SC::SHAPE_COUNT; ++i) {
+        if (SC::FACTS[i].name != english) continue;
+        switch (static_cast<SC::Shape>(i)) {
+            case SC::Shape::Circle: return trc("a shape", "circle");
+            case SC::Shape::Square: return trc("a shape", "square");
+            case SC::Shape::Triangle: return trc("a shape", "triangle");
+            case SC::Shape::Star5: return trc("a shape", "star");
+            case SC::Shape::Pentagon: return trc("a shape", "pentagon");
+            case SC::Shape::Hexagon: return trc("a shape", "hexagon");
+            case SC::Shape::Heptagon: return trc("a shape", "heptagon");
+            case SC::Shape::Octagon: return trc("a shape", "octagon");
+            case SC::Shape::Oval: return trc("a shape", "oval");
+            case SC::Shape::Rectangle: return trc("a shape", "rectangle");
+            case SC::Shape::Diamond: return trc("a shape", "diamond");
+            case SC::Shape::Trapezium: return trc("a shape", "trapezium");
+            case SC::Shape::Cross: return trc("a shape", "cross");
+            case SC::Shape::Arrow: return trc("a shape", "arrow");
+            case SC::Shape::Star4: return trc("a shape", "pinwheel");
+            case SC::Shape::Parallelogram: return trc("a shape", "parallelogram");
+            case SC::Shape::Kite: return trc("a shape", "kite");
+            default: return english;
+        }
+    }
+    return english;
+}
+static_assert(SC::SHAPE_COUNT == 17, "a new shape wants a line in shapeWord()");
+
+/* The round colours, in ShapesCourse::COLOUR_PHRASES order: level 1 names the
  * colour, so the two must agree. */
 uint16_t roundColour(uint8_t i) {
     static const uint16_t COLOURS[SC::COLOUR_COUNT] = {
@@ -215,10 +234,6 @@ void regularPoly(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t size,
     }
     fillPoly(tft, cx, cy, size, pts, n, color, filled, turns);
 }
-}
-
-const AppMetadata& shapeColorAppMetadata() {
-    return SHAPE_COLOR_METADATA;
 }
 
 const char* ShapeColorGame::title() const {
@@ -475,18 +490,18 @@ void ShapeColorGame::renderStatic(AppContext& host) {
      * the last. Everything else belongs to a round or to a tap. */
     const Layout l = layoutFor(tft.width(), tft.height());
     if (!l.wrapInstruction) {
-        Ui::drawLabel(tft, l.instruction, SC::instruction(round_.level),
-                      Ui::text(), 2, Align::Center);
+        Ui::drawLabel(tft, l.instruction, SC::instruction(round_.level, Lang::tr),
+                      Ui::text(), Ui::Type::Text, Align::Center);
     } else {
         char lines[2][Ui::WRAP_LINE_MAX];
-        const uint8_t needed = Ui::wrapLines(tft, SC::instruction(round_.level),
-                                             l.instruction.w, 2, lines, 2);
+        const uint8_t needed = Ui::wrapLines(tft, SC::instruction(round_.level, Lang::tr),
+                                             l.instruction.w, Ui::Type::Text, lines, 2);
         const uint8_t shown = needed < 2 ? needed : 2;
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
         for (uint8_t i = 0; i < shown; ++i) {
             tft.drawString(lines[i], static_cast<int16_t>(l.instruction.x + l.instruction.w / 2),
-                           static_cast<int16_t>(l.instruction.y + (2 - shown) * 8 + i * 16), 2);
+                           static_cast<int16_t>(l.instruction.y + (2 - shown) * 8 + i * max<int16_t>(16, Lang::lineHeight(Ui::Type::Text))), Ui::Type::Text);
         }
         tft.setTextDatum(TL_DATUM);
     }
@@ -502,13 +517,13 @@ void ShapeColorGame::renderStatic(AppContext& host) {
 void ShapeColorGame::drawStats(Ui::Renderer& tft) {
     const Rect r = statsRect(tft.width(), tft.height());
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
-    char stats[48];
+    char stats[144];
     if (bestTaps_ > 0) {
-        snprintf(stats, sizeof(stats), "Level %u   Taps %u   Best %u",
+        snprintf(stats, sizeof(stats), tr("Level %u   Taps %u   Best %u"),
                  static_cast<unsigned>(round_.level), static_cast<unsigned>(taps_),
                  static_cast<unsigned>(bestTaps_));
     } else {
-        snprintf(stats, sizeof(stats), "Level %u   Taps %u",
+        snprintf(stats, sizeof(stats), tr("Level %u   Taps %u"),
                  static_cast<unsigned>(round_.level), static_cast<unsigned>(taps_));
     }
     tft.setTextColor(Ui::text(), Ui::bg());
@@ -528,8 +543,8 @@ void ShapeColorGame::drawChoice(Ui::Renderer& tft, uint8_t index) {
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, fill);
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 6,
                       matched_[index] ? Ui::rgb(45, 154, 96) : TFT_DARKGREY);
-    char name[SC::ROW_NAME_MAX + 1];
-    SC::rowName(round_, index, name, sizeof(name));
+    char name[SC::ROW_NAME_BYTES + 1];
+    SC::rowName(round_, index, name, sizeof(name), Lang::tr, shapeWord);
     /* Concave or convex has to fit the word on the same row, so the shape
      * gives up two pixels of radius and the label starts four earlier.
      * Measured, not eyeballed: the longest name there is eight characters,
@@ -551,17 +566,25 @@ void ShapeColorGame::drawChoice(Ui::Renderer& tft, uint8_t index) {
     tft.setTextColor(selected_ == static_cast<int8_t>(index) ? TFT_BLACK : Ui::text(), fill);
     tft.setTextDatum(ML_DATUM);
     if (matched_[index]) {
-        tft.drawString("matched", r.x + 42, r.y + r.h / 2, 2);
+        tft.drawString(tr("matched"), r.x + 42, r.y + r.h / 2, Ui::Type::Text);
     } else if (!unnamed) {
-        tft.drawString(name, r.x + (tight ? 38 : 42), r.y + r.h / 2, 1);
+        /* A translated name may be wider than the English the row was
+         * measured for: it is cut to what is left, before the concave or
+         * convex word when there is one. */
+        const int16_t left = static_cast<int16_t>(r.x + (tight ? 38 : 42));
+        const int16_t word = tight ? static_cast<int16_t>(tft.textWidth(
+            SC::fact(round_.shapes[index]).concave ? tr("concave") : tr("convex"), Ui::Type::Caption) + 9) : 4;
+        char shown[sizeof(name)];
+        Ui::fitInto(tft, name, shown, sizeof(shown), static_cast<int16_t>(r.x + r.w - word - left), Ui::Type::Caption);
+        tft.drawString(shown, left, r.y + r.h / 2, Ui::Type::Caption);
     }
     /* Concave or convex: the word is the lesson, and it only earns room
      * when it tells two rows apart -- so it is drawn nowhere else. */
     if (tight && !matched_[index]) {
         tft.setTextColor(Ui::muted(), fill);
         tft.setTextDatum(MR_DATUM);
-        tft.drawString(SC::fact(round_.shapes[index]).concave ? "concave" : "convex",
-                       static_cast<int16_t>(r.x + r.w - 5), r.y + r.h / 2, 1);
+        tft.drawString(SC::fact(round_.shapes[index]).concave ? tr("concave") : tr("convex"),
+                       static_cast<int16_t>(r.x + r.w - 5), r.y + r.h / 2, Ui::Type::Caption);
     }
     tft.setTextDatum(TL_DATUM);
 }
@@ -578,7 +601,7 @@ void ShapeColorGame::drawChoiceTile(Ui::Renderer& tft, const Rect& r, uint8_t in
     tft.setTextDatum(MC_DATUM);
     if (matched_[index]) {
         tft.setTextColor(Ui::text(), fill);
-        tft.drawString("matched", cx, static_cast<int16_t>(r.y + r.h / 2), 2);
+        tft.drawString(tr("matched"), cx, static_cast<int16_t>(r.y + r.h / 2), Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -588,12 +611,14 @@ void ShapeColorGame::drawChoiceTile(Ui::Renderer& tft, const Rect& r, uint8_t in
               roundColour(round_.colours[index]), true);
     if (!unnamed) {
         tft.setTextColor(picked ? TFT_BLACK : Ui::text(), fill);
-        tft.drawString(name, cx, static_cast<int16_t>(r.y + (tight ? 35 : 42)), 1);
+        char shown[SC::ROW_NAME_BYTES + 1];
+        Ui::fitInto(tft, name, shown, sizeof(shown), static_cast<int16_t>(r.w - 6), Ui::Type::Caption);
+        tft.drawString(shown, cx, static_cast<int16_t>(r.y + (tight ? 35 : 42)), Ui::Type::Caption);
     }
     if (tight) {
         tft.setTextColor(Ui::muted(), fill);
-        tft.drawString(SC::fact(round_.shapes[index]).concave ? "concave" : "convex",
-                       cx, static_cast<int16_t>(r.y + 46), 1);
+        tft.drawString(SC::fact(round_.shapes[index]).concave ? tr("concave") : tr("convex"),
+                       cx, static_cast<int16_t>(r.y + 46), Ui::Type::Caption);
     }
     tft.setTextDatum(TL_DATUM);
 }
@@ -620,10 +645,10 @@ void ShapeColorGame::drawTarget(Ui::Renderer& tft, uint8_t index) {
                       matched ? roundColour(round_.colours[item]) : TFT_DARKGREY, matched,
                       round_.turns[item]);
             tft.setTextColor(Ui::muted(), Ui::surface());
-            tft.drawString("target", cx, static_cast<int16_t>(r.y + 43), 1);
+            tft.drawString(tr("target"), cx, static_cast<int16_t>(r.y + 43), Ui::Type::Caption);
         } else {
-            char text[24];
-            SC::targetText(round_, item, text, sizeof(text));
+            char text[72];
+            SC::targetText(round_, item, text, sizeof(text), Lang::tr, shapeWord);
             int16_t textY = cy;
             if (matched) {
                 drawShape(tft, round_.shapes[item], cx, static_cast<int16_t>(r.y + 17), 11,
@@ -643,10 +668,10 @@ void ShapeColorGame::drawTarget(Ui::Renderer& tft, uint8_t index) {
                   round_.turns[item]);
         tft.setTextColor(Ui::muted(), Ui::surface());
         tft.setTextDatum(ML_DATUM);
-        tft.drawString("target", r.x + 54, cy, 2);
+        tft.drawString(tr("target"), r.x + 54, cy, Ui::Type::Text);
     } else {
-        char text[24];
-        SC::targetText(round_, item, text, sizeof(text));
+        char text[72];
+        SC::targetText(round_, item, text, sizeof(text), Lang::tr, shapeWord);
         int16_t left = r.x;
         if (matched) {
             drawShape(tft, round_.shapes[item], r.x + 18, cy, 11,
@@ -667,18 +692,18 @@ void ShapeColorGame::drawWin(Ui::Renderer& tft) {
     const int16_t cx = static_cast<int16_t>(c.x + c.w / 2);
     tft.fillRoundRect(c.x, c.y, c.w, c.h, 8, Ui::panel());
     tft.drawRoundRect(c.x, c.y, c.w, c.h, 8, Ui::success());
-    tft.setTextColor(Ui::success(), Ui::panel());
+    tft.setTextColor(Ui::readOn(Ui::success(), Ui::panel()), Ui::panel());
     tft.setTextDatum(MC_DATUM);
     /* Centred in the card: 18 and 43 rows down the landscape card's 52. */
     const int16_t cy = static_cast<int16_t>(c.y + c.h / 2);
-    tft.drawString(wrongs_ == 0 ? "Great matching!" : "All matched!", cx,
-                   static_cast<int16_t>(cy - 8), 4);
+    tft.drawString(wrongs_ == 0 ? tr("Great matching!") : tr("All matched!"), cx,
+                   static_cast<int16_t>(cy - 8), Ui::Type::Display);
     char line[SC::LEVEL_LINE_MAX + 1];
     if (climbed_) {
-        SC::levelLine(ladder_.level(), line, sizeof(line));
-        tft.setTextColor(SELECTED, Ui::panel());
+        SC::levelLine(ladder_.level(), line, sizeof(line), Lang::tr);
+        tft.setTextColor(Ui::readOn(SELECTED, Ui::panel()), Ui::panel());
     } else {
-        snprintf(line, sizeof(line), "Tap for the next round");
+        snprintf(line, sizeof(line), "%s", tr("Tap for the next round"));
     }
     tft.drawString(line, cx, static_cast<int16_t>(cy + 17), 2);
     tft.setTextDatum(TL_DATUM);

@@ -58,6 +58,10 @@ public:
     bool drawCapsulesArt(const float* pieces, uint16_t count, uint16_t colour) override {
         return PanelArt::drawCapsules(tft_, pieces, count, colour);
     }
+    bool drawPictureArt(uint8_t picture, float x, float y, float w, float h, float grow,
+                        uint16_t colour) override {
+        return PanelArt::drawPicture(tft_, picture, x, y, w, h, grow, colour);
+    }
     bool drawArcArt(int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg, int16_t toDeg,
                     uint16_t colour) override {
         return PanelArt::drawArc(tft_, cx, cy, radius, fromDeg, toDeg, colour);
@@ -128,6 +132,8 @@ public:
      * here gives both properties: an explicit size is honoured, and the
      * default is always 1x rather than a leftover. */
     void setTextSize(uint8_t size) override { textSize_ = size < 1 ? 1 : size; }
+    bool zoomsText() override { return PanelArt::zoomsText(); }
+    void setTextZoom(uint16_t permille) override { PanelArt::setTextZoom(tft_, permille); }
     int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) override {
         if (needsLangFont(text)) {
             return LangFont::draw(tft_, text, x, y, font, textSize_, datum_, fg_, bg_);

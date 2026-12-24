@@ -42,6 +42,7 @@ FONT4 = (
     9, 14, 15, 13, 15, 14, 8, 15, 15, 6, 6, 12, 6, 22, 15, 15,
     15, 15, 8, 12, 7, 14, 12, 18, 13, 13, 12, 13, 13, 13, 15, 1)
 PRIVATE = 0xE000
+WRAP_LINE_MAX = 52      # Ui.h: a line's bytes and the one that ends it
 
 
 def panel_width(code, font):
@@ -50,9 +51,13 @@ def panel_width(code, font):
     return (FONT2 if font == 2 else FONT4)[code - 32] if 32 <= code < 128 else 0
 
 
-def _read(name):
-    with open(os.path.join(catalog.ROOT, "src", "ui", name), encoding="utf-8") as handle:
+def _source(*path):
+    with open(os.path.join(catalog.ROOT, *path), encoding="utf-8") as handle:
         return handle.read()
+
+
+def _read(name):
+    return _source("src", "ui", name)
 
 
 def _numbers(text, name):
@@ -141,6 +146,20 @@ class Tables:
                 line = longer
         return count
 
+    def wrapped(self, code, key, font, room):
+        """How many lines Ui::wrapLines() makes of a string: as lines(), and
+        a line ends too where its buffer is full. `code` None is the English."""
+        data = b"" if code is None else self.pools[code].get(catalog.hash_of(*key), b"")
+        read = (lambda b: self.decode(code, b)) if data else list
+        count, line = 0, b""
+        for word in (data or key[1].encode("ascii")).split():
+            longer = line + b" " + word if line else word
+            if line and (len(longer) >= WRAP_LINE_MAX or self.width(read(longer), font) > room):
+                count += 1
+                longer = word
+            line = longer
+        return count + (line != b"")
+
 
 def _split(codes, at):
     out = [[]]
@@ -174,9 +193,11 @@ THIRD, HALF, WIDE, UPRIGHT = 86, 132, 292, 240
 NAMED = {}
 
 
-def named(where, font, room, *strings):
+def named(where, font, room, *strings, lines=1):
+    """A string, or (context, string) for one the source gives with trc()."""
     for s in strings:
-        NAMED.setdefault(("", s), []).append(Limit(where, font, room))
+        key = s if isinstance(s, tuple) else ("", s)
+        NAMED.setdefault(key, []).append(Limit(where, font, room, lines))
 
 
 named("a Prev or Next button", 1, 64, "Prev", "Next")
@@ -212,6 +233,19 @@ named("touch calibration", 2, 312, "Tap and hold the top-left target",
 named("a Carry on? button", 1, 124, "Carry on", "New game", "Join", "Not now")
 named("the Carry on? screen", 2, 300, "Carry on?")
 named("the lock screen's button", 2, 190, "Hold to unlock")
+# The footer every step of the first-time setup has: SetupDraw.cpp's footerW()
+# and middleRect() on a panel 240 wide.
+named("the setup's Back or Next held upright", 1, 50, "Back", "Next", "Skip", "Start", "Finish")
+named("the middle of the setup's footer held upright", 1, 80, "Leave setup", "End tour",
+      ("button", "Close"))
+# The narrowest card of the tour, beside the letters: SetupTour.cpp's
+# tourButton().
+named("the tour's Back or Next", 1, 37, "Back", "Next")
+named("the middle of the tour's card", 1, 48, "End tour")
+# Expansions is in the registry only where games from a card are, which the
+# parser leaves out, and its title is ExpansionsApp.h's.
+named("a launcher tile", 2, 78, "Expansions")
+named("a launcher tile held upright", 1, 85, "Games from a card.", lines=2)
 
 # A label made of two strings: (where, font, room, the format, what goes in).
 COMPOSED = [
@@ -252,6 +286,8 @@ def limits():
         add(app.title, "the splash", 4, 300)
         add(app.subtitle, "a launcher tile held upright", 1, 85, 2)
         add(app.subtitle, "the splash", 2, 300)
+    for subtitle in [app.subtitle for app in registry.system_apps()] + ["Games from a card."]:
+        add(subtitle, "the tour's last page", 1, 112)
     for app in apps:
         add(app.screen_title or app.title, "the top bar", 2, 121)
         add(app.blurb, "About and Nearby", 1, 292)
@@ -300,4 +336,57 @@ def overruns(tables, code):
         wide = sum(tables.width(said(t), font) + edge for t in labels)
         if wide > room:
             found.append((where, wide, room, ", ".join(labels)))
+    return found
+
+
+# ---- the tour's pages --------------------------------------------------------
+
+# A page of the administrator's tour is a picture of a screen with a card of
+# words on it, as tall as its words, so a page may have so many lines and no
+# more before the card hides what it is about. TourCard.h's MOST_LINES says how
+# many, held upright and not; here every sentence of SetupTour.cpp's
+# pageWords() is held to them. The English is as well, and that is the one
+# thing no other limit does: the page about games from a card was too long in
+# every language, its own first.
+
+def _tour_numbers():
+    text = _source("src", "engine", "TourCard.h")
+    size = {name: int(re.search(r"constexpr int16_t %s = (\d+);" % name, text).group(1))
+            for name in ("EDGE", "PAD", "RING")}
+    most = {page: (int(upright), int(wide)) for page, upright, wide in re.findall(
+        r"\{SetupFlow::TourPage::(\w+),\s*(\d+),\s*(\d+)\}", text)}
+    return size, most
+
+
+def tour_pages():
+    """{page: [its sentences, in English]}, as pageWords() has them."""
+    text = catalog.without_comments(_source("src", "engine", "SetupTour.cpp"))
+    body = re.search(r"\bpageWords\(TourPage page\) \{(.*?)\n\}", text, re.S).group(1)
+    pages = {}
+    for page, said in re.findall(r"case TourPage::(\w+):(.*?)(?=\bcase\b|\bdefault:|\Z)", body, re.S):
+        pages[page] = catalog.literals(said)
+    return pages
+
+
+def tour_overruns(tables):
+    """[(language or None for the English, page, the English, lines, how many
+    there is room for, the panel)]."""
+    size, most = _tour_numbers()
+    pages = tour_pages()
+    if set(pages) != set(most) or not all(pages.values()):
+        raise ValueError("SetupTour.cpp has words for the pages %s, and TourCard.h's MOST_LINES "
+                         "is about %s" % (sorted(pages), sorted(most)))
+    found = []
+    for page, sentences in pages.items():
+        for panel, width, allowed in zip(("240x320", "320x240"), (240, 320), most[page]):
+            room = width - 2 * (size["EDGE"] + size["PAD"])
+            if page == "Pages":
+                # The one card that stops short of the letters, at their two
+                # columns' widest: LauncherLayout's gap and railCellW() of 15.
+                room = width - 8 - 2 * 15 - size["RING"] - 4 - size["EDGE"] - 2 * size["PAD"]
+            for english in sentences:
+                for code in [None] + [code for code, _ in catalog.LANGUAGES]:
+                    lines = tables.wrapped(code, ("", english), 2, room)
+                    if lines > allowed:
+                        found.append((code, page, english, lines, allowed, panel))
     return found

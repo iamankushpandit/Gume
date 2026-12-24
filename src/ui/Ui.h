@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include "BoardConfig.h"
 #include "ui/Renderer.h"
+#include "ui/Type.h"
 
 struct Rect {
     int16_t x = 0;
@@ -202,12 +203,22 @@ void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
  * thing you cannot do in the room where somebody muted it. Drawn to
  * CONTROL_H, ink from `bg` like every other glyph up there. */
 void drawSpeakerIcon(Ui::Renderer& tft, const Rect& r, bool muted, uint16_t colour);
+/* A phone, upright: the control beside the speaker where phones can join
+ * (hal/PhoneLink.h). An empty rect draws nothing. */
+void drawPhoneIcon(Ui::Renderer& tft, const Rect& r, uint16_t colour, uint16_t bg);
+/* The rotation lock: two arrows chasing round a ring while the screen turns
+ * with the device, and the muted speaker's slash through them while it is
+ * held still (Board::autoRotate() off). Only where hal/DevicePose.h has a
+ * sensor; an empty rect draws nothing. */
+void drawRotateIcon(Ui::Renderer& tft, const Rect& r, bool locked, uint16_t colour, uint16_t bg);
 
-/* Transient notification strip, along the bottom edge of the panel. Nearby
- * play raises these when another console arrives or beats a record, and the
- * runtime raises one for a low battery and for a newer firmware. It is up for
- * a few seconds and then taken away, so the strip is genuinely removed rather
- * than accumulating into a list nobody clears.
+/* A notice as a transient strip, along the bottom edge of the panel, for a
+ * screen with no top bar and no room of its own for one: the player picker,
+ * the first-time setup, a small panel's launcher. On any other screen the
+ * notice is a box (drawNoticeBox()) in the top bar, where the title was, or in
+ * the launcher's header or pager row. Either way it is up for a few seconds
+ * and then taken away, so it is genuinely removed rather than accumulating
+ * into a list nobody clears.
  *
  * It is at the bottom because the top is the header. Painted over the top bar
  * it hid Home, the padlock, the clock and the battery for as long as it was
@@ -319,6 +330,10 @@ uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t fon
  * start. Allocates nothing. */
 int16_t drawLines(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,
                   int16_t step, uint8_t font = 1);
+/* How many lines drawLines() would draw `text` in, drawing nothing: what a
+ * screen that lays itself out measures before it decides where a paragraph
+ * goes, or whether it goes on this page at all. */
+uint8_t countLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t font = 1);
 /* Smooth semicircular hop from x1 to x2, peaking `height` above baseY.
  * Plotted as short chords around a half ellipse -- drawing two straight lines
  * to a midpoint (as the number line game did) renders a triangle, not an arc. */
@@ -449,6 +464,15 @@ uint16_t onFillSoft(uint16_t fill);
  * coloured key -- so that Pocket stays four greens. onFill() is still right
  * for a launcher tile, whose label is nobody's. */
 uint16_t inkFor(uint16_t ground);
+/* WORDS IN A COLOUR THAT MEANS SOMETHING -- "Correct" in green, "Waiting" in
+ * amber -- on `ground`: the colour itself where it can be read there, else the
+ * nearest shade towards inkFor() that can. success(), error() and warning()
+ * are chosen to be SEEN on the theme's grounds, not read on every one, so no
+ * text takes one bare: tools/check_contrast.py refuses it. drawLabel(),
+ * drawWrappedText() and RowList already ask. */
+uint16_t readOn(uint16_t colour, uint16_t ground);
+/* The same for a MARK, which has to be found rather than read: 3:1. */
+uint16_t seenOn(uint16_t colour, uint16_t ground);
 /* `pct` of the way from `from` towards `to`, per channel. */
 uint16_t mix(uint16_t from, uint16_t to, uint8_t pct);
 /* THE FILL OF A KEY THAT MEANS SOMETHING: OK, Add, Sync on one side, DEL and

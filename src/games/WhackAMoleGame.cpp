@@ -9,6 +9,9 @@
 
 #include "WhackAMoleGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint8_t GRID = 9;
@@ -72,26 +75,6 @@ static_assert(LAND.panelW - 12 >= 123 && PORT.panelW - 12 >= 123, "the game-over
 static_assert(PORT.panelX >= 0 && PORT.panelX + PORT.panelW <= GAME_CANVAS_HEIGHT,
               "the game-over panel would leave the portrait canvas");
 
-constexpr AppScoreInfo WHACK_A_MOLE_SCORE = {
-    "whack", "Whack", "whackBest", "pts", false
-};
-
-constexpr AppMetadata WHACK_A_MOLE_METADATA = {
-    "whack",
-    "Whack",
-    "Whack A Mole",
-    "Hit targets.",
-    "Whack",
-    "Tap the mole before it escapes.",
-    &WHACK_A_MOLE_SCORE,
-    LauncherIcon::WhackAMole,
-    12,
-    true,
-};
-}
-
-const AppMetadata& whackAMoleAppMetadata() {
-    return WHACK_A_MOLE_METADATA;
 }
 
 const char* WhackAMoleGame::title() const {
@@ -355,14 +338,14 @@ void WhackAMoleGame::renderDynamic(AppContext& host) {
      * because the mole gets faster: "Speed 1000ms" -> "Speed 900ms". So the
      * rect is measured leftward from the right margin rather than sized around
      * where the text starts. */
-    char buf[28];
+    char buf[84];
     if (score_ != drawnScore_ || level() != drawnLevel_ || missStreak_ != drawnMiss_) {
         tft.fillRect(8, 33, l.leftW, 24, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Score %u", score_);
+        snprintf(buf, sizeof(buf), tr("Score %u"), score_);
         tft.drawString(buf, 8, 35, 2);
-        snprintf(buf, sizeof(buf), "Level %u Miss %u/10", level(), missStreak_);
+        snprintf(buf, sizeof(buf), tr("Level %u Miss %u/10"), level(), missStreak_);
         tft.drawString(buf, 8, 51, 1);
         drawnScore_ = score_;
         drawnLevel_ = level();
@@ -373,9 +356,9 @@ void WhackAMoleGame::renderDynamic(AppContext& host) {
         tft.fillRect(static_cast<int16_t>(w - 8 - l.rightW), 33, l.rightW, 24, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Best %u", bestScore_);
+        snprintf(buf, sizeof(buf), tr("Best %u"), bestScore_);
         tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
-        snprintf(buf, sizeof(buf), "Speed %ums", visibleMs());
+        snprintf(buf, sizeof(buf), tr("Speed %ums"), visibleMs());
         tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
         tft.setTextDatum(TL_DATUM);
         drawnBest_ = bestScore_;
@@ -386,11 +369,11 @@ void WhackAMoleGame::renderDynamic(AppContext& host) {
     if (gameOver_ && !drawnOver_) {
         tft.fillRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::panel());
         tft.drawRoundRect(l.panelX, l.panelY, l.panelW, l.panelH, 8, Ui::error());
-        tft.setTextColor(Ui::error(), Ui::panel());
+        tft.setTextColor(Ui::readOn(Ui::error(), Ui::panel()), Ui::panel());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString("Game over", static_cast<int16_t>(w / 2), l.titleY, 4);
+        tft.drawString(tr("Game over"), static_cast<int16_t>(w / 2), l.titleY, 4);
         tft.setTextColor(Ui::text(), Ui::panel());
-        tft.drawString("Tap to restart", static_cast<int16_t>(w / 2), l.lineY, 2);
+        tft.drawString(tr("Tap to restart"), static_cast<int16_t>(w / 2), l.lineY, 2);
         tft.setTextDatum(TL_DATUM);
         drawnOver_ = true;
     }

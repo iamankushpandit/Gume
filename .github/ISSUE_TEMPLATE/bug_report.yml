@@ -8,7 +8,7 @@
 # offered. See LICENSE and NOTICE.md.
 
 name: Bug report
-description: Something Braino does wrong on an ESP32 board, the Attaky Cyber Deck Plus or the Anbernic RG40XX V.
+description: Something Braino does wrong on an ESP32 board, the Attaky Cyber Deck Plus, the Anbernic RG40XX V or a Raspberry Pi.
 labels: ["bug"]
 body:
   - type: markdown
@@ -43,6 +43,8 @@ body:
         - An ESP32 board
         - Attaky Cyber Deck Plus
         - Anbernic RG40XX V
+        - Raspberry Pi Zero W, Zero WH or Zero 2 W
+        - Something else (an Android tablet, a PC build)
     validations:
       required: true
 
@@ -76,7 +78,7 @@ body:
       options:
         - The web installer (ESP32 board)
         - Attaky's firmware store (Cyber Deck Plus)
-        - The card image, written to a microSD card (RG40XX V)
+        - The card image or its update, written to a microSD card (RG40XX V or Raspberry Pi)
         - Built from source
         - Someone else installed it for me / I do not know
     validations:
@@ -89,9 +91,10 @@ body:
       description: >-
         Optional but usually decisive, especially for anything involving Wi-Fi,
         sleep or a restart. On an ESP32 board or the Cyber Deck Plus, the serial
-        console at 115200 baud; a `[watchdog]` stall line or a panic backtrace
-        is worth more than any description. On the RG40XX V, the log on the
-        card's BRAINO partition.
+        console at 115200 baud; a `[wdt] STALL` line or a panic backtrace
+        is worth more than any description. On the RG40XX V and a Raspberry
+        Pi, `braino/braino.log` on the card's `BRAINODATA` partition, which a
+        Linux computer can read and Windows cannot.
       render: text
 
   - type: checkboxes

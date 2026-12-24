@@ -295,7 +295,7 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
     if (phase_ == Phase::Games) {
         const uint8_t visible = visibleGameRows(H);
         if (gamesBackRect(W).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            phase_ = Phase::Pick;
+            phase_ = Phase::Menu;   // where it was opened from, as the theme page does
             markFullDirty();
             return;
         }

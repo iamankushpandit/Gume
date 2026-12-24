@@ -8,8 +8,11 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "LudoGame.h"
+#include "ui/Lang.h"
 
 #include "ui/Stops.h"
+
+using Lang::tr;
 
 /* The panel beside the board: whose turn it is, the die, one line of news,
  * the seats and their places, and the one button. Split from LudoBoard.cpp for
@@ -78,8 +81,9 @@ static_assert(LAND_PANEL.action.y + LAND_PANEL.action.h + Ui::BUTTON_SHADOW_DY <
               "the button's shadow or the news falls off the canvas");
 
 const char* placeName(uint8_t place) {
-    static const char* const NAMES[5] = {"", "1st", "2nd", "3rd", "4th"};
-    return place <= 4 ? NAMES[place] : "";
+    static const char* const NAMES[5] = {"", Lang::key("1st"), Lang::key("2nd"),
+                                         Lang::key("3rd"), Lang::key("4th")};
+    return place >= 1 && place <= 4 ? Lang::tr(NAMES[place]) : "";
 }
 
 }   // namespace
@@ -121,22 +125,24 @@ void LudoGame::drawTurn(Ui::Renderer& tft) const {
     if (TURN_RECT.w == 0) return;
     tft.fillRect(TURN_RECT.x, TURN_RECT.y, TURN_RECT.w, TURN_RECT.h, Ui::bg());
     if (phase_ == Phase::Over) {
-        Ui::drawLabel(tft, TURN_RECT, "Game over", Ui::text(), 2, Align::Center);
+        Ui::drawLabel(tft, TURN_RECT, tr("Game over"), Ui::text(), Ui::Type::Text, Align::Center);
         return;
     }
     const uint8_t seat = state_.turn;
     drawToken(tft, TURN_RECT.x + 7, TURN_RECT.y + TURN_RECT.h / 2, seat, 6, 1);
-    char line[16];
+    char line[48];
     /* At a table the colour is already the token beside it; what a player
      * needs is WHO -- "You", a console's name, or the computer. */
     const char* label = seatLabel(seat);
     if (label != nullptr) {
         snprintf(line, sizeof(line), "%s", label);
     } else {
-        snprintf(line, sizeof(line), "%s%s", seatName(seat), isComputer(seat) ? " (CPU)" : "");
+        snprintf(line, sizeof(line), isComputer(seat) ? tr("%s (CPU)") : "%s", tr(seatName(seat)));
     }
     tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString(line, TURN_RECT.x + 17, TURN_RECT.y + 1, 2);
+    char fit[48];
+    Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(TURN_RECT.w - 17), Ui::Type::Text);
+    tft.drawString(fit, TURN_RECT.x + 17, TURN_RECT.y + 1, Ui::Type::Text);
 }
 
 void LudoGame::drawDie(Ui::Renderer& tft, bool frameOn) const {
@@ -184,17 +190,29 @@ void LudoGame::drawMessage(Ui::Renderer& tft) const {
     if (message_[0] == 0) {
         return;
     }
+    /* Composed now, in the language of the moment, from the English. */
+    char words[72];
+    if (messageWho_[0] != 0) {
+        snprintf(words, sizeof(words), tr(message_), messageWho_);
+    } else {
+        snprintf(words, sizeof(words), "%s", tr(message_));
+    }
     if (messageSeat_ >= Ludo::SEATS) {
-        Ui::drawLabel(tft, MESSAGE_RECT, message_, Ui::text(), 2, Align::Center);
+        char fit[72];
+        Ui::fitInto(tft, words, fit, sizeof(fit), MESSAGE_RECT.w, Ui::Type::Text);
+        Ui::drawLabel(tft, MESSAGE_RECT, fit, Ui::text(), Ui::Type::Text, Align::Center);
         return;
     }
     /* The words, a gap, then the seat's token -- centred as one line. */
     constexpr int16_t GAP = 4;
-    const int16_t textW = tft.textWidth(message_, 2);
     const int16_t tokenW = 2 * TOKEN_R + 1;
+    char fit[72];
+    Ui::fitInto(tft, words, fit, sizeof(fit),
+                static_cast<int16_t>(MESSAGE_RECT.w - GAP - tokenW), Ui::Type::Text);
+    const int16_t textW = tft.textWidth(fit, Ui::Type::Text);
     const int16_t x0 = static_cast<int16_t>(MESSAGE_RECT.x + (MESSAGE_RECT.w - textW - GAP - tokenW) / 2);
     tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString(message_, x0, MESSAGE_RECT.y + 1, 2);
+    tft.drawString(fit, x0, MESSAGE_RECT.y + 1, Ui::Type::Text);
     drawToken(tft, static_cast<int16_t>(x0 + textW + GAP + TOKEN_R),
               static_cast<int16_t>(MESSAGE_RECT.y + MESSAGE_RECT.h / 2), messageSeat_, TOKEN_R, 1);
 }
@@ -241,9 +259,9 @@ void LudoGame::drawSeats(Ui::Renderer& tft) const {
         drawToken(tft, SEATS_RECT.x + ROW_TOKEN_DX, y + SEAT_ROW_H / 2, s, TOKEN_R, 1);
         tft.setTextColor(Ui::text(), Ui::bg());
         const char* label = seatLabel(s);
-        tft.drawString(label != nullptr ? label : seatName(s), SEATS_RECT.x + ROW_NAME_DX, y + 1, 2);
+        tft.drawString(label != nullptr ? label : tr(seatName(s)), SEATS_RECT.x + ROW_NAME_DX, y + 1, Ui::Type::Text);
         const char* right = state_.place[s] != 0 ? placeName(state_.place[s])
-                            : (label == nullptr && isComputer(s)) ? "CPU" : "";
+                            : (label == nullptr && isComputer(s)) ? tr("CPU") : "";
         if (right[0] != 0) {
             tft.setTextDatum(TR_DATUM);
             tft.setTextColor(state_.place[s] != 0 ? Ui::text() : Ui::muted(), Ui::bg());
@@ -258,11 +276,12 @@ void LudoGame::drawAction(Ui::Renderer& tft, bool sure) const {
     const Rect r = actionRect();
     tft.fillRect(r.x, r.y, r.w + Ui::BUTTON_SHADOW_DX, r.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
     if (phase_ == Phase::Over) {
-        Ui::drawButton(tft, r, "New game", Ui::success(), Ui::outline(), TFT_BLACK);
+        Ui::drawButton(tft, r, tr("New game"), Ui::success(), Ui::outline(),
+                       Ui::inkFor(Ui::success()));
     } else if (sure) {
-        Ui::drawButton(tft, r, "Sure?", Ui::warning(), Ui::outline(), TFT_BLACK);
+        Ui::drawButton(tft, r, tr("Sure?"), Ui::warning(), Ui::outline(), Ui::inkFor(Ui::warning()));
     } else {
-        Ui::drawButton(tft, r, "End game", Ui::panel(), Ui::outline(), Ui::text());
+        Ui::drawButton(tft, r, tr("End game"), Ui::panel(), Ui::outline(), Ui::text());
     }
 }
 
@@ -355,24 +374,29 @@ void LudoGame::drawSeatChip(Ui::Renderer& tft, uint8_t seat) const {
     const int16_t ty = static_cast<int16_t>(r.y + r.h / 2);
     tft.fillCircle(tx, ty, 12, paperColour());
     drawToken(tft, tx, ty, seat, 8, 1);
-    static const char* const KINDS[3] = {"Empty", "Player", "Computer"};
+    static const char* const KINDS[3] = {Lang::key("Empty"), Lang::key("Player"),
+                                         Lang::key("Computer")};
     tft.setTextColor(text);
     /* The two lines centred on the chip: 5 and 23 on landscape's 44px. */
     const int16_t top = static_cast<int16_t>(r.y + (r.h - 44) / 2);
-    tft.drawString(seatName(seat), r.x + 40, top + 5, 2);
-    tft.drawString(KINDS[static_cast<uint8_t>(kind_[seat])], r.x + 40, top + 23, 2);
+    char fit[48];
+    const int16_t textW = static_cast<int16_t>(r.w - 44);
+    Ui::fitInto(tft, tr(seatName(seat)), fit, sizeof(fit), textW, Ui::Type::Text);
+    tft.drawString(fit, r.x + 40, top + 5, Ui::Type::Text);
+    Ui::fitInto(tft, tr(KINDS[static_cast<uint8_t>(kind_[seat])]), fit, sizeof(fit), textW, Ui::Type::Text);
+    tft.drawString(fit, r.x + 40, top + 23, Ui::Type::Text);
 }
 
 void LudoGame::drawLevel(Ui::Renderer& tft) const {
-    static const char* const LEVELS[2] = {"Easy", "Normal"};
-    Ui::drawLabel(tft, lobbyFor(tall_).levelLabel, "Computer", Ui::text(), 2, Align::Left);
+    static const char* const LEVELS[2] = {Lang::key("Easy"), Lang::key("Normal")};
+    Ui::drawLabel(tft, lobbyFor(tall_).levelLabel, tr("Computer"), Ui::text(), Ui::Type::Text, Align::Left);
     for (uint8_t lv = 0; lv < 2; ++lv) {
         const Rect r = levelRect(lv);
         const bool on = static_cast<uint8_t>(level_) == lv;
         tft.fillRect(r.x, r.y, r.w + Ui::BUTTON_SHADOW_DX, r.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
         /* The chosen one inverted, which has contrast in every theme without
          * borrowing a colour that means something else. */
-        Ui::drawButton(tft, r, LEVELS[lv], on ? Ui::text() : Ui::surface(), Ui::outline(),
+        Ui::drawButton(tft, r, tr(LEVELS[lv]), on ? Ui::text() : Ui::surface(), Ui::outline(),
                        on ? Ui::bg() : Ui::text());
     }
 }
@@ -388,11 +412,12 @@ void drawHint(Ui::Renderer& tft, const Rect& r, const char* text, uint16_t colou
     char lines[2][Ui::WRAP_LINE_MAX];
     const uint8_t n = Ui::wrapLines(tft, text, r.w, 2, lines, 2);
     const uint8_t shown = n < 2 ? n : 2;
-    int16_t y = static_cast<int16_t>(r.y + r.h / 2 - (shown - 1) * 9);
+    const int16_t step = max<int16_t>(18, Lang::lineHeight(Ui::Type::Text));
+    int16_t y = static_cast<int16_t>(r.y + r.h / 2 - (shown - 1) * step / 2);
     for (uint8_t i = 0; i < shown; ++i) {
-        Ui::drawLabel(tft, Rect{r.x, static_cast<int16_t>(y - 9), r.w, 18}, lines[i], colour, 2,
-                      Align::Center);
-        y = static_cast<int16_t>(y + 18);
+        Ui::drawLabel(tft, Rect{r.x, static_cast<int16_t>(y - step / 2), r.w, step}, lines[i],
+                      colour, Ui::Type::Text, Align::Center);
+        y = static_cast<int16_t>(y + step);
     }
 }
 }   // namespace
@@ -400,21 +425,23 @@ void drawHint(Ui::Renderer& tft, const Rect& r, const char* text, uint16_t colou
 void LudoGame::drawLobbyHint(Ui::Renderer& tft) const {
     const Rect HINT_RECT = lobbyFor(tall_).hint;
     tft.fillRect(HINT_RECT.x, HINT_RECT.y, HINT_RECT.w, HINT_RECT.h, Ui::bg());
-    if (lobbyNote_[0] != 0) {
+    if (lobbyNote_ != nullptr) {
         /* Why the game just vanished. Outranks everything until tapped. */
-        drawHint(tft, HINT_RECT, lobbyNote_, Ui::warning());
+        char note[120];
+        snprintf(note, sizeof(note), tr(lobbyNote_), lobbyNoteWho_);
+        drawHint(tft, HINT_RECT, note, Ui::warning());
         return;
     }
     if (inviteWaiting_) {
         /* The notice announced it and has gone; this is where it is still
          * answerable from. */
-        drawHint(tft, HINT_RECT, "Invitation waiting: tap Nearby", Ui::success());
+        drawHint(tft, HINT_RECT, tr("Invitation waiting: tap Nearby"), Ui::success());
         return;
     }
     if (tableOpen_) {
         /* Nobody asked this console, but a table being gathered can be sat
          * at all the same, and nothing else on this screen would say so. */
-        drawHint(tft, HINT_RECT, "A table is open: tap Nearby", Ui::success());
+        drawHint(tft, HINT_RECT, tr("A table is open: tap Nearby"), Ui::success());
         return;
     }
     uint8_t seats = 0;
@@ -423,9 +450,9 @@ void LudoGame::drawLobbyHint(Ui::Renderer& tft) const {
         seats = static_cast<uint8_t>(seats + (kind_[s] != SeatKind::Empty ? 1 : 0));
         player = player || kind_[s] == SeatKind::Player;
     }
-    const char* hint = seats < 2 ? "Two seats are needed to play"
-                       : !player ? "Someone has to be a Player"
-                                 : "Tap a seat to change who sits there";
+    const char* hint = seats < 2 ? tr("Two seats are needed to play")
+                       : !player ? tr("Someone has to be a Player")
+                                 : tr("Tap a seat to change who sits there");
     drawHint(tft, HINT_RECT, hint, canStart() ? Ui::muted() : Ui::warning());
 }
 
@@ -441,9 +468,9 @@ void LudoGame::renderLobby(AppContext& host) {
     for (const Rect& r : {START_RECT, NEARBY_RECT}) {
         tft.fillRect(r.x, r.y, r.w + Ui::BUTTON_SHADOW_DX, r.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
     }
-    Ui::drawPagerButton(tft, START_RECT, "Start", canStart());
-    Ui::drawButton(tft, NEARBY_RECT, "Nearby", inviteWaiting_ ? Ui::success() : Ui::panel(),
-                   Ui::outline(), inviteWaiting_ ? static_cast<uint16_t>(TFT_BLACK) : Ui::text());
+    Ui::drawPagerButton(tft, START_RECT, tr("Start"), canStart());
+    Ui::drawButton(tft, NEARBY_RECT, tr("Nearby"), inviteWaiting_ ? Ui::success() : Ui::panel(),
+                   Ui::outline(), inviteWaiting_ ? Ui::inkFor(Ui::success()) : Ui::text());
 }
 
 void LudoGame::updateLobby(AppContext& host, const TouchPoint& touch) {
@@ -471,9 +498,9 @@ void LudoGame::updateLobby(AppContext& host, const TouchPoint& touch) {
     if (!touch.justPressed) {
         return;
     }
-    if (lobbyNote_[0] != 0) {
+    if (lobbyNote_ != nullptr) {
         /* "A4F2 ended the game" has been seen; any tap retires it. */
-        lobbyNote_[0] = 0;
+        lobbyNote_ = nullptr;
         lobbyStale_ = true;
         markDirty();
     }

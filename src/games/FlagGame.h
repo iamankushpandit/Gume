@@ -14,10 +14,7 @@
 #include "CountryData.h"
 #include "engine/Course.h"
 #include "FlagCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& flagAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * Guess the Flag.
@@ -102,7 +99,6 @@ private:
     uint8_t correctBtn_ = 0;
     int8_t  selected_   = -1;
     bool    lastCorrect_ = false;
-
 
     uint32_t feedbackUntil_ = 0;
     uint16_t score_    = 0;

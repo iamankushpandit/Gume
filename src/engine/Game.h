@@ -76,6 +76,10 @@ struct NearbySeat {
      * `session` the number it offered. A two-player lobby shows it as busy; a
      * game with a table to sit at can let this console ask for a seat. */
     bool asking = false;
+    /* It has the app that is open here open too: the game byte it
+     * advertises is this one's. Read off the air like the rest; a lobby can
+     * offer a game to the consoles that would understand it and to no other. */
+    bool sameApp = false;
 };
 
 /* The opponent's latest move, as heard on the air. `ack` is the highest ply of
@@ -278,6 +282,14 @@ public:
     virtual const AppDefinition& launcherEntry(uint8_t filteredIndex) = 0;
     virtual void openApp(const AppDefinition& app) = 0;
     virtual void openSettings() = 0;
+    /** The launcher's search (engine/SearchScreen.h), from the magnifier on
+     *  its A-Z rail. */
+    virtual void openSearch() = 0;
+    /** The Compatibility screen for `app` (engine/CompatibilityScreen.h),
+     *  asked for by the screen that is up, which its OK comes back to. A
+     *  game that does play here is shown too: what it needs, and Yes to
+     *  each. */
+    virtual void showCompatibilityFrom(const AppDefinition& app) = 0;
     /* The notice the launcher is to draw in its header's empty space, or
      * nullptr. Set by the runtime only while the launcher is up and has room
      * for one (LauncherApp::noticeArea()); otherwise the notice is the
@@ -402,7 +414,8 @@ public:
      * way back in, that threw it away. So the runtime remembers that a game
      * was left with something in it, and the next time the same player opens
      * it, the game comes back: resume() is called INSTEAD of begin(). Kept
-     * until the console is switched off, and never across a change of player.
+     * until another game is opened or the console is switched off, and never
+     * across a change of player.
      *
      * keepsGame() is asked as the screen is left, before end(): does this
      * game, as it stands, hold something a player would want back, and how
@@ -467,9 +480,8 @@ public:
 
     /* Repaint the header strip alone, leaving the screen under it untouched.
      *
-     * The battery badge and the clock change on their own schedule rather
-     * than the screen's (a notice did too, until it moved to a strip of its
-     * own along the bottom of the panel), and the runtime used to
+     * The battery badge, the clock and a notice in the bar change on their
+     * own schedule rather than the screen's, and the runtime used to
      * answer that with requestRender() -- a full 320x240 wipe, ~150KB over SPI
      * and roughly 30ms of visible blanking, for a change confined to the top
      * 30 pixels. The strip is an eighth of the panel, so this costs about 4ms
@@ -519,6 +531,20 @@ public:
         (void)lock;
         (void)speaker;
         return false;
+    }
+
+    /* The phone control of a screen that answers headerControls(): where it
+     * draws one, or `phone` left empty where it does not (hal/PhoneLink.h). */
+    virtual void headerPhone(int16_t screenW, Rect& phone) const {
+        (void)screenW;
+        (void)phone;
+    }
+
+    /* The rotation lock of a screen that answers headerControls(), likewise:
+     * where it draws one, or `rotate` left empty (hal/DevicePose.h). */
+    virtual void headerRotate(int16_t screenW, Rect& rotate) const {
+        (void)screenW;
+        (void)rotate;
     }
 
 protected:

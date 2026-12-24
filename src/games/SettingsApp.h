@@ -34,6 +34,18 @@ public:
     const char* title() const override;
     void begin(GameHost& host) override;
     void update(GameHost& host, const TouchPoint& touch) override;
+    /* While a new PIN is typed the pad has the whole panel, its Back where
+     * Home would be: no header, and nothing for the runtime to take there. */
+    bool headerControls(int16_t, int16_t, Rect& lock, Rect& speaker) const override {
+        lock = speaker = Rect{0, 0, 0, 0};
+        return pinTask_ != PinTask::None;
+    }
+    bool renderChrome(GameHost& host) override {
+        return pinTask_ != PinTask::None || Game::renderChrome(host);
+    }
+    bool renderClock(GameHost& host) override {
+        return pinTask_ != PinTask::None || Game::renderClock(host);
+    }
     /* Two-phase. The tab bodies draw over each other's ground rather than
      * erasing themselves, so renderDynamic() clears the body REGION -- not the
      * screen. What that saves is the top bar and the tab strip, and the top bar

@@ -10,8 +10,13 @@
 #include "SetupScreen.h"
 
 #include "engine/AppRegistry.h"
+#include "engine/GameSets.h"
 #include "engine/GameSubjects.h"
+#include "hal/PlayerLook.h"
 #include "ui/Lang.h"
+#if GUME_CARD_GAMES
+#include "wasm/WasmShelf.h"
+#endif
 
 using Lang::tr;
 
@@ -23,12 +28,10 @@ using Lang::tr;
 namespace {
 using GameSubjects::Subject;
 
-/* The cells of a player's games: everything, a subject each, the system apps
- * that are the administrator's to give, and the way to the whole list. */
-constexpr uint8_t SET_ALL = 0;
-constexpr uint8_t SET_SUBJECTS = 1;
-constexpr uint8_t SET_APPS = SET_SUBJECTS + GameSubjects::COUNT;
-constexpr uint8_t SET_EACH = SET_APPS + 1;
+/* The cells of a player's games: a set of them each (GameSets.h), and the way
+ * to the whole list, where everything is by name -- a card's games too, which
+ * no set holds. */
+constexpr uint8_t SET_EACH = GameSets::COUNT;
 constexpr uint8_t SET_CELLS = SET_EACH + 1;
 
 /* The administrator sees every system app whatever is ticked, so only the
@@ -37,41 +40,36 @@ uint8_t choosable(Board& board, uint8_t player) {
     return board.isAdminProfile(player) ? playableAppCount() : playerChoosableCount();
 }
 
-bool inSet(uint8_t index, uint8_t set) {
-    const bool game = index < playableAppCount();
-    if (set == SET_ALL) return game;
-    if (set == SET_APPS) return !game;
-    return game && static_cast<uint8_t>(GameSubjects::of(playerChoosableAt(index).id())) ==
-                       set - SET_SUBJECTS;
+/* What an entry of the list is. A card's game has a listing as the console's
+ * own games have, so having one is not enough: the shelf says which it is. */
+GameSets::Entry entryAt(uint8_t index) {
+    const AppDefinition& app = playerChoosableAt(index);
+    GameSets::Kind kind = app.isCatalogApp() ? GameSets::Kind::Game : GameSets::Kind::App;
+#if GUME_CARD_GAMES
+    if (WasmShelf::holds(app)) kind = GameSets::Kind::CardGame;
+#endif
+    return {kind, app.id(), app.defaultVisible()};
 }
 
-struct Tally {
-    uint8_t shown = 0;
-    uint8_t total = 0;
-    uint8_t state() const { return shown == 0 ? 0 : shown < total ? 1 : 2; }
-};
-
-Tally tally(Board& board, uint8_t player, uint8_t set) {
-    const GameVisibility::Table table = board.visibilityOf(player);
-    Tally t;
-    const uint8_t count = choosable(board, player);
-    for (uint8_t i = 0; i < count; ++i) {
-        if (!inSet(i, set)) continue;
-        const AppDefinition& app = playerChoosableAt(i);
-        ++t.total;
-        if (table.shown(app.visibilityKey().value, app.defaultVisible())) ++t.shown;
-    }
-    return t;
+GameSets::Tally tally(Board& board, uint8_t player, uint8_t set) {
+    return GameSets::tally(board.visibilityOf(player), set, choosable(board, player), entryAt);
 }
 
 /* A whole set shown or hidden, in one write. */
 void giveSet(Board& board, uint8_t player, uint8_t set, bool shown) {
     GameVisibility::Table table = board.visibilityOf(player);
-    const uint8_t count = choosable(board, player);
-    for (uint8_t i = 0; i < count; ++i) {
-        if (inSet(i, set)) (void)table.set(playerChoosableAt(i).visibilityKey().value, shown);
-    }
+    GameSets::give(table, set, shown, choosable(board, player), entryAt);
     board.storeVisibility(player, table);
+}
+
+/* A player's own theme: one cell above Rename and Remove, which steps
+ * through the console's and then every theme, as Profiles -> Edit ->
+ * Theme and saver does. The administrator and Guest see the console's, so
+ * they have no such cell. */
+constexpr uint8_t THEME_COUNT = static_cast<uint8_t>(Board::ThemeMode::Count);
+
+bool themeCell(Board& board, uint8_t player) {
+    return PlayerLook::hasOwn(player, Board::GUEST_INDEX, board.adminProfileIndex());
 }
 
 }   // namespace
@@ -112,8 +110,26 @@ bool SetupScreen::playerCell(GameHost& host, uint8_t i, Cell& out) {
         case Pane::Player: {
             const bool removable =
                 SetupFlow::mayRemovePlayer(mode_, board.isAdminProfile(player_));
-            if (i > (removable ? 1 : 0)) return false;
-            out.r = gridRect(w, h, 1, 0, removable ? 2 : 1, i);
+            const bool theme = themeCell(board, player_);
+            const uint8_t n = static_cast<uint8_t>(1 + (theme ? 1 : 0) + (removable ? 1 : 0));
+            if (i >= n) return false;
+            /* The theme takes a row of its own, above Rename and Remove: its
+             * words and the theme's name do not fit a third of a 320px row. */
+            const uint8_t rows = theme ? 2 : 1;
+            const uint8_t cols = removable ? 2 : 1;
+            if (theme && i == 1) {
+                out.r = gridRect(w, h, rows, 0, 1, 0);
+                const uint8_t own = board.playerLook(player_).theme;
+                const bool given = own != PlayerLook::NONE && own < THEME_COUNT;
+                const uint8_t shown = given ? own : static_cast<uint8_t>(board.themeMode());
+                out.style = Style::Row;
+                snprintf(out.text, sizeof(out.text), "%s",
+                         given ? tr("Theme") : tr("Theme: the console's"));
+                snprintf(out.side, sizeof(out.side), "%s",
+                         tr(Ui::themeName(static_cast<Ui::Theme>(shown))));
+                return true;
+            }
+            out.r = gridRect(w, h, rows, static_cast<uint8_t>(rows - 1), cols, i == 0 ? 0 : 1);
             out.style = i == 0 ? Style::Plain : Style::Stop;
             snprintf(out.text, sizeof(out.text), "%s", i == 0 ? tr("Rename") : tr("Remove"));
             return true;
@@ -132,18 +148,18 @@ bool SetupScreen::playerCell(GameHost& host, uint8_t i, Cell& out) {
                 snprintf(out.text, sizeof(out.text), "%s", tr("One by one"));
                 return true;
             }
-            const Tally t = tally(board, player_, i);
-            if (i == SET_APPS && t.total == 0) {
+            const GameSets::Tally t = tally(board, player_, i);
+            if (i == GameSets::APPS && t.total == 0) {
                 out.style = Style::Empty;       // the administrator has them all
                 return true;
             }
             out.style = Style::Toggle;
             out.on = t.state();
             snprintf(out.text, sizeof(out.text), "%s",
-                     i == SET_ALL    ? tr("All games")
-                     : i == SET_APPS ? tr("Scores and other apps")
-                                     : tr(GameSubjects::name(
-                                           static_cast<Subject>(i - SET_SUBJECTS))));
+                     i == GameSets::ALL    ? tr("All games")
+                     : i == GameSets::APPS ? tr("Scores and other apps")
+                                           : tr(GameSubjects::name(
+                                                 static_cast<Subject>(i - GameSets::SUBJECTS))));
             snprintf(out.side, sizeof(out.side), tr("%u of %u"), static_cast<unsigned>(t.shown),
                      static_cast<unsigned>(t.total));
             return true;
@@ -178,7 +194,7 @@ bool SetupScreen::playerCell(GameHost& host, uint8_t i, Cell& out) {
         out.style = Style::Row;
         board.copyProfileName(i, out.text, sizeof(out.text));
         if (step_ == Step::Games) {
-            const Tally t = tally(board, i, SET_ALL);
+            const GameSets::Tally t = tally(board, i, GameSets::ALL);
             snprintf(out.side, sizeof(out.side), tr("%u of %u"), static_cast<unsigned>(t.shown),
                      static_cast<unsigned>(t.total));
         } else if (board.isAdminProfile(i)) {
@@ -200,6 +216,12 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
         case Pane::Player:
             if (i == 0) {
                 openName(host, player_);
+            } else if (i == 1 && themeCell(board, player_)) {
+                PlayerLook::Look look = board.playerLook(player_);
+                look.theme = PlayerLook::step(look.theme, THEME_COUNT, false);
+                board.setPlayerLook(player_, look);
+                chose();
+                markDirty();
             } else {
                 show(Pane::Remove);
             }
@@ -209,6 +231,7 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
                 show(Pane::Player);
             } else {
                 board.removePlayer(player_);
+                chose();
                 show(Pane::Step);
             }
             return;
@@ -218,9 +241,13 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
                 return;
             }
             giveSet(board, player_, i, tally(board, player_, i).state() != 2);
+            chose();
             markDirty();
             return;
         case Pane::GameList: {
+            /* A card's games came in this very frame: the press was for the
+             * list still on the panel. */
+            if (needsFullRender()) return;
             const uint8_t perPage = static_cast<uint8_t>(
                 listRows(static_cast<int16_t>(host.display().height()), true) *
                 listCols(static_cast<int16_t>(host.display().width())));
@@ -232,6 +259,7 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
             board.setGameVisibleFor(
                 app.visibilityKey(), player_,
                 !board.gameVisibleFor(app.visibilityKey(), player_, app.defaultVisible()));
+            chose();
             markDirty();
             return;
         }

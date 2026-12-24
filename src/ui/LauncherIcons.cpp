@@ -289,7 +289,7 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             // The letter, plus the guide dots the game makes a player follow.
             tft.setTextColor(snow(), fill);
             tft.setTextDatum(MC_DATUM);
-            tft.drawString("A", cx - 6, cy - 1, 4);
+            tft.drawString("A", cx - 6, cy - 1, Ui::Type::Display);
             tft.setTextDatum(TL_DATUM);
             for (int16_t d = 0; d < 16; d += 5) {
                 tft.fillCircle(cx + 12, static_cast<int16_t>(cy - 13 + d), 2, amber());
@@ -323,7 +323,7 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillRoundRect(cx - 16, cy - 15, 26, 24, RADIUS, snow());
             tft.setTextColor(ink(), snow());
             tft.setTextDatum(MC_DATUM);
-            tft.drawString("Aa", cx - 3, cy - 3, 2);
+            tft.drawString("Aa", cx - 3, cy - 3, Ui::Type::Text);
             tft.setTextDatum(TL_DATUM);
             break;
         case LauncherIcon::Dice:
@@ -349,9 +349,9 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillRect(cx - 14, cy + 8, 28, 6, mint());
             tft.setTextColor(ink(), snow());
             tft.setTextDatum(TL_DATUM);
-            tft.drawString("8", cx - 12, cy - 13, 1);
+            tft.drawString("8", cx - 12, cy - 13, Ui::Type::Caption);
             tft.setTextDatum(MC_DATUM);
-            tft.drawString("O", cx + 1, cy - 1, 4);
+            tft.drawString("O", cx + 1, cy - 1, Ui::Type::Display);
             tft.setTextDatum(TL_DATUM);
             break;
         case LauncherIcon::Piano:
@@ -643,7 +643,7 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillTriangle(cx - 10, cy + 8, cx - 1, cy + 8, cx - 13, cy + 17, snow());
             tft.setTextColor(ink(), snow());
             tft.setTextDatum(MC_DATUM);
-            tft.drawString("n", cx, cy + 1, 4);
+            tft.drawString("n", cx, cy + 1, Ui::Type::Display);
             tft.setTextDatum(TL_DATUM);
             for (int8_t k = 0; k < 2; ++k) {
                 tft.drawLine(cx - 7, cy - 7 + k, cx - 4, cy - 11 + k, amber());
@@ -735,7 +735,7 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillCircle(cx, cy, 17, snow());
             tft.setTextColor(ink(), snow());
             tft.setTextDatum(MC_DATUM);
-            tft.drawString("i", cx, cy + 1, 4);
+            tft.drawString("i", cx, cy + 1, Ui::Type::Display);
             tft.setTextDatum(TL_DATUM);
             break;
         case LauncherIcon::SystemInfo:

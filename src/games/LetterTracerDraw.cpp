@@ -9,6 +9,7 @@
 
 #include "LetterTracer.h"
 #include "LetterTracerLayout.h"
+#include "ui/Lang.h"
 
 #include <math.h>
 
@@ -20,6 +21,7 @@
  * rule. */
 
 using namespace LetterTracerLayout;
+using Lang::tr;
 
 /* The numbered arrows, all of them, where planArrows() put them.
  *
@@ -69,7 +71,7 @@ void LetterTracer::drawArrow(Ui::Renderer& tft, const Arrow& a, uint16_t col) {
         if (a.numbered) {
             char num[2] = {static_cast<char>('1' + a.stroke), 0};
             tft.setTextDatum(MC_DATUM);
-            tft.setTextColor(col, Ui::bg());
+            tft.setTextColor(Ui::readOn(col, Ui::bg()), Ui::bg());
             tft.drawString(num, a.labelX, a.labelY, 1);
         }
     }
@@ -191,7 +193,7 @@ void LetterTracer::drawStartRing(Ui::Renderer& tft) {
 
 void LetterTracer::drawModeTabs(Ui::Renderer& tft) {
     const uint16_t activeBg = Ui::warning();
-    const uint16_t activeTxt = Ui::panel();
+    const uint16_t activeTxt = Ui::inkFor(activeBg);
     const uint16_t inactiveBg = Ui::panel();
     const uint16_t inactiveTxt = Ui::text();
 
@@ -206,11 +208,13 @@ void LetterTracer::drawModeTabs(Ui::Renderer& tft) {
 
     const Layout l = layoutFor(canvasW_, canvasH_);
     for (uint8_t i = 0; i < setCount_; ++i) {
-        tab(setTabRect(l, i, setCount_), sets_[i].label, i == setIndex_);
+        /* "Words" is translated; "ABC", "abc" and "123" are what is traced
+         * and have no translation, so tr() gives them back as they are. */
+        tab(setTabRect(l, i, setCount_), tr(sets_[i].label), i == setIndex_);
     }
-    tab(l.retry, "Again", false);
-    tab(l.next, "Next", false);
-    tab(l.prev, "Prev", false);
+    tab(l.retry, tr("Again"), false);
+    tab(l.next, tr("Next"), false);
+    tab(l.prev, tr("Prev"), false);
 }
 
 /* What to write, in ordinary type, above the canvas. */
@@ -323,7 +327,12 @@ void LetterTracer::drawCompleteStatus(Ui::Renderer& tft) {
      * without stealing room from the letter for the whole game to pay for a
      * message that shows for a moment. Painted only on the repaint completion
      * triggers, and wiped by the next one. */
-    const char* words = note_ != nullptr ? note_ : "Great job";
+    char note[TracingCourse::NOTE_MAX];
+    const char* words = tr("Great job");
+    if (note_ != nullptr) {
+        TracingCourse::note(*note_, note, sizeof(note), Lang::tr);
+        words = note;
+    }
     const int16_t wide = static_cast<int16_t>(tft.textWidth(words, 2) + 16);
     const Layout l = layoutFor(canvasW_, canvasH_);
     const int16_t w = wide > l.badgeMinW ? (wide > l.drawW ? l.drawW : wide) : l.badgeMinW;

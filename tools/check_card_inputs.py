@@ -22,7 +22,10 @@ from drifting, and keeps a second list from growing anywhere else:
   host/rg40xxv paths, which would be a second definition of the OS;
 - os-base.sh's key and settle ask card_inputs.py rather than listing files;
 - every rule in card_inputs.RULES still matches a file, so the table cannot
-  keep a rule for a file that has gone and look as if it covered something.
+  keep a rule for a file that has gone and look as if it covered something;
+- pi-image.yml's two `paths:` filters are exactly PI_TRIGGER_PATHS, the
+  changes that build and boot both Raspberry Pi images on a pull request,
+  and it fetches the Buildroot both Pi build.sh scripts build with.
 
     python tools/check_card_inputs.py
 """
@@ -38,6 +41,8 @@ import card_inputs  # noqa: E402
 ROOT = card_inputs.ROOT
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "card-image.yml")
 OS_BASE = os.path.join(card_inputs.CARD, "os-base.sh")
+PI_WORKFLOW = os.path.join(ROOT, ".github", "workflows", "pi-image.yml")
+PI_BOARDS = ("rpizero2w", "rpizerow")
 
 
 def read(path):
@@ -106,6 +111,30 @@ def main():
     if base.count('python3 "$CARD_INPUTS"') < 2 or "find . -type f" in base:
         problems.append("host/rg40xxv/os-base.sh must take its key and its "
                         "list of OS inputs from tools/card_inputs.py")
+
+    pi = read(PI_WORKFLOW)
+    filters = paths_filters(pi)
+    for event in ("pull_request", "push"):
+        got = filters.get(event)
+        if got is None:
+            problems.append("pi-image.yml has no `paths:` filter on %s" % event)
+        elif tuple(got) != card_inputs.PI_TRIGGER_PATHS:
+            problems.append(
+                "pi-image.yml's %s paths are not tools/card_inputs.py's "
+                "PI_TRIGGER_PATHS.\n      workflow:  %s\n      expected:  %s"
+                % (event, ", ".join(got), ", ".join(card_inputs.PI_TRIGGER_PATHS)))
+    match = re.search(r"^\s+BUILDROOT:\s*(\S+)\s*$", pi, re.M)
+    if not match:
+        problems.append("pi-image.yml sets no BUILDROOT")
+    elif match.group(1) != wanted:
+        problems.append("pi-image.yml fetches %s but build.sh builds with %s"
+                        % (match.group(1), wanted))
+    for board in PI_BOARDS:
+        script = read(os.path.join(ROOT, "host", board, "build.sh"))
+        found = re.search(r"/(buildroot-[0-9.]+)\}", script)
+        if not found or found.group(1) != wanted:
+            problems.append("host/%s/build.sh does not build with %s, the "
+                            "Buildroot pi-image.yml fetches" % (board, wanted))
 
     names = card_inputs.files()
     for pattern, kind in card_inputs.RULES:

@@ -48,9 +48,11 @@ String ContentLoader::absoluteEntryPath(const String& directory, const String& e
 
 bool ContentLoader::loadMemoryConfig(MemoryConfig& config) const {
     config = MemoryConfig{};
-    if (!sdReady()) {
+    /* The card is mounted for this read and given back after it. */
+    if (!Board::sdHold()) {
         return false;
     }
+    struct LetGo { ~LetGo() { Board::sdLetGo(); } } letGo;
 
     String path = "/games/memory/default.json";
     if (!SD.exists(path)) {

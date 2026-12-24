@@ -1,0 +1,74 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 420" width="940" height="420" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2a7a3a"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="940" height="420" fill="#ffffff"/>
+
+  <!-- 1. Bar: landscape, handle folded away at one short end -->
+  <text x="155" y="32" text-anchor="middle" font-size="16" font-weight="bold">1. Bar: handle folded</text>
+  <rect x="40" y="120" width="230" height="140" rx="14" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <rect x="75" y="140" width="160" height="100" rx="4" fill="#4a6fa5"/>
+  <path d="M62,128 L118,128 Q128,128 128,138 L128,242 Q128,252 118,252 L62,252" fill="none" stroke="#c0702a" stroke-width="5" opacity="0.8" stroke-dasharray="10 7"/>
+  <circle cx="62" cy="120" r="6" fill="#333"/>
+  <circle cx="62" cy="260" r="6" fill="#333"/>
+  <text x="155" y="345" text-anchor="middle">Landscape, for play. The handle lies</text>
+  <text x="155" y="363" text-anchor="middle">flush in a recess on the back, at one</text>
+  <text x="155" y="381" text-anchor="middle">short end (dashed: hidden).</text>
+
+  <!-- 2. Purse: portrait only, handle swung up over the short end -->
+  <text x="455" y="32" text-anchor="middle" font-size="16" font-weight="bold">2. Purse: portrait only</text>
+  <path d="M392,132 L392,90 Q392,60 422,60 L488,60 Q518,60 518,90 L518,132" fill="none" stroke="#c0702a" stroke-width="7"/>
+  <rect x="390" y="110" width="130" height="200" rx="14" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <rect x="405" y="130" width="100" height="160" rx="4" fill="#4a6fa5"/>
+  <circle cx="390" cy="132" r="6" fill="#333"/>
+  <circle cx="520" cy="132" r="6" fill="#333"/>
+  <text x="455" y="345" text-anchor="middle">Turned upright, the handle swings</text>
+  <text x="455" y="363" text-anchor="middle">up over the short end: it hangs</text>
+  <text x="455" y="381" text-anchor="middle">like a small purse, never sideways.</text>
+
+  <!-- 3. Side view: one direction only -->
+  <text x="780" y="32" text-anchor="middle" font-size="16" font-weight="bold">3. Side view: one way only</text>
+  <!-- console seen end-on, screen on the left -->
+  <rect x="738" y="150" width="26" height="170" rx="6" fill="#e8e8ea" stroke="#333" stroke-width="2"/>
+  <rect x="738" y="160" width="6" height="150" fill="#4a6fa5"/>
+  <text x="728" y="300" text-anchor="end" fill="#4a6fa5">screen</text>
+  <!-- forbidden: over the screen side -->
+  <path d="M770,92 A78,78 0 0 0 704,128" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="6 5"/>
+  <g stroke="#c0392b" stroke-width="4">
+    <line x1="700" y1="108" x2="716" y2="124"/>
+    <line x1="716" y1="108" x2="700" y2="124"/>
+  </g>
+  <text x="690" y="88" text-anchor="end" fill="#c0392b">never over</text>
+  <text x="690" y="104" text-anchor="end" fill="#c0392b">the screen</text>
+  <!-- allowed travel: folded (down the back) to open (straight up) -->
+  <path d="M776,250 A80,80 0 0 0 776,90" fill="none" stroke="#2a7a3a" stroke-width="3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <!-- open position -->
+  <line x1="770" y1="170" x2="770" y2="80" stroke="#c0702a" stroke-width="7" stroke-linecap="round"/>
+  <!-- folded position, against the back -->
+  <line x1="772" y1="170" x2="772" y2="260" stroke="#c0702a" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+  <!-- hard stops -->
+  <rect x="756" y="68" width="28" height="6" fill="#333"/>
+  <rect x="760" y="266" width="24" height="6" fill="#333"/>
+  <circle cx="770" cy="170" r="6" fill="#333"/>
+  <text x="792" y="72">stop: open</text>
+  <text x="792" y="278">stop: folded</text>
+  <text x="866" y="176" fill="#2a7a3a">turns</text>
+  <text x="866" y="192" fill="#2a7a3a">this way</text>
+  <text x="866" y="208" fill="#2a7a3a">only</text>
+  <text x="780" y="345" text-anchor="middle">Hinge goes from folded to open</text>
+  <text x="780" y="363" text-anchor="middle">and back, with a click-stop</text>
+  <text x="780" y="381" text-anchor="middle">and a hard stop at each end.</text>
+</svg>

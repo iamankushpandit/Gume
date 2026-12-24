@@ -12,6 +12,9 @@
 #include <stdint.h>
 
 #include "games/MicroPolyRules.h"
+/* Relative, so the host tests find it whatever -I they give: header-only,
+ * for Lang::key(). */
+#include "../ui/Lang.h"
 
 /* Vepoly's deals: buying, selling and swapping streets with a computer
  * player, haggled over. Pure C++ like MicroPolyRules -- no drawing, no
@@ -53,16 +56,17 @@ enum class Temper : uint8_t { Easy = 0, Fair = 1, Tough = 2 };
 constexpr uint8_t TEMPERS = 3;
 
 struct Profile {
-    const char* name;
+    const char* name;    // English, drawn through tr(): "Easy"
+    const char* deals;   // the same, said of the computers: "Easy deals"
     uint8_t start;     // margin it asks on the first offer, percent
     uint8_t concede;   // points it gives way on each offer after
     uint8_t floor;     // the least margin it will ever take
     uint8_t rounds;    // offers in one turn before it stops; 0 for no limit
 };
 constexpr Profile PROFILES[TEMPERS] = {
-    {"Easy", 8, 6, 0, 0},
-    {"Fair", 35, 10, 10, 6},
-    {"Tough", 110, 10, 70, 4},
+    {Lang::key("Easy"), Lang::key("Easy deals"), 8, 6, 0, 0},
+    {Lang::key("Fair"), Lang::key("Fair deals"), 35, 10, 10, 6},
+    {Lang::key("Tough"), Lang::key("Tough deals"), 110, 10, 70, 4},
 };
 inline const Profile& profile(Temper t) {
     return PROFILES[static_cast<uint8_t>(t) < TEMPERS ? static_cast<uint8_t>(t) : 1];

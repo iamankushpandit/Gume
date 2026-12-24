@@ -16,6 +16,7 @@
 #include "AppVersion.h"
 #include "FirmwareVersion.h"
 #include "UpdateChannel.h"
+#include "UpdateGate.h"
 #include "Watchdog.h"
 
 /* Update availability -- the notice, not an update. The whole rationale, and
@@ -33,15 +34,9 @@ constexpr const char* KEY_CHECKED = "updChkAt";
 constexpr const char* KEY_NOTIFIED = "updNotAt";
 constexpr const char* KEY_NOTIFIED_VER = "updNotVer";
 
-/* Once a day. The NTP resync cadence is a different question with a different
- * default (6h), and borrowing it would have made this fire four times as often
- * as anybody wants for a thing that changes a few times a year. */
-constexpr uint32_t CHECK_INTERVAL_S = 24UL * 60UL * 60UL;
-
-/* Do not hammer a failing network. A check that fails -- captive portal, DNS
- * down, Pages having a bad day -- waits this long before trying again, rather
- * than retrying on every frame for the rest of the day. */
-constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 60UL * 1000UL;
+/* Once a day, and a failed try waits half an hour: hal/UpdateGate.h, with
+ * the rest of when the check may run. */
+using UpdateGate::CHECK_INTERVAL_S;
 
 /* The manifest is a few hundred bytes and is read into this in one go. A fixed
  * buffer rather than http.getString(): this runs on the loop task, and the
@@ -206,6 +201,29 @@ bool Board::updateAvailable() {
  * carrying a second name for the same board. */
 bool Board::fetchUpdateManifest() {
     if (WiFi.status() != WL_CONNECTED) return false;
+
+    /* A TLS handshake needs one large block for mbedTLS's record buffers and
+     * tens of kilobytes besides. Started without them it does not fail at
+     * once: it waits out its timeouts, seconds of a frozen screen under the
+     * Pause below, and then fails anyway, having taken the last of the heap
+     * from whatever was running. A board without PSRAM gets there -- the
+     * 4-inch board was measured at 8 KB free with Nearby and a game open. So
+     * the heap is asked first (UpdateGate::heapCarries(), the figures and how
+     * they were measured beside it), and when it cannot carry a handshake
+     * nothing is sent: the request was never made, which is what the Traffic
+     * tab records, and the next try is half an hour away like any other
+     * failure. Asked here, in the call that would make the request, so that
+     * nothing can come between the answer and the handshake. */
+    const uint32_t freeHeap = ESP.getFreeHeap();
+    const uint32_t largest = ESP.getMaxAllocHeap();
+    if (!UpdateGate::heapCarries(freeHeap, largest)) {
+        Serial.printf("[update] not checked: heap too low for TLS (free %lu, largest %lu)\n",
+                      static_cast<unsigned long>(freeHeap), static_cast<unsigned long>(largest));
+        recordTraffic(Traffic::make(Traffic::Flow::Update, Traffic::Host::UpdateManifest,
+                                    Traffic::Result::NotSent, 0, 0));
+        return false;
+    }
+
     const Watchdog::Pause wdtPause;
 
     WiFiClientSecure client;
@@ -216,6 +234,10 @@ bool Board::fetchUpdateManifest() {
      * on every device in the field the day the root rotates, years from now.
      * See include/UpdateChannel.h. */
     client.setInsecure();
+    /* WiFiClientSecure waits 120 s for a handshake unless told otherwise,
+     * and that wait, under the Pause above, was the screen held for two
+     * minutes. A good network does it in under a second. */
+    client.setHandshakeTimeout(UpdateGate::HANDSHAKE_TIMEOUT_S);
 
     HTTPClient http;
     http.setTimeout(6000);
@@ -396,6 +418,25 @@ bool Board::updateNoticeDue() {
     return (now - last) >= static_cast<time_t>(CHECK_INTERVAL_S);
 }
 
+namespace {
+UpdateGate::Schedule scheduleOf(bool enabled, time_t lastCheck, uint32_t lastAttemptMs) {
+    UpdateGate::Schedule s;
+    s.enabled = enabled;
+    s.nowEpoch = static_cast<int64_t>(time(nullptr));
+    s.lastCheckEpoch = static_cast<int64_t>(lastCheck);
+    s.nowMs = millis();
+    s.lastAttemptMs = lastAttemptMs;
+    return s;
+}
+}   // namespace
+
+bool Board::updateCheckWanted() {
+    if (!mayAskInternet()) return false;
+    loadUpdateState();
+    return UpdateGate::radioWants(
+        scheduleOf(updateCheckEnabled_, lastUpdateCheckEpoch_, updateAttemptMs_), updateHeldOff_);
+}
+
 void Board::markUpdateNoticeShown() {
     prefs_.putString(KEY_NOTIFIED_VER, latestVersion_);
     const time_t now = time(nullptr);
@@ -410,25 +451,37 @@ void Board::markUpdateNoticeShown() {
  * Wi-Fi up, and it needs a synced clock, because the once-a-day gate is kept in
  * epoch seconds so that it survives a reboot. A device that is switched on for
  * ten minutes a day would otherwise check on every single power-up, which is
- * the one behaviour that would make this feel like telemetry. */
-void Board::tickUpdateCheck() {
+ * the one behaviour that would make this feel like telemetry.
+ *
+ * Which frame it may run on is hal/UpdateGate.h, and it is the same in every
+ * image: with games from a card in it as well, which until 5.16 had no check
+ * at all, because the handshake could not find the heap beside them and each
+ * try held the screen for two minutes. Now it waits while a game from a card
+ * is open, has the launcher's card watcher stopped first, and is not sent
+ * when the heap is short; the handshake is bounded (fetchUpdateManifest()). */
+bool Board::tickUpdateCheck(bool cardGameOpen, bool cardsLooking) {
     loadUpdateState();
-    if (!updateCheckEnabled_) return;
-    if (!timeSynced()) return;
-    if (WiFi.status() != WL_CONNECTED) return;
+    updateHeldOff_ = cardGameOpen;
+    if (!mayAskInternet()) return false;   // no Wi-Fi set up, or the time off
+    const UpdateGate::Schedule schedule =
+        scheduleOf(updateCheckEnabled_, lastUpdateCheckEpoch_, updateAttemptMs_);
+    if (!UpdateGate::due(schedule)) return false;   // nearly every frame
 
-    const time_t now = time(nullptr);
-    if (now <= 0) return;
-    if (lastUpdateCheckEpoch_ != 0 &&
-        now - lastUpdateCheckEpoch_ < static_cast<time_t>(CHECK_INTERVAL_S)) {
-        return;
+    UpdateGate::Moment moment;
+    moment.timeSynced = timeSynced();
+    moment.wifiUp = WiFi.status() == WL_CONNECTED;
+    moment.cardGameOpen = cardGameOpen;
+    moment.cardsLooking = cardsLooking;
+    switch (UpdateGate::next(schedule, moment)) {
+        case UpdateGate::Step::QuietCards:
+            return true;
+        case UpdateGate::Step::Ready:
+            break;
+        default:
+            return false;
     }
 
-    const uint32_t nowMs = millis();
-    if (updateAttemptMs_ != 0 && nowMs - updateAttemptMs_ < RETRY_INTERVAL_MS) {
-        return;
-    }
-    updateAttemptMs_ = nowMs;
-
+    updateAttemptMs_ = schedule.nowMs;
     fetchUpdateManifest();
+    return false;
 }

@@ -64,10 +64,42 @@ bool drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, int16_t fr
  * pixel at a time. */
 bool drawCapsules(TFT_eSPI& panel, const float* pieces, uint16_t count, uint16_t colour);
 
+/* The pictures a game draws from a one-bit mask that a generator made from
+ * an SVG, and which a platform may draw from that SVG's outline instead. */
+enum Picture : uint8_t {
+    PICTURE_CHESS_PAWN = 0,   // ... to PICTURE_CHESS_PAWN + 5, the king, in
+                              // ChessGame.h's PAWN..KING order
+    PICTURE_BODY = 6,         // Human Body's figure (games/HumanBodyArt.h)
+    PICTURE_ORGAN = 7,        // ... + HumanBodyArt::Organ, one organ's silhouette
+    PICTURE_ORGAN_FOLDS = 23, // ... + HumanBodyArt::Organ, its folds, where the
+                              // platform has them (a board has none)
+    PICTURE_BONE = 39,        // ... + HumanBodyArt::Bone, one bone
+    PICTURE_BONE_FOLDS = 55,  // ... + HumanBodyArt::Bone, its shading
+};
+
+/* One of those pictures, filling the box (`x`, `y`, `w`, `h`) in logical
+ * pixels exactly as its mask would, grown by `grow` logical pixels all round
+ * (an outline is the picture grown, in the outline's colour, under the
+ * picture). For the same reason as the mark: a board's mask is drawn for its
+ * pixels, and on a panel that draws each of them as a block it is a mosaic.
+ * The host fills the outline its generator wrote beside the mask
+ * (host/src/HostPictureArt.cpp); a board declines, and the caller draws its
+ * mask as it always has. */
+bool drawPicture(TFT_eSPI& panel, uint8_t picture, float x, float y, float w, float h,
+                 float grow, uint16_t colour);
+
 /* Whether the panel driver itself draws accents, Cyrillic and the Hindi
  * shapes of LangText.h. A board's driver has ASCII only, and
  * ui/LangFont.h draws the rest from its small pictures; the PC build draws
  * every letter from one typeface. */
 bool drawsEveryLetter();
+
+/* Whether the panel driver can draw text at a fraction of a size, and the
+ * size to draw it at from now on, in thousandths of its whole size (1000 is
+ * as it is). A board's fonts are bitmaps, drawn at whole sizes only, so it
+ * says no and ignores the size; the PC build draws from a typeface at any
+ * size. Ui::ScaledRenderer asks, to grow a stretched game's text with it. */
+bool zoomsText();
+void setTextZoom(TFT_eSPI& panel, uint16_t permille);
 
 }  // namespace PanelArt

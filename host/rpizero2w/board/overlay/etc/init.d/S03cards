@@ -1,0 +1,98 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+# Game cards: a FAT32 or exFAT card in a USB card reader, or a USB stick, in
+# the Zero's USB port, read once as the console starts (the owner's decision
+# for the Pi: card games are loaded only at start-up). It is the same card a
+# board reads in its slot -- apps/ at the top, one folder a game -- because
+# the Zero's one card slot holds the system, and a computer cannot write to
+# BRAINODATA (ext4). A card is mounted read-write at /media/usbN, so what a
+# game keeps in its saves/ stays on its own card and leaves with it, and
+# stays mounted until the console is switched off. A card with no apps/ is
+# let go at once. braino-run names each card's apps/ ahead of /data/apps.
+#
+# Not the boot partition (BRAINO), though Windows and macOS can write to it:
+# a game saving there while the power is pulled could leave the console
+# unable to start, and a game card is somewhere a game may write.
+LIST=/run/braino-cards
+
+# What the USB storage the kernel has found is doing: "none", "waiting"
+# while a reader or stick has no disk yet, or "ready". One takes a second or
+# two after power-on.
+storage() {
+    state=none
+    for i in /sys/bus/usb/devices/*:*; do
+        [ "$(cat "$i/bInterfaceClass" 2>/dev/null)" = "08" ] || continue
+        ls -d "$i"/host*/target*/*/block/* >/dev/null 2>&1 || { echo waiting; return; }
+        state=ready
+    done
+    echo $state
+}
+
+try_mount() {
+    # Braino has a save out on the card before the game goes on
+    # (WasmFiles::saveWrite()). vfat: flush only starts writing what is in a
+    # file as it closes. exfat is a module on the Pi's kernels.
+    mount -t vfat -o noatime,flush "$1" "$2" 2>/dev/null && return 0
+    modprobe -q exfat 2>/dev/null
+    mount -t exfat -o noatime "$1" "$2" 2>/dev/null
+}
+
+case "$1" in
+start)
+    : >"$LIST"
+    # Two seconds for a reader or stick to appear, six for it to give its
+    # disk, then one more for its partition table to be read. With nothing
+    # plugged in, the boot waits the two.
+    n=0
+    while [ $n -lt 6 ]; do
+        s=$(storage)
+        [ "$s" = ready ] && break
+        [ "$s" = none ] && [ $n -ge 2 ] && break
+        sleep 1; n=$((n + 1))
+    done
+    [ "$s" = none ] || sleep 1
+    ls /dev/sd[a-z]* >/dev/null 2>&1 || exit 0
+    mountpoint -q /media || mount -t tmpfs -o size=16k,mode=0755 tmpfs /media
+    k=0
+    for dev in /dev/sd[a-z]*; do
+        # A whole disk only when it has no partitions: a stick formatted
+        # without a partition table.
+        case "$dev" in
+            *[0-9]) ;;
+            *) ls "$dev"[0-9]* >/dev/null 2>&1 && continue ;;
+        esac
+        [ $k -lt 4 ] || break
+        dir=/media/usb$((k + 1))
+        mkdir -p "$dir"
+        if try_mount "$dev" "$dir"; then
+            if [ -d "$dir/apps" ]; then
+                printf '%s/apps:' "$dir" >>"$LIST"
+                k=$((k + 1))
+                note="game card ${dev#/dev/} at $dir"
+            else
+                umount "$dir"
+                rmdir "$dir"
+                note="card ${dev#/dev/} has no apps folder, not used"
+            fi
+        else
+            rmdir "$dir"
+            note="card ${dev#/dev/} is not FAT32 or exFAT, not used"
+        fi
+        echo "braino: $note" >/dev/console
+        echo "$(cut -d' ' -f1 /proc/uptime)s $note" >>/data/braino/boot.log
+    done
+    ;;
+stop)
+    sync
+    for dir in /media/usb*; do umount "$dir" 2>/dev/null; done
+    ;;
+esac
+exit 0

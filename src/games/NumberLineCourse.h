@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT NUMBER LINE TEACHES, LEVEL BY LEVEL.
  *
  * The game asked thirty sums within ten, with no levels, and printed the
@@ -53,15 +55,15 @@ struct Level {
 /* Pools: 15 + 40 + 40 + 80 + 72 + 110 + 72 + 30 + 80. The test checks each
  * one is exactly the number of different questions. */
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"First hops", 15},         // watch, then read: within five
-    {"Hop right", 40},          // add within ten, answer first
-    {"Hop left", 40},           // take away within ten
-    {"How many hops", 80},      // 3 + ? = 8, 9 - ? = 4
-    {"Through ten", 72},        // 8 + 5 as 8 to 10, then 3 more
-    {"Hops of ten", 110},       // 30 + 40 on a line to 100
-    {"Nearest ten", 72},        // 47 is nearest to 50
-    {"Equal hops", 30},         // 4 hops of 3
-    {"Below zero", 80},         // 2 - 5 on a line from -5 to 5
+    {Lang::key("First hops"), 15},         // watch, then read: within five
+    {Lang::key("Hop right"), 40},          // add within ten, answer first
+    {Lang::key("Hop left"), 40},           // take away within ten
+    {Lang::key("How many hops"), 80},      // 3 + ? = 8, 9 - ? = 4
+    {Lang::key("Through ten"), 72},        // 8 + 5 as 8 to 10, then 3 more
+    {Lang::key("Hops of ten"), 110},       // 30 + 40 on a line to 100
+    {Lang::key("Nearest ten"), 72},        // 47 is nearest to 50
+    {Lang::key("Equal hops"), 30},         // 4 hops of 3
+    {Lang::key("Below zero"), 80},         // 2 - 5 on a line from -5 to 5
 };
 
 constexpr uint8_t textLength(const char* s) {
@@ -83,6 +85,10 @@ static_assert(LEVEL_COUNT <= 9, "the level line has room for one digit");
 constexpr uint8_t LEVEL_LINE_MAX = 9 + longestName();
 /* "100 - 50 = ?" and "47 is nearest to" are the longest questions. */
 constexpr uint8_t QUESTION_MAX = 20;
+/* The buffers that hold either line once translated: a letter may be two
+ * bytes, and a language's words longer than English's. */
+constexpr size_t LEVEL_LINE_SIZE = 3 * (LEVEL_LINE_MAX + 1);
+constexpr size_t QUESTION_SIZE = 3 * (QUESTION_MAX + 1);
 
 inline uint8_t clampLevel(uint8_t level) {
     return level == 0 ? 1 : (level > LEVEL_COUNT ? LEVEL_COUNT : level);
@@ -91,9 +97,9 @@ inline uint8_t clampLevel(uint8_t level) {
 inline uint16_t poolSize(uint8_t level) { return LEVELS[clampLevel(level) - 1].pool; }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 struct Question {
@@ -128,15 +134,15 @@ struct Question {
 
     /* The question line: "6 + 4 = ?", "3 + ? = 8", "4 hops of 3 = ?",
      * "47 is nearest to". */
-    int text(char* out, size_t len) const {
+    int text(char* out, size_t len, Lang::Words tr = Lang::asIs) const {
         const int d = hop * hops;
         switch (ask) {
             case Ask::Hops:
                 return snprintf(out, len, "%d %c ? = %d", start, add ? '+' : '-', landing());
             case Ask::Nearest:
-                return snprintf(out, len, "%d is nearest to", start);
+                return snprintf(out, len, tr("%d is nearest to"), start);
             case Ask::Times:
-                return snprintf(out, len, "%u hops of %u = ?", hops, hop);
+                return snprintf(out, len, tr("%u hops of %u = ?"), hops, hop);
             case Ask::Land:
             default:
                 return snprintf(out, len, "%d %c %d = ?", start, add ? '+' : '-', d);
@@ -145,15 +151,15 @@ struct Question {
 
     /* The same line with the answer in place of the question mark, for
      * after a right answer. */
-    int solved(char* out, size_t len) const {
+    int solved(char* out, size_t len, Lang::Words tr = Lang::asIs) const {
         const int d = hop * hops;
         switch (ask) {
             case Ask::Hops:
                 return snprintf(out, len, "%d %c %d = %d", start, add ? '+' : '-', d, landing());
             case Ask::Nearest:
-                return snprintf(out, len, "%d is nearest to %d", start, answer);
+                return snprintf(out, len, tr("%d is nearest to %d"), start, answer);
             case Ask::Times:
-                return snprintf(out, len, "%u hops of %u = %d", hops, hop, answer);
+                return snprintf(out, len, tr("%u hops of %u = %d"), hops, hop, answer);
             case Ask::Land:
             default:
                 return snprintf(out, len, "%d %c %d = %d", start, add ? '+' : '-', d, answer);

@@ -10,6 +10,9 @@
 #include "MicroPolyGame.h"
 
 #include "engine/NearbyPlay.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The lobby, and MicroPoly on two consoles.
  *
@@ -149,8 +152,8 @@ void MicroPolyGame::pressSeat(AppContext& host, const NearbySeat& shown) {
 void MicroPolyGame::updateLobby(AppContext& host, const TouchPoint& touch) {
     if (millis() - seatsAtMs_ >= SEATS_REFRESH_MS) refreshSeats(host);
     if (!touch.justPressed) return;
-    if (lobbyNote_[0] != 0) {
-        lobbyNote_[0] = 0;   // "A4F2 ended the game" has been read
+    if (lobbyNote_ != nullptr) {
+        lobbyNote_ = nullptr;   // "A4F2 ended the game" has been read
         lobbyStale_ = true;
         markDirty();
     }
@@ -206,8 +209,9 @@ void MicroPolyGame::updateLobby(AppContext& host, const TouchPoint& touch) {
         }
         if (seated < 2 || people < 1) {
             /* Two seats at least, and somebody to play them. */
-            snprintf(lobbyNote_, sizeof(lobbyNote_), "%s",
-                     seated < 2 ? "Seat two players or more." : "Seat at least one Player.");
+            lobbyNote_ = seated < 2 ? Lang::key("Seat two players or more.")
+                                    : Lang::key("Seat at least one Player.");
+            lobbyNoteWho_[0] = 0;
             host.beepError();
             lobbyStale_ = true;
             markDirty();
@@ -262,7 +266,7 @@ void MicroPolyGame::startRemote(AppContext& host, const NearbySeat& seat, uint8_
     confirmUntilMs_ = 0;
     if (waiting) {
         mode_ = Mode::Waiting;
-        setMessage("Asking... they need to tap your name.");
+        setMessage(Lang::key("Asking... they need to tap your name."));
     } else {
         beginRemoteGame(host);
     }
@@ -279,7 +283,10 @@ void MicroPolyGame::beginRemoteGame(AppContext& host) {
 }
 
 void MicroPolyGame::cancelAsk(AppContext& host, const char* note) {
-    if (note != nullptr) snprintf(lobbyNote_, sizeof(lobbyNote_), "%s", note);
+    if (note != nullptr) {
+        lobbyNote_ = note;
+        lobbyNoteWho_[0] = 0;
+    }
     host.nearbyStop();
     host.playSound(Sound::Select);
     enterLobby(host);
@@ -300,8 +307,11 @@ bool MicroPolyGame::undelivered() const {
            (outboxCount_ > 0 || !lastAcked_);
 }
 
-void MicroPolyGame::leaveRemote(AppContext& host, const char* note) {
-    if (note != nullptr) snprintf(lobbyNote_, sizeof(lobbyNote_), "%s", note);
+void MicroPolyGame::leaveRemote(AppContext& host, const char* note, const char* who) {
+    if (note != nullptr) {
+        lobbyNote_ = note;
+        snprintf(lobbyNoteWho_, sizeof(lobbyNoteWho_), "%s", who != nullptr ? who : "");
+    }
     host.nearbyStop();
     forgetGame(host);
     ended_ = true;
@@ -319,9 +329,7 @@ void MicroPolyGame::pollRemote(AppContext& host, uint32_t now) {
 
     /* They stopped -- an ending numbered past everything applied here. */
     if (heard && t.ended && t.ply != applied_ && atOrAfter(t.ply, applied_)) {
-        char note[32];
-        snprintf(note, sizeof(note), "%.10s ended the game", who);
-        leaveRemote(host, note);
+        leaveRemote(host, Lang::key("%s ended the game"), who);
         return;
     }
 
@@ -334,7 +342,7 @@ void MicroPolyGame::pollRemote(AppContext& host, uint32_t now) {
         }
         const char* self = host.nearbySelfId();
         if (self[0] == 0) {
-            cancelAsk(host, "Nearby was switched off");
+            cancelAsk(host, Lang::key("Nearby was switched off"));
             return;
         }
         /* Both asked each other at once: the greater tag gives way. */
@@ -401,7 +409,7 @@ bool MicroPolyGame::closeRemote(AppContext& host, uint32_t now) {
      * a second leaves anyway. */
     if (owed && !watch_.paused() && now >= confirmUntilMs_) {
         confirmUntilMs_ = now + CONFIRM_MS;
-        setMessage("The last move is still on its way. Again to leave.");
+        setMessage(Lang::key("The last move is still on its way. Again to leave."));
         host.beepError();
         markDirty();
         return false;
@@ -438,12 +446,10 @@ bool MicroPolyGame::updatePause(AppContext& host, const TouchPoint& touch, uint3
     if (watch_.tick(host, opponent_, now)) {
         if (watch_.state() != before) {
             const NearbyWatch::State st = watch_.state();
-            char line[40];
-            snprintf(line, sizeof(line), "%.10s %s", seatName(static_cast<uint8_t>(1 - mySeat_)),
-                     st == NearbyWatch::State::Gone   ? "is out of range."
-                     : st == NearbyWatch::State::Away ? "is not in the game."
-                                                      : "has gone quiet.");
-            setMessage(line);
+            withSeat(sayNews(st == NearbyWatch::State::Gone   ? Lang::key("%s is out of range.")
+                             : st == NearbyWatch::State::Away ? Lang::key("%s is not in the game.")
+                                                              : Lang::key("%s has gone quiet.")),
+                     static_cast<uint8_t>(1 - mySeat_));
         }
         markDirty();
     }
@@ -476,7 +482,7 @@ void MicroPolyGame::drawPause(Ui::Renderer& tft) {
     }
     const Rect area = boardRect();
     if (!pausePainted_) {
-        watch_.draw(tft, area, seatName(static_cast<uint8_t>(1 - mySeat_)), nullptr);
+        watch_.draw(tft, area, seatLabel(static_cast<uint8_t>(1 - mySeat_)), nullptr);
         pausePainted_ = true;
         pauseSecondsDrawn_ = watch_.silentSeconds();
     } else if (pauseSecondsDrawn_ != watch_.silentSeconds()) {

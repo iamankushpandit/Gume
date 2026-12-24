@@ -9,6 +9,9 @@
 
 #include "TicTacToeGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr Rect RESET_BUTTON{8, 34, 74, 28};
@@ -59,22 +62,6 @@ static_assert(LAND.board.w % 3 == 0 && PORT.board.w % 3 == 0, "the board is not 
 constexpr uint16_t RED = 0xD8A7;
 constexpr uint16_t YELLOW = 0xFEC0;
 
-constexpr AppMetadata TIC_TAC_TOE_METADATA = {
-    "tictactoe",
-    "Tic-Tac-Toe",
-    nullptr,
-    "Classic grid.",
-    "Tic-Tac-Toe",
-    "Play Xs and Os on a 3x3 board.",
-    nullptr,
-    LauncherIcon::TicTacToe,
-    8,
-    true,
-};
-}
-
-const AppMetadata& ticTacToeAppMetadata() {
-    return TIC_TAC_TOE_METADATA;
 }
 
 const char* TicTacToeGame::title() const {
@@ -114,7 +101,7 @@ void TicTacToeGame::resetBoard() {
     }
     turn_ = 'X';
     gameOver_ = false;
-    message_ = "X turn";
+    message_ = Lang::key("X turn");
     /* A layout change, and it lives here rather than at the call sites so that
      * no future caller can clear the board and forget. Every mark comes off,
      * which is the one thing renderDynamic() cannot do -- it only ever ADDS a
@@ -158,7 +145,7 @@ void TicTacToeGame::handleCell(AppContext& host, uint8_t cell) {
     cells_[cell] = turn_;
     char win = winner();
     if (win != ' ') {
-        message_ = String(win) + " wins";
+        message_ = win == 'X' ? Lang::key("X wins") : Lang::key("O wins");
         if (win == 'X') {
             host.setScore("tttX", ++xWins_);
         } else {
@@ -171,7 +158,7 @@ void TicTacToeGame::handleCell(AppContext& host, uint8_t cell) {
         return;
     }
     if (boardFull()) {
-        message_ = "Draw game";
+        message_ = Lang::key("Draw game");
         host.setScore("tttDraw", ++draws_);
         gameOver_ = true;
         /* Both players are human here, so there is no losing side to console
@@ -184,7 +171,7 @@ void TicTacToeGame::handleCell(AppContext& host, uint8_t cell) {
     }
 
     turn_ = turn_ == 'X' ? 'O' : 'X';
-    message_ = String(turn_) + " turn";
+    message_ = turn_ == 'X' ? Lang::key("X turn") : Lang::key("O turn");
     /* A mark going down. Nine of these a game, alternating between two
      * players, so it is the click and nothing more. */
     host.playSound(Sound::Tap);
@@ -236,7 +223,7 @@ void TicTacToeGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
-    Ui::drawButton(tft, RESET_BUTTON, "Reset", YELLOW, Ui::outline(), TFT_BLACK);
+    Ui::drawButton(tft, RESET_BUTTON, tr("Reset"), YELLOW, Ui::outline(), TFT_BLACK);
 
     /* The board and its grid bars. Their rects come from the layout and their
      * colours are constants -- neither depends on what has been played. */
@@ -261,7 +248,7 @@ void TicTacToeGame::renderStatic(AppContext& host) {
     for (uint8_t i = 0; i < 9; ++i) {
         drawnCells_[i] = ' ';
     }
-    drawnMessage_[0] = '\0';
+    drawnMessage_ = nullptr;
     drawnX_ = 0xFFFFFFFF;
     drawnO_ = 0xFFFFFFFF;
     drawnD_ = 0xFFFFFFFF;
@@ -287,10 +274,10 @@ void TicTacToeGame::renderDynamic(AppContext& host) {
 
     /* "X turn" -> "Draw game" -> "O wins" are different lengths, and drawLabel
      * paints only what it draws, so the box is cleared first. */
-    if (strcmp(message_.c_str(), drawnMessage_) != 0) {
+    if (message_ != drawnMessage_) {
         tft.fillRect(l.message.x, l.message.y, l.message.w, l.message.h, Ui::bg());
-        Ui::drawLabel(tft, l.message, message_, Ui::text(), l.messageFont, Align::Center);
-        snprintf(drawnMessage_, sizeof(drawnMessage_), "%s", message_.c_str());
+        Ui::drawLabel(tft, l.message, tr(message_), Ui::text(), l.messageFont, Align::Center);
+        drawnMessage_ = message_;
     }
 
     /* TR_DATUM, so it grows leftwards: "X 10  O 9  D 2" -> "X 0  O 0  D 0"
@@ -300,8 +287,8 @@ void TicTacToeGame::renderDynamic(AppContext& host) {
         tft.fillRect(static_cast<int16_t>(w - 8 - l.tallyW), 38, l.tallyW, 12, Ui::bg());
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
-        char scoreBuf[32];
-        snprintf(scoreBuf, sizeof(scoreBuf), "X %u  O %u  D %u",
+        char scoreBuf[96];
+        snprintf(scoreBuf, sizeof(scoreBuf), tr("X %u  O %u  D %u"),
                  static_cast<unsigned>(xWins_), static_cast<unsigned>(oWins_),
                  static_cast<unsigned>(draws_));
         tft.drawString(scoreBuf, static_cast<int16_t>(w - 8), 40, 1);

@@ -32,6 +32,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "site", "assets")
+LINEUP = os.path.join(ROOT, "tools", "poster-devices-lineup3.jpg")
 DPI = 300
 MM = DPI / 25.4
 
@@ -453,7 +454,9 @@ def draw():
     pool(page, (-BLEED, y - 8, TRIM_W + 2 * BLEED, lh + 30), 0.94, feather=18)
     # Fitted whole rather than cropped: its black is the page's black, so the
     # sides it leaves empty do not show.
-    picture(page, "devices-lineup3.jpg", (2, y, lw, lh), fit="contain", lighten=True)
+    # The three-console photograph the posters were laid out around; the
+    # site shows a wider one with the Raspberry Pi (devices-lineup5.jpg).
+    picture(page, Image.open(LINEUP).convert("RGB"), (2, y, lw, lh), fit="contain", lighten=True)
     shown = lh * 2.4                         # the picture is 2400 x 1000
     centres = [2 + (lw - shown) / 2 + shown * f for f in (0.213, 0.53, 0.822)]
     base = y + lh - 10                       # where the photographed devices stand
@@ -557,7 +560,7 @@ def social_preview():
 
     d.text((60, 48), "Level up for real.", font=f("Carlito-Bold.ttf", 92), fill=YELLOW)
     d.text((62, 156), "The console you’re glad they asked for.", font=f("Carlito-Bold.ttf", 40), fill=FG)
-    lineup = Image.open(os.path.join(ASSETS, "devices-lineup3.jpg")).convert("RGB")
+    lineup = Image.open(LINEUP).convert("RGB")
     lw = 1080
     lineup = lineup.resize((lw, round(lineup.height * lw / lineup.width)), Image.LANCZOS)
     x, y = (W_ - lw) // 2, H_ - lineup.height - 18

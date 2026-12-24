@@ -85,6 +85,35 @@ int main() {
     const int up = FocusMath::stepBeyond(boxes, n, boxes[SHOW], -1);
     CHECK(up >= LOCK && boxes[up].header);
 
+    /* A player's menu: two buttons, one as wide as both, two more. The wide
+     * one's middle is off to the side of every other, and each must still
+     * stop on it rather than step over it. */
+    Box menu[5] = {box(63, 74, 208, 107), box(216, 74, 362, 107), box(63, 116, 362, 149),
+                   box(63, 158, 208, 191), box(216, 158, 362, 191)};
+    CHECK(FocusMath::step(menu, 5, menu[0], 0, 1) == 2);
+    CHECK(FocusMath::step(menu, 5, menu[1], 0, 1) == 2);
+    CHECK(FocusMath::step(menu, 5, menu[3], 0, -1) == 2);
+    CHECK(FocusMath::step(menu, 5, menu[4], 0, -1) == 2);
+    CHECK(FocusMath::step(menu, 5, menu[2], 0, 1) >= 3);
+
+    /* A flag quiz: the level button in the middle of the top, the gear in the
+     * corner above it. Up from the right-hand answer is the level button. */
+    Box quiz[3] = {box(216, 197, 420, 221), box(176, 41, 250, 56), box(408, 6, 425, 23, true)};
+    CHECK(FocusMath::step(quiz, 3, quiz[0], 0, -1) == 1);
+    CHECK(FocusMath::step(quiz, 3, quiz[1], 0, 1) == 0);
+
+    /* A card covers the top of a board: the square the selector was on goes,
+     * and an icon of the header is nearer than the card's middle. The card is
+     * what it goes to. From the header it stays by the header, and with
+     * nothing of the screen's own left there is only the header. */
+    const Box gone = box(100, 36, 127, 63);
+    Box covered[3] = {box(104, 6, 125, 23, true), box(60, 60, 183, 209), box(210, 204, 233, 231)};
+    CHECK(FocusMath::nearest(covered, 3, gone.cx(), gone.cy()) == 0);
+    CHECK(FocusMath::follow(covered, 3, gone) == 1);
+    CHECK(FocusMath::follow(covered, 3, box(130, 6, 150, 23, true)) == 0);
+    CHECK(FocusMath::follow(covered, 1, gone) == 0);
+    CHECK(FocusMath::follow(covered, 0, gone) == -1);
+
     std::printf("focus_math_test: all checks passed\n");
     return 0;
 }

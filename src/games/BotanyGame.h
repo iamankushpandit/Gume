@@ -13,10 +13,7 @@
 #include "engine/Course.h"
 #include "BotanyCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& botanyAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course about plants: their parts and what each does, what they need,
  * how a seed grows, making food from light, pollen and seeds on the move,
@@ -49,6 +46,8 @@ private:
     Rect questionRect(int16_t w, int16_t h) const;
     Rect noteRect(int16_t w, int16_t h) const;
     void newQuestion();
+    /* q_ from madeLevel_, item_ and madeSeed_, in the language current now. */
+    void makeQuestion();
     uint8_t level() const;
     void drawQuestion(Ui::Renderer& tft);
     void drawNote(Ui::Renderer& tft);
@@ -59,6 +58,11 @@ private:
     Course::QuestionDeck deck_;
     BotanyCourse::Question q_ = {};   // options[0] is the answer
     uint16_t item_ = 0;
+    /* What q_ was made from, so that it can be made again in another
+     * language: its text is translated when it is made. */
+    uint8_t madeLevel_ = 1;
+    uint32_t madeSeed_ = 0;
+    Lang::Id madeIn_ = Lang::Id::English;
     bool announce_ = false;          // the strip names the new level
 
     /* Which table option each button shows. The correct answer is always

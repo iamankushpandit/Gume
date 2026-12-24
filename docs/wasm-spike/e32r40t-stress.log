@@ -1,0 +1,183 @@
+# ok v="1" device="R40T-xxxxxxxx" board="E32R40T" version="5.16.0-SNAPSHOT+e32r40t" build="feat/wasm-runtime-spike @ af3e26f" built="Dec 17 2026 14:22" chip="ESP32-D0WD-V3" panel="ST7796" up="63"
+# 2026-12-17 14:27
+
+## live serial
+[wasm] mark fullscreen   3499ms frames=11 fps_avg=2.9 fps_min=2.6 frame_ms_avg=307.83 frame_ms_max=359.46 native=22% calls/frame=97 free=8712 largest=1972 stack_deepest=8604
+[wasm] ran 2038 frames in 82766ms
+[wasm] native stack: deepest use 8604 of 10240 B
+[wasm] heap before unload: free=8712 min=7112 largest=1972 stack_left=5012
+[wasm] heap after unload: free=46492 min=7112 largest=19444 stack_left=5012
+[wasm] ---- stress.wasm from flash:/apps, runtime wasm3 0.5.0, area 480x290
+[wasm] heap before load: free=46492 min=7112 largest=19444 stack_left=5012
+[wasm] native stack: 10240 B of the heap
+[wasm] heap after runtime: free=30160 largest=19444
+[wasm] heap after parse: free=27976 largest=19444
+[wasm] linear memory 8192 B (app's __heap_base 7376, cap 49152)
+[wasm] heap after load: free=18716 largest=11252
+[wasm] heap after compile: free=8712 largest=1908
+[wasm] app: stress: tables built
+[wasm] load: file=3724 B read=20.0ms runtime=0.3ms parse=2.1ms load=0.6ms link=0.8ms compile=7.2ms init=7.4ms total=38.5ms
+[wasm] memory: linear=8192 B (cap 49152, app uses 7376 to __heap_base) wasm_stack=1024 B runtime_heap=27524 B largest_block 19444 -> 1908
+[wasm] heap after load: free=8712 min=7112 largest=1844 stack_left=4916
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+ok running="stress"
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark rects-call   6001ms frames=192 fps_avg=32.3 fps_min=30.3 frame_ms_avg=29.12 frame_ms_max=86.57 native=76% calls/frame=300 free=8712 largest=1908 stack_deepest=7296
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark rects-batch  5990ms frames=241 fps_avg=40.8 fps_min=37.1 frame_ms_avg=22.57 frame_ms_max=79.78 native=80% calls/frame=1 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark sprites      6095ms frames=283 fps_avg=47.9 fps_min=44.1 frame_ms_avg=16.65 frame_ms_max=74.46 native=90% calls/frame=96 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark plasma       5975ms frames=53 fps_avg=8.9 fps_min=8.7 frame_ms_avg=110.87 frame_ms_max=166.39 native=6% calls/frame=7 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark lines        6010ms frames=97 fps_avg=16.3 fps_min=15.7 frame_ms_avg=59.43 frame_ms_max=87.57 native=94% calls/frame=191 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8520 bytes (min 7768, largest block 1652) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark text         6262ms frames=182 fps_avg=30.9 fps_min=27.6 frame_ms_avg=30.18 frame_ms_max=86.41 native=92% calls/frame=16 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8576 bytes (min 7768, largest block 1780) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark fullscreen   5933ms frames=20 fps_avg=3.3 fps_min=3.3 frame_ms_avg=305.08 frame_ms_max=359.05 native=21% calls/frame=97 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark rects-call   6000ms frames=190 fps_avg=32.2 fps_min=30.3 frame_ms_avg=29.10 frame_ms_max=86.01 native=76% calls/frame=300 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark rects-batch  5996ms frames=241 fps_avg=40.9 fps_min=38.2 frame_ms_avg=22.46 frame_ms_max=79.01 native=80% calls/frame=1 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark sprites      6098ms frames=283 fps_avg=48.0 fps_min=46.1 frame_ms_avg=16.66 frame_ms_max=74.64 native=90% calls/frame=96 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark plasma       5986ms frames=53 fps_avg=8.9 fps_min=8.8 frame_ms_avg=110.85 frame_ms_max=166.36 native=6% calls/frame=7 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark lines        6023ms frames=97 fps_avg=16.4 fps_min=16.1 frame_ms_avg=59.36 frame_ms_max=87.68 native=94% calls/frame=191 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8576 bytes (min 7768, largest block 1780) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark text         6264ms frames=177 fps_avg=30.1 fps_min=27.8 frame_ms_avg=31.25 frame_ms_max=87.91 native=92% calls/frame=16 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark fullscreen   5949ms frames=20 fps_avg=3.3 fps_min=3.3 frame_ms_avg=305.09 frame_ms_max=359.10 native=21% calls/frame=97 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark rects-call   5987ms frames=187 fps_avg=32.2 fps_min=30.5 frame_ms_avg=29.19 frame_ms_max=85.94 native=76% calls/frame=300 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8520 bytes (min 7768, largest block 1652) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark rects-batch  6004ms frames=241 fps_avg=40.8 fps_min=38.1 frame_ms_avg=22.48 frame_ms_max=77.97 native=80% calls/frame=1 free=8712 largest=1908 stack_deepest=8684
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wdt] LOW HEAP 8712 bytes (min 7768, largest block 1908) in 'Wasm'
+[wasm] mark sprites      2625ms frames=124 fps_avg=48.0 fps_min=46.3 frame_ms_avg=16.92 frame_ms_max=74.64 native=90% calls/frame=96 free=8712 largest=1908 stack_deepest=8684
+[wasm] ran 2681 frames in 99652ms
+[wasm] native stack: deepest use 8684 of 10240 B
+[wasm] heap before unload: free=8712 min=7112 largest=1908 stack_left=4916
+[wasm] heap after unload: free=46492 min=7112 largest=19444 stack_left=4916
+
+## stress.log as the board kept it
+   87182 mark fullscreen   3499ms frames=11 fps_avg=2.9 fps_min=2.6 frame_ms_avg=307.83 frame_ms_max=359.46 native=22% calls/frame=97 free=8712 largest=1972 stack_deepest=8604
+   87182 ran 2038 frames in 82766ms
+   87193 native stack: deepest use 8604 of 10240 B
+   87193 heap before unload: free=8712 min=7112 largest=1972 stack_left=5012
+   87204 heap after unload: free=46492 min=7112 largest=19444 stack_left=5012
+   87294 ---- stress.wasm from flash:/apps, runtime wasm3 0.5.0, area 480x290
+   87305 heap before load: free=46492 min=7112 largest=19444 stack_left=5012
+   87305 native stack: 10240 B of the heap
+   87326 heap after runtime: free=30160 largest=19444
+   87329 heap after parse: free=27976 largest=19444
+   87329 linear memory 8192 B (app's __heap_base 7376, cap 49152)
+   87340 heap after load: free=18716 largest=11252
+   87349 heap after compile: free=8712 largest=1908
+   87356 app: stress: tables built
+   87368 load: file=3724 B read=20.0ms runtime=0.3ms parse=2.1ms load=0.6ms link=0.8ms compile=7.2ms init=7.4ms total=38.5ms
+   87378 memory: linear=8192 B (cap 49152, app uses 7376 to __heap_base) wasm_stack=1024 B runtime_heap=27524 B largest_block 19444 -> 1908
+   87379 heap after load: free=8712 min=7112 largest=1844 stack_left=4916
+   93642 mark rects-call   6001ms frames=192 fps_avg=32.3 fps_min=30.3 frame_ms_avg=29.12 frame_ms_max=86.57 native=76% calls/frame=300 free=8712 largest=1908 stack_deepest=7296
+   99645 mark rects-batch  5990ms frames=241 fps_avg=40.8 fps_min=37.1 frame_ms_avg=22.57 frame_ms_max=79.78 native=80% calls/frame=1 free=8712 largest=1908 stack_deepest=8684
+  105752 mark sprites      6095ms frames=283 fps_avg=47.9 fps_min=44.1 frame_ms_avg=16.65 frame_ms_max=74.46 native=90% calls/frame=96 free=8712 largest=1908 stack_deepest=8684
+  111738 mark plasma       5975ms frames=53 fps_avg=8.9 fps_min=8.7 frame_ms_avg=110.87 frame_ms_max=166.39 native=6% calls/frame=7 free=8712 largest=1908 stack_deepest=8684
+  117760 mark lines        6010ms frames=97 fps_avg=16.3 fps_min=15.7 frame_ms_avg=59.43 frame_ms_max=87.57 native=94% calls/frame=191 free=8712 largest=1908 stack_deepest=8684
+  124034 mark text         6262ms frames=182 fps_avg=30.9 fps_min=27.6 frame_ms_avg=30.18 frame_ms_max=86.41 native=92% calls/frame=16 free=8712 largest=1908 stack_deepest=8684
+  129979 mark fullscreen   5933ms frames=20 fps_avg=3.3 fps_min=3.3 frame_ms_avg=305.08 frame_ms_max=359.05 native=21% calls/frame=97 free=8712 largest=1908 stack_deepest=8684
+  135991 mark rects-call   6000ms frames=190 fps_avg=32.2 fps_min=30.3 frame_ms_avg=29.10 frame_ms_max=86.01 native=76% calls/frame=300 free=8712 largest=1908 stack_deepest=8684
+  141999 mark rects-batch  5996ms frames=241 fps_avg=40.9 fps_min=38.2 frame_ms_avg=22.46 frame_ms_max=79.01 native=80% calls/frame=1 free=8712 largest=1908 stack_deepest=8684
+  148109 mark sprites      6098ms frames=283 fps_avg=48.0 fps_min=46.1 frame_ms_avg=16.66 frame_ms_max=74.64 native=90% calls/frame=96 free=8712 largest=1908 stack_deepest=8684
+  154107 mark plasma       5986ms frames=53 fps_avg=8.9 fps_min=8.8 frame_ms_avg=110.85 frame_ms_max=166.36 native=6% calls/frame=7 free=8712 largest=1908 stack_deepest=8684
+  160142 mark lines        6023ms frames=97 fps_avg=16.4 fps_min=16.1 frame_ms_avg=59.36 frame_ms_max=87.68 native=94% calls/frame=191 free=8712 largest=1908 stack_deepest=8684
+  166418 mark text         6264ms frames=177 fps_avg=30.1 fps_min=27.8 frame_ms_avg=31.25 frame_ms_max=87.91 native=92% calls/frame=16 free=8712 largest=1908 stack_deepest=8684
+  172379 mark fullscreen   5949ms frames=20 fps_avg=3.3 fps_min=3.3 frame_ms_avg=305.09 frame_ms_max=359.10 native=21% calls/frame=97 free=8712 largest=1908 stack_deepest=8684
+  178378 mark rects-call   5987ms frames=187 fps_avg=32.2 fps_min=30.5 frame_ms_avg=29.19 frame_ms_max=85.94 native=76% calls/frame=300 free=8712 largest=1908 stack_deepest=8684
+  184394 mark rects-batch  6004ms frames=241 fps_avg=40.8 fps_min=38.1 frame_ms_avg=22.48 frame_ms_max=77.97 native=80% calls/frame=1 free=8712 largest=1908 stack_deepest=8684
+  187031 mark sprites      2625ms frames=124 fps_avg=48.0 fps_min=46.3 frame_ms_avg=16.92 frame_ms_max=74.64 native=90% calls/frame=96 free=8712 largest=1908 stack_deepest=8684
+  187032 ran 2681 frames in 99652ms
+  187042 native stack: deepest use 8684 of 10240 B
+  187042 heap before unload: free=8712 min=7112 largest=1908 stack_left=4916
+  187054 heap after unload: free=46492 min=7112 largest=19444 stack_left=4916

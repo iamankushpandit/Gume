@@ -10,7 +10,9 @@
 #include "AppRuntime.h"
 
 #include "engine/AppCapabilities.h"
+#include "engine/ConsoleReply.h"
 #include "engine/ConsoleText.h"
+#include "engine/PinTries.h"
 #include "hal/PowerMonitor.h"
 
 using namespace ConsoleText;
@@ -46,6 +48,9 @@ using namespace ConsoleText;
  *   profiles  profiles / profile-add / profile-rename / profile-remove
  *   games     games [slot] / game <slot|all> <id> on|off   (per player)
  *   levels    level <id>[:<track>] [<level>]    read, update (active player)
+ *   cards     wasm [<name>|stop|log|clear]      bare list open, the rest
+ *             / wasm-put                        gated (GUME_CARD_GAMES;
+ *                                               AppRuntimeWasm.cpp)
  *   session   unlock <PIN> / lock / help [command]
  *
  * Aliases kept because tools on dev already send them: `identify?`,
@@ -57,16 +62,21 @@ using namespace ConsoleText;
  *     THE ADMIN PIN. The gate is one function, needsUnlock(), keyed on the
  *     row's capability, so a new row cannot forget it. `profiles` lists
  *     names, and `level` reads how far a player has got, so both carry
- *     APP_CAP_PROFILES and are gated like a write.
- *     CLAUDE.md: any route to admin powers needs the PIN. PIN_TRIES wrong
- *     guesses lock the console out for PIN_LOCKOUT_MS.
+ *     APP_CAP_PROFILES and are gated like a write. A row whose bare form
+ *     only reads says so itself (ConsoleCommand::bareIsRead): `wasm` lists
+ *     the apps folder openly, and running, stopping, clearing or putting a
+ *     game from a card needs the PIN (APP_CAP_CARD_GAMES).
+ *     CLAUDE.md: any route to admin powers needs the PIN. Three wrong
+ *     guesses make every try wait 30 seconds (PinTries.h), and the count is
+ *     the one phones' PINs go into too, so switching between the cable and a
+ *     phone gains a guesser nothing.
  *   - THE SAME DOORS AS THE SCREENS. Each change is the Board setter the
  *     Settings/Wi-Fi/Profiles screens call, with the same refusals, and then
  *     whatever screen is showing the old value repaints.
  *   - NOTHING PERSONAL COMES BACK UNASKED. `get` is settings only; a password
  *     is never echoed; the line buffer is wiped after every command. Serial
  *     logs get pasted into public issues.
- *   - NOT ACTIVITY. Nothing here touches lastActivityMs_, so configuring a
+ *   - NOT ACTIVITY. Nothing here is told to idle_ (IdleClock.h), so setting up a
  *     bench does not keep screens awake or disturb what another agent is
  *     testing, and a sleeping board stays asleep (Board::setBrightness()).
  *
@@ -84,10 +94,9 @@ namespace {
 
 constexpr size_t LINE_CAP = 128;             // `wifi "<32>" "<63>"` fits
 constexpr int CONSOLE_BYTES_PER_FRAME = 64;
+constexpr size_t CONSOLE_REPLY_CAP = 1024;    // `power`, the longest reply, in one write (ConsoleReply.h)
 constexpr size_t MAX_ARGS = 4;
 constexpr uint32_t UNLOCK_MS = 120000;
-constexpr uint8_t PIN_TRIES = 3;
-constexpr uint32_t PIN_LOCKOUT_MS = 30000;
 constexpr size_t SSID_MAX = 32;              // 802.11
 // Not PASS_MAX: POSIX reserves that name for getpass(), and Android's
 // <limits.h> defines it as a macro, which would rewrite this constant.
@@ -96,7 +105,7 @@ constexpr size_t PASSPHRASE_MAX = 63;        // WPA2 passphrase
 // Changes the device, or reads player data. Device status reads are open.
 constexpr uint32_t GATED_CAPS = APP_CAP_DEVICE_SETTINGS | APP_CAP_NETWORK |
                                 APP_CAP_PROFILES | APP_CAP_SCORES |
-                                APP_CAP_FACTORY_RESET;
+                                APP_CAP_FACTORY_RESET | APP_CAP_CARD_GAMES;
 
 char lineBuf[LINE_CAP];
 size_t lineLen = 0;
@@ -104,10 +113,13 @@ bool lineOverlong = false;
 
 bool unlocked = false;
 uint32_t unlockedUntilMs = 0;
-uint8_t badPins = 0;
-uint32_t lockedOutUntilMs = 0;
 
 bool needsUnlock(uint32_t capability) { return (capability & GATED_CAPS) != 0; }
+
+bool needsUnlock(uint32_t capability, bool bareIsRead, int nargs) {
+    if (nargs == 0 && bareIsRead) return false;
+    return needsUnlock(capability);
+}
 
 struct Alias { const char* spelled; const char* means; };
 constexpr Alias ALIASES[] = {
@@ -155,6 +167,14 @@ const BrainoApp::ConsoleCommand* BrainoApp::consoleTable(size_t& count) {
          APP_CAP_DEVICE_SETTINGS, 1, 1, &BrainoApp::cmdNotice},
         {"lights", "lights [<step>|off]", "blink every light the firmware drives, one at a time",
          APP_CAP_DEVICE_SETTINGS, 0, 1, &BrainoApp::cmdLights},
+#if GUME_CARD_GAMES
+        {"wasm", "wasm [<name> | stop | log <name> | clear <name>]",
+         "games from a card: list (open), run, stop, read the measurements",
+         APP_CAP_CARD_GAMES, 0, 2, &BrainoApp::cmdWasm, true},
+        {"wasm-put", "wasm-put <name> <offset> <hex>",
+         "write part of <name>.wasm into the apps folder, from the cable",
+         APP_CAP_CARD_GAMES, 3, 3, &BrainoApp::cmdWasmPut},
+#endif
         {"unlock", "unlock <admin PIN>", "allow changes for two minutes",
          APP_CAP_NONE, 1, 1, &BrainoApp::cmdUnlock},
         {"lock", "lock", "stop allowing changes",
@@ -167,17 +187,23 @@ const BrainoApp::ConsoleCommand* BrainoApp::consoleTable(size_t& count) {
 }
 
 void BrainoApp::tickSerialQuery() {
+    /* Every reply goes out a line in one write (ConsoleReply.h), so a line
+     * another task logs meanwhile cannot land inside it. Static: the console
+     * runs on the loop, one command at a time. */
+    static WholeLines<Print, CONSOLE_REPLY_CAP> reply(Serial);
+    PinTries::shared().waiting(millis());   // lets go of a wait that is over
     for (int budget = CONSOLE_BYTES_PER_FRAME; budget > 0 && Serial.available() > 0;
          --budget) {
         const int c = Serial.read();
         if (c < 0) break;
         if (c == '\r' || c == '\n') {
             if (lineOverlong) {
-                Serial.println("err toolong line over 127 characters");
+                reply.println("err toolong line over 127 characters");
             } else if (lineLen > 0) {
                 lineBuf[lineLen] = '\0';
-                runConsoleLine(lineBuf, Serial);
+                runConsoleLine(lineBuf, reply);
             }
+            reply.finish();
             // Wipe every time: this buffer may just have held a password.
             memset(lineBuf, 0, sizeof(lineBuf));
             lineLen = 0;
@@ -214,7 +240,7 @@ void BrainoApp::runConsoleLine(char* line, Print& out) {
             out.printf("err usage %s\n", cmd.usage);
             return;
         }
-        if (needsUnlock(cmd.capability)) {
+        if (needsUnlock(cmd.capability, cmd.bareIsRead, nargs)) {
             const uint32_t now = millis();
             if (unlocked && !before(now, unlockedUntilMs)) unlocked = false;
             if (!unlocked) { out.println("err locked unlock with the admin PIN first"); return; }
@@ -238,8 +264,13 @@ void BrainoApp::cmdHelp(int argc, char** argv, Print& out) {
     if (argc == 1) {
         for (size_t i = 0; i < count; ++i) {
             if (strcmp(argv[0], table[i].name) == 0) {
-                out.printf("ok usage=\"%s\" help=\"%s\" gated=\"%d\"\n", table[i].usage,
-                           table[i].help, (int)needsUnlock(table[i].capability));
+                /* bare_gated: whether the command with no arguments needs
+                 * the PIN too; it differs from gated only for a bareIsRead
+                 * row. */
+                out.printf("ok usage=\"%s\" help=\"%s\" gated=\"%d\" bare_gated=\"%d\"\n",
+                           table[i].usage, table[i].help,
+                           (int)needsUnlock(table[i].capability),
+                           (int)needsUnlock(table[i].capability, table[i].bareIsRead, 0));
                 return;
             }
         }
@@ -256,9 +287,9 @@ void BrainoApp::cmdHelp(int argc, char** argv, Print& out) {
 
 void BrainoApp::cmdUnlock(int, char** argv, Print& out) {
     const uint32_t now = millis();
-    if (before(now, lockedOutUntilMs)) {
-        out.printf("err lockout try again in %lus\n",
-                   (unsigned long)((lockedOutUntilMs - now + 999) / 1000));
+    PinTries& tries = PinTries::shared();
+    if (tries.waiting(now)) {
+        out.printf("err lockout try again in %lus\n", (unsigned long)tries.secondsLeft(now));
         return;
     }
     /* No admin profile means nobody holds admin, so a PIN left in NVS must
@@ -271,15 +302,12 @@ void BrainoApp::cmdUnlock(int, char** argv, Print& out) {
     if (fourDigits(argv[0], pin) && board_.verifyAdminPin(pin)) {
         unlocked = true;
         unlockedUntilMs = now + UNLOCK_MS;
-        badPins = 0;
+        tries.right();
         out.printf("ok unlocked=\"%lu\"\n", (unsigned long)(UNLOCK_MS / 1000));
         return;
     }
     unlocked = false;
-    if (++badPins >= PIN_TRIES) {
-        badPins = 0;
-        lockedOutUntilMs = now + PIN_LOCKOUT_MS;
-    }
+    tries.wrong(now);
     out.println("err pin wrong PIN");
 }
 

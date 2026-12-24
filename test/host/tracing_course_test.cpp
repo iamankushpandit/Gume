@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: trace cursive
+
 // Host-side test of src/games/TracingCourse.h: Trace's and Cursive's stages.
 //
 //   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/tracing_course_test.cpp -o tracing_course_test && ./tracing_course_test

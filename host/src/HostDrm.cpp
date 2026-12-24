@@ -10,6 +10,7 @@
 /* See HostDrm.h. */
 
 #include "HostDrm.h"
+#include "HostConsole.h"
 #include "HostTvMode.h"
 
 #if GUME_HOST_DRM
@@ -27,6 +28,7 @@
 
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -64,6 +66,15 @@ bool recheck = false;
 
 Buffer buffers[2];
 int front = 0;
+/* BRAINO_DISPLAY=none: no output, and the frames drawn into memory, so
+ * everything else runs as on the device. For the Raspberry Pis' boot check
+ * in QEMU (tools/pi_qemu_smoke.sh), whose raspi machines have no display
+ * the kernel can drive without the GPU's firmware: without it Braino waits
+ * for a television for ever and the check can never see it answer. The
+ * image sets it only for that check (braino-run, `braino.selftest=1`). */
+bool headless = false;
+constexpr int HEADLESS_W = 640, HEADLESS_H = 480;
+std::vector<uint32_t> headlessPixels[2];
 bool flipPending = false;
 bool poweredOff = false;
 
@@ -134,7 +145,9 @@ const drm_mode_modeinfo* tvMode(const std::vector<drm_mode_modeinfo>& modes) {
         m[i].preferred = (modes[i].type & DRM_MODE_TYPE_PREFERRED) != 0;
         m[i].interlaced = (modes[i].flags & DRM_MODE_FLAG_INTERLACE) != 0;
     }
-    const int i = HostTvMode::pick(m.data(), static_cast<int>(m.size()));
+    const HostConsole::Profile& device = HostConsole::detect();
+    const int i = HostTvMode::pick(m.data(), static_cast<int>(m.size()), device.displayMaxW,
+                                   device.displayMaxH);
     return i < 0 ? nullptr : &modes[i];
 }
 
@@ -177,8 +190,8 @@ bool pickOutput(Output& out) {
         if (isHdmi(o.type)) {
             const drm_mode_modeinfo* m = tvMode(modes);
             if (!m) {
-                std::printf("[drm] HDMI: no progressive mode up to %ux%u; staying on the panel\n",
-                            HostTvMode::MAX_W, HostTvMode::MAX_H);
+                std::printf("[drm] HDMI: no progressive mode up to %ux%u; not used\n",
+                            HostConsole::detect().displayMaxW, HostConsole::detect().displayMaxH);
                 continue;
             }
             o.mode = *m;
@@ -217,6 +230,17 @@ bool pickOutput(Output& out) {
     if (havePanel && builtinW == 0) {
         builtinW = panelOut.mode.hdisplay;
         builtinH = panelOut.mode.vdisplay;
+    }
+    /* A device with no panel of its own (`display = hdmi` in its profile,
+     * the Raspberry Pi Zero 2 W): the first television's mode is the frame
+     * for the whole run, exactly as the panel's is on a handheld. Not taken
+     * on a handheld, whose television only ever borrows the panel's frame. */
+    if (!havePanel && haveHdmi && builtinW == 0 &&
+        HostConsole::detect().display == HostConsole::Display::Hdmi) {
+        builtinW = hdmi.mode.hdisplay;
+        builtinH = hdmi.mode.vdisplay;
+        std::printf("[drm] no panel: the television is the panel, %ux%u\n", hdmi.mode.hdisplay,
+                    hdmi.mode.vdisplay);
     }
     /* A television that cannot hold the panel's frame would show nothing. */
     HostTvMode::Mode tv;
@@ -323,9 +347,54 @@ bool hotplugEvent() {
     return drm;
 }
 
+bool openFirstCard();
+
 }   // namespace
 
 bool begin() {
+    const char* display = std::getenv("BRAINO_DISPLAY");
+    if (display && std::strcmp(display, "none") == 0) {
+        headless = true;
+        current = Output{};
+        current.mode.hdisplay = HEADLESS_W;
+        current.mode.vdisplay = HEADLESS_H;
+        builtinW = HEADLESS_W;
+        builtinH = HEADLESS_H;
+        for (int i = 0; i < 2; ++i) {
+            headlessPixels[i].assign(static_cast<size_t>(HEADLESS_W) * HEADLESS_H, 0);
+            buffers[i].pixels = headlessPixels[i].data();
+            buffers[i].pitch = HEADLESS_W * 4;
+        }
+        std::printf("[drm] no display (BRAINO_DISPLAY=none): drawing %dx%d into memory\n",
+                    HEADLESS_W, HEADLESS_H);
+        return true;
+    }
+    /* A box whose only display is HDMI may be switched on before the
+     * television, or with it in standby on another input. There is nothing
+     * else to draw on, so it waits for one rather than give up; the log says
+     * so every ten seconds, which on a box with no screen is the only clue. */
+    const bool hdmiOnly = HostConsole::detect().display == HostConsole::Display::Hdmi;
+    for (int attempt = 0;; ++attempt) {
+        if (openFirstCard()) break;
+        if (fd >= 0 || !hdmiOnly) break;
+        if (attempt % 20 == 0) {
+            std::printf("[drm] waiting for a television on HDMI\n");
+            std::fflush(stdout);
+        }
+        ::usleep(500 * 1000);
+    }
+    if (fd < 0) {
+        std::fprintf(stderr, "[drm] no display: no /dev/dri card with a connected output\n");
+        return false;
+    }
+    openUevents();
+    return true;
+}
+
+namespace {
+/* True with a card open and its output in use; false with none found. A card
+ * that was found and then failed leaves fd closed too. */
+bool openFirstCard() {
     for (int card = 0; card < 4 && fd < 0; ++card) {
         char path[32];
         std::snprintf(path, sizeof(path), "/dev/dri/card%d", card);
@@ -343,17 +412,21 @@ bool begin() {
             return false;
         }
     }
-    if (fd < 0) {
-        std::fprintf(stderr, "[drm] no display: no /dev/dri card with a connected output\n");
-        return false;
-    }
-    openUevents();
-    return true;
+    return fd >= 0;
 }
+}   // namespace
 
 void shutdown() {
     if (uevents >= 0) ::close(uevents);
     uevents = -1;
+    if (headless) {
+        headless = false;
+        buffers[0] = buffers[1] = Buffer{};
+        headlessPixels[0].clear();
+        headlessPixels[1].clear();
+        current = Output{};
+        return;
+    }
     if (fd < 0) return;
     waitFlip();
     freeBuffer(buffers[0]);

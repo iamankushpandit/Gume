@@ -53,6 +53,7 @@
 #include <thread>
 
 #include "HostPlatform.h"
+#include "HostTestEnv.h"
 
 namespace {
 
@@ -106,7 +107,8 @@ NimBLEScan scan;
 
 /* ---- the loopback radio ---------------------------------------------------
  *
- * BRAINO_BLE_LOOPBACK names a folder, and with it set no controller is opened
+ * BRAINO_BLE_LOOPBACK (a test build's, HostTestEnv.h) names a folder, and
+ * with it set no controller is opened
  * at all: every braino process on this machine that names the same folder
  * hears every other one. Each writes the exact advertisement bytes BleBeacon
  * built to <folder>/<its radio id>.adv while it advertises, rewriting the file
@@ -193,7 +195,7 @@ void loopLoop() {
 }
 
 bool loopbackInit() {
-    const char* env = std::getenv("BRAINO_BLE_LOOPBACK");
+    const char* env = HostTestEnv::get("BRAINO_BLE_LOOPBACK");
     if (env == nullptr || *env == 0) return false;
     loopDir = env;
     ::mkdir(loopDir.c_str(), 0777);

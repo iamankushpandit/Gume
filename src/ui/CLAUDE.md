@@ -43,7 +43,7 @@ graphics that must be seen but not read, 1.6:1 for a hairline. Run it after
 touching `PALETTES`. It found sixty-five failures the first time, on colours
 that had all been chosen by looking at them.
 
-Two things it knows that are not in the table:
+Three things it knows that are not in the table:
 
 - **A card on a ground may be subtle**, because both are drawn with an outline
   round them. The rule is that the *edge* is findable: either the fills differ
@@ -52,6 +52,22 @@ Two things it knows that are not in the table:
   `Ui::onFillSoft()`, restated in the checker so the launcher tiles are
   measured the way they are drawn. If either goes back to being a constant,
   the check keeps passing while the panel stops being readable.
+- **`success()`, `error()` and `warning()` are colours to be seen, not read.**
+  They clear 3:1 on `bg` and `surface`, and not always 4.5; on `panel` some
+  do not clear 3 (Paper's amber is 2.6:1). So **words in one are drawn in
+  `Ui::readOn(colour, ground)`** -- the colour where it reads, else the
+  nearest quarter step towards `inkFor()` that does; `drawLabel()`,
+  `drawWrappedText()` and `RowList` ask it themselves -- **a label on a fill
+  of one takes `Ui::inkFor(fill)`**, and a mark on a ground the theme did not
+  choose takes `Ui::seenOn()`, as Chess's rings do on the two woods. The
+  checker measures all three on every ground and fill, **and reads the
+  source**: a bare status colour as the ink of words, a fixed colour (a
+  game's own GREEN or YELLOW) for words on a theme's ground, or a fixed black,
+  white or ground colour on a status fill, fails with its file and line. `python
+  tools/check_contrast.py --source <tree>` runs that half over another tree.
+  It works out for itself which functions draw words in the ink they are
+  handed; it cannot follow a colour kept in a table or a member, or see that a
+  fixed colour is on a theme's ground when the call does not name the ground.
 
 The check is a floor, not a design: passing it does not make a palette good, it
 only means nothing in it is unreadable. Judge the look on glass -- and before
@@ -81,7 +97,11 @@ a tab, a Prev or Next, a list that scrolls. A fill over a control's middle
 takes it away unless the fill sits inside it. A screen's own word comes
 first: `Ui::stopRuleAt()` (`Stops.h`) makes a quiet board or an overlay's
 background no stop at all, and every square of a live board a stop, the
-same rule `host/src/HostTftFocus.cpp` applies. Fixed tables, no allocation,
+same rule `host/src/HostTftFocus.cpp` applies. `Stops.h` also carries the one
+button that goes on where a screen has no pager: `Ui::setPageOn()`, said by
+the first-time setup's footer as it is drawn, cleared as the screen is left,
+and pressed by the page-forward key where there is no Next to turn a page.
+Fixed tables, no allocation,
 and on every other board every call is an empty inline. `FocusMath.h` is the
 pure step-and-nearest arithmetic, shared with `host/` -- change it for both.
 `step()` keeps to a cone so a press does not slide sideways; up and down
@@ -157,6 +177,28 @@ Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
 `railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the
 grid leaves room. Nothing in it lists letters: they come from the titles.
 
+## Type -- three sizes, each with a job
+
+`Type.h` is the console's type scale, agreed with the owner in 2026-12 after
+they saw a clutter of sizes: **Display** (font 4, 26px) is a screen's one
+headline or a big number, **Text** (font 2, 16px) is everything that is read,
+**Caption** (font 1, 8px) is a unit, a key or a tag -- never a sentence. A
+screen passes the role, not the number; `tools/check_type.py` counts the
+numbers left (a ratchet in `tools/type_baseline.json`) and fails if a file's
+count rises. Two rules no machine sees: **Text never shrinks to Caption to
+fit** -- wrap, then make room, then use fewer words -- and **no sentence in
+Caption**. There is no fourth size: a bitmap font is several KB in every
+language, on a flash budget with almost nothing left.
+
+**On a stretched canvas the text grows with it**, where the platform draws
+from a typeface (`Renderer::zoomsText()`, answered by `PanelArt`). A game's
+320x240 canvas on a panel under twice its size is stretched by a fraction a
+side, and its text used to stay 1x -- a tablet's Space quiz in small print
+under big buttons. `ScaledRenderer` now draws it at the smaller of the two
+scales, which fits wherever 1x fitted because every box grew by at least as
+much, and measures it back in canvas units. A board answers no (its fonts are
+bitmaps), as does the PC build with `BRAINO_TEXT=board`.
+
 ## Renderer
 
 `Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**: `ScaledRenderer` overrides it, and `drawLogoArt()`, so each run covers from where its top edge lands to where the next row's does -- the product mark drawn on a game's splash at 1.5x came out striped, every third panel row blank, through one-pixel `drawFastHLine()`s. **`ScaledRenderer` also passes round-ended strokes through** (`drawCapsulesArt()`, ClockArt's figures -- Money's currency signs): turned into panel coordinates, so the host draws them at its full resolution, and filled in panel pixels where a board declines. Left to ClockArt's own fill on a scaled canvas they were canvas-pixel dots with gaps -- the signs on the Portal+ came out as speckle. At 1:1 it steps aside, and ClockArt's edge-blended fill is used as before.
@@ -165,7 +207,7 @@ grid leaves room. Nothing in it lists letters: they come from the titles.
 
 ## Theme
 
-Twenty-five palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon, then Colour-safe (for players who see colour differently; `tools/check_contrast.py` checks it through three colour-blind simulations), then Coast (dusk over a tropical coast; a mood, not a copy of anything) -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
+Twenty-five palettes of RGB565 colours -- the nine originals, then Ocean, Forest, Sunset and Candy, then Aurora, Mocha, Rose, Slate, Arctic, Plum, Mint, Ember, Sand and Neon, then Colour-safe (for players who see colour differently; `tools/check_contrast.py` checks it through three colour-blind simulations), then Coast (dusk over a tropical coast; a mood, not a copy of anything) -- one row each in `PALETTES` (`Ui.cpp`), swapped into live `COLOR_*` globals by `Ui::setTheme()`. Roles: `bg`, `bar`, `barText`, `surface`, `panel`, `text`, `muted`, `outline`, `success`, `error`, `warning`, `accent`, three launcher `tile` fills and a corner `radius`. Helpers read the active palette automatically. `Ui::rgb(r, g, b)` packs a literal colour for icon art, which is the one place fixed colours are expected.
 
 Three of those roles were constants until the period themes needed them, and each one had silently made a whole class of theme impossible:
 
@@ -181,7 +223,7 @@ The lesson generalises: when a theme "can't be done", check for a colour that is
 
 ## Widgets
 
-`drawButton()` (3D bevel + shadow), `drawTopBar()` (home icon, gear, clock, Wi-Fi/sync badges), `drawSlider()`, `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
+`drawButton()` (3D bevel + shadow), `drawTopBar()` (Home, Lock, Mute, the title, gear, clock, Wi-Fi/sync badges), `drawSlider()`, `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
 
 Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `drawTabBaseline()`, and start the page one row below the baseline -- System Info's list began on that row and painted it out. A tab has three outlined sides **with their corners** (the corners used to be missing, which on Classic and High Contrast read as missing pixels), is square where the theme's buttons are square, keeps a pixel of ground either side so a strip is separate tabs, and the selected one is filled with `page` -- whatever lies under the strip -- and carries a bar of the accent. **Its first two fills are a contract with `host/`**: a radius-6 rounded fill then a seven-row square foot is how the PC and Android panels find a tab (`noteTabFill()` / `noteTabSquare()` in `host/src/HostTft.cpp`), so a square theme squares the corners afterwards instead of asking for another fill. A label that does not fit at font 2 drops to font 1 before it is cut.
 
@@ -229,7 +271,7 @@ wants space up here has to say what it is taking it from.**
 
 `drawTopBarClock()` redraws only the top bar's time, at the minute, over the old one with its background filled, and refuses (false) when the time changed width; `drawTopBar()` records where it put the clock for it. `Ui::bar()` is the bar's fill, for anything that must stand out on it. `drawTopBar()` carries Home, Lock, Mute, the title and the status cluster, and the bar is full: the cluster is laid out from measured widths off the right edge, so Lock's and Mute's pixels came out of the title (Home narrowed to 32px; the title moved from x=48 to x=62 for Lock, then on to just past the speaker for Mute, `LauncherLayout::topBarTitleLeft()`). `LauncherLayout::topBarHomeRect()` / `topBarLockRect()` / `topBarSpeakerRect()` / `topBarSettingsRect()` are read by both the drawing here and the runtime's hit testing, so a glyph can never end up somewhere its target is not. `drawLockIcon()` takes its proportions from the rect because the same padlock is drawn at 18px in the bar, 24px on the launcher header and 34px on the lock screen.
 
-`drawNotification()` paints a transient strip along the bottom edge of the panel, full width and `NOTIFICATION_HEIGHT` tall. `notificationRect()` is where it is drawn, where a press puts it away, and what the runtime keeps every other painter out of while it is up. It is painted by the runtime **after** the screen has drawn itself, and painted once: while it is up `TftRenderer`'s paint clip leaves its strip out, so nothing a screen draws lands on it, and when it goes the screen is rendered again with the clip turned round, so that the strip is the only thing repainted (`BrainoApp::settleNotice()`). It used to be painted over the header, which hid the header. Nothing accumulates: there is no notification list, because a list nobody clears is furniture.
+**A notice goes where it covers nothing, if there is such a place.** `drawTopBar()` draws it in the title's place, and the launcher in its header or its pager row; each is `drawNoticeBox()`, two short lines beside a bell. `drawNotification()` is for a screen with neither -- the player picker, the first-time setup, a small panel's launcher: a transient strip along the bottom edge of the panel, full width and `NOTIFICATION_HEIGHT` tall. `notificationRect()` is where the strip is drawn, where a press puts it away, and what the runtime keeps every other painter out of while it is up. It is painted by the runtime **after** the screen has drawn itself, and painted once: while it is up `TftRenderer`'s paint clip leaves its strip out, so nothing a screen draws lands on it, and when it goes the screen is rendered again with the clip turned round, so that the strip is the only thing repainted (`BrainoApp::settleNotice()`). It used to be painted over the header, which hid the header. Nothing accumulates: there is no notification list, because a list nobody clears is furniture.
 
 `TftRenderer::setPaintClip()` is that clip, and it is laid over whatever viewport a screen sets for itself rather than replacing it. The panel driver has one viewport, so the two are resolved into one by `PaintClip::resolve()` -- pure arithmetic in `PaintClip.h`, checked on a desk by `test/host/paint_clip_test.cpp` because the PC build's panel keeps a paint clip of its own and never runs that half. Every viewport here is set with `vpDatum` false, a clip and nothing more, and that is the kind this can cut on any side. Image rows go through a raw window that no viewport clips; `pushPixels()` cuts them to the clip one row at a time, which is how every blit in `Ui.cpp` sends them.
 

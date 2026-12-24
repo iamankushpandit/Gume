@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: scores
+
 // Host-side test of engine/PracticeLog: the record of practice that the
 // Scores app charts, day by day and level by level. PracticeLog is pure C++
 // with no Arduino in it, and this file is what proves that still holds.

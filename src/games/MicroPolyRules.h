@@ -11,6 +11,10 @@
 
 #include <stdint.h>
 
+/* Relative, so the host test finds it with only -I src/games: header-only,
+ * for Lang::Words. */
+#include "../ui/Lang.h"
+
 /* MicroPoly, as rules and nothing else.
  *
  * A property-trading board game on a small ring: buy streets, collect rent,
@@ -232,8 +236,10 @@ void reset(State& s, uint8_t players, uint8_t first, uint8_t roundLimit);
 void dice(uint32_t seed, uint16_t roll, uint8_t out[2]);
 /** The Lucky card turned over `draw`-th: 0..LUCKY_CARDS-1. */
 uint8_t luckyCard(uint32_t seed, uint8_t draw);
-/** The words on a Lucky card. */
-const char* luckyText(uint8_t card);
+/** The words on a Lucky card, through `tr` (the game passes Lang::tr): a
+ *  card that names a street names it in the same words. The text lives
+ *  until the next call. */
+const char* luckyText(uint8_t card, Lang::Words tr = Lang::asIs);
 uint32_t mix(uint32_t x);
 
 /* May the player to move make this choice now? The one legality test the

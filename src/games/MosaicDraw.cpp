@@ -12,6 +12,9 @@
 #include <stdio.h>
 
 #include "games/MosaicArt.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 using namespace MosaicArt;
 
@@ -30,7 +33,9 @@ struct Hue {
 constexpr Hue HUES[Mo::COLOURS] = {
     {38, 118, 236}, {255, 196, 32}, {236, 66, 82}, {22, 182, 122}, {152, 86, 226},
 };
-constexpr const char* NAMES[Mo::COLOURS] = {"blue", "yellow", "red", "green", "purple"};
+/* A colour as a tile is called in a sentence, lower case: "3 blue: tap a row". */
+constexpr const char* NAMES[Mo::COLOURS] = {Lang::key("blue"), Lang::key("yellow"), Lang::key("red"),
+                                            Lang::key("green"), Lang::key("purple")};
 }   // namespace
 
 uint16_t mix(uint16_t a, uint16_t b, uint8_t pct) {
@@ -63,7 +68,7 @@ uint16_t motifColour(uint8_t c) {
 }
 
 const char* colourName(uint8_t c) {
-    return c < Mo::COLOURS ? NAMES[c] : "";
+    return c < Mo::COLOURS ? tr(NAMES[c]) : "";
 }
 
 namespace {
@@ -294,8 +299,8 @@ void MosaicGame::drawHead(Ui::Renderer& tft) {
     tft.setTextColor(ink);
     tft.setTextDatum(ML_DATUM);
     tft.drawString(seatName(view_), BIG_HEAD.x + 8, BIG_HEAD.y + BIG_HEAD.h / 2 + 1, 2);
-    char buf[16];
-    snprintf(buf, sizeof(buf), "%d pts", static_cast<int>(state_.p[view_].score));
+    char buf[48];
+    snprintf(buf, sizeof(buf), tr("%d pts"), static_cast<int>(state_.p[view_].score));
     tft.setTextDatum(MR_DATUM);
     tft.drawString(buf, BIG_HEAD.x + BIG_HEAD.w - 8, BIG_HEAD.y + BIG_HEAD.h / 2 + 1, 2);
     tft.setTextDatum(TL_DATUM);
@@ -387,13 +392,13 @@ void MosaicGame::drawFloor(Ui::Renderer& tft) {
         }
         char buf[8];
         snprintf(buf, sizeof(buf), "-%d", static_cast<int>(Mo::floorCost(k)));
-        tft.setTextColor(k < pl.floorCount ? Ui::error() : Ui::muted());
+        tft.setTextColor(k < pl.floorCount ? Ui::readOn(Ui::error(), Ui::panel()) : Ui::muted());
         tft.drawString(buf, s.x + s.w / 2, FLOOR_Y + CELL + 6, 1);
     }
     /* Beside it: what the floor costs so far. */
     const int16_t cx = static_cast<int16_t>((FLOOR_HIT.x + FLOOR_HIT.w + BIG.x + BIG.w) / 2);
     tft.setTextColor(Ui::muted());
-    tft.drawString("Floor", cx, FLOOR_Y + 3, 1);
+    tft.drawString(tr("Floor"), cx, FLOOR_Y + 3, Ui::Type::Caption);
     const int16_t cost = Mo::floorPenalty(pl.floorCount);
     char buf[8];
     if (cost) {
@@ -401,7 +406,7 @@ void MosaicGame::drawFloor(Ui::Renderer& tft) {
     } else {
         snprintf(buf, sizeof(buf), "0");
     }
-    tft.setTextColor(cost ? Ui::error() : Ui::muted());
+    tft.setTextColor(cost ? Ui::readOn(Ui::error(), Ui::panel()) : Ui::muted());
     tft.drawString(buf, cx, FLOOR_Y + 19, 4);
     tft.setTextDatum(TL_DATUM);
 }
@@ -467,7 +472,7 @@ void MosaicGame::drawSmall(Ui::Renderer& tft) {
     const int16_t cost = Mo::floorPenalty(pl.floorCount);
     if (cost) {
         snprintf(buf, sizeof(buf), "-%d", static_cast<int>(cost));
-        tft.setTextColor(Ui::error());
+        tft.setTextColor(Ui::readOn(Ui::error(), Ui::panel()));
         tft.setTextDatum(MR_DATUM);
         tft.drawString(buf, SMALL.x + SMALL.w - 6, S_FLOOR_Y + S_CELL / 2 + 1, 1);
         tft.setTextDatum(TL_DATUM);
@@ -485,33 +490,37 @@ void MosaicGame::drawStatus(Ui::Renderer& tft) {
     }
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::muted());
-    tft.drawString(status1_, b.x + b.w / 2, b.y + 15, 1);
+    /* An English literal is translated here; a composed line already is. */
+    const char* status1 = tr(status1_);
+    const char* status2 = tr(status2_);
+    tft.drawString(status1, b.x + b.w / 2, b.y + 15, Ui::Type::Caption);
     char lines[3][Ui::WRAP_LINE_MAX];
     if (mode_ == Mode::Remote) {
         /* A nearby game keeps End game along the foot of the box, so the
          * message gets one line at font 2, or two at font 1. */
         const int16_t w = static_cast<int16_t>(b.w - 8);
-        uint8_t n = Ui::wrapLines(tft, status2_, w, 2, lines, 1);
+        uint8_t n = Ui::wrapLines(tft, status2, w, Ui::Type::Text, lines, 1);
         tft.setTextColor(Ui::text());
         if (n <= 1) {
             tft.drawString(lines[0], b.x + b.w / 2, b.y + 29, 2);
         } else {
-            n = Ui::wrapLines(tft, status2_, w, 1, lines, 2);
+            n = Ui::wrapLines(tft, status2, w, Ui::Type::Caption, lines, 2);
+            const int16_t step = max<int16_t>(9, Lang::lineHeight(Ui::Type::Caption));
             for (uint8_t i = 0; i < n && i < 2; ++i) {
-                tft.drawString(lines[i], b.x + b.w / 2, b.y + 23 + i * 9, 1);
+                tft.drawString(lines[i], b.x + b.w / 2, b.y + 23 + i * step, Ui::Type::Caption);
             }
         }
         tft.setTextDatum(TL_DATUM);
         drawEndButton(tft);
         return;
     }
-    uint8_t n = Ui::wrapLines(tft, status2_, static_cast<int16_t>(b.w - 10), 2, lines, 2);
+    uint8_t n = Ui::wrapLines(tft, status2, static_cast<int16_t>(b.w - 10), Ui::Type::Text, lines, 2);
     uint8_t font = 2;
-    int16_t pitch = 15;
+    int16_t pitch = max<int16_t>(15, Lang::lineHeight(Ui::Type::Text));
     if (n > 2) {
-        n = Ui::wrapLines(tft, status2_, static_cast<int16_t>(b.w - 10), 1, lines, 3);
+        n = Ui::wrapLines(tft, status2, static_cast<int16_t>(b.w - 10), Ui::Type::Caption, lines, 3);
         font = 1;
-        pitch = 10;
+        pitch = max<int16_t>(10, Lang::lineHeight(Ui::Type::Caption));
         if (n > 3) n = 3;
     }
     tft.setTextColor(Ui::text());
@@ -524,7 +533,7 @@ void MosaicGame::drawStatus(Ui::Renderer& tft) {
 
 void MosaicGame::drawEndButton(Ui::Renderer& tft) {
     const bool asking = confirmUntilMs_ != 0;
-    drawButton(tft, END_BUTTON, asking ? "Tap again to end" : "End game",
+    drawButton(tft, END_BUTTON, asking ? tr("Tap again to end") : tr("End game"),
                asking ? Ui::error() : Ui::panel(), 1);
 }
 

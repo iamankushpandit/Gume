@@ -9,29 +9,15 @@
 
 #include "RomanGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t BLUE = 0x24BD;
 constexpr uint16_t GREEN = 0x05D1;
 constexpr uint16_t RED = 0xE8E4;
 constexpr uint16_t YELLOW = 0xFEC0;
-
-constexpr AppScoreInfo ROMAN_SCORE = {
-    "roman", "Roman", "romanBest", "pts", false
-};
-
-constexpr AppMetadata ROMAN_METADATA = {
-    "roman",
-    "Roman",
-    "Roman Numerals",
-    "Read them and write them.",
-    "Roman",
-    "Read and write Roman numerals.",
-    &ROMAN_SCORE,
-    LauncherIcon::Roman,
-    39,
-    true,
-};
 
 /* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
  * one this screen always had, number for number. Portrait is narrower than
@@ -137,7 +123,8 @@ bool explain(uint16_t value, char* out, size_t outLen) {
 
 /* The symbols in play at each level, and the one rule that matters there.
  * Both lines are on the screen for as long as the level is, because looking a
- * symbol up is the skill at this stage, not remembering it. */
+ * symbol up is the skill at this stage, not remembering it. The symbols are
+ * the notation and the same in every language; the rule is translated. */
 struct LevelKey {
     const char* symbols;
     const char* rule;
@@ -145,26 +132,22 @@ struct LevelKey {
 
 const LevelKey LEVEL_KEYS[RC::LEVEL_COUNT] = {
     {"I=1   V=5   X=10",
-     "Count up: I, II, III. Then IV is one before V."},
+     Lang::key("Count up: I, II, III. Then IV is one before V.")},
     {"I=1   V=5   X=10",
-     "A smaller sign BEFORE a bigger one is taken away."},
+     Lang::key("A smaller sign BEFORE a bigger one is taken away.")},
     {"I=1   V=5   X=10   L=50",
-     "XL is 10 before 50 = 40. LX is 50 and 10 = 60."},
+     Lang::key("XL is 10 before 50 = 40. LX is 50 and 10 = 60.")},
     {"I=1  V=5  X=10  L=50  C=100",
-     "Only I, X and C are ever put in front to subtract."},
+     Lang::key("Only I, X and C are ever put in front to subtract.")},
     {"I=1  V=5  X=10  L=50  C=100  D=500",
-     "CD is 100 before 500 = 400. DC is 600."},
+     Lang::key("CD is 100 before 500 = 400. DC is 600.")},
     {"I=1 V=5 X=10 L=50 C=100 D=500 M=1000",
-     "CM is 100 before 1000 = 900. MC is 1100."},
+     Lang::key("CM is 100 before 1000 = 900. MC is 1100.")},
     {"I=1 V=5 X=10 L=50 C=100 D=500 M=1000",
-     "Biggest first; never four of one sign in a row."},
+     Lang::key("Biggest first; never four of one sign in a row.")},
     {"I=1 V=5 X=10 L=50 C=100 D=500 M=1000",
-     "I before V, X; X before L, C; C before D, M."},
+     Lang::key("I before V, X; X before L, C; C before D, M.")},
 };
-}
-
-const AppMetadata& romanAppMetadata() {
-    return ROMAN_METADATA;
 }
 
 const char* RomanGame::title() const {
@@ -334,22 +317,30 @@ void RomanGame::drawKey(Ui::Renderer& tft) {
     const LevelKey& key = LEVEL_KEYS[level() - 1];
     tft.setTextDatum(TC_DATUM);
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+    const char* rule = tr(key.rule);
     if (l.keyLines == 0) {
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.drawString(key.symbols, cx, r.y, 1);
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(key.rule, cx, static_cast<int16_t>(r.y + 11), 1);
+        /* One line in landscape: a translation longer than the canvas is cut
+         * between letters, never by the driver mid-letter. The canvas, not
+         * the key's rect: the longest English rule is a few pixels wider than
+         * the rect and has always been drawn whole. */
+        char fit[3 * Ui::WRAP_LINE_MAX];
+        Ui::fitInto(tft, rule, fit, sizeof(fit), static_cast<int16_t>(tft.width() - 4), Ui::Type::Caption);
+        tft.drawString(fit, cx, static_cast<int16_t>(r.y + max<int16_t>(11, Lang::lineHeight(Ui::Type::Caption))), Ui::Type::Caption);
     } else {
         /* Portrait: the seven symbols are 222px and the longest rule 294, so
          * each wraps -- the symbols first, the rule in what is left. */
         char lines[4][Ui::WRAP_LINE_MAX];
         const uint8_t symbols = min<uint8_t>(Ui::wrapLines(tft, key.symbols, r.w, 1, lines, 2), 2);
-        const uint8_t rule = min<uint8_t>(
-            Ui::wrapLines(tft, key.rule, r.w, 1, lines + symbols, static_cast<uint8_t>(l.keyLines - symbols)),
+        const uint8_t ruleLines = min<uint8_t>(
+            Ui::wrapLines(tft, rule, r.w, Ui::Type::Caption, lines + symbols, static_cast<uint8_t>(l.keyLines - symbols)),
             static_cast<uint8_t>(l.keyLines - symbols));
-        for (uint8_t i = 0; i < symbols + rule; ++i) {
+        const int16_t step = max<int16_t>(10, Lang::lineHeight(Ui::Type::Caption));
+        for (uint8_t i = 0; i < symbols + ruleLines; ++i) {
             tft.setTextColor(i < symbols ? Ui::text() : Ui::muted(), Ui::bg());
-            tft.drawString(lines[i], cx, static_cast<int16_t>(r.y + i * 10 + (i >= symbols ? 1 : 0)), 1);
+            tft.drawString(lines[i], cx, static_cast<int16_t>(r.y + i * step + (i >= symbols ? 1 : 0)), Ui::Type::Caption);
         }
     }
     tft.setTextDatum(TL_DATUM);
@@ -363,8 +354,10 @@ void RomanGame::drawQuestion(Ui::Renderer& tft) {
     tft.setTextDatum(TC_DATUM);
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
     tft.setTextColor(Ui::muted(), Ui::panel());
-    tft.drawString(askNumber_ ? "What number is this?" : "Write this in Roman numerals",
-                   cx, static_cast<int16_t>(r.y + 3), 2);
+    char ask[96];
+    Ui::fitInto(tft, askNumber_ ? tr("What number is this?") : tr("Write this in Roman numerals"),
+                ask, sizeof(ask), static_cast<int16_t>(r.w - 4), Ui::Type::Text);
+    tft.drawString(ask, cx, static_cast<int16_t>(r.y + 3), Ui::Type::Text);
     tft.setTextColor(Ui::text(), Ui::panel());
     /* MMMDCCCLXXXVIII at font 4 is wider than the panel, so the subject drops
      * a font rather than being cut mid-numeral by the driver -- which would
@@ -383,14 +376,17 @@ void RomanGame::drawNote(Ui::Renderer& tft) {
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
 
     if (!answered_) {
-        char line[RC::LEVEL_LINE_MAX + 1];
+        char line[RC::LEVEL_LINE_SIZE];
         if (banner_) {
-            RC::levelLine(q_.level, line, sizeof(line));
+            RC::levelLine(q_.level, line, sizeof(line), Lang::tr);
         } else {
-            snprintf(line, sizeof(line), "%s", q_.level == 8 ? "Which is written right?" : "Tap the answer");
+            snprintf(line, sizeof(line), "%s",
+                     q_.level == 8 ? tr("Which is written right?") : tr("Tap the answer"));
         }
-        tft.setTextColor(YELLOW, Ui::bg());
-        tft.drawString(line, cx, static_cast<int16_t>(r.y + 1), 2);
+        char fit[RC::LEVEL_LINE_SIZE];
+        Ui::fitInto(tft, line, fit, sizeof(fit), r.w, Ui::Type::Text);
+        tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
+        tft.drawString(fit, cx, static_cast<int16_t>(r.y + 1), Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -404,7 +400,7 @@ void RomanGame::drawNote(Ui::Renderer& tft) {
     char lines[3][Ui::WRAP_LINE_MAX];
     const uint8_t needed = Ui::wrapLines(tft, working, r.w, 1, lines, maxLines);
     const uint8_t shown = min<uint8_t>(needed, maxLines);
-    tft.setTextColor(selected_ == correctButton_ ? GREEN : RED, Ui::bg());
+    tft.setTextColor(Ui::readOn(selected_ == correctButton_ ? GREEN : RED, Ui::bg()), Ui::bg());
     for (uint8_t i = 0; i < shown; ++i) {
         tft.drawString(lines[i], cx, static_cast<int16_t>(r.y + i * 10), 1);
     }
@@ -432,17 +428,17 @@ void RomanGame::renderDynamic(AppContext& host) {
     if (!drawnHeader_ || score_ != drawnScore_ || drawnKeyLevel_ != level()) {
         tft.fillRect(10, 32, l.leftW, 18, Ui::bg());
         tft.fillRect(static_cast<int16_t>(w - 10 - l.rightW), 32, l.rightW, 18, Ui::bg());
-        char buf[40];
+        char buf[120];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(level()));
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level()));
         tft.drawString(buf, 10, 33, 2);
         tft.setTextDatum(TR_DATUM);
         if (best_ > 0) {
-            snprintf(buf, sizeof(buf), "Correct %u   Best %u",
+            snprintf(buf, sizeof(buf), tr("Correct %u   Best %u"),
                      static_cast<unsigned>(score_), static_cast<unsigned>(best_));
         } else {
-            snprintf(buf, sizeof(buf), "Correct %u", static_cast<unsigned>(score_));
+            snprintf(buf, sizeof(buf), tr("Correct %u"), static_cast<unsigned>(score_));
         }
         tft.drawString(buf, static_cast<int16_t>(w - 10), 33, 2);
         tft.setTextDatum(TL_DATUM);

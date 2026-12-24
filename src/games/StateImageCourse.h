@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT STATE FLAGS AND STATE MAPS TEACH, LEVEL BY LEVEL.
  *
  * Both games show a picture of a state -- its flag, or its outline -- and
@@ -22,8 +24,9 @@
  * questions in a loop.
  *
  * This course asks the nine famous states, then the next eighteen, then the
- * last twenty-three on their own, then all fifty, then all fifty with the
- * capital counting as much as the picture.
+ * last twenty-three on their own, then all fifty, then all fifty again. On
+ * every level the picture alone moves the ladder; a right picture earns a
+ * bonus question on the capital, which only ever adds.
  *
  * Pure C++, no Arduino: test/host/state_image_course_test.cpp compiles this
  * file and the real state table. */
@@ -36,8 +39,8 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Nine famous states"}, {"Eighteen more"}, {"The last 23"}, {"All fifty"},
-    {"Fifty and capitals"},
+    {Lang::key("Nine famous states")}, {Lang::key("Eighteen more")}, {Lang::key("The last 23")},
+    {Lang::key("All fifty")},          {Lang::key("Fifty and capitals")},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -45,10 +48,11 @@ inline uint8_t clampLevel(uint8_t level) {
 }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 30 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 90;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* Is a state of this tier one the level asks about? */
@@ -68,10 +72,6 @@ inline bool offers(uint8_t level, uint8_t tier) {
         default: return true;
     }
 }
-
-/* On the last level the capital is what moves the ladder (after a right
- * picture); before it, the picture does and the capital is a bonus. */
-inline bool capitalCounts(uint8_t level) { return clampLevel(level) == LEVEL_COUNT; }
 
 /* Pictures that cannot be told apart at this size, by postal code. Outlines:
  * Colorado and Wyoming are both a plain rectangle. */

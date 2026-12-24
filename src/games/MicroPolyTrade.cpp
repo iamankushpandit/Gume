@@ -9,6 +9,9 @@
 
 #include "MicroPolyGame.h"
 #include "engine/Entropy.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Deals with a computer player: the sheet that takes the board's place while
  * a deal is haggled over, its input and its drawing. What the computer thinks
@@ -106,13 +109,13 @@ void MicroPolyGame::newHaggle() {
     tableUp_ = false;
     answering_ = Mp::NOBODY;
     if (offer_.partner != Mp::NOBODY && partnerRefuses(offer_.partner)) {
-        snprintf(reply_, sizeof(reply_), "%s: No more deals this turn.", seatName(offer_.partner));
+        withSeat(reply_.set(Lang::key("%s: No more deals this turn.")), offer_.partner);
         replyTone_ = 2;
     } else if (partnerIsPerson()) {
-        snprintf(reply_, sizeof(reply_), "Make %s an offer, then pass the console.", seatName(offer_.partner));
+        withSeat(reply_.set(Lang::key("Make %s an offer, then pass the console.")), offer_.partner);
         replyTone_ = 0;
     } else {
-        snprintf(reply_, sizeof(reply_), "Make %s an offer.", seatName(offer_.partner));
+        withSeat(reply_.set(Lang::key("Make %s an offer.")), offer_.partner);
         replyTone_ = 0;
     }
     dealParts_ |= PART_REPLY | PART_BUTTONS;
@@ -215,7 +218,6 @@ void MicroPolyGame::stepMoney(AppContext& host, int32_t by) {
 }
 
 void MicroPolyGame::sendOffer(AppContext& host) {
-    const char* who = seatName(offer_.partner);
     if (partnerIsPerson()) {
         /* Between people the console is passed: the terms go on the table
          * and the other side answers -- Agree, Counter or No deal. */
@@ -231,10 +233,11 @@ void MicroPolyGame::sendOffer(AppContext& host) {
         char amount[16];
         money(amount, sizeof(amount), tableMoney_ < 0 ? -tableMoney_ : tableMoney_);
         if (tableMoney_ == 0) {
-            snprintf(reply_, sizeof(reply_), "%s offers a swap. %s: your answer?", seatName(from), seatName(to));
+            withSeat(withSeat(reply_.set(Lang::key("%s offers a swap. %s: your answer?")), from), to);
         } else {
-            snprintf(reply_, sizeof(reply_), "%s offers: %s pays %s. %s: your answer?", seatName(from),
-                     seatName(tableMoney_ > 0 ? state_.turn : offer_.partner), amount, seatName(to));
+            withSeat(withSeat(reply_.set(Lang::key("%s offers: %s pays %s. %s: your answer?")), from),
+                     tableMoney_ > 0 ? state_.turn : offer_.partner);
+            withSeat(reply_.name(amount), to);
         }
         replyTone_ = 1;
         host.playSound(Sound::Select);
@@ -259,7 +262,7 @@ void MicroPolyGame::sendOffer(AppContext& host) {
         refused_ = static_cast<uint8_t>(refused_ | (1U << offer_.partner));
         refusedKey_ = turnKey(state_);
         hasCounter_ = false;
-        snprintf(reply_, sizeof(reply_), "%s: No more deals this turn.", who);
+        withSeat(reply_.set(Lang::key("%s: No more deals this turn.")), offer_.partner);
         replyTone_ = 2;
         host.playSound(Sound::Wrong);
         dealParts_ |= PART_REPLY | PART_BUTTONS;
@@ -269,14 +272,18 @@ void MicroPolyGame::sendOffer(AppContext& host) {
     hasCounter_ = true;
     char amount[16];
     money(amount, sizeof(amount), counter_ < 0 ? -counter_ : counter_);
-    const char* opener = r.far ? "No way!" : "Not quite.";
+    /* Whole sentences, so a language words each answer its own way. */
     if (counter_ > 0) {
-        snprintf(reply_, sizeof(reply_), "%s: %s Deal if you pay %s.", who, opener, amount);
+        reply_.set(r.far ? Lang::key("%s: No way! Deal if you pay %s.")
+                         : Lang::key("%s: Not quite. Deal if you pay %s."));
     } else if (counter_ < 0) {
-        snprintf(reply_, sizeof(reply_), "%s: %s Deal if I pay %s.", who, opener, amount);
+        reply_.set(r.far ? Lang::key("%s: No way! Deal if I pay %s.")
+                         : Lang::key("%s: Not quite. Deal if I pay %s."));
     } else {
-        snprintf(reply_, sizeof(reply_), "%s: %s Deal with no money.", who, opener);
+        reply_.set(r.far ? Lang::key("%s: No way! Deal with no money.")
+                         : Lang::key("%s: Not quite. Deal with no money."));
     }
+    withSeat(reply_, offer_.partner).name(amount);
     replyTone_ = r.far ? 2 : 1;
     host.playSound(r.far ? Sound::Wrong : Sound::Tap);
     dealParts_ |= PART_REPLY | PART_BUTTONS;
@@ -289,29 +296,33 @@ void MicroPolyGame::settleDeal(AppContext& host, int32_t m) {
     o.money = m;
     if (!D::apply(state_, o)) {
         host.beepError();
-        snprintf(reply_, sizeof(reply_), "That deal is not possible now.");
+        reply_.set(Lang::key("That deal is not possible now."));
         replyTone_ = 2;
         dealParts_ |= PART_REPLY;
         return;
     }
-    const char* who = seatName(o.partner);
     char amount[16];
     money(amount, sizeof(amount), m < 0 ? -m : m);
-    char line[64];
-    const char* me = seatName(state_.turn);
+    MpSaid line;
     if (o.give != Mp::NO_SQUARE && o.get != Mp::NO_SQUARE) {
-        snprintf(line, sizeof(line), "Deal! %s swapped %s for %s.", me, Mp::square(o.give).shortName,
-                 Mp::square(o.get).shortName);
+        withSeat(line.set(Lang::key("Deal! %s swapped %s for %s.")), state_.turn)
+            .word(Mp::square(o.give).shortName)
+            .word(Mp::square(o.get).shortName);
     } else if (o.get != Mp::NO_SQUARE) {
-        snprintf(line, sizeof(line), "Deal! %s bought %s from %s for %s.", me, Mp::square(o.get).shortName,
-                 who, amount);
+        withSeat(withSeat(line.set(Lang::key("Deal! %s bought %s from %s for %s.")), state_.turn)
+                     .word(Mp::square(o.get).shortName),
+                 o.partner)
+            .name(amount);
     } else {
-        snprintf(line, sizeof(line), "Deal! %s sold %s to %s for %s.", me, Mp::square(o.give).shortName,
-                 who, amount);
+        withSeat(withSeat(line.set(Lang::key("Deal! %s sold %s to %s for %s.")), state_.turn)
+                     .word(Mp::square(o.give).shortName),
+                 o.partner)
+            .name(amount);
     }
     view_ = state_;
     closeDeal();
-    setMessage(line);
+    message_ = line;
+    newsStale_ = true;
     playersStale_ = true;
     host.playSound(Sound::Coin);
     host.pulseRgb(0, 200, 255, 250);
@@ -325,10 +336,9 @@ void MicroPolyGame::updateDeal(AppContext& host, const TouchPoint& touch) {
         host.playSound(Sound::Tap);
         if (tableUp_) {
             /* "No deal" from whoever was asked. */
-            char line[64];
-            snprintf(line, sizeof(line), "%s said no to the deal.", seatName(answering_));
+            const uint8_t said = answering_;
             closeDeal();
-            setMessage(line);
+            withSeat(sayNews(Lang::key("%s said no to the deal.")), said);
             return;
         }
         closeDeal();
@@ -393,18 +403,22 @@ void MicroPolyGame::drawDealStreet(Ui::Renderer& tft, const Rect& r, const char*
     tft.fillRect(r.x, r.y, r.w + Ui::BUTTON_SHADOW_DX, r.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
     Ui::drawButton(tft, r, "", Ui::panel(), Ui::outline(), Ui::text());
     tft.setTextColor(Ui::muted(), Ui::panel());
-    tft.drawString(label, r.x + 8, r.y + 5, 1);
+    char fit[72];
+    Ui::fitInto(tft, label, fit, sizeof(fit), static_cast<int16_t>(r.w - 16), Ui::Type::Caption);
+    tft.drawString(fit, r.x + 8, r.y + 5, Ui::Type::Caption);
     if (q == Mp::NO_SQUARE) {
         tft.setTextColor(Ui::muted(), Ui::panel());
-        tft.drawString("No street", r.x + 8, r.y + 20, 2);
+        Ui::fitInto(tft, tr("No street"), fit, sizeof(fit), static_cast<int16_t>(r.w - 16), Ui::Type::Text);
+        tft.drawString(fit, r.x + 8, r.y + 20, Ui::Type::Text);
         return;
     }
     const Mp::Square& sq = Mp::square(q);
     tft.fillRect(r.x + 8, r.y + 19, 8, 18, groupColour(sq.group));
     tft.setTextColor(Ui::text(), Ui::panel());
-    char line[24];
-    snprintf(line, sizeof(line), "%s $%u", sq.shortName, static_cast<unsigned>(sq.price));
-    tft.drawString(line, r.x + 22, r.y + 20, 2);
+    char line[72];
+    snprintf(line, sizeof(line), "%s $%u", tr(sq.shortName), static_cast<unsigned>(sq.price));
+    Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(r.w - 30), Ui::Type::Text);
+    tft.drawString(fit, r.x + 22, r.y + 20, Ui::Type::Text);
 }
 
 void MicroPolyGame::renderDeal(Ui::Renderer& tft, uint8_t parts) {
@@ -414,11 +428,11 @@ void MicroPolyGame::renderDeal(Ui::Renderer& tft, uint8_t parts) {
         Ui::drawButton(tft, r, "", Ui::panel(), Ui::outline(), Ui::text());
         drawToken(tft, static_cast<int16_t>(r.x + 16), static_cast<int16_t>(r.y + r.h / 2), 7,
                   colour_[offer_.partner % Mp::MAX_PLAYERS]);
-        char line[40];
+        char line[120];
         if (tableUp_) {
-            snprintf(line, sizeof(line), "%s's answer", seatName(answering_));
+            snprintf(line, sizeof(line), tr("%s's answer"), seatLabel(answering_));
         } else {
-            snprintf(line, sizeof(line), "Deal with %s", seatName(offer_.partner));
+            snprintf(line, sizeof(line), tr("Deal with %s"), seatLabel(offer_.partner));
         }
         tft.setTextColor(Ui::text(), Ui::panel());
         tft.setTextDatum(ML_DATUM);
@@ -426,16 +440,16 @@ void MicroPolyGame::renderDeal(Ui::Renderer& tft, uint8_t parts) {
         tft.setTextDatum(MR_DATUM);
         tft.setTextColor(Ui::muted(), Ui::bg());
         if (!partnerIsPerson()) {   // a person bargains as they like
-            char temper[20];
-            snprintf(temper, sizeof(temper), "%s deals", D::profile(temper_).name);
+            char temper[60];
+            snprintf(temper, sizeof(temper), "%s", tr(D::profile(temper_).deals));
             tft.drawString(temper, GAME_CANVAS_WIDTH - 6, r.y + r.h / 2 + 1, 1);
         }
         tft.setTextDatum(TL_DATUM);
     }
     {
-        char gives[24], gets[24];
-        snprintf(gives, sizeof(gives), "%s gives", seatName(state_.turn));
-        snprintf(gets, sizeof(gets), "%s gets", seatName(state_.turn));
+        char gives[72], gets[72];
+        snprintf(gives, sizeof(gives), tr("%s gives"), seatLabel(state_.turn));
+        snprintf(gets, sizeof(gets), tr("%s gets"), seatLabel(state_.turn));
         if (parts & PART_GIVE) drawDealStreet(tft, GIVE_RECT, gives, offer_.give);
         if (parts & PART_GET) drawDealStreet(tft, GET_RECT, gets, offer_.get);
     }
@@ -447,13 +461,13 @@ void MicroPolyGame::renderDeal(Ui::Renderer& tft, uint8_t parts) {
         Ui::drawButton(tft, MORE_BIG, "+50", Ui::panel(), Ui::outline(), Ui::text());
         char amount[16];
         money(amount, sizeof(amount), offer_.money < 0 ? -offer_.money : offer_.money);
-        char line[32];
+        char line[96];
         if (offer_.money > 0) {
-            snprintf(line, sizeof(line), "%s pays %s", seatName(state_.turn), amount);
+            snprintf(line, sizeof(line), tr("%s pays %s"), seatLabel(state_.turn), amount);
         } else if (offer_.money < 0) {
-            snprintf(line, sizeof(line), "%s pays %s", seatName(offer_.partner), amount);
+            snprintf(line, sizeof(line), tr("%s pays %s"), seatLabel(offer_.partner), amount);
         } else {
-            snprintf(line, sizeof(line), "No money");
+            snprintf(line, sizeof(line), "%s", tr("No money"));
         }
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(Ui::text(), Ui::bg());
@@ -463,21 +477,24 @@ void MicroPolyGame::renderDeal(Ui::Renderer& tft, uint8_t parts) {
     if (parts & PART_REPLY) {
         const Rect& r = REPLY_RECT;
         tft.fillRect(r.x, r.y, r.w, r.h, Ui::surface());
+        char reply[240];
+        reply_.compose(reply, sizeof(reply), Lang::tr);
         char lines[2][Ui::WRAP_LINE_MAX];
-        uint8_t n = Ui::wrapLines(tft, reply_, static_cast<int16_t>(r.w - 12), 2, lines, 2);
+        uint8_t n = Ui::wrapLines(tft, reply, static_cast<int16_t>(r.w - 12), Ui::Type::Text, lines, 2);
         if (n > 2) n = 2;
         const uint16_t ink = replyTone_ == 2 ? Ui::error() : replyTone_ == 3 ? Ui::success() : Ui::text();
-        tft.setTextColor(ink, Ui::surface());
+        tft.setTextColor(Ui::readOn(ink, Ui::surface()), Ui::surface());
         for (uint8_t i = 0; i < n; ++i) {
-            tft.drawString(lines[i], r.x + 6, static_cast<int16_t>(r.y + 3 + i * 17), 2);
+            tft.drawString(lines[i], r.x + 6,
+                           static_cast<int16_t>(r.y + 3 + i * max<int16_t>(17, Lang::lineHeight(Ui::Type::Text))), Ui::Type::Text);
         }
     }
     if (parts & PART_BUTTONS) {
         tft.fillRect(0, BACK_RECT.y, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT - BACK_RECT.y, Ui::bg());
-        Ui::drawButton(tft, BACK_RECT, tableUp_ ? "No deal" : "Back", Ui::panel(), Ui::outline(), Ui::text());
+        Ui::drawButton(tft, BACK_RECT, tableUp_ ? tr("No deal") : tr("Back"), Ui::panel(), Ui::outline(), Ui::text());
         const bool refuses = partnerRefuses(offer_.partner);
         const bool canOffer = !refuses && D::valid(state_, offer_);
-        const char* offerWord = tableUp_ ? "Counter" : "Offer";
+        const char* offerWord = tableUp_ ? tr("Counter") : tr("Offer");
         if (canOffer) {
             Ui::drawButton(tft, OFFER_RECT, offerWord, Ui::success(), Ui::outline(), Ui::onFill(Ui::success()));
         } else {
@@ -486,6 +503,6 @@ void MicroPolyGame::renderDeal(Ui::Renderer& tft, uint8_t parts) {
         D::Offer take = offer_;
         take.money = tableUp_ ? tableMoney_ : counter_;
         const bool agreeable = tableUp_ ? D::valid(state_, take) : hasCounter_ && !refuses && D::valid(state_, take);
-        Ui::drawPagerButton(tft, AGREE_RECT, "Agree", agreeable);
+        Ui::drawPagerButton(tft, AGREE_RECT, tr("Agree"), agreeable);
     }
 }

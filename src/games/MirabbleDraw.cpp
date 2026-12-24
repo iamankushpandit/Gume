@@ -8,6 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MirabbleGame.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Board geometry and every pixel of Mirabble.
  *
@@ -294,8 +297,9 @@ void MirabbleGame::drawScores(Ui::Renderer& tft) const {
             tft.fillCircle(r.x + 8, cy, 5, seatColour(seat));
             if (active) tft.drawCircle(r.x + 8, cy, 6, Ui::text());
         }
-        char name[9];
-        snprintf(name, sizeof(name), "%.8s", seatName(seat));
+        /* Cut by measuring, never at a byte: a letter may be two. */
+        char name[48];
+        Ui::shortenInto(tft, seatName(seat), name, sizeof(name), static_cast<int16_t>(r.w - 52), Ui::Type::Text);
         char score[6];
         snprintf(score, sizeof(score), "%u", static_cast<unsigned>(st_.score[seat]));
         tft.setTextColor(Ui::text());
@@ -315,7 +319,7 @@ void MirabbleGame::drawRack(Ui::Renderer& tft) const {
         const Rect r = rackArea();
         Ui::drawButton(tft, Rect{r.x, static_cast<int16_t>(r.y + 6), static_cast<int16_t>(r.w - 2),
                                  static_cast<int16_t>(r.h - 14)},
-                       "Show tiles", Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()));
+                       tr("Show tiles"), Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()));
         return;
     }
     const uint8_t seat = rackSeat();
@@ -356,7 +360,12 @@ void MirabbleGame::drawNews(Ui::Renderer& tft) const {
     const Rect r = NEWS_RECT;
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     if (message_[0] == 0) return;
-    const uint8_t font = tft.textWidth(message_, 2) <= r.w - 8 ? 2 : 1;
+    /* An English literal is translated here; a composed line already is.
+     * Cut to the strip at font 1 if it does not fit at font 2. */
+    const char* text = tr(message_);
+    const uint8_t font = tft.textWidth(text, Ui::Type::Text) <= r.w - 8 ? 2 : 1;
+    char fit[96];
+    Ui::fitInto(tft, text, fit, sizeof(fit), static_cast<int16_t>(r.w - 8), font);
     uint16_t colour = tone_ == 0 ? Ui::muted() : Ui::text();
     if (tone_ >= 2) {
         /* A pill: a fault to fix, or a Mirabble to celebrate. */
@@ -366,7 +375,7 @@ void MirabbleGame::drawNews(Ui::Renderer& tft) const {
     }
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(colour);
-    tft.drawString(message_, r.x + r.w / 2, r.y + r.h / 2 + 1, font);
+    tft.drawString(fit, r.x + r.w / 2, r.y + r.h / 2 + 1, font);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -375,41 +384,42 @@ void MirabbleGame::drawButtons(Ui::Renderer& tft, bool sure) const {
         tft.fillRect(r.x, r.y, r.w + Ui::BUTTON_SHADOW_DX, r.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
     }
     const uint8_t play = playState();
-    char label[16];
+    char label[48];
     if (play == 1) {
-        snprintf(label, sizeof(label), "Play +%u", static_cast<unsigned>(preview_.score));
+        snprintf(label, sizeof(label), tr("Play +%u"), static_cast<unsigned>(preview_.score));
         Ui::drawButton(tft, PLAY_RECT, label, Ui::success(), Ui::outline(), Ui::onFill(Ui::success()));
     } else if (play == 2) {
-        Ui::drawButton(tft, PLAY_RECT, "Sure? Play", Ui::warning(), Ui::outline(),
+        Ui::drawButton(tft, PLAY_RECT, tr("Sure? Play"), Ui::warning(), Ui::outline(),
                        Ui::onFill(Ui::warning()));
     } else if (play == 3) {
         uint8_t n = 0;
         for (uint8_t i = 0; i < Mb::RACK; ++i) n = static_cast<uint8_t>(n + ((swapMarks_ >> i) & 1));
         if (n == 0) {
-            snprintf(label, sizeof(label), "Pass");
+            snprintf(label, sizeof(label), "%s", tr("Pass"));
         } else {
-            snprintf(label, sizeof(label), "Swap %u", static_cast<unsigned>(n));
+            snprintf(label, sizeof(label), tr("Swap %u"), static_cast<unsigned>(n));
         }
         Ui::drawButton(tft, PLAY_RECT, label, Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()));
     } else {
-        Ui::drawPagerButton(tft, PLAY_RECT, "Play", false);
+        Ui::drawPagerButton(tft, PLAY_RECT, tr("Play"), false);
     }
     const bool live = boardLive();
     if (swapMode_) {
-        Ui::drawPagerButton(tft, RECALL_RECT, "Back", true);
+        Ui::drawPagerButton(tft, RECALL_RECT, tr("Back"), true);
     } else {
-        Ui::drawPagerButton(tft, RECALL_RECT, "Undo", live && pending_.count > 0);
+        Ui::drawPagerButton(tft, RECALL_RECT, tr("Undo"), live && pending_.count > 0);
     }
-    Ui::drawPagerButton(tft, SWAP_RECT, "Swap", live && pending_.count == 0 && !swapMode_);
+    Ui::drawPagerButton(tft, SWAP_RECT, tr("Swap"), live && pending_.count == 0 && !swapMode_);
     if (mode_ == Mode::Waiting) {
-        Ui::drawButton(tft, ACTION_RECT, "Cancel", Ui::panel(), Ui::outline(), Ui::text());
+        Ui::drawButton(tft, ACTION_RECT, tr("Cancel"), Ui::panel(), Ui::outline(), Ui::text());
     } else if (phase_ == Phase::Over) {
-        Ui::drawButton(tft, ACTION_RECT, "New game", Ui::success(), Ui::outline(),
+        Ui::drawButton(tft, ACTION_RECT, tr("New game"), Ui::success(), Ui::outline(),
                        Ui::onFill(Ui::success()));
     } else if (sure) {
-        Ui::drawButton(tft, ACTION_RECT, "Sure?", Ui::warning(), Ui::outline(), Ui::onFill(Ui::warning()));
+        Ui::drawButton(tft, ACTION_RECT, tr("Sure?"), Ui::warning(), Ui::outline(),
+                       Ui::onFill(Ui::warning()));
     } else {
-        Ui::drawButton(tft, ACTION_RECT, "End", Ui::panel(), Ui::outline(), Ui::text());
+        Ui::drawButton(tft, ACTION_RECT, tr("End"), Ui::panel(), Ui::outline(), Ui::text());
     }
 }
 
@@ -420,13 +430,13 @@ void MirabbleGame::drawResult(Ui::Renderer& tft) const {
     tft.fillRoundRect(r.x + 3, r.y + 4, r.w, r.h, 10, Ui::shade(frame(), 60));
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 10, starGold());
     tft.fillRoundRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6, 8, Ui::panel());
-    char title[24];
+    char title[96];
     if (st_.winner == Mb::DRAW) {
-        snprintf(title, sizeof(title), "A draw!");
+        snprintf(title, sizeof(title), "%s", tr("A draw!"));
     } else if (mode_ == Mode::Local) {
-        snprintf(title, sizeof(title), "%.8s wins!", seatName(st_.winner));
+        snprintf(title, sizeof(title), tr("%s wins!"), seatName(st_.winner));
     } else {
-        snprintf(title, sizeof(title), "%s", st_.winner == rackSeat() ? "You win!" : "Good game!");
+        snprintf(title, sizeof(title), "%s", st_.winner == rackSeat() ? tr("You win!") : tr("Good game!"));
     }
     tft.setTextDatum(TC_DATUM);
     tft.setTextColor(Ui::text());
@@ -435,8 +445,8 @@ void MirabbleGame::drawResult(Ui::Renderer& tft) const {
     for (uint8_t seat = 0; seat < Mb::PLAYERS; ++seat) {
         const int16_t y = static_cast<int16_t>(r.y + 48 + seat * 20);
         tft.fillCircle(r.x + 26, y + 7, 5, seatColour(seat));
-        char name[9];
-        snprintf(name, sizeof(name), "%.8s", seatName(seat));
+        char name[48];
+        Ui::shortenInto(tft, seatName(seat), name, sizeof(name), static_cast<int16_t>(r.w - 100), Ui::Type::Text);
         char score[6];
         snprintf(score, sizeof(score), "%u", static_cast<unsigned>(st_.score[seat]));
         tft.setTextDatum(TL_DATUM);
@@ -489,14 +499,14 @@ void MirabbleGame::drawPanel(Ui::Renderer& tft) {
 
 void MirabbleGame::drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbySeat& seat) {
     const RowKind kind = rowKind(seat);
-    char label[40] = {0};
+    char label[128] = {0};
     auto phrase = [&](const char* who, const char* partner) {
         switch (kind) {
-            case RowKind::Invites: snprintf(label, sizeof(label), "%s invites you", who); break;
-            case RowKind::Asking: snprintf(label, sizeof(label), "%s is asking %s", who, partner); break;
-            case RowKind::Playing: snprintf(label, sizeof(label), "%s is playing %s", who, partner); break;
-            case RowKind::PlayBusy: snprintf(label, sizeof(label), "Play %s (in a game)", who); break;
-            case RowKind::Play: snprintf(label, sizeof(label), "Play %s", who); break;
+            case RowKind::Invites: snprintf(label, sizeof(label), tr("%s invites you"), who); break;
+            case RowKind::Asking: snprintf(label, sizeof(label), tr("%s is asking %s"), who, partner); break;
+            case RowKind::Playing: snprintf(label, sizeof(label), tr("%s is playing %s"), who, partner); break;
+            case RowKind::PlayBusy: snprintf(label, sizeof(label), tr("Play %s (in a game)"), who); break;
+            case RowKind::Play: snprintf(label, sizeof(label), tr("Play %s"), who); break;
         }
     };
     phrase(seat.name[0] != 0 ? seat.name : seat.deviceId,
@@ -531,22 +541,24 @@ void MirabbleGame::renderLobby(AppContext& host) {
         drawTile(tft, r, static_cast<uint8_t>(NAME[i] - 'A' + 1), i == 0 ? 1 : 3);
     }
     Ui::drawButton(tft, lobbyRowRect(0),
-                   savedBehind_ == Mode::Local ? "Carry on: two players" : "Two players",
+                   savedBehind_ == Mode::Local ? tr("Carry on: two players") : tr("Two players"),
                    Ui::panel(), Ui::outline(), Ui::text());
     Ui::drawButton(tft, computerRect(),
-                   savedBehind_ == Mode::Computer ? "Carry on: computer" : "Play the computer",
+                   savedBehind_ == Mode::Computer ? tr("Carry on: computer") : tr("Play the computer"),
                    Ui::panel(), Ui::outline(), Ui::text());
-    Ui::drawChip(tft, levelChipRect(), "Level", levelName(level_));
+    Ui::drawChip(tft, levelChipRect(), tr("Level"), levelName(level_));
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(static_cast<uint8_t>(i + 2)), seats_[i]);
     }
     const bool low = lobbyNote_[0] == 0 && seatCount_ > 0 && host.batteryLow();
-    const char* note = lobbyNote_[0] != 0 ? lobbyNote_
-                       : low              ? "Battery low: a nearby game may not finish."
-                       : seatCount_ > 0   ? "Tiles travel by Bluetooth. Anyone near hears them."
-                                          : "An administrator can switch Beacon and Nearby on.";
+    /* The note is an English literal, translated here, or a line already
+     * composed. */
+    const char* note = lobbyNote_[0] != 0 ? tr(lobbyNote_)
+                       : low              ? tr("Battery low: a nearby game may not finish.")
+                       : seatCount_ > 0   ? tr("Tiles travel by Bluetooth. Anyone near hears them.")
+                                          : tr("An administrator can switch Beacon and Nearby on.");
     tft.setTextDatum(BC_DATUM);
-    tft.setTextColor(lobbyNote_[0] != 0 || low ? Ui::warning() : Ui::muted(), Ui::bg());
+    tft.setTextColor(Ui::readOn(lobbyNote_[0] != 0 || low ? Ui::warning() : Ui::muted(), Ui::bg()), Ui::bg());
     tft.drawString(note, GAME_CANVAS_WIDTH / 2, GAME_CANVAS_HEIGHT - 4, lobbyNote_[0] != 0 ? 2 : 1);
     tft.setTextDatum(TL_DATUM);
 }
@@ -580,7 +592,7 @@ void MirabbleGame::renderDynamic(AppContext& host) {
             levelStale_ = false;
         } else if (levelStale_) {
             /* A press on the chip changes the chip and nothing else. */
-            Ui::drawChip(tft, levelChipRect(), "Level", levelName(level_));
+            Ui::drawChip(tft, levelChipRect(), tr("Level"), levelName(level_));
             levelStale_ = false;
         }
         return;

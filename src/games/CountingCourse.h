@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT COUNTING TEACHES, LEVEL BY LEVEL.
  *
  * The game used to ask one thing: 1..10 circles in rows of seven, the same
@@ -81,13 +83,13 @@ struct Level {
 /* Pools: 5 + 10 + 11 + 15 + 38 + 90 + 29. Each is the number of items
  * make() numbers below; the test checks every one of them. */
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"To five", 5},                 // 1..5 in a row
-    {"To ten", 10},                 // 1..10 in rows of five
-    {"Any pattern", 11},            // 0..10 scattered
-    {"To twenty", 15},              // 6..20 in rows of ten
-    {"One more, one less", 38},     // 1..19 shown, more or less
-    {"Tens and ones", 90},          // 10..99 as rods and ones
-    {"Count in steps", 29},         // 1..10 pairs, 1..10 fives, 1..9 tens
+    {Lang::key("To five"), 5},                 // 1..5 in a row
+    {Lang::key("To ten"), 10},                 // 1..10 in rows of five
+    {Lang::key("Any pattern"), 11},            // 0..10 scattered
+    {Lang::key("To twenty"), 15},              // 6..20 in rows of ten
+    {Lang::key("One more, one less"), 38},     // 1..19 shown, more or less
+    {Lang::key("Tens and ones"), 90},          // 10..99 as rods and ones
+    {Lang::key("Count in steps"), 29},         // 1..10 pairs, 1..10 fives, 1..9 tens
 };
 
 constexpr uint8_t textLength(const char* s) {
@@ -108,6 +110,9 @@ constexpr uint8_t longestName() {
 /* "Level 7: " is nine characters; one digit is all the ladder needs. */
 static_assert(LEVEL_COUNT <= 9, "the level line has room for one digit");
 constexpr uint8_t LEVEL_LINE_MAX = 9 + longestName();
+/* The buffer that holds the line translated: a letter may be two bytes, and
+ * a language's words longer than English's. */
+constexpr size_t LEVEL_LINE_SIZE = 3 * (LEVEL_LINE_MAX + 1);
 
 inline uint8_t clampLevel(uint8_t level) {
     return level == 0 ? 1 : (level > LEVEL_COUNT ? LEVEL_COUNT : level);
@@ -123,23 +128,24 @@ inline const char* levelName(uint8_t level) {
 
 /* "Level 4: To twenty", for the prompt line of the first question of a level
  * just reached. Returns what snprintf returns. */
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* The prompt line. Every wording names what is counted: with rods of ten on
  * the panel, "How many objects?" could fairly be answered by counting the
- * rods, so the levels that draw rods or groups ask about the dots. */
+ * rods, so the levels that draw rods or groups ask about the dots. English;
+ * the screen translates it as it is drawn. */
 inline const char* askText(Ask ask) {
     switch (ask) {
-        case Ask::OneMore: return "What is one more?";
-        case Ask::OneLess: return "What is one less?";
-        case Ask::HowManyDots: return "How many dots?";
-        case Ask::InAll: return "How many dots in all?";
+        case Ask::OneMore: return Lang::key("What is one more?");
+        case Ask::OneLess: return Lang::key("What is one less?");
+        case Ask::HowManyDots: return Lang::key("How many dots?");
+        case Ask::InAll: return Lang::key("How many dots in all?");
         case Ask::HowMany: break;
     }
-    return "How many objects?";
+    return Lang::key("How many objects?");
 }
 
 struct Question {

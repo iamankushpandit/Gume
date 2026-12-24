@@ -9,25 +9,9 @@
 
 #include "SequenceGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
 
-namespace {
-constexpr AppMetadata SEQUENCE_METADATA = {
-    "calendar",
-    "Calendar",
-    nullptr,
-    "Days & months.",
-    "Calendar",
-    "Days and months in order.",
-    nullptr,
-    LauncherIcon::Sequence,
-    23,
-    true,
-};
-}
-
-const AppMetadata& sequenceAppMetadata() {
-    return SEQUENCE_METADATA;
-}
+using Lang::tr;
 
 namespace {
 namespace CC = CalendarCourse;
@@ -131,7 +115,8 @@ void SequenceGame::startTrack(uint8_t track) {
 void SequenceGame::newQuestion() {
     const uint8_t level = ladders_[track_].level();
     item_ = deck_.next(esp_random());
-    CC::make(track_, level, item_, esp_random(), q_);
+    rnd_ = esp_random();
+    CC::make(track_, level, item_, rnd_, q_);
     banner_ = announce_;
     announce_ = false;
     selected_ = -1;
@@ -236,7 +221,8 @@ void SequenceGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
     const Layout l = layoutFor(w, h);
-    char buf[32];
+    /* Three times the English, for a translation. */
+    char buf[3 * 32];
     const uint8_t level = q_.level;
 
     /* The two track buttons, and right of them the level and the tally. */
@@ -244,7 +230,7 @@ void SequenceGame::renderDynamic(AppContext& host) {
         score_ != drawnScore_ || rounds_ != drawnRounds_) {
         for (uint8_t m = 0; m < CC::TRACKS; ++m) {
             const bool active = track_ == m;
-            Ui::drawButton(tft, modeBtn(m, w, h), m == CC::DAYS ? "Days" : "Months",
+            Ui::drawButton(tft, modeBtn(m, w, h), m == CC::DAYS ? tr("Days") : tr("Months"),
                            active ? Ui::rgb(36, 132, 204) : Ui::panel(), Ui::outline(),
                            active ? TFT_WHITE : Ui::text());
         }
@@ -254,7 +240,7 @@ void SequenceGame::renderDynamic(AppContext& host) {
         snprintf(buf, sizeof(buf), "%u/%u", static_cast<unsigned>(score_),
                  static_cast<unsigned>(rounds_));
         tft.drawString(buf, static_cast<int16_t>(w - 8), static_cast<int16_t>(l.tally.y + 1), 2);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(level));
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(level));
         if (l.tallyBeside) {
             /* Under the tally, small, in the corner the buttons leave. */
             tft.drawString(buf, static_cast<int16_t>(w - 8), static_cast<int16_t>(l.tally.y + 18), 1);
@@ -274,21 +260,25 @@ void SequenceGame::renderDynamic(AppContext& host) {
     if (!drawnQuestion_) {
         const int16_t cx = static_cast<int16_t>(w / 2);
         const Rect& box = l.box;
+        /* q_ holds the question in English; the words drawn are made again
+         * here, in the language that is current, from the same item. */
+        CC::Question shown;
+        CC::make(track_, level, item_, rnd_, shown, Lang::tr);
         tft.fillRect(0, l.promptTop, w, l.promptH, Ui::bg());
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString(q_.prompt, cx, static_cast<int16_t>(l.promptTop + l.promptH / 2), 2);
+        tft.drawString(shown.prompt, cx, static_cast<int16_t>(l.promptTop + l.promptH / 2), 2);
 
         tft.fillRoundRect(box.x, box.y, box.w, box.h, 8, Ui::surface());
         tft.drawRoundRect(box.x, box.y, box.w, box.h, 8, Ui::rgb(36, 132, 204));
         tft.setTextColor(Ui::text(), Ui::surface());
-        const uint8_t subjectFont = tft.textWidth(q_.subject, 4) > box.w - 20 ? 2 : 4;
-        tft.drawString(q_.subject, cx, box.y + box.h / 2, subjectFont);
+        const uint8_t subjectFont = tft.textWidth(shown.subject, 4) > box.w - 20 ? 2 : 4;
+        tft.drawString(shown.subject, cx, box.y + box.h / 2, subjectFont);
 
         tft.fillRect(0, l.bannerTop(), w, l.bannerH, Ui::bg());
         if (banner_) {
-            CC::levelLine(track_, level, buf, sizeof(buf));
-            tft.setTextColor(YELLOW, Ui::bg());
+            CC::levelLine(track_, level, buf, sizeof(buf), Lang::tr);
+            tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
             tft.drawString(buf, cx, static_cast<int16_t>(l.bannerTop() + l.bannerH / 2), 2);
         }
         tft.setTextDatum(TL_DATUM);
@@ -301,10 +291,10 @@ void SequenceGame::renderDynamic(AppContext& host) {
             uint16_t fill = Ui::panel();
             uint16_t tc   = Ui::text();
             if (answered_) {
-                if (i == q_.correct)                           { fill = Ui::success(); tc = TFT_BLACK; }
-                else if (i == static_cast<uint8_t>(selected_)) { fill = Ui::error();   tc = TFT_BLACK; }
+                if (i == q_.correct)                           { fill = Ui::success(); tc = Ui::inkFor(fill); }
+                else if (i == static_cast<uint8_t>(selected_)) { fill = Ui::error();   tc = Ui::inkFor(fill); }
             }
-            CC::format(q_.label, q_.options[i], buf, sizeof(buf));
+            CC::format(q_.label, q_.options[i], buf, sizeof(buf), Lang::tr);
             Ui::drawButton(tft, answerTile(i, w, h), buf, fill, Ui::outline(), tc, false, 2);
         }
         drawnTiles_ = tiles;

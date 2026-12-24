@@ -175,6 +175,8 @@ void MirabbleGame::resume(AppContext& host, uint32_t awayMs) {
     if (phase_ == Phase::Computer) movedOn(timerMs_, awayMs);
     confirmUntilMs_ = 0;
     sureUntilMs_ = 0;
+    /* A line composed in another language would draw as noise. */
+    if (messageIn_ != Lang::current()) setPhaseMessage();
 }
 
 MirabbleGame::Mode MirabbleGame::savedMode(AppContext& host) const {
