@@ -7172,8 +7172,9 @@ def _bubble_place(i, w, h, in_use=False):
     base = min((ch - 6 - 7 - 16 - 3) // 2, cw * 10 // 36, 52)
     cx, cy = 6 + cw * (i % cols) + cw // 2, 57 + ch * (i // cols) + 6 + base
     r = base + 1 + base // 30 if in_use else base
-    pr, lr = max(9, min(15, base * 2 // 5)), max(7, min(12, base // 3))
-    pd, ld = r + pr + 2, r + lr + 2
+    pr, lr = max(11, min(15, base * 2 // 5)), max(7, min(12, base // 3))
+    clear = r + (5 if in_use else 0) + 2
+    pd, ld = clear + pr, clear + lr
     return (cx, cy, r, cx + pd * 92 // 100, cy + pd * 39 // 100, pr,
             cx - ld * 90 // 100, cy - ld * 43 // 100, lr, cy + base + 7)
 
@@ -7206,8 +7207,8 @@ def _picker(w, h, names, active):
         if who == "Guest":
             continue
         disc(px, py, pr, PANEL, MUTED)
-        s = pr * 9 // 20
-        t = max(2, s // 2)
+        s = pr // 2
+        t = (s + 1) // 2
         left, low = px - s + t, py + s - t
         d.polygon([(px + s - t, py - s), (px + s, py - s + t), (left + t, low), (px - s, py + s),
                    (left, low - t)], fill=TEXT)
@@ -7220,7 +7221,8 @@ def _picker(w, h, names, active):
         d.rectangle([cx - arm, cy - thick, cx + arm, cy + thick], fill=TEXT)
         d.rectangle([cx - thick, cy - arm, cx + thick, cy + arm], fill=TEXT)
         d.text((cx - d.textlength("Add Player", font=F2) / 2, name_y), "Add Player", font=F2, fill=TEXT)
-    button(d, (w - 94, h - 30, 86, 25), "Done")
+    if active == names[0]:              # the administrator's alone
+        button(d, (w - 94, h - 30, 86, 25), "Done")
     battery_badge(d, 10 + battery_width(100) // 2, h - 18)
     return im
 
@@ -9354,7 +9356,7 @@ def _tour_picker(w, h, what, words):
     """profiles_pick() and profiles_tall() with this console's players."""
     im = _picker(w, h, ("Sam", "Ada", "Leo"), "Sam")
     d = ImageDraw.Draw(im)
-    cx, cy, r, px, py, pr, *_, name_y = _bubble_place(0, w, h)
+    cx, cy, r, px, py, pr, *_, name_y = _bubble_place(0, w, h, True)
     cw = (w - 12) // (2 if h > w else 3)
     target = (cx - cw // 2 + 1, cy - r - 5, cw - 2, 2 * r + 9) if what == "slot" else \
              (px - pr, py - pr, 2 * pr + 1, 2 * pr + 1)

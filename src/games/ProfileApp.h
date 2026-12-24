@@ -58,8 +58,8 @@ public:
      * not the active screen then, and takes no press. */
     void drawAsPicture(GameHost& host, bool gamesList, uint8_t player);
     /* The player in place `i`, and the pencil beside them: what the tour rings. */
-    static Rect playerRect(uint8_t i, int16_t screenW, int16_t screenH);
-    static Rect pencilRect(uint8_t i, int16_t screenW, int16_t screenH);
+    static Rect playerRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse);
+    static Rect pencilRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse);
     static Rect gameCheckRect(uint8_t row, int16_t screenW);
     /* The pad for the administrator's PIN is up (BrainoApp::screenUp()). */
     bool asksPin() const { return phase_ == Phase::PinEntry; }
@@ -82,6 +82,9 @@ private:
     Rect pinCancelRect(int16_t screenW, int16_t screenH) const;
     Rect renameCancelRect(int16_t screenW, int16_t screenH) const;
     Rect doneRect(int16_t screenW, int16_t screenH) const;
+    /* A press on a bubble goes straight in, so nobody needs Done but the
+     * administrator, whose own bubble asks for the PIN again. */
+    static bool doneShown(Board& board) { return board.isAdminProfile(board.activeProfile()); }
     Rect noteOkRect(int16_t screenW, int16_t screenH) const;
     void drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H);
     void drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent, int8_t charger);

@@ -1565,7 +1565,7 @@ same. Profiles stays visible to everyone, because it is how the admin gets
 back in.
 
 The device also refuses to **boot** into the admin profile: if admin was active
-at power-off, the next boot drops to Guest. The picker's *Done* button goes home
+at power-off, the next boot drops to Guest. Home leaves the picker
 with whatever profile is already active, so a remembered admin selection would
 have handed out admin with no PIN at all.
 
@@ -1894,7 +1894,9 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 
 - **Profiles** -- shown at boot; picks whose scores are being written. Carries
   the Braino! product mark in a branded header, with the copyright line
-  beside it, and the battery at the foot, on the row *Done* is on.
+  beside it, and the battery at its foot. A press on a bubble goes
+  straight in; only the administrator also has *Done*, to leave without typing
+  the PIN again.
 - **Scores** -- two tabs:
   - **Mine** shows bests and worsts for the active player, per game.
   - **Device** shows the device-wide best and its holder across every player on

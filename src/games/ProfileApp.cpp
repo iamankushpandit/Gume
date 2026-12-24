@@ -66,12 +66,13 @@ Rect round(int16_t cx, int16_t cy, int16_t r) {
 }
 }   // namespace
 
-Rect ProfileApp::playerRect(uint8_t i, int16_t screenW, int16_t screenH) {
-    const PlayerBubbles::Box c = PlayerBubbles::ringed(PlayerBubbles::place(i, screenW, screenH));
+Rect ProfileApp::playerRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse) {
+    const PlayerBubbles::Box c = PlayerBubbles::ringed(
+        PlayerBubbles::place(i, screenW, screenH, inUse));
     return Rect{c.x, c.y, c.w, c.h};
 }
-Rect ProfileApp::pencilRect(uint8_t i, int16_t screenW, int16_t screenH) {
-    const PlayerBubbles::Place p = PlayerBubbles::place(i, screenW, screenH);
+Rect ProfileApp::pencilRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse) {
+    const PlayerBubbles::Place p = PlayerBubbles::place(i, screenW, screenH, inUse);
     return round(p.px, p.py, p.pr);
 }
 Rect ProfileApp::doneRect(int16_t screenW, int16_t screenH) const {
@@ -160,7 +161,7 @@ void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
     Board& board = host.board();
     const int16_t W = static_cast<int16_t>(host.display().width());
     const int16_t H = static_cast<int16_t>(host.display().height());
-    if (doneRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    if (doneShown(board) && doneRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         host.goHome();
         return;
     }
@@ -170,7 +171,7 @@ void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
         const bool guest = prof == Board::GUEST_INDEX;
         const PlayerBubbles::Hit hit = PlayerBubbles::hit(
             PlayerBubbles::place(place, W, H, prof == board.activeProfile()), !guest, touch.x,
-            touch.y, TOUCH_HIT_SLOP);
+            touch.y);
         if (hit == PlayerBubbles::Hit::None) continue;
         const bool edit = hit == PlayerBubbles::Hit::Pencil;
         /* The PIN every time, not just from a non-admin profile: "already
@@ -200,8 +201,7 @@ void ProfileApp::updatePick(GameHost& host, const TouchPoint& touch) {
     }
     /* Add Player has the place after Guest's, while there is one. */
     if (rows < PlayerBubbles::PLACES &&
-        PlayerBubbles::hit(PlayerBubbles::place(rows, W, H), false, touch.x, touch.y,
-                           TOUCH_HIT_SLOP) != PlayerBubbles::Hit::None) {
+        PlayerBubbles::hit(PlayerBubbles::place(rows, W, H), false, touch.x, touch.y) != PlayerBubbles::Hit::None) {
         editing_ = 0xFF;
         draft_ = "";
         keyLower_ = false;

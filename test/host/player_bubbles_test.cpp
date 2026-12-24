@@ -54,9 +54,8 @@ const Panel PANELS[] = {{320, 240}, {240, 320}, {427, 240}, {240, 427}, {480, 32
                         {512, 384}, {384, 512}, {640, 360}, {640, 400}, {640, 480}, {800, 600},
                         {600, 960}, {960, 600}, {1280, 720}};
 
-constexpr int16_t SLOP = 8;           // TOUCH_HIT_SLOP on every board
 constexpr int HEADING_BOTTOM = 52;    // the heading's last row
-constexpr int WIDEST_NAME = 9 * 8;    // nine ordinary letters of Ui::Type::Text
+constexpr int WIDEST_NAME = 9 * 10;   // nine of the widest letters of Ui::Type::Text
 
 struct Shape { int x0, y0, x1, y1; const char* what; };
 
@@ -87,22 +86,37 @@ void layout(const Panel& s, int inUse) {
         CHECK(p.nameY > p.cy + b, "%dx%d: a name under a ring", s.w, s.h);
         /* What the selector needs: see PlayerBubbles.h. */
         CHECK(p.px > p.cx + p.r || p.py > p.cy + p.r, "%dx%d: the pencil's middle is in the bubble", s.w, s.h);
-        CHECK(gap2(p.px, p.py, p.cx, p.cy) > int64_t(p.r + p.pr) * (p.r + p.pr),
-              "%dx%d: a pencil over the edge of bubble %u", s.w, s.h, i);
-        CHECK(gap2(p.lx, p.ly, p.cx, p.cy) > int64_t(p.r + p.lr) * (p.r + p.lr),
-              "%dx%d: a padlock over the edge of bubble %u", s.w, s.h, i);
+        CHECK(gap2(p.px, p.py, p.cx, p.cy) > int64_t(b + p.pr) * (b + p.pr),
+              "%dx%d: a pencil over the edge or the ring of bubble %u", s.w, s.h, i);
+        CHECK(gap2(p.lx, p.ly, p.cx, p.cy) > int64_t(b + p.lr) * (b + p.lr),
+              "%dx%d: a padlock over the edge or the ring of bubble %u", s.w, s.h, i);
         CHECK(p.py + p.pr <= p.nameY || p.px - p.pr >= p.cx + WIDEST_NAME / 2,
               "%dx%d: a pencil over a name", s.w, s.h);
 
-        CHECK(hit(p, true, p.cx, p.cy, SLOP) == Hit::Bubble, "%dx%d: middle of %u", s.w, s.h, i);
-        CHECK(hit(p, true, p.cx, p.nameY + 8, SLOP) == Hit::Bubble, "%dx%d: name of %u", s.w, s.h, i);
-        CHECK(hit(p, true, p.px, p.py, SLOP) == Hit::Pencil, "%dx%d: pencil of %u", s.w, s.h, i);
-        CHECK(2 * (p.pr + SLOP) >= 34, "%dx%d: a pencil too small for a finger", s.w, s.h);
+        CHECK(hit(p, true, p.cx, p.cy) == Hit::Bubble, "%dx%d: middle of %u", s.w, s.h, i);
+        CHECK(hit(p, true, p.cx, p.nameY + 8) == Hit::Bubble, "%dx%d: name of %u", s.w, s.h, i);
+        CHECK(hit(p, true, p.px, p.py) == Hit::Pencil, "%dx%d: pencil of %u", s.w, s.h, i);
+        /* As much for a finger as there is: 28 wide on the pencil's own row and
+         * 40 high on its own column, however little room its column has. */
+        int wide = 0, high = 0;
+        for (int16_t x = 0; x < s.w; ++x) wide += hit(p, true, x, p.py) == Hit::Pencil;
+        for (int16_t y = 0; y < s.h; ++y) high += hit(p, true, p.px, y) == Hit::Pencil;
+        CHECK(wide >= 28 && high >= 40, "%dx%d: a pencil %d by %d for a finger", s.w, s.h, wide, high);
         for (uint8_t j = 0; j < PLACES; ++j) {
             if (j == i) continue;
             const Place o = place(j, s.w, s.h, j == inUse);
-            CHECK(hit(o, true, p.cx, p.cy, SLOP) == Hit::None && hit(o, true, p.px, p.py, SLOP) == Hit::None,
+            CHECK(hit(o, true, p.cx, p.cy) == Hit::None && hit(o, true, p.px, p.py) == Hit::None,
                   "%dx%d: a press on %u is %u's too", s.w, s.h, i, j);
+        }
+    }
+    /* No press is two players', wherever it lands. */
+    for (int16_t y = 0; y < s.h; y = static_cast<int16_t>(y + 2)) {
+        for (int16_t x = 0; x < s.w; ++x) {
+            int whose = 0;
+            for (uint8_t i = 0; i < PLACES; ++i) {
+                whose += hit(place(i, s.w, s.h, i == inUse), true, x, y) != Hit::None;
+            }
+            CHECK(whose <= 1, "%dx%d: a press at %d,%d is %d players'", s.w, s.h, x, y, whose);
         }
     }
     for (int i = 0; i < PLACES; ++i) {

@@ -1775,10 +1775,12 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   worked out from their place and the theme, never stored, and is never the
   only thing that tells two apart. `profiles_` keeps `guestTold_`: what Guest
   means is said the first time somebody chooses Guest after a start, and never
-  when the console goes to Guest by itself.
+  when the console goes to Guest by itself. A press on a bubble goes straight
+  in, so Done is there for the administrator alone, whose own bubble would ask
+  for the PIN again (`doneShown()`).
 - **Boot must not leave the admin profile active.** `BrainoApp::begin()`
-  drops to Guest if it finds admin selected. The picker's Done button goes home
-  with whatever is already active, so a remembered admin selection is a PIN
+  drops to Guest if it finds admin selected. Home leaves the picker with
+  whatever is already active, so a remembered admin selection is a PIN
   bypass, not a convenience. Do not "restore the last profile" here.
 - **Going idle must not leave the admin profile active either.** Same fact,
   arriving a different way: the console was put down, and who picked it up is

@@ -1762,8 +1762,7 @@ class Walk:
         self.shows(consoles, f"The launcher, {player} chosen")
         self.picker()
         self.shows(new, f"{asked}, after {player} again")
-        self.choose("Done")
-        self.wait_screen("Launcher")
+        self.home()
         self.shows(consoles, "The launcher, with nobody chosen")
         cable(f"look {slot} theme console", f"set theme {was}", "lock")
 
@@ -1961,8 +1960,10 @@ class Walk:
         self.guest_told = False
         if not self.wait_screen("Profiles", "Launcher", limit=START_WAIT):
             return
-        if self.s["screen"] == "Profiles" and self.find("Done") >= 0:
-            self.choose("Done")
+        if self.s["screen"] == "Profiles":
+            if self.find("Done") >= 0:
+                self.fail("Done, the administrator's alone, is there for Guest")
+            self.home()
         if self.wait_screen("Launcher"):
             self.check("Launcher after a restart", self.launcher_header)
         reply = self.c.ask("unlock 0000") and self.c.ask("profiles")

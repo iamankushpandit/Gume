@@ -29,8 +29,8 @@ namespace {
  * right angle and its point, clear of the three rows of the round's edge that
  * the d-pad's selector paints. */
 void drawPencil(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t r, uint16_t ink, uint16_t ground) {
-    const int16_t s = static_cast<int16_t>(r * 9 / 20);
-    const int16_t t = static_cast<int16_t>(max<int16_t>(2, s / 2));
+    const int16_t s = static_cast<int16_t>(r / 2);
+    const int16_t t = static_cast<int16_t>((s + 1) / 2);
     const int16_t left = static_cast<int16_t>(cx - s + t), low = static_cast<int16_t>(cy + s - t);
     const int16_t far = static_cast<int16_t>(left + t), high = static_cast<int16_t>(low - t);
     tft.fillTriangle(cx + s - t, cy - s, cx + s, cy - s + t, left, high, ink);
@@ -368,8 +368,10 @@ void ProfileApp::renderPick(GameHost& host) {
     }
     if (rows < PlayerBubbles::PLACES) drawAddPlayer(tft, rows);
 
-    const Rect done = doneRect(W, H);
-    Ui::drawButton(tft, done, tr("Done"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
+    if (doneShown(board)) {
+        Ui::drawButton(tft, doneRect(W, H), tr("Done"), Ui::panel(), Ui::outline(), Ui::text(), false,
+                       Ui::Type::Text);
+    }
     drawBatterySlot(tft, W, H, board.getBatteryPercent(), board.batteryCharger());
     /* Every bubble and pencil is a stop, however few players there are. */
     Ui::setBoardStops(Rect{0, PlayerBubbles::GRID_TOP, W,

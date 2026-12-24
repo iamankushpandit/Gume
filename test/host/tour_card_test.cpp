@@ -145,14 +145,14 @@ static std::vector<Rows> ringsOf(TourPage page, const Numbers& n, int panelW, in
             break;
         case TourPage::Picker: {   // the first player, and then their pencil
             const auto p = PlayerBubbles::place(0, static_cast<int16_t>(panelW),
-                                                static_cast<int16_t>(panelH));
+                                                static_cast<int16_t>(panelH), true);
             const auto box = PlayerBubbles::ringed(p);
             rings.push_back(ring(box.y, box.h));
             break;
         }
         case TourPage::Edit: {
             const auto p = PlayerBubbles::place(0, static_cast<int16_t>(panelW),
-                                                static_cast<int16_t>(panelH));
+                                                static_cast<int16_t>(panelH), true);
             rings.push_back(ring(p.py - p.pr, 2 * p.pr + 1));
             break;
         }

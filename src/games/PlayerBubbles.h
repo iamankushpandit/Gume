@@ -43,6 +43,7 @@ constexpr int16_t NAME_GAP = 7;     // and under it
 constexpr int16_t RING = 3;         // from the edge of the bubble in use to its ring
 constexpr int16_t RING_W = 2;
 constexpr int16_t MOST_R = 52;
+constexpr int16_t FINGER = 24;      // how far round its middle a pencil is pressed from
 
 struct Box {
     int16_t x, y, w, h;
@@ -59,7 +60,7 @@ struct Place {
 constexpr int16_t i16(int v) { return static_cast<int16_t>(v); }
 
 /* `inUse` is the player the console is with: a little bigger, with a ring two
- * rows wide at r + RING. */
+ * rows wide at r + RING, and a pencil and a padlock stand clear of that. */
 inline Place place(uint8_t i, int16_t w, int16_t h, bool inUse = false) {
     const int cols = h > w ? 2 : 3;
     const int rows = PLACES / cols;
@@ -76,12 +77,13 @@ inline Place place(uint8_t i, int16_t w, int16_t h, bool inUse = false) {
     p.cell = Box{i16(p.cx - cellW / 2 + 1), i16(p.cy - r - ABOVE + 1), i16(cellW - 2),
                  i16(ABOVE + 2 * r + NAME_GAP + NAME_H)};
     p.r = i16(inUse ? r + 1 + r / 30 : r);
-    p.pr = i16(r * 2 / 5 < 9 ? 9 : r * 2 / 5 > 15 ? 15 : r * 2 / 5);
-    const int pd = p.r + p.pr + 2;
+    p.pr = i16(r * 2 / 5 < 11 ? 11 : r * 2 / 5 > 15 ? 15 : r * 2 / 5);
+    const int clear = p.r + (inUse ? RING + RING_W : 0) + 2;
+    const int pd = clear + p.pr;
     p.px = i16(p.cx + pd * 92 / 100);
     p.py = i16(p.cy + pd * 39 / 100);
     p.lr = i16(r / 3 < 7 ? 7 : r / 3 > 12 ? 12 : r / 3);
-    const int ld = p.r + p.lr + 2;
+    const int ld = clear + p.lr;
     p.lx = i16(p.cx - ld * 90 / 100);
     p.ly = i16(p.cy - ld * 43 / 100);
     return p;
@@ -99,17 +101,22 @@ inline Box noteOk(int16_t w, int16_t h) { return Box{i16(w / 2 - 50), i16(h - 44
 
 enum class Hit : uint8_t { None, Bubble, Pencil };
 
-/* A pencil is smaller than a finger, so it is pressed from `slop` round it as
- * well -- but never from inside the bubble, which is the bigger thing and the
- * one a player means. */
-inline Hit hit(const Place& p, bool pencil, int16_t x, int16_t y, int16_t slop) {
+/* A pencil is smaller than a finger, so it is pressed from FINGER round it --
+ * but never from inside the bubble, which is the bigger thing and the one a
+ * player means, nor from the lower half of the name, nor past the bubble's own
+ * column, where the next bubble is. */
+inline Hit hit(const Place& p, bool pencil, int16_t x, int16_t y) {
     const auto within = [&](int cx, int cy, int r) {
         const int32_t dx = x - cx, dy = y - cy;
         return dx * dx + dy * dy <= static_cast<int32_t>(r) * r;
     };
-    if (pencil && within(p.px, p.py, p.pr + slop) && !within(p.cx, p.cy, p.r)) return Hit::Pencil;
     const Box& c = p.cell;
-    return x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h ? Hit::Bubble : Hit::None;
+    const bool column = x >= c.x && x < c.x + c.w;
+    if (pencil && column && y < p.nameY + NAME_H / 2 && within(p.px, p.py, FINGER) &&
+        !within(p.cx, p.cy, p.r)) {
+        return Hit::Pencil;
+    }
+    return column && y >= c.y && y < c.y + c.h ? Hit::Bubble : Hit::None;
 }
 
 /* ---- colour -------------------------------------------------------------- */
