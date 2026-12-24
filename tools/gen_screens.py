@@ -2458,15 +2458,16 @@ def launcher_icon(d, icon, cx, cy, fill):
         for r in (2, 4, 6):
             d.ellipse([cx - r, cy + 2 - r, cx + r, cy + 2 + r], outline=(255, 226, 90))
     elif icon == "Expansions":
-        # A memory card, its corner cut, with a plus on it.
-        _irr(d, cx - 16, cy - 17, 26, 34, ICON_RADIUS, ICON_SNOW)
-        d.polygon([(cx + 1, cy - 17), (cx + 9, cy - 17), (cx + 9, cy - 9)], fill=fill)
+        # A memory card, its corner cut, and a game with a face coming off it.
+        _irr(d, cx - 17, cy - 17, 26, 32, ICON_RADIUS, ICON_SNOW)
+        d.polygon([(cx, cy - 17), (cx + 8, cy - 17), (cx + 8, cy - 9)], fill=fill)
         for i in range(3):
-            d.rectangle([cx - 12 + i * 5, cy - 13, cx - 10 + i * 5, cy - 8], fill=ICON_INK)
-        _idisc(d, cx + 8, cy + 8, 10, fill)
-        _idisc(d, cx + 8, cy + 8, 8, ICON_AMBER)
-        d.rectangle([cx + 4, cy + 7, cx + 12, cy + 9], fill=ICON_INK)
-        d.rectangle([cx + 7, cy + 4, cx + 9, cy + 12], fill=ICON_INK)
+            d.rectangle([cx - 13 + i * 5, cy - 13, cx - 11 + i * 5, cy - 8], fill=ICON_INK)
+        _irr(d, cx - 4, cy - 4, 22, 22, ICON_RADIUS, fill)
+        _irr(d, cx - 2, cy - 2, 20, 20, ICON_RADIUS, ICON_AMBER)
+        for x, y, w, h in ((2, 3, 3, 4), (11, 3, 3, 4), (2, 9, 2, 2), (3, 10, 2, 3), (4, 11, 8, 3),
+                           (11, 10, 2, 3), (12, 9, 2, 2)):
+            d.rectangle([cx + x, cy + y, cx + x + w - 1, cy + y + h - 1], fill=ICON_INK)
     else:
         # Loud, rather than a circle. A silent placeholder is exactly how every
         # launcher still came to show art the device never draws. If a game
