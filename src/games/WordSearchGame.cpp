@@ -25,6 +25,8 @@ constexpr uint32_t WRONG_MS = 600;
 constexpr uint32_t HINT_MS = 1600;
 /* Slips allowed in a puzzle that still counts as right. */
 constexpr uint8_t SLIPS_ALLOWED = 1;
+/* The way this player played last, marked as the game opens. */
+constexpr char WAY_KEY[] = "way";
 
 }
 
@@ -36,7 +38,9 @@ const char* WordSearchGame::title() const {
  * the level does not. How to play is asked every time. */
 void WordSearchGame::begin(AppContext& host) {
     ladder_.start(WS::LEVEL_COUNT, host.courseLevel());
-    two_ = noList_ = false;
+    two_ = noList_ = ruled_ = false;
+    last_ = 0;
+    host.loadBlob(WAY_KEY, &last_, sizeof(last_));
     phase_ = Phase::Choose;
     markFullDirty();
 }
@@ -46,6 +50,10 @@ void WordSearchGame::updateChoose(AppContext& host, const TouchPoint& touch) {
     for (uint8_t i = 0; i < 3; ++i) {
         if (!chooseRect(i).contains(touch.x, touch.y)) continue;
         host.playSound(Sound::Select);
+        if (last_ != i + 1) {
+            last_ = static_cast<uint8_t>(i + 1);
+            host.saveBlob(WAY_KEY, &last_, sizeof(last_));
+        }
         i == 0 ? startOne(host) : i == 1 ? startNoList(host) : startTwo(host);
         return;
     }

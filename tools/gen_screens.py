@@ -5942,28 +5942,103 @@ def wordsearch_picture():
     return wordsearch(found=("CLOUD", "PLANT", "ROBIN"), line=None, scratch=("ROBIN", None))
 
 
-def wordsearch_choose(tall=False):
-    """How to play, asked as Word Search opens (drawChoose())."""
+def _mode_card(d, card, name, line, level, last, picture, large=False):
+    """One way to play a game: Ui::drawModeCard() (src/ui/ModeCards.cpp).
+    `card` and `picture` are (x, y, w, h); the words go under the picture of
+    a tall card and beside that of a wide one."""
+    x, y, w, h = card
+    d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 8, fill=_ws_mix(BG, (0, 0, 0), 45))
+    if last:
+        d.rounded_rectangle([x - 2, y - 2, x + w + 1, y + h + 1], 10, fill=ACCENT)
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 8, fill=PANEL, outline=ACCENT if last else OUTLINE)
+    tall = h > w
+    px, py, pw, ph = picture
+    rx, ry = (x + 5, py + ph + 4) if tall else (px + pw + 9, y + 4)
+    rw, rh = x + w - 5 - rx, y + h - 4 - ry
+    name_f, line_f, name_h, step = (F4, F2, 26, 18) if large else (F2, F1, 16, 10)
+    words, lines = line.split(), [""]
+    for word in words:
+        more = (lines[-1] + " " + word).strip()
+        if d.textlength(more, font=line_f) > rw and lines[-1]:
+            lines.append(word)
+        else:
+            lines[-1] = more
+    total = name_h + 2 + len(lines) * step + 13
+    top = ry + 3 if tall else ry + max(0, (rh - total) // 2)
+    foot = ry + rh - 6
+    note = min(foot, top + name_h + 2 + 2 * step + 6) if tall else foot
+    cx, anchor = (rx + rw // 2, "mm") if tall else (rx, "lm")
+    d.text((cx, top + name_h // 2), name, font=name_f, fill=TEXT, anchor=anchor)
+    for i, text in enumerate(lines):
+        d.text((cx, top + name_h + 2 + i * step + step // 2), text, font=line_f, fill=on_fill_soft(PANEL), anchor=anchor)
+    if level:
+        d.text((cx, note), "Level %d" % level, font=F1, fill=TEXT, anchor=anchor)
+
+
+def _ws_mix(a, b, percent):
+    return tuple(a[i] + (b[i] - a[i]) * percent // 100 for i in range(3))
+
+
+def wordsearch_choose(tall=False, last=0):
+    """The way in (WordSearchStart.cpp): the name in letter boxes, a card for
+    each way of playing with a picture of it, and the one played last marked."""
     w, h = (PW, PH) if tall else (W, H)
     im, d = blank(w, h); topbar(d, "Word Search", w=w)
-    y0, bh, step, head, foot = (70, 58, 64, 50, 266) if tall else (48, 48, 51, 39, 203)
-    d.text((w / 2, head), "How do you want to play?", font=F2, fill=TEXT, anchor="mm")
-    for i, (title, sub) in enumerate((("1 player", "At your level"), ("No list", "Find all you can"),
-                                      ("2 players", "Take turns"))):
-        x, y = 20, y0 + i * step
-        d.rounded_rectangle([x, y, x + w - 41, y + bh - 1], 8, fill=PANEL, outline=OUTLINE)
-        cy, ix = y + bh // 2, x + 34
-        if i == 1:
-            d.ellipse([ix - 10, cy - 10, ix + 10, cy + 10], fill=SUCCESS)
-            d.text((ix + 1, cy + 1), "?", font=F2, fill=on_fill(SUCCESS), anchor="mm")
-        for p in range(0 if i == 1 else i // 2 + 1):
-            _ws2_shape(d, p, (ix - 10 + (0 if i == 0 else -14 if p == 0 else 14), cy - 10, _WS2_SHAPE),
-                       _ws2_colour(p), on_fill(_ws2_colour(p)))
-        d.text((x + 68, cy - 8), title, font=F4, fill=TEXT, anchor="lm")
-        d.text((x + 68, cy + 12), sub, font=F2, fill=TEXT, anchor="lm")
-    lines = ("2 players: extra letters", "give the word away.")
-    for k, line in enumerate(lines):
-        d.text((20, foot + k * 18), line, font=F2, fill=TEXT)
+    (cx0, cy0, cw, ch), dx, dy, box, title, title_y = (
+        ((8, 63, 224, 77), 0, 85, 16, 19, 36) if tall else ((5, 61, 98, 149), 106, 0, 15, 20, 35))
+    x = (w - 10 * title - title // 2) // 2
+    for i, ch_ in enumerate("WORDSEARCH"):
+        fill = SUCCESS if i < 4 else ACCENT
+        x += title // 2 if i == 4 else 0
+        d.rectangle([x, title_y, x + title - 2, title_y + title - 2], fill=fill)
+        d.text((x + title / 2, title_y + title / 2), ch_, font=F2, fill=on_fill(fill), anchor="mm")
+        x += title
+    grid, cat, sun, fox = "CATSRFEUKOBNDXIW", 0x0007, 0x0888, 0x2220
+    ways = (("Word list", "Find each word", 5), ("No list", "Find all you can", 2), ("2 players", "Take turns", 0))
+    for way, (name, line, level) in enumerate(ways):
+        card = (cx0 + way * dx, cy0 + way * dy, cw, ch)
+        pw, ph = 4 * box + 29, 4 * box - 1
+        px, py = ((card[0] + 9, card[1] + (ch - ph) // 2) if tall else (card[0] + (cw - pw) // 2, card[1] + 9))
+        _mode_card(d, card, name, line, level, way == last, (px, py, pw, ph), large=tall)
+        for i, letter in enumerate(grid):
+            bx, by, bit = px + i % 4 * box, py + i // 4 * box, 1 << i
+            fill = SUCCESS if way == 0 and cat & bit else SURFACE
+            if way == 2 and sun & bit:
+                fill = _ws2_colour(1)
+            if way == 2 and fox & bit:
+                d.rectangle([bx, by, bx + box - 2, by + box - 2], fill=SURFACE)
+                fill = _ws2_colour(0)
+                r = box // 2 - 1
+                d.ellipse([bx + box // 2 - 1 - r, by + box // 2 - 1 - r, bx + box // 2 - 1 + r, by + box // 2 - 1 + r], fill=fill)
+            else:
+                d.rectangle([bx, by, bx + box - 2, by + box - 2], fill=fill)
+            d.text((bx + box / 2, by + box / 2), letter, font=F2, fill=TEXT if fill == SURFACE else on_fill(fill), anchor="mm")
+        x, step = px + 4 * box + 5, ph // 3
+        for i, word in enumerate(("CAT", "SUN", "FOX")):
+            y = py + step // 2 + i * step
+            if way == 0:
+                d.text((x, y), word, font=F2, fill=on_fill_soft(PANEL) if i == 0 else TEXT, anchor="lm")
+                if i == 0:
+                    d.rectangle([x - 1, y, x + 22, y + 1], fill=SUCCESS)
+            elif way == 1:
+                d.line([x, y + 5, x + 23, y + 5], fill=TEXT)
+        if way == 1:
+            gx, gy, glass = px + box * 3 // 2, py + box * 5 // 2 - 6, (236, 243, 250)
+            d.line([gx + 9, gy + 9, gx + 22, gy + 22], fill=WARN, width=6)
+            d.ellipse([gx - 15, gy - 15, gx + 15, gy + 15], fill=WARN)
+            d.ellipse([gx - 12, gy - 12, gx + 12, gy + 12], fill=glass)
+            d.text((gx + 1, gy + 1), "O", font=F4, fill=(0, 0, 0), anchor="mm")
+        if way == 2:
+            for p in range(2):
+                qx, qy, colour = x + 12, py + 4 + p * ph // 2, _ws2_colour(p)
+                d.ellipse([qx - 5, qy, qx + 5, qy + 10], fill=colour)
+                d.pieslice([qx - 9, qy + 12, qx + 9, qy + 30], 180, 360, fill=colour)
+    if not tall:
+        ground = _ws_mix(BG, SURFACE, 60)
+        for i, letter in enumerate("QKTREEXMBZPLUMVWJDS"):
+            x = (w - 19 * 15) // 2 + i * 15
+            d.rectangle([x, 220, x + 13, 233], fill=ground)
+            d.text((x + 7, 227), letter, font=F1, fill=_ws_mix(ground, MUTED, 55), anchor="mm")
     return im
 
 

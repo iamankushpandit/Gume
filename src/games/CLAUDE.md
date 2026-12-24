@@ -871,7 +871,9 @@ those free in the word's own boxes, from bytes in `WordPictures.h`'s format.
   added to the list must not contain a blocked string either way round; the
   test says which, as it did for SHEEP.
 - **Two players are a mode, and the rules of it are `WordSearchTurns.h`'s.**
-  Every visit asks how to play. Two take turns over `WORDS_FOR_TWO`
+  Every visit asks how to play (`WordSearchStart.cpp`: `Ui::ModeCard`s, and
+  the pictures on them; the way that player chose last, blob `way`, has the
+  frame). Two take turns over `WORDS_FOR_TWO`
   (four) words on the opener's level grid; `WordSearchTwo.cpp` is the flow and
   `WordSearchTwoDraw.cpp` what only they see, over the rectangles in
   `WordSearchLayout.h` that both modes share. Six things are load-bearing:

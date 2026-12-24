@@ -69,8 +69,9 @@ private:
     /* Two players: a word of player 1's, of player 2's, a letter in one of
      * each, and the line each is marking. */
                           Mark1, Mark2, MarkBoth, Held1, Held2, Stale };
-    /* The line over two players' grid. */
-    enum class Say : uint8_t { Turn, Crooked, Check, Short, Already, Found, Extra, NoWord, Hint };
+    /* The line over two players' grid. Rule is what a visit's first game
+     * says until its first letter is held. */
+    enum class Say : uint8_t { Turn, Rule, Crooked, Check, Short, Already, Found, Extra, NoWord, Hint };
 
     static constexpr uint8_t NONE = 0xFF;
 
@@ -141,7 +142,10 @@ private:
     void drawMessage(Ui::Renderer& tft) const;
     void drawCheck(Ui::Renderer& tft) const;
     void renderPanelTwo(Ui::Renderer& tft);
-    void drawChoose(Ui::Renderer& tft) const;
+    /* The way in (WordSearchStart.cpp): a card for each way to play, and
+     * the picture on it. */
+    void drawChoose(AppContext& host) const;
+    void drawWay(Ui::Renderer& tft, uint8_t way, const Rect& r, int16_t box) const;
     void drawResult(Ui::Renderer& tft) const;
 
     /* The canvas this frame has: 320x240, or 240x320 in portrait. Read from
@@ -187,6 +191,8 @@ private:
      * LIFT_GRACE_MS later, unless the finger is back. */
     bool two_ = false;
     bool noList_ = false;
+    bool ruled_ = false;           // Rule has been said, this visit
+    uint8_t last_ = 0;             // the way played last, from 1; 0 for none
     WordSearch::Finds finds_;
     WordSearch::Match match_;
     Say say_ = Say::Turn;

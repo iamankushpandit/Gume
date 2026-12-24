@@ -42,6 +42,8 @@ void WordSearchGame::startTwo(AppContext& host) {
     ladder_.start(WS::LEVEL_COUNT, host.courseLevel());
     match_ = WS::Match();
     newPuzzle();
+    if (!ruled_) say_ = Say::Rule;
+    ruled_ = true;
     markFullDirty();
 }
 

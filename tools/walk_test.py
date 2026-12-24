@@ -2373,7 +2373,7 @@ class WordSearchPlay:
 def word_search(walk: "Walk", way: str):
     """Each of the three ways to play, a word at least in each."""
     game = WordSearchPlay(walk, way)
-    if game.open("1 player"):
+    if game.open("Word list"):
         game.find(check=False)
         game.find(check=False, onward=True)
     dealt = game.open("No list")

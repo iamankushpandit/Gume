@@ -225,7 +225,7 @@ void WordSearchGame::renderStatic(AppContext& host) {
     canvasH_ = static_cast<int16_t>(host.display().height());
     Ui::clear(host.display());
     host.drawTopBar(title());
-    if (phase_ == Phase::Choose) drawChoose(host.display());
+    if (phase_ == Phase::Choose) drawChoose(host);
     if (phase_ == Phase::Result) drawResult(host.display());
     drawnGrid_ = false;
     drawnPanel_ = false;

@@ -3067,6 +3067,7 @@ src/
     Keypad.cpp          the one on-screen QWERTY keyboard, bottom-anchored
     TypingPanel.cpp     a text field with a clip-on keyboard typing: no keypad
     RowList.cpp         scrolling label/value list; fixed buffers, no heap
+    ModeCards.cpp       the ways to play a game, a card with a picture for each
     Stops.cpp           whether a board takes a press now, for the d-pad
 host/
   CMakeLists.txt        builds src/ unchanged as a desktop program (SDL2)

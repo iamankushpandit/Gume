@@ -9121,7 +9121,7 @@ msgstr "¿Cómo se llama una cría de %s?"
 msgid "Tap the answer"
 msgstr "Toca la respuesta"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Nivel %u"
@@ -27856,12 +27856,12 @@ msgstr "%s siguió jugando sin ti"
 msgid "New"
 msgstr "Nueva"
 
-#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/MancalaDraw.cpp
 #, fuzzy
 msgid "1 player"
 msgstr "1 jugador"
 
-#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/MancalaDraw.cpp src/games/WordSearchStart.cpp
 #, fuzzy
 msgid "2 players"
 msgstr "2 jugadores"
@@ -30887,7 +30887,7 @@ msgstr "Sin reloj"
 msgid "Next when ready"
 msgstr "Sig. cuando quieras"
 
-#: src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/OddOneOutModes.cpp
 #, fuzzy
 msgid "How do you want to play?"
 msgstr "¿Cómo quieres jugar?"
@@ -36884,10 +36884,40 @@ msgstr "palabras"
 msgid "Check"
 msgstr "Revisar"
 
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Word list"
+msgstr "Con lista"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Find each word"
+msgstr "Halla cada palabra"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "No list"
+msgstr "Sin lista"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Find all you can"
+msgstr "Halla las que puedas"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Take turns"
+msgstr "Por turnos"
+
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "Player %u: find a word"
 msgstr "Jugador %u: busca una palabra"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Extra letters give the word away"
+msgstr "Con letras de más, es del otro"
 
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy
@@ -36928,31 +36958,6 @@ msgstr "No hay palabra. Sin punto"
 #, fuzzy
 msgid "A word starts at the light"
 msgstr "Una empieza en la luz"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "No list"
-msgstr "Sin lista"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "At your level"
-msgstr "A tu nivel"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "Find all you can"
-msgstr "Halla las que puedas"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "Take turns"
-msgstr "Por turnos"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "2 players: extra letters give the word away."
-msgstr "2 jugadores: con letras de más, la palabra es del otro."
 
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy

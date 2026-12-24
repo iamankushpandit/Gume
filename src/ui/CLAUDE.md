@@ -400,6 +400,19 @@ caller: 26px on a 320px landscape panel, 42px on the 4-inch, and **20px in
 240px portrait**, which is the narrowest target in the firmware and is only
 usable because `TOUCH_HIT_SLOP` widens it. Do not add an eleventh column.
 
+## ModeCards -- how do you want to play?
+
+A game with more than one way to play asks with cards (`ModeCards.h`): a
+picture of that way, its name, one short line, the player's level where it
+has one, and a frame round the way played last. The helper lays out and
+draws the card; **the game draws the picture**, in `modeCardPicture()`, in
+fills only -- an outline round the same box as a fill is a stop for the
+d-pad. The names are one step of the type scale over the lines, and all the
+cards of a screen take the same step (`modeCardsLarge()`), measured in the
+language of now. The frame is outside the card's own box, because the
+selector's ring is drawn inside it. Word Search uses it; the next game with
+a choice does too, rather than a list of its own.
+
 ## TypingPanel -- the keypad's absence
 
 On a board with `GUME_HAS_KEYBOARD`, with the clip-on keyboard found at boot,

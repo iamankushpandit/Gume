@@ -7,8 +7,7 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* Word Search: the choice of one player or two, and everything only two
- * players see. A player is a colour and a shape everywhere -- a disc for
+/* Word Search: everything only two players see. A player is a colour and a shape everywhere -- a disc for
  * player 1, a square for player 2 -- so no part of it rests on colour. */
 
 #include "WordSearchGame.h"
@@ -32,23 +31,6 @@ struct Pair {
     int16_t headY;                         // the heading's middle
     int16_t footY;                         // where what is under them starts
 };
-/* The choice: three boxes, one under another. */
-struct Choice {
-    Rect first;
-    int16_t step;
-    int16_t headY;
-    int16_t footY;
-};
-constexpr uint8_t CHOICES = 3;
-constexpr Choice choiceFor(int16_t w, int16_t h) {
-    return h > w ? Choice{Rect{20, 70, static_cast<int16_t>(w - 40), 58}, 64, 50, 266}
-                 : Choice{Rect{20, 48, static_cast<int16_t>(w - 40), 48}, 51, 39, 203};
-}
-constexpr bool choiceFits(const Choice& c, int16_t h) {
-    return c.first.y + (CHOICES - 1) * c.step + c.first.h < c.footY && c.first.h < c.step &&
-           Ui::Type::height(Ui::Type::Display) + Ui::Type::height(Ui::Type::Text) + 6 <= c.first.h &&
-           c.footY + 2 * Ui::Type::height(Ui::Type::Text) + 4 <= h;
-}
 constexpr Pair resultPair(int16_t w, int16_t h) {
     return h > w ? Pair{{Rect{20, 84, static_cast<int16_t>(w - 40), 78},
                          Rect{20, 170, static_cast<int16_t>(w - 40), 78}}, 58, 268}
@@ -59,11 +41,9 @@ constexpr bool footFits(const Pair& p, int16_t h) {
     return p.box[0].y + p.box[0].h < p.footY && p.box[1].y + p.box[1].h < p.footY &&
            p.footY + 2 * Ui::Type::height(Ui::Type::Text) + 4 <= h;
 }
-static_assert(choiceFits(choiceFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), GAME_CANVAS_HEIGHT) &&
-              choiceFits(choiceFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), GAME_CANVAS_WIDTH) &&
-              footFits(resultPair(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), GAME_CANVAS_HEIGHT) &&
+static_assert(footFits(resultPair(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), GAME_CANVAS_HEIGHT) &&
               footFits(resultPair(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), GAME_CANVAS_WIDTH),
-              "the choice or the result does not fit its canvas");
+              "the result does not fit its canvas");
 
 void centred(Ui::Renderer& tft, const char* text, int16_t cx, int16_t cy, int16_t maxW, uint8_t role) {
     char fitted[96];
@@ -198,6 +178,7 @@ void WordSearchGame::drawMessage(Ui::Renderer& tft) const {
     const unsigned player = about + 1u;
     switch (say_) {
     case Say::Turn: snprintf(text, sizeof(text), tr("Player %u: find a word"), player); break;
+    case Say::Rule: snprintf(text, sizeof(text), "%s", tr("Extra letters give the word away")); break;
     case Say::Found:
         snprintf(text, sizeof(text), tr("Player %u found %s!"), player,
                  WS::WORDS[puzzle_.words[sayWord_].word]);
@@ -253,57 +234,10 @@ void WordSearchGame::renderPanelTwo(Ui::Renderer& tft) {
     drawnPanel_ = true;
 }
 
-Rect WordSearchGame::chooseRect(uint8_t index) const {
-    const Choice c = choiceFor(canvasW_, canvasH_);
-    return Rect{c.first.x, static_cast<int16_t>(c.first.y + index * c.step), c.first.w, c.first.h};
-}
-
 Rect WordSearchGame::resultButtonRect(uint8_t index) const {
     const Pair p = resultPair(canvasW_, canvasH_);
     const int16_t w = static_cast<int16_t>((canvasW_ - 48) / 2);
     return Rect{static_cast<int16_t>(index == 0 ? 20 : canvasW_ - 20 - w), p.footY, w, RESULT_BUTTON_H};
-}
-
-/* Each card is a fill and an outline of one box, a stop for the d-pad. */
-void WordSearchGame::drawChoose(Ui::Renderer& tft) const {
-    const Choice c = choiceFor(canvasW_, canvasH_);
-    tft.setTextColor(Ui::text(), Ui::bg());
-    centred(tft, tr("How do you want to play?"), canvasW_ / 2, c.headY, canvasW_ - 16, Ui::Type::Text);
-    for (uint8_t i = 0; i < CHOICES; ++i) {
-        const Rect r = chooseRect(i);
-        const uint16_t fill = Ui::panel();
-        tft.fillRoundRect(r.x, r.y, r.w, r.h, 8, fill);
-        tft.drawRoundRect(r.x, r.y, r.w, r.h, 8, Ui::outline());
-        const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
-        const int16_t iconX = static_cast<int16_t>(r.x + 34);
-        /* The words before the icon: a control is known by the first words in it. */
-        const int16_t x = static_cast<int16_t>(r.x + 68);
-        const int16_t w = static_cast<int16_t>(r.w - 74);
-        char fitted[96];
-        tft.setTextColor(Ui::text(), fill);
-        tft.setTextDatum(ML_DATUM);
-        Ui::fitInto(tft, i == 0 ? tr("1 player") : i == 1 ? tr("No list") : tr("2 players"), fitted,
-                    sizeof(fitted), w, Ui::Type::Display);
-        tft.drawString(fitted, x, cy - 8, Ui::Type::Display);
-        Ui::fitInto(tft, i == 0 ? tr("At your level") : i == 1 ? tr("Find all you can") : tr("Take turns"),
-                    fitted, sizeof(fitted), w, Ui::Type::Text);
-        tft.drawString(fitted, x, cy + 12, Ui::Type::Text);
-        tft.setTextDatum(TL_DATUM);
-        if (i == 1) {
-            tft.fillCircle(iconX, cy, SHAPE / 2, Ui::success());
-            tft.setTextColor(Ui::onFill(Ui::success()), Ui::success());
-            centred(tft, "?", iconX + 1, cy + 1, SHAPE, Ui::Type::Text);
-        } else {
-            for (uint8_t player = 0; player <= i / 2; ++player) {
-                const int16_t left = static_cast<int16_t>(iconX - SHAPE / 2 + (i == 0 ? 0 : player == 0 ? -14 : 14));
-                drawBadge(tft, player, Rect{left, static_cast<int16_t>(cy - SHAPE / 2), SHAPE, SHAPE},
-                          playerColour(player), true);
-            }
-        }
-    }
-    tft.setTextColor(Ui::text(), Ui::bg());
-    Ui::drawLines(tft, tr("2 players: extra letters give the word away."),
-                  20, c.footY, canvasW_ - 40, Ui::Type::height(Ui::Type::Text) + 2, Ui::Type::Text);
 }
 
 void WordSearchGame::drawResult(Ui::Renderer& tft) const {

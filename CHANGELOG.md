@@ -33,6 +33,16 @@ console goes idle. Every change checks it again by itself, whether it came
 from a finger, the keys, a keyboard or a phone. A player or Guest sees the
 bubbles and nothing to edit.
 
+**Word Search opens on pictures of its three ways to play (issue 190).** Each
+way is a card: Word list shows a small grid with a word marked and crossed
+off, No list a magnifying glass over the grid with empty lines beside it,
+and 2 players two people, with a word each in the grid. With the picture are
+its name, a short line and the player's level in it, and the way played last
+has a frame. The game's name stands over them in letter boxes. For two
+players, "Extra letters give the word away" is said over the grid when a
+game starts, once a visit, instead of at the foot of the first screen.
+
+
 **Word Search's pictures are never cut short on a slow console.** The 2.4
 seconds a found word's pictures stay up are counted from the last stroke
 drawn, not from when it was due. The walk's Word Search plays photograph the

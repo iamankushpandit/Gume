@@ -2740,7 +2740,9 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           rule; host-tested), Keypad,
                           TypingPanel (a text field with the keyboard
                           typing: no keypad, and the button that brings it
-                          back), LauncherIcons + LauncherIconArt (the
+                          back), ModeCards (the ways to play a game, a
+                          card with a picture for each),
+                          LauncherIcons + LauncherIconArt (the
                           palette, box and strokes they are drawn in),
                           LetterRail (the A-Z rail as arithmetic; pure,
                           host-tested), RowList (System Info's scrolling
