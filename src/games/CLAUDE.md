@@ -1337,6 +1337,18 @@ size), `ElementsCard.cpp` (an element's card and its atom) and
 - **Lighting a group dims the rest and keeps the colours**: a dimmed square
   is its tint mixed 72% into the background with muted ink. A group lights
   on Explore only; Quiz and Level draw the table as their course says.
+- **A gas and a liquid wear a frame, told apart by shape** (issue 192,
+  `ElementOutline.h`, pure, held by `element_atom_test`): all the way round
+  for a gas, open at the top for a liquid, none for a solid; Explore only,
+  because on the Quiz it answers "which one is a gas?". It stands a pixel in
+  from the edge -- on the edge it is a dark line beside the dark gutter and
+  reads as a smaller square -- and gives way to the writing: to the number
+  in the corner, and on the 320x240 canvas to the symbol, whose two letters
+  leave no column free, so there every frame's sides stop beside it. It is
+  part of `drawCell()`, so whatever repaints a square brings it back, and
+  the square picked is drawn with its ring in place of it. A ring that goes
+  away is taken off with `drawCellUnringed()`, never `drawCellResting()`: half
+  of it stands in the gutter, and a thin line of it used to stay behind.
 - **The atom is a partial repaint, always.** `stepAtom()` moves whole shells
   round-robin, at most `ATOM_MOVES_PER_FRAME` electrons a frame every
   `ATOM_FRAME_MS`: each electron's old box (the dot and a pixel round it)

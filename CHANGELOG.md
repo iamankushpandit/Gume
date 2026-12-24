@@ -71,6 +71,16 @@ there -- GOLD its sparkle, KITE its bows -- and keep it on a television. A
 press brings the letters back at once, and one on another letter goes
 straight on with the next word.
 
+**Elements shows which squares are gases and which are liquids, by itself (issue 192).**
+On Explore every gas now wears a frame inside its square, and each of the
+two liquids a frame open at the top, like a cup, so the two are told apart
+without colour; the solids are plain. A line under the chart says which is
+which. Before, a player had to pick Gases in the key to find them. The
+frames stay when a group is lit, on dimmed squares too, and the ring of the
+square picked goes over them. The Quiz has none: they would answer it. That
+ring also left a thin line round the square when it moved on; it no longer
+does, and `walk_test.py` compares the square before and after.
+
 **With a remote, the ring stays on the board while the computer plays (issue 180).**
 A board game said its board took no press while the computer thought or
 sowed, and that took its squares off the d-pad's list, so the ring fell to

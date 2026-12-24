@@ -2969,6 +2969,60 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
     return not met and not marks
 
 
+def check_elements_squares(walk: "Walk"):
+    """On Elements' Explore a square picked and then left is as it was, to the
+    pixel: its ring stands in the gutter round it, and a thin line of that
+    stayed behind (issue 192). Oxygen wears a gas's frame, which has to come
+    back; manganese wears none."""
+    walk.at("Elements' squares after their ring")
+    walk.home()
+    for _, tiles in walk.pages():
+        # The icon's own 8 is the last word drawn on the tile on some panels.
+        box = next((b for n, b in tiles if n in ("Elements", "8", "O")), None)
+        if box is not None:
+            break
+    if box is None or not walk.choose(box):
+        walk.fail("no Elements tile to open")
+        return
+
+    def squares() -> list:
+        own = [tuple(b["b"]) for b in walk.boxes if not b["h"]]
+        sizes = [(b[2] - b[0], b[3] - b[1]) for b in own]
+        most = max(set(sizes), key=sizes.count) if sizes else None
+        return [list(b) for b, s in zip(own, sizes) if s == most]
+    if not walk.wait(lambda: walk.s["screen"] == "Elements" and len(squares()) > 100, 5):
+        walk.fail(f"Elements' chart does not come up ({walk.s['screen']!r}, {len(squares())} squares)")
+        walk.home()
+        return
+    cells = squares()                             # as drawn, so hydrogen first
+    failed = len(walk.failures)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+
+        def around(cell):
+            """The square and the pixels round it, as they are now."""
+            walk.c.settle(0.3)
+            walk.c.shot("square", folder)
+            w, h, rows = picture(folder / "square.bmp")
+            sx, sy = w / walk.c.size[0], h / walk.c.size[1]
+            x0, x1 = int((cell[0] - 1) * sx), int((cell[2] + 1) * sx) + 1
+            return [r[3 * x0:3 * x1] for r in rows[int((cell[1] - 1) * sy):int((cell[3] + 1) * sy) + 1]]
+        for name, z in (("oxygen", 8), ("manganese", 25)):
+            walk.choose(cells[19 - 1])            # potassium: nowhere near either
+            before = around(cells[z - 1])
+            walk.choose(cells[z - 1])
+            picked = around(cells[z - 1])
+            walk.choose(cells[19 - 1])
+            if picked == before:
+                walk.fail(f"Elements: picking {name} changed nothing on its square")
+            elif around(cells[z - 1]) != before:
+                walk.fail(f"Elements: the ring of {name} left something on its square")
+            walk.checked += 1
+    walk.home()
+    if len(walk.failures) == failed:
+        print("   Elements' squares are as they were once their ring has gone", flush=True)
+
+
 def notice_both_ways(walk: "Walk", folder: Path, where: str, rows: int | None = None):
     """notice_here(), with the console upright and then on its side."""
     for layout in ("vertical", "horizontal"):
@@ -3179,6 +3233,7 @@ def main() -> int:
                 check_ring_on_answers(walk)
                 check_splash_by_keys(walk)
                 check_ring_while_computer_plays(walk)
+                check_elements_squares(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

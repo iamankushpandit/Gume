@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**189 promises: 150 proved by a test, 19 only by hand, 20 open.**
+**190 promises: 151 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -377,6 +377,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 189 | A game's name on the launcher is always a step of the type scale above its subtitle -- 26px over 16px or 16px over 8px, never one size -- on every panel, both ways up, in every language | CHANGELOG (issue 193), `CLAUDE.md` | `tile_text_test.cpp` (every pair a step apart; `choosePair()` gives the largest that fits for every pattern of fits, and on every panel, way up and language never two alike) | source | host | test |
 
 
+## Elements' chart
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 190 | On Elements' Explore every gas wears a frame round its square and every liquid one open at the top, told apart by shape and not by colour, seen in every theme, lit and dimmed | README | `element_atom_test.cpp` (eleven gases and two liquids, and both frames on every size of square: inside its edge, clear of the number and the symbol, and only the gas's closed at the top), `check_contrast.py` (the frame on each family's tint, lit and dimmed), `walk_test.py` (a square picked and left is as it was, its frame with it) | source, PC | host, plan, walk, walk-cards | test |
+
 ## Checks and tests that guard how it works
 
 These hold no promise of their own; they keep the pieces above from going
@@ -417,8 +423,7 @@ wrong underneath. Named here so this page lists every one.
 - `touch_swallow_test.cpp`: the press that brought a screen up never presses
   anything on it, resistive dropouts included, and a press made while the
   screen was still drawing is not lost.
-- `element_atom_test.cpp`,
-  `micropoly_deal_test.cpp`: pieces of single games.
+- `micropoly_deal_test.cpp`: pieces of single games.
 - `check_animations.py`: no animation on the site shows the number 13, the
   maintainer's rule.
 - `check_type.py`: one type scale on every screen.

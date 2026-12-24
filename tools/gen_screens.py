@@ -7604,7 +7604,37 @@ def _e_in_group(group, z, sym):
     return state == group
 
 
-def _e_table(d, selected=None, pending=None, correct=None, wrong=None, group=None):
+def _e_frame(d, sym, x, y, w, h, ink, whole=False):
+    """The frame a gas or a liquid wears on Explore (ElementOutline.h): all
+    the way round for a gas, open at the top for a liquid. On a square the
+    sides stop beside the symbol; `whole` is the key's little box."""
+    gas = sym in ELEM_GASES
+    if not gas and sym not in ELEM_LIQUIDS:
+        return
+    left, right, top, foot = x + 1, x + w - 2, y + 1, y + h - 2
+    rim = top if gas else y + h * 2 // 5
+    d.line([(left, foot), (right, foot)], fill=ink)
+    if gas:
+        d.line([(left, top), (right, top)], fill=ink)
+    spans = [(rim, foot)] if whole else [(rim, y + h // 2 - 5), (max(rim, y + h // 2 + 3), foot)]
+    for a, b in spans:
+        if b >= a:
+            d.line([(left, a), (left, b)], fill=ink)
+            d.line([(right, a), (right, b)], fill=ink)
+
+
+def _e_frame_key(d):
+    """The line under Explore's chart (ElementsGame::drawOutlineKey)."""
+    words = ("Gases", "Liquids")
+    first = d.textlength(words[0], font=F1)
+    x = (W - (2 * 16 + 18 + first + d.textlength(words[1], font=F1))) // 2
+    for sym, word in zip(("O", "Hg"), words):
+        _e_frame(d, sym, x, 228, 12, 10, TEXT, whole=True)
+        d.text((x + 16, 228), word, font=F1, fill=MUTED)
+        x += 16 + first + 18
+
+
+def _e_table(d, selected=None, pending=None, correct=None, wrong=None, group=None, frames=False):
     """The 118-cell chart. With no group lit, anything above the Easy level is
     drawn dimmed, which is what the device does at the default Auto level on a
     fresh profile; with one, everything outside it is."""
@@ -7625,8 +7655,12 @@ def _e_table(d, selected=None, pending=None, correct=None, wrong=None, group=Non
         if sym in (selected, pending):
             edge = WARN if sym == pending else TEXT
             d.rectangle([x - 1, y - 1, x + E_CW, y + E_CH], outline=edge, width=2)
+        elif frames:
+            _e_frame(d, sym, x, y, E_CW, E_CH, ink)
         d.text((x + E_CW / 2 - d.textlength(sym, font=F1) / 2, y + E_CH / 2 - 5),
                sym, font=F1, fill=ink)
+    if frames:
+        _e_frame_key(d)
     for row in (6, 7):
         x, y = _e_cell(3, row)
         d.text((x + E_CW / 2 - 2, y + 2), "*", font=F1, fill=MUTED)
@@ -7667,7 +7701,7 @@ def elements():
     im, d = blank(); topbar(d, "Elements")
     _e_tabs(d, 0)
     _e_strip(d, "O  Oxygen  8  -  tap here")
-    _e_table(d, selected="O")
+    _e_table(d, selected="O", frames=True)
     _e_gap(d, 6)
     return im
 
@@ -7677,7 +7711,7 @@ def elements_groups():
     im, d = blank(); topbar(d, "Elements")
     _e_tabs(d, 0)
     _e_strip(d, "Tap any square to explore", MUTED)
-    _e_table(d, group=11)
+    _e_table(d, group=11, frames=True)
     _e_gap(d, 11)
     return im
 

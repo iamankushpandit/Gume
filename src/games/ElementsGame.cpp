@@ -394,7 +394,9 @@ void ElementsGame::drawCell(Ui::Renderer& tft, uint8_t index, CellStyle style) {
         tft.drawRect(r.x, r.y, r.w, r.h, fill);
     }
 
-    drawCellText(tft, e, r, ink, fill);
+    /* The ring round the square picked is over the frame's place, and wins. */
+    drawCellText(tft, e, r, ink, fill,
+                 style == CellStyle::Selected ? ElementOutline::Shape::None : outlineOf(e));
 }
 
 /* Lit on Explore is the group's to say; anywhere else, and on Explore with
@@ -410,6 +412,18 @@ ElementsGame::CellStyle ElementsGame::restingStyle(uint8_t index) const {
 void ElementsGame::drawCellResting(Ui::Renderer& tft, uint8_t index) {
     if (index >= ELEMENT_COUNT) return;
     drawCell(tft, index, restingStyle(index));
+}
+
+/* The ring of a square picked stands in the gutter round it, which the square
+ * does not cover: without this a thin line of it stayed behind. Only for a
+ * square whose ring goes away, before the next one is drawn, because the
+ * gutter is a neighbour's too. */
+void ElementsGame::drawCellUnringed(Ui::Renderer& tft, uint8_t index) {
+    if (index >= ELEMENT_COUNT) return;
+    const ElementFact& e = ELEMENTS[index];
+    const Rect r = cellRect(tft.width(), tft.height(), e.col, e.row);
+    tft.drawRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, Ui::bg());
+    drawCellResting(tft, index);
 }
 
 void ElementsGame::drawTable(Ui::Renderer& tft, bool full) {
@@ -472,11 +486,12 @@ void ElementsGame::renderExplore(AppContext& host) {
     if (needsFullRender()) {
         drawTable(tft, true);
         drawGapPanel(tft);
+        drawOutlineKey(tft);
     } else if (lastSelected_ != selected_) {
         /* Moving the selection is two cells of work, not 118. Repainting the
          * whole chart at 27fps would be ~20ms of SPI for a one-square move.
          * The corner panel names the family picked, so it follows. */
-        drawCellResting(tft, lastSelected_);
+        drawCellUnringed(tft, lastSelected_);
         if (group_ == ElementGroups::NONE) drawGapPanel(tft);
     }
     if (selected_ < ELEMENT_COUNT) {

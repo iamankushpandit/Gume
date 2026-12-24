@@ -25,6 +25,7 @@
 // every family's tint reads at 7:1 or better under the ink onFill() picks.
 #include "ElementAtom.h"
 #include "ElementGroups.h"
+#include "ElementOutline.h"
 #include "ElementData.h"
 
 #include <cmath>
@@ -81,6 +82,58 @@ static double luminance(ElementGroups::Rgb c) {
 }
 static double contrast(double a, double b) {
     return a > b ? (a + 0.05) / (b + 0.05) : (b + 0.05) / (a + 0.05);
+}
+
+/* The frames of the gases and the liquids, on the squares they are drawn on:
+ * the small board's both ways up, the 4-inch board's and a television's. */
+static void checkOutlines() {
+    using namespace ElementOutline;
+    struct Square { int16_t w, h; float scale; Keep keep; };
+    const Square squares[] = {
+        {16, 14, 1.0f, {0, 0, 3, 10}}, {12, 18, 1.0f, {0, 0, 5, 12}},
+        {24, 19, 1.333f, {14, 9, 0, 0}}, {32, 28, 2.0f, {13, 8, 0, 0}},
+        {64, 42, 3.0f, {24, 12, 0, 0}},
+    };
+    for (const Square& q : squares) {
+        const int16_t in = inset(q.scale), thick = thickness(q.scale);
+        bool ink[2][42][64] = {};
+        for (int s = 0; s < 2; ++s) {
+            Stroke lines[MAX_STROKES];
+            const uint8_t n = strokes(s == 0 ? Shape::Gas : Shape::Liquid, q.w, q.h, in, thick, q.keep, lines);
+            CHECK(n > 0 && n <= MAX_STROKES, "%dx%d: %u strokes", q.w, q.h, n);
+            for (uint8_t i = 0; i < n; ++i) {
+                const Stroke& l = lines[i];
+                /* Never on the square's own edge: the ring of the square
+                 * picked is there, and on a dark theme so is the dark gutter. */
+                CHECK(l.x >= in && l.y >= in && l.x + l.w <= q.w - in && l.y + l.h <= q.h - in,
+                      "%dx%d: a stroke leaves the square", q.w, q.h);
+                for (int y = l.y; y < l.y + l.h && y < 42; ++y) {
+                    for (int x = l.x; x < l.x + l.w && x < 64; ++x) {
+                        ink[s][y][x] = true;
+                        CHECK(!(x < q.keep.cornerW && y < q.keep.cornerH), "%dx%d: over the number", q.w, q.h);
+                        CHECK(!(y >= q.keep.from && y < q.keep.to), "%dx%d: beside the symbol", q.w, q.h);
+                    }
+                }
+            }
+        }
+        const int right = q.w - in - 1, foot = q.h - in - 1;
+        for (int s = 0; s < 2; ++s) {
+            for (int x = in; x <= right; ++x) CHECK(ink[s][foot][x], "%dx%d: a gap in the foot", q.w, q.h);
+        }
+        /* Apart by shape: the top third of a gas has a line and a liquid's
+         * has none. */
+        int gasTop = 0, liquidTop = 0;
+        for (int y = 0; y < q.h / 3; ++y) {
+            for (int x = 0; x < q.w; ++x) {
+                gasTop += ink[0][y][x];
+                liquidTop += ink[1][y][x];
+            }
+        }
+        CHECK(ink[0][in][right] && gasTop >= q.w / 3 && liquidTop == 0,
+              "%dx%d: gas %d and liquid %d pixels at the top", q.w, q.h, gasTop, liquidTop);
+    }
+    Stroke none[MAX_STROKES];
+    CHECK(strokes(Shape::None, 16, 14, 1, 1, Keep{0, 0, 0, 0}, none) == 0, "a solid is plain");
 }
 
 int main() {
@@ -196,6 +249,8 @@ int main() {
         CHECK(ElementGroups::holds(ElementGroups::ofFamily(ELEM_NOBLE), ELEMENTS[i].category, ELEMENTS[i].state), "Ne noble");
         CHECK(!ElementGroups::holds(ElementGroups::SOLID, ELEMENTS[i].category, ELEMENTS[i].state), "Ne no solid");
     }
+
+    checkOutlines();
 
     bool picked[ElementGroups::COUNT] = {};
     for (uint8_t slot = 0; slot < ElementGroups::COUNT; ++slot) {

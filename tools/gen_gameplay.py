@@ -725,7 +725,7 @@ def elements():
     gs.topbar(d, "Elements")
     gs._e_tabs(d, 0)
     gs._e_strip(d, "Tap any element")
-    gs._e_table(d)
+    gs._e_table(d, frames=True)
     picked = gs.elements()
     return (tap(im, picked, (x + gs.E_CW // 2, y + gs.E_CH // 2), after_ms=900)
             + tap(picked, gs.elements_card(), (160, 69), wait=0, after_ms=1600))

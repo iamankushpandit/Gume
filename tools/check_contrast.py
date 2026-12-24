@@ -330,6 +330,27 @@ def chess_woods():
     return (("the light square", pack(*v[:3])), ("the dark square", pack(*v[3:])))
 
 
+ELEMENT_GROUPS = os.path.join(ROOT, "src", "games", "ElementGroups.h")
+
+
+def element_frames(p):
+    """The frame a gas or a liquid wears on Elements' chart, drawn in the
+    symbol's ink: on its family's tint, and on that tint dimmed as
+    ElementsGame::drawCell() dims it."""
+    with open(ELEMENT_GROUPS, encoding="utf-8") as f:
+        table = re.search(r"TINTS\[10\] = \{(.*?)\n    \};", f.read(), re.S).group(1)
+    tints = [tuple(int(v) for v in t) for t in re.findall(r"\{\s*(\d+),\s*(\d+),\s*(\d+)\}", table)]
+    rows = []
+    for family, at in (("transition", 2), ("nonmetal", 5), ("halogen", 6), ("noble gas", 7)):
+        r, g, b = tints[at]
+        tint = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
+        dim = mix565(tint, p["bg"], 72)
+        ink = 0x0000 if on_fill(rgb565_to_rgb(tint)) == (0, 0, 0) else 0xFFFF
+        rows += [("element frame", family, ratio565(ink, tint), GRAPHIC, "a gas's or a liquid's frame"),
+                 ("element frame", family + ", dimmed", ratio565(seen_on(p, p["muted"], dim), dim), GRAPHIC, "the same, dimmed")]
+    return rows
+
+
 def signs(p):
     """The header's signs, on each ground a header has: the ink, the unlit
     part (Ui::signUnlit()), which has to be there and must not pass for lit,
@@ -744,7 +765,7 @@ def check(palettes):
             rows.append(("accent label", "accent", r, TEXT, "label on a primary action"))
             problems.append("%s: the label on the accent is %.1f:1, needs %.1f"
                             % (p["name"], r, TEXT))
-        for what, on, r, floor, why in words(p) + signs(p) + chess_rings(p, woods):
+        for what, on, r, floor, why in words(p) + signs(p) + element_frames(p) + chess_rings(p, woods):
             if r < floor:
                 rows.append((what, on, r, floor, why))
                 problems.append("%s: %s on %s is %.1f:1, needs %.1f -- %s"
