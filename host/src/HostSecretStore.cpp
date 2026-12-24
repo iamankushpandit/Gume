@@ -33,5 +33,6 @@ SecretStore::Keeping SecretStore::wifiPassword() {
  * takes it back. A copy the system keeps is the system's. */
 void SecretStore::forgetWifi() {}
 
-/* The settings are one file, and clearing them has written it anew. */
+/* The settings are one file. Clearing them has written it anew, with nothing
+ * in it, and overwritten the old one, as every change does (HostErase.h). */
 void SecretStore::eraseAll() {}

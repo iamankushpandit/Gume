@@ -58,6 +58,7 @@ import tempfile
 import time
 import traceback
 from pathlib import Path
+from typing import BinaryIO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import walk_test as wt  # noqa: E402
@@ -1072,7 +1073,8 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
     with nothing of it kept; the setup says there is none, and the console
     makes its own for phones. A network chosen in the setup and left before it
     is joined is set up and not connected, and then, by itself, connected and
-    saved."""
+    saved. What the settings and a practice file held before is overwritten each
+    time: a file kept open can be read when its name has gone."""
     radio, data = tmp / "radio-kept", tmp / "forgotten"
     extra = {**pretend_radio(radio, wpa_cli=KEEPS), "BRAINO_WORDS_LOG": "1"}
     joined, known, far = (radio / name for name in ("joined", "known", "far"))
@@ -1088,6 +1090,12 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
     def off_it() -> bool:
         return wt.until(lambda: not joined.exists() and not known.exists(), 15)
 
+    def kept_open() -> list[BinaryIO]:
+        return [path.open("rb") for path in (data / "nvs.txt", *(data / "files").glob("*"))]
+
+    def overwritten(files: list[BinaryIO]) -> bool:
+        return not any(any(file.read()) for file in files)
+
     def says(words: str, limit: float) -> bool:
         return walk.wait(lambda: words in console.words, limit)
 
@@ -1097,13 +1105,18 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
         if not (in_settings(walk, "Network") and walk.choose("Network") and join_attic(walk) and on_it()):
             walk.fail("the network was not joined and saved, so this proves nothing")
             return walk.failures
-        if not (in_settings(walk, "Network") and walk.choose("Network") and walk.choose("Forget")):
+        if not (in_settings(walk, "Network") and walk.choose("Network")):
+            return walk.failures
+        held = kept_open()
+        if not walk.choose("Forget"):
             return walk.failures
         left = off_it()
         if not left:
             walk.fail("the console is still on the network")
         if saved():
             walk.fail("the network is still saved")
+        if not overwritten(held):
+            walk.fail("the settings from before can still be read off the card")
 
         walk.at("Reset device")
         if left and not (join_attic(walk) and on_it()):
@@ -1114,9 +1127,15 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
         # By way of the control above it: an arrow sideways on the slider slides it.
         if not (walk.go("< English >") and walk.choose("Reset device") and walk.go("Tap to ERASE")):
             return walk.failures
+        practice = data / "files" / "p1-math"
+        practice.parent.mkdir(exist_ok=True)
+        practice.write_bytes(b"a week of sums")
+        held = kept_open()
         console.lines.clear()
         console.restarts(lambda: console.press("ok", 0.12))
         walk.admin = False
+        if practice.exists() or not overwritten(held):
+            walk.fail("what the console held before can still be read off the card")
         if not off_it():
             walk.fail("the console is still on the network it was reset on")
         if not walk.wait(lambda: said(console, "[hotspot] up"), 30):

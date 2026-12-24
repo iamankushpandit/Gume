@@ -322,6 +322,11 @@ void forget() {
     HostWifiOs::forget();
 }
 
+void expectNoNameServers(int line) {
+    expect(count("resolv", "# lo") == 0, line, "the name servers it gave are gone");
+    expect(count("resolv", "# eth0") == 1, line, "and another interface's are not");
+}
+
 /* The console is on no network, and nothing it was told of the last one is
  * left that could put it back on one: not now, and not two seconds on. (The
  * loopback's own address stays, whatever is asked of the pretend `ip`.) */
@@ -335,8 +340,7 @@ void expectForgotten(int line) {
     }
     expect(HostWifiOs::joinTarget().empty() && HostWifiOs::joinState() == HostWifiOs::JoinState::Idle, line,
            "and none is being joined");
-    expect(count("resolv", "# lo") == 0, line, "the name servers it gave are gone");
-    expect(count("resolv", "# eth0") == 1, line, "and another interface's are not");
+    expectNoNameServers(line);
 }
 
 /* ------------------------------------------------------------- the cases */
@@ -603,7 +607,9 @@ void forgottenWhileJoined() {
     forget();
     EXPECT(!HostWifiOs::link().associated, "the console says at once that it is on none");
     EXPECT(HostWifiOs::stationBusy(), "and no network of its own is made in the middle of it");
+    EXPECT(there("run/forgetting"), "a start in the middle of it would know");
     expectForgotten(__LINE__);
+    EXPECT(!there("run/forgetting"), "and one after it has nothing to do");
     EXPECT(count("calls", "ip addr flush dev lo") > 0, "the address it was given is gone too");
     EXPECT(!HostWifiOs::stationBusy(), "phones need not wait");
     ownNetwork(__LINE__);
@@ -638,8 +644,8 @@ void forgottenAsleep() {
 }
 
 /* A network saved and out of reach, so the console has made its own and phones
- * are on it. Forgetting the saved one leaves them that, address and all; and a
- * join afterwards works as ever. */
+ * are on it. Forgetting the saved one leaves them that, address and all, and
+ * takes the name servers it gave; and a join afterwards works as ever. */
 void forgottenUnderOwnNetwork() {
     networkSaved = true;
     ownNetwork(__LINE__);
@@ -648,6 +654,7 @@ void forgottenUnderOwnNetwork() {
     HostWifiOs::waitForgotten();
     EXPECT(HostHotspot::up() && there("ap") && count("script", "stopping") == 0, "phones keep the console's own");
     EXPECT(count("calls", "flush") == 0, "and the console keeps its address on it");
+    expectNoNameServers(__LINE__);
     HostHotspot::notePhones(0);
     wake();
     join(__LINE__);
@@ -704,6 +711,14 @@ void leftJoinedByAnEarlierRun() {
     ownNetwork(__LINE__);
 }
 
+/* The same where the earlier run ended half way: wpa_supplicant holds nothing
+ * any more, and the address and the name servers are still there. */
+void leftHalfWayByAnEarlierRun() {
+    EXPECT(count("calls", "ip addr flush dev lo") > 0, "the address is gone");
+    EXPECT(!there("run/forgetting"), "and so is the mark");
+    expectForgotten(__LINE__);
+}
+
 /* With that network saved it is the console's, as after any restart. */
 void joinedByAnEarlierRunAndSaved() {
     EXPECT(until([] { return HostWifiOs::link().associated; }), "the console is on it from the start");
@@ -723,14 +738,24 @@ void computerLeftAlone() {
            "nothing of it was touched");
 }
 
+/* The same, forgotten before Braino knows whose the radio is. */
+void computerLeftAloneFromTheStart() {
+    forget();
+    EXPECT(!HostWifiOs::radioReady(), "the radio is still being looked for");
+    drop("starting");
+    computerLeftAlone();
+}
+
 /* What a case finds when it begins. */
 enum class Begins : uint8_t {
     Fresh,
     OwnNetworkUp,      // an earlier run's own network still up
     Joined,            // wpa_supplicant on a network an earlier run joined, and none saved
+    HalfForgotten,     // what an earlier run left of one it had begun to forget
     JoinedAndSaved,
     JoinedComputer,    // the same on a computer
     LookingForRadio,   // the radio not found yet
+    LookingComputer,   // the same on a computer that is on a network
 };
 
 struct Case {
@@ -765,8 +790,10 @@ const Case CASES[] = {
     {"forgotten, and joined right after", joinedRightAfter},
     {"forgotten before the radio is found", forgottenBeforeTheRadioIsFound, Begins::LookingForRadio},
     {"on a network an earlier run joined, none saved", leftJoinedByAnEarlierRun, Begins::Joined},
+    {"half way out of a network an earlier run joined", leftHalfWayByAnEarlierRun, Begins::HalfForgotten},
     {"on a network an earlier run joined, saved", joinedByAnEarlierRunAndSaved, Begins::JoinedAndSaved},
     {"a computer's own network", computerLeftAlone, Begins::JoinedComputer},
+    {"a computer's own network, before the radio is found", computerLeftAloneFromTheStart, Begins::LookingComputer},
 };
 
 /* One case, in a process and a folder of its own. */
@@ -787,13 +814,16 @@ int runCase(const Case& c, const std::string& dir) {
     if (c.begins == Begins::OwnNetworkUp) {
         for (const char* state : {"run/hotspot", "ap"}) touch(state);
     }
-    if (c.begins == Begins::Joined || c.begins == Begins::JoinedAndSaved || c.begins == Begins::JoinedComputer) {
+    const bool computer = c.begins == Begins::JoinedComputer || c.begins == Begins::LookingComputer;
+    const bool looking = c.begins == Begins::LookingForRadio || c.begins == Begins::LookingComputer;
+    if (computer || c.begins == Begins::Joined || c.begins == Begins::JoinedAndSaved) {
         for (const char* state : {"wanted", "joined"}) std::ofstream(state) << "686f6d65\n";
         touch("on");
     }
-    if (c.begins == Begins::LookingForRadio) touch("starting");
+    if (c.begins == Begins::HalfForgotten) touch("run/forgetting");
+    if (looking) touch("starting");
     networkSaved = c.begins == Begins::JoinedAndSaved;
-    if (c.begins == Begins::JoinedComputer) profileFrom = HostConsole::Source::Computer;
+    if (computer) profileFrom = HostConsole::Source::Computer;
     ::setenv("PATH", (dir + "/bin").c_str(), 1);
     ::setenv("BRAINO_WIFI_IFACE", "lo", 1);
     ::setenv("BRAINO_HOTSPOT_SCRIPT", (dir + "/hotspot").c_str(), 1);
@@ -807,7 +837,7 @@ int runCase(const Case& c, const std::string& dir) {
     profile.wifi = HostConsole::Wifi::OnDemand;
     profile.display = HostConsole::Display::Hdmi;
     HostHotspot::offer(true);
-    if (c.begins != Begins::LookingForRadio) {
+    if (!looking) {
         EXPECT(until([] { return HostWifiOs::radioReady(); }), "the radio is found");
     }
     c.run();

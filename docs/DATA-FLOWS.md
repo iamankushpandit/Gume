@@ -141,14 +141,23 @@ none in it, and no log carries it. `wpa_supplicant` keeps it in memory while
 the console is on; *Forget* and *Reset device* clear it there and leave the
 network ([host/src/HostWifiOs.cpp](../host/src/HostWifiOs.cpp), `forget()`).
 
+In a data folder, when the settings file or a practice file is replaced or
+deleted, the old one is overwritten where it lies before its place is given
+back: at every change, not only after *Forget* and *Reset device*
+([host/src/HostErase.h](../host/src/HostErase.h)). A program can do no more
+than that. A memory card moves its blocks about by itself and may keep an old
+one; some file systems, often Android's, never write in one place twice; and
+what versions before 5.16 left in a card's free space stays there until it is
+used again or the card is rewritten.
+
 ## Erasing everything
 
 | Platform | How | What is left |
 |---|---|---|
 | ESP32 boards and the Attaky Core | As administrator: Settings, Device, *Reset device*, then *Tap to ERASE*. It leaves the Wi-Fi network, clears every setting, player, score and practice file, erases the flash the settings were in and restarts ([src/hal/BoardStorage.cpp](../src/hal/BoardStorage.cpp), `factoryReset()`). For a complete wipe, tick *Erase device* in the web installer, or erase the flash with esptool. An ordinary update keeps everything | After *Reset device*, the crash record (no player data) |
 | PC build | *Reset device* as above, or delete the data folder | Delete the folder to remove everything. A network saved by NetworkManager stays in the operating system's settings |
-| RG40XX V card | *Reset device* as above. For everything, rewrite the card; the card *update* never touches the players' partition | Logs and a hardware report on the card until it is rewritten, and what the deleted files held in the card's free space until that is used again (the PIN and the Wi-Fi password sealed) |
-| Raspberry Pi card | *Reset device* as above. For everything, rewrite the card | Logs on the card's `BRAINODATA` partition until it is rewritten, and the deleted files in its free space as above |
+| RG40XX V card | *Reset device* as above. For everything, rewrite the card; the card *update* never touches the players' partition | Logs and a hardware report on the card until it is rewritten; what was erased is overwritten, as far as a program can (above) |
+| Raspberry Pi card | *Reset device* as above. For everything, rewrite the card | Logs on the card's `BRAINODATA` partition until it is rewritten; what was erased is overwritten, as above |
 | Android | *Reset device*, or uninstall the app, which removes all its data | The Wi-Fi network in Android's settings (remove it there) |
 
 ## The website

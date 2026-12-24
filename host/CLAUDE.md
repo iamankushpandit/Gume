@@ -1147,7 +1147,7 @@ Everything else reads that one answer:
 | `src/HostText.cpp` | The text itself: GNU FreeSans (`fonts/`, GPL-3.0-or-later with the font exception), rasterised by stb_truetype (`third_party/`, public domain or MIT) and cached per size. |
 | `src/HostWire.cpp` | An emulated FT6336U answering BoardTouch's one transaction with the pointer, in the panel's native portrait frame. |
 | `src/HostPanelSize.cpp` | `PanelSize`: the panel `HostPlatform` found, for `src/`. |
-| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change. |
+| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). |
 | `src/HostAudio.cpp`, `HostI2s.cpp` | The codec backend: an SDL queue kept about as deep as the codec board's DMA, so the audio task is paced the way it is on hardware. The volume goes to `HostI2s::setVolume(percent, ceiling)`, which here scales the samples; a platform with a system volume of its own takes it there instead and reports a level set outside Braino through `takeOutsideVolume()`, which `Board::volume()` adopts (Android: `android/CLAUDE.md`, "Volume"). |
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
 | `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |
@@ -1226,8 +1226,10 @@ network without a word (issue 136). Where the radio is Braino's own
 (`ownsRadio()`: a card image, with wpa_supplicant) every network it holds is
 removed, and the link, its address and its name servers go, on a thread of
 their own and never beside a join. The program's restart waits for that
-(`waitForgotten()`, five seconds at the most), and a start that finds a
-network held and none saved does the same. On a computer, under muOS and on
+(`waitForgotten()`, five seconds at the most), and a start with none saved
+that finds a network held, or `/run/braino/forgetting`, the mark of a run that
+ended before it was done, does the same. Under the console's own network only
+the other one's name servers are left to drop. On a computer, under muOS and on
 Android the network is the system's: Braino gives up its own join and no
 more. So a card has the password nowhere but sealed in `nvs.txt`: `/etc` is
 read-only or in memory on both images, and no log carries it. Keep it so.
@@ -1242,7 +1244,7 @@ whichever answers first), read every start and never stored or logged -- the
 log names only the source. Values are a random nonce, an HMAC keystream and an
 encrypt-then-MAC tag bound to the value's name, so a value altered or copied
 to another key fails to open and is forgotten. A file with readable values is
-rewritten sealed on load, the old copy zeroed in place first. Handheld builds
+rewritten sealed on load. Handheld builds
 (`BRAINO_HOST_STRICT_SECRETS`, on when cross-compiling) accept only a
 processor-bound key; with none, the Wi-Fi network stays in memory for the run
 and the PIN stays readable, because an unsaved PIN falls back to the public
@@ -1252,6 +1254,23 @@ can derive the key. **`nvs.txt` is written mode 0600**: `/etc/machine-id` is
 readable by every account on a desktop, so there the file's mode, not the
 seal, is what keeps the Wi-Fi password from another local account. A card's
 exFAT has no modes, which is the case the processor-bound key is for.
+
+**What holds anything of a player in the data folder is replaced and deleted
+through `HostErase` alone.** A rename over a file, or an unlink, gives its
+place back and no more: a console that was reset still had its old network,
+sealed with a key that goes with the console when it is given away, in every
+copy of `nvs.txt` written since it was joined (issue 136). So `HostNvs.cpp` and
+`HostDataFiles.cpp` overwrite the old copy where it lies, at every change, and
+in this order: the new file written and synced, the two names exchanged, the
+folder synced, and only then zeros over the old one, synced, and its name gone.
+A power cut at any step leaves the old file or the new one whole, and an old
+copy not overwritten yet under a name (`.tmp`) that the next start clears; only
+where names cannot be exchanged, exFAT and Android, has it none for those few
+milliseconds. Overwriting it first, before the new one is there, would lose
+every player to a power cut in between. A copy that somebody made with a hard
+link, or a file behind a symbolic one, is not Braino's and is left alone.
+`test/host/erased_on_card_test.cpp` looks at the card at every step of all
+this; a new file that holds anything of a player gets a case there.
 
 **A reply is bounded here as it is on a board.** `HTTPClient::GET()` stops a
 transfer whose body passes 16 KB (`BODY_CAP` in `HostNet.cpp`): neither of the

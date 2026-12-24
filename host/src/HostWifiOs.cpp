@@ -64,7 +64,12 @@ std::once_flag started;
 #define BRAINO_RUN_DIR "/run/braino"
 #endif
 constexpr const char* RADIO_MARK = BRAINO_RUN_DIR "/sleep-wifi-off";
+constexpr const char* FORGET_MARK = BRAINO_RUN_DIR "/forgetting";
 constexpr const char* OWN_NETWORK_MARK = BRAINO_RUN_DIR "/hotspot";   // braino-hotspot's
+void leaveMark(const char* path) {
+    ::mkdir(BRAINO_RUN_DIR, 0755);
+    if (FILE* f = std::fopen(path, "w")) std::fclose(f);
+}
 /* Where the DHCP client's script writes the name servers. In RAM on a card
  * image; the same host test has one of its own. */
 #ifndef BRAINO_RESOLV_CONF
@@ -631,19 +636,22 @@ void dropNameServers() {
 /* Every network wpa_supplicant holds goes, with its password, and it stays off
  * the air until it is given another; then what the network gave the console.
  * The address twice, and the name servers last: a lease that was on its way
- * when the link went lands a moment later. Through HostHotspot::whileNotUp(),
- * because on the console's own network the address is that one's, and its
- * script has ended the wpa_supplicant that held this one. */
+ * when the link went lands a moment later. On the console's own network only
+ * the name servers are left to drop: the address is that one's, and its script
+ * has ended the wpa_supplicant that held this one. */
 void leaveNetwork() {
-    {
-        std::lock_guard<std::mutex> g(networkCommands);
-        run({"wpa_cli", "-i", iface, "remove_network", "all"}, 3000, nullptr);
-        run({"wpa_cli", "-i", iface, "disconnect"}, 3000, nullptr);
-    }
-    run({"ip", "addr", "flush", "dev", iface}, 3000, nullptr);
-    std::this_thread::sleep_for(std::chrono::seconds(1));
-    run({"ip", "addr", "flush", "dev", iface}, 3000, nullptr);
+    HostHotspot::whileNotUp([] {
+        {
+            std::lock_guard<std::mutex> g(networkCommands);
+            run({"wpa_cli", "-i", iface, "remove_network", "all"}, 3000, nullptr);
+            run({"wpa_cli", "-i", iface, "disconnect"}, 3000, nullptr);
+        }
+        run({"ip", "addr", "flush", "dev", iface}, 3000, nullptr);
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        run({"ip", "addr", "flush", "dev", iface}, 3000, nullptr);
+    });
     dropNameServers();
+    ::unlink(FORGET_MARK);
     std::printf("[wifi] host: the network is left and forgotten\n");
     std::fflush(stdout);
 }
@@ -671,12 +679,13 @@ void start() {
                     iface.c_str());
         std::fflush(stdout);
         /* Nothing saved, and yet on a network: an earlier run was told to
-         * forget it and ended first, or had not saved it yet. The setup would
-         * say "No network yet" of a console that is on one. */
-        if (ownsRadio() && !HostSavedWifi::any() && holdsNetwork()) {
+         * forget it and ended first, or half way (its mark), or had not saved
+         * it yet. The setup would say "No network yet" of a console that is on
+         * one. */
+        if (ownsRadio() && !HostSavedWifi::any() && (::access(FORGET_MARK, F_OK) == 0 || holdsNetwork())) {
             std::printf("[wifi] host: a network is left from an earlier run, and none is saved\n");
             std::fflush(stdout);
-            HostHotspot::whileNotUp(leaveNetwork);
+            leaveNetwork();
         }
         if (backend != Backend::None) look();
         ready = true;
@@ -937,8 +946,7 @@ HotspotPolicy::Turn askRadio(HotspotPolicy::Ask what) {
      * next start brings it up: start() finds wpa_supplicant answering and
      * skips bringUp(). This marker is how start() knows to wake it. */
     if (t.asleep) {
-        ::mkdir(BRAINO_RUN_DIR, 0755);
-        if (FILE* f = std::fopen(RADIO_MARK, "w")) std::fclose(f);
+        leaveMark(RADIO_MARK);
     } else {
         ::unlink(RADIO_MARK);
     }
@@ -1224,6 +1232,7 @@ void forget() {
     }
     if (ready && !ownsRadio()) return;
     ++forgetting;
+    leaveMark(FORGET_MARK);   // this program may end before it is done
     {
         std::lock_guard<std::mutex> lock(stateMutex);
         const bool radio = current.radio;
@@ -1232,7 +1241,7 @@ void forget() {
     }
     std::thread([] {
         waitReady();
-        if (ownsRadio()) HostHotspot::whileNotUp(leaveNetwork);
+        if (ownsRadio()) leaveNetwork();
         ++timesForgotten;
         --forgetting;
     }).detach();

@@ -63,7 +63,9 @@ Wi-Fi password is stored there unencrypted. The README explains why and what
 that means in practice:
 [Where the Wi-Fi password is kept](README.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth).
 On the Linux and Android builds they live in a data folder on that
-device, with the Wi-Fi password and PIN sealed.
+device, with the Wi-Fi password and PIN sealed. Whatever is changed or erased
+there is written over, but a memory card, like a tablet's own storage, moves
+its data about by itself and may keep an old copy that Braino cannot reach.
 
 ## What leaves the device
 

@@ -19,10 +19,13 @@
  * The store lives in RAM and is written to <data dir>/nvs.txt, whole, after
  * every change. It is a few hundred entries; rewriting it is cheaper than
  * being clever, and a crash cannot leave it half-written because the new
- * copy is renamed over the old.
+ * copy takes the old one's name only when it is whole. The old one is then
+ * overwritten (HostErase.h), after every change and not only after Forget and
+ * Reset device: each copy written since a network was joined has it in it,
+ * and nothing finds one again once its name has gone.
  *
- * The new copy is fsync'd BEFORE the rename, and the directory after it.
- * Without that, the rename can reach the card while the data does not: the
+ * The new copy is fsync'd BEFORE it takes the name, and the directory after.
+ * Without that, the name can reach the card while the data does not: the
  * first RG40XXV run lost every profile that way, an nvs.txt of 0 bytes after
  * a power-off, because exFAT on an SD card holds writes back for seconds.
  * NVS on a board commits as it writes; this is what makes the file do the
@@ -32,7 +35,6 @@
 #include <nvs.h>
 
 #include <fcntl.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include <cstdio>
@@ -43,6 +45,7 @@
 #include <string>
 #include <vector>
 
+#include "HostErase.h"
 #include "HostPlatform.h"
 #include "HostSecret.h"
 
@@ -87,20 +90,21 @@ bool loaded = false;
 std::recursive_mutex storeMutex;
 
 std::string filePath() { return HostPlatform::dataDir() + "/nvs.txt"; }
+/* The new copy until it is whole, and then the old one until it is erased. */
+std::string otherPath() { return filePath() + ".tmp"; }
 
 void save() {
-    const std::string path = filePath();
-    const std::string tmp = path + ".tmp";
+    const std::string tmp = otherPath();
+    HostErase::remove(tmp);   // one the card could not take the last time
     /* The owner's file and nobody else's. It holds players' names and
      * scores, and on a desktop its sealed values open with a key any local
      * account can derive (/etc/machine-id, HostSecret.cpp), so there the
      * file's mode is what keeps the Wi-Fi password from another account.
-     * fopen("w") made it readable by everyone the umask let in. The mode is
-     * set on the descriptor as well, for a .tmp a crashed run left behind
-     * with the old one; a card's exFAT has no modes and ignores both. */
-    const int fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+     * fopen("w") made it readable by everyone the umask let in. O_EXCL, so
+     * that a copy still there is never cut short instead of overwritten; it
+     * also makes the mode this one. A card's exFAT has no modes. */
+    const int fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
     if (fd < 0) return;
-    (void)::fchmod(fd, 0600);
     FILE* f = ::fdopen(fd, "w");
     if (!f) {
         ::close(fd);
@@ -129,36 +133,16 @@ void save() {
             std::fputc('\n', f);
         }
     }
-    const bool written = std::fflush(f) == 0 && ::fsync(::fileno(f)) == 0;
+    const bool written = std::fflush(f) == 0 && !std::ferror(f) && ::fsync(::fileno(f)) == 0;
     std::fclose(f);
-    if (!written) return;   // keep the old copy rather than rename a short one over it
-    if (std::rename(tmp.c_str(), path.c_str()) != 0) return;
-    const std::string dir = HostPlatform::dataDir();
-    const int dfd = ::open(dir.c_str(), O_RDONLY | O_DIRECTORY);
-    if (dfd >= 0) {
-        ::fsync(dfd);
-        ::close(dfd);
-    }
-}
-
-void zeroInPlace(const std::string& path) {
-    FILE* f = std::fopen(path.c_str(), "r+b");
-    if (!f) return;
-    std::fseek(f, 0, SEEK_END);
-    const long size = std::ftell(f);
-    std::fseek(f, 0, SEEK_SET);
-    static const char zeros[512] = {0};
-    for (long left = size; left > 0; left -= static_cast<long>(sizeof(zeros))) {
-        std::fwrite(zeros, 1, left < static_cast<long>(sizeof(zeros)) ? left : sizeof(zeros), f);
-    }
-    std::fflush(f);
-    ::fsync(::fileno(f));
-    std::fclose(f);
+    /* Keep the old copy rather than put a short one in its place. */
+    if (!written || !HostErase::replace(tmp, filePath())) HostErase::remove(tmp);
 }
 
 void load() {
     if (loaded) return;
     loaded = true;
+    HostErase::remove(otherPath());   // the power went in the middle of a save
     FILE* f = std::fopen(filePath().c_str(), "r");
     if (!f) return;
     /* A line holds a whole value as hex, so a blob of N bytes is a line of
@@ -209,15 +193,10 @@ void load() {
     std::free(line);
     std::fclose(f);
     /* A file from before sealing, or from a run with no key: rewrite it now,
-     * so a readable copy does not sit on the card until the next change --
-     * and zero the old one in place first, because a rename only frees its
-     * clusters and the bytes would stay on the card to be recovered. With no
-     * key, the rewrite leaves the Wi-Fi network out (it stays in memory for
+     * so a readable copy does not sit on the card until the next change. With
+     * no key, the rewrite leaves the Wi-Fi network out (it stays in memory for
      * this run) and keeps the PIN readable, as SECRET_KEYS says. */
-    if (HostSecret::available() ? readableSecret : readableDroppable) {
-        zeroInPlace(filePath());
-        save();
-    }
+    if (HostSecret::available() ? readableSecret : readableDroppable) save();
 }
 
 Namespace* nsFor(nvs_handle_t h, bool forWrite, esp_err_t& err) {

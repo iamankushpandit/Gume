@@ -2219,7 +2219,9 @@ same effort as reading a board's flash. If the processor serial cannot be
 read, the console does not fall back to writing the password readably; it
 asks for it again after a restart. The part of Linux that holds the network
 has the password in memory only, and `Forget` and *Reset device* clear it
-there too, so the console leaves the network at once.
+there too, so the console leaves the network at once. What they erase is also
+written over on the card, as every setting and score is when it changes; what
+a memory card keeps for itself as it moves data about, no program can reach.
 
 ### The update check
 
