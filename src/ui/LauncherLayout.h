@@ -63,7 +63,43 @@ int16_t topBarTitleLeft(int16_t screenW);
 Rect lockRect(Board::LayoutMode mode, int16_t screenW);
 int16_t headerHeight(Board::LayoutMode mode);
 Rect gearRect(Board::LayoutMode mode, int16_t screenW);
+
+/* THE PLAYER'S NAME IS A BUTTON, because pressing it opens the player picker:
+ * a small box as tall as the header's controls, with the name in it and an
+ * arrow down where there is room, which says there is a choice behind it.
+ *
+ * profileRect() is the most room it may take: beside the mark in landscape,
+ * from the panel's edge in portrait, up to the hairline. nameButton() is the
+ * button for one name, from that name's width at Text and at Caption. It hugs
+ * the name, so that is the box a press, the selector's ring and the tour's go
+ * by (LauncherApp::nameButton() keeps the one last drawn).
+ *
+ * THE NAME IS NEVER CUT FOR ITS BOX. What there is no room for goes in this
+ * order: the arrow, the air inside the box, and only then Text for Caption,
+ * nine letters of which fit with the narrowest frame on every console. In
+ * landscape the box takes the few columns that were left free after the mark,
+ * so it costs no name its size either. */
+constexpr int16_t NAME_ARROW_W = 7;
+struct NameButton {
+    Rect box;        // its outline included
+    uint8_t font;    // Ui::Type::Text or Caption
+    int16_t textX;   // where the name starts; its middle is the box's
+    int16_t textW;   // the most it may take, so all of it but on a panel too narrow for any
+    int16_t arrowX;  // the arrow's left edge, or -1 for none
+};
 Rect profileRect(Board::LayoutMode mode, int16_t screenW);
+NameButton nameButton(Board::LayoutMode mode, int16_t screenW, int16_t textW, int16_t captionW);
+/* Its corners are the theme's, held to a third of its height as the rail's
+ * stops are, or a theme with large ones would make it a pill. Its outline is
+ * the muted ink: the other buttons' is chosen for the page they stand on, and
+ * on the header's ground it is under 3:1 in most themes, where this one has to
+ * be found. Both ask the theme, so they are here and not among the layout's
+ * sums, which a test links with no theme at all. */
+inline int16_t nameRadius() {
+    constexpr int16_t MOST = Ui::CONTROL_H / 3;
+    return Ui::cornerRadius() < MOST ? Ui::cornerRadius() : MOST;
+}
+inline uint16_t nameOutline() { return Ui::muted(); }
 /* The two rows' centre lines. */
 int16_t statusTopCy(Board::LayoutMode mode);
 int16_t statusBadgeCy(Board::LayoutMode mode);
@@ -85,20 +121,22 @@ int16_t batteryLeft(Board::LayoutMode mode, int16_t screenW);
 int16_t sdLeft(Board::LayoutMode mode, int16_t screenW);
 int16_t statusSpikeCy(Board::LayoutMode mode);
 #endif
-/* THIS CONSOLE'S TAG -- the Bluetooth rune and the four characters other
- * consoles see it as (BleBeacon::configured().deviceId) -- while the beacon
- * is on the air, so people in a room can tell each other their numbers. Not a
- * control: nothing presses it and the d-pad's selector does not stop on it.
+/* THIS CONSOLE'S TAG -- the Bluetooth sign and, in a badge beside it, the four
+ * characters other consoles see it as (BleBeacon::configured().deviceId) --
+ * while the beacon is on the air, so people in a room can tell each other
+ * their numbers. Not a control: nothing presses it, and Ui::drawConsoleTag()
+ * draws it so that the d-pad's selector does not stop on it.
  *
- * It stands under the player's name, from the same left edge, centred on the
- * badge row (statusBadgeCy()): in landscape after the copyright, in portrait
- * at the panel's edge. That stretch is free on every panel, so every player
- * sees the tag, whatever they are called and whatever else the header holds.
- * It used to stand in the status group, left of the clock, where it had to
- * share the name's room: a 320px panel in landscape had no place for both and
- * never showed it. TAG_W is the most it takes: the rune's nine columns, a gap
- * of three and four of the widest font-1 letters. */
-constexpr int16_t TAG_W = 9 + 3 + 4 * 7;
+ * It stands under the player's name, from the button's left edge, centred on
+ * the badge row (statusBadgeCy()): in landscape after the copyright, in
+ * portrait at the panel's edge. That stretch is free on every panel, so every
+ * player sees the tag, whatever they are called and whatever else the header
+ * holds. It used to stand in the status group, left of the clock, where it had
+ * to share the name's room: a 320px panel in landscape had no place for both
+ * and never showed it. TAG_W is the most it takes: the sign's nine columns, a
+ * gap of three, and four of the widest font-1 letters with the badge's four
+ * columns either side of them. */
+constexpr int16_t TAG_W = 9 + 3 + 4 + 4 * 7 + 4;
 int16_t tagLeft(Board::LayoutMode mode);
 /* The hairline between the mark, name and copyright and the status group --
  * its x, and the rows it spans -- in both orientations. */

@@ -20,6 +20,8 @@
 //   - a card-like control on the surface (surface fill)
 //   - the launcher's and the player picker's header (text on surface) and
 //     the top bar (barText on bar), round a glyph
+//   - the button with the player's name in the launcher's header, round its
+//     outline (muted on surface: LauncherLayout::nameOutline())
 //   - a tab's foot (the bar under its label)
 //
 // and holds the answer to these floors (RingColour::FLOOR 3.0:1, the WCAG
@@ -111,6 +113,7 @@ int main() {
         checkInside(p, "primary", p.accent, p.outline);
         checkInside(p, "card", p.surface, p.outline);
         checkGlyph(p, "launcher hdr", p.surface, p.text);
+        checkGlyph(p, "name button", p.surface, p.muted);
         checkGlyph(p, "top bar", p.bar, p.barText);
         checkGlyph(p, "tab foot", p.surface, p.text);
         checkGlyph(p, "tab foot bg", p.bg, p.text);

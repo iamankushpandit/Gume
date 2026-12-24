@@ -256,9 +256,11 @@ Shapes and icons: `drawTriangleShape()`, `drawStarShape()`, `drawGearIcon()`, `d
 Badges: `drawSyncBadge()` (NTP state), `drawWifiBadge()` (bars derived from RSSI), `drawBatteryBadge()` (the percentage as numerals **inside** the shell, iOS/Android status-bar style, over a bordered two-pixel level gauge along the inside bottom; red shell *and* digits at or below `Board::BATTERY_LOW_PERCENT`, since 11 pixels of fill is not a signal a player reads across a room and a number is. On an ESP32 board there is no charging bolt -- it has no charge-status line, and 5.10.0 stopped showing a guess; where the platform is *told* a charger is connected (`Board::batteryCharger() == 1`, a handheld's or a tablet's power-supply driver) the caller passes `charging` and a small bolt sits beside the digits inside the same width, or the digits alone at 100. **It is one width at every level** -- the width `100` needs, digits centred -- because it used to grow with its digits and so shrank from 10% to 9% at the same moment it turned red, which read as a glitch. Callers still lay out from `Ui::batteryBadgeWidth()` and never assume a size, because that is how a board with **no battery sense** gets no badge at all: the width is 0 and the draw is a no-op; `cx` is the centre of the whole badge, terminal nub included), `drawBleBadge()` (the Bluetooth rune).
 
 **Two sizes, and everything in a header is one of them.** `Ui::BADGE_H` (13)
-is a status glyph -- the sync dot, the Wi-Fi fan, the Bluetooth rune.
+is a status glyph -- the sync dot, the Wi-Fi fan, the Bluetooth rune and the
+badge beside it with this console's tag.
 `Ui::CONTROL_H` (18) is something you can tap -- the padlock, the mute speaker,
-the gear. Each was chosen per icon before this, so the rune was 17 among 13s
+the gear, the button with the player's name. Each was chosen per icon before
+this, so the rune was 17 among 13s
 and the gear was 26x24 four pixels from an 18px padlock: a row of icons that do
 not share a height reads as a mistake however good each one is alone. The
 battery badge is the one exception at 15, because it is a shell holding digits
@@ -272,6 +274,14 @@ consumed by the runtime above the active screen, like Home, the gear and Lock,
 and it is **not** behind the admin PIN -- see `BrainoApp::toggleMute()` for why.
 
 `drawBleBadge()` has **no "off" variant on purpose.** An icon that is always present but sometimes greyed turns "is it transmitting?" into a question of shade, and that is the one question the badge exists to answer at a glance — so callers draw it only while `BleBeacon::active()`. It is 10x16 centred on the given point; the launcher header has almost no slack in landscape, so position anything near it off measured text widths rather than fixed offsets.
+
+**A badge is a solid pill, a button is a box with an outline.** `drawConsoleTag()`
+is the sign and, beside it, this console's four characters cut out of a pill in
+the ink of the ground it stands on: something to read. The player's name above
+it (`LauncherApp::drawName()`) is panel-coloured with an outline and an arrow:
+something to press. Do not draw the one like the other, and never give the pill
+an outline of its own rectangle: a fill and an outline of one rectangle is a
+stop for the d-pad's selector.
 
 **The top bar is now Home, Lock, MUTE, the title and the status cluster, and
 the title paid for the speaker.** Its left edge is derived from

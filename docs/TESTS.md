@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**169 promises: 131 proved by a test, 17 only by hand, 21 open.**
+**170 promises: 132 proved by a test, 17 only by hand, 21 open.**
 
 ## Where the checks run
 
@@ -310,13 +310,14 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 167 | While the beacon is on, every player sees this console's own tag in the home screen's header, on every panel, and it covers nothing there | README | `launcher_header_test.cpp`: the header laid out at every width from 240 to 640, both ways up, for the administrator and a player, with and without a battery, phones, a rotation lock and a card slot | source | host | test |
+| 168 | The player's name in the home screen's header is a button for the list of players, and the whole name is always in it, on every panel | README | `launcher_header_test.cpp`: the button for names of one to nine letters, narrow and wide, at every one of those widths and with every set of controls; that a press opens the players' screen, `walk_test.py`, which changes player by it with the keys | source, PC | host, walk, walk-cards | test |
 
 ## Leaving and joining Wi-Fi
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 168 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone | README, PRIVACY, DATA-FLOWS | `own_network_join_test.cpp` (the card images), `internet_requests_test.cpp` (a board, with the copy an old release left in the chip's own storage), `phone_guard_test.py` | source, PC | host, walk | test |
-| 169 | The setup's Wi-Fi step says whether the console is connected, and a network chosen there is joined and saved though its screen is left first | README | `internet_requests_test.cpp`, `phone_guard_test.py` | source, PC | host, walk | test |
+| 169 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone | README, PRIVACY, DATA-FLOWS | `own_network_join_test.cpp` (the card images), `internet_requests_test.cpp` (a board, with the copy an old release left in the chip's own storage), `phone_guard_test.py` | source, PC | host, walk | test |
+| 170 | The setup's Wi-Fi step says whether the console is connected, and a network chosen there is joined and saved though its screen is left first | README | `internet_requests_test.cpp`, `phone_guard_test.py` | source, PC | host, walk | test |
 
 ## Checks and tests that guard how it works
 

@@ -462,7 +462,6 @@ int16_t TFT_eSPI::drawString(const char* text, int32_t x, int32_t y, uint8_t fon
     notePagerLabel(text, x, y, advance, h);
     HostFit::drawn(text, font, x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), advance, h,
                    vpX_, vpY_, vpW_, vpH_);
-    if (advance > 0 && h > 0) noteIconPrim(Prim::Text, x, y, x + advance - 1, y + h - 1);
     return static_cast<int16_t>(advance);
 }
 

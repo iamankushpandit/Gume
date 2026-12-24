@@ -230,9 +230,11 @@ int16_t wifiCx(Board::LayoutMode, int16_t screenW) { return wifiCentre(screenW);
 int16_t batteryLeft(Board::LayoutMode, int16_t screenW) { return batterySlotLeft(screenW); }
 
 namespace {
+/* The name's button, and the tag under it, start here: at the panel's edge, or
+ * five columns after the mark, which ends in its trade mark sign. */
 int16_t nameLeft(Board::LayoutMode mode) {
     return tallMode(mode) ? static_cast<int16_t>(8)
-                          : static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word) + 10);
+                          : static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word) + 5);
 }
 /* The status group's top row's left edge: the clock at its widest. */
 int16_t topRowLeft(Board::LayoutMode mode, int16_t screenW) {
@@ -327,22 +329,44 @@ int16_t headerHeight(Board::LayoutMode mode) {
                                                : LAUNCHER_HEADER_H_WIDE;
 }
 
-/* The player's name: plain text, and the touch target that opens the picker.
- * It runs from its start up to the hairline, 4px short of it -- in landscape
- * beside the mark on the top row, in portrait on the second row from the left
- * edge. The hairline is the status group's left edge, so the name gets back
- * whatever the group does not need: a player who is not the admin has no gear,
- * and a board with no battery has no battery badge.
+/* The room for the player's name, which is drawn as a button in it. It runs
+ * from its start up to the hairline, 4px short of it -- in landscape beside
+ * the mark on the top row, in portrait on the second row from the left edge.
+ * The hairline is the status group's left edge, so the name gets back whatever
+ * the group does not need: a player who is not the admin has no gear, and a
+ * board with no battery has no battery badge.
  *
  * LANDSCAPE it is beside the mark, not after the copyright: after it, every
  * control added to the badge row took pixels from the name, until it was 24px
  * on a 320px panel. Beside the mark it holds a full PROFILE_NAME_MAX name at
  * font 1 (54px for nine characters) and a shorter one at font 2, which the
- * launcher uses when it fits. */
+ * button uses when it fits. */
 Rect profileRect(Board::LayoutMode mode, int16_t screenW) {
     const int16_t rightLimit = static_cast<int16_t>(headerDividerX(mode, screenW) - 4);
     const int16_t x = nameLeft(mode);
-    return Rect{x, static_cast<int16_t>(topY(mode) - 1), static_cast<int16_t>(rightLimit - x), 20};
+    return Rect{x, topY(mode), static_cast<int16_t>(rightLimit - x), Ui::CONTROL_H};
+}
+
+NameButton nameButton(Board::LayoutMode mode, int16_t screenW, int16_t textW, int16_t captionW) {
+    constexpr int16_t AIR = 5;     // the outline and four columns, either side of the name
+    constexpr int16_t TIGHT = 2;   // the outline and one: what is left where there is no room
+    /* A letter's cell ends in a blank column, so at the very least the right
+     * side does with the outline alone. */
+    constexpr int16_t LEAST = TIGHT + 1;
+    constexpr int16_t ARROW = 4 + NAME_ARROW_W;
+    const Rect room = profileRect(mode, screenW);
+    const bool textFits = textW + LEAST <= room.w;
+    const int16_t nameW = textFits ? textW : captionW;
+    const bool airy = nameW + 2 * AIR <= room.w;
+    const bool arrow = nameW + 2 * AIR + ARROW <= room.w;
+    const int16_t pad = airy ? AIR : TIGHT;
+
+    NameButton b{room, textFits ? Ui::Type::Text : Ui::Type::Caption,
+                 static_cast<int16_t>(room.x + pad), static_cast<int16_t>(room.w - LEAST), -1};
+    const int16_t wanted = static_cast<int16_t>(nameW + 2 * pad + (arrow ? ARROW : 0));
+    if (wanted < room.w) b.box.w = wanted;
+    if (arrow) b.arrowX = static_cast<int16_t>(b.textX + nameW + ARROW - NAME_ARROW_W);
+    return b;
 }
 
 /* The hairline that sets the mark, the name and the copyright apart from

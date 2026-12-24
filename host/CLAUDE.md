@@ -349,15 +349,16 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   can lose it here.** The gear went from lines to triangles and no remote
   could open Settings until `iconDrawn()` followed. `tools/walk_test.py`
   fails on it.
-- **So is the launcher's player name**, which switches player. It is plain
-  text, not a control, so the shim takes any text starting inside
+- **So is the launcher's player name**, which switches player. It is a button,
+  but drawn like the header's icons -- one round fill inside another, with no
+  outline drawn after them -- so that it is a header control and not a second
+  stop of the page. The shim takes those two fills inside
   `LauncherLayout::profileRect()` while that layout's launcher padlock is drawn.
   Never the gear: it is there for the administrator alone, and hanging the name
   on it left every other player unable to change who was playing.
-  The stop is the name as drawn, cut short of the padlock's `TOUCH_HIT_SLOP`:
-  in landscape `profileRect()` runs under the padlock, and the runtime takes a
-  tap there as Lock before the launcher sees it, so pressing the rect's middle
-  locked the console. A long name's tail is therefore outside the box.
+  The stop is the box as drawn, which hugs the name, and never the whole of
+  `profileRect()`. It has an outline of its own (`FocusBox::edged`), so its
+  ring is measured against that and takes its corners.
 
 ## Which console, and which button does what
 

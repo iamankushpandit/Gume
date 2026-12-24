@@ -10,17 +10,23 @@
 /* The launcher's header, laid out by the firmware's own
  * src/ui/LauncherLayout.cpp for every console it runs on.
  *
- * THE PROMISE (issue 151). While the console is on the air its tag -- the
+ * THE FIRST PROMISE (issue 151). While the console is on the air its tag -- the
  * Bluetooth sign and four characters -- is in the header for every player, at
  * every width, and covers nothing: not the copyright, not the hairline, not a
  * control. It used to share the name's room and was left out where there was
  * none, which on a 320x240 board was always.
  *
+ * THE SECOND (issue 160). The player's name stands in a button that opens the
+ * player picker, and the box costs no name anything: every name of one to nine
+ * letters, narrow and wide, is whole inside it, and lying down as large as it
+ * was when it stood there bare. The button hugs the name and covers nothing
+ * either.
+ *
  * Every combination is tried: a panel from 320 to 640 wide lying down and from
  * 240 to 640 upright; the administrator, who has the gear, and a player; with
  * and without a battery, phones, a rotation lock and a card slot. One is left
  * out, because no console has it: a rotation lock, which only a tablet shows,
- * lying down on less than the 341 pixels of the narrowest tablet's layout.
+ * on less than the narrowest tablet's layout, 341x256.
  *
  * The tag's place must not even ask the beacon: this test has no BleBeacon to
  * link, so a header that moved when the beacon came on would not build here.
@@ -51,6 +57,8 @@ static struct Console {
 
 bool Ui::settingsShown() { return console.gear; }
 int16_t Ui::logoWidth(Ui::Logo) { return LogoMask::WORD_WIDTH; }
+static uint8_t themeRadius = 6;
+uint8_t Ui::cornerRadius() { return themeRadius; }
 bool PhoneLink::offered() { return console.phone; }
 bool DevicePose::available() { return console.rotate; }
 bool WasmFiles::takesCards() { return console.cards; }
@@ -99,6 +107,36 @@ static bool apart(const Rect& a, const Rect& b) {
 
 /* A letter of font 1 on a board is six pixels wide, whatever the letter. */
 static constexpr int16_t LETTER = 6;
+
+/* The button round one name, as wide as `textW` at Text and `captionW` at
+ * Caption, in the room there is for it. */
+static void button(Board::LayoutMode mode, int16_t w, int16_t textW, int16_t captionW) {
+    const Rect room = LauncherLayout::profileRect(mode, w);
+    const LauncherLayout::NameButton b = LauncherLayout::nameButton(mode, w, textW, captionW);
+    const bool text = b.font == Ui::Type::Text;
+    const int16_t nameW = text ? textW : captionW;
+
+    CHECK(b.box.x == room.x && b.box.y == room.y && b.box.h == Ui::CONTROL_H && b.box.w <= room.w, mode, w,
+          "name %d/%d: box %d+%d in %d+%d", textW, captionW, b.box.x, b.box.w, room.x, room.w);
+
+    /* Lying down the bare name began five columns further right and ran as
+     * far; upright it began where the box does, and the frame takes three. */
+    const int16_t most = static_cast<int16_t>(room.w - (mode == Board::LayoutMode::Vertical ? 3 : 5));
+    if (textW <= most) CHECK(text, mode, w, "name %d/%d is smaller than it need be", textW, captionW);
+
+    /* Whole: one column of air on its left, inside the outline, and the
+     * outline alone on its right, because its last column is blank. */
+    CHECK(b.textW >= nameW, mode, w, "name %d/%d cut to %d", textW, captionW, b.textW);
+    CHECK(b.textX >= b.box.x + 2 && b.textX + nameW <= b.box.x + b.box.w - 1, mode, w,
+          "name %d/%d at %d in %d+%d", textW, captionW, b.textX, b.box.x, b.box.w);
+    /* It hugs the name: no more than its air and the arrow. */
+    CHECK(b.box.w <= nameW + 2 * 5 + (b.arrowX >= 0 ? 4 + LauncherLayout::NAME_ARROW_W : 0), mode, w,
+          "name %d/%d in a box of %d", textW, captionW, b.box.w);
+    if (b.arrowX >= 0) {
+        CHECK(b.arrowX >= b.textX + nameW + 4 && b.arrowX + LauncherLayout::NAME_ARROW_W <= b.box.x + b.box.w - 5, mode,
+              w, "name %d/%d: arrow at %d in %d+%d", textW, captionW, b.arrowX, b.box.x, b.box.w);
+    }
+}
 
 static void header(Board::LayoutMode mode, int16_t w) {
     namespace L = LauncherLayout;
@@ -151,14 +189,25 @@ static void header(Board::LayoutMode mode, int16_t w) {
     CHECK(tag.x == name.x, mode, w, "tag at %d, name at %d", tag.x, name.x);
     CHECK(tag.x >= (upright ? 8 : copyright.x + copyright.w + 4), mode, w, "tag at %d", tag.x);
 
-    /* A whole name, nine letters of font 1, on every ESP32 board: none has
-     * the phone control or a rotation lock. */
-    if (!console.phone && !console.rotate) {
-        CHECK(name.w >= Board::PROFILE_NAME_MAX * LETTER, mode, w, "room for the name: %d", name.w);
+    /* The longest name whole, nine letters of font 1 and their frame, on
+     * every console there is. */
+    CHECK(name.w >= Board::PROFILE_NAME_MAX * LETTER + 3, mode, w, "room for the name: %d", name.w);
+
+    /* A letter at Text is 3 pixels wide (an l) to 11 (a W). */
+    for (int16_t letters = 1; letters <= Board::PROFILE_NAME_MAX; ++letters) {
+        for (int16_t each = 3; each <= 11; ++each) {
+            button(mode, w, static_cast<int16_t>(letters * each), static_cast<int16_t>(letters * LETTER));
+        }
     }
 }
 
 int main() {
+    /* The button's corners are the theme's, and never make it a pill. */
+    for (const uint8_t radius : {0, 4, 6, 8, 10}) {
+        themeRadius = radius;
+        const int16_t r = LauncherLayout::nameRadius();
+        CHECK(r == (radius < 6 ? radius : 6), Board::LayoutMode::Horizontal, 0, "a theme's %d gives %d", radius, r);
+    }
     for (int bits = 0; bits < 32; ++bits) {
         console.gear = bits & 1;
         console.battery = bits & 2;
@@ -168,7 +217,7 @@ int main() {
         fitBattery(console.battery);
         CHECK(Board::batterySensed() == console.battery, Board::LayoutMode::Horizontal, 0, "the test's battery");
         for (int16_t w = 240; w <= 640; ++w) {
-            header(Board::LayoutMode::Vertical, w);
+            if (w >= (console.rotate ? 256 : 240)) header(Board::LayoutMode::Vertical, w);
             if (w >= (console.rotate ? 341 : 320)) header(Board::LayoutMode::Horizontal, w);
         }
     }

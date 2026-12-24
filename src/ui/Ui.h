@@ -193,6 +193,16 @@ int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent);
  * Centred on (cx, cy), 10x16. */
 void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
 
+/* THIS CONSOLE'S TAG, AS A BADGE: the Bluetooth sign and, beside it, the four
+ * characters other consoles see this one as, cut out of a solid pill in the
+ * sign's ink and of its height. From `x`, centred on `cy`, on the launcher
+ * header's ground, which is the one place it stands. It is there to be
+ * read out, not pressed, and it says so twice: solid where the player's name
+ * is an outlined button, and a fill with no outline, which neither console's
+ * selector takes for a control (ui/FocusRecorder.h). */
+void drawConsoleTag(Ui::Renderer& tft, int16_t x, int16_t cy, const char* tag);
+int16_t consoleTagWidth(Ui::Renderer& tft, const char* tag);
+
 /* Sound, as a CONTROL rather than an indicator: one tap mutes or unmutes the
  * console from wherever the player is, which before this meant leaving the
  * game, opening Settings, finding the Sound tab and being the admin.

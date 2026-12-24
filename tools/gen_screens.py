@@ -390,7 +390,7 @@ def ble_badge(d, cx, cy, bg=None):
     x0, y0 = cx - 4, cy - BADGE_H // 2
     px = [0, 8, 4, 4, 8, 0]
     py = [3, 9, 13, 0, 4, 10]
-    ink = on_fill(bg if bg is not None else BG)
+    ink = ink_for(bg if bg is not None else BG)
     for off in (0, 1):
         d.line([(x0 + px[i] + off, y0 + py[i]) for i in range(6)], fill=ink)
 
@@ -2709,6 +2709,48 @@ def on_fill_soft(fill):
     return soft if (hi + 0.05) / (lo + 0.05) >= 4.5 else ink
 
 
+NAME_ARROW_W = 7
+
+
+def name_button(d, name, room):
+    """The player's name in the launcher's header, as the button that opens the
+    player picker: LauncherLayout::nameButton() for the box and
+    LauncherApp::drawName() for the drawing. `room` is
+    LauncherLayout::profileRect(). It hugs the name; where there is little
+    room it loses its arrow, then its air, then Text. Returns its box."""
+    air, tight = 5, 2
+    arrow_w = 4 + NAME_ARROW_W
+    x, y, most, h = room
+    wide, small = (int(d.textlength(name, font=f)) for f in (F2, F1))
+    text = wide + tight + 1 <= most
+    name_w = wide if text else small
+    pad = air if name_w + 2 * air <= most else tight
+    arrow = name_w + 2 * air + arrow_w <= most
+    w = min(most, name_w + 2 * pad + (arrow_w if arrow else 0))
+    r = min(RADIUS, CONTROL_H // 3)
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], r, fill=MUTED)
+    d.rounded_rectangle([x + 1, y + 1, x + w - 2, y + h - 2], max(0, r - 1), fill=PANEL)
+    ink, cy = ink_for(PANEL), y + h // 2
+    d.text((x + pad, cy - (8 if text else 4)), name, font=F2 if text else F1, fill=ink)
+    if arrow:
+        ax = x + pad + name_w + arrow_w - NAME_ARROW_W
+        d.polygon([(ax, cy - 2), (ax + NAME_ARROW_W - 1, cy - 2), (ax + NAME_ARROW_W // 2, cy + 1)], fill=ink)
+    return (x, y, w, h)
+
+
+def console_tag(d, x, cy, tag, bg=None):
+    """Ui::drawConsoleTag(): the Bluetooth sign, and the four characters cut out
+    of a solid pill in its ink. Returns where it ends."""
+    bg = SURFACE if bg is None else bg
+    ble_badge(d, x + 4, cy, bg)
+    left = x + 9 + 3
+    right = left + int(d.textlength(tag, font=F1)) + 2 * 4
+    top = cy - BADGE_H // 2
+    d.rounded_rectangle([left, top, right - 1, top + BADGE_H - 1], BADGE_H // 2 if RADIUS else 0, fill=ink_for(bg))
+    d.text((left + 4, cy - 3), tag, font=F1, fill=bg)
+    return right
+
+
 def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=True, tag="0BE1"):
     """The launcher's header, from LauncherLayout's own numbers.
 
@@ -2718,15 +2760,17 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
     same shape in both orientations: the clock with its sync check and, for
     the admin, the gear on the top row; padlock, speaker, Wi-Fi and battery
     on the badge row. A hairline stands at the group's left edge in both
-    orientations, and the player's name runs up to it.
+    orientations, and the button with the player's name has the room up to it.
 
     Ava is a player, so by default there is no gear. While it is drawn, the
     padlock and speaker keep two touch slops clear of its corner -- which on
     a board with a battery (the mock-ups' E32R28T-1) costs nothing.
 
-    While the beacon is on, this console's own tag -- the Bluetooth rune and
+    While the beacon is on, this console's own tag -- the Bluetooth sign and
     `tag`, the four characters other consoles see -- stands under the name,
-    from its left edge (LauncherLayout::tagLeft()).
+    from the button's left edge (LauncherLayout::tagLeft()).
+
+    Returns the hairline's x, the name's button, and where the tag ends.
     """
     EDGE, GAP, WIFI_HALF, BATTERY_SLOT, CLOCK_RESERVE, HIT_SLOP = 8, 6, 8, 36, 50, 8
     sync_half = BADGE_H // 2 + 1
@@ -2752,25 +2796,22 @@ def launcher_header(d, w, tall, name="Ava", beacon=False, admin=False, battery=T
         name_x = 8
     else:
         copyright(d, 10, 34, MUTED)
-        name_x = 10 + _logo_mask("WORD")[0] + 10
-    name_font = F2 if d.textlength(name, font=F2) <= divider_x - 4 - name_x else F1
-    d.text((name_x, top_y + 1), name, font=name_font, fill=TEXT)
+        name_x = 10 + _logo_mask("WORD")[0] + 5
+    name_box = name_button(d, name, (name_x, top_y, divider_x - 4 - name_x, CONTROL_H))
     d.line([(divider_x, top_y), (divider_x, badge_y + CONTROL_H - 1)], fill=OUTLINE)
 
     sync_badge(d, sync_cx, top_cy)
     d.text((clock_right - d.textlength(t, font=F2), top_cy - 8), t, font=F2, fill=TEXT)
     if admin:
         gear_icon(d, gear, TEXT, SURFACE)
-    if beacon:
-        ble_badge(d, name_x + 4, badge_cy)
-        d.text((name_x + 9 + 3, badge_cy - 4), tag, font=F1, fill=TEXT)
+    tag_end = console_tag(d, name_x, badge_cy, tag) if beacon else name_x
     lock_icon(d, (lock_x, badge_y, CONTROL_H, CONTROL_H))
     speaker_icon(d, (speaker_x, badge_y, CONTROL_H, CONTROL_H), False, TEXT)
     wifi_badge(d, wifi_cx, badge_cy)
     if battery:
         batt_w = battery_width(72)
         battery_badge(d, batt_left + batt_w // 2, badge_cy)
-    return divider_x
+    return divider_x, name_box, tag_end
 
 
 def launcher_wide():
@@ -4011,17 +4052,15 @@ def launcher_nearby():
     im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
     d.rectangle([0, 0, w - 1, 47], fill=SURFACE)
     d.line([(0, 47), (w, 47)], fill=shade(SURFACE, 60))
-    divider_x = launcher_header(d, w, tall=False, name="Admin", beacon=True, admin=True, tag="906E")
+    divider_x, name_box, tag_end = launcher_header(d, w, tall=False, name="Admin", beacon=True,
+                                                   admin=True, tag="906E")
     cols3 = [BLUE, GREEN, RED]
     per = launcher_grid(d, w, h, False, 2, 3, lambda s, c, r: cols3[s % 3])
     button(d, (8, h - 28, 74, 24), "Prev"); button(d, (w - 82, h - 28, 74, 24), "Next")
     d.text((w / 2 - 12, h - 23), page_label(per), font=F2, fill=TEXT)
     # The gap, measured as the firmware measures it.
-    name_x = 10 + _logo_mask("WORD")[0] + 10
-    name_end = name_x + d.textlength("Admin", font=F2)
     copy_end = 10 + d.textlength(COPYRIGHT_SHORT, font=F1)
-    tag_end = name_x + 9 + 3 + d.textlength("906E", font=F1)
-    x0 = int(max(name_end, copy_end, tag_end)) + 12
+    x0 = int(max(name_box[0] + name_box[2], copy_end, tag_end)) + 12
     x1 = divider_x - 8
     notice_box(d, (x0, 4, x1 - x0, 40), "F343, 6417 and A53E are nearby")
     return im
@@ -9107,7 +9146,7 @@ def _tour_launcher(w, h):
     tall = h > w
     header = 78 if tall else 48
     d.rectangle([0, 0, w - 1, header - 1], fill=SURFACE)
-    divider = launcher_header(d, w, tall, name="Sam", admin=True)
+    _, name_box, _ = launcher_header(d, w, tall, name="Sam", admin=True)
     cols, rows = (2, 2) if tall else (2, 3)
     fills = (BLUE, GREEN, RED, BLUE) if tall else (BLUE, GREEN, RED)
     per = launcher_grid(d, w, h, tall, cols, rows, lambda s, c, r: fills[s % len(fills)])
@@ -9128,11 +9167,10 @@ def _tour_launcher(w, h):
     tile_h = (h - header - 32 - 8 * (rows + 1)) // rows
     top_y, badge_y = (32, 51) if tall else (6, 25)
     controls = min(w - 8 - 36 - 6 - 16 - 6, w - 8 - CONTROL_H - 16)
-    name_x = 8 if tall else 10 + _logo_mask("WORD")[0] + 10
     return im, d, {
         "tile": (8, header + 8, tile_w, tile_h),
         "rail": (w - 8 - rail_w, header + 8 + (area - pitch * n) // 2, rail_w, pitch * n),
-        "name": (name_x, top_y, divider - 4 - name_x, CONTROL_H),
+        "name": name_box,
         "lock": (controls - 2 * CONTROL_H - 4, badge_y, 2 * CONTROL_H + 4, CONTROL_H),
         "gear": (w - 8 - CONTROL_H, top_y, CONTROL_H, CONTROL_H),
     }
@@ -9655,7 +9693,8 @@ def theme_sheets():
 # `python tools/gen_screens.py --rings` writes docs/theme-sheets/selector-rings.png:
 # for every palette, the ring as engine/AppRuntimeSelector.cpp paints it on
 # two launcher tiles holding art in the theme's own hues, a plain button, a primary (accent) button,
-# the top bar's padlock and the launcher header's padlock -- each beside the
+# the top bar's padlock, the launcher header's padlock and the button there
+# with the player's name -- each beside the
 # same control unselected. The colours come from RING_* below, which RESTATE
 # src/ui/RingColour.h (pick(), keyline(), forControl(), forGlyph()); change
 # both. test/host/ring_colour_test.cpp is what holds the floors; this is for
@@ -9753,13 +9792,14 @@ def _ring_on_control(d, r, radius, ring, key):
                             max(0, radius - off), outline=_palette_rgb(col))
 
 
-def _ring_around(d, r, ring):
+def _ring_around(d, r, ring, radius=4):
     """Round a header glyph, in the gap the header leaves: square in a square
-    theme, corners of 4 plus the gap in a rounded one (headerTarget())."""
+    theme, corners of 4 plus the gap in a rounded one (headerTarget()). The
+    player's name is a button, and its ring takes the button's own corners."""
     x, y, w, h = r
     for off in (1, 2):
         d.rounded_rectangle([x - off, y - off, x + w - 1 + off, y + h - 1 + off],
-                            (4 + off) if RADIUS > 0 else 0, outline=_palette_rgb(ring))
+                            (radius + off) if RADIUS > 0 else 0, outline=_palette_rgb(ring))
 
 
 def _ring_button(d, r, fill565, outline565, label, primary):
@@ -9781,7 +9821,7 @@ def ring_sheet():
     sys.path.insert(0, str(Path(__file__).parent))
     from check_contrast import parse_palettes
     palettes = parse_palettes()
-    row_h, row_w = 84, 1240
+    row_h, row_w = 84, 1420
     scale = 2
     sheet = Image.new("RGB", (row_w, 30 + row_h * len(palettes)), (26, 26, 30))
     sd = ImageDraw.Draw(sheet)
@@ -9825,6 +9865,13 @@ def ring_sheet():
                     _ring_around(d, gr, ring_for_glyph(p, ground, ink))
                 x += 34
             x += 4
+        # The button with the player's name, in the launcher's header.
+        for selected in (False, True):
+            d.rectangle([x, y - 2, x + 56, y + 26], fill=SURFACE)
+            box = name_button(d, "Ava", (x + 6, y + 3, 60, CONTROL_H))
+            if selected:
+                _ring_around(d, box, ring_for_glyph(p, p["surface"], p["muted"]), min(RADIUS, CONTROL_H // 3))
+            x += 60
         big = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
         sheet.paste(big, (0, 30 + i * row_h))
     out = ROOT / "docs" / "theme-sheets" / "selector-rings.png"

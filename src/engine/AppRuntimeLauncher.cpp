@@ -17,6 +17,7 @@
 #include "hal/Watchdog.h"
 #include "ui/GreyRenderer.h"
 #include "ui/Lang.h"
+#include "ui/LangText.h"
 #include "ui/LauncherLayout.h"
 #if GUME_CARD_GAMES
 #include "wasm/SdMark.h"
@@ -26,40 +27,18 @@
 #endif
 
 namespace {
-/* The player's name in the space profileRect() gives it, left-aligned and
- * centred on the rect's height: font 2 when the whole name fits, font 1 when
- * it does not. profileRect() is sized so that font 1 always holds a full
- * PROFILE_NAME_MAX name (6px a character), so a short name reads large and a
- * long one is made smaller rather than cut. The trim is only a backstop for a
- * panel too narrow for even that. */
-void drawProfileName(Ui::Renderer& tft, const char* name, const Rect& r) {
-    char text[Board::PROFILE_NAME_MAX + 1];
-    const uint8_t font = tft.textWidth(name, Ui::Type::Text) <= r.w ? 2 : 1;
-    Ui::shortenInto(tft, name, text, sizeof(text), r.w, font);
-    tft.setTextDatum(ML_DATUM);
-    tft.drawString(text, r.x, static_cast<int16_t>(r.y + r.h / 2), font);
-}
-
-/* This console's tag: the Bluetooth rune, and after it the four characters
- * other consoles see this one as -- read from the beacon, never retyped.
- * Nothing at all while the beacon is off. See LauncherLayout::tagLeft() for
- * where it stands, and why there. */
-constexpr int16_t RUNE_W = 9 + 3;             // its nine columns, and the gap after them
+/* This console's tag, read from the beacon and never retyped. Nothing at all
+ * while the beacon is off. See LauncherLayout::tagLeft() for where it stands,
+ * and why there. */
 int16_t consoleTagWidth(Ui::Renderer& tft) {
-    if (!BleBeacon::active()) return 0;
-    return static_cast<int16_t>(RUNE_W + tft.textWidth(BleBeacon::configured().deviceId,
-                                                       Ui::Type::Caption));
+    return BleBeacon::active() ? Ui::consoleTagWidth(tft, BleBeacon::configured().deviceId)
+                               : static_cast<int16_t>(0);
 }
 
 void drawConsoleTag(Ui::Renderer& tft, Board::LayoutMode mode) {
     if (!BleBeacon::active()) return;
-    const int16_t x = LauncherLayout::tagLeft(mode);
-    const int16_t cy = LauncherLayout::statusBadgeCy(mode);
-    Ui::drawBleBadge(tft, static_cast<int16_t>(x + 4), cy, Ui::surface());
-    tft.setTextColor(Ui::text(), Ui::surface());
-    tft.setTextDatum(ML_DATUM);
-    tft.drawString(BleBeacon::configured().deviceId, static_cast<int16_t>(x + RUNE_W), cy,
-                   Ui::Type::Caption);
+    Ui::drawConsoleTag(tft, LauncherLayout::tagLeft(mode), LauncherLayout::statusBadgeCy(mode),
+                       BleBeacon::configured().deviceId);
 }
 
 /* The header's status group, in both orientations, from LauncherLayout's one
@@ -311,8 +290,8 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
     const int16_t lH = host.display().height();
     const Board::LayoutMode mode = board.layoutMode();
 
-    const Rect profileBtn = LauncherLayout::profileRect(mode, lW);
-    if (profileBtn.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    const Rect name = nameButton();   // empty until the header has been drawn once
+    if (name.w > 0 && name.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         host.openProfiles();
         return;
     }
@@ -395,7 +374,6 @@ void LauncherApp::drawHeader(GameHost& host) {
     const Board::LayoutMode mode = board.layoutMode();
     const bool tall = (mode == Board::LayoutMode::Vertical);
     const int16_t headerH = LauncherLayout::headerHeight(mode);
-    const Rect profileBtn = LauncherLayout::profileRect(mode, lW);
 
     tft.fillRect(0, 0, lW, headerH, Ui::surface());
     tft.setTextColor(Ui::text(), Ui::surface());
@@ -425,13 +403,7 @@ void LauncherApp::drawHeader(GameHost& host) {
          * right-aligned and about 108px wide. That is the whole budget for
          * this row: re-measure it before putting anything else on it. */
         drawMarkRow(tft, 0);
-        tft.setTextDatum(MR_DATUM);
-        tft.setTextColor(Ui::text(), Ui::surface());
-        drawProfileName(tft, board.shownProfileName(board.activeProfile()), profileBtn);
-
-        /* The rule under the mark's row; the status group and its hairline
-         * take the two rows beneath it, as they take the two in landscape. */
-        tft.drawFastHLine(8, 30, static_cast<int16_t>(lW - 16), Ui::shade(Ui::surface(), 150));
+        drawRule(host);
     } else {
         /* The same mark in landscape, where the copyright sits on its own row
          * underneath. The player's name shares the mark's row (see
@@ -441,10 +413,8 @@ void LauncherApp::drawHeader(GameHost& host) {
                      static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
                      16, Ui::text(), Ui::Logo::Word);
         Ui::drawCopyright(tft, 10, 38, Ui::muted(), Ui::surface());
-        tft.setTextColor(Ui::text(), Ui::surface());
-        drawProfileName(tft, board.shownProfileName(board.activeProfile()), profileBtn);
-
     }
+    drawName(host);
     const bool wasInPager = notice_.on == NoticePlace::On::Pager;
     placeNotice(host);
     const bool inPager = notice_.on == NoticePlace::On::Pager;
@@ -457,6 +427,61 @@ void LauncherApp::drawHeader(GameHost& host) {
     drawStatusGroup(tft, board, mode, lW, clockX_, clockY_, clockW_);
     clockScreenW_ = lW;
     clockDatum_ = MR_DATUM;
+}
+
+/* The rule under the mark's row in portrait; the status group and its hairline
+ * take the two rows beneath it, as they take the two in landscape, which has
+ * no rule. Apart from drawHeader() because the selector's ring crosses it. */
+void LauncherApp::drawRule(GameHost& host) {
+    if (host.board().layoutMode() != Board::LayoutMode::Vertical) return;
+    Ui::Renderer& tft = host.display();
+    tft.drawFastHLine(8, 30, static_cast<int16_t>(tft.width() - 16), Ui::shade(Ui::surface(), 150));
+}
+
+Rect LauncherApp::nameButton() const { return Rect{nameX_, nameY_, nameW_, nameH_}; }
+
+/* Who is playing, as the button it is: a press on it opens the player picker.
+ * Filled like any button, with no shadow, like the signs beside it.
+ *
+ * TWO FILLS, ONE INSIDE THE OTHER, AND NO OUTLINE DRAWN. A fill and an outline
+ * of one rectangle is how a control tells both consoles' selectors that it is
+ * one, and both have the name as a control of the header already: drawn that
+ * way it would be two stops in one place. */
+void LauncherApp::drawName(GameHost& host) {
+    Board& board = host.board();
+    Ui::Renderer& tft = host.display();
+    const char* name = board.shownProfileName(board.activeProfile());
+    const LauncherLayout::NameButton b = LauncherLayout::nameButton(
+        board.layoutMode(), static_cast<int16_t>(tft.width()), tft.textWidth(name, Ui::Type::Text),
+        tft.textWidth(name, Ui::Type::Caption));
+    nameX_ = b.box.x;
+    nameY_ = b.box.y;
+    nameW_ = b.box.w;
+    nameH_ = b.box.h;
+
+    const int16_t r = LauncherLayout::nameRadius();
+    const uint16_t fill = Ui::panel();
+    const uint16_t ink = Ui::inkFor(fill);
+    tft.fillRoundRect(b.box.x, b.box.y, b.box.w, b.box.h, r, LauncherLayout::nameOutline());
+    tft.fillRoundRect(b.box.x + 1, b.box.y + 1, b.box.w - 2, b.box.h - 2, r > 0 ? r - 1 : 0, fill);
+
+    /* Whole, whatever the name: the trim is a backstop for a panel too narrow
+     * for nine letters at Caption, and there is none. The text paints no
+     * ground of its own, which in Hindi reaches past the box. */
+    char text[32];
+    Ui::shortenInto(tft, name, text, sizeof(text), b.textW, b.font);
+    const int16_t cy = static_cast<int16_t>(b.box.y + b.box.h / 2);
+    /* Hindi's signs stand over their cell: a row lower they keep off the
+     * outline. A name somebody typed is in Latin letters in every language. */
+    const int16_t lower = Lang::tall() && !LangText::plain(text) ? 1 : 0;
+    tft.setTextColor(ink);
+    tft.setTextDatum(ML_DATUM);
+    tft.drawString(text, b.textX, cy + lower, b.font);
+    tft.setTextDatum(TL_DATUM);
+    if (b.arrowX >= 0) {
+        tft.fillTriangle(b.arrowX, cy - 2, b.arrowX + LauncherLayout::NAME_ARROW_W - 1, cy - 2,
+                         b.arrowX + LauncherLayout::NAME_ARROW_W / 2, cy + 1, ink);
+    }
 }
 
 /* Kept from the last header paint: the runtime asks every frame, and
@@ -472,13 +497,7 @@ void LauncherApp::placeNotice(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const int16_t lW = static_cast<int16_t>(tft.width());
     const Board::LayoutMode mode = board.layoutMode();
-    const Rect name = LauncherLayout::profileRect(mode, lW);
-    /* drawProfileName()'s choice of font, so the box starts where the name
-     * actually ends. Each width is taken inside one expression, while the
-     * name's temporary is alive. */
-    const int16_t wide = tft.textWidth(board.shownProfileName(board.activeProfile()), Ui::Type::Text);
-    const int16_t narrow = tft.textWidth(board.shownProfileName(board.activeProfile()), Ui::Type::Caption);
-    const int16_t nameEnd = static_cast<int16_t>(name.x + (wide <= name.w ? wide : narrow));
+    const int16_t nameEnd = static_cast<int16_t>(nameX_ + nameW_);   // the button just drawn
     /* Under the name: the copyright, and the tag after it. */
     const int16_t copyEnd = max<int16_t>(static_cast<int16_t>(10 + Ui::copyrightWidth(tft)),
                                          static_cast<int16_t>(LauncherLayout::tagLeft(mode) + consoleTagWidth(tft)));

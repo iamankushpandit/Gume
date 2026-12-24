@@ -271,10 +271,10 @@ public:
      * triangles, Home's roof and body) inside the rect LauncherLayout gives
      * it, in the top bar or the launcher header, and forgotten when that rect
      * is painted over whole. Profile is the launcher's player name, which is
-     * plain text rather than a glyph: text starting inside profileRect(),
-     * counted only while the launcher's own padlock is drawn beside it: the
-     * gear is there for the administrator alone, and every player needs to
-     * reach the name. Phone is
+     * a button as wide as the name: two round fills, one in the other, inside
+     * the room LauncherLayout::profileRect() gives it, counted only while the
+     * launcher's own padlock is drawn beside it: the gear is there for the
+     * administrator alone, and every player needs to reach the name. Phone is
      * the phone control, a rounded body with a screen and a button cut out.
      * Rotate is the rotation lock, a ring of two arrows (Ui::drawRotateIcon). */
     enum class Icon : uint8_t { Settings, Lock, Mute, Home, Profile, Phone, Rotate };
@@ -306,6 +306,10 @@ public:
         int16_t radius = 0;
         uint16_t fill = 0, outline = 0;
         bool drawn = false;
+        /* A header control that is a button -- the player's name: its ring
+         * goes round it like a glyph's, with `radius`, and runs beside
+         * `outline`, which is what it has to be told from. */
+        bool edged = false;
     };
     /* The periodic table is 118 squares, and its tabs and header besides. */
     static constexpr int MAX_FOCUS = 160;
@@ -384,11 +388,11 @@ private:
      * own Lock and Mute, and the first-time setup's), with a count of the primitives seen inside each
      * since it was last painted over. Slots are tried in that order, so a
      * place that only resembles an icon cannot win over the real one. */
-    enum class Prim : uint8_t { Line, CircleOutline, RoundOutline, RoundFill, CircleFill, Triangle, Text };
+    enum class Prim : uint8_t { Line, CircleOutline, RoundOutline, RoundFill, CircleFill, Triangle };
     struct IconTrack {
         int32_t x = 0, y = 0, w = 0, h = 0;
-        uint8_t count[7] = {0};
-        int32_t tx0 = 0, ty0 = 0, tx1 = 0, ty1 = 0;   // the text drawn in it, for Profile
+        uint8_t count[6] = {0};
+        int32_t bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;   // round all its round fills: Profile's button
     };
     static constexpr int ICON_KINDS = 7;
     static constexpr int ICON_SLOTS = 5;

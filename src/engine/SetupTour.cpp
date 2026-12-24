@@ -142,7 +142,7 @@ Rect SetupScreen::tourTarget(GameHost& host) const {
             return LauncherLayout::tileRect(0, mode, w, h, rail.w);
         }
         case TourPage::Pages:  return launcher_->railBox(host);
-        case TourPage::Name:   return LauncherLayout::profileRect(mode, w);
+        case TourPage::Name:   return launcher_->nameButton();
         case TourPage::Lock: {
             const Rect lock = LauncherLayout::lockRect(mode, w);
             if (!Board::hasSound()) return lock;

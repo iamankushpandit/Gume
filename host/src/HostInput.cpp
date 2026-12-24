@@ -918,12 +918,15 @@ void ringLook(Overlay& o) {
             tones = RingColour::forControl(theme, focusLook.fill, focusLook.outline, Ui::bg(), Ui::surface());
             cached.radius = focusLook.radius;
         } else if (header) {
-            /* The glyph is drawn in whichever ink the header's ground takes. */
-            const uint16_t ink = RingColour::contrast(Ui::text(), sampled) >= RingColour::contrast(Ui::barText(), sampled)
+            /* The glyph is drawn in whichever ink the header's ground takes;
+             * the player's name is a button, and the ring runs beside its
+             * outline with its corners. */
+            const uint16_t ink = focusLook.edged ? focusLook.outline
+                                 : RingColour::contrast(Ui::text(), sampled) >= RingColour::contrast(Ui::barText(), sampled)
                                      ? Ui::text()
                                      : Ui::barText();
             tones = RingColour::forGlyph(theme, sampled, ink);
-            cached.radius = rounds ? 4 : 0;
+            cached.radius = focusLook.edged ? focusLook.radius : rounds ? 4 : 0;
             cached.around = true;
         } else {
             tones = RingColour::forGlyph(theme, sampled, Ui::text());

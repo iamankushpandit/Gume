@@ -49,6 +49,15 @@ public:
     Rect railBox(GameHost& host) const;
     int slotOf(GameHost& host, const char* id);
 
+    /* The player's name in the header, which is a button and opens the player
+     * picker (LauncherLayout::nameButton()): its box as last drawn, for the
+     * press, the selector's ring and the tour's. */
+    Rect nameButton() const;
+
+    /* The rule under the mark in portrait. The selector draws it again after
+     * its ring, which crosses it round the name and the gear. */
+    void drawRule(GameHost& host);
+
 private:
     void placeNotice(GameHost& host);
     static void drawMarkRow(Ui::Renderer& tft, int16_t from);
@@ -59,6 +68,8 @@ private:
     const char* noticeWords(GameHost& host) const {
         return picture_ ? nullptr : host.headerNotice();
     }
+    void drawName(GameHost& host);
+    int16_t nameX_ = 0, nameY_ = 0, nameW_ = 0, nameH_ = 0;
 
 public:
 
