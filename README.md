@@ -558,8 +558,8 @@ the ESP32 images leave out two: **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
 and the card-game program in, the image is 94.7% of its space. Both are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
-says the game is not on this console, that there was no room for it, and which
-consoles have it. Neither game is gone. Both are in the image of every console
+says the game is not on this console, that it was removed to optimize it, and
+which consoles it is now available on. Neither game is gone. Both are in the image of every console
 with the room for them: the Raspberry Pi, the RG40XX V, the Android tablets
 and the PC build. US States, the third of the set, stays on every board.
 

@@ -311,7 +311,7 @@ const char* AppDefinition::refusal() const {
 #if GUME_CARD_GAMES
     if (WasmShelf::holds(*this)) return WasmShelf::refusalOf(*this);
 #endif
-    if (!built()) return Lang::key("There was no room for it here.");
+    if (!built()) return Lang::key("It was removed to optimize this console.");
     return nullptr;
 }
 

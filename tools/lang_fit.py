@@ -249,7 +249,8 @@ named("the Compatibility screen's second heading", 2, 150, "This console has it"
 named("a need on the Compatibility screen", 2, 226, "Drawing with a finger",
       "Dragging with a finger", "Quick taps on the screen", "A keyboard to type on",
       "A colour screen", "A fast screen", "Other consoles nearby")
-named("the Compatibility screen", 2, WIDE, "There was no room for it here.", "You can play it on:", "Every kind of console",
+named("the Compatibility screen", 2, WIDE, "It was removed to optimize this console.",
+      "It is now available on:", "You can play it on:", "Every kind of console",
       "A touchscreen console", "A Raspberry Pi with a phone", "An Anbernic RG40XX V")
 # The narrowest card of the tour, beside the letters: SetupTour.cpp's
 # tourButton().

@@ -1017,8 +1017,8 @@ msgstr "Jeux d'une carte."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "There was no room for it here."
-msgstr "Il n'y avait pas assez de place ici."
+msgid "It was removed to optimize this console."
+msgstr "Il a été retiré pour optimiser la console."
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
@@ -1227,8 +1227,8 @@ msgstr "On ne peut pas jouer à %s sur cette console."
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
-msgid "You can play it on:"
-msgstr "Tu peux y jouer sur :"
+msgid "It is now available on:"
+msgstr "Il est maintenant disponible sur :"
 
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -1249,6 +1249,11 @@ msgstr "Ce jeu demande"
 #, fuzzy
 msgid "This console has it"
 msgstr "La console l'a ?"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play it on:"
+msgstr "Tu peux y jouer sur :"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy

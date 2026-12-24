@@ -25,8 +25,7 @@ namespace {
  * their heading; and OK. The table has a heading over each column, because a
  * Yes or a No by itself does not say what it answers (the owner, 2026-12-24).
  * Compatibility::layout() shares the height out. A game this image was built
- * without has no table: that it is not here, that there was no room, and
- * where it is. */
+ * without has no table: that it is not here, why, and where it is now. */
 constexpr int16_t MARGIN = 14;
 constexpr int16_t TOP = TOP_BAR_HEIGHT + 4;
 constexpr uint8_t MAX_HEADLINE = 2;     // a long title takes a second line
@@ -109,7 +108,7 @@ void CompatibilityScreen::renderStatic(GameHost& host) {
         tft.setTextDatum(TL_DATUM);
     };
 
-    /* Left out of this image for want of room: nothing is wrong with the game
+    /* Left out of this image to optimize it: nothing is wrong with the game
      * or the console, so it does not read like a refusal. */
     const bool leftOut = !app_->built();
     char sentence[160];
@@ -148,7 +147,7 @@ void CompatibilityScreen::renderStatic(GameHost& host) {
         centred(tr(refusal), at, Ui::muted());
         if (others == 0) return;
         at = static_cast<int16_t>(at + lineH + gap);
-        centred(tr("You can play it on:"), at, Ui::muted());
+        centred(tr("It is now available on:"), at, Ui::muted());
         for (uint8_t i = 0; i < others; ++i) {
             at = static_cast<int16_t>(at + lineH);
             centred(tr(Compatibility::elsewhereAt(needs, i)->name), at, Ui::text());

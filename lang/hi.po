@@ -1017,8 +1017,8 @@ msgstr "कार्ड से खेल।"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "There was no room for it here."
-msgstr "यहाँ इसके लिए जगह नहीं थी।"
+msgid "It was removed to optimize this console."
+msgstr "इस कंसोल को बेहतर चलाने के लिए इसे हटाया गया।"
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
@@ -1227,8 +1227,8 @@ msgstr "%s इस कंसोल पर नहीं खेल सकते।"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
-msgid "You can play it on:"
-msgstr "इसे इन पर खेल सकते हो:"
+msgid "It is now available on:"
+msgstr "अब यह इन पर मिलता है:"
 
 #: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -1249,6 +1249,11 @@ msgstr "इस खेल को चाहिए"
 #, fuzzy
 msgid "This console has it"
 msgstr "इस कंसोल में है"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "You can play it on:"
+msgstr "इसे इन पर खेल सकते हो:"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
