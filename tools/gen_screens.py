@@ -2507,8 +2507,8 @@ def front_page_tiles(count):
 
 def draw_rail(d, w, h, tall, lit=None):
     """The A-Z rail (AppRuntimeLauncherRail.cpp over ui/LetterRail.h): a box a
-    stop down the right of the grid, one column or two when one would make
-    them shorter than MIN_PITCH, the stops on page 1 lit. Returns its width,
+    stop down the right of the grid, in as many columns as keep them at
+    MIN_PITCH, the stops on page 1 lit. Returns its width,
     which the grid leaves free."""
     letters = rail_letters()
     header_h = 78 if tall else 48
@@ -2517,7 +2517,7 @@ def draw_rail(d, w, h, tall, lit=None):
     cell_w = max(15, min(28, min(w, h) // 18))
     n = len(letters)
     cols = 1
-    while cols < 2 and area_h // (-(-n // cols)) < 13:
+    while cols < 4 and area_h // (-(-n // cols)) < 13:
         cols += 1
     rows = -(-n // cols)
     pitch = min(40, area_h // rows)
@@ -2528,7 +2528,7 @@ def draw_rail(d, w, h, tall, lit=None):
     for i, k in enumerate(letters):
         x = x0 + (i // rows) * cell_w + 1
         y = y0 + (i % rows) * pitch + 1
-        bw, bh = cell_w - 2, pitch - 2
+        bw, bh = cell_w - 2, max(12, pitch - 2)
         fill = ACCENT if k in lit else SURFACE
         # The tiles' corners, held to a third of the stop's short side.
         d.rounded_rectangle([x, y, x + bw - 1, y + bh - 1], min(RADIUS, min(bw, bh) // 3),
@@ -9063,7 +9063,9 @@ def _tour_launcher(w, h):
     letters = len(rail_letters())
     cell = max(15, min(28, min(w, h) // 18))
     area = h - 32 - 8 - (header + 8)
-    stacks = 1 if area // letters >= 13 else 2
+    stacks = 1
+    while stacks < 4 and area // (-(-letters // stacks)) < 13:
+        stacks += 1
     rail_w = stacks * cell
     n = -(-letters // stacks)
     pitch = min(40, area // n)

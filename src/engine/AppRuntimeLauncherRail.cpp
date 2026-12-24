@@ -114,30 +114,14 @@ void LauncherApp::drawRail(GameHost& host, int16_t railW, uint8_t pageSize, uint
     tft.setTextSize(1);
     tft.setTextDatum(MC_DATUM);
     for (uint8_t i = 0; i < letters_.count; ++i) {
-        int16_t x, y, cw, ch;
-        g.cell(i, x, y, cw, ch);
-        Rect box{static_cast<int16_t>(x + 1), static_cast<int16_t>(y + 1),
-                 static_cast<int16_t>(cw - 2), static_cast<int16_t>(ch - 2)};
-        const uint8_t font = (box.h >= 18 && box.w >= 14) ? 2 : 1;
-        /* A capital is 7 rows of font 1 and 10 of font 2, so it sits exactly
-         * in the middle of a box only of the same parity: a row off it is
-         * half a pixel high or low, which at three real pixels a logical one
-         * (a television) reads as a letter sitting low. The box gives up its
-         * bottom row instead -- or, where that would take it under the 12
-         * pixels the d-pad's selector stops on, takes one of the gap's. The
-         * bitmap fonts' capitals also leave a column
-         * or two blank at the right of their advance, so on a board the box
-         * is made odd and the letter is centred on its ink; a platform that
-         * draws its own typeface (PanelArt::drawsEveryLetter()) centres it
-         * on the advance, as that typeface's side bearings are even. */
+        /* On a board the letter is centred on its ink; a platform that draws
+         * its own typeface (PanelArt::drawsEveryLetter()) centres it on the
+         * advance, as that typeface's side bearings are even. */
         const bool bitmapText = !PanelArt::drawsEveryLetter();
         const bool glyph = letters_.letter[i] == LetterRail::SYSTEM ||
                            letters_.letter[i] == LetterRail::SEARCH;
-        if (!glyph) {
-            constexpr int16_t SMALLEST_STOP = LetterRail::MIN_PITCH - 1;
-            if ((box.h & 1) != (font == 1 ? 1 : 0)) box.h += box.h - 1 >= SMALLEST_STOP ? -1 : 1;
-            if (bitmapText && font == 1 && (box.w & 1) == 0) box.w += box.w - 1 >= SMALLEST_STOP ? -1 : 1;
-        }
+        const LetterRail::Geometry::Box box = g.box(i, !glyph, bitmapText);
+        const uint8_t font = box.font;
         const bool lit = letters_.letter[i] != LetterRail::SEARCH &&
                          letters_.onPage(i, page_, pageSize, total);
         const uint16_t fill = lit ? Ui::accent() : Ui::surface();

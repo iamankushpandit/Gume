@@ -271,6 +271,37 @@ STRIPS = [
 ]
 
 
+# The launcher's letters beside its tiles, on the smallest panel: a column is
+# LetterRail::columnWidth()'s 15 pixels and holds as many stops as the rows
+# LauncherLayout::railArea() leaves have of LetterRail::MIN_PITCH.
+RAIL_COLUMN, RAIL_PITCH = 15, 13
+RAIL_ROWS = {"320x240": 144, "240x320": 194}
+
+
+def rail_columns(tables, code, panel):
+    """How many columns a language's letters take, the search and the system
+    apps' stop with them. The tiles' widths below are beside two."""
+    import app_registry_parser as registry
+    if code is None:
+        stops = {app.title[0].upper() for app in registry.playable_apps()}
+    else:
+        stops = {tables.text(code, ("sort", app.title))[3] for app in registry.playable_apps()}
+    each = RAIL_ROWS[panel] // RAIL_PITCH
+    return -(-(len(stops) + 2) // each)
+
+
+# {a tile's name below: the panel it is on, and how many tiles share its row}
+TILES = {"a launcher tile": ("320x240", 3), "a launcher tile held upright": ("240x320", 2)}
+
+
+def tile_loses(tables, code, where):
+    """What more than two columns of letters take from one tile."""
+    if where not in TILES:
+        return 0
+    panel, tiles = TILES[where]
+    return -(-max(0, rail_columns(tables, code, panel) - 2) * RAIL_COLUMN // tiles)
+
+
 def limits():
     """{key: [Limit]} for every string whose place is known."""
     import app_registry_parser as registry
@@ -299,16 +330,19 @@ def misfits(tables, code, keys):
     string whose English is cut there too is the screen's business, and is
     left out."""
     found = []
+    lost = {where: tile_loses(tables, code, where) for where in TILES}
     for key, places in limits().items():
         if key not in keys:
             continue
         codes = tables.text(code, key)
         english = [ord(c) for c in key[1]]
         for limit in places:
-            def bad(text):
+            room = limit.room - lost.get(limit.where, 0)
+
+            def bad(text, room=room, limit=limit):
                 if limit.lines > 1:
-                    return tables.lines(text, limit.font, limit.room) > limit.lines
-                return max(tables.width(p, limit.font) for p in _split(text, 10)) > limit.room
+                    return tables.lines(text, limit.font, room) > limit.lines
+                return max(tables.width(p, limit.font) for p in _split(text, 10)) > room
             if bad(codes) and not bad(english):
                 found.append((key, limit, tables.width(codes, limit.font),
                               tables.width(english, limit.font)))
@@ -379,13 +413,14 @@ def tour_overruns(tables):
     found = []
     for page, sentences in pages.items():
         for panel, width, allowed in zip(("240x320", "320x240"), (240, 320), most[page]):
-            room = width - 2 * (size["EDGE"] + size["PAD"])
-            if page == "Pages":
-                # The one card that stops short of the letters, at their two
-                # columns' widest: LauncherLayout's gap and railCellW() of 15.
-                room = width - 8 - 2 * 15 - size["RING"] - 4 - size["EDGE"] - 2 * size["PAD"]
             for english in sentences:
                 for code in [None] + [code for code, _ in catalog.LANGUAGES]:
+                    room = width - 2 * (size["EDGE"] + size["PAD"])
+                    if page == "Pages":
+                        # The one card that stops short of the letters, which
+                        # stand LauncherLayout's gap from the edge.
+                        room = (width - 8 - max(2, rail_columns(tables, code, panel)) * RAIL_COLUMN
+                                - size["RING"] - 4 - size["EDGE"] - 2 * size["PAD"])
                     lines = tables.wrapped(code, ("", english), 2, room)
                     if lines > allowed:
                         found.append((code, page, english, lines, allowed, panel))

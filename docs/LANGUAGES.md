@@ -91,9 +91,10 @@ written into a file of keys of its own (`tools/gen_country_names.py`).
    `sort_entries()`.
 
 The Settings button, the console's `set language` and the launcher's rail of
-letters follow by themselves. The rail holds 22 letters at most on a 320x240
-screen, and the check refuses a language whose titles start with more: choose
-titles that share first letters, as Hindi's do.
+letters follow by themselves. On a 320x240 screen the rail holds 31 letters at
+most, and the check refuses a language whose titles start with more. Past 20
+it takes a third column and the tiles are narrower for it, as in Hindi: choose
+titles that share first letters where you can.
 
 A script written right to left, such as Arabic or Urdu, needs the layouts
 turned round as well and is not supported. Chinese and Japanese take about 120

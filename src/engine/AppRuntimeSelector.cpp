@@ -293,6 +293,12 @@ void BrainoApp::selectorPaintRing(const Focus::Target& t, bool on) {
         renderer_.drawRoundRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4, r2, on ? ring : ground);
     } else if (t.ring == Focus::Ring::Under) {
         renderer_.fillRect(b.x, b.y + b.h - 2, b.w, 2, on ? ring : ground);
+    } else if (RingColour::rows(b.w, b.h) == 1) {
+        /* Two rows in, and no further: a letter of the launcher's rail starts
+         * on the third, and painting the fill back there would notch it. */
+        const int16_t r1 = t.radius > 1 ? static_cast<int16_t>(t.radius - 1) : 0;
+        renderer_.drawRoundRect(b.x, b.y, b.w, b.h, t.radius, on ? ring : t.outline);
+        renderer_.drawRoundRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, r1, on ? tones.keyline : t.fill);
     } else if (b.w > 8 && b.h > 8) {
         /* Three rows in from the edge, all of them known: the outline, the
          * row inside it (the fill, or a button's bevel), and the fill. The

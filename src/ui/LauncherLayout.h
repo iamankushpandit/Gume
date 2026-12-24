@@ -119,8 +119,8 @@ Rect tileRect(uint8_t slot, Board::LayoutMode mode, int16_t screenW, int16_t scr
 /* The A-Z rail down the right of the grid (ui/LetterRail.h has its
  * arithmetic). railCellW() is one column of it, from the panel's short side
  * so it is the same width in both orientations; railWidth() is the whole
- * rail for `letters` letters -- one column, or two where one would make the
- * letters too small to press -- and what tileRect() is told to leave;
+ * rail for `letters` letters -- one column, or as many as it takes for none
+ * to be too small for the d-pad -- and what tileRect() is told to leave;
  * railArea() is the box it is laid out in, beside the grid, from the
  * header's foot to the pager's top. */
 int16_t railCellW(int16_t screenW, int16_t screenH);

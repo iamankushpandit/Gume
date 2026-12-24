@@ -40,6 +40,10 @@ Next once it is; the administrator's PIN has to be answered and offers none;
 and the setup's one button for a whole set of games and apps gives nobody a
 game from a card.
 
+Last, on the smallest panel, the arrows go from the launcher's tiles to the
+letters beside them, over every one and back, and a letter and the search are
+pressed.
+
 A second console is started beside it, on a small panel held upright. Its
 setup is left by Leave setup, and then it is the console in the room that the
 first one's setup finds and names. The two hear each other's beacons through
@@ -1864,6 +1868,62 @@ def check_cards(walk: "Walk", titles: dict[str, str]):
     print(f"  card games the administrator opened: {opened}", flush=True)
 
 
+def check_letters(walk: "Walk"):
+    """The launcher's rail of letters by the remote's keys, on the smallest
+    panel as the administrator, who has a stop for every letter there is:
+    Right from the last column of tiles goes to it and turns no page, every
+    stop is reached, a letter and the search do what a finger there does, and
+    Left goes back to the tiles."""
+    walk.at("The letters down the side of the launcher")
+    if not walk.wait_screen("Setup", "Launcher", "Profiles", limit=START_WAIT):
+        return
+    for line in ("unlock 0000", "set setup done", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+    walk.c.settle(0.4)
+    walk.be("Admin", admin=True)
+    for _ in walk.pages():       # to the first page
+        break
+
+    def rail() -> list[dict]:
+        """The stops: every control beside the tiles that is not one."""
+        right = max(box[2] for _, box in walk.tiles())
+        return [b for b in walk.boxes if not b["h"] and b["b"][0] > right
+                and b["n"] not in ("Prev", "Next")]
+
+    from app_registry_parser import playable_apps
+    letters = sorted({app.title[0].upper() for app in playable_apps()})
+    have = sorted(b["n"] for b in rail() if b["n"])
+    if have != letters or len(rail()) != len(letters) + 2:
+        walk.fail(f"the arrows have {len(rail())} stops there, {have}: they should have a search, "
+                  f"the system apps and {letters}")
+        return
+    walk.check("Launcher, its letters", walk.launcher_header)
+    tiles, stops = walk.tiles(), [b["b"] for b in rail()]
+    edge = max(box[2] for _, box in tiles)
+    for name, box in tiles:
+        if box[2] != edge or not walk.go(box):
+            continue
+        walk.c.press("right")
+        walk.c.settle(0.25)
+        if walk.tiles() != tiles or walk.boxes[walk.s["sel"]]["b"] not in stops:
+            walk.fail(f"Right from {name}, in the last column of tiles, does not go to the letters")
+            return
+    last = letters[-1]
+    walk.choose(last)
+    if not walk.wait(lambda: any(name.startswith(last) for name, _ in walk.tiles())):
+        walk.fail(f"{last} does not turn to its page (has {[name for name, _ in walk.tiles()]})")
+    for _ in range(4):
+        walk.c.press("left")
+        if walk.boxes[walk.s["sel"]]["b"] in [box for _, box in walk.tiles()]:
+            break
+    else:
+        walk.fail("Left does not lead from the letters back to the tiles")
+    search = min((b["b"] for b in rail() if not b["n"]), key=lambda box: (box[0], box[1]))
+    walk.choose(search)
+    walk.wait_screen("Search")
+
+
 def check_apps_given(walk: "Walk"):
     """What Set up again's one button did give Ann: the apps it names."""
     walk.where = "Set up again, a player's games"
@@ -1966,6 +2026,16 @@ def main() -> int:
                 walk.be("Admin", admin=True)
                 walk.idle_ends_admin()
                 walk.reset_device(data)      # last: it leaves nothing to walk
+            except (RuntimeError, OSError) as e:
+                walk.fail(str(e))
+            tail = stop(console, walk) or tail
+        if args.only in (None, "admin"):
+            try:
+                small = Path(tmp) / "small"
+                small.mkdir()
+                console = Console(args.binary, small, "%dx%d" % SMALL_PANEL, extra=extra)
+                walk.c, walk.admin, walk.pose = console, False, False
+                check_letters(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

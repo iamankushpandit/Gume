@@ -456,11 +456,7 @@ Grid grid(Board::LayoutMode mode, int16_t screenW, int16_t screenH) {
 }
 
 int16_t railCellW(int16_t screenW, int16_t screenH) {
-    const int16_t shortSide = screenW < screenH ? screenW : screenH;
-    int16_t w = static_cast<int16_t>(shortSide / 18);
-    if (w < 15) w = 15;
-    if (w > 28) w = 28;
-    return w;
+    return LetterRail::columnWidth(screenW < screenH ? screenW : screenH);
 }
 
 Rect railArea(Board::LayoutMode mode, int16_t screenW, int16_t screenH, int16_t railW) {

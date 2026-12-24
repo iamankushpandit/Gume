@@ -1378,7 +1378,8 @@ void cursorAt(int& x, int& y) {
 /* The ring, as the firmware's selector draws it (AppRuntimeSelector.cpp's
  * selectorPaintRing()), at the real resolution:
  *  - on a control, the outline and the row inside it in the ring's colour and
- *    a keyline on the row inside that, with the control's own corners. All of
+ *    a keyline on the row inside that (on a very small control the outline
+ *    alone and the keyline: RingColour::rows()), with its own corners. All of
  *    it inside the control, so a button keeps its shadow -- the old ring went
  *    two pixels outside, which is where Ui::drawButton() puts the shadow, and
  *    a selected button lost it.
@@ -1402,12 +1403,13 @@ int selectorSpans(const Overlay& o, int density, HostRing::Span* out, int max) {
         return HostRing::outline((x - 2) * d, (y - 2) * d, (w + 4) * d, (h + 4) * d, r * d, 2 * d, ring,
                                  cx0, cy0, cx1, cy1, out, n, max);
     }
-    n = HostRing::outline(x * d, y * d, w * d, h * d, o.radius * d, 2 * d, ring, cx0, cy0, cx1, cy1, out, n,
+    const int in = RingColour::rows(w, h);   // the ring's rows, the keyline after them
+    n = HostRing::outline(x * d, y * d, w * d, h * d, o.radius * d, in * d, ring, cx0, cy0, cx1, cy1, out, n,
                           max);
     if (w > 8 && h > 8) {
-        const int r = o.radius > 2 ? o.radius - 2 : 0;
-        n = HostRing::outline((x + 2) * d, (y + 2) * d, (w - 4) * d, (h - 4) * d, r * d, d, key, cx0, cy0, cx1,
-                              cy1, out, n, max);
+        const int r = o.radius > in ? o.radius - in : 0;
+        n = HostRing::outline((x + in) * d, (y + in) * d, (w - 2 * in) * d, (h - 2 * in) * d, r * d, d, key, cx0,
+                              cy0, cx1, cy1, out, n, max);
     }
     return n;
 }

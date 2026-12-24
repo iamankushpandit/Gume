@@ -171,7 +171,9 @@ a page, and where each stop's box goes and which one a finger is over.
 the generator files each title under its place and its letter, and
 `Lang::sortRank()` reads that, because the alphabet's order -- and which
 letter an accented capital goes under -- is not a comparison of bytes.
-`check_lang.py` refuses more than the 22 letters a 320x240 rail holds.
+`check_lang.py` refuses more than the 31 letters a 320x240 rail holds, in
+three columns. **A stop is drawn as `Geometry::box()` says and never under
+`SMALLEST_STOP` (12px)**, the least the d-pad's selector takes for a control.
 Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
 (`engine/AppRuntimeLauncherRail.cpp`) and `LauncherLayout::railArea()` /
 `railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the
