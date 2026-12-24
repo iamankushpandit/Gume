@@ -147,7 +147,7 @@ void drawCopyright(Ui::Renderer& tft, int16_t x, int16_t y, uint16_t ink, uint16
  *   - One ink: the ground's own, inkFor(). A state is a shape -- arcs lit or
  *     not, a tick or an exclamation mark, a full card or an empty one, and
  *     one slash for everything that is off -- and never a colour. The one
- *     colour is the battery's red when it is low.
+ *     colour is the battery's red when it is low, and that is a shape too.
  *
  * They were 13, 15, 18 and 20 rows, in green, amber, red, grey and two inks.
  * 15 is the least at which each still reads at 320x240, and odd, so a sign
@@ -190,6 +190,8 @@ void drawWifiBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
  * It is in the header's one ink, and red -- shell, digits and gauge -- at or
  * below Board::BATTERY_LOW_PERCENT and never otherwise: that is what makes
  * "charge me" visible across the room, and it only works while it is rare.
+ * Red is not enough on every theme's bar, or for every eye, so a low battery
+ * also has an exclamation mark beside its number in place of the gauge.
  *
  * The badge is one width at every level -- the width "100" needs -- with the
  * digits centred, so it never resizes as the number changes. Lay out from

@@ -301,8 +301,8 @@ void WifiApp::renderDynamic(GameHost& host) {
          * The badge is a fixed-size glyph, so it centres on the text's own
          * centre line rather than on a stretched y -- font 2 is 16px tall,
          * drawn here from a TL datum. Clamped at the right so a long SSID
-         * cannot push it off the panel; the not-connected slash reaches
-         * cx +/- 7. */
+         * cannot push it off the panel; the fan reaches cx +/- 8
+         * and the not-connected slash cx +/- 7. */
         const int16_t ssidMidY = static_cast<int16_t>(baseY(48) + 8);
         const int16_t wifiBadgeLimit = static_cast<int16_t>(panelW_ - 8 - 7);
         const int16_t wifiBadgeCx =

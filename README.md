@@ -2017,7 +2017,8 @@ number centred inside it, so it does not shrink as the battery drops from 10%
 to 9%. The status rows around it are still laid out from its measured width,
 because a board with no battery sense shows no icon at all.
 
-At **15% or less** a [notice](#notices) says so too, on whatever screen is
+At **15% or less** it turns red, and an exclamation mark stands beside the
+number in place of the gauge. A [notice](#notices) says so too, on whatever screen is
 open: *Battery low - time to charge*, and *Battery empty - plug in the
 charger* at 5%. It shows for six seconds and repeats every two minutes, so it
 stays a warning rather than becoming furniture. A board cannot tell that it is

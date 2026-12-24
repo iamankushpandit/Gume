@@ -468,7 +468,12 @@ void drawSdSign(Ui::Renderer& tft, int16_t x, int16_t y, bool card, uint16_t bg)
  * its digits for a while, so it shrank on the way from 10 to 9 -- at the
  * moment it also turned red, which made a status badge look like a glitch.
  * The charger's bolt shares the shell with the digits, so it changes nothing
- * either. */
+ * either.
+ *
+ * LOW is a shape as well as a colour: an exclamation mark beside the number
+ * and no gauge. On some themes' bars no red both reads and differs from the
+ * ink (Pocket's), and not everybody sees red. On the charger the bolt stands
+ * there instead, since it is being seen to. */
 namespace {
 
 constexpr int16_t BATT_H        = SIGN_H;   // shell height, outline included
@@ -503,8 +508,8 @@ int16_t batterySignWidth(Ui::Renderer& tft) {
     return static_cast<int16_t>(batteryShellWidth(tft) + BATT_TERM_W);
 }
 
-void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, bool charging,
-                     uint16_t ink, uint16_t bg) {
+void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, bool low,
+                     bool charging, uint16_t ink, uint16_t bg) {
     char text[8];
     batteryText(text, sizeof(text), percent);
 
@@ -520,15 +525,16 @@ void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, 
     tft.drawFastVLine(static_cast<int16_t>(bx + shellW), static_cast<int16_t>(cy - 3), 7, ink);
     tft.drawFastVLine(static_cast<int16_t>(bx + shellW + 1), static_cast<int16_t>(cy - 2), 5, ink);
 
+    const bool mark = low && !charging;
     const int16_t trackX = static_cast<int16_t>(bx + 2);
     const int16_t trackY = static_cast<int16_t>(by + BATT_H - 1 - BATT_TRACK_H);
     const int16_t trackW = static_cast<int16_t>(shellW - 4);
-    if (trackW > 2) {
+    if (!mark && trackW > 2) {
         tft.drawRect(trackX, trackY, trackW, BATT_TRACK_H, ink);
     }
 
     // Gauge first, so the digits sit over it rather than under.
-    if (percent > 0 && trackW > 2) {
+    if (!mark && percent > 0 && trackW > 2) {
         const int16_t fillTrack = static_cast<int16_t>(trackW - 2);
         int16_t gw = static_cast<int16_t>((static_cast<int32_t>(percent) * fillTrack) / 100);
         if (gw == 0) gw = 1;
@@ -547,7 +553,9 @@ void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, 
         const int16_t textW = tft.textWidth(text, Ui::Type::Caption);
         const bool bolt =
             charging && BOLT_W + 1 + textW <= static_cast<int16_t>(shellW - 4);
-        const int16_t groupW = static_cast<int16_t>(textW + (bolt ? BOLT_W + 1 : 0));
+        constexpr int16_t MARK_GAP = 3;
+        const int16_t before = bolt ? BOLT_W + 1 : mark ? SIGN_LINE + MARK_GAP : 0;
+        const int16_t groupW = static_cast<int16_t>(textW + before);
         const int16_t left = static_cast<int16_t>(bx + (shellW - groupW + 1) / 2);
         if (bolt) {
             /* Two triangles: a zigzag down from the top right to the bottom
@@ -561,13 +569,18 @@ void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, 
                              static_cast<int16_t>(left + BOLT_W - 1), static_cast<int16_t>(mid - 1),
                              left, static_cast<int16_t>(top + BOLT_H - 1), ink);
         }
+        if (mark) {
+            tft.fillRect(left, static_cast<int16_t>(cy - 4), SIGN_LINE, 5, ink);
+            tft.fillRect(left, static_cast<int16_t>(cy + 3), SIGN_LINE, SIGN_LINE, ink);
+        }
         // Centred, so 9 and 100 sit in the same shell without either hugging an end.
-        const int16_t penX = static_cast<int16_t>(left + (bolt ? BOLT_W + 1 : 0));
+        const int16_t penX = static_cast<int16_t>(left + before);
         /* Transparent text: the gauge runs under the glyph box and a filled
          * background would punch a notch out of it. */
         tft.setTextColor(ink);
         tft.setTextDatum(ML_DATUM);
-        tft.drawString(text, penX, static_cast<int16_t>(cy - 1), Ui::Type::Caption);
+        // On the middle row where there is no gauge under it.
+        tft.drawString(text, penX, static_cast<int16_t>(mark ? cy + 1 : cy - 1), Ui::Type::Caption);
         tft.setTextDatum(TL_DATUM);
     }
 }

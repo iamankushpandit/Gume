@@ -152,8 +152,9 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
      * bar for the top bar's. */
     uint16_t ground = Ui::surface();
     uint16_t ink = Ui::text();
-    /* A glyph fills its CONTROL_H rect, so its ring goes round the outside,
-     * in the gap the header leaves between controls; Home's rect has room
+    /* A control's sign is SIGN_H tall in its CONTROL_H rect, too close to the
+     * edge for a ring inside, so its ring goes round the outside, in the gap
+     * the header leaves between controls; Home's rect has room
      * round its house, so its ring goes inside. */
     auto add = [&](const Rect& r, Focus::Ring ring = Focus::Ring::Around) {
         if (r.w > 0 && r.h > 0 && n < max) out[n++] = headerTarget(r, ground, ink, ring);

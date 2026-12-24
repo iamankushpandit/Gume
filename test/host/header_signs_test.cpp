@@ -243,17 +243,21 @@ int main(int argc, char** argv) {
     const Sign empty{"no card", Struck, [=](R& t) { Ui::drawSdSign(t, sdX, sdY, false, GROUND); }};
     const Sign rune{"bluetooth", OwnWidth | EvenEnds, [](R& t) { Ui::drawBleBadge(t, CX, CY, GROUND); }};
     const Sign down{"wifi, none", OwnWidth | HasUnlit | Struck, [](R& t) { Ui::drawWifiSign(t, CX, CY, false, 0, GROUND); }};
-    const Sign battery{"battery", OwnWidth | ThinLine, [](R& t) { Ui::drawBatterySign(t, CX, CY, 64, false, INK, GROUND); }};
-    const Sign charging{"battery, charging", OwnWidth | ThinLine, [](R& t) { Ui::drawBatterySign(t, CX, CY, 64, true, INK, GROUND); }};
+    const Sign battery{"battery", OwnWidth | ThinLine, [](R& t) { Ui::drawBatterySign(t, CX, CY, 12, false, false, INK, GROUND); }};
+    const Sign charging{"battery, charging", OwnWidth | ThinLine, [](R& t) { Ui::drawBatterySign(t, CX, CY, 12, false, true, INK, GROUND); }};
+    // In the ink, as on a bar where no red tells: the shape has to say it.
+    const Sign low{"battery, low", OwnWidth | ThinLine, [](R& t) { Ui::drawBatterySign(t, CX, CY, 12, true, false, INK, GROUND); }};
 
     for (const Sign* s : {&home, &lock, &gear, &phone, &sound, &mute, &turns, &held, &synced, &unset, &card,
-                          &empty, &rune, &down, &battery, &charging}) {
+                          &empty, &rune, &down, &battery, &charging, &low}) {
         check(*s, show);
     }
     pair(sound, mute);
     pair(turns, held);
     pair(synced, unset);
     pair(card, empty);
+    pair(battery, low);
+    pair(charging, low);
 
     const Sign* before = &down;
     Sign wifi[4];
