@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**172 promises: 134 proved by a test, 17 only by hand, 21 open.**
+**172 promises: 135 proved by a test, 17 only by hand, 20 open.**
 
 ## Where the checks run
 
