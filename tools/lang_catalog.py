@@ -181,9 +181,10 @@ def wanted():
 # build alone (tools/gen_lang.py, SETS); one any system screen draws, and every
 # app's title, subtitle and blurb, is carried by every build.
 # The group games and the phones' join card are only ever on a television
-# (host/src/HostParty*, Party*, HostPhones*): no board draws them.
+# (host/src/HostParty*, Party*, HostPhones*): no board draws them. Nor
+# does a board say what Android's sliders cannot reach (HostLevelNotes.h).
 GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Scores|Settings|SystemInfo|Wifi))"
-                       r"|^host/src/(HostParty|Party|HostPhones|HostStage)")
+                       r"|^host/src/(HostParty|Party|HostPhones|HostStage|HostLevelNotes)")
 
 
 def device_keys(keys):

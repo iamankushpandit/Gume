@@ -112,6 +112,17 @@ public final class BrainoScreen {
         });
     }
 
+    /* Whether brightness() reaches the system's brightness as well as the
+     * window's: whether Android lets Braino write system settings. Settings
+     * says so beside the slider where it does not (LevelReach). */
+    public static boolean systemBrightness(Activity activity) {
+        try {
+            return Settings.System.canWrite(activity);
+        } catch (RuntimeException refused) {
+            return false;
+        }
+    }
+
     private static void writeSystem(Activity activity, float level) {
         String said;
         try {

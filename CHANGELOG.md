@@ -92,6 +92,18 @@ Botany, Space, Math and Flags drawn on the PC build at 512x384; tested by
 `test/host/type_zoom_test.cpp`; `BRAINO_TYPE_ZOOM=tablet` shows it on the
 PC build. Not yet seen on a tablet.
 
+**On Android, Settings says when its brightness is Braino's alone (issue
+155).** Braino's brightness slider is the tablet's brightness only where
+Android lets it write system settings. Without that the slider still dims
+Braino's own window, and looked as if it half worked. Now the caption above
+it says so in words, and what would change it: "Brightness: Braino's screen
+only. Allow Modify system settings". Once the permission is given the
+caption is "Brightness" again, within two seconds. A new per-platform
+interface, `src/hal/LevelReach.h`, answers; the boards, the PC build, the
+Raspberry Pis and the RG40XX V answer that the slider reaches the device, so
+their Settings are unchanged, and the sentence is in the Linux and Android
+translation tables alone. Not yet seen on a tablet.
+
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen
 cannot turn -- the Raspberry Pi, `display = hdmi` -- but a Pi that had

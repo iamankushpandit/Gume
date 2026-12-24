@@ -2991,6 +2991,8 @@ src/
     ScreenTurnsEsp32.cpp  a board's: yes
     PanelLamp.h         whether the light behind the screen is ours to set (a television's is not)
     PanelLampEsp32.cpp  a board's: yes, with a backlight pin in its profile
+    LevelReach.h        whether Settings' brightness reaches the whole device
+    LevelReachEsp32.cpp a board's: it does
     StartLevels.h       the sound and brightness a new console starts with (pure)
     SecretStore.h       how the Wi-Fi password is kept, for About's page on it
     SecretStoreEsp32.cpp  a board's: readable, in plain flash

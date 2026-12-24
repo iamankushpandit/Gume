@@ -80,6 +80,7 @@ these from `host/src/`:
 | `HostCardFolders.cpp` (`$BRAINO_APPS`) | `src/HostCardFoldersAndroid.cpp` | Android mounts the cards; its removable volumes are where a card's games are |
 | `HostLauncherText.cpp` | `src/HostLauncherTextAndroid.cpp` | The launcher's titles are sized for the way up the tablet is now (`LauncherText::perOrientation()`) |
 | `HostTypeZoom.cpp` | `src/HostTypeZoomAndroid.cpp` | On a stretched game canvas the larger sizes of text grow less, so a quiz's help, question and answers are one family (`TypeZoom::onStretch()`), and grown text is centred on what is drawn (`placesGrownCell()`; card 131) |
+| `HostLevelReach.cpp` | `src/HostLevelReachAndroid.cpp` | The tablet has a brightness of its own; where Braino's slider does not reach it, Settings says so (`LevelReach`, issue 155) |
 | `HostDeviceIdentity.cpp` | `src/HostDeviceIdentityAndroid.cpp` | An app reads no processor serial; the identity comes from what Android gives it |
 | `HostEvdevKeys.cpp` | not built | An app reads no `/dev/input`; Android hands it the keys |
 
@@ -185,6 +186,18 @@ be told of a brightness it did not set, which `src/` has no interface for;
 while Braino is in front its window wins anyway. Android 9's own slider is
 drawn on a curve, so the system slider's position need not equal Braino's
 percentage even though the light is the same.
+
+**Without the permission, Settings says so** (issue 155). The slider still
+dims Braino's own window, so it stays; its caption on the Device tab reads
+"Brightness: Braino's screen only. Allow Modify system settings" in place of
+"Brightness" -- Android's own name for the permission, so the owner can find
+it in Android's Settings -- and goes back to "Brightness" once it is given.
+`HostLevelReachAndroid.cpp` asks `BrainoScreen.systemBrightness()`
+(`Settings.System.canWrite`) at most every two seconds, because the owner can
+give it while Braino runs. The sentence is in `host/src/HostLevelNotes.h`,
+which `tools/lang_catalog.py` gives to the Linux and Android tables alone, so
+no board carries it; `src/hal/LevelReach.h` is the interface, and every
+other platform answers that the slider reaches the device.
 
 The activity is locked to landscape: every game is authored
 against the landscape canvas.

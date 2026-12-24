@@ -1053,7 +1053,7 @@ stay here:
   `src/` or `include/`; a difference between platforms is an interface in
   `src/` with one implementation per platform (`PanelSize`, `PowerProbe`,
   `SystemSuspend`, `SleepPower`, `PanelArt`, `TypeZoom`, `DevicePose`,
-  `ScreenTurns`, `PanelLamp`, `SecretStore`). `tools/check_platforms.py`
+  `ScreenTurns`, `PanelLamp`, `SecretStore`, `LevelReach`). `tools/check_platforms.py`
   checks both, and that `host/cmake/BrainoSources.cmake` (the source list
   every host build shares) leaves out exactly the ESP32
   implementations.
@@ -2651,7 +2651,10 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           way up a device with a motion sensor is held),
                           ScreenTurns (whether the screen can be turned at
                           all), PanelLamp (whether the light behind the
-                          screen is ours to set), SecretStore (how the Wi-Fi password is
+                          screen is ours to set), LevelReach (whether
+                          Settings' brightness reaches the whole device,
+                          and the words where it does not),
+                          SecretStore (how the Wi-Fi password is
                           kept, for About), LauncherText (the launcher's writing sized
                           for one way up or both), PhoneLink (whether
                           phones are offered as controllers), SystemFacts

@@ -34,6 +34,7 @@
 #include <jni.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 
@@ -46,6 +47,7 @@ jmethodID releaseMethod = nullptr;
 jmethodID holdMethod = nullptr;
 jmethodID interactiveMethod = nullptr;
 jmethodID brightnessMethod = nullptr;
+jmethodID systemBrightnessMethod = nullptr;
 bool released = false;
 /* Since release(): whether Android has been seen with the screen off. The
  * screen stays on for a few seconds after release(), and that is not it
@@ -154,6 +156,9 @@ void begin() {
         brightnessMethod =
             e->GetStaticMethodID(screenClass, "brightness", "(Landroid/app/Activity;F)V");
         if (cleared(e)) brightnessMethod = nullptr;
+        systemBrightnessMethod =
+            e->GetStaticMethodID(screenClass, "systemBrightness", "(Landroid/app/Activity;)Z");
+        if (cleared(e)) systemBrightnessMethod = nullptr;
     }
     if (releaseMethod && holdMethod && interactiveMethod) {
         std::printf("[display] host: the screen goes off through Android while Braino sleeps\n");
@@ -247,6 +252,23 @@ void setBrightness(float level) {
     if (cleared(e)) return;
     std::printf("[display] host: screen brightness %d%%\n", static_cast<int>(level * 100.0f + 0.5f));
     std::fflush(stdout);
+}
+
+bool brightnessIsSystems() {
+    static bool known = false;
+    static bool answer = true;
+    static std::chrono::steady_clock::time_point asked;
+    const auto now = std::chrono::steady_clock::now();
+    if (known && now - asked < std::chrono::seconds(2)) return answer;
+    JNIEnv* e = env();
+    jobject a = activity();
+    if (!e || !a || !systemBrightnessMethod) return answer;
+    const bool may = e->CallStaticBooleanMethod(screenClass, systemBrightnessMethod, a) == JNI_TRUE;
+    if (cleared(e)) return answer;
+    known = true;
+    answer = may;
+    asked = now;
+    return answer;
 }
 
 bool cameBackOn(uint32_t nowMs) {
