@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**175 promises: 138 proved by a test, 17 only by hand, 20 open.**
+**179 promises: 141 proved by a test, 18 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -22,7 +22,7 @@ words, and the count below is the count of the rows.
 |---|---|---|
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
-| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi and as a console in use with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
+| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
 | walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py` |
@@ -125,7 +125,7 @@ the board images.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 63 | One question a screen, with Back, Leave setup, Skip and Next under it and a bar showing how far | README | `setup_flow_test.cpp` (Next and Back walk the same steps), `setup_footer_test.cpp` (the four stand in one row on every panel, whole and in the same places on every step), `walk_test.py` (each pressed just inside its edges on a small console held upright) | source, PC | host, walk | test |
-| 64 | Every question but the administrator's PIN can be skipped, Next keeps what the screen shows and waits where there is nothing to keep yet, and the setup always ends | README | `setup_flow_test.cpp` (a step that has to be answered offers no Skip, one that can be passed by does; the two steps Next waits on), `walk_test.py` (each step's buttons on the screen; on Wi-Fi with no network neither a press on Next nor the page key goes on, and with one they do; the setup walked to its end) | source, PC | host, walk | test |
+| 64 | Every question but the administrator's PIN can be skipped, Next keeps what the screen shows and waits where there is nothing to keep yet, and the setup always ends | README | `setup_flow_test.cpp` (a step that has to be answered offers no Skip, one that can be passed by does; the two steps Next waits on), `walk_test.py` (each step's buttons on the screen; on Wi-Fi with no network neither a press on Next nor the page key goes on, and with one they do; the setup walked to its end), `walk_consoles_test.py` (a computer on Wi-Fi through its own system, with no network chosen here: Next goes on, and is dimmed while that network is away) | source, PC | host, walk | test |
 | 65 | The language is asked only when the firmware carries more than one; a television is not asked which way up it is, and is drawn landscape and unflipped whatever was stored | README, site | `setup_flow_test.cpp`, `screen_orientation_test.cpp`; `walk_consoles_test.py`, started as a Raspberry Pi with Portrait and a half turn stored: no such step, no control in Settings, the cable refuses both, the launcher is landscape and what was stored is still there | source, PC | host, walk | test |
 | 66 | The setup resumes where it was after a power-off | README | `setup_flow_test.cpp` (resumeAt) | source | host | test |
 | 67 | Naming the consoles in the room is offered only with Nearby on, and can be skipped | README | `setup_flow_test.cpp`, `walk_test.py` (Nearby switched on, a second console named from the setup, and Home back to it) | source, PC | host, walk | test |
@@ -291,58 +291,67 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 161 | Word Search, two players: a word marked exactly is its finder's point, one with extra letters goes to the other player, a line with no word scores nobody, two each is a draw, and four words fit at every level | README | `word_search_turns_test.cpp` | source | host | test |
 | 162 | Word Search ends every word on a picture of its own: all 159 are drawn, and no two are the same | README | `word_search_pictures_test.cpp` | source | host | test |
 | 163 | Word Search with no list counts any real word of three letters or more a player marks, whichever way it reads, and each only once | README | `word_search_no_list_test.cpp` | source | host | test |
+| 164 | With a remote, each screen comes up with the selector on the button that goes on, and the setup takes no more than a few presses over what it took when this was written | README | `host_input_keys_test.cpp` (after a key the ring is on the control a screen names as it comes up, OK held is not carried into the next screen, and after a finger nothing comes up by itself), `walk_consoles_test.py` (the setup, gone through by its own button on each start, within `SETUP_PRESSES`), `walk_test.py` (`check_named_tile()`: after a game opened from the search, OK on the launcher's Next turns page after page and never opens that game) | source, PC | host, walk | test |
+| 165 | A search that finds one game opens it by the remote's keys, and one that finds nothing leaves only the keypad | README | `walk_test.py` (`check_search_by_keys()`: Vepoly typed and opened by keys, then QXZ, with no stop beside the keypad) | PC | walk | test |
 
 ## The Android window
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 164 | On Android the picture is never wrapped round or stretched, whichever way the tablet was held as Braino started: the window is measured again when it changes, and a panel that does not fit it is shown smaller and whole | CLAUDE.md | `android_window_fit_test.cpp`: the Tab A turned and started upright, the Portal+, phones with on-screen buttons and a camera cutout, every window from 16 to 4000 pixels a side, and a touch mapped back to the panel; on the device, by starting the Tab A upright | source, Android | host | test |
-| 165 | On Android the layout comes down until its short side is 320 where the screen allows, 512x384 on the Galaxy Tab A and 640x360 on the Portal+, so the launcher held upright is three tiles across | CLAUDE.md, `host/android/CLAUDE.md` | `android_window_fit_test.cpp`: both devices with the step down and without it, and the step on a 4K window, 1280x720, 800x480 and one shorter than 320; on the device, by looking at the launcher upright | source, Android | host | test |
+| 166 | On Android the picture is never wrapped round or stretched, whichever way the tablet was held as Braino started: the window is measured again when it changes, and a panel that does not fit it is shown smaller and whole | CLAUDE.md | `android_window_fit_test.cpp`: the Tab A turned and started upright, the Portal+, phones with on-screen buttons and a camera cutout, every window from 16 to 4000 pixels a side, and a touch mapped back to the panel; on the device, by starting the Tab A upright | source, Android | host | test |
+| 167 | On Android the layout comes down until its short side is 320 where the screen allows, 512x384 on the Galaxy Tab A and 640x360 on the Portal+, so the launcher held upright is three tiles across | CLAUDE.md, `host/android/CLAUDE.md` | `android_window_fit_test.cpp`: both devices with the step down and without it, and the step on a 4K window, 1280x720, 800x480 and one shorter than 320; on the device, by looking at the launcher upright | source, Android | host | test |
+| 168 | On an Android tablet a game's help, question and answers are one family of sizes: on a canvas stretched by a fraction the larger sizes grow less with it, never under their whole size and no size more than the canvas, and grown words are centred in their buttons; on every other platform text grows and sits exactly as before | `src/ui/CLAUDE.md`, `host/android/CLAUDE.md` | `type_zoom_test.cpp`: every role at the fill's zoom where each share is all of it, the tablets' shares on the Tab A, no share above all of the growth (so a line is never drawn wider than it was measured), a fill a little over 1x, a panel of bitmap fonts, and the PC build's own answer; on the device, by looking at the quizzes on the Tab A | source, Android | host | test |
 
 ## A console that is looked for
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 166 | A sleeping console that another one looks for lights its screen once, keeps it lit for the twenty seconds it rings and goes back to sleep if nobody picks it up; muted, it rings all the same and is muted again | README | `walk_test.py`: a second console is looked for with Find, with the lock screen and without it, and every time its panel goes on or off is counted | PC | walk, walk-cards | test |
+| 169 | A sleeping console that another one looks for lights its screen once, keeps it lit for the twenty seconds it rings and goes back to sleep if nobody picks it up; muted, it rings all the same and is muted again | README | `walk_test.py`: a second console is looked for with Find, with the lock screen and without it, and every time its panel goes on or off is counted | PC | walk, walk-cards | test |
 
 ## The home screen's header
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 167 | While the beacon is on, every player sees this console's own tag in the home screen's header, on every panel, and it covers nothing there | README | `launcher_header_test.cpp`: the header laid out at every width from 240 to 640, both ways up, for the administrator and a player, with and without a battery, phones, a rotation lock and a card slot | source | host | test |
-| 168 | The player's name in the home screen's header is a button for the list of players, and the whole name is always in it, on every panel | README | `launcher_header_test.cpp`: the button for names of one to nine letters, narrow and wide, at every one of those widths and with every set of controls; that a press opens the players' screen, `walk_test.py`, which changes player by it with the keys | source, PC | host, walk, walk-cards | test |
+| 170 | While the beacon is on, every player sees this console's own tag in the home screen's header, on every panel, and it covers nothing there | README | `launcher_header_test.cpp`: the header laid out at every width from 240 to 640, both ways up, for the administrator and a player, with and without a battery, phones, a rotation lock and a card slot | source | host | test |
+| 171 | The player's name in the home screen's header is a button for the list of players, and the whole name is always in it, on every panel | README | `launcher_header_test.cpp`: the button for names of one to nine letters, narrow and wide, at every one of those widths and with every set of controls; that a press opens the players' screen, `walk_test.py`, which changes player by it with the keys | source, PC | host, walk, walk-cards | test |
 
 ## Leaving and joining Wi-Fi
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 169 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone | README, PRIVACY, DATA-FLOWS | `own_network_join_test.cpp` (the card images), `internet_requests_test.cpp` (a board, with the copy an old release left in the chip's own storage), `phone_guard_test.py` | source, PC | host, walk | test |
-| 170 | The setup's Wi-Fi step says whether the console is connected, and a network chosen there is joined and saved though its screen is left first | README | `internet_requests_test.cpp`, `phone_guard_test.py` | source, PC | host, walk | test |
+| 172 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone | README, PRIVACY, DATA-FLOWS | `own_network_join_test.cpp` (the card images), `internet_requests_test.cpp` (a board, with the copy an old release left in the chip's own storage), `phone_guard_test.py` | source, PC | host, walk | test |
+| 173 | The setup's Wi-Fi step says whether the console is connected, and a network chosen there is joined and saved though its screen is left first | README | `internet_requests_test.cpp`, `phone_guard_test.py` | source, PC | host, walk | test |
 
 ## A new console's sound and brightness
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 171 | A new console starts at medium sound and medium brightness, and stays there when the two questions are passed by or the setup is left; one that is in use and updated, or set up again, keeps the levels it has; under a television the brightness is whole | README | `start_levels_test.cpp` (which console is new, and the middle of every board's slider), `android_volume_test.cpp` (the medium reaches the tablet's own volume), `walk_test.py` (as it starts, after Next, after Skip and Leave setup, in Set up again and after Reset device), `walk_consoles_test.py` (a Raspberry Pi, and a console in use) | source, PC | host, walk, walk-cards | test |
+| 174 | A new console starts at medium sound and medium brightness, and stays there when the two questions are passed by or the setup is left; one that is in use and updated, or set up again, keeps the levels it has; under a television the brightness is whole | README | `start_levels_test.cpp` (which console is new, and the middle of every board's slider), `android_volume_test.cpp` (the medium reaches the tablet's own volume), `walk_test.py` (as it starts, after Next, after Skip and Leave setup, in Set up again and after Reset device), `walk_consoles_test.py` (a Raspberry Pi, and a console in use) | source, PC | host, walk, walk-cards | test |
 
 ## The signs in every header
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 172 | The signs in a header are one height, one line and the theme's own ink, and each says its state by its shape; the one colour is a low battery's red | README | `header_signs_test.cpp`: the drawn pixels of every sign in every state; `check_contrast.py`: the ink, what is not lit and the low battery on every ground a header has, in every theme | source | host, plan | test |
+| 175 | The signs in a header are one height, one line and the theme's own ink, and each says its state by its shape; the one colour is a low battery's red, and a low battery has a shape of its own as well | README | `header_signs_test.cpp`: the drawn pixels of every sign in every state; `check_contrast.py`: the ink, what is not lit and the low battery on every ground a header has, in every theme | source | host, plan | test |
 
 ## The way to the next level
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 173 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and neither the row nor its words cut short | README | `level_goal_test.cpp` (how many are full, how many more it says, and what is drawn in a room of every width), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
+| 176 | Every game with levels shows how far the next one is: a dot for each step in hand, all six on a step up, and neither the row nor its words cut short | README | `level_goal_test.cpp` (how many are full, how many more it says, and what is drawn in a room of every width), `check_game_libs.py` (no game with a level forgets it) | source | host, checks | test |
 
 ## Choose your profile
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 174 | Choose your profile shows each player as a bubble with their first letter and their name below, told apart by the letter and the name as well as by colour, and seen in every theme | README | `player_bubbles_test.cpp`: on every panel, both ways up, no bubble, name, pencil or padlock touches another; in every theme a bubble is 3:1 on the ground and its letter 4.5:1 on it | source | host | test |
-| 175 | The first time Guest is chosen after a start, the console says that Guest's scores are not saved, and only then | README | `walk_test.py`: the note is up the first time Guest is chosen, and never after another player or a second time | PC | walk, walk-cards | test |
+| 177 | Choose your profile shows each player as a bubble with their first letter and their name below, told apart by the letter and the name as well as by colour, and seen in every theme | README | `player_bubbles_test.cpp`: on every panel, both ways up, no bubble, name, pencil or padlock touches another; in every theme a bubble is 3:1 on the ground and its letter 4.5:1 on it | source | host | test |
+| 178 | The first time Guest is chosen after a start, the console says that Guest's scores are not saved, and only then | README | `walk_test.py`: the note is up the first time Guest is chosen, and never after another player or a second time | PC | walk, walk-cards | test |
+
+## Settings' sliders on a tablet
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 179 | On Android, where the tablet keeps its own brightness beside Braino's, Settings says so in words where the slider's caption is, and what would make the slider the tablet's | `host/android/CLAUDE.md` | By hand: on a tablet without Modify system settings, open Settings' Device tab and read the brightness caption; give the permission and read it again | Android | — | hand |
 
 ## Checks and tests that guard how it works
 
@@ -356,6 +365,9 @@ wrong underneath. Named here so this page lists every one.
   launcher's tiles, that their words stand inside them in every language, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to
   one tile.
+- `filled_picture_test.cpp`: a picture drawn a row or a column at a time
+  (Human Body's figure, Coin Flip's coin) has no gaps on any panel, and a
+  pie's wedges and spokes end on its rim.
 - `paint_clip_test.cpp`: what a clip and a screen's own viewport come to
   together, for a notice shown as a strip.
 - `qr_test.cpp`: the phones' join codes read on a phone.

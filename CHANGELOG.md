@@ -6,6 +6,60 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**A search that finds one game opens it by the remote's keys (issue 174).**
+The search's matches are cards, and the selectors on the PC build, the
+Raspberry Pi, the RG40XX V, Android and the Attaky Core take one to three
+cards beside buttons for something to look at, not a control. So a search
+that found one, two or three games, which is what a typed name usually
+finds, showed them and could not open any of them with the d-pad. Now
+every match is a stop whatever their number, dimmed ones too (they open
+the Compatibility screen), and the keypad's top row is one press from
+them. The selector stays on the keypad as letters are typed.
+`walk_test.py` searches for one game, opens it by keys, and searches for a
+name nothing has.
+
+**With a remote, the selector is already on what goes on (issue 157).**
+A screen came up with no selector, the first arrow only brought it up, and
+it came up on the first control, not on the one that goes on: the PIN pad,
+Wi-Fi's step, Finish, the player picker and the launcher each cost presses
+to reach what a person was always going to press. Now a screen names the
+control that goes on (`Ui::setNextStop()` in `src/ui/Stops.h`) and, when
+the last press was a key, the selector is on it as the screen comes up: the
+setup's Next on each step, or what lights it where it is dimmed, or Skip
+while nothing can (no console heard to name); the PIN pad's first key, then
+OK once four are in, and after a DEL it stays on DEL; the bubble of the
+player who is up in the picker, and OK on Guest's card; on the launcher,
+the game just left, on the page Home shows and no other, so OK on Next
+turns page after page. A screen that names nothing starts on its first
+control under its tabs, so Settings opens on its first setting. A question
+never starts on what cannot be undone. After a finger nothing appears by
+itself, and the first key brings the selector up on that same control. OK
+held down does not run on into the next screen: the ring is placed once it
+is let go. On the PC build, Linux and Android, and on the Attaky Core with
+its keys. Counted on the PC build with a remote's keys at 426x240, what the
+Raspberry Pi shows: the whole setup with its defaults went from 36 presses
+to 27, changing player from 7 to 5, and playing the same game again from 4
+to 2. `walk_consoles_test.py` holds the setup to its count, with five
+presses to spare.
+
+**Chess's status stays inside its box in Hindi (issue 169).** Held
+upright, the second line of the status beside End game ("... की चाल") ran
+off the bottom of the screen, and lying down it sat on the button. In a
+language whose letters carry marks above and below, the box is now as tall
+as its two lines; the rows of captured pieces give up the room and the
+board stays as it was. Every other language keeps the box it had.
+
+
+**Carry on? stands the way its game does (issue 168).** On a console held
+upright, the question asked on the way back into a game played upright --
+Flags, Math and the other games that turn with the console -- lay on its side,
+and so did an invitation's Play ...? in front of one. The splash before it already
+turned with its game; the question now does too. An invitation to a game
+other than the one kept is still asked lying down, because finding out which
+way that game is played would end the kept one. `kept_games_test.cpp` and a
+step of `walk_test.py` held upright hold it.
+
+
 **The signs in every header are one family (issues 149, 150, 152 and 153).**
 The padlock, speaker, phone, rotation lock, gear, Home, card, sync check,
 Bluetooth, Wi-Fi and battery were 13, 15, 18 and 20 rows tall, in green,
@@ -14,11 +68,25 @@ wide, in the theme's own ink, as in a phone's status bar. What a sign says, it
 says by its shape: Wi-Fi lights an arc for each step of signal, the clock has
 a tick once it is set and an exclamation mark until then, the card is full or
 an empty outline, and whatever is off has one slash through it. The one colour
-left is the battery's red, at 15% or below. Wi-Fi's fan is even on both sides,
+left is the battery's red, at 15% or below, and an exclamation mark beside the
+number says it as well, for themes whose red is faint and players who see
+colour differently. Wi-Fi's fan is even on both sides,
 Bluetooth's two triangles are one size, and the rotation lock is as large and
 as heavy as its neighbours, locked or not. What a finger presses has not
 moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
 sign in every state, and the mock-ups are drawn from those pixels.
+
+**The player's name on the home screen is a button (issue 160).** Pressing
+the name beside the Braino! mark opened the list of players before, and
+nothing showed it: the name was plain text. It stands in a button now, in the
+theme's own colours, with an arrow down after it where there is room. The
+name is never cut: the longest one, nine letters, is whole on every screen,
+for the administrator too, whose header also has the gear. Where room is
+short the arrow goes first, then the space either side of the name, then the
+larger writing. The four characters of this console's Bluetooth tag, under
+the name, are in a solid badge: they are there to be read, and pressing them
+does nothing. `test/host/launcher_header_test.cpp` lays the header out at
+every width from 240 to 640, both ways up, for names of one to nine letters.
 
 **Android 7 shows a translated line's words, and Roman's hint clears its box
 (issue 158).** On a Galaxy Tab A in Hindi, Flags' "Level 1" was an empty
@@ -50,6 +118,23 @@ boards' and the PC build's, to the tiles of 320x240, 341x256, 426x240,
 left a strip of the old tiles' colour in the gaps between them; it no longer
 does.
 
+**Human Body's figure is whole on the 4-inch board (issue 172).** The figure
+is drawn a row at a time, and at 480x320 a row of the picture is one or two
+rows of the panel, so every third one stayed ground and the body came out
+striped. A filled picture's rows now go from edge to edge and meet. Coin
+Flip's coin had the same gaps, down instead of across, and is whole too, and
+so are the hollows' shade in Mancala and the box lines in Microku. At 320x240
+nothing moves. `test/host/filled_picture_test.cpp` holds it on every panel
+shape.
+
+**Counting's and Percent's headings are whole at 480x320 (issue 173).** With
+the text drawn at the size of a stretched canvas, "How many objects?" lost
+the tails of its y and j to the line under it, and Percent's circle covered
+the foot of its question. The line under Counting's heading starts three rows
+lower, and Percent's circle stands nine rows lower in landscape, clear of the
+whole line. A pie's wedges and spokes end on its rim there too, in Percent and
+in Fractions: they ran past it at the sides.
+
 **Every quiz shows how far the next level is (issue 161).** Six dots stand
 beside the level: a right answer fills one, a miss empties two, and the
 sixth is the next level. Where a line is free the screen says it in words
@@ -67,6 +152,42 @@ where it fits. All of them are still kept, and Scores still lists the best.
 `src/games/LevelGoal.h` draws it for all 33 games that keep a level,
 `test/host/level_goal_test.cpp` tests what it says and draws, and
 `check_game_libs.py` fails on a game that forgets it.
+
+**On an Android tablet a quiz's words are one family of sizes (card 131).**
+A game's 320x240 canvas is stretched by a fraction on a tablet -- 1.6 times
+on the Galaxy Tab A -- and since 21 December its text grew with it, all
+three sizes alike. That put them 1 : 2 : 3.25 apart: small help lines, a
+middling question and very large answers on one screen. Now the platform
+says how much of that growth each size takes (`src/ui/TypeZoom.h`, one
+answer per platform): on Android Caption takes all of it, Text 0.9 and
+Display 0.7, so the help, the question and the answers are 26, 46 and 58 of
+the Tab A's pixels high instead of 26, 51 and 83. No size grows more than the
+canvas: a game fits its words in the canvas's units, and Caption at 1.1 of
+the growth, as first chosen, drew a fitted line a tenth wider than its room
+-- Chess's lobby in French by about 11 canvas pixels at each edge. Text is never drawn under
+its whole size, and no box moved. Grown words are also placed as the cell
+they are drawn in, and a middle datum by the middle of their capitals, so
+they are centred in their buttons: Botany's and Space's words sat 10 of the
+Tab A's pixels low in a 110-pixel answer, Math's numbers 8, and now sit
+within 3 either way. Every other
+platform answers all of it and places text as before,
+so the boards, the PC build, the Raspberry Pi and the RG40XX V draw exactly
+what they drew. The owner chose the sizes from a sheet of Roman Numerals,
+Botany, Space, Math and Flags drawn on the PC build at 512x384; tested by
+`test/host/type_zoom_test.cpp`; `BRAINO_TYPE_ZOOM=tablet` shows it on the
+PC build. Not yet seen on a tablet.
+
+**On Android, Settings says when its brightness is Braino's alone (issue
+155).** Braino's brightness slider is the tablet's brightness only where
+Android lets it write system settings. Without that the slider still dims
+Braino's own window, and looked as if it half worked. Now the caption above
+it says so in words, and what would change it: "Brightness: Braino's screen
+only. Allow Modify system settings". Once the permission is given the
+caption is "Brightness" again, within two seconds. A new per-platform
+interface, `src/hal/LevelReach.h`, answers; the boards, the PC build, the
+Raspberry Pis and the RG40XX V answer that the slider reaches the device, so
+their Settings are unchanged, and the sentence is in the Linux and Android
+translation tables alone. Not yet seen on a tablet.
 
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen
@@ -439,14 +560,14 @@ setup, and on 2026-12-24 for it to be a button beside Next rather than
 another word on it. A step that asks something now has four buttons under
 it: **Back**, **Leave setup**, **Skip** and **Next**. Next goes on and keeps
 what the step shows. Where there is nothing to keep yet it is dimmed: on
-Wi-Fi until a network is set up, and on naming the consoles nearby until one
-has a name. Skip goes on and changes nothing: a choice already made on the
-step stays, because each is stored as it is made. The administrator's PIN is
-the one question with no Skip: going on with 0000 is still asked in words
-("Keep 0000?"). Welcome, Privacy and Finish only say something, and the tour
-has End tour, so they have none either. Leave setup is what ends the whole
-setup, the name it already had behind the PIN, and it still asks before it
-ends anything.
+Wi-Fi until a network is set up or the device is on one already, as a tablet
+can be, and on naming the consoles nearby until one has a name. Skip goes on
+and changes nothing: a choice already made on the step stays, because each is
+stored as it is made. The administrator's PIN is the one question with no
+Skip: going on with 0000 is still asked in words ("Keep 0000?"). Welcome,
+Privacy and Finish only say something, and the tour has End tour, so they
+have none either. Leave setup is what ends the whole setup, the name it
+already had behind the PIN, and it still asks before it ends anything.
 
 **A console on a television with no Wi-Fi makes one for the phones.** The
 owner's decision of 2026-12-22, which replaces "no console makes a network

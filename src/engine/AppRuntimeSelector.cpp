@@ -152,8 +152,9 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
      * bar for the top bar's. */
     uint16_t ground = Ui::surface();
     uint16_t ink = Ui::text();
-    /* A glyph fills its CONTROL_H rect, so its ring goes round the outside,
-     * in the gap the header leaves between controls; Home's rect has room
+    /* A control's sign is SIGN_H tall in its CONTROL_H rect, too close to the
+     * edge for a ring inside, so its ring goes round the outside, in the gap
+     * the header leaves between controls; Home's rect has room
      * round its house, so its ring goes inside. */
     auto add = [&](const Rect& r, Focus::Ring ring = Focus::Ring::Around) {
         if (r.w > 0 && r.h > 0 && n < max) out[n++] = headerTarget(r, ground, ink, ring);
@@ -276,6 +277,99 @@ void BrainoApp::selectorFollowScreen() {
     sel_.drawn = false;
     sel_.dirty = false;
     sel_.script = SelectorState::Script::None;
+    /* After keys the new screen has it from the start, on what the screen
+     * names as the way on, or its first control (selectorPlace()). */
+    sel_.placeDue = sel_.keys;
+    sel_.placeDueAtMs = millis();
+}
+
+/* Scratch for one frame's controls. Static rather than on the loop task's
+ * stack: two tables of 64 are a couple of kilobytes, and only the loop task
+ * ever comes here, one call at a time. */
+static Focus::Target s_targets[Focus::MAX_TARGETS];
+static FocusMath::Box s_boxes[Focus::MAX_TARGETS];
+
+/* The control nearest the top left of the screen's content, leaving the
+ * header out -- and the tabs, when `pastTabs` and there is anything else:
+ * a screen comes up on its first setting, not its tab strip. -1 if every
+ * control is the header's. */
+static int firstOwnTarget(const Focus::Target* targets, const FocusMath::Box* boxes, int n,
+                          bool pastTabs = false) {
+    if (pastTabs) {
+        for (int i = 0; i < n; ++i) {
+            if (!targets[i].header && targets[i].ring != Focus::Ring::TabBar) break;
+            if (i == n - 1) pastTabs = false;   // nothing but tabs and the header
+        }
+    }
+    int first = -1;
+    int32_t best = 0;
+    for (int i = 0; i < n; ++i) {
+        if (targets[i].header) continue;
+        if (pastTabs && targets[i].ring == Focus::Ring::TabBar) continue;
+        const int32_t x = boxes[i].cx();
+        const int32_t y = boxes[i].cy() - TOP_BAR_HEIGHT;
+        const int32_t score = x * x + y * y;
+        if (first < 0 || score < best) {
+            first = i;
+            best = score;
+        }
+    }
+    return first;
+}
+
+/* How long a control a screen named is waited for before the selector goes
+ * to the first control instead, and how long a new screen is waited for at
+ * all: a game's splash has nothing of its own for a second and a half. */
+static constexpr uint32_t PLACE_WAIT_MS = 400;
+static constexpr uint32_t PLACE_GIVE_UP_MS = 4000;
+
+/* Issue 157: where the screen says a person goes next, as soon as it says so,
+ * when keys were the last thing used. Not while the selector is pressing
+ * something -- OK held from the screen before is not this screen's press. */
+/* The target, not the header's, holding the centre of the control the
+ * screen names (Ui::setNextStop()); -1 if it names none or it is not drawn. */
+static int namedTarget(const Focus::Target* targets, int n, bool& isNamed) {
+    Rect named;
+    isNamed = Ui::nextStop(named);
+    for (int i = 0; isNamed && i < n; ++i) {
+        if (!targets[i].header && targets[i].box.contains(centreX(named), centreY(named), 0)) return i;
+    }
+    return -1;
+}
+
+void BrainoApp::selectorPlace() {
+    if (Ui::nextStopEpoch() != sel_.placedEpoch) {
+        sel_.placedEpoch = Ui::nextStopEpoch();
+        sel_.placeDue = sel_.keys;
+        sel_.placeDueAtMs = millis();
+    }
+    if (!sel_.placeDue || !sel_.keys) {
+        sel_.placeDue = false;
+        return;
+    }
+    const uint32_t waited = millis() - sel_.placeDueAtMs;
+    if (waited > PLACE_GIVE_UP_MS) {
+        sel_.placeDue = false;
+        return;
+    }
+    if (sel_.script != SelectorState::Script::None) return;
+    Focus::Target* targets = s_targets;
+    const int n = selectorTargets(targets, Focus::MAX_TARGETS);
+    if (n == 0) return;
+    bool isNamed = false;
+    int to = namedTarget(targets, n, isNamed);
+    if (to < 0 && (!isNamed || waited > PLACE_WAIT_MS)) {
+        FocusMath::Box* boxes = s_boxes;
+        for (int i = 0; i < n; ++i) boxes[i] = toBox(targets[i]);
+        to = firstOwnTarget(targets, boxes, n, true);
+    }
+    if (to < 0) return;
+    sel_.placeDue = false;
+    if (sel_.on && sameBox(targets[to].box, sel_.sel.box)) return;
+    if (sel_.on) selectorErase();
+    sel_.on = true;
+    sel_.sel = targets[to];
+    sel_.dirty = true;
 }
 
 void BrainoApp::selectorPaintRing(const Focus::Target& t, bool on) {
@@ -332,12 +426,6 @@ void BrainoApp::selectorPaintRing(const Focus::Target& t, bool on) {
     Focus::setRecording(true);
 }
 
-/* Scratch for one frame's controls. Static rather than on the loop task's
- * stack: two tables of 64 are a couple of kilobytes, and only the loop task
- * ever comes here, one call at a time. */
-static Focus::Target s_targets[Focus::MAX_TARGETS];
-static FocusMath::Box s_boxes[Focus::MAX_TARGETS];
-
 void BrainoApp::selectorMove(int dx, int dy) {
     Focus::Target* targets = s_targets;
     const int n = selectorTargets(targets, Focus::MAX_TARGETS);
@@ -354,21 +442,13 @@ void BrainoApp::selectorMove(int dx, int dy) {
     for (int i = 0; i < n; ++i) boxes[i] = toBox(targets[i]);
 
     if (!sel_.on) {
-        /* The first press only brings the selector up, on the control nearest
-         * the top left of the screen's content, because nobody has seen where
-         * it is yet. */
-        int first = -1;
-        int32_t best = 0;
-        for (int i = 0; i < n; ++i) {
-            if (targets[i].header) continue;
-            const int32_t x = boxes[i].cx();
-            const int32_t y = boxes[i].cy() - TOP_BAR_HEIGHT;
-            const int32_t score = x * x + y * y;
-            if (first < 0 || score < best) {
-                first = i;
-                best = score;
-            }
-        }
+        /* The first press only brings the selector up, because nobody has
+         * seen where it is yet: on the control the screen names to go on
+         * with (issue 157), else the one nearest the top left of the
+         * screen's content. */
+        bool isNamed = false;
+        int first = namedTarget(targets, n, isNamed);
+        if (first < 0) first = firstOwnTarget(targets, boxes, n);
         if (first < 0) first = 0;
         sel_.on = true;
         sel_.sel = targets[first];
@@ -458,8 +538,11 @@ uint8_t BrainoApp::selectorFrame(TouchPoint& touch, const FrameKeys& keys) {
             sel_.on = false;
         }
         sel_.script = SelectorState::Script::None;
+        sel_.keys = false;
+        sel_.placeDue = false;
         return 0;
     }
+    if (pressed(Press) || (sel_.jobs.has(Move) && (held.dirs & ~prev.dirs) != 0)) sel_.keys = true;
 
     /* Every press, by name: one line, and the way to see which key is which
      * on a console nobody has mapped by hand. */
@@ -659,6 +742,7 @@ void BrainoApp::paintFaceShapes() {
 
 void BrainoApp::paintSelector(bool repainted) {
     selectorFollowScreen();
+    selectorPlace();
     if (repainted || sel_.shapesDue) {
         paintFaceShapes();
         sel_.shapesDue = false;

@@ -37500,6 +37500,11 @@ msgstr "इस कंसोल पर भेजा गया।"
 msgid "A game here already has its name"
 msgstr "यहाँ के एक खेल का यही नाम है"
 
+#: host/src/HostLevelNotes.h
+#, fuzzy
+msgid "Brightness: Braino's screen only. Allow Modify system settings"
+msgstr "चमक: केवल Braino की स्क्रीन। सिस्टम सेटिंग बदलने की अनुमति दें"
+
 #: host/src/HostParty.cpp
 #, fuzzy
 msgid "The words in this game are in English."

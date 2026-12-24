@@ -329,21 +329,26 @@ def battery_badge(d, cx, cy, pct=72, bg=None):
     shell = total - BATT_TERM_W
     bx, by = cx - total // 2, cy - BATT_H // 2
     bg = SURFACE if bg is None else bg
-    # Red when low, and only then.
-    out = read_on(ERROR, bg) if pct is not None and 0 <= pct <= 15 else ink_for(bg)
+    # Red when low, and only then: with an exclamation mark in place of the gauge.
+    low = pct is not None and 0 <= pct <= 15
+    out = read_on(ERROR, bg) if low else ink_for(bg)
     d.rectangle([bx, by, bx + shell - 1, by + BATT_H - 1], outline=out)
     d.rectangle([bx + shell, cy - 3, bx + shell + 1, cy + 3], fill=out)
     track_x = bx + 2
     track_y = by + BATT_H - 1 - BATT_TRACK_H
     track_w = shell - 4
-    if track_w > 2:
+    if track_w > 2 and not low:
         d.rectangle([track_x, track_y, track_x + track_w - 1, track_y + BATT_TRACK_H - 1], outline=out)
-    if pct > 0 and track_w > 2:
+    if pct > 0 and track_w > 2 and not low:
         gw = max(1, int(pct * (track_w - 2) / 100))
         d.rectangle([track_x + 1, track_y + 1, track_x + gw, track_y + BATT_TRACK_H - 2], fill=out)
-    penx = bx + (shell - 6 * len(text) + 1) // 2
+    before = 5 if low else 0
+    penx = bx + (shell - 6 * len(text) - before + 1) // 2
+    if low:
+        d.rectangle([penx, cy - 4, penx + 1, cy], fill=out)
+        d.rectangle([penx, cy + 3, penx + 1, cy + 4], fill=out)
     if text:
-        d.text((penx, cy - 6), text, font=F1, fill=out)
+        d.text((penx + before, cy - 4 if low else cy - 6), text, font=F1, fill=out)
 
 
 def ble_badge(d, cx, cy, bg=None):
@@ -5171,8 +5176,8 @@ def counting(picture="rods", shown=43, ask="How many dots?",
     f = F4 if d.textlength(top, font=F4) <= CNT_PROMPT_W else F2
     d.text((W / 2 - d.textlength(top, font=f) / 2, CNT_PROMPT_CY - (13 if f is F4 else 8)),
            top, font=f, fill=ACCENT if level_line else TEXT)
-    level_dots(d, 6, 64, goal)
-    d.text((W - 8 - d.textlength(stats, font=F1), 60), stats, font=F1, fill=MUTED)
+    level_dots(d, 6, 67, goal)
+    d.text((W - 8 - d.textlength(stats, font=F1), 63), stats, font=F1, fill=MUTED)
     x, y, w, h = CNT_PANEL
     d.rounded_rectangle([x, y, x + w, y + h], 8, fill=PANEL, outline=OUTLINE)
     _cnt_picture(d, picture, shown)
@@ -6876,8 +6881,8 @@ def percent(goal=3):
     q = "What percent?"   # PercentCircleGame: font 4, centred on x=160, y=60
     d.text((160 - d.textlength(q, font=F4) / 2, 48), q, font=F4, fill=MUTED)
 
-    # Draw circle at (96, 130) with radius 62
-    cx, cy, r = 96, 130, 62
+    # Draw circle at (96, 139) with radius 62
+    cx, cy, r = 96, 139, 62
 
     # Draw the circle background and outline
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(81, 113, 147), outline=BLUE)
@@ -6935,7 +6940,7 @@ def percent_make():
     q = "Shade 70%"
     d.text((160 - d.textlength(q, font=F4) / 2, 48), q, font=F4, fill=MUTED)
 
-    cx, cy, r = 96, 130, 62
+    cx, cy, r = 96, 139, 62
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(81, 113, 147), outline=BLUE)
     for angle in range(-90, -90 + 162, 3):  # 45% of 360 = 162 degrees
         a, b = math.radians(angle), math.radians(angle + 3)

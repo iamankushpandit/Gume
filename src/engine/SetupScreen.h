@@ -191,6 +191,11 @@ private:
     void drawFooter(GameHost& host);
     void drawWords(GameHost& host);
     void drawCell(Ui::Renderer& tft, const Cell& c);
+    /* Where a person goes next on what is up (Ui::setNextStop(), issue 157):
+     * Next where it can be pressed, else what lights it; the pad's first
+     * digit and then its OK; the safe answer to a question. Said after every
+     * paint, as the footer says its Next for the page key. */
+    void nameNextStop(GameHost& host);
 
     /* ---- SetupSteps.cpp ---- */
     void stepWords(GameHost& host, Words& out);
@@ -213,6 +218,10 @@ private:
     void entryWords(GameHost& host, Words& out);
     bool entryCell(GameHost& host, uint8_t i, Cell& out);
     void entryPress(GameHost& host, uint8_t i);
+    /* The pad's key to go to: its first digit, and OK once four are in. */
+    uint8_t padNextKey() const;
+    static constexpr uint8_t NO_KEY = 0xFF;   // padNextKey(): name none
+    bool padTyped_ = false;   // a key pressed since the pad opened
     void typeDigit(GameHost& host, int8_t digit);
     void enterPin(GameHost& host);
     void drawPinDots(GameHost& host);

@@ -92,6 +92,14 @@ public:
     /* The game the arena holds, or 0xFF for none. */
     uint8_t arena() const { return arena_; }
 
+    /* Whether building the game at index would end a game that is kept:
+     * the arena holds another one, kept for somebody. A screen in front of
+     * a game (Carry on?, an invitation) asks that game which way up it is
+     * played, and must not build it to ask if this is true. */
+    bool keepsAnother(uint8_t index) const {
+        return arena_ < N && arena_ != index && entries_[arena_].how != How{};
+    }
+
 private:
     Entry entries_[N] = {};
     uint8_t arena_ = 0xFF;

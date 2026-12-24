@@ -37500,6 +37500,11 @@ msgstr "Envoyé à cette console."
 msgid "A game here already has its name"
 msgstr "Un jeu d'ici porte déjà son nom"
 
+#: host/src/HostLevelNotes.h
+#, fuzzy
+msgid "Brightness: Braino's screen only. Allow Modify system settings"
+msgstr "Luminosité : écran de Braino seul. Autorisez Modifier paramètres système"
+
 #: host/src/HostParty.cpp
 #, fuzzy
 msgid "The words in this game are in English."

@@ -466,7 +466,8 @@ microSD card of 1 GB or more, a television with HDMI and a power supply,
   passes its keys on over HDMI-CEC (not every one does); a **USB keyboard**;
   or a **USB gamepad**. A keyboard or gamepad goes in the port marked USB,
   not PWR, through a micro-USB OTG adapter. The first-time setup and joining
-  Wi-Fi are done with it.
+  Wi-Fi are done with it. Each screen comes up with the selector already on
+  the button that goes on, so going on is OK.
 - **To play**, the same, or **a phone on the same Wi-Fi network** as the
   console, with nothing to install: it scans the code the television shows
   and is the buzzer in group games, and a remote as well once the four digits
@@ -1322,7 +1323,7 @@ slider. Under a television only the sound does: the light there is the
 television's own.
 
 Each choice is in force as it is made. **Next** goes on and keeps what the
-screen shows. Where there is nothing to keep yet -- no network set up, no
+screen shows. Where there is nothing to keep yet -- no Wi-Fi network, no
 console in the room named -- it is dimmed until there is. **Skip** goes on to
 the next question and changes nothing: a choice already made on the screen
 stays, because each is stored as it is made. The PIN is the one question that
@@ -1983,8 +1984,8 @@ is not a figure anyone can read, and "how long have I got?" is a number
 question. Underneath the digits a two-pixel gauge still runs along the inside
 of the shell, so the analogue cue is there too. It is in the same ink as
 every other sign in the header until the battery is at **15%** or below, when
-shell, digits and gauge all go red: it is the only colour up there, which is
-what makes *charge me* visible across a room.
+shell and digits go red: it is the only colour up there, which is what makes
+*charge me* visible across a room.
 
 **The header's signs are one family**, as in a phone's status bar: the same
 height, the same line and the theme's own ink, on every console. Each says its
@@ -2017,9 +2018,11 @@ number centred inside it, so it does not shrink as the battery drops from 10%
 to 9%. The status rows around it are still laid out from its measured width,
 because a board with no battery sense shows no icon at all.
 
-At **15% or less** a [notice](#notices) says so too, on whatever screen is
-open: *Battery low - time to charge*, and *Battery empty - plug in the
-charger* at 5%. It shows for six seconds and repeats every two minutes, so it
+At **15% or less** it turns red, and an exclamation mark stands beside the
+number in place of the gauge, unless the console knows it is on the charger
+and shows its bolt there. A [notice](#notices) says so too, on whatever
+screen is open: *Battery low - time to charge*, and *Battery empty - plug in
+the charger* at 5%. It shows for six seconds and repeats every two minutes, so it
 stays a warning rather than becoming furniture. A board cannot tell that it is
 charging, so there the notice goes by the percentage alone and stops once the
 reading climbs back above 15%. A console that can tell shows none while it is
@@ -2990,6 +2993,8 @@ src/
     ScreenTurnsEsp32.cpp  a board's: yes
     PanelLamp.h         whether the light behind the screen is ours to set (a television's is not)
     PanelLampEsp32.cpp  a board's: yes, with a backlight pin in its profile
+    LevelReach.h        whether Settings' brightness reaches the whole device
+    LevelReachEsp32.cpp a board's: it does
     StartLevels.h       the sound and brightness a new console starts with (pure)
     SecretStore.h       how the Wi-Fi password is kept, for About's page on it
     SecretStoreEsp32.cpp  a board's: readable, in plain flash
@@ -3031,6 +3036,8 @@ src/
     LogoMask.cpp        the product mark, generated -- see tools/gen_logo_mask.py
     PanelArt.h          the mark drawn by a platform that can do better than the mask
     PanelArtEsp32.cpp   a board's: it cannot, the mask is the art
+    TypeZoom.h          how much each size of text grows on a stretched game canvas
+    TypeZoomEsp32.cpp   a board's: every size alike, as the canvas
     LauncherLayout.cpp  launcher header, profile and tile geometry
     GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)

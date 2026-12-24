@@ -54,7 +54,7 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  Rect{0, 226, w, 32}}
         : Layout{222, 18, 226,
                  48, 34, 60,
-                 96, 130, 62,
+                 96, 139, 62,
                  164, 96, 70, 38, 76, 44,
                  2,
                  Rect{164, 152, 34, 34}, Rect{200, 152, 38, 34}, Rect{240, 152, 34, 34},
@@ -78,6 +78,11 @@ static_assert(PORT.optX + 3 * PORT.optCol + PORT.optW + 12 <= GAME_CANVAS_HEIGHT
                   PORT.ok.y + PORT.ok.h + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
               "the portrait answers or controls would leave the canvas");
 static_assert(2 * (PORT.circleR + 3) <= GAME_CANVAS_HEIGHT - 16, "the portrait circle is wider than the canvas");
+/* Landscape's circle stands under the question, below the whole height of a
+ * line of font 4: it covered the foot of "Shade 50%". */
+static_assert(LAND.promptCy + 13 < LAND.circleCy - LAND.circleR - 3 &&
+                  LAND.circleCy + LAND.circleR + 3 < LAND.statusY,
+              "the landscape circle would touch the question or the counters");
 static_assert(LAND.statusY + LAND.statusH <= GAME_CANVAS_HEIGHT, "the landscape counters would leave the canvas");
 /* An answer is a percentage or a whole number, "100%" at its widest: 34px of
  * font 2 on a portrait button's 38. The level line is held to LEVEL_LINE_MAX
@@ -162,24 +167,9 @@ void PercentCircleGame::answer(AppContext& host, bool right, int8_t pressed) {
 }
 
 void PercentCircleGame::fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const {
-    /* Pre-correct the radius per axis so the wedge lands on the circle that
-     * fillCircle actually drew.
-     *
-     * The renderer may scale x and y by different amounts -- on a 480x320
-     * panel the game canvas stretches 1.5 across and 1.333 down. fillCircle
-     * takes a single radius and uses the average of the two, so it stays a
-     * circle. These wedge points are computed here in canvas space and then
-     * scaled independently, so without this they land on an ellipse instead:
-     * the fill bulges past the rim at the sides and falls short at the top and
-     * bottom, which is what made the arcs look wrong rather than merely
-     * mis-sized. Dividing by each axis and multiplying by the average puts
-     * both back on the same circle. On a board where the scales are equal --
-     * every board today -- avg/sx and avg/sy are 1 and this is the old code. */
-    const float avg = tft.imageScale();
-    const float sxAxis = tft.imageScaleX();
-    const float syAxis = tft.imageScaleY();
-    const float rx = (sxAxis > 0.0f) ? radius * avg / sxAxis : static_cast<float>(radius);
-    const float ry = (syAxis > 0.0f) ? radius * avg / syAxis : static_cast<float>(radius);
+    /* On the circle fillCircle() drew, whatever the panel's shape. */
+    const float rx = tft.rimX(radius);
+    const float ry = tft.rimY(radius);
 
     const float step = PI / 24.0f;
     float angle = startAngle;
@@ -224,8 +214,8 @@ void PercentCircleGame::drawCircle(Ui::Renderer& tft, uint8_t percent, bool high
 
     for (uint8_t i = 0; i < 10; ++i) {
         const float angle = -PI / 2.0f + i * TWO_PI / 10.0f;
-        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * radius);
-        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * radius);
+        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * tft.rimX(radius));
+        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * tft.rimY(radius));
         tft.drawLine(cx, cy, x, y, Ui::rgb(100, 150, 200));
     }
 }

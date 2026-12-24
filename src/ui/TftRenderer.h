@@ -16,6 +16,7 @@
 #include "ui/PaintClip.h"
 #include "ui/PanelArt.h"
 #include "ui/Renderer.h"
+#include "ui/TypeZoom.h"
 
 namespace Ui {
 
@@ -134,6 +135,7 @@ public:
     void setTextSize(uint8_t size) override { textSize_ = size < 1 ? 1 : size; }
     bool zoomsText() override { return PanelArt::zoomsText(); }
     void setTextZoom(uint16_t permille) override { PanelArt::setTextZoom(tft_, permille); }
+    uint16_t typeZoom(uint8_t role) override { return TypeZoom::onStretch(role); }
     int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) override {
         if (needsLangFont(text)) {
             return LangFont::draw(tft_, text, x, y, font, textSize_, datum_, fg_, bg_);

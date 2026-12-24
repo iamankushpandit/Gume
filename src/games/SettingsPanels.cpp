@@ -13,6 +13,7 @@
 #include "engine/Savers.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
+#include "hal/LevelReach.h"
 #include "hal/ScreenTurns.h"
 #include "hal/SystemSuspend.h"
 #include "ui/Lang.h"
@@ -369,8 +370,9 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
         tft.drawString(tr("Settings locked. Only Admin can change."), 8,
                        static_cast<int16_t>(brightRect().y - 10), Ui::Type::Caption);
     } else {
+        const char* reach = LevelReach::brightnessNote();
         tft.drawString(confirmReset_ ? tr("Erases scores, names, Wi-Fi and settings")
-                                 : tr("Brightness"), 8,
+                                 : (reach ? tr(reach) : tr("Brightness")), 8,
                        static_cast<int16_t>(brightRect().y - 10), Ui::Type::Caption);
         tft.setTextDatum(TR_DATUM);
         snprintf(label, sizeof(label), "%u%%", board.brightness());

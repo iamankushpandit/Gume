@@ -44,9 +44,8 @@ void drawBead(Ui::Renderer& tft, int16_t x, int16_t y, uint8_t i) {
 /* The recessed look: a darker band along the top of a hollow, inset far
  * enough that it stays inside the rounded corners. */
 void shadeHollow(Ui::Renderer& tft, const Rect& r) {
-    tft.drawFastHLine(r.x + 6, r.y + 2, r.w - 12, hollowShade());
-    tft.drawFastHLine(r.x + 5, r.y + 3, r.w - 10, hollowShade());
-    tft.drawFastHLine(r.x + 5, r.y + 4, r.w - 10, hollowShade());
+    tft.fillCells(r.x + 6, r.y + 2, r.w - 12, 1, hollowShade());
+    tft.fillCells(r.x + 5, r.y + 3, r.w - 10, 2, hollowShade());
 }
 
 /* A label that is news, not a control: flat, with no outline and no shadow,

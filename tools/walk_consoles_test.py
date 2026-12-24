@@ -33,7 +33,14 @@ that turns and takes cards. This makes short starts of the others:
     its administrator is offered the tour, and it is as loud and as bright as
     it was. Every start above is a new console's and begins at medium sound
     and medium brightness -- but under a television at the whole brightness,
-    because the light of that screen is the television's own.
+    because the light of that screen is the television's own;
+  * a computer that is on Wi-Fi through its own system, with no network
+    chosen in Braino, as a tablet can be too. The radio is
+    phone_guard_test.py's, which only pretends. The setup's Wi-Fi step says
+    Connected and Next goes on; while that network is away, Next is dimmed.
+
+Each start goes through the setup by the remote's keys, and counts the
+presses, which may be no more than SETUP_PRESSES says (issue 157).
 
 With --apps the setups of the consoles that take a card give a player its
 games, one by one, before any launcher has been up, and that player has them
@@ -65,6 +72,7 @@ import time
 from pathlib import Path
 
 import walk_test
+from phone_guard_test import pretend_radio
 from walk_test import Console, Walk, card_titles, stop
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,7 +80,8 @@ PANEL = "1280x720"
 PI = ROOT / "host" / "consoles" / "raspberrypi-zero-2-w.conf"
 PORTAL = ROOT / "host" / "android" / "consoles" / "meta-portal-plus.conf"
 WAYS_UP = ("Landscape", "Portrait", "Landscape 180", "Portrait 180")
-ORIENTATION, GAMES, TOUR = 3, 11, 14      # SetupFlow.h's steps, by the numbers they are stored under
+# SetupFlow.h's steps, by the numbers they are stored under.
+ORIENTATION, WIFI, SOUND, GAMES, TOUR = 3, 6, 8, 11, 14
 STORED_KEYS = ("layoutMode", "screenFlip")
 # What a console in use has not stored when it is given this program: the
 # setup's step, which came later, and the two levels nobody ever changed.
@@ -80,6 +89,16 @@ NEVER_STORED = ("setupStage", "sndVol", "bright")
 # What each place says of games from a card, and says nowhere else.
 TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unticked.")
 ABOUT_CARDS = "Games from a card"
+# The most presses of the remote's keys the setup may take from its first
+# screen to its last, going on by its own button each time, by start and
+# whether it takes cards: issue 157 brought them from 39 and 38 down to 27
+# and 26. Each ceiling is that count and five more, because a press can be
+# lost or sent again on a slow runner and the walk's wake() presses Down
+# while a named control is still being waited for; the 39 and 38 of before
+# are still well over it. A start not listed -- the ones with card games
+# on -- is counted and said, and not yet held. A change that needs more
+# says why here, with the new number.
+SETUP_PRESSES = {("no profile", False): 27 + 5, ("Raspberry Pi", False): 26 + 5}
 
 
 # The games the Raspberry Pi does not play (test/host/game_needs_test.cpp).
@@ -153,10 +172,19 @@ class Start(Walk):
         self.cable("profile-add Ann")
         met: set[int] = set()
         tour = ""
+        pressed = {"n": 0, "counting": True}
+        plain = self.c.press
+
+        def press(key, hold=0.07):
+            pressed["n"] += pressed["counting"]
+            return plain(key, hold)
+        self.c.press = press
         for _ in range(60):
             step = self.step()
             if step == GAMES and step not in met:
+                pressed["counting"] = False   # giving Ann her games is the check's, not the setup's
                 self.anns_games()
+                pressed["counting"] = True
                 self.where = f"{self.name}: the setup"
             met.add(step)
             go_on = next((n for n in ("Start", "Next", "Keep 0000", "Yes", "Finish", "Done", "Skip")
@@ -166,8 +194,14 @@ class Start(Walk):
                 break
             if self.step() == TOUR:
                 tour += " " + self.said()
+        self.c.press = plain
         if self.s["screen"] == "Setup":
             self.fail(f"it does not end (on step {self.step()}, with {self.names()})")
+        most = SETUP_PRESSES.get((self.name, self.cards))
+        print(f"  the setup took {pressed['n']} presses"
+              f"{f' (at most {most})' if most is not None else ''}", flush=True)
+        if most is not None and pressed["n"] > most:
+            self.fail(f"the setup took {pressed['n']} presses of the remote's keys, more than {most}")
         self.expect(ORIENTATION in met, self.turns, "the step about which way up the screen is")
         self.expect(GAMES in met, True, "the step about the players' games")
         if "Every game has a tile." not in tour:
@@ -192,6 +226,34 @@ class Start(Walk):
         self.wait_screen("Launcher")
         self.expect(self.wait(lambda: "Press here for a tour." in self.said()), True,
                     "the administrator's offer of the tour")
+
+    def on_wifi_already(self, joined: Path):
+        """On a network while the file `joined` is there, and none chosen in
+        Braino. Being connected is something to go on with, and what the step
+        says and what its Next does change together. The step after it is the
+        sound: the clock is the system's, so no time zone is asked."""
+        self.at("the setup's Wi-Fi step")
+        if not self.wait_screen("Setup", limit=walk_test.START_WAIT):
+            return
+        for _ in range(10):
+            if self.step() == WIFI:
+                break
+            self.listen()
+            self.choose(next((n for n in ("Start", "Keep 0000") if self.find(n) >= 0), "Next"))
+        for on, says in ((True, "Connected"), (False, "No network yet"), (True, "Connected")):
+            if self.step() != WIFI:
+                self.fail(f"not on the Wi-Fi step (on step {self.step()}, with {self.names()})")
+                return
+            joined.touch() if on else joined.unlink()
+            self.wait(lambda: says in self.said() and (self.find("Next") >= 0) == on, 15)
+            self.expect(says in self.said(), True, repr(says))
+            self.asking(WIFI, answered=on)
+            self.listen()
+            self.c.press("next")
+            if self.step() != (SOUND if on else WIFI):
+                self.fail(f"{says!r}, and the page key leads to step {self.step()}")
+            elif on:
+                self.choose("Back")
 
     def anns_games(self):
         """The list Ann's games are given from, one by one. About is ticked,
@@ -470,13 +532,27 @@ def used(binary: str, tmp: Path, shots: Path | None) -> list[str]:
         return [f"in use: the first console did not store all of {', '.join(NEVER_STORED)}, to leave out here"]
     kept = [line for line, key in zip(lines, keys) if key not in NEVER_STORED + STORED_KEYS]
     (data / "nvs.txt").write_text("".join(kept), encoding="utf-8")
+    return short(binary, data, shots, "in use", Start.in_use)
+
+
+def connected(binary: str, tmp: Path, shots: Path | None) -> list[str]:
+    """The start of a computer that is on Wi-Fi before Braino is."""
+    radio, data = tmp / "radio", tmp / "connected"
+    data.mkdir()
+    told = pretend_radio(radio)     # its tools, and not the television that test is for
+    return short(binary, data, shots, "connected", lambda walk: walk.on_wifi_already(radio / "joined"),
+                 {name: told[name] for name in ("PATH", "BRAINO_WIFI_IFACE")})
+
+
+def short(binary: str, data: Path, shots: Path | None, name: str, what, extra: dict | None = None) -> list[str]:
+    """One console, started on `data`, for one thing to be looked at."""
     try:
-        console = Console(binary, data, PANEL, extra={"BRAINO_WORDS_LOG": "1"})
+        console = Console(binary, data, PANEL, extra={"BRAINO_WORDS_LOG": "1", **(extra or {})})
     except (RuntimeError, OSError) as e:
-        return [f"in use: {e}"]
-    walk = Start(console, shots, "in use", True, False, {})
+        return [f"{name}: {e}"]
+    walk = Start(console, shots, name, True, False, {})
     try:
-        walk.in_use()
+        what(walk)
     except (RuntimeError, OSError) as e:
         walk.fail(str(e))
     tail = stop(console, walk)
@@ -615,7 +691,8 @@ def main() -> int:
                 print("the program's last lines:")
                 print("\n".join("    " + t[:200] for t in tail))
         failures += used(args.binary, Path(tmp), args.shots)
-    print(f"\n{len(starts) + 1} consoles started, {checked} screens checked, {len(failures)} failures")
+        failures += connected(args.binary, Path(tmp), args.shots)
+    print(f"\n{len(starts) + 2} consoles started, {checked} screens checked, {len(failures)} failures")
     for f in failures:
         print("  FAIL", f)
     return 1 if failures else 0

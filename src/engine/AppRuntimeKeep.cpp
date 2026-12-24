@@ -274,12 +274,31 @@ void BrainoApp::enterApp(const AppDefinition& app, bool carryOn, uint32_t awayMs
     activeGame_->clearDirty();
 }
 
+/* A screen in front of a game comes up the way the game will: a game played
+ * upright is asked about upright (issue 168). Only a game already built is
+ * asked as it stands -- the one the arena holds, or a game from a card, which
+ * has an instance of its own. Any other game is built to be asked, as its
+ * splash builds it, unless that would end a game kept in the arena: then the
+ * question is asked lying down, and the game turns when it is opened. That
+ * is only an invitation to a game other than the one kept; Carry on? is
+ * always in front of the game the arena holds. */
+bool BrainoApp::playsUpright(const AppDefinition& app) {
+#if GUME_CARD_GAMES
+    if (WasmShelf::runsWasm(app)) return app.game(games_).playsInPortrait();
+#endif
+    const uint8_t i = keptIndex(app);
+    if (i == 0xFF) return false;        // no game in the arena: a system app
+    if (kept_.arena() == i) return app.game(games_).playsInPortrait();
+    if (kept_.keepsAnother(i)) return false;
+    return gameFor(app).playsInPortrait();
+}
+
 /* The question, in front of the game it is about. The game is the active
  * app already -- its title is in the top bar, its canvas and rotation are
  * the ones in force -- but it has not been touched: neither begin() nor
  * resume() runs until the player has answered. */
 void BrainoApp::askCarryOn(const AppDefinition& app) {
-    carryOn_.offer(app);
+    carryOn_.offer(app, playsUpright(app));
     activeGame_ = &carryOn_;
     view_ = View::Game;
     activeApp_ = &app;

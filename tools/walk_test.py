@@ -45,7 +45,8 @@ button for a whole set of games and apps gives nobody a game from a card.
 
 Last, on the smallest panel, the arrows go from the launcher's tiles to the
 letters beside them, over every one and back, and a letter and the search are
-pressed.
+pressed. Then, held upright, Flags is left with a flag answered and opened
+again, and Carry on? has to stand upright in front of it, as Flags does.
 
 A second console is started beside it, on a small panel held upright. Its
 setup is left by Leave setup, and then it is the console in the room that the
@@ -383,6 +384,9 @@ class Console:
         env.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", BRAINO_DATA_DIR=str(data),
                    BRAINO_PANEL=panel, BRAINO_PHONES="listen", BRAINO_PHONE_CODE=PAIRING_CODE,
                    BRAINO_WALK_LOG="1", BRAINO_SEED="7",
+                   # No interface has this name. A computer that is on Wi-Fi
+                   # through its own system would have the setup say so.
+                   BRAINO_WIFI_IFACE="no-radio",
                    ASAN_OPTIONS="detect_leaks=0:abort_on_error=0:handle_abort=1", UBSAN_OPTIONS="print_stacktrace=1")
         if pose:
             env["BRAINO_POSE"] = pose   # a motion sensor: Settings offers Auto, the header a rotation lock
@@ -929,7 +933,8 @@ class Walk:
 
     def setup_wifi(self):
         """With no network there is nothing for Next to go on with, and the page
-        key does nothing either. Once one is set up -- over the cable here, and
+        key does nothing either (walk_consoles_test.py has a console that is on
+        one already, with none set up here). Once one is set up -- over the cable here, and
         nothing answers to its name -- Next goes on, to the time zone, which is
         asked only now. It is forgotten again, so that the rest of the walk has
         a console with no network, and only Skip goes on from here."""
@@ -1724,6 +1729,37 @@ class Walk:
         self.wait(lambda: self.find("Guest") >= 0, 3.0)
         self.home()
 
+    def practises(self, who: str):
+        """A visit to Math's Practice: a level picked, a sum answered, Home.
+        Practice is what writes a player's file, which guest_kept_nothing()
+        and Reset device read, and the walk through the tiles need not come
+        by it: OK on a game's first screen is Play. As Guest nothing of it
+        may be stored."""
+        self.at(f"Math's Practice as {who}")
+        for _, tiles in self.pages():
+            box = next((b for n, b in tiles if n == "Math"), None)
+            if box is not None:
+                self.choose(box)
+                break
+        else:
+            self.fail("no Math tile on any page")
+            return
+        self.wait(lambda: self.find("Practice") >= 0 or self.find("New game") >= 0)
+        if self.find("New game") >= 0:
+            self.choose("New game")
+        if not self.wait(lambda: self.find("Practice") >= 0) or not self.choose("Practice"):
+            self.fail(f"no Practice to choose (on {self.s['screen']!r}, with {self.names(False)})")
+            return
+        self.c.settle(0.3)
+        level = next((b["b"] for b in self.boxes if not b["h"] and b["n"] != "Back"), None)
+        if level is None or not self.choose(level):
+            self.fail(f"no level to practise (with {self.names(False)})")
+            return
+        answers = lambda: [b["b"] for b in self.boxes if not b["h"] and b["n"].isdigit()]
+        if not self.wait(lambda: len(answers()) >= 4) or not self.choose(answers()[0]):
+            self.fail(f"no sum to answer (with {self.names(False)})")
+        self.home()
+
     def own_theme(self, player: str, slot: int):
         """README: the administrator may give a player a theme of their own,
         and the screen that asks for a profile is in the console's all the
@@ -2213,6 +2249,166 @@ def check_letters(walk: "Walk"):
     search = min((b["b"] for b in rail() if not b["n"]), key=lambda box: (box[0], box[1]))
     walk.choose(search)
     walk.wait_screen("Search")
+    check_search_by_keys(walk, rail)
+    check_named_tile(walk, rail)
+
+
+KEYPAD_KEYS = set("1234567890QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm") | {
+    "abc", "ABC", "SPACE", "DEL", "OK"}
+
+
+def search_type(walk: "Walk", words: str) -> bool:
+    """Letters typed on the search's own keypad, by the remote."""
+    for letter in words:
+        key = next((b["b"] for b in walk.boxes if not b["h"] and b["n"].lower() == letter.lower()), None)
+        if key is None or not walk.choose(key):
+            walk.fail(f"no key {letter!r} on the search's keypad (has {walk.names(False)})")
+            return False
+    return True
+
+
+def check_search_by_keys(walk: "Walk", rail):
+    """A search that finds one game opens it by the remote, and one that finds
+    none leaves nothing to press but the keypad (issue 174). A match is a card,
+    and the selectors took fewer than four cards beside the keypad's buttons
+    for pictures, so one to three matches could not be reached by keys."""
+    walk.at("A search that finds one game, and one that finds none, by keys")
+    from app_registry_parser import playable_apps
+    titles = [a.title for a in playable_apps()]
+    game = next((t for t in ("Vepoly", "Mancala", "Ludo") if t in titles), None)
+    if game is None:
+        walk.fail("none of the games this check searches for is in the catalogue")
+        return
+    if not search_type(walk, game):
+        return
+    walk.wait(lambda: any(b["n"].startswith(game) for b in walk.boxes if not b["h"]), 3)
+    found = [b["n"] for b in walk.boxes if not b["h"] and b["n"] not in KEYPAD_KEYS]
+    if found != [game]:
+        walk.fail(f"searching for {game!r} by keys, the stops beside the keypad are {found}")
+        return
+    if not walk.choose(game) or not walk.wait(lambda: walk.s["screen"] not in ("Search", ""), 8):
+        walk.fail(f"OK on {game!r}, the one match, does not open it (on {walk.s['screen']!r})")
+        return
+    walk.home()
+    walk.choose(min((b["b"] for b in rail() if not b["n"]), key=lambda box: (box[0], box[1])))
+    if not walk.wait_screen("Search") or not search_type(walk, "QXZ"):
+        return
+    walk.c.settle(0.4)
+    found = [b["n"] for b in walk.boxes if not b["h"] and b["n"] not in KEYPAD_KEYS]
+    if found:
+        walk.fail(f"a search that finds nothing has stops beside the keypad: {found}")
+    print(f"  {game!r} found and opened by keys; QXZ found nothing", flush=True)
+
+
+def check_named_tile(walk: "Walk", rail):
+    """The launcher names the game just left for the selector, on the page
+    Home shows and no other (issue 157). A game on the fourth page opened
+    through the search comes back to the first page, and OK on Next then
+    turns page after page: the ring never leaves Next for that game's tile
+    when its page comes up, so OK never opens it."""
+    walk.at("Next, pressed again and again after a game from the search")
+    walk.home()
+    pages = [tiles for _, tiles in walk.pages()]
+    if len(pages) < 6:
+        walk.fail(f"the launcher has {len(pages)} pages here; this needs six")
+        return
+    from app_registry_parser import playable_apps
+    titles = [a.title for a in playable_apps()]
+    # A tile is named by its words, and some are an icon's. One letter is
+    # typed, the first of a game whose letter four games start with: the
+    # host takes fewer than four cards beside a button for things to look
+    # at, and a match is a card.
+    game = next((name for name, _ in pages[3] if name in titles
+                 and sum(t[0].lower() == name[0].lower() for t in titles) >= 4), None)
+    if game is None:
+        walk.fail(f"no tile on the fourth page to search for ({[n for n, _ in pages[3]]})")
+        return
+    for _ in walk.pages():       # back to the first page
+        break
+    walk.choose(min((b["b"] for b in rail() if not b["n"]), key=lambda box: (box[0], box[1])))
+    if not walk.wait_screen("Search"):
+        return
+    for letter in game[:1]:
+        key = next((b["b"] for b in walk.boxes if not b["h"] and b["n"].lower() == letter.lower()), None)
+        if key is None or not walk.choose(key):
+            walk.fail(f"no key {letter!r} on the search's keypad (has {walk.names(False)})")
+            return
+    walk.choose("OK")           # the keypad's room goes to the matches
+    walk.wait(lambda: any(b["n"].startswith(game) for b in walk.boxes if not b["h"]), 3)
+    chip = next((b["b"] for b in walk.boxes if not b["h"] and b["n"].startswith(game)), None)
+    if chip is None or not walk.choose(chip):
+        walk.fail(f"the search did not find {game!r} (has {walk.names(False)})")
+        return
+    walk.wait(lambda: walk.s["screen"] not in ("Search", "Splash", ""), 8)
+    walk.home()
+    if walk.tiles() != pages[0]:
+        walk.fail(f"Home after {game!r} from the search is not the first page "
+                  f"({[n for n, _ in walk.tiles()]})")
+        return
+    if not walk.go("Next"):
+        return
+    for page in range(1, 5):
+        walk.c.press("ok", 0.12)
+        walk.c.settle(0.35)
+        on = walk.boxes[walk.s["sel"]]["n"] if walk.s["sel"] >= 0 else "nothing"
+        if walk.s["screen"] != "Launcher" or walk.tiles() != pages[page] or on != "Next":
+            walk.fail(f"OK on Next number {page} after {game!r} from the search: on "
+                      f"{walk.s['screen']!r}, the selector on {on!r}, the tiles "
+                      f"{[n for n, _ in walk.tiles()]}")
+            return
+    print(f"  four OKs on Next turned four pages, past {game!r}'s", flush=True)
+
+
+def check_carry_on_upright(walk: "Walk"):
+    """Carry on? stands the way its game does (issue 168). Flags is played
+    upright, so on a console held upright the question in front of it is
+    upright too: its two buttons, side by side on the screen, are one above
+    the other in the panel's own picture, which lies on its side. It used to
+    lie on its side itself, the two buttons in one row of the picture.
+    Flags rather than Math, because Flags keeps a game once any flag is
+    answered and Math only once one is answered right."""
+    walk.at("Carry on? in front of a game played upright")
+    walk.home()
+    for line in ("unlock 0000", "set layout vertical", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+    walk.c.settle(0.4)
+
+    def open_flags() -> bool:
+        for _, tiles in walk.pages():
+            box = next((b for n, b in tiles if n == "Flags"), None)
+            if box is not None:
+                walk.choose(box)
+                time.sleep(1.9)          # the splash, which goes on by itself
+                walk.c.settle(0.3)
+                return walk.s["screen"] == "Flags"
+        walk.fail("no Flags tile on any page")
+        return False
+
+    if not open_flags():
+        return
+    # A flag answered, so there is a game to keep: the first stop is the level.
+    answer = next((b["b"] for b in walk.boxes if not b["h"] and not b["n"].startswith("Level")), None)
+    if answer is None or not walk.choose(answer):
+        walk.fail(f"no flag to answer (with {walk.names(False)})")
+        return
+    walk.c.settle(0.4)
+    walk.home()
+    if not open_flags():
+        return
+    if not walk.wait(lambda: walk.find("Carry on") >= 0 and walk.find("New game") >= 0):
+        walk.fail(f"Flags, left with a flag answered, does not ask Carry on? ({walk.names()})")
+    else:
+        walk.check("Carry on? upright")
+        on, new = (walk.boxes[walk.find(n)]["b"] for n in ("Carry on", "New game"))
+        if on[1] == new[1]:
+            walk.fail(f"Carry on? lies on its side in front of a game played upright: "
+                      f"Carry on {tuple(on)} and New game {tuple(new)} are one row of the picture")
+        walk.choose("Carry on")
+    walk.home()
+    for line in ("unlock 0000", "set layout horizontal", "lock"):
+        walk.c.ask(line)
+    walk.c.settle(0.4)
 
 
 def picture(path: Path) -> tuple[int, int, list[bytes]]:
@@ -2454,8 +2650,10 @@ def main() -> int:
                     walk.header_controls()
                     walk.games("Ann")
                     check_apps_given(walk)
+                    walk.practises("Ann")
                     walk.own_theme("Ann", 1)
                     walk.be("Guest")
+                    walk.practises("Guest")
                     walk.be("Admin", admin=True)
                     if titles:
                         check_cards(walk, titles)
@@ -2489,6 +2687,7 @@ def main() -> int:
                 walk.guest_told = False
                 check_notices(walk)
                 check_letters(walk)
+                check_carry_on_upright(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

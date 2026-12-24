@@ -1181,19 +1181,21 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
         walk.asking(6, answered=True)
 
         # Forgotten from the cable while the step is up. Then on a network that
-        # Braino did not join, as a computer is: connected, and none set up.
+        # Braino did not join, as a computer is: connected, and none set up,
+        # which is enough to go on with (issue 137).
         console.words.clear()
         for line in ("unlock 0000", "wifi clear", "lock"):
             console.ask(line)
         if not (off_it() and says("No network yet", 5)):
             walk.fail(f"with the network forgotten from the cable it says {console.words[-12:]}")
+        walk.asking(6, answered=False)
         console.words.clear()
         joined.touch()
         if not says("Connected", 15):
             walk.fail(f"on a network that is not Braino's it says {console.words[-12:]}")
         if walk.wait(lambda: console.state["stage"] == 1, 3):
             own_key(console, "a", 120)
-        walk.asking(6, answered=False)
+        walk.asking(6, answered=True)
     except Exception as error:
         walk.fail(f"{type(error).__name__}: {error}")
         traceback.print_exc()

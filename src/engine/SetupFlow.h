@@ -147,8 +147,11 @@ constexpr bool asked(Step step, const Facts& facts) {
  *             theme, the players, their games, Off or On. Next keeps it.
  *   Network   a Wi-Fi network is set up. It is chosen on Wi-Fi's own
  *             screen, so the answer is what was stored there, or is about to
- *             be: one still being joined counts until it is given up on. Next
- *             waits for it.
+ *             be: one still being joined counts until it is given up on. So
+ *             does being connected with none set up here, as a computer or a
+ *             tablet can be through its own system. Its clock is the
+ *             system's too, zone and all, so the time zone is not asked
+ *             (Facts::network). Next waits for it.
  *   Named     a console heard here has a name given here, on Nearby's own
  *             screen. Walking out of range does not take it back. Next
  *             waits for it. */

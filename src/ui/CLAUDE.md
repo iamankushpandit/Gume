@@ -101,6 +101,15 @@ same rule `host/src/HostTftFocus.cpp` applies. `Stops.h` also carries the one
 button that goes on where a screen has no pager: `Ui::setPageOn()`, said by
 the first-time setup's footer as it is drawn, cleared as the screen is left,
 and pressed by the page-forward key where there is no Next to turn a page.
+Beside it, `Ui::setNextStop()`: the control a screen goes on by, said as it is
+drawn and cleared on every change of screen, where both selectors put the
+ring when the screen came up after a key (issue 157). Naming another control
+counts as a new placement (`nextStopEpoch()`); naming the same one again does
+not, so a screen may say it on every paint. Clearing it is not a placement,
+and naming a control after a clear is one, even the same control: so a name
+that holds only for a while is cleared when the while is over and not said
+again -- the launcher's game just left, on the page Home showed; the PIN
+pad's first key, until a key is pressed.
 Fixed tables, no allocation,
 and on every other board every call is an empty inline. `FocusMath.h` is the
 pure step-and-nearest arithmetic, shared with `host/` -- change it for both.
@@ -213,9 +222,36 @@ scales, which fits wherever 1x fitted because every box grew by at least as
 much, and measures it back in canvas units. A board answers no (its fonts are
 bitmaps), as does the PC build with `BRAINO_TEXT=board`.
 
+**How much of that growth each size takes is the platform's** (`TypeZoom.h`,
+one answer per platform, asked through `Renderer::typeZoom()`). All of it
+everywhere but Android, so the PC build, the Raspberry Pi on a television and
+the RG40XX V grow every size alike, as before. On an Android tablet the same
+growth put a quiz's three sizes 1 : 2 : 3.25 apart -- small help, a middling
+question, very large answers -- and the owner chose, from a sheet of five
+quizzes on the Tab A, Text at 0.9 and Display at 0.7 of it, and Caption
+all of it (card 131; `host/src/TypeZoomTablet.h`, the one table). Text is
+never drawn under its whole size, and **no size takes more than all of it**:
+a game fits its words in canvas units, and `ScaledRenderer::textWidth()`
+answers in canvas units by dividing out the size's own zoom, which is the
+canvas's stretch only up to all of it. Caption at 1.1 was drawn a tenth
+wider than it was measured, and fitted lines ran out of their room. `BRAINO_TYPE_ZOOM=tablet` shows it on the PC build.
+`test/host/type_zoom_test.cpp`.
+
+**Grown text is placed as the cell it is drawn in, on Android**
+(`TypeZoom::placesGrownCell()`, asked by the host's panel shim). A middle
+datum moved text up by half the cell's 1x height while the cell was drawn
+grown, so grown words sat low in their buttons by half the growth -- 7 of the
+Tab A's pixels in a 110-pixel answer. A middle datum is also the middle of
+the capitals drawn (the bitmap font's `H`), not of the cell: font 4 keeps more
+room under its capitals than font 2, so by the cell numerals sat high in their
+buttons where words sat low. The Raspberry Pi on a television grows
+its game text too (by 1.5 at 640x360) and has the same offset; it answers
+false until its images have been tested, and then the answer can be true
+everywhere.
+
 ## Renderer
 
-`Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**: `ScaledRenderer` overrides it, and `drawLogoArt()`, so each run covers from where its top edge lands to where the next row's does -- the product mark drawn on a game's splash at 1.5x came out striped, every third panel row blank, through one-pixel `drawFastHLine()`s. **`ScaledRenderer` also passes round-ended strokes through** (`drawCapsulesArt()`, ClockArt's figures -- Money's currency signs): turned into panel coordinates, so the host draws them at its full resolution, and filled in panel pixels where a board declines. Left to ClockArt's own fill on a scaled canvas they were canvas-pixel dots with gaps -- the signs on the Portal+ came out as speckle. At 1:1 it steps aside, and ClockArt's edge-blended fill is used as before.
+`Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**, so a filled picture is drawn with `fillCells()`, which `ScaledRenderer` takes from where the run's first edge lands to where the next run's does; `drawMask()` and `drawLogoArt()` go through it. Through one-pixel `drawFastHLine()`s the product mark on a game's splash, Human Body's figure and Coin Flip's coin came out striped on the 4-inch board, a panel row blank every few. `drawFastHLine()` and `drawFastVLine()` are for a line that is meant to be a line. **`ScaledRenderer` also passes round-ended strokes through** (`drawCapsulesArt()`, ClockArt's figures -- Money's currency signs): turned into panel coordinates, so the host draws them at its full resolution, and filled in panel pixels where a board declines. Left to ClockArt's own fill on a scaled canvas they were canvas-pixel dots with gaps -- the signs on the Portal+ came out as speckle. At 1:1 it steps aside, and ClockArt's edge-blended fill is used as before.
 
 `Renderer.h` is the app-facing drawing interface. It declares the small RGB565 primitive set used by games and UI helpers without including `TFT_eSPI.h`, so host renderers can implement the same surface later. `TftRenderer.h` is the firmware adapter around the real panel driver and is owned by `BrainoApp`; ordinary games get only `Ui::Renderer&` from `AppContext::display()`.
 
@@ -253,7 +289,7 @@ Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `draw
 
 Shapes and icons: `drawTriangleShape()`, `drawStarShape()`, `drawGearIcon()`, `drawHomeIcon()`.
 
-Badges: `drawSyncBadge()` (NTP state), `drawWifiBadge()` (bars derived from RSSI), `drawBatteryBadge()` (the percentage as numerals **inside** the shell, iOS/Android status-bar style, over a bordered two-pixel level gauge along the inside bottom; red shell *and* digits at or below `Board::BATTERY_LOW_PERCENT`, since 11 pixels of fill is not a signal a player reads across a room and a number is. On an ESP32 board there is no charging bolt -- it has no charge-status line, and 5.10.0 stopped showing a guess; where the platform is *told* a charger is connected (`Board::batteryCharger() == 1`, a handheld's or a tablet's power-supply driver) the caller passes `charging` and a small bolt sits beside the digits inside the same width, or the digits alone at 100. **It is one width at every level** -- the width `100` needs, digits centred -- because it used to grow with its digits and so shrank from 10% to 9% at the same moment it turned red, which read as a glitch. Callers still lay out from `Ui::batteryBadgeWidth()` and never assume a size, because that is how a board with **no battery sense** gets no badge at all: the width is 0 and the draw is a no-op; `cx` is the centre of the whole badge, terminal nub included), `drawBleBadge()` (the Bluetooth rune).
+Badges: `drawSyncBadge()` (NTP state), `drawWifiBadge()` (bars derived from RSSI), `drawBatteryBadge()` (the percentage as numerals **inside** the shell, iOS/Android status-bar style, over a bordered two-pixel level gauge along the inside bottom; red shell *and* digits at or below `Board::BATTERY_LOW_PERCENT`, since 11 pixels of fill is not a signal a player reads across a room and a number is; and an exclamation mark beside the number in place of the gauge, because on some themes' bars no red both reads and differs from the ink. On an ESP32 board there is no charging bolt -- it has no charge-status line, and 5.10.0 stopped showing a guess; where the platform is *told* a charger is connected (`Board::batteryCharger() == 1`, a handheld's or a tablet's power-supply driver) the caller passes `charging` and a small bolt sits beside the digits inside the same width, or the digits alone at 100. **It is one width at every level** -- the width `100` needs, digits centred -- because it used to grow with its digits and so shrank from 10% to 9% at the same moment it turned red, which read as a glitch. Callers still lay out from `Ui::batteryBadgeWidth()` and never assume a size, because that is how a board with **no battery sense** gets no badge at all: the width is 0 and the draw is a no-op; `cx` is the centre of the whole badge, terminal nub included), `drawBleBadge()` (the Bluetooth rune).
 
 **The signs in a header are one family, and `HeaderSigns.{h,cpp}` draws them
 all**: Home, the padlock, the speaker, the phone, the rotation lock, the gear,
@@ -263,7 +299,8 @@ the SD card, the sync check, Bluetooth, Wi-Fi and the battery. Each is
 ground, and the badge with this console's tag, beside the Bluetooth sign, is
 as tall and in the same ink. A state is a shape and never a colour: arcs lit or
 not, a tick or an exclamation mark, a full card or an empty one, one slash for
-whatever is off. The one colour is the battery's red when it is low. They were
+whatever is off. The one colour is the battery's red when it is low, and that
+is a shape too: an exclamation mark beside the number, and no gauge. They were
 13, 15, 18 and 20 rows in green, amber, red, grey and two inks, each chosen on
 its own: a row of signs that do not share a height reads as a mistake however
 good each one is alone.

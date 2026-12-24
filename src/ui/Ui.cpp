@@ -1099,7 +1099,7 @@ void drawBatteryBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent,
      * me" signal, and it only works while it is rare: the gauge used to be
      * green, then amber, and those two said nothing the number does not. */
     const bool low = percent <= Board::BATTERY_LOW_PERCENT;
-    drawBatterySign(tft, cx, cy, percent, charging, low ? readOn(COLOR_ERROR, bg) : inkFor(bg), bg);
+    drawBatterySign(tft, cx, cy, percent, low, charging, low ? readOn(COLOR_ERROR, bg) : inkFor(bg), bg);
 }
 
 void drawSlider(Ui::Renderer& tft, const Rect& r, uint8_t pct, uint8_t minPct,

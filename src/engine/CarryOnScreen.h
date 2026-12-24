@@ -22,14 +22,21 @@ struct AppDefinition;
  * each draw one and no game can forget to. It is shown as the game it stands
  * in front of -- the same title in the top bar, the same canvas and rotation
  * -- and takes no decision itself: the runtime reads take() after update()
- * and either resumes the game or begins it. See Game::keepsGame(). */
+ * and either resumes the game or begins it. See Game::keepsGame().
+ *
+ * The rotation is the game's answer, passed in: a game played upright is
+ * asked about upright, as its splash is (SplashScreen). Without it the
+ * question lay on its side in front of every such game on a console held
+ * upright (issue 168). */
 class CarryOnScreen : public Game {
 public:
     enum class Choice : uint8_t { None, CarryOn, NewGame };
 
-    /** Which game is waiting. Call before begin(). */
-    void offer(const AppDefinition& app) {
+    /** Which game is waiting, and whether it is played upright
+     *  (Game::playsInPortrait()). Call before begin(). */
+    void offer(const AppDefinition& app, bool upright) {
         app_ = &app;
+        upright_ = upright;
         ask(Lang::tr("Carry on?"), Lang::tr("Your game is where you left it."),
             Lang::tr("Carry on"), Lang::tr("New game"));
     }
@@ -48,6 +55,8 @@ public:
     void begin(GameHost& host) override;
     void update(GameHost& host, const TouchPoint& touch) override;
     void renderStatic(GameHost& host) override;
+    /* On the canvas the game it asks about is drawn on, either way up. */
+    bool playsInPortrait() const override { return upright_; }
     /* Leaving the question is not leaving a game: the game it asks about is
      * still waiting, and this screen has nothing of its own to keep. */
     Keep keepsGame() const override { return Keep::No; }
@@ -55,6 +64,7 @@ public:
 private:
     const AppDefinition* app_ = nullptr;
     Choice choice_ = Choice::None;
+    bool upright_ = false;
     char headline_[64] = {};
     char sentence_[96] = {};
     char yes_[32] = {};

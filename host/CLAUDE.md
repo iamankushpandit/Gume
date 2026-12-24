@@ -331,6 +331,17 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   there made the first OK in every game Mute, or Settings for the
   administrator. Until an arrow is pressed, `stepFocus()` moves it to the
   nearest control of the screen's own as soon as there is one.
+- **After a key, a new screen comes up with the selector on what goes on**
+  (issue 157). The screen names it (`Ui::setNextStop()`, read through
+  `TFT_eSPI::nextStopTarget()`); `stepFocus()` places the ring on the box
+  holding its centre, a frame after the screen changed or the named control
+  did, and with nothing named on the first control below the header and the
+  tabs. A screen that is still drawing is given `PLACE_WAIT_MS` (400ms) to
+  name one. It is placed only while OK and the phone's OK are up, so a held
+  key cannot press through a second screen, and never after a finger: the
+  mouse, the touch pad and the stick put it away until the next key, which
+  brings it up on the named control rather than by the crosshair.
+  `host_input_keys_test.cpp`'s `namedControl()` holds all five.
 - **Under a group game or the join card, nothing of the firmware's is pressed**
   (`HostPhones::covers()`, asked by `screenUp()`): not by paging, scrolling,
   tabs or the Lock and Mute buttons. An arrow past the end of the group games'
@@ -968,7 +979,10 @@ Wi-Fi -- on the Pi Zero W and Zero 2 W it is up for phones once the console
 is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
-`SystemFacts`, `ScreenTurns`, `PanelLamp`, `SecretStore` (sealed, or in memory only where
+`SystemFacts`, `ScreenTurns`, `PanelLamp`, `LevelReach` (the brightness slider reaches
+the whole device here, so Settings' caption is as on a board), `TypeZoom` (every size of text grows with a
+stretched game canvas alike; `BRAINO_TYPE_ZOOM=tablet` shows the Android
+tablets' sizes, from `TypeZoomTablet.h`), `SecretStore` (sealed, or in memory only where
 `HostSecret` has no key), `WasmFiles` and `WasmStack`. Their host versions are in `src/Host*.cpp`, and
 each says why. `tools/check_platforms.py` fails if an ESP32 implementation
 of an interface has no host version, or if the filters leave out anything
@@ -1658,9 +1672,13 @@ say, and fails on an orientation or a card's games where there are none --
 and, on a start with no profile, on not finding them where there are. A
 console that lacks something new is checked there. So is one in use that has
 just been given this program: asked nothing, and as loud and as bright as it
-was, where every other start begins at medium. It also holds the walk's
-own start to its word with a stand-in program: one that dies is reported at
-once, and a port that was taken is changed.
+was, where every other start begins at medium. And so is a computer that is
+on Wi-Fi through its own system with no network chosen in Braino, over the
+radio `phone_guard_test.py` pretends: the setup's Wi-Fi step says Connected
+and Next goes on. The walk itself has no radio (`BRAINO_WIFI_IFACE=no-radio`),
+so the Wi-Fi of the computer it runs on is nothing to it. It also holds the
+walk's own start to its word with a stand-in program: one that dies is
+reported at once, and a port that was taken is changed.
 
 ```bash
 python3 tools/walk_consoles_test.py build/walk/braino

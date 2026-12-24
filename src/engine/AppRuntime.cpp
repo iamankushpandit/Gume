@@ -770,6 +770,7 @@ void BrainoApp::leaveActiveGame() {
     Ui::clearOverlayStops();
     Ui::setLockStops(Rect{0, 0, 0, 0});
     Ui::setPageOn(Rect{0, 0, 0, 0});
+    Ui::setNextStop(Rect{0, 0, 0, 0});
     Watchdog::noteScreenLeft(leaving, heapAtLaunch_);
     applyPlayerLook();   // the player may have changed: theme before the next paint
 }
@@ -777,6 +778,7 @@ void BrainoApp::leaveActiveGame() {
 void BrainoApp::goHome() {
     if (setupTakesHome()) return;   // during the setup, Home is one step back
     if (deferMove(DeferredMove::Home, nullptr)) return;
+    launcher_.cameFrom(activeApp_ != nullptr ? activeApp_->id() : nullptr);
     leaveActiveGame();
     NearbyPlay::setActiveApp(board_, nullptr);
     Watchdog::setContext("Launcher");

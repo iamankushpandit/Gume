@@ -60,6 +60,13 @@ bool windowSize(int& w, int& h);
  * (BrainoScreen.brightness()). Called only when it changes. */
 void setBrightness(float level);
 
+/* True where setBrightness() is the system's brightness as well as the
+ * window's: Android lets Braino write system settings
+ * (BrainoScreen.systemBrightness()). Asked again at most every two seconds,
+ * because the owner can give the permission while Braino runs. True where
+ * Android cannot be asked, so nothing is said that is not known. */
+bool brightnessIsSystems();
+
 }   // namespace HostAndroidScreen
 
 /* Braino's volume as Android's media volume (HostSystemVolumeAndroid.cpp),

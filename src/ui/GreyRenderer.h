@@ -203,6 +203,9 @@ public:
                         bool asText = false) override {
         return inner_.drawLettersArt(utf8, x, capTop, capH, grey(c), asText);
     }
+    void fillCells(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) override {
+        inner_.fillCells(x, y, w, h, grey(c));
+    }
     void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width, int16_t height,
                   int16_t stride, uint16_t c) override {
         inner_.drawMask(x0, y0, bits, width, height, stride, grey(c));

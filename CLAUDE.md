@@ -442,8 +442,9 @@ after it with the one before, pixel by pixel). They used to have the strip
 along the bottom, which lay over Prev and Next, Add Player and Done, and the
 setup's Back and Next.
 
-- **The launcher: the header's empty space** between the player's name (or,
-  where they reach further, the copyright and this console's tag under it) and the status icons' hairline, where that is at least
+- **The launcher: the header's empty space** between the button with the
+  player's name (or, where they reach further, the copyright and this console's
+  tag under it) and the status icons' hairline, where that is at least
   `NoticePlace::MIN_W` (120px) wide -- the 4-inch board, a tablet, a
   television. **Otherwise the middle of the pager row, between Prev and Next,
   in the page number's place, never over it**: the two share one slot
@@ -1052,8 +1053,8 @@ stay here:
 - **`host/` adapts to `src/`, never the reverse.** No platform `#if` under
   `src/` or `include/`; a difference between platforms is an interface in
   `src/` with one implementation per platform (`PanelSize`, `PowerProbe`,
-  `SystemSuspend`, `SleepPower`, `PanelArt`, `DevicePose`, `ScreenTurns`,
-  `PanelLamp`, `SecretStore`). `tools/check_platforms.py`
+  `SystemSuspend`, `SleepPower`, `PanelArt`, `TypeZoom`, `DevicePose`,
+  `ScreenTurns`, `PanelLamp`, `SecretStore`, `LevelReach`). `tools/check_platforms.py`
   checks both, and that `host/cmake/BrainoSources.cmake` (the source list
   every host build shares) leaves out exactly the ESP32
   implementations.
@@ -1448,9 +1449,22 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     screen. Erasing happens only where the control is still drawn exactly
     as recorded (`Focus::stillDrawn()`); anywhere else the screen has
     already painted over the ring.
-  - **A selection belongs to one screen.** A new screen starts with none
-    and the next press brings it up afresh; carried over, the ring landed
-    on whatever was nearest the last screen's control.
+  - **A selection belongs to one screen.** It is never carried over:
+    carried, the ring landed on whatever was nearest the last screen's
+    control. After a finger, a new screen starts with none and the next
+    press brings it up, on the control that goes on. **After a key, it is
+    already there** (issue 157): a screen names that control as it draws it,
+    with `Ui::setNextStop()` (`src/ui/Stops.h`, cleared on every change of
+    screen) -- the setup's Next, or what lights a dimmed one, or Skip
+    while nothing can, the PIN pad's first key and then OK, the player who
+    is up in the picker, and on the launcher the game just left, on the
+    page Home shows and no other -- and a screen that names nothing starts
+    on its first control below the header and the tabs. Never name a
+    control that cannot be undone (Remove, Reset device, End game, Leave
+    setup); name the safe answer. A change of the named control is a new
+    placement, so a step of the setup moves the ring to the next step's
+    Next; OK held down is never carried into it, because the ring is placed
+    only once the key is let go.
   - **Its colour is measured against what it sits on and beside**, by
     WCAG contrast, never one fixed accent (`src/ui/RingColour.h`): on a
     control, 3:1 against the ground outside it and 1.5:1 against the
@@ -1528,7 +1542,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   - **A game opened and left untouched is never kept.** The runtime requires a press since `begin()` (`pressedInGame_`), so a game does not have to test for it.
   - **`resume()` is also what a game gets after the screen saver, sleep and the lock screen**, with how long it was not being updated. A game with a deadline or a stopwatch moves it on (`Game::movedOn()`), so time away is not counted: before this a countdown ran out behind a dark panel. So `resume()` has to be right when nothing was lost at all, and harmless on a result screen.
   - **Quietly is only for a state the player can get out of.** A game that comes straight back with no question and no control of its own to start over is a game the player is shut in until another is opened or the console is switched off. If a state has no such control, the answer is Ask.
-  - **The question is the runtime's screen, drawn as the game it stands in front of** -- that game's title in the top bar, its canvas and its rotation -- and neither `begin()` nor `resume()` runs until it is answered. Leaving it by Home answers nothing and the game goes on waiting.
+  - **The question is the runtime's screen, drawn as the game it stands in front of** -- that game's title in the top bar, its canvas and its rotation -- and neither `begin()` nor `resume()` runs until it is answered. The rotation is the game's own `playsInPortrait()`, which the runtime asks (`BrainoApp::playsUpright()`) and passes to the screen, as the splash passes it on; without it the question lay on its side in front of every game played upright. A game the arena does not hold is built to be asked only when that ends no kept game (`KeptGames::Table::keepsAnother()`); otherwise an invitation in front of it is asked lying down. Leaving it by Home answers nothing and the game goes on waiting.
 - **A quiz that teaches is a course, and its level is the player's, not the visit's.** `src/engine/Course.h` is two pieces, pure C++ and host-tested (`test/host/course_test.cpp`). `Course::Ladder` is a player's level in one game: a meter a right answer pushes up by one and a miss pulls down by two, a step up at +6 and down at -6, so two right in three holds a player where they are; the meter starts again every visit and only the level is kept. `Course::QuestionDeck` deals every item of a level once per pass in a new order each pass, holds back the last eighth so the end of a pass cannot be counted down to, and brings a missed item back after `RETRY_AFTER` (three) others. Math, Multiplication, Pencil Math, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive are built on them, each over a pure `...Course.h` of levels, questions and wrong options with a host test of its own. Five things are load-bearing:
   - **The level comes from `AppContext::courseLevel()` and goes back through `setCourseLevel()`, never from the score.** All three worked it out of the visit (`1 + score / 5`), so every visit began at level 1 and no level could ever fall. Read it in `begin()` and nowhere else -- `resume()` carries on with the ladder it has -- and store only when `Ladder::answer()` returns Up or Down. That pair is what makes the console's `level` command honest: a level set while the game is open or kept is the one its next `begin()` reads (`applies="next visit"`), and nothing overwrites it on the way out -- only a level move in the game still open, which stores that game's own level over it. New game on the *Carry on?* question starts the score again and keeps the level.
   - **One blob per player holds every game's level** (`AppRuntimeKeep.cpp`): `COURSE_SLOTS` entries of a two-byte key and a level byte, because a stored number per game would be two hundred NVS entries of the five hundred there are, against ten per player. The key is an FNV-1a hash of the game's id with the track in its top `COURSE_TRACK_BITS`, never the launcher index -- a game inserted in the list would slide every later game's level onto its neighbour -- and `tools/check_catalog.py` refuses two ids with one key. The runtime reads the blob once per change of player, so `courseLevel()` is a RAM read. Guest's level is held in memory until another player takes the console, and dropped like every other Guest write.
@@ -1757,7 +1771,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     shows; Skip passes the step by and stores nothing; Leave setup ends the
     whole setup**: with Back they are four buttons, and none of them changes
     its word or its place to stand in for another. Where a step shows nothing
-    to keep until another screen has given it -- a network set up, a console
+    to keep yet -- no network set up, nor one joined by the system, no console
     named -- Next is dimmed until `SetupScreen::answered()`: no stop for the
     selector, nothing for the page key, and a press on it does nothing. The
     pages that only say something (Welcome, Privacy, Finish) ask nothing and
@@ -1863,7 +1877,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **Nobody keeps the SD card mounted.** A mounted card holds heap from the mount to the unmount whether a file is open or not -- about 26 KB with the core's five open-file slots, measured -- so `Board::sdHold()` mounts it for one piece of work and `Board::sdLetGo()` gives it back; they nest and are safe from the loop and a task at once. Memory's settings, `drawBmp()` and every look at a card's games go through that pair, and `Board::mountSd()` at boot is only a look. `Board::sdReady()` is what the last look found. That is also why a card put in or taken out is seen with no reboot. **Never call `SD.begin()` or `SD.end()` anywhere else**, and never hold the card across frames: a hold is a blocking mount, tens of milliseconds, so it belongs in `begin()` or on a task.
 - **`APP_REGISTRY` holds the 53 playable games plus 7 launchable system apps** (9 where games from a card are built in: Expansions and the hidden `wasm` entry). The launcher itself is not a tile in that table; it is `LauncherApp`, activated by `goHome()`.
 - **Metadata launcher indices must stay contiguous and index-aligned.** `check_catalog.py` enforces this now, but the failure mode is still the same: a misalignment launches the wrong game from the right tile. **The index is a game's identity, not its tile's place**: kept games and the catalogue checks key on it, and the launcher shows the games by title.
-- **The launcher lists the games A to Z, and a rail of letters finds them.** `appVisibleAt()` walks the registry in title order (`LetterRail::compareTitles()`: case aside, anything not a letter after Z), games first; the system apps follow on a page of their own (`LauncherApp::slotEntry()` / `slotCount()` lay the grid out in slots, with empty ones to the end of the games' last page). The rail down the right of the grid (`AppRuntimeLauncherRail.cpp`, arithmetic in `ui/LetterRail.h`, `test/host/letter_rail_test.cpp`) has a stop for each first letter the player's visible games have and a computer for the system apps -- **derived every paint from the titles, so nothing about it is typed in**: a game added tomorrow adds its letter by itself, and a hidden game takes its letter away. Pressing a stop, or scrubbing down the rail, turns to that letter's page; the stops on the page up now are lit. It takes another column only where one fewer would make its stops shorter than `LetterRail::MIN_PITCH` (13px), and `Geometry::box()` draws none under 12, because the d-pad's selector ignores anything smaller: **each stop is a fill and an outline of one box, so the Attaky Core's and the Anbernic's keys reach it as they reach any button, with no code that knows keys exist.** The stop above the letters is the search's magnifier (`LetterRail::SEARCH`): a press on it opens `SearchScreen`, the runtime's screen like Carry on?, and a scrub that reaches it stays on its page. Search finds what `GameHost::launcherEntry()` gives that player -- so a hidden game is not found and a dimmed one is -- ranks by `engine/GameSearch.h` (pure, `test/host/game_search_test.cpp`: the title first, then a word of the subtitle or blurb that starts with the letters) and opens through `openApp()`, the tile's own door. It adds a screen and one stop; **the launcher's tiles, pages and letters are not to change for it** (the owner's decision, 2026-12-21).
+- **The launcher lists the games A to Z, and a rail of letters finds them.** `appVisibleAt()` walks the registry in title order (`LetterRail::compareTitles()`: case aside, anything not a letter after Z), games first; the system apps follow on a page of their own (`LauncherApp::slotEntry()` / `slotCount()` lay the grid out in slots, with empty ones to the end of the games' last page). The rail down the right of the grid (`AppRuntimeLauncherRail.cpp`, arithmetic in `ui/LetterRail.h`, `test/host/letter_rail_test.cpp`) has a stop for each first letter the player's visible games have and a computer for the system apps -- **derived every paint from the titles, so nothing about it is typed in**: a game added tomorrow adds its letter by itself, and a hidden game takes its letter away. Pressing a stop, or scrubbing down the rail, turns to that letter's page; the stops on the page up now are lit. It takes another column only where one fewer would make its stops shorter than `LetterRail::MIN_PITCH` (13px), and `Geometry::box()` draws none under 12, because the d-pad's selector ignores anything smaller: **each stop is a fill and an outline of one box, so the Attaky Core's and the Anbernic's keys reach it as they reach any button, with no code that knows keys exist.** The stop above the letters is the search's magnifier (`LetterRail::SEARCH`): a press on it opens `SearchScreen`, the runtime's screen like Carry on?, and a scrub that reaches it stays on its page. Search finds what `GameHost::launcherEntry()` gives that player -- so a hidden game is not found and a dimmed one is -- ranks by `engine/GameSearch.h` (pure, `test/host/game_search_test.cpp`: the title first, then a word of the subtitle or blurb that starts with the letters) and opens through `openApp()`, the tile's own door. **Every match is a stop for the d-pad, however few** (`Ui::setBoardStops()` over the matches' rows, issue 174): a match is a card, and the selectors take one to three cards beside buttons for pictures, so a search that found one game could not be opened by keys. It adds a screen and one stop; **the launcher's tiles, pages and letters are not to change for it** (the owner's decision, 2026-12-21).
 - **The launcher's writing is one size whichever way up the console is.** `LauncherApp::chooseStyles()` measures every title and every subtitle against the tiles of both orientations -- the panel as it is and turned a quarter -- and each kind takes the largest size at which all of its kind fit in both: titles font 4 (26px) or font 2, subtitles font 2 or font 1. Font 2 doubled is not offered: on the Portal+ in landscape it read as shouting. The icon is doubled only beside a 26px title, so icon and text move together. It logs `[launcher] WxH: titles font F xS, subtitles ...` once per layout, naming the app that held a size down. **Android is the one exception**, through `LauncherText::perOrientation()` (`src/hal/LauncherText.h`, one answer per platform: no on a board, yes on Android, `BRAINO_LAUNCHER_TEXT=orientation` on the PC build): a tablet's landscape tiles are far wider than its portrait ones, so there the sizes are measured against the way up the console is now, and the log adds `(this way up only)`. The icon stays its tile size there -- doubled beside the bigger text it read as too big on the Tab A. **The smallest sizes are taken whether they fit or not, so a tall language is held to the tile's height as well** (`src/ui/TileText.h`, `test/host/tile_text_test.cpp`): Hindi's lines are painted whole, signs over and under included, and on a 240px panel its title and two lines of subtitle are taller than a landscape tile, so there every tile takes one line of subtitle, cut with its mark, or the title alone where even that is too tall -- one answer for the whole launcher, logged as `, one line in landscape`. Every other language keeps its two lines, row for row as before.
 - **Every subtitle is a short sentence and ends with a full stop.** "Times tables.", "Friend or computer." A new game's subtitle does too.
 - **The player's name in the launcher's header is a button, and a whole name always fits in it.** It opens the player picker, and since issue 160 it says so: a box `Ui::CONTROL_H` tall round the name, filled with the theme's panel, with an arrow down after it where there is room. `LauncherLayout::profileRect()` is the room it may take -- in landscape beside the mark, not after the copyright, where it lost pixels to every control added to the badge row until a nine-letter name ran over the hairline and under the padlock; in portrait the second row -- up to 4px short of the header's hairline (`LauncherLayout::headerDividerX()`, the status group's left edge, so it divides both rows). `LauncherLayout::nameButton()` fits it: the box hugs the name, and what gives way in turn is the arrow, the air either side, then Text for Caption, **never the name** -- `PROFILE_NAME_MAX` characters of Caption fit on every console, frame and all, which `test/host/launcher_header_test.cpp` holds at every width. `LauncherApp::nameButton()` is the box as it was last drawn, and the press, both selectors and the tour read that, not the room. Its outline is `LauncherLayout::nameOutline()`, the muted ink, because `Ui::outline()` is under 3:1 on the header's ground in most themes. It is drawn as one round fill inside another and never with `drawRoundRect()`, or a selector would find it a second time as a control of the page. **The mark and the copyright never move to make room**; everything else in the header can.
@@ -2651,7 +2665,10 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           way up a device with a motion sensor is held),
                           ScreenTurns (whether the screen can be turned at
                           all), PanelLamp (whether the light behind the
-                          screen is ours to set), SecretStore (how the Wi-Fi password is
+                          screen is ours to set), LevelReach (whether
+                          Settings' brightness reaches the whole device,
+                          and the words where it does not),
+                          SecretStore (how the Wi-Fi password is
                           kept, for About), LauncherText (the launcher's writing sized
                           for one way up or both), PhoneLink (whether
                           phones are offered as controllers), SystemFacts
@@ -2683,9 +2700,11 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           ClockArt (the drawn clocks:
                           stroked figures, flip, analog, digital),
                           PaintClip (the arithmetic of
-                          the renderer's paint clip), Ui, HeaderSigns (every
-                          sign of a header, drawn by one rule; host-tested),
-                          Keypad,
+                          the renderer's paint clip), TypeZoom (how much
+                          each size of text grows on a stretched game
+                          canvas: less for the larger on Android), Ui,
+                          HeaderSigns (every sign of a header, drawn by one
+                          rule; host-tested), Keypad,
                           TypingPanel (a text field with the keyboard
                           typing: no keypad, and the button that brings it
                           back), LauncherIcons + LauncherIconArt (the
@@ -2725,9 +2744,9 @@ src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           call may land, how much a game may make the
                           console write, what a bench console does
                           differently, who starts a board's Wi-Fi again;
-                          pure, host-tested), SdMark (the SD card drawn in the
-                          header and on a card game's tile), ExpansionsApp,
-                          CardScores
+                          pure, host-tested), SdMark (the SD card drawn on a
+                          card game's tile; the header's is a sign,
+                          src/ui/HeaderSigns), ExpansionsApp, CardScores
 wasm/                     braino.h, the API a card game is written against,
                           and example card games
 lang/                     the translations, one .po a language; every entry

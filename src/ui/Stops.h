@@ -61,6 +61,29 @@ void setPageOn(const Rect& button);
 /** Where that button is, if the screen up has one. */
 bool pageOn(Rect& button);
 
+/* The control a person has to go to next to carry on with what they are
+ * doing: the setup's Next, or what lights it while it is dimmed; Carry on;
+ * the first setting of a tab. Issue 157: on a television the d-pad was
+ * walked from the top left to Next on every step of the setup.
+ *
+ * When keys were the last thing used, the d-pad's selector is already on it
+ * as the screen comes up, and moves to it whenever the screen names a
+ * different one (a new step, a pad with four digits in); after a finger, no
+ * ring comes up by itself. A screen that names none gets its first control,
+ * as before. Never name something that cannot be undone -- Remove, Reset,
+ * End game, Leave setup: there it is the safe answer.
+ *
+ * Screen coordinates, as the screen draws, and said as it draws, like
+ * setPageOn(). An empty rectangle is none; the runtime clears it on every
+ * screen change. */
+void setNextStop(const Rect& control);
+/** Where it is, if the screen up names one. */
+bool nextStop(Rect& control);
+/** Counts the times a screen has named a control other than the one it named
+ * last -- a screen naming the same one every frame does not move it. The
+ * selectors move to it when this changes. */
+uint32_t nextStopEpoch();
+
 /* Which coordinates the board's and the overlay's rectangles are in: the
  * canvas of the game that gives them, or, with none, the panel's own. The
  * runtime says it before every update(); a game never does. Without it a

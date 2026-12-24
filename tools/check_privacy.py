@@ -1597,7 +1597,7 @@ _PRODUCT_VARIABLES = ("BRAINO_APPS", "BRAINO_BOOT_SPLASH", "BRAINO_CONSOLE_DIR",
                       "BRAINO_LED_TTY", "BRAINO_PANEL", "BRAINO_PHONES_PORT", "BRAINO_POSE",
                       "BRAINO_PRESENT_LOG", "BRAINO_SLEEP_CORES", "BRAINO_SLEEP_INPUT",
                       "BRAINO_SLEEP_LCD", "BRAINO_SLEEP_WIFI", "BRAINO_STDIN", "BRAINO_SUSPEND",
-                      "BRAINO_TEXT", "BRAINO_UI_SCALE", "BRAINO_WIFI_IFACE")
+                      "BRAINO_TEXT", "BRAINO_TYPE_ZOOM", "BRAINO_UI_SCALE", "BRAINO_WIFI_IFACE")
 # However it is written: whole, as "BRAINO_X=" against environ, or as the first
 # of two pieces -- pieces on one line are joined first, and one cut short by the
 # end of a line is a name in neither list.

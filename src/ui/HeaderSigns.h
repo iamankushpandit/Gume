@@ -28,9 +28,10 @@ void drawWifiSign(Ui::Renderer& tft, int16_t cx, int16_t cy, bool up, uint8_t li
  * an outline with the slash for an empty slot. */
 void drawSdSign(Ui::Renderer& tft, int16_t x, int16_t y, bool card, uint16_t bg);
 
-/* The whole badge in `ink`: the caller says when it is red. */
-void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, bool charging,
-                     uint16_t ink, uint16_t bg);
+/* The whole badge in `ink`. The caller says when it is low, which is a shape
+ * here, and passes the red. */
+void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, bool low,
+                     bool charging, uint16_t ink, uint16_t bg);
 int16_t batterySignWidth(Ui::Renderer& tft);
 
 }   // namespace Ui

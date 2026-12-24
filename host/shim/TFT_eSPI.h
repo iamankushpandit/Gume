@@ -232,6 +232,10 @@ public:
      * reads Start on its first page. Not by that word, which another screen
      * may use for something else. */
     bool pageOnTarget(int16_t& fx, int16_t& fy) const;
+    /* The middle of the control the screen names as where a person goes next
+     * (Ui::setNextStop()), in frame pixels: where the d-pad's selector is put
+     * as the screen comes up after keys. */
+    bool nextStopTarget(int16_t& fx, int16_t& fy) const;
     /* The screen's own way back -- the button that says Back, Cancel, Not now
      * or No deal -- found and forgotten as the pager's are. */
     bool backTarget(int16_t& fx, int16_t& fy) const;

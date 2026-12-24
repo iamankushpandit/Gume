@@ -60,6 +60,7 @@ Rect dotsArea(const Rect& body) {
 void SetupScreen::openPin(Pane pane) {
     pin_ = 0;
     digits_ = 0;
+    padTyped_ = false;
     show(pane);
 }
 
@@ -115,6 +116,14 @@ bool SetupScreen::entryCell(GameHost& host, uint8_t i, Cell& out) {
     return true;
 }
 
+/* OK once four digits are in, the first key while none has been pressed,
+ * and otherwise none: the ring stays where the last press left it, so a
+ * DEL does not send it back to the first key. */
+uint8_t SetupScreen::padNextKey() const {
+    if (digits_ >= PIN_LENGTH) return KEY_OK;
+    return padTyped_ ? NO_KEY : 0;
+}
+
 void SetupScreen::entryPress(GameHost& host, uint8_t i) {
     if (pane_ == Pane::KeepPin) {
         if (i == 0) {
@@ -133,6 +142,7 @@ void SetupScreen::entryPress(GameHost& host, uint8_t i) {
 
 /* A digit, or -1 to take the last one back. */
 void SetupScreen::typeDigit(GameHost& host, int8_t digit) {
+    padTyped_ = true;
     if (digit < 0) {
         if (digits_ == 0) return;
         pin_ = static_cast<uint16_t>(pin_ / 10);

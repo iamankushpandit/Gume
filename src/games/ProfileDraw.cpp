@@ -275,6 +275,12 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
         tft.fillCircle(p.cx, p.cy, p.r + PlayerBubbles::RING - 1, Ui::bg());
     }
     drawRound(tft, p.cx, p.cy, p.r, tones.fill, tones.fill);
+    /* The d-pad starts on who played last (issue 157): the bubble's own
+     * square, never its pencil. */
+    if (inUse && !picture_) {
+        Ui::setNextStop(Rect{static_cast<int16_t>(p.cx - p.r), static_cast<int16_t>(p.cy - p.r),
+                             static_cast<int16_t>(2 * p.r + 1), static_cast<int16_t>(2 * p.r + 1)});
+    }
     drawLetter(tft, p.cx, p.cy, p.r, name, tones.ink);
     drawUnder(tft, p, name, Ui::text(), inUse);
     if (profile == Board::GUEST_INDEX) return;
@@ -332,6 +338,7 @@ void ProfileApp::renderGuestNote(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     Ui::drawButton(tft, ok, tr("OK"), Ui::goFill(), Ui::outline(), Ui::inkFor(Ui::goFill()), false,
                    Ui::Type::Text);
+    Ui::setNextStop(ok);
 }
 
 void ProfileApp::renderPick(GameHost& host) {
@@ -420,6 +427,10 @@ void ProfileApp::headerRotate(int16_t screenW, Rect& rotate) const {
  * only recorded. */
 void ProfileApp::renderStatic(GameHost& host) {
     Ui::clear(host.display());
+    /* The picker and Guest's card name where a key's selector starts; the
+     * menu, the PIN pad, a rename and the games list name nothing, so the
+     * list's bubble is not taken for one of their controls (issue 157). */
+    if (phase_ != Phase::Pick && phase_ != Phase::GuestNote) Ui::setNextStop(Rect{});
     /* The pad's keys, heading and Back do not change while a PIN is typed, so
      * they are painted here, once. Every route into and out of PinEntry asks
      * for a full repaint, which is what makes that safe. */

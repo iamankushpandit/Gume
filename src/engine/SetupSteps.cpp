@@ -556,7 +556,7 @@ void SetupScreen::watchWifi(GameHost& host) {
     wifiLookMs_ = now;
     const uint8_t state = wifiState(host.board());
     if (state == shownWifi_) return;
-    if ((state ^ shownWifi_) & WIFI_CHOSEN) footerChanged_ = true;   // Next dims, or can be pressed
+    if ((state == 0) != (shownWifi_ == 0)) footerChanged_ = true;    // Next dims, or can be pressed
     shownWifi_ = state;
     markDirty();
 }

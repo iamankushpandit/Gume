@@ -274,6 +274,9 @@ private:
     /* The screen for app -- for a game, from the games' arena, forgetting the
      * kept game it replaces. */
     Game& gameFor(const AppDefinition& app);
+    /* Whether app's game is played upright, for a screen shown in front of
+     * it, without ending a kept game to find out. */
+    bool playsUpright(const AppDefinition& app);
     void askCarryOn(const AppDefinition& app);
     /* An invitation's notice was pressed: ask "Play <game>?" in front of it,
      * and on Join open the game with joinFrom_ set (nearbyTakeJoin()). */
@@ -681,6 +684,13 @@ private:
         uint8_t step = 0;
         int16_t tx = 0, ty = 0, dragDy = 0;
         bool shapesDue = false;          // a new screen: paint the key symbols
+        /* Keys were the last thing used, not a finger: a new screen, or a
+         * screen naming another control to go on with (Ui::setNextStop()),
+         * has the selector on it already (issue 157). */
+        bool keys = false;
+        bool placeDue = false;
+        uint32_t placeDueAtMs = 0;
+        uint32_t placedEpoch = 0;
     };
     SelectorState sel_;
     uint8_t selectorFrame(TouchPoint& touch, const FrameKeys& keys);
@@ -694,6 +704,7 @@ private:
     void selectorErase();
     void selectorPaintRing(const Focus::Target& t, bool on);
     void selectorFollowScreen();
+    void selectorPlace();
     /* Whatever the selector was pressing is let go, as when a finger takes
      * over: the rest of a press it was making is not delivered. */
     void selectorLetGo() { sel_.script = SelectorState::Script::None; }
