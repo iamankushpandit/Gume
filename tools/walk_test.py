@@ -1729,6 +1729,37 @@ class Walk:
         self.wait(lambda: self.find("Guest") >= 0, 3.0)
         self.home()
 
+    def practises(self, who: str):
+        """A visit to Math's Practice: a level picked, a sum answered, Home.
+        Practice is what writes a player's file, which guest_kept_nothing()
+        and Reset device read, and the walk through the tiles need not come
+        by it: OK on a game's first screen is Play. As Guest nothing of it
+        may be stored."""
+        self.at(f"Math's Practice as {who}")
+        for _, tiles in self.pages():
+            box = next((b for n, b in tiles if n == "Math"), None)
+            if box is not None:
+                self.choose(box)
+                break
+        else:
+            self.fail("no Math tile on any page")
+            return
+        self.wait(lambda: self.find("Practice") >= 0 or self.find("New game") >= 0)
+        if self.find("New game") >= 0:
+            self.choose("New game")
+        if not self.wait(lambda: self.find("Practice") >= 0) or not self.choose("Practice"):
+            self.fail(f"no Practice to choose (on {self.s['screen']!r}, with {self.names(False)})")
+            return
+        self.c.settle(0.3)
+        level = next((b["b"] for b in self.boxes if not b["h"] and b["n"] != "Back"), None)
+        if level is None or not self.choose(level):
+            self.fail(f"no level to practise (with {self.names(False)})")
+            return
+        answers = lambda: [b["b"] for b in self.boxes if not b["h"] and b["n"].isdigit()]
+        if not self.wait(lambda: len(answers()) >= 4) or not self.choose(answers()[0]):
+            self.fail(f"no sum to answer (with {self.names(False)})")
+        self.home()
+
     def own_theme(self, player: str, slot: int):
         """README: the administrator may give a player a theme of their own,
         and the screen that asks for a profile is in the console's all the
@@ -2356,9 +2387,12 @@ def check_carry_on_upright(walk: "Walk"):
 
     if not open_flags():
         return
-    if walk.wake():                      # a flag answered: there is a game to keep
-        walk.c.press("ok", 0.12)
-        walk.c.settle(0.4)
+    # A flag answered, so there is a game to keep: the first stop is the level.
+    answer = next((b["b"] for b in walk.boxes if not b["h"] and not b["n"].startswith("Level")), None)
+    if answer is None or not walk.choose(answer):
+        walk.fail(f"no flag to answer (with {walk.names(False)})")
+        return
+    walk.c.settle(0.4)
     walk.home()
     if not open_flags():
         return
@@ -2616,8 +2650,10 @@ def main() -> int:
                     walk.header_controls()
                     walk.games("Ann")
                     check_apps_given(walk)
+                    walk.practises("Ann")
                     walk.own_theme("Ann", 1)
                     walk.be("Guest")
+                    walk.practises("Guest")
                     walk.be("Admin", admin=True)
                     if titles:
                         check_cards(walk, titles)
