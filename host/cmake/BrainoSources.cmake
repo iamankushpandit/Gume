@@ -54,7 +54,7 @@ file(GLOB FIRMWARE_SOURCES CONFIGURE_DEPENDS
   "${REPO_ROOT}/src/wasm/*.cpp")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX
   "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32|RadioDutyEsp32|DevicePoseEsp32|LauncherTextEsp32|PhoneLinkEsp32|PlayAbilitiesEsp32|DataFilesEsp32|SystemFactsEsp32|ScreenTurnsEsp32|PanelLampEsp32|SecretStoreEsp32)\.cpp$")
-list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/ui/PanelArtEsp32\\.cpp$")
+list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/ui/(PanelArtEsp32|TypeZoomEsp32)\\.cpp$")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/wasm/WasmFilesEsp32\\.cpp$")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/wasm/WasmStackEsp32\\.cpp$")
 # The boards' translations, the system screens only; host/src/HostLang*.cpp

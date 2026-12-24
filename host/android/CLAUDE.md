@@ -79,6 +79,7 @@ these from `host/src/`:
 | `HostConsoleDetect.cpp` (device tree, `/etc/braino/consoles`) | `src/HostConsoleDetectAndroid.cpp` | An app reads no device tree; the device's name is matched against `consoles/*.conf`, compiled in |
 | `HostCardFolders.cpp` (`$BRAINO_APPS`) | `src/HostCardFoldersAndroid.cpp` | Android mounts the cards; its removable volumes are where a card's games are |
 | `HostLauncherText.cpp` | `src/HostLauncherTextAndroid.cpp` | The launcher's titles are sized for the way up the tablet is now (`LauncherText::perOrientation()`) |
+| `HostTypeZoom.cpp` | `src/HostTypeZoomAndroid.cpp` | On a stretched game canvas the larger sizes of text grow less, so a quiz's help, question and answers are one family (`TypeZoom::onStretch()`), and grown text is centred on what is drawn (`placesGrownCell()`; card 131) |
 | `HostDeviceIdentity.cpp` | `src/HostDeviceIdentityAndroid.cpp` | An app reads no processor serial; the identity comes from what Android gives it |
 | `HostEvdevKeys.cpp` | not built | An app reads no `/dev/input`; Android hands it the keys |
 
@@ -97,7 +98,11 @@ measure. From 21 December 2026 the step was left out, for larger writing
 tablet, the owner asked for the earlier size back on both devices (card
 129). A game's canvas is fitted to the panel's height at either scale, and
 its text grows with it (`src/ui/CLAUDE.md`, "Type"), so a game is drawn the
-same size at both.
+same size at both -- the larger sizes by less than the canvas
+(`HostTypeZoomAndroid.cpp`): on the Tab A a quiz's help, question and
+answers are 28, 46 and 58 of its pixels high, where growing all three alike
+made 26, 51 and 83 (card 131, chosen by the owner from a sheet of five
+quizzes).
 
 **The panel stays clear of what Android keeps.** A phone draws its three
 navigation buttons, its accessibility button and its camera cutout over a

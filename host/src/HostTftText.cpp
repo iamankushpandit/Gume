@@ -25,6 +25,7 @@
 #include "HostText.h"
 #include "ui/LangText.h"
 #include "ui/PanelArt.h"
+#include "ui/TypeZoom.h"
 
 /* TFT_eSPI's built-in fonts, from the copy of the library CMake fetches at the
  * version platformio.ini pins. Including the data rather than vendoring it
@@ -435,12 +436,27 @@ int16_t TFT_eSPI::drawString(const char* text, int32_t x, int32_t y, uint8_t fon
         h = info ? info->height * textSize_ : 0;
         baseline = info ? info->baseline * textSize_ : 0;
     }
+    int32_t middle = h / 2;
+    if (zoom_ != 1000 && TypeZoom::placesGrownCell()) {
+        /* The cell is drawn grown, so it is placed grown, and a middle datum
+         * is the middle of the capital drawn, not of the cell: font 4's cell
+         * keeps more room under its capitals than font 2's, so by the cell
+         * a quiz's numerals sat high in their buttons and its words low
+         * (ui/TypeZoom.h). */
+        h = h * zoom_ / 1000;
+        baseline = baseline * zoom_ / 1000;
+        middle = h / 2;
+        const CapRows& cap = capRows(font);
+        if (cap.top >= 0) {
+            middle = static_cast<int32_t>(cap.top + cap.bottom + 1) * textSize_ * zoom_ / 2000;
+        }
+    }
     switch (textDatum_) {
         case TC_DATUM: x -= w / 2; break;
         case TR_DATUM: x -= w; break;
-        case ML_DATUM: y -= h / 2; break;
-        case MC_DATUM: x -= w / 2; y -= h / 2; break;
-        case MR_DATUM: x -= w; y -= h / 2; break;
+        case ML_DATUM: y -= middle; break;
+        case MC_DATUM: x -= w / 2; y -= middle; break;
+        case MR_DATUM: x -= w; y -= middle; break;
         case BL_DATUM: y -= h; break;
         case BC_DATUM: x -= w / 2; y -= h; break;
         case BR_DATUM: x -= w; y -= h; break;

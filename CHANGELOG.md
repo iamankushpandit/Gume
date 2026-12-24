@@ -68,6 +68,27 @@ where it fits. All of them are still kept, and Scores still lists the best.
 `test/host/level_goal_test.cpp` tests what it says and draws, and
 `check_game_libs.py` fails on a game that forgets it.
 
+**On an Android tablet a quiz's words are one family of sizes (card 131).**
+A game's 320x240 canvas is stretched by a fraction on a tablet -- 1.6 times
+on the Galaxy Tab A -- and since 21 December its text grew with it, all
+three sizes alike. That put them 1 : 2 : 3.25 apart: small help lines, a
+middling question and very large answers on one screen. Now the platform
+says how much of that growth each size takes (`src/ui/TypeZoom.h`, one
+answer per platform): on Android Caption takes 1.1 of it, Text 0.9 and
+Display 0.7, so the help, the question and the answers are 28, 46 and 58 of
+the Tab A's pixels high instead of 26, 51 and 83. Text is never drawn under
+its whole size, and no box moved. Grown words are also placed as the cell
+they are drawn in, and a middle datum by the middle of their capitals, so
+they are centred in their buttons: Botany's and Space's words sat 10 of the
+Tab A's pixels low in a 110-pixel answer, Math's numbers 8, and now sit
+within 3 either way. Every other
+platform answers all of it and places text as before,
+so the boards, the PC build, the Raspberry Pi and the RG40XX V draw exactly
+what they drew. The owner chose the sizes from a sheet of Roman Numerals,
+Botany, Space, Math and Flags drawn on the PC build at 512x384; tested by
+`test/host/type_zoom_test.cpp`; `BRAINO_TYPE_ZOOM=tablet` shows it on the
+PC build. Not yet seen on a tablet.
+
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen
 cannot turn -- the Raspberry Pi, `display = hdmi` -- but a Pi that had

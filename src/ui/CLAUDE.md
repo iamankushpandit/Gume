@@ -213,6 +213,29 @@ scales, which fits wherever 1x fitted because every box grew by at least as
 much, and measures it back in canvas units. A board answers no (its fonts are
 bitmaps), as does the PC build with `BRAINO_TEXT=board`.
 
+**How much of that growth each size takes is the platform's** (`TypeZoom.h`,
+one answer per platform, asked through `Renderer::typeZoom()`). All of it
+everywhere but Android, so the PC build, the Raspberry Pi on a television and
+the RG40XX V grow every size alike, as before. On an Android tablet the same
+growth put a quiz's three sizes 1 : 2 : 3.25 apart -- small help, a middling
+question, very large answers -- and the owner chose, from a sheet of five
+quizzes on the Tab A, Caption at 1.1, Text at 0.9 and Display at 0.7 of it
+(card 131; `host/src/TypeZoomTablet.h`, the one table). Text is never drawn
+under its whole size. `BRAINO_TYPE_ZOOM=tablet` shows it on the PC build.
+`test/host/type_zoom_test.cpp`.
+
+**Grown text is placed as the cell it is drawn in, on Android**
+(`TypeZoom::placesGrownCell()`, asked by the host's panel shim). A middle
+datum moved text up by half the cell's 1x height while the cell was drawn
+grown, so grown words sat low in their buttons by half the growth -- 7 of the
+Tab A's pixels in a 110-pixel answer. A middle datum is also the middle of
+the capitals drawn (the bitmap font's `H`), not of the cell: font 4 keeps more
+room under its capitals than font 2, so by the cell numerals sat high in their
+buttons where words sat low. The Raspberry Pi on a television grows
+its game text too (by 1.5 at 640x360) and has the same offset; it answers
+false until its images have been tested, and then the answer can be true
+everywhere.
+
 ## Renderer
 
 `Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**: `ScaledRenderer` overrides it, and `drawLogoArt()`, so each run covers from where its top edge lands to where the next row's does -- the product mark drawn on a game's splash at 1.5x came out striped, every third panel row blank, through one-pixel `drawFastHLine()`s. **`ScaledRenderer` also passes round-ended strokes through** (`drawCapsulesArt()`, ClockArt's figures -- Money's currency signs): turned into panel coordinates, so the host draws them at its full resolution, and filled in panel pixels where a board declines. Left to ClockArt's own fill on a scaled canvas they were canvas-pixel dots with gaps -- the signs on the Portal+ came out as speckle. At 1:1 it steps aside, and ClockArt's edge-blended fill is used as before.

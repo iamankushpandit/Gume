@@ -81,6 +81,9 @@ public:
      * by the same, rather than left at 1x in a bigger picture. */
     virtual bool zoomsText() { return false; }
     virtual void setTextZoom(uint16_t permille) { (void)permille; }
+    /* How much of that zoom text of one type role takes, in thousandths: the
+     * platform's answer, ui/TypeZoom.h. ScaledRenderer asks it per role. */
+    virtual uint16_t typeZoom(uint8_t role) { (void)role; return 1000; }
     virtual int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) = 0;
     template <typename Text>
     auto drawString(const Text& text, int32_t x, int32_t y, uint8_t font = 2)

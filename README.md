@@ -3031,6 +3031,8 @@ src/
     LogoMask.cpp        the product mark, generated -- see tools/gen_logo_mask.py
     PanelArt.h          the mark drawn by a platform that can do better than the mask
     PanelArtEsp32.cpp   a board's: it cannot, the mask is the art
+    TypeZoom.h          how much each size of text grows on a stretched game canvas
+    TypeZoomEsp32.cpp   a board's: every size alike, as the canvas
     LauncherLayout.cpp  launcher header, profile and tile geometry
     GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)

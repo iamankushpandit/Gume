@@ -1052,8 +1052,8 @@ stay here:
 - **`host/` adapts to `src/`, never the reverse.** No platform `#if` under
   `src/` or `include/`; a difference between platforms is an interface in
   `src/` with one implementation per platform (`PanelSize`, `PowerProbe`,
-  `SystemSuspend`, `SleepPower`, `PanelArt`, `DevicePose`, `ScreenTurns`,
-  `PanelLamp`, `SecretStore`). `tools/check_platforms.py`
+  `SystemSuspend`, `SleepPower`, `PanelArt`, `TypeZoom`, `DevicePose`,
+  `ScreenTurns`, `PanelLamp`, `SecretStore`). `tools/check_platforms.py`
   checks both, and that `host/cmake/BrainoSources.cmake` (the source list
   every host build shares) leaves out exactly the ESP32
   implementations.
@@ -2683,9 +2683,11 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           ClockArt (the drawn clocks:
                           stroked figures, flip, analog, digital),
                           PaintClip (the arithmetic of
-                          the renderer's paint clip), Ui, HeaderSigns (every
-                          sign of a header, drawn by one rule; host-tested),
-                          Keypad,
+                          the renderer's paint clip), TypeZoom (how much
+                          each size of text grows on a stretched game
+                          canvas: less for the larger on Android), Ui,
+                          HeaderSigns (every sign of a header, drawn by one
+                          rule; host-tested), Keypad,
                           TypingPanel (a text field with the keyboard
                           typing: no keypad, and the button that brings it
                           back), LauncherIcons + LauncherIconArt (the

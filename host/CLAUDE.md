@@ -968,7 +968,9 @@ Wi-Fi -- on the Pi Zero W and Zero 2 W it is up for phones once the console
 is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
-`SystemFacts`, `ScreenTurns`, `PanelLamp`, `SecretStore` (sealed, or in memory only where
+`SystemFacts`, `ScreenTurns`, `PanelLamp`, `TypeZoom` (every size of text grows with a
+stretched game canvas alike; `BRAINO_TYPE_ZOOM=tablet` shows the Android
+tablets' sizes, from `TypeZoomTablet.h`), `SecretStore` (sealed, or in memory only where
 `HostSecret` has no key), `WasmFiles` and `WasmStack`. Their host versions are in `src/Host*.cpp`, and
 each says why. `tools/check_platforms.py` fails if an ESP32 implementation
 of an interface has no host version, or if the filters leave out anything

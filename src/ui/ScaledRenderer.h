@@ -13,6 +13,7 @@
 
 #include "BoardConfig.h"
 #include "ui/Renderer.h"
+#include "ui/Type.h"
 
 namespace Ui {
 
@@ -36,7 +37,10 @@ namespace Ui {
  *   arbitrary-scale option); only its position moves with everything else.
  *   Where the platform draws its letters from a typeface (zoomsText()), a
  *   fractional fill grows the text by the smaller of the two scales, which
- *   fits wherever 1x fitted, since every box grew by at least that much.
+ *   fits wherever 1x fitted, since every box grew by at least that much --
+ *   or by the share of it the platform gives that type role (typeZoom(),
+ *   ui/TypeZoom.h): less for the larger sizes on an Android tablet, so a
+ *   quiz's sizes stay one family. Never below the whole size.
  *
  * On a panel that is exactly the canvas size, scaleX_ and scaleY_ are both 1.0
  * and textScale_ is 1, so every method here is a value-preserving passthrough
@@ -272,7 +276,7 @@ public:
      * sign in a line of text -- like that text, at the whole textScale_. */
     bool drawLettersArt(const char* utf8, float x, float capTop, float capH, uint16_t colour,
                         bool asText = false) override {
-        const float rs = asText ? textScale_ * (textZoom_ / 1000.0f)
+        const float rs = asText ? textScale_ * (zoomFor(Ui::Type::Caption) / 1000.0f)
                                 : (scaleX_ < scaleY_ ? scaleX_ : scaleY_);
         return inner_.drawLettersArt(utf8, offsetX_ + x * scaleX_, offsetY_ + capTop * scaleY_,
                                      capH * rs, colour, asText);
@@ -308,8 +312,9 @@ public:
     void setTextSize(uint8_t size) override { inner_.setTextSize(size); }
     int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) override {
         inner_.setTextSize(textScale_);
-        if (textZoom_ == 1000) return inner_.drawString(text, sx(x), sy(y), font);
-        inner_.setTextZoom(textZoom_);
+        const uint16_t zoom = zoomFor(font);
+        if (zoom == 1000) return inner_.drawString(text, sx(x), sy(y), font);
+        inner_.setTextZoom(zoom);
         const int16_t right = inner_.drawString(text, sx(x), sy(y), font);
         inner_.setTextZoom(1000);
         return right;
@@ -319,11 +324,12 @@ public:
      * canvas-sized panel, so this divides by nothing there. */
     int16_t textWidth(const char* text, uint8_t font = 2) override {
         inner_.setTextSize(textScale_);
-        if (textZoom_ == 1000) return static_cast<int16_t>(inner_.textWidth(text, font) / textScale_);
-        inner_.setTextZoom(textZoom_);
+        const uint16_t zoom = zoomFor(font);
+        if (zoom == 1000) return static_cast<int16_t>(inner_.textWidth(text, font) / textScale_);
+        inner_.setTextZoom(zoom);
         const int32_t w = inner_.textWidth(text, font);
         inner_.setTextZoom(1000);
-        return static_cast<int16_t>(w * 1000 / textZoom_ / textScale_);
+        return static_cast<int16_t>(w * 1000 / zoom / textScale_);
     }
 
     void setViewport(int32_t x, int32_t y, int32_t w, int32_t h,
@@ -442,6 +448,15 @@ private:
     int32_t spanY_ = GAME_CANVAS_HEIGHT;
     uint8_t textScale_;
     uint16_t textZoom_ = 1000;   // thousandths: text grown with a fractional fill
+
+    /* The zoom text of this role is drawn at: the fill's, times the share the
+     * platform gives the role, and never under the whole size. At a whole
+     * scale, or where the text is not zoomed, 1000 and no question asked. */
+    uint16_t zoomFor(uint8_t font) {
+        if (textZoom_ == 1000) return 1000;
+        const uint32_t z = static_cast<uint32_t>(textZoom_) * inner_.typeZoom(font) / 1000;
+        return z < 1000 ? 1000 : z > 60000 ? 60000 : static_cast<uint16_t>(z);
+    }
 };
 
 }  // namespace Ui

@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**175 promises: 138 proved by a test, 17 only by hand, 20 open.**
+**176 promises: 139 proved by a test, 17 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -298,6 +298,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 164 | On Android the picture is never wrapped round or stretched, whichever way the tablet was held as Braino started: the window is measured again when it changes, and a panel that does not fit it is shown smaller and whole | CLAUDE.md | `android_window_fit_test.cpp`: the Tab A turned and started upright, the Portal+, phones with on-screen buttons and a camera cutout, every window from 16 to 4000 pixels a side, and a touch mapped back to the panel; on the device, by starting the Tab A upright | source, Android | host | test |
 | 165 | On Android the layout comes down until its short side is 320 where the screen allows, 512x384 on the Galaxy Tab A and 640x360 on the Portal+, so the launcher held upright is three tiles across | CLAUDE.md, `host/android/CLAUDE.md` | `android_window_fit_test.cpp`: both devices with the step down and without it, and the step on a 4K window, 1280x720, 800x480 and one shorter than 320; on the device, by looking at the launcher upright | source, Android | host | test |
+| 176 | On an Android tablet a game's help, question and answers are one family of sizes: on a canvas stretched by a fraction the larger sizes grow less with it, never under their whole size, and grown words are centred in their buttons; on every other platform text grows and sits exactly as before | `src/ui/CLAUDE.md`, `host/android/CLAUDE.md` | `type_zoom_test.cpp`: every role at the fill's zoom where each share is all of it, the tablets' shares on the Tab A, a fill a little over 1x, a panel of bitmap fonts, and the PC build's own answer; on the device, by looking at the quizzes on the Tab A | source, Android | host | test |
 
 ## A console that is looked for
 
