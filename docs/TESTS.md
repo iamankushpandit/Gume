@@ -376,6 +376,9 @@ wrong underneath. Named here so this page lists every one.
 - `filled_picture_test.cpp`: a picture drawn a row or a column at a time
   (Human Body's figure, Coin Flip's coin) has no gaps on any panel, and a
   pie's wedges and spokes end on its rim.
+- `wide_line_test.cpp`: a line two pixels wide (Trace's and Cursive's
+  stroke and arrows) is the lines it replaced at 1:1 and one solid band
+  on a stretched canvas, meeting itself at every joint and no dearer.
 - `paint_clip_test.cpp`: what a clip and a screen's own viewport come to
   together, for a notice shown as a strip.
 - `qr_test.cpp`: the phones' join codes read on a phone.

@@ -196,6 +196,27 @@ dims Braino's own window, or scales its own sound, and looked as if it half
 worked. Now the caption above it says so in words, and what would change it:
 "Brightness: Braino's screen only. Allow Modify system settings", or
 "Volume: Braino's sound only. This device's volume is fixed". Once the permission is given the
+
+**Trace's and Cursive's stroke and arrows are solid on a tablet (card
+178).** The line a player's finger leaves and the shafts of the arrows
+were two or three lines a pixel apart, and on a stretched canvas -- the
+Galaxy Tab A, the Portal+, the 4-inch board -- they came apart with a gap
+down the middle, as Time's hour hand did. They are drawn now with
+`Renderer::drawWideLine()`, which at 1:1 is those lines and on a stretched
+canvas is the band they lie in, filled in the panel's own pixels: solid,
+the same every time it is drawn, meeting the piece before it at every dot,
+inside the box an arrow is erased by, and drawn in fewer runs than the
+lines took. `test/host/wide_line_test.cpp` holds all of that on eight
+panels; on the PC build at 320x240 Trace is the same pixel for pixel, half
+traced. Not yet seen on a tablet.
+
+**On Android, Settings says when its brightness is Braino's alone (issue
+155).** Braino's brightness slider is the tablet's brightness only where
+Android lets it write system settings. Without that the slider still dims
+Braino's own window, and looked as if it half worked. Now the caption above
+it says so in words, and what would change it: "Brightness: Braino's screen
+only. Allow Modify system settings". Once the permission is given the
+
 caption is "Brightness" again, within two seconds. A new per-platform
 interface, `src/hal/LevelReach.h`, answers; the boards, the PC build, the
 Raspberry Pis and the RG40XX V answer that both sliders reach the device, so

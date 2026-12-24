@@ -187,6 +187,20 @@ public:
         }
     }
 
+    /* A line two pixels wide: the line from (x0, y0) to (x1, y1), the same
+     * line a pixel to the right, and with `down` the same line a pixel below
+     * as well -- Trace's and Cursive's traced stroke and their arrows' shafts.
+     * At 1:1 that is what is drawn. On a canvas stretched by a fraction a
+     * line stays one panel pixel thick while the pixel between the two
+     * grows, so they came apart with a gap down the middle; ScaledRenderer
+     * fills the band they lie in instead. */
+    virtual void drawWideLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool down,
+                              uint16_t color) {
+        drawLine(x0, y0, x1, y1, color);
+        drawLine(x0 + 1, y0, x1 + 1, y1, color);
+        if (down) drawLine(x0, y0 + 1, x1, y1 + 1, color);
+    }
+
     /* A one-bit picture (bit 7 of each byte leftmost) in `colour`, as its
      * runs. */
     virtual void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,

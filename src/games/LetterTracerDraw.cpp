@@ -59,10 +59,11 @@ void LetterTracer::drawArrow(Ui::Renderer& tft, const Arrow& a, uint16_t col) {
         const int16_t hx = static_cast<int16_t>(lroundf(a.tipX - ux * ARROW_HEAD));
         const int16_t hy = static_cast<int16_t>(lroundf(a.tipY - uy * ARROW_HEAD));
         /* A two-pixel shaft: a one-pixel line vanishes on a resistive panel
-         * viewed at arm's length, which is how a young player holds it. */
-        tft.drawLine(a.tailX, a.tailY, hx, hy, col);
-        tft.drawLine(a.tailX + 1, a.tailY, hx + 1, hy, col);
-        tft.drawLine(a.tailX, a.tailY + 1, hx, hy + 1, col);
+         * viewed at arm's length, which is how a young player holds it. Wide
+         * rather than three lines, so a stretched canvas draws it solid:
+         * three lines came apart there. Its band is the tail's and the
+         * neck's 2x2 cells, inside arrowBox() at every scale. */
+        tft.drawWideLine(a.tailX, a.tailY, hx, hy, true, col);
         const int16_t lx = static_cast<int16_t>(lroundf(hx - uy * ARROW_HALF));
         const int16_t ly = static_cast<int16_t>(lroundf(hy + ux * ARROW_HALF));
         const int16_t rx = static_cast<int16_t>(lroundf(hx + uy * ARROW_HALF));
@@ -255,9 +256,10 @@ void LetterTracer::drawGhost(Ui::Renderer& tft) {
 }
 
 void LetterTracer::drawTracedSegment(Ui::Renderer& tft, uint8_t from, uint8_t to) {
-    tft.drawLine(pts_[from].x, pts_[from].y, pts_[to].x, pts_[to].y, Ui::success());
-    tft.drawLine(pts_[from].x + 1, pts_[from].y, pts_[to].x + 1, pts_[to].y,
-                 Ui::success());
+    /* Two pixels wide, as one band: on a stretched canvas two lines a pixel
+     * apart came apart with a gap down the middle. Each piece's band ends on
+     * the whole cell of its dot, so it meets the piece before it. */
+    tft.drawWideLine(pts_[from].x, pts_[from].y, pts_[to].x, pts_[to].y, false, Ui::success());
 }
 
 /* Every dot of every stroke. On a full repaint, and when a stroke finishes --

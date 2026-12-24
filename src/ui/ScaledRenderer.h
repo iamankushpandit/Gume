@@ -287,6 +287,31 @@ public:
         inner_.fillCells(left, top, sx(x + w) - left, sy(y + h) - top, color);
     }
 
+    /* The band two wide lines lie in, in the panel's pixels: every pixel
+     * whose middle is in the hull of the cells at the two ends, the pixel
+     * the line starts on and the one beside it (and below, with `down`).
+     * The cells at a line's ends are the whole of its band there, so a
+     * stroke of several pieces meets itself at every joint; and it is solid
+     * colour, so drawing it twice paints what was there. One run a row for
+     * a shallow piece and one a column for a steep one: about the runs the
+     * lines took, which TFT_eSPI draws a run per step across. At 1:1 the
+     * lines themselves. */
+    void drawWideLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool down,
+                      uint16_t color) override {
+        if (scaleX_ == 1.0f && scaleY_ == 1.0f && offsetX_ == 0 && offsetY_ == 0) {
+            Renderer::drawWideLine(x0, y0, x1, y1, down, color);
+            return;
+        }
+        const float ax0 = offsetX_ + x0 * scaleX_, ax1 = offsetX_ + (x0 + 2) * scaleX_;
+        const float ay0 = offsetY_ + y0 * scaleY_, ay1 = offsetY_ + (y0 + (down ? 2 : 1)) * scaleY_;
+        const float dx = (x1 - x0) * scaleX_, dy = (y1 - y0) * scaleY_;
+        if (fabsf(dx) >= fabsf(dy)) {
+            bandRuns(ay0, ay1, ax0, ax1, dy, dx, true, color);
+        } else {
+            bandRuns(ax0, ax1, ay0, ay1, dx, dy, false, color);
+        }
+    }
+
     void setTextDatum(uint8_t datum) override { inner_.setTextDatum(datum); }
     void setTextColor(uint16_t fg) override { inner_.setTextColor(fg); }
     void setTextColor(uint16_t fg, uint16_t bg, bool bgFill = false) override {
@@ -348,6 +373,41 @@ public:
 
 private:
     static constexpr uint16_t CAPSULE_CHUNK = 96;
+
+    /* drawWideLine()'s band, a run per line of the panel across the axis it
+     * is scanned along (u: rows when `rows`, else columns). The cell
+     * [u0, u1) x [v0, v1) moved along (du, dv): at each line, the moves that
+     * reach it are a stretch of [0, 1], and the band there runs from the
+     * cell's near edge at one end of that stretch to its far edge at the
+     * other. A pixel is in when its middle is. */
+    void bandRuns(float u0, float u1, float v0, float v1, float du, float dv, bool rows,
+                  uint16_t colour) {
+        const int32_t first = static_cast<int32_t>(floorf(fminf(u0, u0 + du)));
+        const int32_t last = static_cast<int32_t>(ceilf(fmaxf(u1, u1 + du)));
+        for (int32_t u = first; u <= last; ++u) {
+            const float uc = u + 0.5f;
+            float lo = 0.0f, hi = 1.0f;
+            if (du > 0.0f) {
+                lo = fmaxf(lo, (uc - u1) / du);
+                hi = fminf(hi, (uc - u0) / du);
+            } else if (du < 0.0f) {
+                lo = fmaxf(lo, (uc - u0) / du);
+                hi = fminf(hi, (uc - u1) / du);
+            } else if (uc < u0 || uc >= u1) {
+                continue;
+            }
+            if (lo > hi) continue;
+            const float a = lo * dv, b = hi * dv;
+            const int32_t from = static_cast<int32_t>(ceilf(v0 + fminf(a, b) - 0.5f));
+            const int32_t to = static_cast<int32_t>(ceilf(v1 + fmaxf(a, b) - 0.5f));
+            if (to <= from) continue;
+            if (rows) {
+                inner_.drawFastHLine(from, u, to - from, colour);
+            } else {
+                inner_.drawFastVLine(u, from, to - from, colour);
+            }
+        }
+    }
 
     /* Every panel pixel in the strokes' box that lies inside one of them, as
      * runs. Pieces are in panel coordinates: two ends and a radius. */

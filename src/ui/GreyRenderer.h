@@ -206,6 +206,10 @@ public:
     void fillCells(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) override {
         inner_.fillCells(x, y, w, h, grey(c));
     }
+    void drawWideLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool down,
+                      uint16_t c) override {
+        inner_.drawWideLine(x0, y0, x1, y1, down, grey(c));
+    }
     void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width, int16_t height,
                   int16_t stride, uint16_t c) override {
         inner_.drawMask(x0, y0, bits, width, height, stride, grey(c));
