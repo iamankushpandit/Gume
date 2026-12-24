@@ -15,7 +15,7 @@
 #include "ElementsCourse.h"
 #include "ElementAtom.h"
 #include "ElementGroups.h"
-#include "ElementOutline.h"
+#include "ElementMarks.h"
 #include "ui/Ui.h"
 #include "catalog/GameListings.h"
 
@@ -120,14 +120,15 @@ private:
     /** A square's writing: the symbol, and where the panel has the pixels
      *  the atomic number and the name as well. */
     void drawCellText(Ui::Renderer& tft, const ElementFact& e, const Rect& r,
-                      uint16_t ink, uint16_t fill, ElementOutline::Shape outline);
-    /** The frame `e` wears on the chart up now: a gas's or a liquid's on
+                      uint16_t ink, uint16_t fill, ElementMarks::Shape mark);
+    /** The mark `e` wears on the chart up now: a gas's or a liquid's on
      *  Explore, none on the Quiz, where it would answer a question. */
-    ElementOutline::Shape outlineOf(const ElementFact& e) const;
-    static void drawOutline(Ui::Renderer& tft, const Rect& r, ElementOutline::Shape shape,
-                            const ElementOutline::Keep& keep, uint16_t ink);
-    /** The line under Explore's chart that says what the two frames mean. */
-    static void drawOutlineKey(Ui::Renderer& tft);
+    ElementMarks::Shape markOf(const ElementFact& e) const;
+    static void drawMark(Ui::Renderer& tft, const Rect& r, ElementMarks::Shape shape, uint16_t ink);
+    /** The line under Explore's chart that says what the two marks mean. */
+    static void drawMarkKey(Ui::Renderer& tft);
+    /** The gap round a square: the line round its family where one passes. */
+    void drawGutter(Ui::Renderer& tft, uint8_t index) const;
 
     // ---- the card and its atom (ElementsCard.cpp) ----
     static AtomGeom atomGeom(int16_t w, int16_t h);

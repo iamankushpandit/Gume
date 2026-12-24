@@ -2972,8 +2972,9 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
 def check_elements_squares(walk: "Walk"):
     """On Elements' Explore a square picked and then left is as it was, to the
     pixel: its ring stands in the gutter round it, and a thin line of that
-    stayed behind (issue 192). Oxygen wears a gas's frame, which has to come
-    back; manganese wears none."""
+    stayed behind (issue 192). Oxygen and phosphorus stand at the edge of
+    their family, whose line passes through that gutter and has to come back
+    whole, and oxygen wears a gas's mark; manganese has neither."""
     walk.at("Elements' squares after their ring")
     walk.home()
     for _, tiles in walk.pages():
@@ -3007,7 +3008,7 @@ def check_elements_squares(walk: "Walk"):
             sx, sy = w / walk.c.size[0], h / walk.c.size[1]
             x0, x1 = int((cell[0] - 1) * sx), int((cell[2] + 1) * sx) + 1
             return [r[3 * x0:3 * x1] for r in rows[int((cell[1] - 1) * sy):int((cell[3] + 1) * sy) + 1]]
-        for name, z in (("oxygen", 8), ("manganese", 25)):
+        for name, z in (("oxygen", 8), ("phosphorus", 15), ("manganese", 25)):
             walk.choose(cells[19 - 1])            # potassium: nowhere near either
             before = around(cells[z - 1])
             walk.choose(cells[z - 1])

@@ -7604,40 +7604,48 @@ def _e_in_group(group, z, sym):
     return state == group
 
 
-def _e_frame(d, sym, x, y, w, h, ink, whole=False):
-    """The frame a gas or a liquid wears on Explore (ElementOutline.h): all
-    the way round for a gas, open at the top for a liquid. On a square the
-    sides stop beside the symbol; `whole` is the key's little box."""
-    gas = sym in ELEM_GASES
-    if not gas and sym not in ELEM_LIQUIDS:
-        return
-    left, right, top, foot = x + 1, x + w - 2, y + 1, y + h - 2
-    rim = top if gas else y + h * 2 // 5
-    d.line([(left, foot), (right, foot)], fill=ink)
-    if gas:
-        d.line([(left, top), (right, top)], fill=ink)
-    spans = [(rim, foot)] if whole else [(rim, y + h // 2 - 5), (max(rim, y + h // 2 + 3), foot)]
-    for a, b in spans:
-        if b >= a:
-            d.line([(left, a), (left, b)], fill=ink)
-            d.line([(right, a), (right, b)], fill=ink)
+def _e_mark(d, sym, x, y, w, h, ink):
+    """A gas's folded corner or a liquid's pool (ElementMarks::covers)."""
+    for j in range(h):
+        for i in range(w):
+            wave = (i + 0.5) * 3 / w % 1
+            crest = 2 * wave if wave < 0.5 else 2 - 2 * wave
+            if (sym in ELEM_GASES and i - j >= w - 5) or \
+                    (sym in ELEM_LIQUIDS and h - j <= int(0.9 + 1.4 * crest + 0.5)):
+                d.point((x + i, y + j), fill=ink)
 
 
-def _e_frame_key(d):
-    """The line under Explore's chart (ElementsGame::drawOutlineKey)."""
+def _e_mark_key(d):
+    """The line under Explore's chart (ElementsGame::drawMarkKey)."""
     words = ("Gases", "Liquids")
     first = d.textlength(words[0], font=F1)
-    x = (W - (2 * 16 + 18 + first + d.textlength(words[1], font=F1))) // 2
+    x = int(W - (2 * 17 + 18 + first + d.textlength(words[1], font=F1))) // 2
     for sym, word in zip(("O", "Hg"), words):
-        _e_frame(d, sym, x, 228, 12, 10, TEXT, whole=True)
-        d.text((x + 16, 228), word, font=F1, fill=MUTED)
-        x += 16 + first + 18
+        d.rectangle([x, 228, x + 12, 238], fill=_e_mix(BG, MUTED, 35))
+        _e_mark(d, sym, x, 228, 13, 11, TEXT)
+        d.text((x + 17, 228), word, font=F1, fill=MUTED)
+        x += int(17 + first + 18)
 
 
-def _e_table(d, selected=None, pending=None, correct=None, wrong=None, group=None, frames=False):
+def _e_lines(d):
+    """The line round each family, in the gaps (ElementsGame::drawGutter)."""
+    at = {elem_position(i + 1): elem_category(i + 1, row[0]) for i, row in enumerate(ELEM_ROWS)}
+    for (col, row), own in at.items():
+        near = lambda dx, dy: at.get((col + dx, row + dy)) if (row + dy > 7) == (row > 7) else None
+        x, y = _e_cell(col, row)
+        l, t, r, b = x - 1, y - 1, x + E_CW, y + E_CH
+        for dx, dy, line in ((0, -1, (l, t, r, t)), (0, 1, (l, b, r, b)), (-1, 0, (l, t, l, b)), (1, 0, (r, t, r, b))):
+            if near(dx, dy) != own:
+                d.line(line, fill=TEXT)
+
+
+def _e_table(d, selected=None, pending=None, correct=None, wrong=None, group=None, marks=False):
     """The 118-cell chart. With no group lit, anything above the Easy level is
     drawn dimmed, which is what the device does at the default Auto level on a
-    fresh profile; with one, everything outside it is."""
+    fresh profile; with one, everything outside it is. `marks` is Explore's: the line round
+    each family, and the gases' and the liquids' marks."""
+    if marks:
+        _e_lines(d)
     for i, (sym, name, _fact) in enumerate(ELEM_ROWS):
         z = i + 1
         col, row = elem_position(z)
@@ -7652,15 +7660,15 @@ def _e_table(d, selected=None, pending=None, correct=None, wrong=None, group=Non
         elif sym == wrong:
             fill, ink = ERROR, on_fill(ERROR)
         d.rectangle([x, y, x + E_CW - 1, y + E_CH - 1], fill=fill)
+        if marks and sym != selected:
+            _e_mark(d, sym, x, y, E_CW, E_CH, ink)
         if sym in (selected, pending):
             edge = WARN if sym == pending else TEXT
-            d.rectangle([x - 1, y - 1, x + E_CW, y + E_CH], outline=edge, width=2)
-        elif frames:
-            _e_frame(d, sym, x, y, E_CW, E_CH, ink)
+            d.rectangle([x - 1, y - 1, x + E_CW, y + E_CH], outline=edge, width=3)
         d.text((x + E_CW / 2 - d.textlength(sym, font=F1) / 2, y + E_CH / 2 - 5),
                sym, font=F1, fill=ink)
-    if frames:
-        _e_frame_key(d)
+    if marks:
+        _e_mark_key(d)
     for row in (6, 7):
         x, y = _e_cell(3, row)
         d.text((x + E_CW / 2 - 2, y + 2), "*", font=F1, fill=MUTED)
@@ -7701,7 +7709,7 @@ def elements():
     im, d = blank(); topbar(d, "Elements")
     _e_tabs(d, 0)
     _e_strip(d, "O  Oxygen  8  -  tap here")
-    _e_table(d, selected="O", frames=True)
+    _e_table(d, selected="O", marks=True)
     _e_gap(d, 6)
     return im
 
@@ -7711,7 +7719,7 @@ def elements_groups():
     im, d = blank(); topbar(d, "Elements")
     _e_tabs(d, 0)
     _e_strip(d, "Tap any square to explore", MUTED)
-    _e_table(d, group=11, frames=True)
+    _e_table(d, group=11, marks=True)
     _e_gap(d, 11)
     return im
 

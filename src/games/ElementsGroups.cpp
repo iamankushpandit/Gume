@@ -198,11 +198,10 @@ void ElementsGame::updatePicker(AppContext& host, const TouchPoint& touch) {
 // ---- a square's writing ----------------------------------------------------
 
 void ElementsGame::drawCellText(Ui::Renderer& tft, const ElementFact& e, const Rect& r,
-                                uint16_t ink, uint16_t fill, ElementOutline::Shape outline) {
+                                uint16_t ink, uint16_t fill, ElementMarks::Shape mark) {
     char num[4];
     snprintf(num, sizeof(num), "%u", static_cast<unsigned>(e.z));
-    const bool framed = outline != ElementOutline::Shape::None;
-    const uint16_t line = Ui::seenOn(ink, fill);   // a dimmed square's ink is muted
+    const bool liquid = mark == ElementMarks::Shape::Liquid;   // its foot is taken
 
     /* The PC and the Linux consoles at a UI scale of 2 or more set letters
      * finer than the canvas (Renderer::drawLettersArt(); a board declines,
@@ -219,34 +218,21 @@ void ElementsGame::drawCellText(Ui::Renderer& tft, const ElementFact& e, const R
             /* widthEm() measures a byte at a time, so a translated name with
              * two-byte letters measures wide and is set smaller, never
              * larger than its square. */
-            const float em = widthEm(tr(e.name)) * rs;
-            const float fit = (r.w * sx - 1.0f) * CAP_EM / em;
+            const float fit = (r.w * sx - 1.0f) * CAP_EM / (widthEm(tr(e.name)) * rs);
             nameCap = fit < NAME_CAP ? fit : NAME_CAP;
-            /* Inside the frame, where it can be read there. */
-            if (framed && nameCap >= NAME_MIN_CAP) {
-                const float in = (r.w - 3.0f) * sx * CAP_EM / em;
-                nameCap = in >= nameCap ? nameCap : in > NAME_MIN_CAP ? in : NAME_MIN_CAP;
-            }
             if (nameCap < NAME_MIN_CAP) nameCap = 0.0f;
         }
         const bool named = nameCap > 0.0f;
         const float numCap = named ? 2.1f : NUM_CAP;
         const float symCap = named ? 4.4f : 5.4f;
         const float symTop = r.y + (named ? 3.9f : 4.6f);
-        if (framed) {
-            const float fine = tft.physicalRenderer()->finePixels();
-            const ElementOutline::Keep keep{
-                static_cast<int16_t>((1.0f * sx + widthEm(num) * numCap * rs / CAP_EM + 0.8f * sx) * fine),
-                static_cast<int16_t>((0.9f + numCap + 0.8f) * sy * fine), 0, 0};
-            drawOutline(tft, r, outline, keep, line);
-        }
         tft.drawLettersArt(num, r.x + 1.0f, r.y + 0.9f, numCap, ink);
         const float symW = widthEm(e.symbol) * symCap * rs / CAP_EM / sx;
         tft.drawLettersArt(e.symbol, r.x + (r.w - symW) * 0.5f, symTop, symCap, ink);
         if (named) {
             const float nameW = widthEm(tr(e.name)) * nameCap * rs / CAP_EM / sx;
             tft.drawLettersArt(tr(e.name), r.x + (r.w - nameW) * 0.5f,
-                               r.y + r.h - (framed ? 1.7f : 1.0f) - nameCap * rs / sy, nameCap, ink);
+                               r.y + r.h - (liquid ? 2.6f : 1.0f) - nameCap * rs / sy, nameCap, ink);
         }
         return;
     }
@@ -272,9 +258,7 @@ void ElementsGame::drawCellText(Ui::Renderer& tft, const ElementFact& e, const R
             phys->setTextDatum(TL_DATUM);
             phys->drawString(num, x0 + 1, y0 + 1, 1);
             phys->setTextDatum(BC_DATUM);
-            phys->drawString(e.symbol, (x0 + x1) / 2, y1 - (framed ? 2 : 1), 1);
-            drawOutline(tft, r, outline,
-                        ElementOutline::Keep{static_cast<int16_t>(phys->textWidth(num, Ui::Type::Caption) + 2), 9, 0, 0}, line);
+            phys->drawString(e.symbol, (x0 + x1) / 2, y1 - (liquid ? 3 : 1), 1);
             phys->setTextDatum(TL_DATUM);
             return;
         }
@@ -284,68 +268,61 @@ void ElementsGame::drawCellText(Ui::Renderer& tft, const ElementFact& e, const R
     tft.setTextColor(ink, fill);
     tft.drawString(e.symbol, r.x + r.w / 2, r.y + r.h / 2, 1);
     tft.setTextDatum(TL_DATUM);
-    /* Two letters are 11 of a square's 16 pixels (12 upright), so a frame's
-     * sides would touch them: on this panel they stop beside the symbol, on
-     * every square alike. */
-    const int16_t mid = static_cast<int16_t>(r.h / 2);
-    drawOutline(tft, r, outline,
-                ElementOutline::Keep{0, 0, static_cast<int16_t>(mid - 4), static_cast<int16_t>(mid + 3)}, line);
 }
 
-// ---- the frames of the gases and the liquids -------------------------------
+// ---- the marks of the gases and the liquids --------------------------------
 
-ElementOutline::Shape ElementsGame::outlineOf(const ElementFact& e) const {
-    if (tab_ != Tab::Explore) return ElementOutline::Shape::None;
-    return e.state == ELEM_GAS ? ElementOutline::Shape::Gas
-         : e.state == ELEM_LIQUID ? ElementOutline::Shape::Liquid
-         : ElementOutline::Shape::None;
+ElementMarks::Shape ElementsGame::markOf(const ElementFact& e) const {
+    if (tab_ != Tab::Explore) return ElementMarks::Shape::None;
+    return e.state == ELEM_GAS ? ElementMarks::Shape::Gas
+         : e.state == ELEM_LIQUID ? ElementMarks::Shape::Liquid
+         : ElementMarks::Shape::None;
 }
 
-/* In the finest pixels the panel has, so the line stays a line on a
- * television and never thickens to a canvas pixel of it. */
-void ElementsGame::drawOutline(Ui::Renderer& tft, const Rect& r, ElementOutline::Shape shape,
-                               const ElementOutline::Keep& keep, uint16_t ink) {
+/* In the finest pixels the panel has, so a fold is a clean slope on a
+ * television and not a staircase of canvas pixels. */
+void ElementsGame::drawMark(Ui::Renderer& tft, const Rect& r, ElementMarks::Shape shape, uint16_t ink) {
     Ui::Renderer& out = *tft.physicalRenderer();
     const int16_t fine = out.finePixels();
     int16_t x = r.x, y = r.y, w = r.w, h = r.h;
     tft.toPanel(x, y, w, h);
     const float scale = tft.imageScale() * fine;
-    ElementOutline::Stroke lines[ElementOutline::MAX_STROKES];
-    const uint8_t n = ElementOutline::strokes(shape, static_cast<int16_t>(w * fine), static_cast<int16_t>(h * fine),
-                                              ElementOutline::inset(scale), ElementOutline::thickness(scale),
-                                              keep, lines);
-    for (uint8_t i = 0; i < n; ++i) {
-        const ElementOutline::Stroke& s = lines[i];
-        if (fine == 1) {
-            out.fillRect(x + s.x, y + s.y, s.w, s.h, ink);
-            continue;
-        }
-        uint16_t run[32];
-        for (int16_t row = 0; row < s.h; ++row) {
-            for (int16_t at = 0; at < s.w; at = static_cast<int16_t>(at + 32)) {
-                const uint16_t count = static_cast<uint16_t>(s.w - at < 32 ? s.w - at : 32);
-                for (uint16_t k = 0; k < count; ++k) run[k] = ink;
-                out.drawFineRow(x * fine + s.x + at, y * fine + s.y + row, run, count);
-            }
+    w = static_cast<int16_t>(w * fine);
+    h = static_cast<int16_t>(h * fine);
+    uint16_t run[32];
+    for (uint16_t& p : run) p = ink;
+    const int16_t deep = ElementMarks::depth(shape, scale);
+    const int16_t top = shape == ElementMarks::Shape::Liquid ? static_cast<int16_t>(h - deep) : 0;
+    for (int16_t j = top; j < top + deep; ++j) {
+        for (int16_t from = 0; from < w; ++from) {
+            int16_t to = from;
+            while (to < w && to - from < 32 && ElementMarks::covers(shape, to, j, w, h, scale)) ++to;
+            if (to == from) continue;
+            const int16_t len = static_cast<int16_t>(to - from);
+            if (fine == 1) out.fillRect(x + from, y + j, len, 1, ink);
+            else out.drawFineRow(x * fine + from, y * fine + j, run, static_cast<uint16_t>(len));
+            from = static_cast<int16_t>(to - 1);
         }
     }
 }
 
-void ElementsGame::drawOutlineKey(Ui::Renderer& tft) {
+void ElementsGame::drawMarkKey(Ui::Renderer& tft) {
     const int16_t w = tft.width();
     const int16_t y = hintLineY(w, tft.height());
     const char* const words[2] = {tr(ElementGroups::label(ElementGroups::GAS)),
                                   tr(ElementGroups::label(ElementGroups::LIQUID))};
-    constexpr int16_t BOX_W = 12, BOX_H = 10, NEAR = 4, APART = 18;
+    constexpr int16_t BOX_W = 13, BOX_H = 11, NEAR = 4, APART = 18;
     const int16_t first = tft.textWidth(words[0], Ui::Type::Caption);
     const int16_t all = static_cast<int16_t>(2 * (BOX_W + NEAR) + APART + first +
                                              tft.textWidth(words[1], Ui::Type::Caption));
     int16_t x = static_cast<int16_t>((w - all) / 2);
+    const uint16_t fill = Ui::mix(Ui::bg(), Ui::muted(), 35);   // a square of no family
     tft.setTextDatum(ML_DATUM);
     tft.setTextColor(Ui::readOn(Ui::muted(), Ui::bg()), Ui::bg());
     for (uint8_t i = 0; i < 2; ++i) {
-        drawOutline(tft, Rect{x, y, BOX_W, BOX_H}, i == 0 ? ElementOutline::Shape::Gas : ElementOutline::Shape::Liquid,
-                    ElementOutline::Keep{0, 0, 0, 0}, Ui::text());
+        const Rect box{x, y, BOX_W, BOX_H};
+        tft.fillRect(box.x, box.y, box.w, box.h, fill);
+        drawMark(tft, box, i == 0 ? ElementMarks::Shape::Gas : ElementMarks::Shape::Liquid, Ui::text());
         x = static_cast<int16_t>(x + BOX_W + NEAR);
         tft.drawString(words[i], x, y + BOX_H / 2, Ui::Type::Caption);
         x = static_cast<int16_t>(x + first + APART);

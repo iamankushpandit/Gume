@@ -1337,18 +1337,23 @@ size), `ElementsCard.cpp` (an element's card and its atom) and
 - **Lighting a group dims the rest and keeps the colours**: a dimmed square
   is its tint mixed 72% into the background with muted ink. A group lights
   on Explore only; Quiz and Level draw the table as their course says.
-- **A gas and a liquid wear a frame, told apart by shape** (issue 192,
-  `ElementOutline.h`, pure, held by `element_atom_test`): all the way round
-  for a gas, open at the top for a liquid, none for a solid; Explore only,
-  because on the Quiz it answers "which one is a gas?". It stands a pixel in
-  from the edge -- on the edge it is a dark line beside the dark gutter and
-  reads as a smaller square -- and gives way to the writing: to the number
-  in the corner, and on the 320x240 canvas to the symbol, whose two letters
-  leave no column free, so there every frame's sides stop beside it. It is
-  part of `drawCell()`, so whatever repaints a square brings it back, and
-  the square picked is drawn with its ring in place of it. A ring that goes
-  away is taken off with `drawCellUnringed()`, never `drawCellResting()`: half
-  of it stands in the gutter, and a thin line of it used to stay behind.
+- **A line goes round each family on Explore, and it belongs to the squares**
+  (issue 192; `ElementMarks.h`, pure, held by `element_atom_test`). It stands
+  in the gap between two squares, on the sides where the other is of another
+  family or there is none, so no square is smaller for it. `drawGutter()`
+  draws a square's share, corners included; its neighbours would draw the
+  same, so any one of them brings it back. It is drawn in the panel's own
+  pixels from square to square: drawn on the canvas it left slivers and open
+  corners on every panel that is not a whole multiple of it. The ring of the
+  square picked stands in that gap too, so a ring that goes away is taken off
+  with `drawCellUnringed()`, never `drawCellResting()`.
+- **A gas has a folded corner and a liquid waves along its foot**, told apart
+  by shape and place; a solid is plain. Explore only, because on the Quiz it
+  answers "which one is a gas?". They replaced frames inside the square,
+  which the symbol broke into brackets at 16 pixels. They are part of
+  `drawCell()`, after the letters, so whatever repaints a square brings them
+  back, and clear of the symbol at every size; the square picked has its ring
+  instead.
 - **The atom is a partial repaint, always.** `stepAtom()` moves whole shells
   round-robin, at most `ATOM_MOVES_PER_FRAME` electrons a frame every
   `ATOM_FRAME_MS`: each electron's old box (the dot and a pixel round it)

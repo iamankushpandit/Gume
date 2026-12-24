@@ -381,7 +381,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 190 | On Elements' Explore every gas wears a frame round its square and every liquid one open at the top, told apart by shape and not by colour, seen in every theme, lit and dimmed | README | `element_atom_test.cpp` (eleven gases and two liquids, and both frames on every size of square: inside its edge, clear of the number and the symbol, and only the gas's closed at the top), `check_contrast.py` (the frame on each family's tint, lit and dimmed), `walk_test.py` (a square picked and left is as it was, its frame with it) | source, PC | host, plan, walk, walk-cards | test |
+| 190 | On Elements' Explore a line goes round each family's area, every gas has a folded corner and every liquid waves along its foot, told apart by shape and not by colour, seen in every theme, lit and dimmed | README | `element_atom_test.cpp` (the line on every side where another family or nobody is, on no other, and closed at every corner; eleven gases and two liquids; both marks on every size of square, clear of the symbol), `check_contrast.py` (the line beside every family dimmed, the marks on each family's tint, lit and dimmed), `walk_test.py` (a square picked and left is as it was, its mark and its family's line with it) | source, PC | host, plan, walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 
