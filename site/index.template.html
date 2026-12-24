@@ -20,10 +20,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Braino! &mdash; a learning console for ESP32 boards and handhelds</title>
-<meta name="description" content="Braino! is an open-source learning console for ESP32 touchscreen boards, the Attaky Cyber Deck Plus and the Anbernic RG40XX V handheld: {{GAME_COUNT}} games that grow with each player, and more on the way, no accounts, nothing collected about the player.">
-<meta property="og:title" content="Braino! &mdash; a learning console for ESP32 boards and handhelds">
-<meta property="og:description" content="Open source. An ESP32 touchscreen board, an Attaky Cyber Deck Plus or a retro handheld becomes a learning console and nothing else. {{GAME_COUNT}} games and more on the way, no accounts, nothing collected.">
+<title>Braino! &mdash; a learning console for boards, handhelds and televisions</title>
+<meta name="description" content="Braino! is an open-source learning console for ESP32 touchscreen boards, the Attaky Cyber Deck Plus, the Anbernic RG40XX V handheld and a Raspberry Pi Zero on a television: {{GAME_COUNT}} games that grow with each player, and more on the way, no accounts, nothing collected about the player.">
+<meta property="og:title" content="Braino! &mdash; a learning console for boards, handhelds and televisions">
+<meta property="og:description" content="Open source. An ESP32 touchscreen board, an Attaky Cyber Deck Plus, a retro handheld or a Raspberry Pi Zero on a television becomes a learning console and nothing else. {{GAME_COUNT}} games and more on the way, no accounts, nothing collected.">
 <meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
 <meta name="theme-color" content="#0b0c10">
 <link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
@@ -46,41 +46,7 @@
   figure{margin:0}
   .muted{color:var(--muted)}
 
-  /* nav */
-  .nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px var(--gutter);background:rgba(11,12,16,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-  .nav .mark{display:inline-flex;align-items:center;gap:11px;font-weight:900;
-             font-size:38px;letter-spacing:-.03em;color:var(--yellow);text-decoration:none}
-  /* The BRAIN only, not the full badge. braino-badge.svg is a lockup -- the
-     brain above the word -- and the name is already set in type beside it
-     here, so the badge made the header say "Braino!" twice. braino-mark.svg
-     is the same artwork with the viewBox cropped above the word. */
-  .nav .mark img{height:46px;width:auto;display:block}
-  .nav ul{display:flex;gap:6px;list-style:none;margin:0;padding:0}
-  .nav li a{display:inline-block;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
-  .nav li a:hover,.nav li a:focus-visible{background:rgba(255,255,255,.1)}
-  .nav a.star{display:inline-block;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap;background:var(--yellow);color:var(--ink)}
-  .nav li a[aria-selected="true"]{background:rgba(255,255,255,.14);color:#fff}
-  /* Narrow screens: the mark and Star share the first row, and the sections
-     become a row of their own that scrolls sideways -- every tab stays one
-     tap away instead of all but two being hidden. */
-  @media (max-width:760px){
-    .nav{flex-wrap:wrap;row-gap:8px}
-    .nav ul{order:3;flex:1 0 100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-    .nav ul::-webkit-scrollbar{display:none}
-    .nav a.star{padding:7px 11px;font-size:13px}
-  }
-  /* 375px is the measurement that matters, and the bar did not fit it: both
-     remaining links wrapped onto two lines each. Every number below is spent
-     buying that row back -- a smaller mark, a tighter gutter, and links that
-     are allowed to be small because they sit beside a mark that is not. */
-  @media (max-width:640px){
-    .nav{padding:12px clamp(14px,4vw,20px);gap:10px}
-    .nav .mark{font-size:26px;gap:7px}
-    .nav .mark img{height:34px}
-    .nav ul{gap:4px}
-    .nav li a{padding:7px 11px;font-size:13px}
-  }
-  @media (max-width:360px){.nav .mark{font-size:22px}.nav .mark img{height:29px}}
+  {{NAV_CSS}}
 
   /* hero */
   .hero{min-height:calc(100vh - 60px);min-height:calc(100svh - 60px);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:var(--gutter);align-items:center;padding:6vh var(--gutter) 10vh}
@@ -147,6 +113,7 @@
   .device:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
   .device img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#0b0f15}
   .device img.contain{object-fit:contain;background:#fff;padding:10px}
+  .device img.contain-dark{object-fit:contain}
   .device b{display:block;padding:20px 22px 0;font-size:24px;font-weight:900;letter-spacing:-.02em;color:var(--yellow)}
   .device span{display:block;padding:8px 22px 24px;font-size:16px;color:var(--muted)}
   .start .boards-fig{margin-top:20px;max-width:880px;border-radius:22px;overflow:hidden;background:#fff}
@@ -222,6 +189,12 @@
   .games h2{font-size:clamp(44px,7vw,112px);font-weight:900;letter-spacing:-.045em;line-height:.92}
   .games .intro{margin-top:22px;max-width:38rem;font-size:20px;color:var(--muted)}
   .games .intro a{color:var(--yellow)}
+  .games .where{margin-top:28px;max-width:46rem;font-size:18px;color:var(--muted);scroll-margin-top:96px}
+  .games .where h3{font-size:24px;font-weight:900;letter-spacing:-.02em;color:var(--fg)}
+  .games .where p{margin-top:10px}
+  .games .where ul{margin:10px 0 0 1.2em;list-style:disc}
+  .games .where li{margin-top:6px}
+  .games .where b{color:var(--fg)}
   .wall{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px}
   .wall a{font-size:15px;font-weight:600;letter-spacing:0;color:var(--muted);text-decoration:none;
           border:1px solid var(--line);border-radius:999px;padding:5px 13px}
@@ -296,6 +269,7 @@
   .asks .g{background:var(--green)}
   .asks .p{background:var(--purple)}
   .asks .a{background:var(--amber);color:var(--ink)}
+  .asks .m{background:var(--teal)}
   .ai{margin-top:14vh;display:grid;grid-template-columns:1fr 1fr;gap:var(--gutter);align-items:start}
   .ai h2{font-size:clamp(36px,4.5vw,64px)}
   .ai p{font-size:20px;color:var(--muted);max-width:32rem}
@@ -368,6 +342,9 @@
   .extras{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
   .extras > div{padding:22px;border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line)}
   .extras h4{font-size:18px;font-weight:800}
+  .shots{margin-top:20px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:14px;align-items:center}
+  .shots img{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  @media (max-width:640px){.shots{grid-template-columns:1fr}.shots img.ph{width:62%;justify-self:center}}
   .extras p{margin-top:8px;font-size:15px;color:var(--muted)}
   .start .anim img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;border:1px solid var(--line);margin-bottom:16px}
   .faq{margin-top:18px;max-width:54rem}
@@ -385,20 +362,7 @@
 </head>
 <body>
 
-<nav class="nav" aria-label="Page">
-  <a class="mark" href="#top"><img src="assets/braino-mark.svg" alt="" aria-hidden="true">Braino!</a>
-  <ul aria-label="Sections">
-    <li><a id="tab-home" href="#top" aria-controls="panel-home">Home</a></li>
-    <li><a id="tab-start" href="#start" aria-controls="panel-start">Get started</a></li>
-    <li><a id="tab-install" href="#flash" aria-controls="panel-install">Install</a></li>
-    <li><a id="tab-games" href="#games" aria-controls="panel-games">Games</a></li>
-    <li><a id="tab-privacy" href="#privacy" aria-controls="panel-privacy">Privacy</a></li>
-    <li><a href="learning.html">Learning design</a></li>
-    <li><a id="tab-community" href="#community" aria-controls="panel-community">Community</a></li>
-    <li><a href="featured.html">Featured</a></li>
-  </ul>
-  <a class="star" href="{{REPO}}">Star on GitHub</a>
-</nav>
+{{NAV}}
 
 <main id="tabs-root">
 <div class="tabpanel" id="panel-home" aria-labelledby="tab-home">
@@ -408,8 +372,8 @@
     <p class="lede">The console you&rsquo;re glad<br>they asked for.</p>
     <p class="sub">
       Braino! is a learning console that takes over a device entirely: an
-      ESP32 touchscreen board, the Attaky Cyber Deck Plus, or the Anbernic
-      RG40XX V handheld. {{GAME_COUNT}} games &mdash; handwriting, maths, flags,
+      ESP32 touchscreen board, the Attaky Cyber Deck Plus, the Anbernic
+      RG40XX V handheld, or a Raspberry Pi Zero on a television. {{GAME_COUNT}} games &mdash; handwriting, maths, flags,
       the periodic table, chess across the room &mdash; with new ones on their way, and most of
       them grow with each player.
     </p>
@@ -437,7 +401,7 @@
 
 <section class="devices" id="devices" aria-labelledby="h-devices">
   <h2 id="h-devices">Pick your device.</h2>
-  <p class="intro">The same games, the same players and the same rules on every one, and one version number for all of them.</p>
+  <p class="intro">The same players, the same rules and one version number on every one. A few games are not played on every device: <a href="#not-played">the Games tab</a> says which.</p>
   <div class="device-grid">
     <a class="device" href="#start-board">
       <img src="assets/device-cyd.jpg" alt="An ESP32 touchscreen board in a pink printed case, showing Braino's home screen" loading="lazy">
@@ -454,6 +418,11 @@
       <b>Anbernic RG40XX V</b>
       <span>A retro handheld that becomes Braino and nothing else. Write a card, put it in, switch it on. Buttons, a TV and headphones.</span>
     </a>
+    <a class="device" href="#start-pi">
+      <img class="contain" src="assets/device-pi-zero.jpg" alt="A Raspberry Pi Zero 2 W seen from above: the card slot and mini HDMI socket on the left, two USB sockets on the right" title="Photo: Anil &Ouml;ztas, CC BY 4.0, Wikimedia Commons" loading="lazy">
+      <b>Raspberry Pi Zero</b>
+      <span>Braino on the television, with phones as remotes and as buzzers in group games. Write a card, plug the Pi into HDMI, switch it on.</span>
+    </a>
   </div>
 </section>
 
@@ -463,9 +432,9 @@
     <h2>The whole<br>handheld.</h2>
     <p class="body">On the Anbernic RG40XX V, Braino is not an app in a menu. The card holds Braino and the Linux under it, and nothing else: no menu to leave to, no other system behind it. Switch it on and the first picture is Braino.</p>
     <ul class="list">
-      <li>Every game and every control by the buttons: the d-pad moves, A presses, B goes home.</li>
+      <li>{{PLAYED_RG40XXV}} of the {{GAME_COUNT}} games, and every control, by the buttons: the d-pad moves, A presses, B goes home.</li>
       <li>Drawn at the screen&rsquo;s own 640&times;480, with smooth text.</li>
-      <li>A television over HDMI, so a whole room can watch the game.</li>
+      <li>A television over HDMI, and the whole room plays: everyone joins the group games from their own phone, up to eight at once.</li>
       <li>A headphone jack, for a quiet house.</li>
     </ul>
     <p class="body muted">No ROMs and no emulator. Braino lives on its own card: put the handheld&rsquo;s original card back and it is as it was.</p>
@@ -478,7 +447,7 @@
     <h2>A deck with<br>a keyboard.</h2>
     <p class="body">The Attaky Cyber Deck Plus is an ESP32-S3 handheld built from snap-together modules: a 2-inch touchscreen, a gamepad, a keyboard, a battery and a speaker. Braino uses all of it.</p>
     <ul class="list">
-      <li>The gamepad reaches every control on every screen, and every game.</li>
+      <li>The gamepad reaches every control on every screen.</li>
       <li>The keyboard types a player&rsquo;s name, the PIN and the Wi-Fi password.</li>
       <li>The battery badge reads the Power module&rsquo;s own gauge.</li>
     </ul>
@@ -506,15 +475,15 @@
   </div>
 </section>
 
-<section class="lineup" aria-label="The three kinds of device">
-  <h2>Three kinds of device.<br>One console.</h2>
+<section class="lineup" aria-label="The platforms Braino runs on">
+  <h2>One console.<br>Multiple platforms.</h2>
   <p>
     An ESP32 touchscreen board in a case you print in any colour, the Attaky
-    Cyber Deck Plus with its gamepad and keyboard, and the Anbernic RG40XX V
-    handheld. The same games, the same players and the same privacy on every
-    one, and every screen is the firmware's own.
+    Cyber Deck Plus with its gamepad and keyboard, the Anbernic RG40XX V
+    handheld, and a Raspberry Pi Zero on a television. The same players and
+    the same privacy on every one, and every screen is the firmware's own.
   </p>
-  <div class="shot dark"><img src="assets/devices-lineup3.jpg" alt="Braino on three devices: an ESP32 board in a pink case, the orange Attaky Cyber Deck Plus and the black Anbernic RG40XX V, each on the home screen" loading="lazy"></div>
+  <div class="shot dark"><img src="assets/devices-lineup5.jpg" alt="Braino's four platforms, each on the home screen: an ESP32 board in a pink case, the orange Attaky Cyber Deck Plus, the black Anbernic RG40XX V, and a television with a Raspberry Pi Zero 2 W plugged into it by two cables, one for HDMI and one for power" loading="lazy"></div>
   <p>
     The boards come in 2.8, 3.2 and 4 inch, shown below at their true relative
     sizes &mdash; the case footprints are measured from the printable meshes in
@@ -550,6 +519,7 @@
   <div>
     <h2>An administrator<br>curates the games.</h2>
     <p class="body">Up to five player profiles plus a Guest that saves nothing. The administrator chooses which games each player sees, so one console can be a different console for every player. Settings, Wi-Fi and the system information are for the administrator alone, behind a PIN: a player sees only their games.</p>
+    <p class="body">A console with a card slot also plays games somebody else made, from a microSD card. Put the card in and they appear, with no restart; a Raspberry Pi takes the card in a USB card reader and reads it as it starts. The administrator sees them first and decides who else may play, and Expansions lists what the card brought.</p>
     <p class="body muted">No accounts. No feed. Nothing to scroll.</p>
   </div>
   <figure class="tall"><img src="assets/six-tiles.jpg" alt="Six Braino consoles showing six colour themes" loading="lazy"></figure>
@@ -563,6 +533,16 @@
     <p class="body muted">Dice are never sent. Every console rolls for itself, and checks every move it hears against its own board.</p>
   </div>
   <figure class="tall"><img src="assets/chess-two.jpg" alt="Two Braino consoles playing chess against each other" loading="lazy"></figure>
+</section>
+
+<section class="chapter" data-bg="#1d6fa3">
+  <div>
+    <h2>Five languages.<br>One search.</h2>
+    <p class="body">Every screen reads in English, <span lang="es">Español</span>, <span lang="fr">Français</span>, <span lang="hi">हिन्दी</span> or <span lang="ru">Русский</span>. The first start asks which, and Settings changes it. On the handheld and the Pi the games are in that language too; on the ESP32 boards and the deck they are in English.</p>
+    <p class="body">The launcher lists the games A to Z, with a rail of letters down its side. The magnifier above the letters is a search: type a few letters and open the game from what it finds.</p>
+    <p class="body muted">A game a device does not play keeps its tile, dimmed. Pressing it says why.</p>
+  </div>
+  <figure class="screen"><img src="screens/search.png" alt="Braino's search: CH typed in the field, Chess and Word Search found under it, a keypad below" loading="lazy"></figure>
 </section>
 
 <section class="featured" id="featured" aria-labelledby="h-featured">
@@ -587,11 +567,12 @@
 <div class="tabpanel" id="panel-start" aria-labelledby="tab-start">
 <section class="start" id="start">
   <h2>Get started.<br>Pick your device.</h2>
-  <p class="lede2">Braino runs on ESP32 touchscreen boards, the Attaky Cyber Deck Plus and the Anbernic RG40XX V. None needs soldering, and each takes a few minutes.</p>
+  <p class="lede2">Braino runs on ESP32 touchscreen boards, the Attaky Cyber Deck Plus, the Anbernic RG40XX V and the Raspberry Pi Zero. None needs soldering, and each takes a few minutes.</p>
   <nav class="devnav" aria-label="Devices">
     <a href="#start-board">A touchscreen board</a>
     <a href="#start-attaky">Attaky Cyber Deck Plus</a>
     <a href="#start-handheld">Anbernic RG40XX V</a>
+    <a href="#start-pi">Raspberry Pi Zero</a>
   </nav>
 
   <h3 class="dev" id="start-board">A touchscreen board.</h3>
@@ -615,7 +596,7 @@
       <img src="assets/boards-braino.png" alt="Braino running on three bare touchscreen boards - 3.2 inch, 4 inch and the 2.8 inch S3 - in three different themes, each opening a game from its launcher and turning to play it" loading="lazy" style="object-fit:contain">
     </picture>
   </figure>
-  <p class="fineprint">Three boards, three of the nine themes. Board artwork by LCDWIKI; the screens are Braino's own.</p>
+  <p class="fineprint">Three boards, three of the twenty-five themes. Board artwork by LCDWIKI; the screens are Braino's own.</p>
 {{BUY_PICK}}
   <div class="table-wrap">
     <table class="compare">
@@ -641,6 +622,7 @@
     <details><summary>Can I install it from a phone or a tablet?</summary><p>No. Installing uses Web Serial, which only desktop Chrome, Edge and Opera offer. After that the console needs no computer at all.</p></details>
     <details><summary>What does &ldquo;flash&rdquo; mean?</summary><p>It is the maker word for installing software onto a board like this one, and the Install tab does it for you. Installing an update later keeps the players, scores and touch calibration already on the console, unless you choose to erase it.</p></details>
     <details><summary>Do I need a 3D printer?</summary><p>No. Braino runs on the bare board exactly as it arrives; the case is optional.</p></details>
+    <details><summary>Does a board play every game?</summary><p>{{PLAYED_ESP32}} of the {{GAME_COUNT}}. {{LEFT_OUT_ESP32}} are left out of the boards&rsquo; image, because their flags and outlines would not fit beside everything else: their tiles are dimmed, and the other devices play them. See <a href="#not-played">where a game is not played</a>.</p></details>
     <details><summary>Is it open source?</summary><p>Yes, under GPL-3.0: read it, change it, build your own from it. There is no account to make.</p></details>
     <details><summary>Something went wrong.</summary><p>Ask on <a href="https://www.reddit.com/r/vibeesp32/">r/vibeesp32</a>, in <a href="{{REPO}}/discussions">Discussions</a> or <a href="{{REPO}}/issues">open an issue</a>, and say which board you have and what the screen shows.</p></details>
   </div>
@@ -660,7 +642,7 @@
 
   <h3 class="sub">The buttons</h3>
   <div class="extras">
-    <div><h4>D-pad and A</h4><p>The d-pad moves a selector from control to control and square to square, and A presses what it is on. Every game plays this way, the board games and the tracing games included. On a quiz with four answers, the four round keys answer it straight away: each answer wears its key&rsquo;s symbol.</p></div>
+    <div><h4>D-pad and A</h4><p>The d-pad moves a selector from control to control and square to square, and A presses what it is on. The board games play this way too. On a quiz with four answers, the four round keys answer it straight away: each answer wears its key&rsquo;s symbol.</p></div>
     <div><h4>B, L1, R1 and Menu</h4><p>B goes Home. L1 and R1 turn the launcher&rsquo;s pages, and Menu moves between tabs. Every button is a shortcut: Home, the pages, the padlock and the speaker are all on the screen too.</p></div>
     <div><h4>L2, R2 and power</h4><p>L2 mutes and R2 locks. A short press of the power key locks too.</p></div>
     <div><h4>The keyboard</h4><p>Types a player&rsquo;s name, the PIN and the Wi-Fi password. Take it off and the on-screen keypad comes back.</p></div>
@@ -687,7 +669,7 @@
 
   <h3 class="sub">The buttons</h3>
   <div class="extras">
-    <div><h4>D-pad and A</h4><p>The d-pad moves a selector from control to control and square to square, and A presses what it is on. Every game plays this way, the board games and the tracing games included.</p></div>
+    <div><h4>D-pad and A</h4><p>The d-pad moves a selector from control to control and square to square, and A presses what it is on. The board games play this way too. {{DIMMED_RG40XXV}} are not played on the handheld: their tiles are dimmed, and pressing one says why.</p></div>
     <div><h4>B, L1 and R1</h4><p>B goes Home. L1 and R1 turn the launcher&rsquo;s pages. Every button is a shortcut: Home, the pages, the padlock and the speaker are all on the screen too.</p></div>
     <div><h4>The stick</h4><p>Moves a crosshair anywhere on the screen, for anything quicker to point at than to step to.</p></div>
   </div>
@@ -699,13 +681,52 @@
     <details><summary>Does the sound go to the TV?</summary><p>No. Over HDMI the TV shows the picture; the sound stays on the handheld&rsquo;s speaker, or its headphones when they are plugged in.</p></details>
   </div>
 
+  <h3 class="dev" id="start-pi">Raspberry Pi Zero.</h3>
+  <p class="lede2">
+    A Raspberry Pi Zero W, Zero WH or Zero 2 W, plugged into a television.
+    Braino goes on the Pi&rsquo;s microSD card and is the whole system: the
+    television shows Braino from power-on, and once it is on Wi-Fi, phones
+    in the room are its remotes.
+  </p>
+  <ol class="how">
+    <li><picture class="anim"><source srcset="assets/start-pi-get.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-get.gif" width="640" height="360" loading="lazy" alt="A Raspberry Pi Zero, a microSD card of 1 GB or more, and a television with an HDMI input and its cable. Power is a USB cable, and the television's own socket will do."></picture><b>Get the Pi, a card and a cable.</b>A Raspberry Pi Zero W, Zero WH or Zero 2 W, a microSD card of 1&nbsp;GB or more, a mini-HDMI cable for the television, and a micro-USB cable for power. The television&rsquo;s own USB socket can power the Pi, or use a phone charger. To set it up you need one of: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; or a USB gamepad, with a micro-USB OTG adapter for the socket marked USB.</li>
+    <li><picture class="anim"><source srcset="assets/start-pi-write.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-write.gif" width="640" height="360" loading="lazy" alt="The card image for the board is written from a computer to the microSD card."></picture><b>Write the card.</b>Download the card image for your board from the <a href="#flash-pi">Install</a> tab and write it to the card. Writing replaces everything on the card. A card that already has Braino takes the update instead, and keeps its players.</li>
+    <li><picture class="anim"><source srcset="assets/start-pi-boot.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-boot.gif" width="640" height="360" loading="lazy" alt="The television shows Braino, the Raspberry Pi under it on two cables, HDMI and USB power, and a phone beside it is the remote."></picture><b>Plug it in.</b>HDMI to the television, USB for power, and the television shows Braino. Go through the first-time setup and join your Wi-Fi with the remote, the keyboard or the gamepad; then a phone on that network is a remote too.</li>
+  </ol>
+
+  <h3 class="sub">The controls</h3>
+  <div class="extras">
+    <div><h4>A phone</h4><p>Nothing to install. Scan the code on the television and the phone opens Braino&rsquo;s page: arrows, OK, Back and Home, a keyboard when a screen asks for typing, and a touch pad for the games that are drawn.</p></div>
+    <div><h4>A gamepad or a keyboard</h4><p>Plugged into the Pi&rsquo;s socket marked USB, through a micro-USB OTG adapter; Bluetooth gamepads are not supported yet. The d-pad or the arrows move a selector from control to control, and A or Enter presses what it is on. {{DIMMED_PI}} are not played on the Pi, with a phone or without: their tiles are dimmed, and pressing one says why.</p></div>
+    <div><h4>The television&rsquo;s own remote</h4><p>Where the television passes its remote&rsquo;s keys along HDMI, its arrows and OK work Braino too.</p></div>
+  </div>
+
+  <h3 class="sub">Group games</h3>
+  <div class="extras">
+    <div><h4>Phones as buzzers</h4><p>Every phone that joins with a name gets the four answers of a quiz on its own screen. The television keeps the score and shows who answered first.</p></div>
+    <div><h4>Games for the whole room</h4><p>Games made for the television, with every player on a phone, start from the same page.</p></div>
+    <div><h4>Up to eight players</h4><p>All on the Wi-Fi network the console is on. The page is served by the console to that network and nowhere else.</p></div>
+  </div>
+  <figure class="shots">
+    <img src="screens/tv/race.png" width="1280" height="720" loading="lazy" alt="Number race on the television: a sum, the answers with who chose each, and who was fastest">
+    <img class="ph" src="screens/phone/race.png" width="390" height="844" loading="lazy" alt="A round of it on a phone: four answers to press">
+  </figure>
+
+  <h3 class="sub">Questions about the Pi</h3>
+  <div class="faq">
+    <details><summary>Which Raspberry Pi?</summary><p>The Zero W and Zero WH take one image and the Zero 2 W another; the Install tab has both. The Zero W&rsquo;s image has run on a board. The Zero 2 W&rsquo;s has been started in an emulator and not yet on a board.</p></details>
+    <details><summary>Is it Raspberry Pi OS with Braino on top?</summary><p>No. The card holds Braino and the Linux under it, and nothing else: no desktop, no browser and no login.</p></details>
+    <details><summary>Does the phone need an app or an account?</summary><p>No. It opens a page the console serves on your own Wi-Fi network. Nothing about the phone is kept, and the page asks nothing of the internet.</p></details>
+    <details><summary>Does it work with no Wi-Fi?</summary><p>Yes, with a gamepad, a keyboard or the television&rsquo;s remote. Phones need the console to be on a network they can join.</p></details>
+  </div>
+
 </section>
 </div>
 
 <div class="tabpanel" id="panel-install" aria-labelledby="tab-install">
 <section class="flash" id="flash">
   <h2>Install it.</h2>
-  <p class="lead">A board installs from this page, the Attaky deck from this page or Attaky&rsquo;s firmware site, and the RG40XX V gets a card. <a href="#flash-attaky">The Attaky deck</a> &middot; <a href="#flash-handheld">The RG40XX V</a></p>
+  <p class="lead">A board installs from this page, the Attaky deck from this page or Attaky&rsquo;s firmware site, and the RG40XX V and the Raspberry Pi get a card. <a href="#flash-attaky">The Attaky deck</a> &middot; <a href="#flash-handheld">The RG40XX V</a> &middot; <a href="#flash-pi">The Raspberry Pi</a> &middot; <a href="#flash-cardgames">A game on a card</a> &middot; <a href="gamemaker.html">The game maker, on Windows</a></p>
   <h3 class="first">A board, from your browser.</h3>
   <div class="grid">
     <div>
@@ -791,7 +812,7 @@ powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rg40xxv-
     <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv-update.zip
 unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO</code></pre>
     <p><b>The card.</b> For a new card: any microSD card of 1&nbsp;GB or more, in a card reader on a computer. Braino uses about 100&nbsp;MB of it, and writing replaces everything that was on the card, players included.</p>
-    <p><b>The download.</b> Braino {{VERSION}} for the RG40XX V is on GitHub, with nothing to sign in to: <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz" data-goatcounter-click="download-card-rg40xxv-img" data-goatcounter-title="{{CARD_TAG}}">the card image</a> (17&nbsp;MB), <a href="{{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.sha256" data-goatcounter-click="download-card-rg40xxv-sha256" data-goatcounter-title="{{CARD_TAG}}">its checksums</a> and <a href="{{REPO}}/releases/download/{{CARD_TAG}}/write-card.ps1" data-goatcounter-click="download-card-rg40xxv-writecard" data-goatcounter-title="{{CARD_TAG}}">write-card.ps1</a>, the script that writes it from Windows. <a href="{{REPO}}/releases/tag/{{CARD_TAG}}" data-goatcounter-click="download-card-rg40xxv-release" data-goatcounter-title="{{CARD_TAG}}">The release</a> also carries the corresponding source of everything on the card.</p>
+    <p><b>The download.</b> Braino {{VERSION}} for the RG40XX V is on GitHub, with nothing to sign in to: <a {{DOWNLOAD:card-rg40xxv-img}}>the card image</a> (17&nbsp;MB), <a {{DOWNLOAD:card-rg40xxv-sha256}}>its checksums</a> and <a {{DOWNLOAD:card-rg40xxv-writecard}}>write-card.ps1</a>, the script that writes it from Windows. <a {{DOWNLOAD:card-rg40xxv-release}}>The release</a> also carries the corresponding source of everything on the card.</p>
     <p><b>Windows.</b> Use <code>write-card.ps1</code> rather than an ordinary image writer: with some card readers Windows writes over the start of a card the moment it mounts it, and the card then does not start. Put the card in the reader, open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>), and paste this. It downloads both files into your Downloads folder and lists the cards it can write to:</p>
     <pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
 Invoke-WebRequest {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz -OutFile braino-rg40xxv.img.gz
@@ -810,6 +831,60 @@ diskutil eject /dev/diskN</code></pre>
     <p>Then put the card in the RG40XX V and switch it on. <a href="{{REPO}}/blob/main/host/rg40xxv/README.md">What is on the card, and how it is built</a></p>
   </div>
 
+  <div class="method" id="flash-pi">
+    <h3>The Raspberry Pi Zero, on a card.</h3>
+    <p><b>What it needs.</b> The Pi has no buttons. To set it up and join Wi-Fi you need one of: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC (not every one does); a USB keyboard; or a USB gamepad. A keyboard or gamepad goes in the socket marked USB, not PWR, through a micro-USB OTG adapter. Once the Pi is on Wi-Fi, a phone on the same network is a remote too, with nothing to install. Bluetooth gamepads are not supported yet.</p>
+    <p><b>Already have Braino on the card?</b> Update it instead of writing it again, and the players, their scores and levels, the settings and the Wi-Fi network stay: the update replaces only the card&rsquo;s boot and system partitions. Pick the update for your board: <a {{DOWNLOAD:card-rpizerow-update}}>Zero W and Zero WH</a> or <a {{DOWNLOAD:card-rpizero2w-update}}>Zero 2 W</a>, each with its <code>.sha256</code> beside it. On Windows, put the card in a reader, open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>), and paste this, with <code>rpizerow</code> replaced by <code>rpizero2w</code> for a Zero 2 W. It downloads the update, its checksum and the script into your Downloads folder and lists the Braino cards it finds:</p>
+    <pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
+Invoke-WebRequest {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.zip -OutFile braino-rpizerow-update.zip
+Invoke-WebRequest {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.sha256 -OutFile braino-rpizerow-update.sha256
+Invoke-WebRequest {{REPO}}/releases/download/{{PI_CARD_TAG}}/update-card.ps1 -OutFile update-card.ps1
+powershell -ExecutionPolicy Bypass -File update-card.ps1</code></pre>
+    <p>Then update the card, with <code>2</code> replaced by the <code>-Disk</code> number it listed. It checks the update, refuses a card that is not a Braino Pi card or is the other board&rsquo;s, asks you to type the number again, and says when to eject the card:</p>
+    <pre class="cmd"><code>powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rpizerow-update.zip -Disk 2</code></pre>
+    <p>On Linux, find the card with <code>lsblk -o NAME,LABEL,SIZE</code>: its partitions are <code>BRAINO</code>, <code>BRAINOSYS</code> and <code>BRAINODATA</code>. With <code>sdX</code> replaced by it, this writes the first two and leaves <code>BRAINODATA</code> alone:</p>
+    <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.zip
+curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.sha256
+sha256sum -c braino-rpizerow-update.sha256
+unzip -o braino-rpizerow-update.zip boot.vfat rootfs.ext4
+sudo umount /dev/sdX1 /dev/sdX2
+sudo dd if=rootfs.ext4 of=/dev/sdX2 bs=4M conv=fsync
+sudo dd if=boot.vfat of=/dev/sdX1 bs=4M conv=fsync</code></pre>
+    <p>On macOS, with <code>N</code> the card&rsquo;s number in <code>diskutil list</code>:</p>
+    <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.zip
+curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.sha256
+shasum -a 256 -c braino-rpizerow-update.sha256
+unzip -o braino-rpizerow-update.zip boot.vfat rootfs.ext4
+diskutil unmountDisk /dev/diskN
+sudo dd if=rootfs.ext4 of=/dev/rdiskNs2 bs=4m
+sudo dd if=boot.vfat of=/dev/rdiskNs1 bs=4m
+diskutil eject /dev/diskN</code></pre>
+    <p><b>The card.</b> For a new card: any microSD card of 1&nbsp;GB or more, in a card reader on a computer. Writing the image replaces everything that was on the card, players included.</p>
+    <p><b>The download.</b> Braino {{VERSION}} for the Raspberry Pi is on GitHub, with nothing to sign in to. Pick the image for your board: <a {{DOWNLOAD:card-rpizerow-img}}>Zero W and Zero WH</a> (<a {{DOWNLOAD:card-rpizerow-sha256}}>checksum</a>), or <a {{DOWNLOAD:card-rpizero2w-img}}>Zero 2 W</a> (<a {{DOWNLOAD:card-rpizero2w-sha256}}>checksum</a>). The corresponding source of each is on <a {{DOWNLOAD:card-rpi-release}}>the same release</a>.</p>
+    <p><b>Windows and macOS.</b> Write the downloaded <code>.img.gz</code> with <a href="https://www.raspberrypi.com/software/" rel="noopener">Raspberry Pi Imager</a>: choose <i>Use custom</i> for the operating system, pick the file, pick the card, and decline its offer to apply settings.</p>
+    <p><b>Linux.</b> Find the card with <code>lsblk</code>, then, with <code>sdX</code> replaced by it (and <code>rpizerow</code> by <code>rpizero2w</code> for a Zero 2 W):</p>
+    <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow.img.gz
+gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress</code></pre>
+    <p>Then put the card in the Pi, plug the Pi into the television and power it. <a href="{{REPO}}/blob/main/host/rpizero2w/README.md">What is on the card, and how it is built</a></p>
+  </div>
+
+  <div class="method" id="flash-cardgames">
+    <h3>A game, on a microSD card.</h3>
+    <p>Braino can also play games from a card, with nothing to flash. <a {{DOWNLOAD:cardgames-all-zip}}>The card games</a> for Braino {{VERSION}} are one small zip: Tap Square, built from <a href="{{REPO}}/tree/main/wasm/tapsquare">its source</a> for this release. Its <code>game.txt</code> names the SHA-256 of its <code>game.wasm</code>, and the console checks it before the game runs.</p>
+    <ol>
+      <li><b>The card.</b> A microSD card formatted FAT32, in a card reader on a computer. Most cards of 32&nbsp;GB or less come that way.</li>
+      <li><b>Unzip it at the top of the card</b>, so the card holds <code>apps/tapsquare/game.txt</code> and <code>apps/tapsquare/game.wasm</code>. Anything else on the card is left alone.</li>
+      <li><b>Put the card in the console.</b> A board: its microSD slot, and the game is on the administrator&rsquo;s home screen within ten seconds. The RG40XX V: its second slot. A Raspberry Pi Zero: a USB card reader or stick in its USB port, plugged in before it is switched on. An Android tablet: its own microSD slot.</li>
+      <li><b>Give it to a player.</b> Nobody but the administrator sees a card&rsquo;s game until the administrator ticks it in that player&rsquo;s games list, in <b>Profiles &rarr; Edit &rarr; Games</b>. Guest is never given one.</li>
+    </ol>
+    <p>The game keeps its scores in its own folder on the card, for each console and each player on it: on another console it starts afresh, and the scores are there again when the card comes back. <a href="{{REPO}}/blob/main/README.md#games-from-a-card">Games from a card</a>, and the <a href="gamemaker.html">game maker</a> to make your own.</p>
+  </div>
+
+  <div class="method" id="get-gamemaker">
+    <h3>The game maker, on Windows.</h3>
+    <p>The game maker makes a game from a card with a free coding model that runs on your own computer. On Windows 10 or 11 it installs from one small file, and downloads about 5.5 GB the first time it starts. <a href="gamemaker.html">Its own page</a> says what it is and is not, how to install it, with the warning Windows shows and the two clicks past it, and how to use it.</p>
+  </div>
+
 </section>
 
 <section class="firstrun">
@@ -826,12 +901,13 @@ diskutil eject /dev/diskN</code></pre>
 
 <div class="tabpanel" id="panel-games" aria-labelledby="tab-games">
 <section class="games" id="games">
-  <h2>Every game,<br>on every device.</h2>
+  <h2>Every game,<br>and where it plays.</h2>
   <p class="intro">
     Every one of them, each with a screen and what it builds, and new ones are on their way. Most
     are courses that keep a level for each player, and any one can be hidden
-    per player. The same games are on every device.
+    per player.
   </p>
+{{NOT_PLAYED}}
   <nav class="wall" aria-label="Jump to a game">
 {{GAME_WALL}}
   </nav>
@@ -875,16 +951,16 @@ diskutil eject /dev/diskN</code></pre>
   <p class="intro">Two posters, for two different walls. Both are A2 and print-ready, with bleed and crop marks.</p>
   <div class="poster-grid">
     <div class="poster-card">
-      <a href="assets/braino-poster-A2-devices.pdf"><img src="assets/poster-preview-devices.jpg" alt="The Braino! poster: Level up for real, with an ESP32 board, the Attaky Cyber Deck Plus and the Anbernic RG40XX V" loading="lazy"></a>
+      <a {{DOWNLOAD:poster-devices-pdf}}><img src="assets/poster-preview-devices.jpg" alt="The Braino! poster: Level up for real, with an ESP32 board, the Attaky Cyber Deck Plus and the Anbernic RG40XX V" loading="lazy"></a>
       <h3>For a classroom or a hallway</h3>
       <p>&ldquo;Level up for real.&rdquo; What Braino is and the three kinds of device it runs on, for parents, teachers and players. Its QR codes open this page and the repository.</p>
-      <a class="btn btn-solid" href="assets/braino-poster-A2-devices.pdf" download>Download (PDF)</a>
+      <a class="btn btn-solid" {{DOWNLOAD:poster-devices-pdf}} download>Download (PDF)</a>
     </div>
     <div class="poster-card">
-      <a href="assets/braino-poster-A2-makers.pdf"><img src="assets/poster-preview-makers.jpg" alt="The Braino! makers poster: 4 MB, with ESP32 boards" loading="lazy"></a>
+      <a {{DOWNLOAD:poster-makers-pdf}}><img src="assets/poster-preview-makers.jpg" alt="The Braino! makers poster: 4 MB, with ESP32 boards" loading="lazy"></a>
       <h3>For a makerspace or a maker faire</h3>
       <p>&ldquo;4 MB.&rdquo; The engineering story: a whole console in the flash of an ESP32 touchscreen board, for makers and board porters. Its QR codes open the repository and this page.</p>
-      <a class="btn btn-solid" href="assets/braino-poster-A2-makers.pdf" download>Download (PDF)</a>
+      <a class="btn btn-solid" {{DOWNLOAD:poster-makers-pdf}} download>Download (PDF)</a>
     </div>
   </div>
 </section>
@@ -902,7 +978,7 @@ diskutil eject /dev/diskN</code></pre>
   <a href="privacy.html" style="color:inherit">privacy policy</a>, built from an
   audit of the code.{{COUNTER_PRIVACY}}</p>
   <div class="cols">
-    <div><picture class="anim"><source srcset="assets/privacy-wifi.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-wifi.gif" width="640" height="360" loading="lazy" alt="The console asks a clock server for the time, asks ip-api.com once for its time zone, and asks once a day whether a newer firmware exists, while players, scores and the Wi-Fi password stay on the console."></picture><h3>Wi-Fi</h3><p>Optional, and used for the clock: an NTP server, plus one lookup to ip-api.com to guess the time zone on first connect. A daily check asks whether a newer firmware exists, and that request says nothing whatsoever about this device. Skip Wi-Fi entirely and nothing else changes.</p></div>
+    <div><picture class="anim"><source srcset="assets/privacy-wifi.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-wifi.gif" width="640" height="360" loading="lazy" alt="The console asks a clock server for the time, asks ip-api.com for its time zone when it starts, and asks once a day whether a newer firmware exists, while players, scores and the Wi-Fi password stay on the console."></picture><h3>Wi-Fi</h3><p>Optional, and used for the clock: an NTP server, plus a lookup to ip-api.com to guess the time zone each time it starts, until a zone is picked. A daily check asks whether a newer firmware exists, and that request says nothing whatsoever about this device. Skip Wi-Fi entirely and nothing else changes.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-ble.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-ble.gif" width="640" height="360" loading="lazy" alt="Bluetooth is off until switched on; then the console sends its name, Braino-A4F2, and shows the exact bytes it sends on its own screen."></picture><h3>Bluetooth Low Energy</h3><p>Off by default. Switched on, it advertises a device name and, on a board, two bytes of the factory Bluetooth MAC &mdash; and the device shows you a hex dump of the exact bytes on air, read back from the same buffer that was handed to the radio.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-nearby.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-nearby.gif" width="640" height="360" loading="lazy" alt="With Nearby switched on, the beacon adds the open game and its best score; a player name and profile are never on air."></picture><h3>Nearby</h3><p>A second opt-in on top of that, also off by default. The beacon then additionally carries which game is open and the best score for it. No player name, no profile name, nothing profile-scoped: a peer is four hex digits of its own hardware id and nothing else.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-games.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-games.gif" width="640" height="360" loading="lazy" alt="A move goes out as a game number, a move number and two squares. The opponent checks it on its own board, any other console in range ignores it, and dice are never sent."></picture><h3>Games between consoles</h3><p>Each console advertises its latest move: a session number, a move number and two small numbers saying what was played. Dice are never sent. It is a broadcast &mdash; anyone in range hears the moves &mdash; and every move received is checked against the receiver's own board before it is played.</p></div>
@@ -911,6 +987,8 @@ diskutil eject /dev/diskN</code></pre>
     <div><picture class="anim"><source srcset="assets/privacy-scores.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-scores.gif" width="640" height="360" loading="lazy" alt="Players' scores are saved in the console's own flash, with no connection to any account or cloud."></picture><h3>Scores and profiles</h3><p>Live on the console &mdash; in a board's own flash, or on the handheld's card &mdash; and never leave it. There is no account to make, nothing to sign in to, and no way for anybody here to see how a player plays.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-page.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-page.gif" width="640" height="360" loading="lazy" alt="The page loads from GitHub Pages and the installer from unpkg; it talks to your board over Web Serial inside your browser, with no ad trackers, cookies or web fonts."></picture><h3>This page</h3><p>Talks to your board over Web Serial, inside your browser; nothing about your device is sent anywhere. The firmware comes from GitHub Pages, and the Install button's code (esp-web-tools) from the unpkg CDN. {{PAGE_REQUESTS}}</p></div>
     <div><h3>The handheld</h3><p>The card holds Braino and the Linux under it and nothing else: no shell, no login, no service listening, and no IPv6. The network is joined only when Braino starts Wi-Fi, and the only requests that leave are Braino&rsquo;s own four. The Wi-Fi password and the administrator PIN are sealed on the card with a key the card does not hold, so a laptop that reads the card cannot read them.</p></div>
+    <div><h3>Games from a card</h3><p>A game from a microSD card is a program somebody else wrote, so the console runs it shut in. It can draw, read the controls, play sounds and keep its scores in its own folder on its own card, under a number and never a player&rsquo;s name. It cannot reach the internet, another game&rsquo;s files or the console&rsquo;s settings. With Nearby on, a game for two consoles sends its moves on the same beacon as the built-in games.</p></div>
+    <div><h3>Group games</h3><p>On a console with an HDMI socket, phones in the room can be remotes and buzzers. They open a page the console serves itself; group games add no request to the four above: a name given to join one is kept in memory only and gone about a minute after its phone leaves, and nothing leaves the room. It listens only once somebody presses the phone button, except on a television with no other controls, where a phone is the remote. Not on the boards.</p></div>
   </div>
 </section>
 
@@ -922,6 +1000,7 @@ diskutil eject /dev/diskN</code></pre>
   <div class="asks">
     <a class="g" href="{{REPO}}/blob/main/CONTRIBUTING.md"><b>Add a game.</b><p>The launcher, profiles, scoring, mastery tracking and spaced repetition already exist. You write the activity; Braino does the rest. Not sure yet? <b>Open a discussion</b> and think it through in the open.</p></a>
     <a class="p" href="{{REPO}}/blob/main/docs/PORTING.md"><b>Port a device.</b><p>A new board is one header under include/boards and one section in platformio.ini; nothing under src names a GPIO. A new Linux handheld is a few lines in host/consoles naming its buttons. Braino only goes where it can be the whole device.</p></a>
+    <a class="m" href="{{REPO}}/blob/main/tools/game_maker/README.md"><b>Make a card game.</b><p>The game maker runs a free coding model on your own computer, on Windows, macOS or Ubuntu. Say what your game needs and describe it: it writes the game, checks it and packs the folder for a microSD card. Nothing to flash.</p></a>
     <a class="a" href="{{REPO}}/tree/main/cases"><b>Design a case.</b><p>The 3.2-inch and 4-inch boards would love a good enclosure, in speaker and no-speaker variants. Print notes and fastener sizes are as valuable as the mesh.</p></a>
   </div>
   <div class="ai">
@@ -976,6 +1055,9 @@ diskutil eject /dev/diskN</code></pre>
     <a href="https://www.reddit.com/r/vibeesp32/">r/vibeesp32</a> &middot;
     <a href="https://github.com/iamankushpandit">iamankushpandit</a> &middot;
     <a href="mailto:esp32.gume@proton.me">esp32.gume@proton.me</a> &middot; GPL-3.0-or-later
+    &middot; <a href="firmware/THIRD-PARTY-LICENSES.txt">Libraries and their licences</a>
+    &middot; Raspberry Pi photo: <a href="https://commons.wikimedia.org/wiki/File:Raspberry_Pi_Zero_2_W_--_2024_--_0008.jpg">Anil &Ouml;ztas</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+    &middot; LG OLED drawn from a photo by <a href="https://www.flickr.com/photos/dennissylvesterhurd/55191445713/">Dennis S. Hurd</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, Flickr
   </span>
 </footer>
 

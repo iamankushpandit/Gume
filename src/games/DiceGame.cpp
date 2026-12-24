@@ -10,20 +10,11 @@
 #include "DiceGame.h"
 #include "engine/AppRegistry.h"
 #include "engine/Entropy.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
-constexpr AppMetadata DICE_METADATA = {
-    "dice",
-    "Dice",
-    nullptr,
-    "Roll the dice.",
-    "Dice",
-    "Throw one, two or three dice.",
-    nullptr,
-    LauncherIcon::Dice,
-    28,
-    true,
-};
 
 // Die faces are laid out on the usual 3x3 grid; a pip is on when its bit is
 // set, indexed left to right, top to bottom.
@@ -84,10 +75,6 @@ static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT),
 static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
               "the portrait dice, band or buttons overlap or leave the canvas");
 }   // namespace
-
-const AppMetadata& diceAppMetadata() {
-    return DICE_METADATA;
-}
 
 const char* DiceGame::title() const {
     return diceAppMetadata().screenTitle != nullptr
@@ -253,7 +240,7 @@ void DiceGame::renderStatic(AppContext& host) {
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString("How many dice?", static_cast<int16_t>(w / 2), 34, 1);
+    tft.drawString(tr("How many dice?"), static_cast<int16_t>(w / 2), 34, 1);
 
     for (uint8_t i = 0; i < MAX_DICE; ++i) {
         const bool on = (i + 1) == count_;
@@ -263,7 +250,7 @@ void DiceGame::renderStatic(AppContext& host) {
                        Ui::outline(), on ? TFT_WHITE : Ui::text(), false, 2);
     }
 
-    Ui::drawButton(tft, rollRect(w, h), "Roll", Ui::rgb(45, 154, 96),
+    Ui::drawButton(tft, rollRect(w, h), tr("Roll"), Ui::rgb(45, 154, 96),
                    Ui::outline(), TFT_WHITE, false, 4);
     drawnRolling_ = false;
 }
@@ -302,15 +289,15 @@ void DiceGame::renderDynamic(AppContext& host) {
         tft.setTextDatum(MC_DATUM);
         if (rolling_) {
             tft.setTextColor(Ui::muted(), Ui::bg());
-            tft.drawString("Rolling...", static_cast<int16_t>(w / 2), l.totalY, 4);
+            tft.drawString(tr("Rolling..."), static_cast<int16_t>(w / 2), l.totalY, 4);
         } else if (thrown_) {
-            char line[16];
-            snprintf(line, sizeof(line), "Total %u", static_cast<unsigned>(total));
+            char line[48];
+            snprintf(line, sizeof(line), tr("Total %u"), static_cast<unsigned>(total));
             tft.setTextColor(Ui::text(), Ui::bg());
             tft.drawString(line, static_cast<int16_t>(w / 2), l.totalY, 4);
         } else {
             tft.setTextColor(Ui::muted(), Ui::bg());
-            tft.drawString("Tap Roll to throw", static_cast<int16_t>(w / 2), l.totalY, 2);
+            tft.drawString(tr("Tap Roll to throw"), static_cast<int16_t>(w / 2), l.totalY, 2);
         }
         tft.setTextDatum(TL_DATUM);
     }

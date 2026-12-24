@@ -15,9 +15,9 @@
  * unclipped the keyboard yesterday is exactly who a typed-in list would lie
  * to. Present and absent alike, so the page also says what could be added.
  *
- * The table fits the page: seven font-1 lines below the heading is what the
- * panel holds in landscape, and the one board with a table has six modules.
- * A seventh fills it; past that it needs paging, not smaller text.
+ * Each module is a block of the page's flow (AboutPages.h), so a table longer
+ * than the panel holds, or a language whose lines stand taller, goes on to a
+ * second screen of the page rather than past its foot.
  *
  * Built only where GUME_HAS_ATTAKY_MODULES is set; elsewhere the page does not
  * exist (MODULE_PAGES is 0). */
@@ -28,21 +28,15 @@
 
 using Lang::tr;
 
-void AboutApp::renderModules(Ui::Renderer& tft) {
-    drawLine(tft, 48, tr("Modules"), 2);
-    tft.setTextColor(Ui::muted(), Ui::surface());
-    drawLine(tft, 74, tr("What is clipped on, checked at start-up."), 1);
-
-    constexpr int16_t FIRST_Y = 94;
-    constexpr int16_t STEP = 14;
-    constexpr uint8_t MAX_LINES = 7;   // to y=178, above the panel's foot
-    for (uint8_t i = 0; i < Modules::count() && i < MAX_LINES; ++i) {
+void AboutApp::renderModules(Flow& f) {
+    f.heading(tr("Modules"));
+    f.para(tr("What is clipped on, checked at start-up."), Ui::muted(), 10, Ui::Type::Caption);
+    for (uint8_t i = 0; i < Modules::count(); ++i) {
         char state[64];
         Modules::describe(i, state, sizeof(state));
         char line[96];
         snprintf(line, sizeof(line), "%s: %s", tr(Modules::driver(i).name), state);
-        tft.setTextColor(Modules::present(i) ? Ui::text() : Ui::muted(), Ui::surface());
-        drawLine(tft, static_cast<int16_t>(FIRST_Y + i * STEP), line, 1);
+        f.para(line, Modules::present(i) ? Ui::text() : Ui::muted(), i == 0 ? 12 : 6, Ui::Type::Caption);
     }
 }
 

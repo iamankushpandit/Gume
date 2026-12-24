@@ -72,6 +72,15 @@ public:
      * relying on it staying set, since the same driver instance is shared
      * across screens that want different scales. */
     virtual void setTextSize(uint8_t size) = 0;
+    /* Text drawn larger than its whole size, in thousandths: 1500 is half as
+     * big again. A bitmap font cannot be drawn at a fraction of a size, so
+     * only a platform that draws its letters from a typeface does this, and
+     * zoomsText() says whether this one does; everywhere else the call is
+     * ignored and text stays at its whole size. ScaledRenderer is the one
+     * caller: a game canvas stretched by a fraction gets its text stretched
+     * by the same, rather than left at 1x in a bigger picture. */
+    virtual bool zoomsText() { return false; }
+    virtual void setTextZoom(uint16_t permille) { (void)permille; }
     virtual int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) = 0;
     template <typename Text>
     auto drawString(const Text& text, int32_t x, int32_t y, uint8_t font = 2)
@@ -121,6 +130,13 @@ public:
         (void)pieces;
         (void)count;
         (void)colour;
+        return false;
+    }
+    /* A generated picture from its outline (PanelArt::drawPicture), in the
+     * box its mask fills; false to have the caller draw the mask. */
+    virtual bool drawPictureArt(uint8_t picture, float x, float y, float w, float h, float grow,
+                                uint16_t colour) {
+        (void)picture; (void)x; (void)y; (void)w; (void)h; (void)grow; (void)colour;
         return false;
     }
     virtual bool drawArcArt(int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg,

@@ -10,6 +10,7 @@
 /* See HostSleep.h. */
 
 #include "HostSleep.h"
+#include "hal/RadioDuty.h"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -81,7 +82,10 @@ bool optedIn(const char* name) {
 const Config& config() {
     static const Config c = [] {
         Config k;
-        k.wifi = switchedOn("BRAINO_SLEEP_WIFI");
+        /* A device whose station is on demand has Board stop and start it
+         * (RadioDuty), asleep and awake alike; taking it down here as well
+         * would bring it back up on every wake with nothing to do. */
+        k.wifi = switchedOn("BRAINO_SLEEP_WIFI") && !RadioDuty::stationOnDemand();
 #if GUME_HOST_DRM
         k.lcd = switchedOn("BRAINO_SLEEP_LCD");   // the mainline driver's CRTC, not muOS's lcd0
 #else

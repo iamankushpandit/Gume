@@ -10,13 +10,11 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "ui/Lang.h"
 #include "games/MosaicRules.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& mosaicAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Mosaic: draft coloured tiles from five plates, fill five rows, build a wall.
  *
@@ -73,6 +71,11 @@ private:
     // ---- flow (MosaicGame.cpp) ----
     void startGame(AppContext& host, Mode mode, uint32_t seed);
     void enterTurn(AppContext& host);
+    /* The status lines for the turn the phase is in, in the current
+     * language: what enterTurn() says, and what is said again after a change
+     * of language (restate()). */
+    void sayTurn();
+    void restate();
     void startTiling(AppContext& host);
     void tilingStep(AppContext& host);
     void finish(AppContext& host);
@@ -166,8 +169,13 @@ private:
     uint8_t glow_[Mo::PLAYERS] = {Mo::NONE, Mo::NONE};
 
     uint16_t regions_ = 0;
-    char status1_[28] = {0};
-    char status2_[64] = {0};
+    /* Either an English literal, translated as it is drawn, or a line
+     * composed in the language of saidIn_ -- room for a translation, three
+     * times the English. A game kept across a change of language says its
+     * turn again (restate()). */
+    char status1_[84] = {0};
+    char status2_[192] = {0};
+    Lang::Id saidIn_ = Lang::Id::English;
 
     Mo::Bonus bonus_[Mo::PLAYERS] = {};
     int16_t beforeBonus_[Mo::PLAYERS] = {0, 0};
@@ -203,7 +211,7 @@ private:
     bool lobbyStale_ = false;
     bool nearbyOn_ = false;
     bool lowBattery_ = false;
-    char lobbyNote_[32] = {0};
+    char lobbyNote_[96] = {0};
 
     NearbyWatch watch_;
     bool pausePainted_ = false;

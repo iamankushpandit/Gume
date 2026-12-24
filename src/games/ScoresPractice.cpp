@@ -125,11 +125,11 @@ void ScoresApp::renderPracticeList(GameHost& host, Ui::Renderer& tft, int16_t sW
                        static_cast<int16_t>(sW * 0.875f), 20};
     const Rect hint{message.x, static_cast<int16_t>(message.y + 24), message.w, 10};
     if (board.isGuest()) {
-        Ui::drawLabel(tft, message, tr("Guests' practice is not kept"), Ui::muted(), 2, Align::Center);
-        Ui::drawLabel(tft, hint, tr("Switch to a player to keep it"), Ui::muted(), 1, Align::Center);
+        Ui::drawLabel(tft, message, tr("Guests' practice is not kept"), Ui::muted(), Ui::Type::Text, Align::Center);
+        Ui::drawLabel(tft, hint, tr("Switch to a player to keep it"), Ui::muted(), Ui::Type::Caption, Align::Center);
     } else if (practiceScan_ == SCAN_DONE && practiceRowCount_ == 0) {
-        Ui::drawLabel(tft, message, tr("No practice yet"), Ui::muted(), 2, Align::Center);
-        Ui::drawLabel(tft, hint, tr("Start a number game and pick Practice"), Ui::muted(), 1,
+        Ui::drawLabel(tft, message, tr("No practice yet"), Ui::muted(), Ui::Type::Text, Align::Center);
+        Ui::drawLabel(tft, hint, tr("Start a number game and pick Practice"), Ui::muted(), Ui::Type::Caption,
                       Align::Center);
     }
 
@@ -143,18 +143,18 @@ void ScoresApp::renderPracticeList(GameHost& host, Ui::Renderer& tft, int16_t sW
 
         tft.setTextColor(Ui::text(), Ui::surface());
         tft.setTextDatum(ML_DATUM);
-        tft.drawString(Ui::fitted(tft, gameLabel(PRACTICE_GAMES[row.game].id), col.labelMaxW, 2),
-                       r.x + 8, r.y + r.h / 2, 2);
+        tft.drawString(Ui::fitted(tft, gameLabel(PRACTICE_GAMES[row.game].id), col.labelMaxW, Ui::Type::Text),
+                       r.x + 8, r.y + r.h / 2, Ui::Type::Text);
 
         char value[24];
         snprintf(value, sizeof(value), "%u%%", static_cast<unsigned>(row.sum.percent()));
         tft.setTextDatum(MR_DATUM);
-        tft.setTextColor(accuracyColour(row.sum.percent()), Ui::surface());
-        tft.drawString(value, col.firstRight, r.y + r.h / 2, 2);
+        tft.setTextColor(Ui::readOn(accuracyColour(row.sum.percent()), Ui::surface()), Ui::surface());
+        tft.drawString(value, col.firstRight, r.y + r.h / 2, Ui::Type::Text);
         if (col.showSecond) {
             tenthsLabel(row.sum.pace(), value, sizeof(value));
             tft.setTextColor(Ui::muted(), Ui::surface());
-            tft.drawString(value, col.secondRight, r.y + r.h / 2, 2);
+            tft.drawString(value, col.secondRight, r.y + r.h / 2, Ui::Type::Text);
         }
     }
     tft.setTextDatum(TL_DATUM);
@@ -162,7 +162,7 @@ void ScoresApp::renderPracticeList(GameHost& host, Ui::Renderer& tft, int16_t sW
     const uint8_t pages = max<uint8_t>(1, (practiceRowCount_ + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
     Ui::drawPagerButton(tft, prevRect(sW, sH), tr("Prev"), page_ > 0);
     Ui::drawButton(tft, switchRect(sW, sH), tr("Switch player"), Ui::accent(), Ui::outline(),
-                   Ui::onFill(Ui::accent()), false, 2);
+                   Ui::onFill(Ui::accent()), false, Ui::Type::Text);
     Ui::drawPagerButton(tft, nextRect(sW, sH), tr("Next"), page_ + 1 < pages);
 }
 
@@ -272,13 +272,13 @@ void ScoresApp::renderPracticeDetail(Ui::Renderer& tft, int16_t sW, int16_t sH) 
     } else {
         snprintf(line, sizeof(line), tr("Level %u"), static_cast<unsigned>(practiceView_));
     }
-    const int16_t headW = tft.textWidth(line, 2);
-    Ui::drawLabel(tft, Rect{MARGIN, HEAD_Y, static_cast<int16_t>(headW + 2), 16}, line, Ui::text(), 2,
+    const int16_t headW = tft.textWidth(line, Ui::Type::Text);
+    Ui::drawLabel(tft, Rect{MARGIN, HEAD_Y, static_cast<int16_t>(headW + 2), 16}, line, Ui::text(), Ui::Type::Text,
                   Align::Left);
     const int16_t gameRoom = static_cast<int16_t>(sW - 2 * MARGIN - headW - 8);
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TR_DATUM);
-    tft.drawString(Ui::fitted(tft, gameLabel(g.id), gameRoom, 2), sW - MARGIN, HEAD_Y, 2);
+    tft.drawString(Ui::fitted(tft, gameLabel(g.id), gameRoom, Ui::Type::Text), sW - MARGIN, HEAD_Y, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
 
     /* What the view is, and how to read the chart. The legend is the one
@@ -286,22 +286,22 @@ void ScoresApp::renderPracticeDetail(Ui::Renderer& tft, int16_t sW, int16_t sH) 
     const char* sub = practiceView_ == 0 ? tr("every level together")
                                          : (g.name ? tr(g.name(practiceView_)) : "");
     const char* legend = tr("bars: % right  dots: time each");
-    const int16_t subW = tft.textWidth(sub, 1);
+    const int16_t subW = tft.textWidth(sub, Ui::Type::Caption);
     const int16_t room = static_cast<int16_t>(sW - 2 * MARGIN);
-    const bool legendFits = subW + 12 + tft.textWidth(legend, 1) <= room;
-    Ui::drawLabel(tft, Rect{MARGIN, SUB_Y, room, 10}, Ui::fitted(tft, sub, room, 1), Ui::muted(), 1,
+    const bool legendFits = subW + 12 + tft.textWidth(legend, Ui::Type::Caption) <= room;
+    Ui::drawLabel(tft, Rect{MARGIN, SUB_Y, room, 10}, Ui::fitted(tft, sub, room, Ui::Type::Caption), Ui::muted(), Ui::Type::Caption,
                   Align::Left);
     if (legendFits) {
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TR_DATUM);
-        tft.drawString(legend, sW - MARGIN, SUB_Y, 1);
+        tft.drawString(legend, sW - MARGIN, SUB_Y, Ui::Type::Caption);
         tft.setTextDatum(TL_DATUM);
     }
 
     const Rect c = chartRect(sW, sH);
     if (seriesCount_ == 0) {
         Ui::drawLabel(tft, Rect{c.x, static_cast<int16_t>(c.y + c.h / 2 - 8), c.w, 16},
-                      tr("Not practised yet"), Ui::muted(), 2, Align::Center);
+                      tr("Not practised yet"), Ui::muted(), Ui::Type::Text, Align::Center);
     } else {
         /* Grid and both axes: accuracy on the left, 0 to 100; time a question
          * on the right, 0 to the slowest day in view. */
@@ -321,12 +321,12 @@ void ScoresApp::renderPracticeDetail(Ui::Renderer& tft, int16_t sW, int16_t sH) 
             const int16_t y = static_cast<int16_t>(bottom - (c.h * pct) / 100);
             tft.drawFastHLine(c.x, y, c.w, Ui::outline());
             snprintf(line, sizeof(line), "%u", static_cast<unsigned>(pct));
-            tft.drawString(line, c.x - 4, y, 1);
+            tft.drawString(line, c.x - 4, y, Ui::Type::Caption);
         }
         tft.setTextDatum(ML_DATUM);
         tenthsLabel(slowest, line, sizeof(line));
-        tft.drawString(line, c.x + c.w + 4, c.y, 1);
-        tft.drawString(tr("0s"), c.x + c.w + 4, bottom, 1);
+        tft.drawString(line, c.x + c.w + 4, c.y, Ui::Type::Caption);
+        tft.drawString(tr("0s"), c.x + c.w + 4, bottom, Ui::Type::Caption);
 
         /* A slot a day; at least MIN_SLOTS of them, so a first day is a bar
          * rather than the whole width. */
@@ -362,14 +362,14 @@ void ScoresApp::renderPracticeDetail(Ui::Renderer& tft, int16_t sW, int16_t sH) 
         keyLabel(seriesKey_[0], line, sizeof(line));
         tft.setTextDatum(ML_DATUM);
         const int16_t firstX = static_cast<int16_t>(c.x + slotW / 2 - barW / 2);
-        tft.drawString(line, firstX, labelY, 1);
+        tft.drawString(line, firstX, labelY, Ui::Type::Caption);
         if (seriesCount_ > 1) {
-            const int16_t firstEnd = static_cast<int16_t>(firstX + tft.textWidth(line, 1));
+            const int16_t firstEnd = static_cast<int16_t>(firstX + tft.textWidth(line, Ui::Type::Caption));
             keyLabel(seriesKey_[seriesCount_ - 1], line, sizeof(line));
             const int16_t lastX2 = static_cast<int16_t>(c.x + slotW * (seriesCount_ - 1) + slotW / 2 + barW / 2);
-            if (lastX2 - tft.textWidth(line, 1) > firstEnd + 6) {
+            if (lastX2 - tft.textWidth(line, Ui::Type::Caption) > firstEnd + 6) {
                 tft.setTextDatum(MR_DATUM);
-                tft.drawString(line, lastX2, labelY, 1);
+                tft.drawString(line, lastX2, labelY, Ui::Type::Caption);
             }
         }
 
@@ -385,12 +385,12 @@ void ScoresApp::renderPracticeDetail(Ui::Renderer& tft, int16_t sW, int16_t sH) 
         snprintf(line, sizeof(line), tr("%u%% right of %lu, %s each, over %s"),
                  static_cast<unsigned>(all.percent()), static_cast<unsigned long>(all.tried), pace,
                  span);
-        if (tft.textWidth(line, 1) > room) {
+        if (tft.textWidth(line, Ui::Type::Caption) > room) {
             snprintf(line, sizeof(line), tr("%u%% of %lu, %s each, %s"),
                      static_cast<unsigned>(all.percent()), static_cast<unsigned long>(all.tried), pace,
                      span);
         }
-        Ui::drawLabel(tft, Rect{MARGIN, static_cast<int16_t>(bottom + 15), room, 10}, line, Ui::text(), 1,
+        Ui::drawLabel(tft, Rect{MARGIN, static_cast<int16_t>(bottom + 15), room, 10}, line, Ui::text(), Ui::Type::Caption,
                       Align::Center);
     }
     tft.setTextDatum(TL_DATUM);
@@ -402,6 +402,6 @@ void ScoresApp::renderPracticeDetail(Ui::Renderer& tft, int16_t sW, int16_t sH) 
     }
     Ui::drawPagerButton(tft, prevRect(sW, sH), tr("Prev"), canPrev);
     Ui::drawButton(tft, switchRect(sW, sH), tr("Back"), Ui::accent(), Ui::outline(),
-                   Ui::onFill(Ui::accent()), false, 2);
+                   Ui::onFill(Ui::accent()), false, Ui::Type::Text);
     Ui::drawPagerButton(tft, nextRect(sW, sH), tr("Next"), canNext);
 }

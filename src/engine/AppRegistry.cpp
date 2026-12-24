@@ -8,74 +8,114 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "engine/AppRegistry.h"
+#include "GameBuild.h"
+#include "engine/GameNeeds.h"
 
 #include "games/GameInstances.h"
 #include "hal/Board.h"
+#include "hal/PlayAbilities.h"
 #include "ui/Lang.h"
 #include "ui/LetterRail.h"
+#if GUME_CARD_GAMES
+#include <string.h>
+
+#include "wasm/ExpansionsApp.h"
+#include "wasm/WasmApp.h"
+#include "wasm/WasmFiles.h"
+#include "wasm/WasmShelf.h"
+#endif
 
 namespace {
 
-Game& ticTacToe(GameInstances& games) { return games.ticTacToe; }
-Game& memory(GameInstances& games) { return games.memory; }
-Game& math(GameInstances& games) { return games.math; }
-Game& multiplication(GameInstances& games) { return games.multiplication; }
-Game& time(GameInstances& games) { return games.time; }
-Game& whackAMole(GameInstances& games) { return games.whackAMole; }
-Game& cinnamon(GameInstances& games) { return games.cinnamon; }
-Game& microku(GameInstances& games) { return games.microku; }
-Game& shapeColor(GameInstances& games) { return games.shapeColor; }
-Game& counting(GameInstances& games) { return games.counting; }
-Game& money(GameInstances& games) { return games.money; }
-Game& fractions(GameInstances& games) { return games.fractions; }
-Game& maze(GameInstances& games) { return games.maze; }
-Game& sort(GameInstances& games) { return games.sort; }
-Game& colorMix(GameInstances& games) { return games.colorMix; }
-Game& slidingPuzzle(GameInstances& games) { return games.slidingPuzzle; }
-Game& oddOneOut(GameInstances& games) { return games.oddOneOut; }
-Game& objectAdd(GameInstances& games) { return games.objectAdd; }
-Game& fingerCount(GameInstances& games) { return games.fingerCount; }
-Game& sequence(GameInstances& games) { return games.sequence; }
-Game& numberLine(GameInstances& games) { return games.numberLine; }
-Game& flag(GameInstances& games) { return games.flag; }
-Game& states(GameInstances& games) { return games.states; }
-Game& trace(GameInstances& games) { return games.trace; }
-Game& stateFlag(GameInstances& games) { return games.stateFlag; }
-Game& stateMap(GameInstances& games) { return games.stateMap; }
-Game& percent(GameInstances& games) { return games.percent; }
-Game& greWords(GameInstances& games) { return games.greWords; }
-Game& dice(GameInstances& games) { return games.dice; }
-Game& coinFlip(GameInstances& games) { return games.coinFlip; }
-Game& elements(GameInstances& games) { return games.elements; }
-Game& piano(GameInstances& games) { return games.piano; }
-Game& chess(GameInstances& games) { return games.chess; }
-Game& seaBattle(GameInstances& games) { return games.seaBattle; }
-Game& cursive(GameInstances& games) { return games.cursive; }
-Game& ludo(GameInstances& games) { return games.ludo; }
-Game& backgammon(GameInstances& games) { return games.backgammon; }
-Game& go(GameInstances& games) { return games.go; }
-Game& space(GameInstances& games) { return games.space; }
-Game& roman(GameInstances& games) { return games.roman; }
-Game& pencilMath(GameInstances& games) { return games.pencilMath; }
-Game& signs(GameInstances& games) { return games.signs; }
-Game& circuits(GameInstances& games) { return games.circuits; }
-Game& wordSearch(GameInstances& games) { return games.wordSearch; }
-Game& mancala(GameInstances& games) { return games.mancala; }
-Game& mosaic(GameInstances& games) { return games.mosaic; }
-Game& mirabble(GameInstances& games) { return games.mirabble; }
-Game& microPoly(GameInstances& games) { return games.microPoly; }
-Game& spanish(GameInstances& games) { return games.spanish; }
-Game& crossword(GameInstances& games) { return games.crossword; }
-Game& botany(GameInstances& games) { return games.botany; }
-Game& humanBody(GameInstances& games) { return games.humanBody; }
-Game& animals(GameInstances& games) { return games.animals; }
-Game& scores(GameInstances& games) { return games.scores; }
+/* What stands where a game's code was left out of this image. Nothing opens
+ * it: such a game is refused before it is entered (AppDefinition::refusal()). */
+class AbsentGame final : public Game {
+public:
+    const char* title() const override { return ""; }
+    void begin(GameHost&) override {}
+    void update(GameHost&, const TouchPoint&) override {}
+};
+
+/* A game's place in the arena -- or, for a game this image leaves out, none:
+ * the second form never names the game's constructor, so nothing of the game
+ * is linked. */
+template <class T, bool Built> struct Seat {
+    static Game& in(GameInstances& games) { return games.playable.use<T>(); }
+};
+template <class T> struct Seat<T, false> {
+    static Game& in(GameInstances&) {
+        static AbsentGame absent;
+        return absent;
+    }
+};
+
+Game& ticTacToe(GameInstances& games) { return Seat<TicTacToeGame, GameBuild::has("tictactoe")>::in(games); }
+Game& memory(GameInstances& games) { return Seat<MemoryGame, GameBuild::has("memory")>::in(games); }
+Game& math(GameInstances& games) { return Seat<MathGame, GameBuild::has("math")>::in(games); }
+Game& multiplication(GameInstances& games) { return Seat<MultiplicationGame, GameBuild::has("multiply")>::in(games); }
+Game& time(GameInstances& games) { return Seat<TimeGame, GameBuild::has("time")>::in(games); }
+Game& whackAMole(GameInstances& games) { return Seat<WhackAMoleGame, GameBuild::has("whack")>::in(games); }
+Game& cinnamon(GameInstances& games) { return Seat<CinnamonGame, GameBuild::has("cinnamon")>::in(games); }
+Game& microku(GameInstances& games) { return Seat<MicrokuGame, GameBuild::has("microku")>::in(games); }
+Game& shapeColor(GameInstances& games) { return Seat<ShapeColorGame, GameBuild::has("shapecolor")>::in(games); }
+Game& counting(GameInstances& games) { return Seat<CountingGame, GameBuild::has("counting")>::in(games); }
+Game& money(GameInstances& games) { return Seat<MoneyGame, GameBuild::has("money")>::in(games); }
+Game& fractions(GameInstances& games) { return Seat<FractionGame, GameBuild::has("fractions")>::in(games); }
+Game& maze(GameInstances& games) { return Seat<MazeGame, GameBuild::has("maze")>::in(games); }
+Game& sort(GameInstances& games) { return Seat<SortGame, GameBuild::has("sort")>::in(games); }
+Game& colorMix(GameInstances& games) { return Seat<ColorMixGame, GameBuild::has("colormix")>::in(games); }
+Game& slidingPuzzle(GameInstances& games) { return Seat<SlidingPuzzleGame, GameBuild::has("slide")>::in(games); }
+Game& oddOneOut(GameInstances& games) { return Seat<OddOneOutGame, GameBuild::has("oddone")>::in(games); }
+Game& objectAdd(GameInstances& games) { return Seat<ObjectAddGame, GameBuild::has("shapearith")>::in(games); }
+Game& fingerCount(GameInstances& games) { return Seat<FingerCountGame, GameBuild::has("fingers")>::in(games); }
+Game& sequence(GameInstances& games) { return Seat<SequenceGame, GameBuild::has("calendar")>::in(games); }
+Game& numberLine(GameInstances& games) { return Seat<NumberLineGame, GameBuild::has("numberline")>::in(games); }
+Game& flag(GameInstances& games) { return Seat<FlagGame, GameBuild::has("flags")>::in(games); }
+Game& states(GameInstances& games) { return Seat<StatesGame, GameBuild::has("states")>::in(games); }
+Game& trace(GameInstances& games) { return Seat<TraceGame, GameBuild::has("trace")>::in(games); }
+Game& stateFlag(GameInstances& games) { return Seat<StateFlagGame, GameBuild::has("stateflags")>::in(games); }
+Game& stateMap(GameInstances& games) { return Seat<StateMapGame, GameBuild::has("statemaps")>::in(games); }
+Game& percent(GameInstances& games) { return Seat<PercentCircleGame, GameBuild::has("percent")>::in(games); }
+Game& greWords(GameInstances& games) { return Seat<GreWordsGame, GameBuild::has("grewords")>::in(games); }
+Game& dice(GameInstances& games) { return Seat<DiceGame, GameBuild::has("dice")>::in(games); }
+Game& coinFlip(GameInstances& games) { return Seat<CoinFlipGame, GameBuild::has("coinflip")>::in(games); }
+Game& elements(GameInstances& games) { return Seat<ElementsGame, GameBuild::has("elements")>::in(games); }
+Game& piano(GameInstances& games) { return Seat<PianoGame, GameBuild::has("piano")>::in(games); }
+Game& chess(GameInstances& games) { return Seat<ChessGame, GameBuild::has("chess")>::in(games); }
+Game& seaBattle(GameInstances& games) { return Seat<SeaBattleGame, GameBuild::has("seabattle")>::in(games); }
+Game& cursive(GameInstances& games) { return Seat<CursiveGame, GameBuild::has("cursive")>::in(games); }
+Game& ludo(GameInstances& games) { return Seat<LudoGame, GameBuild::has("ludo")>::in(games); }
+Game& backgammon(GameInstances& games) { return Seat<BackgammonGame, GameBuild::has("backgammon")>::in(games); }
+Game& go(GameInstances& games) { return Seat<GoGame, GameBuild::has("go")>::in(games); }
+Game& space(GameInstances& games) { return Seat<SpaceGame, GameBuild::has("space")>::in(games); }
+Game& roman(GameInstances& games) { return Seat<RomanGame, GameBuild::has("roman")>::in(games); }
+Game& pencilMath(GameInstances& games) { return Seat<PencilMathGame, GameBuild::has("pencilmath")>::in(games); }
+Game& signs(GameInstances& games) { return Seat<SignGame, GameBuild::has("signs")>::in(games); }
+Game& circuits(GameInstances& games) { return Seat<CircuitsGame, GameBuild::has("circuits")>::in(games); }
+Game& wordSearch(GameInstances& games) { return Seat<WordSearchGame, GameBuild::has("wordsearch")>::in(games); }
+Game& mancala(GameInstances& games) { return Seat<MancalaGame, GameBuild::has("mancala")>::in(games); }
+Game& mosaic(GameInstances& games) { return Seat<MosaicGame, GameBuild::has("mosaic")>::in(games); }
+Game& mirabble(GameInstances& games) { return Seat<MirabbleGame, GameBuild::has("mirabble")>::in(games); }
+Game& microPoly(GameInstances& games) { return Seat<MicroPolyGame, GameBuild::has("micropoly")>::in(games); }
+Game& spanish(GameInstances& games) { return Seat<SpanishGame, GameBuild::has("spanish")>::in(games); }
+Game& crossword(GameInstances& games) { return Seat<CrosswordGame, GameBuild::has("crossword")>::in(games); }
+Game& botany(GameInstances& games) { return Seat<BotanyGame, GameBuild::has("botany")>::in(games); }
+Game& humanBody(GameInstances& games) { return Seat<HumanBodyGame, GameBuild::has("humanbody")>::in(games); }
+Game& animals(GameInstances& games) { return Seat<AnimalsGame, GameBuild::has("animals")>::in(games); }
+/* These six are built in the arena as they are opened (engine/ScreenArena.h),
+ * so for them game() constructs a fresh screen: it is called once per visit,
+ * by BrainoApp::enterApp(), and leaveActiveGame() destroys it. */
+Game& scores(GameInstances& games) { return games.systemScreens.open<ScoresApp>(); }
 Game& profiles(GameInstances& games) { return games.profile; }
-Game& settings(GameInstances& games) { return games.settings; }
-Game& wifi(GameInstances& games) { return games.wifi; }
-Game& about(GameInstances& games) { return games.about; }
-Game& systemInfo(GameInstances& games) { return games.systemInfo; }
-Game& nearby(GameInstances& games) { return games.nearby; }
+Game& settings(GameInstances& games) { return games.systemScreens.open<SettingsApp>(); }
+Game& wifi(GameInstances& games) { return games.systemScreens.open<WifiApp>(); }
+Game& about(GameInstances& games) { return games.systemScreens.open<AboutApp>(); }
+Game& systemInfo(GameInstances& games) { return games.systemScreens.open<SystemInfoApp>(); }
+Game& nearby(GameInstances& games) { return games.systemScreens.open<NearbyApp>(); }
+#if GUME_CARD_GAMES
+Game& wasmApps(GameInstances&) { return wasmApp(); }
+Game& expansions(GameInstances&) { return expansionsApp(); }
+#endif
 
 AppDefinition metadataCatalogApp(const AppMetadata& metadata, Game& (*instance)(GameInstances&),
                                  bool followsLayout = false) {
@@ -178,6 +218,18 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
               APP_CAP_DEVICE_STATUS),
     systemApp("nearby", "Nearby", "Who else is here.", LauncherIcon::Nearby, nearby,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS, true),
+#if GUME_CARD_GAMES
+    /* SPIKE: the same id as the console's `wasm` command launches, which is
+     * what NearbyPlay recognises. */
+    systemApp("wasm", "Apps", "From the card.", LauncherIcon::About, wasmApps, APP_CAP_DEVICE_STATUS),
+    /* What the card brought: a list, which launches nothing. The
+     * administrator's until given, like About and Scores. Its subtitle is
+     * marked for translation here, as its title is on the screen itself:
+     * the catalogue of strings reads this table without the entries that
+     * only some images have. */
+    systemApp("expansions", "Expansions", Lang::key("Games from a card."), LauncherIcon::SystemInfo,
+              expansions, APP_CAP_NONE, true),
+#endif
 };
 
 const char* AppDefinition::id() const {
@@ -239,6 +291,48 @@ bool AppDefinition::availableTo(Board& board) const {
     return !adminOnly() || board.isAdminProfile(board.activeProfile());
 }
 
+bool AppDefinition::playableHere() const {
+    if (refusal() != nullptr) return false;
+    return (needs() & ~PlayAbilities::provided()) == 0;
+}
+
+uint8_t AppDefinition::needs() const {
+#if GUME_CARD_GAMES
+    if (WasmShelf::holds(*this)) return WasmShelf::needsOf(*this);
+#endif
+    return metadata == nullptr ? 0 : GameNeeds::of(id());
+}
+
+const char* AppDefinition::refusal() const {
+#if GUME_CARD_GAMES
+    if (WasmShelf::holds(*this)) return WasmShelf::refusalOf(*this);
+#endif
+    if (!built()) return Lang::key("It was left out of this console");
+    return nullptr;
+}
+
+bool AppDefinition::built() const {
+    return metadata == nullptr || GameBuild::has(id());
+}
+
+uint8_t playableHereCount() {
+    uint8_t n = 0;
+    for (uint8_t i = 0; i < PLAYABLE_APP_COUNT; ++i) {
+        if (APP_REGISTRY[i].playableHere()) ++n;
+    }
+    return n;
+}
+
+const AppDefinition& playableHereAt(uint8_t index) {
+    uint8_t k = 0;
+    for (uint8_t i = 0; i < PLAYABLE_APP_COUNT; ++i) {
+        if (!APP_REGISTRY[i].playableHere()) continue;
+        if (k == index) return APP_REGISTRY[i];
+        ++k;
+    }
+    return APP_REGISTRY[0];
+}
+
 /* Who sees what on the launcher. The admin sees every system app; Settings,
  * Wi-Fi and System Info are the admin's alone (availableTo()); and About,
  * Nearby, Profiles and Scores are hidden from every other player until the
@@ -247,6 +341,17 @@ bool AppDefinition::availableTo(Board& board) const {
  * header opens it -- because that is the way to change who is playing. */
 bool AppDefinition::visible(Board& board) const {
     if (!availableTo(board)) return false;
+#if GUME_CARD_GAMES
+    /* SPIKE: no tile. Each app has a tile of its own (WasmShelf); the `wasm`
+     * entry is what the serial console's `wasm <name>` opens. And what the
+     * card brought, on a console that takes none: nothing to list. */
+    if (neverATile(*this)) return false;
+    /* A game from a card is the administrator's until the administrator
+     * gives it to a player (the owner's decision, 2026-12-21): nobody else
+     * sees it before that, and Guest, who can be given nothing, never does.
+     * The rule is CardGrant's, and opening the game asks the same one. */
+    if (WasmShelf::holds(*this)) return WasmShelf::givenTo(board, *this);
+#endif
     if (metadata == nullptr && (adminOnly() || board.isAdminProfile(board.activeProfile()))) {
         return true;
     }
@@ -256,22 +361,51 @@ bool AppDefinition::visible(Board& board) const {
     return board.gameVisible(visibilityKey(), defaultVisible());
 }
 
+/* An entry that is never a tile and so is nobody's to be given: the one the
+ * serial console's `wasm <name>` opens, and Expansions on a console that
+ * takes no cards (WasmFiles::takesCards(), constant for the run), so the
+ * tour's page of apps and every player's games list leave it out as the
+ * launcher does. */
+bool neverATile(const AppDefinition& app) {
+#if GUME_CARD_GAMES
+    if (app.systemId == nullptr) return false;
+    if (strcmp(app.systemId, "wasm") == 0) return true;
+    return strcmp(app.systemId, "expansions") == 0 && !WasmFiles::takesCards();
+#else
+    (void)app;
+    return false;
+#endif
+}
+
 uint8_t playerChoosableCount() {
     uint8_t n = PLAYABLE_APP_COUNT;
     for (uint8_t i = PLAYABLE_APP_COUNT; i < APP_REGISTRY_COUNT; ++i) {
-        if (!APP_REGISTRY[i].adminOnly()) ++n;
+        if (!APP_REGISTRY[i].adminOnly() && !neverATile(APP_REGISTRY[i])) ++n;
     }
+#if GUME_CARD_GAMES
+    /* The card's games after everything of the console's, so no index of
+     * the console's own moves when a card comes or goes. Only one that may
+     * be given: a tick for a game the console refuses would be a tick for
+     * whatever its file is later. */
+    n = static_cast<uint8_t>(n + WasmShelf::givableCount());
+#endif
     return n;
 }
 
 const AppDefinition& playerChoosableAt(uint8_t index) {
-    if (index < PLAYABLE_APP_COUNT) return APP_REGISTRY[index];
-    uint8_t k = PLAYABLE_APP_COUNT;
+    const uint8_t games = PLAYABLE_APP_COUNT;
+    if (index < games) return APP_REGISTRY[index];
+    uint8_t k = games;
     for (uint8_t i = PLAYABLE_APP_COUNT; i < APP_REGISTRY_COUNT; ++i) {
-        if (APP_REGISTRY[i].adminOnly()) continue;
+        if (APP_REGISTRY[i].adminOnly() || neverATile(APP_REGISTRY[i])) continue;
         if (k == index) return APP_REGISTRY[i];
         ++k;
     }
+#if GUME_CARD_GAMES
+    if (index >= k && index - k < WasmShelf::givableCount()) {
+        return WasmShelf::givableAt(static_cast<uint8_t>(index - k));
+    }
+#endif
     return APP_REGISTRY[APP_REGISTRY_COUNT - 1];
 }
 
@@ -325,8 +459,60 @@ const uint8_t* byTitle() {
 }
 }  // namespace
 
+#if GUME_CARD_GAMES
+namespace {
+/* SPIKE: the registry's order with the apps discovery found merged in by
+ * title -- a game from the card sits among the firmware's games where its
+ * name puts it. Built again when the language or the shelf changes. */
+constexpr uint8_t ALL_MAX = APP_REGISTRY_COUNT + WasmShelf::MAX;
+const AppDefinition** s_all = nullptr;   // WasmShelf's: static RAM has no room
+uint8_t s_allCount = 0;
+Lang::Id s_allIn = Lang::Id::Count;
+uint32_t s_allGen = 0xFFFFFFFFu;
+
+bool titleBefore(const AppDefinition& a, const AppDefinition& b) {
+    const bool game = a.isCatalogApp();
+    if (game != b.isCatalogApp()) return game;
+    uint16_t letter;
+    const int16_t ra = Lang::sortRank(a.title(), letter);
+    const int16_t rb = Lang::sortRank(b.title(), letter);
+    if (ra >= 0 && rb >= 0) return ra < rb;
+    return LetterRail::compareTitles(a.title(), b.title()) < 0;
+}
+
+void orderAll() {
+    const uint8_t* order = byTitle();
+    if (s_all == nullptr) s_all = WasmShelf::orderBuffer(ALL_MAX);
+    if (s_all == nullptr) return;
+    if (s_allIn == Lang::current() && s_allGen == WasmShelf::generation()) return;
+    s_allIn = Lang::current();
+    s_allGen = WasmShelf::generation();
+    s_allCount = 0;
+    for (uint8_t k = 0; k < APP_REGISTRY_COUNT; ++k) s_all[s_allCount++] = &APP_REGISTRY[order[k]];
+    for (uint8_t i = 0; i < WasmShelf::count() && s_allCount < ALL_MAX; ++i) {
+        const AppDefinition* app = &WasmShelf::at(i);
+        uint8_t j = s_allCount++;
+        while (j > 0 && titleBefore(*app, *s_all[j - 1])) {
+            s_all[j] = s_all[j - 1];
+            --j;
+        }
+        s_all[j] = app;
+    }
+}
+}  // namespace
+#endif
+
 uint8_t appVisibleCount(Board& board) {
     uint8_t count = 0;
+#if GUME_CARD_GAMES
+    orderAll();
+    if (s_all != nullptr) {
+        for (uint8_t k = 0; k < s_allCount; ++k) {
+            if (s_all[k]->visible(board)) ++count;
+        }
+        return count;
+    }
+#endif
     for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
         if (APP_REGISTRY[i].visible(board)) {
             ++count;
@@ -336,6 +522,15 @@ uint8_t appVisibleCount(Board& board) {
 }
 
 const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex) {
+#if GUME_CARD_GAMES
+    orderAll();
+    uint8_t seen = 0;
+    for (uint8_t k = 0; s_all != nullptr && k < s_allCount; ++k) {
+        if (!s_all[k]->visible(board)) continue;
+        if (seen == filteredIndex) return *s_all[k];
+        ++seen;
+    }
+#endif
     const uint8_t* order = byTitle();
     uint8_t visibleIndex = 0;
     for (uint8_t k = 0; k < APP_REGISTRY_COUNT; ++k) {

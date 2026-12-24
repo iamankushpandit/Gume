@@ -10,6 +10,7 @@
 #include "CircuitsGame.h"
 #include "CircuitsLayout.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
 
 #include <esp_system.h>   // esp_random(), for dealing the puzzles
 
@@ -29,26 +30,6 @@ constexpr uint32_t SHOWN_MS = 3600;
 /* Powered this many times without it working, the course shows one way. */
 constexpr uint8_t SHOW_AFTER = 3;
 
-constexpr AppScoreInfo CIRCUITS_SCORE = {
-    "circuits", "Circuits", "circBest", "pts", false
-};
-
-constexpr AppMetadata CIRCUITS_METADATA = {
-    "circuits",
-    "Circuits",
-    nullptr,
-    "Build & power.",
-    "Circuits",
-    "Build a circuit, then switch it on.",
-    &CIRCUITS_SCORE,
-    LauncherIcon::Circuits,
-    42,
-    true,
-};
-}
-
-const AppMetadata& circuitsAppMetadata() {
-    return CIRCUITS_METADATA;
 }
 
 const char* CircuitsGame::title() const {
@@ -179,7 +160,8 @@ void CircuitsGame::powerOn(AppContext& host) {
     }
     if (!right) ++fails_;
     outcome_ = right ? Outcome::Solved : Outcome::Failed;
-    CC::verdictLine(questionLevel_, verdict, q_.goal, on_, line_, sizeof(line_));
+    verdict_ = verdict;
+    line_[0] = '\0';
     lineKind_ = right ? LineKind::Good : LineKind::Bad;
     drawnLine_ = false;
 
@@ -210,7 +192,7 @@ void CircuitsGame::afterPower(AppContext& host) {
     for (uint8_t e = 0; e < EDGES; ++e) q_.board.part[e] = q_.solution[e];
     CC::judge(q_.board, q_.goal, on_, off_);
     outcome_ = Outcome::Shown;
-    snprintf(line_, sizeof(line_), "Here is one way.");
+    snprintf(line_, sizeof(line_), "%s", Lang::key("Here is one way."));
     lineKind_ = LineKind::Told;
     drawnLine_ = false;
     showOff_ = false;

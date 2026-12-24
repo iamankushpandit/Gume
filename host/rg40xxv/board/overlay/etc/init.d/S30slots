@@ -1,0 +1,29 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+# The second card slot: games from a card in it are read as well as the ones
+# on the card the console started from. braino-slots mounts a card as it goes
+# in and unmounts it as it comes out; this starts it once /data is mounted
+# (its log is there) and before Braino, with one look first so a card already
+# in the slot is there when Braino starts. Stopping unmounts it cleanly.
+PIDFILE=/run/braino-slots.pid
+case "$1" in
+start)
+    /usr/bin/braino-slots once
+    /usr/bin/braino-slots </dev/null >/dev/null 2>&1 &
+    echo $! >"$PIDFILE"
+    ;;
+stop)
+    [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null
+    rm -f "$PIDFILE"
+    /usr/bin/braino-slots stop
+    ;;
+esac
+exit 0

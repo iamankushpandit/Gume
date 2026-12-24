@@ -27,7 +27,12 @@ namespace HostDrm {
 
 /* Opens the first DRM card with a connected output and shows a black frame on
  * it: an HDMI screen if one is plugged in, otherwise the built-in panel. False
- * if there is none; the caller then has no screen at all. */
+ * if there is none; the caller then has no screen at all.
+ *
+ * With BRAINO_DISPLAY=none in the environment it opens nothing: the frames
+ * are drawn into memory at 640x480, as if a television had that mode, and no
+ * output ever changes. Only the Raspberry Pis' boot check in QEMU sets it
+ * (tools/pi_qemu_smoke.sh), where there is no display the kernel can drive. */
 bool begin();
 void shutdown();
 

@@ -27,18 +27,6 @@ namespace {
 /* Score is null: sinking a fleet is not a number. The field list is positional
  * and tools/app_registry_parser.py reads it that way, so keep comments out
  * from between the fields. */
-constexpr AppMetadata SEA_BATTLE_METADATA = {
-    "seabattle",
-    "Sea Battle",
-    nullptr,
-    "Sink the fleet.",
-    "Sea Battle",
-    "Two players. Hunt the hidden ships.",
-    nullptr,
-    LauncherIcon::SeaBattle,
-    33,
-    true,
-};
 
 /* One four, one three and two twos: eleven cells hidden in sixty-four. Dense
  * enough that random guessing finds something, sparse enough that hunting is
@@ -47,10 +35,6 @@ constexpr AppMetadata SEA_BATTLE_METADATA = {
 constexpr uint8_t SHIP_LEN[SeaBattleGame::SHIP_COUNT] = {4, 3, 2, 2};
 
 }   // namespace
-
-const AppMetadata& seaBattleAppMetadata() {
-    return SEA_BATTLE_METADATA;
-}
 
 const char* SeaBattleGame::title() const {
     return seaBattleAppMetadata().screenTitle != nullptr
@@ -140,7 +124,6 @@ SeaBattleGame::Shot SeaBattleGame::resolve(Side& target, uint8_t cell) {
     ++target.sunkAgainstUs;
     return Shot::Sunk;
 }
-
 
 // --------------------------------------------------------------- screen
 
@@ -382,7 +365,6 @@ void SeaBattleGame::declareEnd(AppContext& host, bool byUs) {
     saveGame(host);
     markFullDirty();
 }
-
 
 // ---------------------------------------------------------------- update
 

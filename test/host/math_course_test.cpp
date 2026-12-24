@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: math
+
 // Host-side test of games/MathCourse.h: the twelve steps of the Math game,
 // the questions each one asks and the four buttons each question offers.
 // MathCourse.h is pure C++ with no Arduino in it, and this file is what

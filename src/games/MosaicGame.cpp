@@ -14,28 +14,13 @@
 #include "engine/AppRegistry.h"
 #include "engine/Entropy.h"
 #include "games/MosaicArt.h"
+#include "ui/Lang.h"
 #include "ui/Stops.h"
 
 using namespace MosaicArt;
+using Lang::tr;
 
 namespace {
-
-constexpr AppScoreInfo MOSAIC_SCORE = {
-    "mosaic", "Mosaic", "mosaicBest", "pts", false
-};
-
-constexpr AppMetadata MOSAIC_METADATA = {
-    "mosaic",
-    "Mosaic",
-    nullptr,
-    "Build a tile wall.",
-    "Mosaic",
-    "Pick tiles, fill rows, build a bright wall.",
-    &MOSAIC_SCORE,
-    LauncherIcon::Mosaic,
-    45,
-    true,
-};
 
 /* Everything the computer does is slowed to a pace a young player can follow:
  * a moment's thought, then its take shown ringed on the plate before it
@@ -48,24 +33,20 @@ constexpr uint32_t TILE_STEP_MS = 650;
 
 }   // namespace
 
-const AppMetadata& mosaicAppMetadata() {
-    return MOSAIC_METADATA;
-}
-
 const char* MosaicGame::title() const {
     return mosaicAppMetadata().title;
 }
 
 const char* MosaicGame::seatName(uint8_t seat) const {
     switch (mode_) {
-        case Mode::Computer: return seat == 0 ? "You" : "Computer";
-        case Mode::Remote: return seat == ourSeat_ ? "You" : opponentLabel();
-        default: return seat == 0 ? "Player 1" : "Player 2";
+        case Mode::Computer: return seat == 0 ? tr("You") : tr("Computer");
+        case Mode::Remote: return seat == ourSeat_ ? tr("You") : opponentLabel();
+        default: return seat == 0 ? tr("Player 1") : tr("Player 2");
     }
 }
 
 void MosaicGame::begin(AppContext& host) {
-    best_ = host.getScore(MOSAIC_SCORE.bestKey, 0);
+    best_ = host.getScore(mosaicAppMetadata().score->bestKey, 0);
     regions_ = 0;
     confirmUntilMs_ = 0;
     pausePainted_ = false;
@@ -74,6 +55,7 @@ void MosaicGame::begin(AppContext& host) {
      * this boot, else one kept in the console's storage, else the lobby. */
     if (mode_ == Mode::Remote && !ended_ && phase_ != Phase::Lobby && phase_ != Phase::Help) {
         regions_ = R_TABLE;
+        restate();
         return;
     }
     if (loadGame(host)) return;
@@ -129,13 +111,37 @@ void MosaicGame::resume(AppContext& host, uint32_t awayMs) {
     regions_ = R_TABLE;
     pausePainted_ = false;
     lobbyStale_ = true;
+    restate();
 }
 
 void MosaicGame::setStatus(const char* line1, const char* line2) {
     /* Callers keep the first line by passing status1_ itself back. */
     if (line1 != status1_) snprintf(status1_, sizeof(status1_), "%s", line1);
     if (line2 != status2_) snprintf(status2_, sizeof(status2_), "%s", line2);
+    saidIn_ = Lang::current();
     regions_ |= R_STATUS;
+}
+
+/* A line composed in one language and drawn after a change to another would
+ * be the old language's bytes: the turn is said again. A passing remark (a
+ * refusal, a take being shown) gives way to the turn's own line. */
+void MosaicGame::restate() {
+    if (saidIn_ == Lang::current()) return;
+    switch (phase_) {
+        case Phase::Play:
+        case Phase::Their:
+        case Phase::CpuThink:
+            sayTurn();
+            break;
+        case Phase::Tiling: {
+            char line1[84];
+            snprintf(line1, sizeof(line1), tr("Round %u done"), static_cast<unsigned>(state_.round));
+            setStatus(line1, Lang::key("Full rows move to the walls"));
+            break;
+        }
+        default:
+            break;
+    }
 }
 
 void MosaicGame::setBoardStops() const {
@@ -189,20 +195,16 @@ void MosaicGame::enterTurn(AppContext& host) {
         return;
     }
     const uint8_t seat = state_.turn;
-    char line1[24];
-    snprintf(line1, sizeof(line1), "Round %u", static_cast<unsigned>(state_.round));
     regions_ |= R_HEAD | R_SMALL | R_ROWS | R_FLOOR;
     if (isRemote(seat)) {
         phase_ = Phase::Their;
-        char wait[44];
-        snprintf(wait, sizeof(wait), "Waiting for %s", opponentLabel());
-        setStatus(line1, wait);
+        sayTurn();
         return;
     }
     if (isComputer(seat)) {
         phase_ = Phase::CpuThink;
         timerMs_ = millis() + CPU_THINK_MS;
-        setStatus(line1, "The computer is choosing...");
+        sayTurn();
         return;
     }
     phase_ = Phase::Play;
@@ -211,11 +213,27 @@ void MosaicGame::enterTurn(AppContext& host) {
         view_ = seat;
         regions_ |= R_WALL;
     }
-    char line2[64];
+    sayTurn();
+}
+
+void MosaicGame::sayTurn() {
+    char line1[84];
+    snprintf(line1, sizeof(line1), tr("Round %u"), static_cast<unsigned>(state_.round));
+    if (phase_ == Phase::Their) {
+        char wait[132];
+        snprintf(wait, sizeof(wait), tr("Waiting for %s"), opponentLabel());
+        setStatus(line1, wait);
+        return;
+    }
+    if (phase_ == Phase::CpuThink) {
+        setStatus(line1, Lang::key("The computer is choosing..."));
+        return;
+    }
+    char line2[192];
     if (mode_ != Mode::Local) {
-        snprintf(line2, sizeof(line2), "Your turn: tap a plate");
+        snprintf(line2, sizeof(line2), "%s", Lang::key("Your turn: tap a plate"));
     } else {
-        snprintf(line2, sizeof(line2), "%s: tap a plate", seatName(seat));
+        snprintf(line2, sizeof(line2), tr("%s: tap a plate"), seatName(state_.turn));
     }
     setStatus(line1, line2);
 }
@@ -225,15 +243,15 @@ void MosaicGame::select(AppContext& host, uint8_t source, uint8_t colour) {
     if (selSource_ == source && selColour_ == colour) {
         selSource_ = selColour_ = Mo::NONE;
         host.playSound(Sound::Tap);
-        setStatus(status1_, "Tap tiles on a plate");
+        setStatus(status1_, Lang::key("Tap tiles on a plate"));
     } else {
         selSource_ = source;
         selColour_ = colour;
         dirtySource(source);
         host.playSound(Sound::Select);
-        char line2[64];
+        char line2[192];
         const unsigned n = Mo::available(state_, source, colour);
-        snprintf(line2, sizeof(line2), "%u %s: tap a row", n, colourName(colour));
+        snprintf(line2, sizeof(line2), tr("%u %s: tap a row"), n, colourName(colour));
         setStatus(status1_, line2);
     }
     regions_ |= R_ROWS | R_FLOOR;
@@ -241,27 +259,27 @@ void MosaicGame::select(AppContext& host, uint8_t source, uint8_t colour) {
 
 void MosaicGame::place(AppContext& host, uint8_t row) {
     if (selColour_ == Mo::NONE) {
-        setStatus(status1_, "First tap tiles on a plate");
+        setStatus(status1_, Lang::key("First tap tiles on a plate"));
         host.beepError();
         return;
     }
     const Mo::Refusal why = Mo::refusal(state_.p[state_.turn], selColour_, row);
     if (why != Mo::Refusal::None) {
-        char line2[64];
+        char line2[192];
         const char* name = colourName(selColour_);
         switch (why) {
             case Mo::Refusal::OnWall:
-                snprintf(line2, sizeof(line2), "That wall row has %s already", name);
+                snprintf(line2, sizeof(line2), tr("That wall row has %s already"), name);
                 break;
             case Mo::Refusal::OtherColour:
-                snprintf(line2, sizeof(line2), "That row is saving %s",
+                snprintf(line2, sizeof(line2), tr("That row is saving %s"),
                          colourName(state_.p[state_.turn].rowColour[row]));
                 break;
             case Mo::Refusal::RowFull:
-                snprintf(line2, sizeof(line2), "That row is full");
+                snprintf(line2, sizeof(line2), "%s", Lang::key("That row is full"));
                 break;
             default:
-                snprintf(line2, sizeof(line2), "Not there");
+                snprintf(line2, sizeof(line2), "%s", Lang::key("Not there"));
                 break;
         }
         setStatus(status1_, line2);
@@ -288,10 +306,14 @@ void MosaicGame::applyMove(AppContext& host, const Mo::Move& m) {
     enterTurn(host);
     saveGame(host);
     if ((isComputer(mover) || isRemote(mover)) && phase_ == Phase::Play) {
-        char line2[64];
-        snprintf(line2, sizeof(line2), "%s took %u %s. Your turn!",
-                 isComputer(mover) ? "It" : opponentLabel(), static_cast<unsigned>(take),
-                 colourName(m.colour));
+        char line2[192];
+        if (isComputer(mover)) {
+            snprintf(line2, sizeof(line2), tr("It took %u %s. Your turn!"),
+                     static_cast<unsigned>(take), colourName(m.colour));
+        } else {
+            snprintf(line2, sizeof(line2), tr("%s took %u %s. Your turn!"), opponentLabel(),
+                     static_cast<unsigned>(take), colourName(m.colour));
+        }
         setStatus(status1_, line2);
         host.playSound(Sound::YourTurn);
     }
@@ -304,8 +326,8 @@ void MosaicGame::updateCpu(AppContext& host, uint32_t now) {
         selSource_ = cpuMove_.source;
         selColour_ = cpuMove_.colour;
         dirtySource(cpuMove_.source);
-        char line2[64];
-        snprintf(line2, sizeof(line2), "The computer takes %u %s",
+        char line2[192];
+        snprintf(line2, sizeof(line2), tr("The computer takes %u %s"),
                  static_cast<unsigned>(Mo::available(state_, cpuMove_.source, cpuMove_.colour)),
                  colourName(cpuMove_.colour));
         setStatus(status1_, line2);
@@ -327,9 +349,9 @@ void MosaicGame::startTiling(AppContext& host) {
     phase_ = Phase::Tiling;
     tileStep_ = 0;
     timerMs_ = millis() + TILE_STEP_MS;
-    char line1[24];
-    snprintf(line1, sizeof(line1), "Round %u done", static_cast<unsigned>(state_.round));
-    setStatus(line1, "Full rows move to the walls");
+    char line1[84];
+    snprintf(line1, sizeof(line1), tr("Round %u done"), static_cast<unsigned>(state_.round));
+    setStatus(line1, Lang::key("Full rows move to the walls"));
     regions_ |= R_HEAD | R_SMALL | R_ROWS | R_FLOOR;
     host.playSound(Sound::LevelUp);
 }
@@ -355,7 +377,7 @@ void MosaicGame::tilingStep(AppContext& host) {
             regions_ |= p == view_ ? (R_ROWS | R_WALL | R_HEAD) : R_SMALL;
         }
         if (!any) continue;
-        char line2[64];
+        char line2[192];
         if (gained[0] >= 0 && gained[1] >= 0) {
             snprintf(line2, sizeof(line2), "%s +%d, %s +%d", seatName(0), gained[0], seatName(1), gained[1]);
         } else {
@@ -377,12 +399,12 @@ void MosaicGame::tilingStep(AppContext& host) {
             regions_ |= p == view_ ? (R_FLOOR | R_HEAD) : R_SMALL;
         }
         if (lost[0] || lost[1]) {
-            char line2[64];
+            char line2[192];
             if (lost[0] && lost[1]) {
-                snprintf(line2, sizeof(line2), "Floor: %s -%d, %s -%d", seatName(0), lost[0], seatName(1), lost[1]);
+                snprintf(line2, sizeof(line2), tr("Floor: %s -%d, %s -%d"), seatName(0), lost[0], seatName(1), lost[1]);
             } else {
                 const uint8_t p = lost[0] ? 0 : 1;
-                snprintf(line2, sizeof(line2), "Floor: %s -%d", seatName(p), lost[p]);
+                snprintf(line2, sizeof(line2), tr("Floor: %s -%d"), seatName(p), lost[p]);
             }
             setStatus(status1_, line2);
             host.playSound(Sound::Whoosh);
@@ -414,7 +436,7 @@ void MosaicGame::finish(AppContext& host) {
     newBest_ = false;
     if (mode_ != Mode::Local) {
         const uint32_t mine = static_cast<uint32_t>(state_.p[ourSeat_].score);
-        newBest_ = host.saveBestScore(MOSAIC_SCORE.bestKey, mine, false) && mine > 0;
+        newBest_ = host.saveBestScore(mosaicAppMetadata().score->bestKey, mine, false) && mine > 0;
         if (mine > best_) best_ = mine;
     }
     if (newBest_) {

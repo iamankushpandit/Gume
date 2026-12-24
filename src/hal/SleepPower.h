@@ -68,4 +68,15 @@ bool stopStation();
  * blocking rule as stopStation(). */
 bool startStation();
 
+/* Whether a game from a card keeps the station stopped for as long as it is
+ * open (WasmApp::restWifi(), for the memory the station holds), so that the
+ * clock and the update check wait for the game to close. Read by About's
+ * page on games from a card, which says so only where this is true. True on
+ * the ESP32 boards. False on Linux and Android: the handheld, the PC and a
+ * tablet keep their Wi-Fi, and so do the Raspberry Pi Zeros, whose station
+ * is on demand (RadioDuty.h) but stays up for phones once the console is on
+ * a network; until then Board::tickRadioDuty() starts it for the clock, a
+ * card game open or not. */
+bool stationRestsForCardGames();
+
 }  // namespace SleepPower

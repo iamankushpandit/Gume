@@ -98,13 +98,13 @@ void CarryOnScreen::renderStatic(GameHost& host) {
 
     /* A smaller headline where the large one would leave the panel: a
      * translation, or a game's long name. */
-    const uint8_t headlineFont = tft.textWidth(headline_, 4) <= l.headline.w - 8 ? 4 : 2;
+    const uint8_t headlineFont = tft.textWidth(headline_, Ui::Type::Display) <= l.headline.w - 8 ? 4 : 2;
     Ui::drawLabel(tft, l.headline, headline_, Ui::text(), headlineFont, Align::Center);
-    Ui::drawWrappedText(tft, sentence_, l.sentence, Ui::muted(), 2, Align::Center);
+    Ui::drawWrappedText(tft, sentence_, l.sentence, Ui::muted(), Ui::Type::Text, Align::Center);
 
     /* Carry on is the one a player who got here by mistake wants, so it is
      * first, on the left, and the filled one. */
     const uint16_t fill = Ui::accent();
-    Ui::drawButton(tft, l.carryOn, yes_, fill, Ui::outline(), Ui::onFill(fill), false, 2);
-    Ui::drawButton(tft, l.newGame, no_, Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, l.carryOn, yes_, fill, Ui::outline(), Ui::onFill(fill), false, Ui::Type::Text);
+    Ui::drawButton(tft, l.newGame, no_, Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
 }

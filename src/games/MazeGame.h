@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& mazeAppMetadata();
+#include "catalog/GameListings.h"
 
 class MazeGame : public AppGame {
 public:

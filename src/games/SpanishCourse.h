@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT SPANISH TEACHES, LEVEL BY LEVEL.
  *
  * The first words of Spanish a young player meets at school, one topic a
@@ -41,22 +43,24 @@ namespace SpanishCourse {
 
 constexpr uint8_t LEVEL_COUNT = 10;
 
+/* In English, and translated as they are drawn: the explanations are the
+ * player's language, the Spanish words in them are the lesson and stay. */
 struct Topic {
     const char* name;   // the level's name, as the strip announces it
     const char* tip;    // one line shown under every answer at this level
 };
 
 constexpr Topic TOPICS[LEVEL_COUNT] = {
-    {"Hello and goodbye", "The h in hola is silent: say OH-la."},
-    {"Numbers to ten", "Count on your fingers: uno, dos, tres..."},
-    {"Colors", "A color comes after the thing: el gato negro."},
-    {"Animals", "El and la both mean the. Learn them together."},
-    {"Family", "Most words ending in -a take la: la hermana."},
-    {"Food", "Ask nicely: agua, por favor."},
-    {"My body", "More than one? Add -s: los ojos, two eyes."},
-    {"School and home", "Mi casa means my house."},
-    {"Days of the week", "Spanish days start with a small letter."},
-    {"Mix it up", nullptr},   // each word keeps its own topic's tip
+    {Lang::key("Hello and goodbye"), Lang::key("The h in hola is silent: say OH-la.")},
+    {Lang::key("Numbers to ten"), Lang::key("Count on your fingers: uno, dos, tres...")},
+    {Lang::key("Colors"), Lang::key("A color comes after the thing: el gato negro.")},
+    {Lang::key("Animals"), Lang::key("El and la both mean the. Learn them together.")},
+    {Lang::key("Family"), Lang::key("Most words ending in -a take la: la hermana.")},
+    {Lang::key("Food"), Lang::key("Ask nicely: agua, por favor.")},
+    {Lang::key("My body"), Lang::key("More than one? Add -s: los ojos, two eyes.")},
+    {Lang::key("School and home"), Lang::key("Mi casa means my house.")},
+    {Lang::key("Days of the week"), Lang::key("Spanish days start with a small letter.")},
+    {Lang::key("Mix it up"), nullptr},   // each word keeps its own topic's tip
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -64,10 +68,11 @@ inline uint8_t clampLevel(uint8_t level) {
 }
 inline const char* levelName(uint8_t level) { return TOPICS[clampLevel(level) - 1].name; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 30 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 90;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* One word. `topic` is the level (1..9) that teaches it. */
@@ -284,8 +289,8 @@ struct Question {
     uint8_t correct;       // which of the four is `word`
 };
 
-inline const char* prompt(Ask ask) {
-    return ask == Ask::Meaning ? "What does this mean?" : "Say it in Spanish:";
+inline const char* prompt(Ask ask, Lang::Words tr = Lang::asIs) {
+    return ask == Ask::Meaning ? tr("What does this mean?") : tr("Say it in Spanish:");
 }
 
 /* What the panel shows, and what each button shows. */

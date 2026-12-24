@@ -48,6 +48,8 @@ public:
      * takes nothing on them. */
     bool headerControls(int16_t screenW, int16_t screenH, Rect& lock,
                         Rect& speaker) const override;
+    void headerPhone(int16_t screenW, Rect& phone) const override;
+    void headerRotate(int16_t screenW, Rect& rotate) const override;
 
     /* For the administrator's tour (engine/SetupTour.cpp), which shows this
      * screen and points at parts of it: the picker, or one player's games
@@ -57,6 +59,8 @@ public:
     static Rect slotRect(uint8_t i, int16_t screenW, int16_t screenH);
     static Rect menuRect(uint8_t i, int16_t screenW, int16_t screenH);
     static Rect gameCheckRect(uint8_t row, int16_t screenW);
+    /* The pad for the administrator's PIN is up (BrainoApp::screenUp()). */
+    bool asksPin() const { return phase_ == Phase::PinEntry; }
 
 private:
     enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry, Look };
@@ -132,6 +136,7 @@ private:
     int8_t shownPct_ = -2;
     int8_t shownCharger_ = -2;
     bool shownMuted_ = false;
+    bool shownLocked_ = false;   // the rotation lock, where there is one
     uint8_t editing_ = 0;
     uint8_t menuFor_ = 0;
     uint8_t gameScroll_ = 0;

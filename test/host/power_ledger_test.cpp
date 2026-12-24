@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: systeminfo
+
 // Host-side test of the battery drain analysis, compiled against the real
 // src/hal/PowerLedger.cpp, with readings written by hand the way a platform's
 // PowerProbe would produce them. It will not compile if Arduino reaches the

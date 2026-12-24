@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: wordsearch
+
 // Host-side test of src/games/WordSearchScenes.h: every word Word Search can
 // hide has a scene to play when it is found.
 //

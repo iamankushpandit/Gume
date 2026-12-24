@@ -25,30 +25,10 @@ constexpr uint32_t HINT_MS = 1600;
 /* Slips allowed in a puzzle that still counts as right. */
 constexpr uint8_t SLIPS_ALLOWED = 1;
 
-constexpr AppScoreInfo WORD_SEARCH_SCORE = {
-    "wordsearch", "Word Search", "wsBest", "pts", false
-};
-
-constexpr AppMetadata WORD_SEARCH_METADATA = {
-    "wordsearch",
-    "Word Search",
-    nullptr,
-    "Find hidden words.",
-    "Word Search",
-    "Find every word hidden in the letters.",
-    &WORD_SEARCH_SCORE,
-    LauncherIcon::WordSearch,
-    43,
-    true,
-};
-}
-
-const AppMetadata& wordSearchAppMetadata() {
-    return WORD_SEARCH_METADATA;
 }
 
 const char* WordSearchGame::title() const {
-    return WORD_SEARCH_METADATA.title;
+    return wordSearchAppMetadata().title;
 }
 
 /* A new visit, or New game from the Carry on card: the score starts over,
@@ -138,7 +118,7 @@ void WordSearchGame::puzzleDone(AppContext& host) {
     if (right) {
         ++score_;
         ++streak_;
-        host.saveBestScore(WORD_SEARCH_SCORE.bestKey, streak_, false);
+        host.saveBestScore(wordSearchAppMetadata().score->bestKey, streak_, false);
     } else {
         streak_ = 0;
     }
@@ -225,6 +205,7 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
     if (touch.justPressed) {
         if (hintRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP / 2)) {
             anchor_ = NONE;
+            dragTo_ = NONE;
             dragging_ = false;
             hint(host);
             return;
@@ -232,14 +213,25 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
         const uint8_t cell = cellAt(touch.x, touch.y);
         if (cell == NONE) return;
         if (anchor_ != NONE && !dragging_) {
-            /* The second tap of two. The same cell again lets go of it. */
-            if (cell == anchor_) {
+            /* A later tap of a line made by taps (WS::tapStep()). A tap off
+             * the line falls through and starts a new one here. */
+            switch (WS::tapStep(puzzle_, WS::MAX_COLS, NONE, anchor_, dragTo_, cell)) {
+            case WS::Tap::LetGo:
                 anchor_ = NONE;
+                dragTo_ = NONE;
                 markDirty();
-            } else {
+                return;
+            case WS::Tap::Word:
                 pick(host, anchor_, cell);
+                return;
+            case WS::Tap::Extend:
+                dragTo_ = cell;
+                host.playSound(Sound::Tap);
+                markDirty();
+                return;
+            case WS::Tap::Start:
+                break;
             }
-            return;
         }
         anchor_ = cell;
         dragTo_ = NONE;

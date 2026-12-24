@@ -176,6 +176,23 @@ def wanted():
     return keys
 
 
+# The games, as against the system screens that live beside them in
+# src/games/. A string only games draw is carried by the Linux and Android
+# build alone (tools/gen_lang.py, SETS); one any system screen draws, and every
+# app's title, subtitle and blurb, is carried by every build.
+# The group games and the phones' join card are only ever on a television
+# (host/src/HostParty*, Party*, HostPhones*): no board draws them.
+GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Scores|Settings|SystemInfo|Wifi))"
+                       r"|^host/src/(HostParty|Party|HostPhones|HostStage)")
+
+
+def device_keys(keys):
+    """The part of wanted() the boards carry: not only games draw it."""
+    metadata = {("", text) for text, _ in metadata_strings()}
+    return {key: files for key, files in keys.items()
+            if key in metadata or not all(GAME_FILE.match(f) for f in files)}
+
+
 # ---- placeholders --------------------------------------------------------
 
 # %% is a placeholder here too: dropped or doubled, it changes what printf

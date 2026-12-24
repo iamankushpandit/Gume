@@ -17,6 +17,12 @@
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
+#if GUME_CARD_GAMES
+#include "wasm/SdMark.h"
+#include "wasm/WasmApp.h"
+#include "wasm/WasmFiles.h"
+#include "wasm/WasmShelf.h"
+#endif
 
 namespace {
 /* The player's name in the space profileRect() gives it, left-aligned and
@@ -27,7 +33,7 @@ namespace {
  * panel too narrow for even that. */
 void drawProfileName(Ui::Renderer& tft, const char* name, const Rect& r) {
     char text[Board::PROFILE_NAME_MAX + 1];
-    const uint8_t font = tft.textWidth(name, 2) <= r.w ? 2 : 1;
+    const uint8_t font = tft.textWidth(name, Ui::Type::Text) <= r.w ? 2 : 1;
     Ui::shortenInto(tft, name, text, sizeof(text), r.w, font);
     tft.setTextDatum(ML_DATUM);
     tft.drawString(text, r.x, static_cast<int16_t>(r.y + r.h / 2), font);
@@ -49,12 +55,26 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     tft.setTextDatum(MR_DATUM);
     clockX = LauncherLayout::clockRight(mode, lW);
     clockY = topCy;
-    clockW = tft.textWidth(Clock::timeText(), 2);
-    tft.drawString(Clock::timeText(), clockX, topCy, 2);
+    clockW = tft.textWidth(Clock::timeText(), Ui::Type::Text);
+    tft.drawString(Clock::timeText(), clockX, topCy, Ui::Type::Text);
     if (Ui::settingsShown()) Ui::drawGearIcon(tft, LauncherLayout::gearRect(mode, lW), Ui::text(), Ui::surface());
 
+#if GUME_CARD_GAMES
+    /* SPIKE: the rune, the tag and the SD badge on the top row in landscape
+     * (LauncherLayout::statusSpikeCy()). */
+    const int16_t runeCy = LauncherLayout::statusSpikeCy(mode);
+    /* Is a card in the slot -- as the console last found it. A console that
+     * takes no cards draws no mark for one. */
+    if (WasmFiles::takesCards()) {
+        const bool card = WasmFiles::cardState() > 0;
+        SdMark::draw(tft, LauncherLayout::sdLeft(mode, lW), static_cast<int16_t>(runeCy - SdMark::H / 2),
+                     card ? Ui::text() : Ui::muted(), Ui::surface(), card, !card);
+    }
+#else
+    const int16_t runeCy = badgeCy;
+#endif
     if (BleBeacon::active()) {
-        Ui::drawBleBadge(tft, LauncherLayout::bleCx(mode, lW), badgeCy, Ui::surface());
+        Ui::drawBleBadge(tft, LauncherLayout::bleCx(mode, lW), runeCy, Ui::surface());
     }
     /* This console's tag, as the beacon carries it -- read from the beacon,
      * never retyped -- where LauncherLayout measured room for it. Text only,
@@ -63,7 +83,7 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
         tft.setTextColor(Ui::text(), Ui::surface());
         tft.setTextDatum(MR_DATUM);
         tft.drawString(BleBeacon::configured().deviceId, LauncherLayout::beaconIdRight(mode, lW),
-                       badgeCy, 1);
+                       runeCy, Ui::Type::Caption);
     }
     /* Padlock and speaker: drawn here, but their taps are taken by the runtime
      * before update() ever sees them. The speaker is absent on a board with
@@ -73,6 +93,9 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
         Ui::drawSpeakerIcon(tft, LauncherLayout::speakerRect(mode, lW), !board.soundEnabled(),
                             Ui::text());
     }
+    Ui::drawPhoneIcon(tft, LauncherLayout::phoneRect(mode, lW), Ui::text(), Ui::surface());
+    Ui::drawRotateIcon(tft, LauncherLayout::rotateRect(mode, lW), !board.autoRotate(), Ui::text(),
+                       Ui::surface());
     Ui::drawWifiBadge(tft, LauncherLayout::wifiCx(mode, lW), badgeCy, Ui::surface());
     /* Left-aligned in its slot: a narrower reading gives its room back at the
      * panel's edge, not as a gap beside Wi-Fi. Width 0 -- no battery sense, or
@@ -108,17 +131,51 @@ const AppDefinition& BrainoApp::launcherEntry(uint8_t filteredIndex) {
     return appVisibleAt(board_, filteredIndex);
 }
 
+bool BrainoApp::cardGameRefused(const AppDefinition& app) {
+#if GUME_CARD_GAMES
+    if (WasmShelf::mayRun(board_, app, wasmApp().chosen())) return false;
+    Serial.printf("[apps] '%s' is a card game this player was not given: not opened\n",
+                  WasmShelf::holds(app) ? app.id() : wasmApp().chosen());
+    return true;
+#else
+    (void)app;
+    return false;
+#endif
+}
+
+bool BrainoApp::openCardGameRefused() {
+#if GUME_CARD_GAMES
+    if (activeApp_ == nullptr || !WasmShelf::runsWasm(*activeApp_)) return false;
+    /* On its splash, or on the page that says why it is not played here, it
+     * is the game chosen; once begun it has a name of its own. */
+    const char* name = activeGame_ == &wasmApp() ? wasmApp().openName() : wasmApp().chosen();
+    if (WasmShelf::mayRunFile(board_, name)) return false;
+    Serial.printf("[apps] '%s' is a card game this player was not given: not opened\n", name);
+    return true;
+#else
+    return false;
+#endif
+}
+
 void BrainoApp::openApp(const AppDefinition& app) {
+    /* Asked before anything moves: the splash below does not pass through
+     * launch(), so this door needs the card-game rule as much as that one. */
+    if (cardGameRefused(app)) return;
     /* Opening a tile. This is the console's one confirmation noise and it is
      * deliberately here rather than in launch(): launch() is also how the
      * runtime returns to a screen after a lock or a wake, and a chirp on
      * waking a device that has been in a bag is not a confirmation of
      * anything. */
     board_.playSound(Sound::Select);
+#if GUME_CARD_GAMES
+    /* SPIKE: a tile of the card's runs its file -- through the splash, like
+     * any game. */
+    if (WasmShelf::holds(app)) wasmApp().choose(WasmShelf::fileOf(app));
+#endif
     /* A game opens on its splash -- here, not in launch(), for the same
      * reason as the chirp: a return to a game after the lock or the saver
      * is not an opening. */
-    if (app.isCatalogApp() && app.availableTo(board_)) {
+    if (app.isCatalogApp() && app.availableTo(board_) && app.playableHere()) {
         showSplash(app);
         return;
     }
@@ -134,6 +191,17 @@ void BrainoApp::launch(const AppDefinition& app) {
      * up stays up. */
     if (!app.availableTo(board_)) {
         Serial.printf("[apps] '%s' is the admin's: not opened for this player\n", app.id());
+        return;
+    }
+    /* A game from a card is the administrator's until given, by any route:
+     * a tile, the serial console's `wasm <name>`, a return from the lock. */
+    if (cardGameRefused(app)) return;
+    if (deferMove(DeferredMove::Launch, &app)) return;
+    /* A game this console does not play is never entered, by any route: its
+     * dimmed tile, the d-pad's selector, or the way back from sleep to the
+     * screen that says so. */
+    if (!app.playableHere()) {
+        showCompatibility(app);
         return;
     }
     leaveActiveGame();
@@ -167,16 +235,36 @@ void LauncherApp::begin(GameHost& host) {
     markFullDirty();
 }
 
-/* The launcher as a picture for the tour, on its first page: drawn by the
+/* The launcher as a picture for the tour, on the page asked for: drawn by the
  * code that draws the real one, so it cannot show anything that is not
- * there. It is not the active screen and takes no press. */
-void LauncherApp::drawAsPicture(GameHost& host) {
-    page_ = 0;
+ * there. It is not the active screen and takes no press, and it leaves the
+ * launcher on the page it was on: the tour can end on Expansions' page, and
+ * the launcher opens after it on the one the player had. */
+void LauncherApp::drawAsPicture(GameHost& host, uint8_t page) {
+    const uint8_t was = page_;
+    page_ = page;
     railDown_ = false;
     clampPage(host);
     requestRender();
     render(host);
     clearDirty();
+    page_ = was;
+}
+
+/* The slot an app's tile is in for the player who is up -- page and place,
+ * as render() lays them out -- or -1 if that player has no tile for it. */
+int LauncherApp::slotOf(GameHost& host, const char* id) {
+    const uint8_t total = host.launcherEntryCount();
+    const uint8_t pageSize = host.launcherPageSize();
+    buildLetters(host);
+    const uint8_t slots = slotCount(total, pageSize);
+    for (uint8_t slot = 0; slot < slots; ++slot) {
+        const int index = slotEntry(slot, total, pageSize);
+        if (index >= 0 && strcmp(host.launcherEntry(static_cast<uint8_t>(index)).id(), id) == 0) {
+            return slot;
+        }
+    }
+    return -1;
 }
 
 Rect LauncherApp::railBox(GameHost& host) const {
@@ -243,6 +331,11 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
         return;
     }
 
+    if (onSearchStop(host, touch)) {
+        host.playSound(Sound::Select);
+        host.openSearch();
+        return;
+    }
     if (scrubRail(host, touch)) {
         railDown_ = true;
         return;
@@ -276,12 +369,12 @@ void LauncherApp::update(GameHost& host, const TouchPoint& touch) {
 bool LauncherApp::renderClock(GameHost& host) {
     Ui::Renderer& tft = host.display();
     if (static_cast<int16_t>(tft.width()) != clockScreenW_ ||
-        tft.textWidth(Clock::timeText(), 2) != clockW_) {
+        tft.textWidth(Clock::timeText(), Ui::Type::Text) != clockW_) {
         return false;
     }
     tft.setTextColor(Ui::text(), Ui::surface());
     tft.setTextDatum(clockDatum_);
-    tft.drawString(Clock::timeText(), clockX_, clockY_, 2);
+    tft.drawString(Clock::timeText(), clockX_, clockY_, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
     return true;
 }
@@ -387,8 +480,8 @@ Rect LauncherApp::measureNoticeArea(GameHost& host) {
     /* drawProfileName()'s choice of font, so the box starts where the name
      * actually ends. Each width is taken inside one expression, while the
      * name's temporary is alive. */
-    const int16_t wide = tft.textWidth(board.shownProfileName(board.activeProfile()), 2);
-    const int16_t narrow = tft.textWidth(board.shownProfileName(board.activeProfile()), 1);
+    const int16_t wide = tft.textWidth(board.shownProfileName(board.activeProfile()), Ui::Type::Text);
+    const int16_t narrow = tft.textWidth(board.shownProfileName(board.activeProfile()), Ui::Type::Caption);
     const int16_t nameW = wide <= name.w ? wide : narrow;
     const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
     const int16_t copyEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
@@ -446,9 +539,10 @@ void LauncherApp::renderDynamic(GameHost& host) {
     const LauncherLayout::Grid grid = LauncherLayout::grid(mode, lW, lH);
     buildLetters(host);
     const int16_t railW = LauncherLayout::railWidth(mode, lW, lH, letters_.count);
-    /* A portrait tile is taller than it is wide, so a subtitle that does not
-     * fit across it goes onto two lines; a landscape tile has one line for it. */
-    const bool wrapSubtitles = tall;
+    /* A subtitle that does not fit across its tile goes onto two lines, in
+     * both orientations. Landscape had one line, and on a 320x240 board that
+     * cut every subtitle to about thirteen letters with no full stop. */
+    const bool wrapSubtitles = true;
     if (pagerOnly) {
         /* A notice came or went in the pager row: that row's middle is all
          * that changed. */
@@ -490,7 +584,13 @@ void LauncherApp::renderDynamic(GameHost& host) {
          * before this lists the same three colours, so nothing changed for
          * them -- but a theme made of four shades of green cannot have bright
          * blue, green and red rectangles as the first thing anyone sees. */
-        const uint16_t fill = Ui::tileFill(LauncherLayout::tileFillIndex(slot, grid));
+        /* A game this console does not play keeps its tile, dimmed: the
+         * panel's own fill in place of a tile colour, so its icon and words
+         * are drawn in the ink of a control that is off. It is still a
+         * button -- pressing it opens the Compatibility screen. */
+        const bool dimmed = !entry.playableHere();
+        const uint16_t fill = dimmed ? Ui::panel()
+                                     : Ui::tileFill(LauncherLayout::tileFillIndex(slot, grid));
         /* The button itself is invariant across pages -- its rect comes from
          * the slot and its colour from `slot % 3`, neither of which a page
          * change touches. Ui::drawButton pushes TWO full tile areas (a shadow
@@ -510,11 +610,15 @@ void LauncherApp::renderDynamic(GameHost& host) {
          * and no shadow -- which is what "the tiles overlap" looks like. The
          * last page is a partial one whenever the app count is not a multiple
          * of the page size, so paging to the end and back is all it takes. */
-        const bool hasFrame = (slot < MAX_TILES) && slotHasButton_[slot];
+        /* Nor if the frame there is the other kind: a dimmed tile's frame
+         * is in another colour, so it cannot be kept for a bright one. */
+        const bool hasFrame = (slot < MAX_TILES) && slotHasButton_[slot] &&
+                              slotDimmed_[slot] == dimmed;
         if (fullPaint || !hasFrame) {
             Ui::drawButton(tft, r, "", fill, TFT_DARKGREY, TFT_WHITE);
             if (slot < MAX_TILES) {
                 slotHasButton_[slot] = true;
+                slotDimmed_[slot] = dimmed;
             }
         } else {
             /* Rounded, and concentric with the frame: the frame's outline is
@@ -576,5 +680,5 @@ void LauncherApp::drawPagerMiddle(GameHost& host, uint8_t pages) {
     snprintf(pageText, sizeof(pageText), "%u/%u", page_ + 1, pages);
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(pageText, lW / 2, static_cast<int16_t>(pY + 12), 2);
+    tft.drawString(pageText, lW / 2, static_cast<int16_t>(pY + 12), Ui::Type::Text);
 }

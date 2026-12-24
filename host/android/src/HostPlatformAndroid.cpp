@@ -18,19 +18,19 @@
  * is the same shape as the RG40XX V's DRM path (host/src/HostDrm.h), which
  * also draws the frame into a buffer it was handed and flips it.
  *
- * The layout starts from host/src/HostPlatform.cpp's findPanel() -- the
- * largest whole UI scale that still leaves the firmware the 320x240 game
- * canvas -- and then steps the scale down until the short side is at least
- * LauncherLayout::DENSE_PORTRAIT_MIN_W, where a panel has the room for the
- * 3x3 portrait launcher the 4-inch board has. On the Portal+ (1920x1080)
- * that is 3, a 640x360 layout rather than 480x270; on the Galaxy Tab A
- * (1024x768) 2, 512x384. A game is no smaller for it: its canvas is fitted
- * to the panel's height either way. */
+ * The layout is host/src/HostPlatform.cpp's findPanel(): the largest whole
+ * UI scale that still leaves the firmware the 320x240 game canvas. On the
+ * Portal+ (1920x1080) that is 4, a 480x270 layout; on the Galaxy Tab A
+ * (1024x768) 3, 341x256. It used to come down a step for a 3x3 portrait
+ * launcher, and the owner chose the larger writing instead: the portrait
+ * launcher is 2x2 here, and a game's text grows with its canvas
+ * (Ui::ScaledRenderer). */
 
 #include "HostAndroid.h"
+#include "HostPhones.h"
 #include "HostPlatform.h"
+#include "HostSwipe.h"
 #include "BoardConfig.h"
-#include "ui/LauncherLayout.h"
 
 #include <android/log.h>
 #include <android/native_window.h>
@@ -86,6 +86,11 @@ bool quit = false;
 bool touchDown = false;
 int32_t touchId = -1;
 float touchX = 0.0f, touchY = 0.0f;   // window pixels
+/* The finger goes through this on its way to the firmware: on a screen with
+ * a Prev and a Next, a quick swipe across presses one of them instead
+ * (host/src/HostSwipe.h, shared with the SDL build). */
+HostSwipe::Recogniser swipe;
+int swipeTurnsLogged = 0;
 bool backHeld = false;
 /* A Back press lasts at least this long. A phone's Back -- the button or the
  * swipe -- sends down and up together, often inside one pump, and the
@@ -116,9 +121,10 @@ struct Shown {
     uint8_t lamp = 255;
     bool displayOn = true;
     bool asleep = false;
+    uint32_t overlayGen = 0;   // the phone link's button, badge or card; 0 when none
     bool operator==(const Shown& o) const {
         return frameGen == o.frameGen && lamp == o.lamp && displayOn == o.displayOn &&
-               asleep == o.asleep;
+               asleep == o.asleep && overlayGen == o.overlayGen;
     }
 };
 Shown lastShown;
@@ -131,22 +137,19 @@ uint32_t nowMs() {
 }
 
 /* findPanel() from host/src/HostPlatform.cpp, minus BRAINO_PANEL: on a
- * device, the panel is the window and nothing overrides it. Then the scale
- * comes down while the short side is under DENSE_PORTRAIT_MIN_W and there is
- * a smaller scale to come down to: a panel too small for it at any scale
- * keeps the canvas fit, as before. */
+ * device, the panel is the window and nothing overrides it. */
 void findPanel(int w, int h) {
     if (h > w) std::swap(w, h);
     if (w < GAME_CANVAS_WIDTH) w = GAME_CANVAS_WIDTH;
     if (h < GAME_CANVAS_HEIGHT) h = GAME_CANVAS_HEIGHT;
     int d = std::min(w / GAME_CANVAS_WIDTH, h / GAME_CANVAS_HEIGHT);
-    while (d > 1 && h / d < LauncherLayout::DENSE_PORTRAIT_MIN_W) --d;
     if (d < 1) d = 1;
     density = d;
     FRAME_W = w / d;
     FRAME_H = h / d;
     PHYS_W = FRAME_W * d;
     PHYS_H = FRAME_H * d;
+    swipe.setFrame(FRAME_W, FRAME_H);
     std::printf("[host] panel %dx%d (window), ui scale %d: laid out on %dx%d\n", w, h, density,
                 FRAME_W, FRAME_H);
 }
@@ -194,6 +197,27 @@ void copyRow(uint16_t* dst, const uint16_t* src, int n, uint8_t lamp) {
     }
 }
 
+/* The phone link's button, badge or card, blended over rows already in the
+ * window's RGB565 buffer. Its pixels are the window's own, like the frame. */
+void blendOverlay(uint16_t* dst, int stride, int w, int h, const HostPhones::Overlay& o) {
+    for (int y = 0; y < o.h; ++y) {
+        const int dy = o.y + y;
+        if (dy < 0 || dy >= h) continue;
+        for (int x = 0; x < o.w; ++x) {
+            const int dx = o.x + x;
+            const uint32_t s = o.argb[y * o.w + x];
+            const uint32_t a = s >> 24;
+            if (dx < 0 || dx >= w || a == 0) continue;
+            uint16_t& d = dst[dy * stride + dx];
+            const uint32_t br = (d >> 11 & 0x1F) * 255 / 31, bg = (d >> 5 & 0x3F) * 255 / 63, bb = (d & 0x1F) * 255 / 31;
+            const uint32_t r = ((s >> 16 & 0xFF) * a + br * (255 - a)) / 255;
+            const uint32_t g = ((s >> 8 & 0xFF) * a + bg * (255 - a)) / 255;
+            const uint32_t b = ((s & 0xFF) * a + bb * (255 - a)) / 255;
+            d = static_cast<uint16_t>((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
+        }
+    }
+}
+
 void present(uint32_t now) {
     if (!panel || !window) return;
     float level = std::max(0.0f, std::min(1.0f, backlight));
@@ -202,6 +226,9 @@ void present(uint32_t now) {
     shown.lamp = static_cast<uint8_t>(level * 255.0f + 0.5f);
     shown.displayOn = panel->displayOn();
     shown.asleep = panel->asleep();
+    HostPhones::Overlay card;
+    const bool carded = shown.displayOn && !shown.asleep && HostPhones::overlay(card, PHYS_W, PHYS_H, density);
+    if (carded) shown.overlayGen = card.generation;
     /* Asleep: one black frame, then nothing until it wakes. */
     if (shownOnce && shown == lastShown) return;
     if (!useGeometry(Geometry::Frame, WIN_W, WIN_H)) return;
@@ -227,6 +254,9 @@ void present(uint32_t now) {
         copyRow(row + OFF_X, src + py * PHYS_W, w, shown.lamp);
         const int right = OFF_X + w;
         if (right < bw) std::memset(row + right, 0, static_cast<size_t>(bw - right) * sizeof(uint16_t));
+    }
+    if (carded && w > 0 && h > 0) {
+        blendOverlay(dst + OFF_Y * buf.stride + OFF_X, buf.stride, w, h, card);
     }
     ANativeWindow_unlockAndPost(window);
     lastShown = shown;
@@ -383,10 +413,20 @@ bool begin(int, char**) {
     OFF_Y = inset[1] + (WIN_H - inset[1] - inset[3] - PHYS_H) / 2;
     std::printf("[host] window %dx%d, system keeps l%d t%d r%d b%d: panel at %d,%d\n", WIN_W, WIN_H,
                 inset[0], inset[1], inset[2], inset[3], OFF_X, OFF_Y);
+    /* Phones as party buzzers, on a tablet that has an HDMI socket and no
+     * other (HostPhones looks for one). No remote: the screen is touch, and
+     * nothing needs a phone to reach it. The page listens only once the
+     * phone button is pressed, on the network the tablet is on. */
+    HostPhones::Setup phones;
+    phones.always = false;
+    phones.firstCard = false;
+    phones.onDemand = true;
+    HostPhones::begin(phones);
     return true;
 }
 
 void shutdown() {
+    HostPhones::shutdown();
     window = nullptr;
     geometry = Geometry::None;
 }
@@ -394,6 +434,7 @@ void shutdown() {
 bool service() {
     HostAndroid::pump(0);
     const uint32_t now = nowMs();
+    HostPhones::tick(now, panel);
     /* The Home key is BOOT, as Back is: asleep it wakes, awake it goes Home. */
     const bool home = HostAndroidScreen::takeHomePress();
     if (home) std::printf("[host] Home key: BOOT\n");
@@ -439,11 +480,33 @@ bool presentImage(const uint8_t* rgb, int w, int h) {
 void attachPanel(TFT_eSPI* p) { panel = p; }
 
 Contact contact() {
-    Contact c;
+    const uint32_t now = nowMs();
+    HostSwipe::Point finger;
     if (touchDown) {
-        c.down = true;
-        toFrame(touchX, touchY, c.x, c.y);
+        finger.down = true;
+        toFrame(touchX, touchY, finger.x, finger.y);
     }
+    /* Where the screen's Prev and Next are, if it has both and is awake. */
+    HostSwipe::Pager pager;
+    if (panel && !panel->asleep()) {
+        pager.shown = panel->pagerTarget(false, pager.prevX, pager.prevY) &&
+                      panel->pagerTarget(true, pager.nextX, pager.nextY);
+    }
+    const HostSwipe::Point f = swipe.update(now, finger, pager);
+    if (swipe.turns() != swipeTurnsLogged) {
+        swipeTurnsLogged = swipe.turns();
+        std::printf("[host] swipe: %s page\n", swipe.lastTurn() > 0 ? "next" : "previous");
+    }
+    Contact c;
+    if (HostPhones::tap(now, c.x, c.y)) {
+        c.down = true;   // a party answer from a phone, pressed where the answer is
+    } else if (f.down) {
+        c.down = true;
+        c.x = f.x;
+        c.y = f.y;
+    }
+    /* The join card and the party games take the press before the screen. */
+    if (HostPhones::claims(now, c.down, c.x, c.y)) c.down = false;
     return c;
 }
 

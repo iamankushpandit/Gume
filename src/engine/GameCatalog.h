@@ -26,5 +26,5 @@ struct GameCatalogEntry {
     const char* blurb;
 };
 
-constexpr uint8_t GAME_CATALOG_COUNT = 28;
+/* No count of its own: playableAppCount() in AppRegistry.h is how many. */
 GameCatalogEntry gameCatalogAt(uint8_t index);

@@ -14,10 +14,7 @@
 #include "ui/Ui.h"
 
 #include "PercentCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& percentCircleAppMetadata();
+#include "catalog/GameListings.h"
 
 class PercentCircleGame : public AppGame {
 public:

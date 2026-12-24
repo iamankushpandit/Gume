@@ -19,8 +19,11 @@
 
 #include <unistd.h>
 
+#include "HostCommands.h"
+
 #include <algorithm>
 #include <atomic>
+#include <string>
 #include <chrono>
 #include <cctype>
 #include <cinttypes>
@@ -35,6 +38,7 @@
 #include "HostLed.h"
 #include "HostMain.h"
 #include "HostPlatform.h"
+#include "HostSeed.h"
 #include "boards/host.h"
 
 HardwareSerial Serial;
@@ -48,22 +52,33 @@ stats_ lwip_stats{};
 namespace {
 const auto bootTime = std::chrono::steady_clock::now();
 
-/* BRAINO_SEED=<n> deals the same games every run: what makes two builds'
- * screenshots of a game comparable pixel for pixel (a layout change checked
- * against the screens it must not move). Unset, the OS seeds it. */
-uint32_t seed() {
-    if (const char* env = std::getenv("BRAINO_SEED")) {
-        return static_cast<uint32_t>(std::strtoul(env, nullptr, 10));
-    }
-    return std::random_device{}();
-}
-
 std::mt19937& rng() {
-    static std::mt19937 gen{seed()};
+    static std::mt19937 gen{HostSeed::of(HostSeed::FIRMWARE)};
     return gen;
 }
 std::mutex rngMutex;
 }   // namespace
+
+/* The OS seeds it. In a test build only (-DBRAINO_TEST_HOOKS=ON),
+ * BRAINO_SEED=<n> deals the same games every run: what makes two builds'
+ * screenshots of a game comparable pixel for pixel (a layout change checked
+ * against the screens it must not move). Stream 0 is the seed itself, as it
+ * always was, so pictures already taken with a seed are dealt as before;
+ * HostSeed.h says what the streams are for. The firmware's stream is
+ * esp_random(), and the device id's 64 random bits come from it
+ * (Board::deviceId()): fixed, they are no longer what stops the id being
+ * searched back to the radio id it was made from, so no other build reads
+ * the variable (issue 57). */
+uint32_t HostSeed::of(uint32_t stream) {
+#if GUME_HOST_TEST_HOOKS
+    if (const char* env = std::getenv("BRAINO_SEED")) {
+        return static_cast<uint32_t>(std::strtoul(env, nullptr, 10)) + stream * 0x9E3779B9u;
+    }
+#else
+    (void)stream;
+#endif
+    return std::random_device{}();
+}
 
 uint32_t millis() {
     return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -314,16 +329,58 @@ std::mutex rxMutex;
 std::deque<uint8_t> rxQueue;
 std::once_flag rxStarted;
 
+/* One byte of the serial input, wherever it came from. With
+ * BRAINO_HOST_COMMANDS set, a line starting with '@' is the host's
+ * (HostCommands.h) and never reaches the console. Every other byte is queued
+ * as it arrives, as before. Called from one thread at a time: the stdin
+ * reader, or a platform's own feed (hostSerialFeed()). */
+void takeByte(int c) {
+    static const bool commands = HostCommands::enabled();
+    static std::string line;
+    static bool atLineStart = true;
+    static bool hostLine = false;
+    if (commands && atLineStart && c == '@') {
+        hostLine = true;
+        atLineStart = false;
+        line.clear();
+        return;
+    }
+    atLineStart = (c == '\n');
+    if (hostLine) {
+        if (c == '\n') {
+            HostCommands::push(line.c_str());
+            hostLine = false;
+        } else {
+            line.push_back(static_cast<char>(c));
+        }
+        return;
+    }
+    std::lock_guard<std::mutex> lock(rxMutex);
+    rxQueue.push_back(static_cast<uint8_t>(c));
+}
+
+std::mutex feedMutex;
+
+/* BRAINO_STDIN=0: nothing reads standard input, and the serial input is
+ * whatever the platform feeds (the web build: its page, or the Node driver,
+ * neither of which can block on stdin). */
 void startReader() {
+    const char* v = std::getenv("BRAINO_STDIN");
+    if (v && std::strcmp(v, "0") == 0) return;
     std::thread([] {
         int c;
         while ((c = std::getchar()) != EOF) {
-            std::lock_guard<std::mutex> lock(rxMutex);
-            rxQueue.push_back(static_cast<uint8_t>(c));
+            std::lock_guard<std::mutex> lock(feedMutex);
+            takeByte(c);
         }
     }).detach();
 }
 }   // namespace
+
+void hostSerialFeed(const char* text) {
+    std::lock_guard<std::mutex> lock(feedMutex);
+    for (const char* p = text; *p; ++p) takeByte(static_cast<unsigned char>(*p));
+}
 
 int HardwareSerial::available() {
     std::call_once(rxStarted, startReader);

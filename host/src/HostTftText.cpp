@@ -202,7 +202,7 @@ int32_t TFT_eSPI::ttWidthPermille(uint8_t font) const {
 int32_t TFT_eSPI::ttCapPx(uint8_t font) const {
     const CapRows& r = capRows(font);
     if (r.top < 0) return 0;
-    return static_cast<int32_t>(r.bottom - r.top + 1) * textSize_ * scale_;
+    return static_cast<int32_t>(r.bottom - r.top + 1) * textSize_ * scale_ * zoom_ / 1000;
 }
 
 /* Real pixels the string advances, glyph by glyph, exactly as ttDraw() moves
@@ -212,7 +212,7 @@ int32_t TFT_eSPI::ttAdvance(const char* text, uint8_t font) const {
     const int32_t wide = ttWidthPermille(font);
     if (cap <= 0 || !HostText::glyph(cap, wide, 'H')) return -1;
     if (!PanelArt::drawsEveryLetter()) return -1;   // the board's own letters were asked for
-    const int32_t hindiPx = HOST_LANG_HINDI_PX[langFontIndex(font)] * textSize_ * scale_;
+    const int32_t hindiPx = HOST_LANG_HINDI_PX[langFontIndex(font)] * textSize_ * scale_ * zoom_ / 1000;
     int32_t pen = 0;
     while (*text) {
         const uint16_t code = LangText::next(text);
@@ -251,9 +251,9 @@ int32_t TFT_eSPI::ttDraw(const char* text, int32_t x, int32_t y, uint8_t font, i
     const int32_t wide = ttWidthPermille(font);
     const int32_t d = scale_;
     const int at = langFontIndex(font);
-    const int32_t hindiPx = HOST_LANG_HINDI_PX[at] * textSize_ * d;
-    const int32_t foot = static_cast<int32_t>(capRows(font).bottom + 1) * textSize_ * d;
-    const int32_t hindiFoot = HOST_LANG_HINDI_BASE[at] * textSize_ * d;
+    const int32_t hindiPx = HOST_LANG_HINDI_PX[at] * textSize_ * d * zoom_ / 1000;
+    const int32_t foot = static_cast<int32_t>(capRows(font).bottom + 1) * textSize_ * d * zoom_ / 1000;
+    const int32_t hindiFoot = HOST_LANG_HINDI_BASE[at] * textSize_ * d * zoom_ / 1000;
     if (textFg_ != textBg_ && w > 0 && h > 0) {
         /* The cell, and the rows above and below it an accent or a vowel sign
          * reaches: LangFont::draw() clears the same. */
@@ -318,9 +318,9 @@ int32_t TFT_eSPI::ttDraw(const char* text, int32_t x, int32_t y, uint8_t font, i
 }
 
 int16_t TFT_eSPI::fontHeight(int16_t font) const {
-    if (font == 1) return static_cast<int16_t>(8 * textSize_);
+    if (font == 1) return static_cast<int16_t>(8 * textSize_ * zoom_ / 1000);
     const FontInfo* info = fontInfo(static_cast<uint8_t>(font));
-    return info ? static_cast<int16_t>(info->height * textSize_) : 0;
+    return info ? static_cast<int16_t>(info->height * textSize_ * zoom_ / 1000) : 0;
 }
 
 int16_t TFT_eSPI::textWidth(const char* text, uint8_t font) const {

@@ -242,6 +242,16 @@ def check(problems):
         if app.id not in filed:
             problems.append("GameSubjects.cpp: '%s' has no subject" % app.id)
 
+    # 9. What a game needs (GameNeeds.cpp) names a real game, once. A typo
+    # there leaves the real game in on a console that cannot play it well.
+    needs = re.findall(r'\{"([a-z0-9]+)", (?:0|PlayAbilities::)',
+                       read("src", "engine", "GameNeeds.cpp"))
+    for game_id in sorted(set(needs)):
+        if needs.count(game_id) > 1:
+            problems.append("GameNeeds.cpp: '%s' is listed more than once" % game_id)
+        if game_id not in known:
+            problems.append("GameNeeds.cpp: '%s' is not a playable game" % game_id)
+
 
 def main():
     problems = []

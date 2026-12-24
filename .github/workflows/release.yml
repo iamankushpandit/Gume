@@ -9,22 +9,98 @@
 
 name: Release
 
-# Publishes a GitHub release with every firmware image attached, when a v* tag
-# is pushed. 5.0.0 was assembled by hand -- four builds, sixteen file copies,
-# four esptool invocations and a hand-written set of notes -- and every one of
-# those steps is a chance to publish a binary that does not match the tag.
-#
-# Cutting a release is now:
+# Publishes one version of Braino, for every platform, when a v* tag is
+# pushed:
 #
 #     git tag -a v5.0.1 -m "Braino! 5.0.1" && git push origin v5.0.1
 #
-# The tag is the trigger and the tag is the identity: the guard below refuses
-# to publish if it disagrees with BRAINO_VERSION, so a tag typed one digit
-# wrong fails here rather than becoming a permanent, downloadable lie.
+# NOTHING IS PUBLISHED UNTIL EVERY IMAGE IS BUILT AND EVERY EMULATOR TEST HAS
+# PASSED, in this one run, from the tag's commit (the owner's rule of
+# 2026-12-21). The jobs:
 #
-# Everything between building and uploading lives in tools/pack_release.py,
-# which can be run against a local build. Workflow YAML is only ever executed
-# on a tag, which is the worst possible moment to discover it was wrong.
+#   checks   the tag is v<BRAINO_VERSION>, not a snapshot and with no '+';
+#            every tools/check_*.py; and check_about.py --release, which
+#            fails if the live About box differs from .github/about.json
+#   gate     the PC build with the sanitizers: tools/walk_test.py presses a
+#            remote's keys through every screen, and every host test runs
+#            (walk.yml, the job ci.yml runs on a pull request)
+#   gate-cards  the same walk with card games compiled in, as every Linux
+#            card image is built, and a card game in the apps folder for the
+#            administrator to open (walk.yml with card-games: true, ci.yml's
+#            walk-cards)
+#   android  Android compiles for both processors (android.yml). Nothing of
+#            it is published: Android is in CI and not in CD
+#   esp32    every product environment (tools/envs.py --product), packed by
+#            tools/pack_release.py and its checksums verified
+#   esp32-qemu  every image esp32 packed, started in Espressif's QEMU until
+#            its bootloader has found and verified the app in partitions.csv's
+#            app0 and the app has started; and env:qemu, built from this
+#            commit, booted until Braino answers `identify` on its serial
+#            console, then walked: every game and every system app opened on
+#            QEMU's panel and photographed (esp32-qemu.yml, ci.yml's
+#            esp32-qemu). Not tested, because QEMU has none of them: the real
+#            panel and its SPI timing, resistive touch, sound, the radios, the
+#            SD card and the battery
+#   pi       both Raspberry Pi images, 32- and 64-bit, built from source and
+#            booted in QEMU until Braino answers `identify` on its serial
+#            console with this commit (pi-image.yml)
+#   card     the RG40XX V's card image (card-image.yml). QEMU has no such
+#            machine, so it is built and not started; its program is the one
+#            the Zero 2 W's image starts
+#   cardgames  the games from a card a release ships, compiled from their C
+#            source and packed as braino-<version>-card-games.zip, an apps/
+#            folder to unzip at the top of a microSD card (card-games.yml).
+#            Every other game under wasm/ is compiled too, so one that no
+#            longer builds stops the release
+#   card-update  the script that updates a Raspberry Pi card and keeps its
+#            players, run on made-up card images on Windows: the players'
+#            partition the same byte for byte, and every wrong update and
+#            wrong card refused (card-update.yml, tools/pi_update_test.py)
+#   gamemaker  the game maker's two installers, built from the tag, installed,
+#            started and uninstalled (game-maker-installer.yml), while
+#            tools/release_ready.py's PUBLISH_GAME_MAKER says a release
+#            publishes them. Held back there, this job builds nothing and
+#            passes, and publish attaches nothing of the game maker and says
+#            nothing of it
+#   publish  needs every one of them. It publishes the cards first --
+#            card-rg40xxv-v<version> and card-rpi-v<version>, each its own
+#            release on a tag at the same commit, never marked latest -- then
+#            v<version> with the ESP32 images and the card games, and last
+#            starts pages.yml, which deploys the site only once all three
+#            releases are out
+#            (tools/release_ready.py, the one list of them).
+#
+# The images are built here, as jobs the release needs, rather than by tagging
+# the cards and starting their workflows afterwards: that is how 5.14.0's
+# release went out before its card existed, and how the Pi's cards were
+# published before anyone knew whether they booted. tools/check_release_gate.py
+# fails if publish stops needing any of these jobs, or if any other job here
+# starts publishing.
+#
+# The tag is the identity: the guard below refuses to publish if it disagrees
+# with BRAINO_VERSION, so a tag typed one digit wrong fails here rather than
+# becoming a permanent, downloadable lie.
+#
+# FINISHING A RELEASE THAT STOPPED PART-WAY (the cards out, say, and the
+# v<version> upload failed), either way:
+#
+#   - Re-run the failed job of that run, within seven days, while its files
+#     are kept. It publishes the very files that run built and tested.
+#   - Or start this workflow by hand with the tag, from main, and leave the
+#     draft box unticked, as it is offered:
+#
+#         gh workflow run release.yml --ref main -f tag=v5.0.1
+#
+#     Every image is built and tested again from the tag. publish then adds
+#     what is missing, turns whatever was left as a draft into the release,
+#     and replaces the files of whatever is already out. Those are new builds
+#     of the same commit, so a file downloaded before then no longer matches
+#     the checksums on the release.
+#
+# With the draft box ticked nothing goes public: v<version> is made as a
+# draft, or its draft is brought up to date, and there is no card and no
+# site. Run it again unticked to publish. tools/check_release_run.py runs
+# publish's own steps through each of these against a stand-in for GitHub.
 
 on:
   push:
@@ -36,22 +112,31 @@ on:
       tag:
         description: "Existing tag to publish (e.g. v5.0.1)"
         required: true
+      # Off as it is offered: starting this by hand is how a release that
+      # stopped part-way is finished, and with this ticked it finishes
+      # nothing. It used to be on.
       draft:
-        description: "Publish as a draft"
+        description: "Only a draft of v<version>: no card, no site, nothing public"
         type: boolean
-        default: true
+        default: false
 
 permissions:
-  contents: write        # creating a release and uploading assets, and the card's tag
-  actions: write         # starting card-image.yml on that tag
+  contents: write        # the releases, their assets and the cards' tags
+  actions: write         # starting pages.yml once everything is out
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false   # never interrupt a half-uploaded release
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.which.outputs.tag }}
+      version: ${{ steps.agree.outputs.version }}
+      esp32: ${{ steps.esp32.outputs.envs }}
+      game-maker: ${{ steps.maker.outputs.game-maker }}
     steps:
       - name: Work out which tag is being released
         id: which
@@ -59,23 +144,200 @@ jobs:
         # of its text: a tag name may hold `$(...)`, quotes and semicolons,
         # and written into `run:` those are run by the shell -- here with a
         # token that can write to the repository. Its shape is checked before
-        # it becomes an output, because every later step does write that
-        # output into its script.
+        # it becomes an output, because every later job writes that output
+        # into its script.
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          tag="$TAG"
-          if ! [[ "$tag" =~ ^v[0-9A-Za-z.-]+$ ]]; then
+          if ! [[ "$TAG" =~ ^v[0-9A-Za-z.-]+$ ]]; then
             echo "::error::That is not a release tag. A release tag is v<version>: letters, digits, dots and hyphens."
             exit 1
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Releasing $tag"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Releasing $TAG"
 
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.which.outputs.tag }}
+          fetch-depth: 0     # as ci.yml's checks have it
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # The tag is what people will trust; BRAINO_VERSION is what the device
+      # will say about itself. If those two disagree the release is a lie in
+      # one direction or the other, and it is unfixable after the fact because
+      # people have already downloaded it.
+      #
+      # A -SNAPSHOT is refused outright. dev carries one between releases by
+      # design, so without this the first mistaken tag on dev would publish a
+      # "release" that the firmware itself describes as unreleased.
+      - name: The tag and the firmware must agree
+        id: agree
+        env:
+          TAG: ${{ steps.which.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version="$(python -c "import re,io; print(re.search(r'BRAINO_VERSION\s+\"([^\"]+)\"', io.open('include/AppVersion.h', encoding='utf-8').read()).group(1))")"
+          echo "tag=$TAG  BRAINO_VERSION=$version"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match BRAINO_VERSION $version (expected v$version). Fix AppVersion.h, or delete and re-cut the tag."
+            exit 1
+          fi
+          # The +device part is what an image adds when it reports itself;
+          # a published version never carries one (tools/check_docs.py).
+          case "$version$TAG" in
+            *+*)
+              echo "::error::$TAG / $version carries a '+'. Build metadata names a device and is never part of a published version."
+              exit 1
+              ;;
+          esac
+          case "$version" in
+            *-SNAPSHOT*|*-snapshot*)
+              echo "::error::$version is a snapshot and must not be released. Bump AppVersion.h to a real version first."
+              exit 1
+              ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # The one switch for the game maker, read from the tag like the rest.
+      - name: Does this release publish the game maker
+        id: maker
+        run: |
+          set -euo pipefail
+          maker="$(python tools/release_ready.py --game-maker)"
+          echo "This release publishes the game maker: $maker"
+          echo "game-maker=$maker" >> "$GITHUB_OUTPUT"
+
+      # Pillow for gen_board_docs.py --check and check_screen_art.py, as in ci.yml.
+      - name: Install Pillow
+        run: pip install pillow
+
+      # Every checker, found by name as ci.yml finds them, so a new one is
+      # enforced here from the commit that adds it. check_docs.py compares the
+      # build figures with whatever sits in .pio; there is no build in this
+      # job, so that one comparison skips itself and the rest -- the version,
+      # the CHANGELOG section, the badges, the site's firmware list -- runs.
+      # The figures are CI's job, on every push and pull request.
+      #
+      # check_about.py --release: the live About box must match
+      # .github/about.json before anything is published (on a pull request it
+      # is a notice), and every release already out must have its cards.
+      #
+      # BRAINO_RELEASE_TAG tells check_docs.py that this is a tag, whose files
+      # cannot change: what fails by the date alone is a warning here, or a
+      # release could not be finished a month after it was tagged.
+      - name: Run repository checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRAINO_RELEASE_TAG: ${{ steps.which.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python tools/gen_board_docs.py --check
+          for c in tools/check_*.py; do
+            # Run below with --release: plain, it would refuse a run started
+            # again to finish this version's missing cards.
+            [ "$c" = tools/check_about.py ] && continue
+            echo "::group::$c"
+            python "$c"
+            echo "::endgroup::"
+          done
+          python tools/check_about.py --release
+
+      # The images esp32-qemu starts: every product environment, from
+      # tools/envs.py as the esp32 job builds them, never a list here.
+      - name: Which ESP32 images are started in QEMU
+        id: esp32
+        run: |
+          set -euo pipefail
+          envs="$(python tools/envs.py --product --matrix)"
+          echo "ESP32 images: $envs"
+          echo "envs=$envs" >> "$GITHUB_OUTPUT"
+
+  gate:
+    needs: checks
+    uses: ./.github/workflows/walk.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+      host-tests: true
+
+  gate-cards:
+    needs: checks
+    uses: ./.github/workflows/walk.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+      card-games: true
+
+  android:
+    needs: checks
+    uses: ./.github/workflows/android.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+
+  pi:
+    needs: checks
+    # pi-image.yml's own publish job, for a card-rpi-* test tag, asks for
+    # contents: write; a called workflow may ask for no more than its caller
+    # gives, so this job gives it, although that job does not run here.
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/pi-image.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+
+  card:
+    needs: checks
+    # As for pi: card-image.yml's test-build publish job asks for
+    # contents: write, and its image job reads the stored OS base with
+    # actions: read.
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/card-image.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+
+  cardgames:
+    needs: checks
+    uses: ./.github/workflows/card-games.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+
+  # The game maker's two installers, built from the tag, installed, started
+  # and uninstalled (game-maker-installer.yml): for Windows on a Windows
+  # runner, for FydeOS and ChromeOS in Debian 12 and 13 containers. publish
+  # attaches both, each with its .sha256, to v<version>.
+  #
+  # Only while tools/release_ready.py's PUBLISH_GAME_MAKER says so. Held back,
+  # the called workflow builds nothing and passes in seconds, so nothing of
+  # the game maker can stop a release. This job has no `if:` of its own and
+  # publish goes on needing it: a job that is skipped skips every job that
+  # needs it, and publish would publish nothing at all.
+  gamemaker:
+    needs: checks
+    uses: ./.github/workflows/game-maker-installer.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+      held-back: ${{ needs.checks.outputs.game-maker != 'true' }}
+
+  # The Pi cards are published with update-card.ps1, which writes over a card
+  # that has players on it: it is run on made-up cards first.
+  card-update:
+    needs: checks
+    uses: ./.github/workflows/card-update.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+
+  esp32:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.checks.outputs.tag }}
           fetch-depth: 0     # build_stamp.py wants real git history
 
       - uses: actions/setup-python@v5
@@ -94,20 +356,12 @@ jobs:
           key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
           restore-keys: pio-${{ runner.os }}-
 
-      # The compiled-object cache. Separate from the PlatformIO *packages* cache
-      # above, which holds the toolchain: this holds build output, and until
-      # 5.9.x there was no point caching it. tools/build_stamp.py appended the
-      # commit hash to the global CPPDEFINES, so every object in the tree had a
-      # different compile command on every commit -- and every CI run is a new
-      # commit. Measured locally: 333 s and 336 objects for a changed commit
-      # name, against 66 s and one object for a build where nothing had moved.
-      #
-      # With the stamp in a generated header instead, the objects are stable
-      # across commits and this cache starts paying. It is content-addressed,
-      # so a restored entry is either right or is not a hit -- there is no
-      # stale-artifact failure mode to guard against. Restored from the
+      # The compiled-object cache: build output, content-addressed, so a
+      # restored entry is either right or is not a hit. Restored from the
       # Pages build of main, which built these environments from the same
-      # commit moments before; never saved, for the reason above.
+      # commit; never saved, for the reason above. It pays because the
+      # branch and commit are in a generated header rather than a -D
+      # (tools/build_stamp.py), so objects are stable across commits.
       - name: Restore compiled objects
         uses: actions/cache/restore@v4
         with:
@@ -120,66 +374,10 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
-      # The tag is what people will trust; BRAINO_VERSION is what the device
-      # will say about itself. If those two disagree the release is a lie in
-      # one direction or the other, and it is unfixable after the fact because
-      # people have already downloaded it.
-      #
-      # A -SNAPSHOT is refused outright. dev carries one between releases by
-      # design, so without this the first mistaken tag on dev would publish a
-      # "release" that the firmware itself describes as unreleased.
-      - name: The tag and the firmware must agree
-        run: |
-          set -euo pipefail
-          tag="${{ steps.which.outputs.tag }}"
-          version="$(python -c "import re,io; print(re.search(r'BRAINO_VERSION\s+\"([^\"]+)\"', io.open('include/AppVersion.h', encoding='utf-8').read()).group(1))")"
-          echo "tag=$tag  BRAINO_VERSION=$version"
-          if [ "$tag" != "v$version" ]; then
-            echo "::error::Tag $tag does not match BRAINO_VERSION $version (expected v$version). Fix AppVersion.h, or delete and re-cut the tag."
-            exit 1
-          fi
-          # The +device part is what an image adds when it reports itself;
-          # a published version never carries one (tools/check_docs.py).
-          case "$version$tag" in
-            *+*)
-              echo "::error::$tag / $version carries a '+'. Build metadata names a device and is never part of a published version."
-              exit 1
-              ;;
-          esac
-          case "$version" in
-            *-SNAPSHOT*|*-snapshot*)
-              echo "::error::$version is a snapshot and must not be released. Bump AppVersion.h to a real version first."
-              exit 1
-              ;;
-          esac
-          echo "version=$version" >> "$GITHUB_ENV"
-
-      # Deliberately before the build. check_docs.py compares README and
-      # CLAUDE.md against whatever sits in .pio, and a release build is stamped
-      # with the tag rather than a branch -- a slightly different image, and so
-      # slightly different figures. With no build present that one comparison
-      # self-skips and everything that matters at release time still runs: the
-      # version matches, the CHANGELOG has a section for it, the badges agree,
-      # the site's firmware list is real. The figures are CI's job, on every
-      # push and pull request, before the tag ever exists.
-      - name: Run repository checks
-        run: |
-          python tools/check_docs.py
-          python tools/check_boards.py
-          python tools/check_catalog.py
-          python tools/check_frame_rules.py
-          python tools/check_licenses.py
-
-      # The product environments, derived by tools/envs.py rather than
-      # listed here. It used to be every [env:*] in platformio.ini, which meant
-      # a release carried fourteen diagnostic images -- a bringup, a batdiag and
-      # an audiodiag per board, plus four boardless probes -- as downloads.
-      #
-      # Nobody wants one. A probe is flashed at a board on a desk by somebody
-      # who has the toolchain open anyway, and `pio run -e batdiag -t upload`
-      # is the way they get it; a stale copy attached to a release is a slower
-      # route to an older build. Fourteen builds and fourteen merged images per
-      # tag bought a longer release, a longer download list and nothing else.
+      # The product environments, derived by tools/envs.py rather than listed
+      # here. A probe is flashed at a board on a desk by somebody who has the
+      # toolchain open anyway (`pio run -e batdiag -t upload`), so none is
+      # attached to a release.
       - name: Build the firmware this release publishes
         run: |
           set -euo pipefail
@@ -187,20 +385,29 @@ jobs:
           echo "Building: $envs"
           pio run $envs
 
+      # The Attaky Core's code reaches no other board's image; ci.yml checks
+      # this on every board build, and a release checks the images it ships.
+      - name: No image but the Attaky Core's carries its code
+        run: python tools/check_platforms.py --elf .pio/build
+
       - name: Pack the release
+        env:
+          TAG: ${{ needs.checks.outputs.tag }}
         run: |
           set -euo pipefail
           python tools/pack_release.py \
             --out dist \
             --strict \
-            --built "${{ steps.which.outputs.tag }} (commit $(git rev-parse --short=7 HEAD))"
+            --built "$TAG (commit $(git rev-parse --short=7 HEAD))"
 
       # Sizes belong where a reviewer sees them without opening a build log,
       # the same reasoning as the Pages workflow's summary.
       - name: Report image sizes
+        env:
+          TAG: ${{ needs.checks.outputs.tag }}
         run: |
           {
-            echo "### ${{ steps.which.outputs.tag }} images"
+            echo "### $TAG images"
             echo
             echo '| File | Bytes |'
             echo '|---|---:|'
@@ -210,20 +417,195 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       # A published release cannot be quietly corrected, so prove the payload
-      # before uploading rather than trusting that the copies worked.
+      # before handing it on rather than trusting that the copies worked.
       - name: Verify the checksums
         run: cd dist && sha256sum -c SHA256SUMS.txt
 
-      - name: Publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-esp32
+          path: dist/
+          retention-days: 7
+
+  # Every image the esp32 job packed, started in QEMU from the very files
+  # the release will carry (the release-esp32 artifact), and env:qemu booted
+  # to its serial console from the tag's commit.
+  esp32-qemu:
+    needs: [checks, esp32]
+    uses: ./.github/workflows/esp32-qemu.yml
+    with:
+      ref: ${{ needs.checks.outputs.tag }}
+      envs: ${{ needs.checks.outputs.esp32 }}
+      artifact: release-esp32
+
+  publish:
+    # Every gate. check_release_gate.py holds this list.
+    needs: [checks, gate, gate-cards, android, esp32, esp32-qemu, pi, card, cardgames, gamemaker, card-update]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.checks.outputs.tag }}
+
+      # The bytes the jobs above built and tested, never rebuilt here.
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-esp32
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: card-games
+          path: cardgames
+
+      - uses: actions/download-artifact@v4
+        if: needs.checks.outputs.game-maker == 'true'
+        with:
+          name: game-maker-installer
+          path: gamemaker
+
+      - uses: actions/download-artifact@v4
+        if: needs.checks.outputs.game-maker == 'true'
+        with:
+          name: game-maker-installer-fydeos
+          path: gamemaker
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: braino-rg40xxv*
+          path: cards/rg40xxv
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: braino-rpizero*
+          path: cards/rpi
+          merge-multiple: true
+
+      - name: Verify what is about to be published
         env:
-          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.checks.outputs.version }}
         run: |
           set -euo pipefail
-          tag="${{ steps.which.outputs.tag }}"
-          draft=""
-          if [ "${{ github.event.inputs.draft }}" = "true" ]; then
-            draft="--draft"
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          (cd cardgames && sha256sum -c ./*-card-games.zip.sha256)
+          ls -l cards/rg40xxv cards/rpi cardgames
+          for f in braino-rpizero2w.img.gz braino-rpizerow.img.gz \
+                   braino-rpizero2w-update.zip braino-rpizero2w-update.sha256 \
+                   braino-rpizerow-update.zip braino-rpizerow-update.sha256 update-card.ps1; do
+            [ -s "cards/rpi/$f" ] || { echo "::error::cards/rpi/$f is missing"; exit 1; }
+          done
+          (cd cards/rpi && sha256sum -c braino-rpizero2w-update.sha256 braino-rpizerow-update.sha256)
+          [ -n "$(ls cards/rg40xxv)" ] || { echo "::error::the RG40XX V card is missing"; exit 1; }
+          zip="$(ls cardgames/*-card-games.zip)"
+          [ "$(basename "$zip")" = "braino-$VERSION-card-games.zip" ] \
+            || { echo "::error::$zip is not this version's card games"; exit 1; }
+          # One checksum list for the release: the zip's line joins the
+          # firmware's, and the whole list is checked again.
+          cp "$zip" dist/
+          cat cardgames/*-card-games.zip.sha256 >> dist/SHA256SUMS.txt
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+
+      # When this release publishes the game maker: each installer against its
+      # own .sha256, which goes out beside it, and a line in the release's
+      # list too.
+      - name: Verify the game maker's installers
+        if: needs.checks.outputs.game-maker == 'true'
+        env:
+          VERSION: ${{ needs.checks.outputs.version }}
+        run: |
+          set -euo pipefail
+          (cd gamemaker && sha256sum -c ./*.exe.sha256)
+          exe="$(ls gamemaker/*.exe)"
+          [ "$(basename "$exe")" = "braino-$VERSION-game-maker-windows-x64.exe" ] \
+            || { echo "::error::$exe is not this version's game maker installer"; exit 1; }
+          cp "$exe" gamemaker/*.exe.sha256 dist/
+          cat gamemaker/*.exe.sha256 >> dist/SHA256SUMS.txt
+          # And its installer for FydeOS and ChromeOS, the same way.
+          (cd gamemaker && sha256sum -c ./*-fydeos.sh.sha256)
+          sh_file="$(ls gamemaker/*-fydeos.sh)"
+          [ "$(basename "$sh_file")" = "braino-$VERSION-game-maker-fydeos.sh" ] \
+            || { echo "::error::$sh_file is not this version's FydeOS game maker installer"; exit 1; }
+          cp "$sh_file" gamemaker/*-fydeos.sh.sha256 dist/
+          cat gamemaker/*-fydeos.sh.sha256 >> dist/SHA256SUMS.txt
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+
+      # The cards first, so the release's links to them are never dead, and
+      # so v<version> -- which becomes the newest release, the one consoles
+      # are told about -- goes out last. Each card is its own release on its
+      # own tag at the same commit, never marked latest. The names are
+      # tools/release_ready.py's. A card that is there already has its files
+      # replaced rather than being made again, so a run started again finishes
+      # a half-published release; and it is published if it was left as a
+      # draft, which is what gh leaves behind when it is stopped while it
+      # uploads. --latest=false again there, because a draft that is published
+      # becomes the newest release unless told not to.
+      #
+      # gh says "release not found" when there is nothing under a tag, draft or
+      # published. Any other failure is GitHub not answering, and stops here:
+      # taken for "not found", it would make a second release beside the first.
+      - name: Publish the cards
+        if: github.event.inputs.draft != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.checks.outputs.version }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          short="$(git rev-parse --short=7 HEAD)"
+          for card in $(python3 -c "import sys; sys.path.insert(0, 'tools'); import release_ready; print(' '.join(release_ready.card_tags('$VERSION')))"); do
+            case "$card" in
+              card-rg40xxv-*) kind=rg40xxv; files=(cards/rg40xxv/*) ;;
+              card-rpi-*)     kind=rpi;     files=(cards/rpi/*) ;;
+              *) echo "::error::No card kind for $card"; exit 1 ;;
+            esac
+            if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$card" >/dev/null 2>&1; then
+              gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$card" -f sha="$sha" >/dev/null
+              echo "Tagged $card at $sha."
+            fi
+            python3 tools/card_notes.py "$kind" "$card" "$short" \
+              --title-file "$card.title" --notes-file "$card.md"
+            if gh release view "$card" --repo "$GITHUB_REPOSITORY" >/dev/null 2>gh-said.txt; then
+              echo "$card exists; replacing its files, and publishing it if it is a draft."
+              gh release upload "$card" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+              gh release edit "$card" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
+            elif grep -q "release not found" gh-said.txt; then
+              gh release create "$card" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+                --title "$(cat "$card.title")" --notes-file "$card.md" "${files[@]}"
+            else
+              cat gh-said.txt
+              echo "::error::GitHub did not say whether $card is there, so it was not touched. Run this job again."
+              exit 1
+            fi
+            echo "Published: $(gh release view "$card" --repo "$GITHUB_REPOSITORY" --json url --jq .url)"
+          done
+
+      - name: Publish v${{ needs.checks.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.checks.outputs.tag }}
+          VERSION: ${{ needs.checks.outputs.version }}
+          DRAFT: ${{ github.event.inputs.draft }}
+          GAME_MAKER: ${{ needs.checks.outputs.game-maker }}
+        run: |
+          set -euo pipefail
+          # A tag that was pushed has no draft box; that is a release.
+          draft=false
+          if [ "$DRAFT" = "true" ]; then draft=true; fi
+
+          # What v<version> carries, once, for a release that is made and for
+          # one that is there already. The game maker's part is empty while it
+          # is held back, and a pattern that matches no file is not left out
+          # by the shell: gh would be handed `dist/*.exe` and stop.
+          maker_files=()
+          maker_checked=""
+          if [ "$GAME_MAKER" = "true" ]; then
+            maker_files=(dist/*.exe dist/*.exe.sha256 dist/*-fydeos.sh dist/*-fydeos.sh.sha256)
+            maker_checked="; the game maker's Windows installer was installed, started and uninstalled on a Windows runner, and its FydeOS installer the same in Debian 12 and 13 containers"
           fi
+          files=(dist/*.bin dist/*-card-games.zip "${maker_files[@]}"
+                 dist/SHA256SUMS.txt dist/FLASHING.txt dist/THIRD-PARTY-LICENSES.txt)
+
           # Notes are dist/NOTES.md, lifted from the CHANGELOG section for this
           # version by pack_release.py. Hand-written notes are a second
           # changelog that agrees with the first only on the day it is written.
@@ -234,48 +616,61 @@ jobs:
             echo
             echo "Easiest route is the [web installer](https://iamankushpandit.github.io/Gume/), which flashes over Web Serial from a Chromium browser and needs nothing downloaded from here."
             echo
-            echo "The Anbernic RG40XX V's card image for this version is its own release, [card-rg40xxv-$tag](https://github.com/${{ github.repository }}/releases/tag/card-rg40xxv-$tag), with the commands to write a card on the site's [Install tab](https://iamankushpandit.github.io/Gume/#flash-handheld). The Attaky Cyber Deck Plus installs from [Attaky's firmware store](https://fwstore.attaky.com/en/)."
+            echo "The Anbernic RG40XX V's card image for this version is its own release, [card-rg40xxv-$TAG](https://github.com/$GITHUB_REPOSITORY/releases/tag/card-rg40xxv-$TAG), with the commands to write a card on the site's [Install tab](https://iamankushpandit.github.io/Gume/#flash-handheld). The Raspberry Pi Zero's card images are [card-rpi-$TAG](https://github.com/$GITHUB_REPOSITORY/releases/tag/card-rpi-$TAG), with their commands [there too](https://iamankushpandit.github.io/Gume/#flash-pi). The Attaky Cyber Deck Plus installs from [Attaky's firmware store](https://fwstore.attaky.com/en/)."
+            if [ "$GAME_MAKER" = "true" ]; then
+              echo
+              echo "\`braino-$VERSION-game-maker-windows-x64.exe\` installs the game maker on Windows 10 or 11, for one user, with no administrator: it makes games from a card with a free coding model on your own computer. It is small; the first time it starts, it says how much more it needs (the coding model and the compiler, several gigabytes; it says how many) and downloads nothing until you press its button. It is not signed, so Windows says *Windows protected your PC*: choose **More info**, then **Run anyway**. Check it first with its \`.sha256\`, also in \`SHA256SUMS.txt\`. The site's [game maker page](https://iamankushpandit.github.io/Gume/gamemaker.html) has the steps, with pictures."
+              echo
+              echo "\`braino-$VERSION-game-maker-fydeos.sh\` installs the same game maker on FydeOS or ChromeOS, in their Linux environment, for you alone and with no sudo: run \`sh braino-$VERSION-game-maker-fydeos.sh\` in the Terminal. It downloads a Python to run on (about 57 MB, from python-build-standalone on GitHub, checked against its checksum) and adds **Braino! Game Maker** to the launcher, which opens the page in Chrome; the first start lists the rest, as on Windows. Its \`.sha256\` is beside it and in \`SHA256SUMS.txt\`. The [game maker page](https://iamankushpandit.github.io/Gume/gamemaker.html#fydeos) has the steps."
+            fi
             echo
-            echo "The binaries below are for flashing by hand. \`FLASHING.txt\` has the commands, the offsets and a note on what an \`erase_flash\` costs you; \`SHA256SUMS.txt\` verifies a download. Each environment ships as a single \`-merged.bin\` to write at \`0x0\`, and as the four separate parts."
+            echo "\`braino-$VERSION-card-games.zip\` is games from a card, ready to copy: unzip it at the top of a microSD card formatted FAT32, so the card holds \`apps/\`, and put the card in a console. The administrator then gives each game to a player in Profiles; the site's [Install tab](https://iamankushpandit.github.io/Gume/#flash-cardgames) says where the card goes in each console. Each game's \`game.txt\` names the SHA-256 of its \`game.wasm\`, and the console checks it before the game runs."
             echo
-            echo "Built from \`$tag\`, commit \`$(git rev-parse --short=7 HEAD)\`. Every image reports that on About's **This build** page."
+            echo "The binaries below are for flashing by hand. \`FLASHING.txt\` has the commands, the offsets and a note on what an \`erase_flash\` costs you; \`SHA256SUMS.txt\` verifies a download. Each environment ships as a single \`-merged.bin\` to write at \`0x0\`, and as the four separate parts. \`THIRD-PARTY-LICENSES.txt\` names the other people's libraries the images contain and carries their licences."
+            echo
+            echo "## How this release was checked"
+            echo
+            echo "Every image above and on the two card releases was built from commit \`$(git rev-parse --short=7 HEAD)\` in one run, and nothing was published until all of them had passed: the PC build walked every screen with the address and undefined-behaviour sanitizers, built as the desktop program and again with card games on and a card game opened, and ran every host test; both Raspberry Pi images were started in QEMU, and Braino answered on its serial console; Android compiled (it is not published); every ESP32 image below was started in QEMU until its bootloader had verified the app and the app had started, and a QEMU build of the same firmware answered on its serial console and had every game's tile and every system app opened on QEMU's screen$maker_checked. An ESP32 board's own panel, resistive touch, sound, radios, SD card and battery were not tested, because QEMU has none of them. The RG40XX V card was built and not started, because QEMU has no model of that device; it runs the same program as the Zero 2 W's image."
+            echo
+            echo "Built from \`$TAG\`. Every image names the commit above on About's **This build** page."
           } > release-notes.md
 
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag exists; updating its notes and replacing assets."
-            gh release edit "$tag" --notes-file release-notes.md
-            gh release upload "$tag" dist/*.bin dist/SHA256SUMS.txt dist/FLASHING.txt --clobber
+          # gh finds a draft by its tag as well as a release that is out, and
+          # says which it found; "release not found" is neither, and anything
+          # else is GitHub not answering (see the cards above).
+          if is_draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>gh-said.txt)"; then
+            if [ "$draft" = "true" ] && [ "$is_draft" != "true" ]; then
+              echo "::error::$TAG is already published, so there is no draft of it to make. Nothing on it was changed. To replace its files, start this again with the draft box unticked."
+              exit 1
+            fi
+            # Its files first: a draft is made public only once it is whole.
+            echo "$TAG exists; replacing its files and its notes."
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft="$draft" --notes-file release-notes.md
+          elif grep -q "release not found" gh-said.txt; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft="$draft" \
+              --title "$VERSION — Braino!" --notes-file release-notes.md "${files[@]}"
           else
-            gh release create "$tag" \
-              --title "${{ env.version }} — Braino!" \
-              --notes-file release-notes.md \
-              $draft \
-              dist/*.bin dist/SHA256SUMS.txt dist/FLASHING.txt
+            cat gh-said.txt
+            echo "::error::GitHub did not say whether $TAG is there, so it was not touched. Run this job again."
+            exit 1
           fi
-          echo "Published: $(gh release view "$tag" --json url --jq .url)"
+          if [ "$draft" = "true" ]; then
+            echo "$TAG is a draft: nothing is public, and there is no card and no site. Start this again with the draft box unticked to publish."
+          fi
+          echo "Release: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)"
 
-      # Every release has a card for the RG40XX V, and this is what makes that
-      # true rather than remembered: 5.14.0 shipped without one because the
-      # card was a tag somebody had to push by hand. The card tag goes on the
-      # same commit, and card-image.yml is started on it explicitly, because a
-      # tag pushed with this workflow's token does not start a workflow by
-      # itself. card-image.yml publishes it as card-rg40xxv-v<version>, never
-      # marked latest. A draft release makes no card.
-      - name: Start the RG40XX V card for this version
+      # The site last. pages.yml ran when the release reached main and
+      # deployed nothing, because this version's releases were not out yet;
+      # it is started again now that they are. A workflow started with
+      # this run's token does run, which a tag pushed with it would not.
+      - name: Put the release on the site
         if: github.event.inputs.draft != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.checks.outputs.version }}
         run: |
           set -euo pipefail
-          card="card-rg40xxv-${{ steps.which.outputs.tag }}"
-          sha="$(git rev-parse HEAD)"
-          if gh release view "$card" >/dev/null 2>&1; then
-            echo "$card is already published."
-            exit 0
-          fi
-          if ! gh api "repos/${{ github.repository }}/git/ref/tags/$card" >/dev/null 2>&1; then
-            gh api "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$card" -f sha="$sha" >/dev/null
-            echo "Tagged $card at $sha."
-          fi
-          gh workflow run card-image.yml --repo "${{ github.repository }}" --ref "$card"
-          echo "Started card-image.yml on $card; it publishes the card release when the image is built."
+          python3 tools/release_ready.py "$VERSION"
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "Started pages.yml on main."

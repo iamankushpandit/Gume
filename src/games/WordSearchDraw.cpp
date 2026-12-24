@@ -8,6 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "WordSearchGame.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 #include <stdio.h>
 
@@ -200,29 +203,33 @@ void WordSearchGame::drawWordRow(Ui::Renderer& tft, uint8_t index) const {
 
 /* The level, and under it its name -- or, for a finished puzzle, that it is. */
 void WordSearchGame::drawLevel(Ui::Renderer& tft) const {
-    char buf[16];
+    char buf[48];
     const Layout l = layoutFor(canvasW_, canvasH_);
     const Rect& LEVEL_RECT = l.level;
     const Rect& NAME_RECT = l.name;
     tft.fillRect(LEVEL_RECT.x, LEVEL_RECT.y, LEVEL_RECT.w, LEVEL_RECT.h, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(puzzle_.level));
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(puzzle_.level));
     tft.drawString(buf, static_cast<int16_t>(LEVEL_RECT.x + 2), LEVEL_RECT.y, 2);
 
     tft.fillRect(NAME_RECT.x, NAME_RECT.y, NAME_RECT.w, NAME_RECT.h, Ui::bg());
     if (phase_ == Phase::Done) {
-        tft.setTextColor(Ui::success(), Ui::bg());
-        tft.drawString(announce_ ? "Level up!" : "All found!", static_cast<int16_t>(NAME_RECT.x + 2),
-                       static_cast<int16_t>(NAME_RECT.y + 2), 1);
+        tft.setTextColor(Ui::readOn(Ui::success(), Ui::bg()), Ui::bg());
+        tft.drawString(announce_ ? tr("Level up!") : tr("All found!"), static_cast<int16_t>(NAME_RECT.x + 2),
+                       static_cast<int16_t>(NAME_RECT.y + 2), Ui::Type::Caption);
     } else {
         tft.setTextColor(Ui::muted(), Ui::bg());
-        tft.drawString(WS::levelOf(puzzle_.level).name, static_cast<int16_t>(NAME_RECT.x + 2),
-                       static_cast<int16_t>(NAME_RECT.y + 2), 1);
+        /* Eleven letters in English; a translation is fitted to the room. */
+        char name[48];
+        Ui::fitInto(tft, tr(WS::levelOf(puzzle_.level).name), name, sizeof(name),
+                    static_cast<int16_t>(NAME_RECT.w - 4), Ui::Type::Caption);
+        tft.drawString(name, static_cast<int16_t>(NAME_RECT.x + 2),
+                       static_cast<int16_t>(NAME_RECT.y + 2), Ui::Type::Caption);
     }
 }
 
 void WordSearchGame::drawHint(Ui::Renderer& tft) const {
-    Ui::drawButton(tft, hintRect(), "Hint", Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawButton(tft, hintRect(), tr("Hint"), Ui::panel(), Ui::outline(), Ui::text());
 }
 
 void WordSearchGame::renderStatic(AppContext& host) {

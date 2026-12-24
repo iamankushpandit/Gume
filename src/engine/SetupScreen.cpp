@@ -9,14 +9,25 @@
 
 #include "SetupScreen.h"
 
+#include "hal/BleBeacon.h"
+#include "hal/ScreenTurns.h"
 #include "ui/Keypad.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
+#include "wasm/WasmFiles.h"
 
 using Lang::tr;
 
 /* Moving between the steps, and what a press does. The frame and the drawing
  * are SetupDraw.cpp; what each step offers is in the file named for it. */
+
+bool SetupScreen::takesCards() {
+#if GUME_CARD_GAMES
+    return SetupFlow::cardsTaken(true, WasmFiles::takesCards());
+#else
+    return false;
+#endif
+}
 
 SetupFlow::Facts SetupScreen::facts(Board& board) const {
     SetupFlow::Facts f;
@@ -27,18 +38,24 @@ SetupFlow::Facts SetupScreen::facts(Board& board) const {
     f.languages = languages > 1;
     f.network = board.hasWifiCredentials();
     f.sound = Board::hasSound();
+    f.turns = ScreenTurns::possible();
+    /* Both switches, as the Nearby step sets them, and as watchPeers() reads
+     * them: the radio takes the stored one at boot, so a power cut on the
+     * naming finds the same answer it was asked under. */
+    f.nearby = BleBeacon::enabled() && board.nearbyEnabled();
+    f.cards = takesCards();
     return f;
 }
 
 void SetupScreen::start(SetupFlow::Mode mode, Board& board) {
     mode_ = mode;
-    tourPage_ = 0;
+    tourPage_ = SetupFlow::tourFirst(facts(board));
     want_ = Want::None;
     show(Pane::Step);
     switch (mode) {
         case SetupFlow::Mode::First: {
             const uint8_t stage = board.setupStage();
-            step_ = SetupFlow::resumeAt(stage, facts(board));
+            reach(board, SetupFlow::resumeAt(stage, facts(board)));
             /* Stored at once: from here on this console has an Admin profile,
              * and without a step beside it the next start would take it for
              * one that was set up long ago. */
@@ -47,20 +64,21 @@ void SetupScreen::start(SetupFlow::Mode mode, Board& board) {
             return;
         }
         case SetupFlow::Mode::Again:
-            step_ = SetupFlow::first(facts(board));
+            reach(board, SetupFlow::first(facts(board)));
             return;
         case SetupFlow::Mode::Tour:
-            step_ = Step::Tour;
+            reach(board, Step::Tour);
             return;
     }
 }
 
 /* Entered from the runtime: the first step, or the same step again on the way
- * back from the Wi-Fi screen. */
+ * back from the Wi-Fi or the Nearby screen. */
 void SetupScreen::begin(GameHost& host) {
-    (void)host;
     want_ = Want::None;
     dragging_ = false;
+    peerLookMs_ = 0;
+    if (onStep(Step::NearbyNames)) watchPeers(host);   // what Nearby named, at once
     markFullDirty();
 }
 
@@ -76,17 +94,30 @@ void SetupScreen::show(Pane pane) {
     dragging_ = false;
     note_ = nullptr;
     Ui::clearOverlayStops();
+    Ui::setPageOn(Rect{});      // the footer says it again where there is one
     markFullDirty();
+}
+
+/* However a step is reached: by going on or back, or because the setup was
+ * opened at it. This screen outlives every visit, so what was answered on the
+ * last one is forgotten here and nowhere else. */
+void SetupScreen::reach(Board& board, Step step) {
+    step_ = step;
+    chose_ = false;
+    namedSeen_ = false;
+    peerLookMs_ = 0;
+    shownSetting_ = headerSetting(board);
 }
 
 /* The step is stored as it is reached, so a power cut comes back to it. */
 void SetupScreen::go(GameHost& host, Step step) {
-    step_ = step;
-    tourPage_ = 0;
+    reach(host.board(), step);
+    tourPage_ = SetupFlow::tourFirst(facts(host.board()));
     if (mode_ == SetupFlow::Mode::First) {
         host.board().setSetupStage(static_cast<uint8_t>(step));
     }
     show(Pane::Step);
+    if (step == Step::NearbyNames) watchPeers(host);   // counted before it is drawn
 }
 
 void SetupScreen::goNext(GameHost& host) {
@@ -95,12 +126,14 @@ void SetupScreen::goNext(GameHost& host) {
         want_ = Want::Leave;
         return;
     }
-    if (onStep(Step::AdminPin) && board.adminPin() == 0) {
-        show(Pane::KeepPin);      // 0000 is kept on purpose or not at all
+    /* A step that has to be answered is not passed by. There is one, the
+     * PIN, and what it asks is whether 0000 is meant. */
+    if (pane_ == Pane::Step && SetupFlow::mustAnswer(step_) && !answered(board)) {
+        show(Pane::KeepPin);
         return;
     }
-    if (step_ == Step::Tour && tourPage_ + 1 < tourPages()) {
-        ++tourPage_;
+    if (step_ == Step::Tour && SetupFlow::tourNext(tourPage_, facts(board)) != tourPage_) {
+        tourPage_ = SetupFlow::tourNext(tourPage_, facts(board));
         markFullDirty();
         return;
     }
@@ -115,7 +148,7 @@ void SetupScreen::goBack(GameHost& host) {
     switch (pane_) {
         case Pane::Gate:
             return;
-        case Pane::Skip:
+        case Pane::Leave:
         case Pane::Pin:
         case Pane::KeepPin:
         case Pane::Player:
@@ -137,8 +170,8 @@ void SetupScreen::goBack(GameHost& host) {
         case Pane::Step:
             break;
     }
-    if (step_ == Step::Tour && tourPage_ > 0) {
-        --tourPage_;
+    if (step_ == Step::Tour && SetupFlow::tourBack(tourPage_, facts(host.board())) != tourPage_) {
+        tourPage_ = SetupFlow::tourBack(tourPage_, facts(host.board()));
         markFullDirty();
         return;
     }
@@ -153,7 +186,7 @@ void SetupScreen::pressMiddle(GameHost& host) {
     if (onStep(Step::Tour) && mode_ != SetupFlow::Mode::Tour) {
         go(host, Step::Finish);
     } else if (pane_ == Pane::Step && mode_ == SetupFlow::Mode::First) {
-        show(Pane::Skip);
+        show(Pane::Leave);
     } else {
         want_ = Want::Leave;
     }
@@ -170,9 +203,38 @@ bool SetupScreen::onPad() const {
     return pane_ == Pane::Pin || pane_ == Pane::PinAgain || pane_ == Pane::Gate;
 }
 
+/* What each step's Skip waits for is SetupFlow::answeredBy(); this reads it. */
+bool SetupScreen::answered(Board& board) const {
+    switch (SetupFlow::answeredBy(step_)) {
+        case SetupFlow::Answer::Choice:   return chose_;
+        case SetupFlow::Answer::Network:  return board.hasWifiCredentials();
+        case SetupFlow::Answer::Named:    return namedSeen_;
+        case SetupFlow::Answer::Required: return board.adminPin() != 0;   // the PIN, the one such step
+        case SetupFlow::Answer::Nothing:  break;
+    }
+    return true;
+}
+
+/* On a pane opened from the step -- a name, a player, a list of games -- the
+ * footer has no Next to turn, and going back to the step draws it whole. */
+void SetupScreen::chose() {
+    if (chose_) return;
+    chose_ = true;
+    if (pane_ == Pane::Step) footerChanged_ = true;
+}
+
+void SetupScreen::watchHeader(GameHost& host) {
+    if (pane_ != Pane::Step) return;
+    const uint8_t now = headerSetting(host.board());
+    if (now == shownSetting_) return;
+    shownSetting_ = now;
+    chose();
+    markDirty();
+}
+
 void SetupScreen::words(GameHost& host, Words& out) {
-    if (pane_ == Pane::Skip) {
-        snprintf(out.headline, sizeof(out.headline), "%s", tr("Skip the rest?"));
+    if (pane_ == Pane::Leave) {
+        snprintf(out.headline, sizeof(out.headline), "%s", tr("Leave setup?"));
         out.text[0] = host.board().adminPin() == 0
             ? tr("The console works as it is. The administrator's PIN stays 0000, the same as every new console's. Set up again is in Settings, on the Admin tab.")
             : tr("The console works as it is. Set up again is in Settings, on the Admin tab.");
@@ -187,12 +249,12 @@ void SetupScreen::words(GameHost& host, Words& out) {
 
 bool SetupScreen::cell(GameHost& host, uint8_t i, Cell& out) {
     out = Cell{};
-    if (pane_ == Pane::Skip) {
+    if (pane_ == Pane::Leave) {
         if (i > 1) return false;
         out.r = gridRect(static_cast<int16_t>(host.display().width()),
                          static_cast<int16_t>(host.display().height()), 1, 0, 2, i);
         out.style = i == 0 ? Style::Plain : Style::Chosen;
-        snprintf(out.text, sizeof(out.text), "%s", i == 0 ? tr("Skip") : tr("Carry on"));
+        snprintf(out.text, sizeof(out.text), "%s", i == 0 ? tr("Leave setup") : tr("Carry on"));
         return true;
     }
     if (onPlayers()) return playerCell(host, i, out);
@@ -200,7 +262,7 @@ bool SetupScreen::cell(GameHost& host, uint8_t i, Cell& out) {
 }
 
 void SetupScreen::press(GameHost& host, uint8_t i) {
-    if (pane_ == Pane::Skip) {
+    if (pane_ == Pane::Leave) {
         if (i == 0) {
             want_ = Want::Leave;
         } else {
@@ -237,20 +299,20 @@ bool SetupScreen::pressCell(GameHost& host, int16_t x, int16_t y, int16_t slop) 
     return false;
 }
 
-bool SetupScreen::pressFooter(GameHost& host, int16_t x, int16_t y) {
+bool SetupScreen::pressFooter(GameHost& host, int16_t x, int16_t y, int16_t slop) {
     const int16_t w = static_cast<int16_t>(host.display().width());
     const int16_t h = static_cast<int16_t>(host.display().height());
-    if (hasBack(host.board()) && backRect(w, h).contains(x, y, TOUCH_HIT_SLOP)) {
+    if (hasBack(host.board()) && backRect(w, h).contains(x, y, slop)) {
         host.playSound(Sound::Tap);
         goBack(host);
         return true;
     }
-    if (pane_ == Pane::Step && nextRect(w, h).contains(x, y, TOUCH_HIT_SLOP)) {
+    if (pane_ == Pane::Step && nextRect(w, h).contains(x, y, slop)) {
         host.playSound(Sound::Tap);
         goNext(host);
         return true;
     }
-    if (middleLabel() != nullptr && middleRect(w, h).contains(x, y, TOUCH_HIT_SLOP)) {
+    if (middleLabel() != nullptr && middleRect(w, h).contains(x, y, slop)) {
         host.playSound(Sound::Tap);
         pressMiddle(host);
         return true;
@@ -260,7 +322,12 @@ bool SetupScreen::pressFooter(GameHost& host, int16_t x, int16_t y) {
 
 void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
     readKeyboard(host);
+    watchHeader(host);
     if (onStep(Step::Wifi)) watchWifi(host);
+    if (onStep(Step::NearbyNames)) {
+        watchPeers(host);
+        if (step_ != Step::NearbyNames) return;     // gone on: a press was for what was there
+    }
     if (dragging_) {
         if (touch.down) {
             dragSlider(host, touch.x);
@@ -275,8 +342,8 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
         return;
     }
     /* What a press is in comes before what it is near: the rows of a list are
-     * closer together than the slop round them, and the last one is as close
-     * to the footer. */
+     * closer together than the slop round them, the last one is as close to
+     * the footer, and on a panel 240 wide so are the footer's own buttons. */
     if (pressCell(host, touch.x, touch.y, 0)) return;
     Rect slider;
     if (sliderRect(host, slider) && slider.contains(touch.x, touch.y, 0)) {
@@ -297,7 +364,8 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
             return;
         }
     }
-    if (pressFooter(host, touch.x, touch.y)) return;
+    if (pressFooter(host, touch.x, touch.y, 0)) return;
+    if (pressFooter(host, touch.x, touch.y, TOUCH_HIT_SLOP)) return;
     (void)pressCell(host, touch.x, touch.y, TOUCH_HIT_SLOP);
 }
 
@@ -305,6 +373,8 @@ void SetupScreen::renderStatic(GameHost& host) {
     Ui::clear(host.display());
     headerChanged_ = false;
     keysChanged_ = false;
+    progressChanged_ = false;
+    footerChanged_ = false;
     if (onStep(Step::Tour)) {
         drawTour(host);
         return;
@@ -325,6 +395,14 @@ void SetupScreen::renderDynamic(GameHost& host) {
         headerChanged_ = false;
         drawHeader(host);
     }
+    if (progressChanged_) {
+        progressChanged_ = false;
+        drawProgress(host);
+    }
+    if (footerChanged_) {
+        footerChanged_ = false;
+        drawFooter(host);
+    }
     if (pane_ == Pane::Name) {
         drawName(host, keysChanged_);
         keysChanged_ = false;
@@ -336,11 +414,11 @@ void SetupScreen::renderDynamic(GameHost& host) {
     if (onPad()) drawPinDots(host);
 }
 
-/* Mute is the one thing in the strip that changes by itself, and on the sound
- * step it is also the choice being made. */
+/* The strip alone: the speaker's and the rotation lock's glyphs change by
+ * themselves. On a step that asks about the same setting, watchHeader() has
+ * the cells follow. */
 bool SetupScreen::renderChrome(GameHost& host) {
     if (onStep(Step::Tour)) return true;
     drawHeader(host);
-    if (onStep(Step::Sound)) markDirty();
     return true;
 }

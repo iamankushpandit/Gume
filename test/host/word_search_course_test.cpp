@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: wordsearch
+
 // Host-side test of src/games/WordSearchCourse.h: every level builds a fair
 // puzzle. The header is pure C++, and this file is what proves it.
 //
@@ -127,10 +129,32 @@ static void testLines() {
     CHECK(!W::inLine(2, 2, 2, 2), "one cell");
 }
 
+/* A line made by taps, on a puzzle of one word laid by hand: RED across the
+ * top row from (0,0). Cells are row * MAX_COLS + col. */
+static void testTaps() {
+    W::Puzzle p;
+    p.rows = 5;
+    p.cols = 5;
+    p.count = 1;
+    p.words[0] = W::Placed{0, 0, 0, 0, 3};   // dir 0 is across
+    const uint8_t N = 0xFF, C = W::MAX_COLS;
+    const uint8_t R = 0, E = 1, D = 2, below = C, knight = static_cast<uint8_t>(C + 2);
+    CHECK(W::tapStep(p, C, N, N, N, R) == W::Tap::Start, "first tap holds a start");
+    CHECK(W::tapStep(p, C, N, R, N, E) == W::Tap::Extend, "R then E is held, not wrong");
+    CHECK(W::tapStep(p, C, N, R, E, D) == W::Tap::Word, "R, E, D finds RED");
+    CHECK(W::tapStep(p, C, N, R, N, D) == W::Tap::Word, "R then D finds RED");
+    CHECK(W::tapStep(p, C, N, D, N, R) == W::Tap::Word, "D then R finds RED backwards");
+    CHECK(W::tapStep(p, C, N, R, N, R) == W::Tap::LetGo, "the start again lets go");
+    CHECK(W::tapStep(p, C, N, R, E, E) == W::Tap::LetGo, "the held end again lets go");
+    CHECK(W::tapStep(p, C, N, R, E, below) == W::Tap::Extend, "a turn along another line moves the end");
+    CHECK(W::tapStep(p, C, N, R, E, knight) == W::Tap::Start, "off every line starts again");
+}
+
 int main() {
     testWordList();
     testLevels();
     testLines();
+    testTaps();
     testPuzzles();
     if (failures != 0) {
         std::printf("%d failure(s)\n", failures);

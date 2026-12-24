@@ -102,7 +102,7 @@ void RowList::addTextRow(const char* label, const char* value, uint16_t valueCol
     row->kind = Kind::Text;
     copyField(row->label, LABEL_MAX, label);
     copyField(row->value, VALUE_MAX, value);
-    row->valueColor = valueColor == 0 ? Ui::text() : valueColor;
+    row->valueColor = valueColor == 0 ? Ui::text() : Ui::readOn(valueColor, Ui::surface());
     row->height = height > 0 ? height : static_cast<int16_t>(Lang::tall() ? 19 : 16);
 }
 
@@ -250,12 +250,12 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
                 }
                 tft.setTextDatum(TL_DATUM);
                 tft.setTextColor(Ui::muted(), Ui::surface());
-                tft.drawString(row.label, labelX, y, 2);
+                tft.drawString(row.label, labelX, y, Ui::Type::Text);
                 /* The rule starts where the heading ends. It started a fixed
                  * 54px in, so a heading longer than about six characters --
                  * "Saved data", "Display sleep" -- was struck through. */
                 const int16_t ruleX = static_cast<int16_t>(
-                    labelX + max<int16_t>(54, tft.textWidth(row.label, 2) + 8));
+                    labelX + max<int16_t>(54, tft.textWidth(row.label, Ui::Type::Text) + 8));
                 if (right - ruleX - 2 >= 10) {
                     tft.drawFastHLine(ruleX, static_cast<int16_t>(y + 7),
                                       static_cast<int16_t>(right - ruleX - 2), Ui::outline());
@@ -274,11 +274,11 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
                 const int16_t labelRoom = static_cast<int16_t>(
                     (row.value[0] != '\0' ? valueX : right) - labelX - 4);
                 const int16_t labelEnd = static_cast<int16_t>(labelX + tft.drawString(
-                    Ui::fitted(tft, row.label, labelRoom, 1), labelX, y, 1));
+                    Ui::fitted(tft, row.label, labelRoom, Ui::Type::Caption), labelX, y, Ui::Type::Caption));
                 tft.setTextColor(row.valueColor, Ui::surface());
                 const int16_t valueEnd = static_cast<int16_t>(valueX + tft.drawString(
-                    Ui::fitted(tft, row.value, static_cast<int16_t>(right - valueX), 1),
-                    valueX, y, 1));
+                    Ui::fitted(tft, row.value, static_cast<int16_t>(right - valueX), Ui::Type::Caption),
+                    valueX, y, Ui::Type::Caption));
                 if (!full) {
                     if (labelEnd < valueX) {
                         tft.fillRect(labelEnd, y, static_cast<int16_t>(valueX - labelEnd),
@@ -296,7 +296,7 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
              * clearing first. The hit rect below is recorded either way. */
             if (changed) {
                 Ui::drawButton(tft, chip, row.label, Ui::panel(), Ui::outline(), Ui::text(),
-                               false, 1);
+                               false, Ui::Type::Caption);
             }
             actionRect_ = chip;
             /* Only chips that landed inside the viewport are recorded. The row

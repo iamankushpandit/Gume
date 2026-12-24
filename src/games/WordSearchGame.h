@@ -15,15 +15,13 @@
 
 #include "WordSearchArt.h"
 #include "WordSearchCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& wordSearchAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Find every word hidden in a grid of letters. A word is marked by its two
- * ends: drag from the first letter to the last, or tap one end and then the
- * other -- the second is how the d-pad's selector plays it, since a press
- * there is a tap. The levels, the words and the generator are in
+ * ends: drag from the first letter to the last, or tap its letters -- the
+ * first, then any later ones in a line from it, R E D or R then D, found once
+ * the line is a word (WordSearch::tapStep()). Tapping is how the d-pad's
+ * selector plays it, since a press there is a tap. The levels, the words and the generator are in
  * WordSearchCourse.h, pure and host-tested; WordSearchGame.cpp is the flow
  * and the input, WordSearchDraw.cpp every pixel.
  *
@@ -91,8 +89,8 @@ private:
     uint8_t misses_ = 0;           // wrong lines and hints, this puzzle
     bool announce_ = false;        // the course just stepped up
 
-    /* The line being made: an end held by a tap or a finger, and where the
-     * finger is now while it drags. */
+    /* The line being made: an end held by a tap or a finger, and the other
+     * end -- where the finger is now while it drags, or the last tap. */
     uint8_t anchor_ = NONE;
     uint8_t dragTo_ = NONE;
     bool dragging_ = false;

@@ -28,18 +28,52 @@ once a fix ships or after 90 days, whichever comes first.
 ## Supported versions
 
 Only the latest release on `main` is supported. Braino! has no update
-mechanism: fixes reach a device when somebody reflashes it, from
-[the web installer](https://iamankushpandit.github.io/Gume/) or a toolchain.
-There is no way to push a fix to a board in the field, which is worth knowing
+mechanism of its own: fixes reach a board when somebody reflashes it, from
+[the web installer](https://iamankushpandit.github.io/Gume/) or a toolchain,
+and a card console when its card is updated or written again.
+There is no way to push a fix to a console in the field, which is worth knowing
 before you weigh how serious something is.
 
 ## What is in scope
 
 - Anything that lets a remote party reach the device. The attack surface is
-  small and enumerated: Wi-Fi association, an NTP exchange, one `ip-api.com`
-  HTTP request, the daily update-availability check, and the BLE
-  advertisement. See [docs/BLE_BEACON_SPEC.md](docs/BLE_BEACON_SPEC.md) and
-  [include/UpdateChannel.h](include/UpdateChannel.h).
+  small and enumerated: Wi-Fi association, an NTP exchange, the `ip-api.com`
+  HTTP request, the daily update-availability check, the BLE advertisement,
+  and, with Nearby on, the scan that reads other consoles' advertisements.
+  On a Linux or Android console with an HDMI socket, also the page for
+  phones: HTTP and a WebSocket on the local network
+  ([host/src/HostPhoneServer.cpp](host/src/HostPhoneServer.cpp)). Anyone on
+  that network may open it and play group games; its remote keys, typing,
+  touch pad and PIN pad are taken only from a phone that has typed the
+  four-digit pairing code the television shows
+  ([host/src/PhonePairing.h](host/src/PhonePairing.h)). An answer to a quiz
+  played in a group needs no code: it presses one of four equal buttons in
+  two rows while a game is on the screen, and nothing on any other screen
+  ([host/src/PhoneGuard.h](host/src/PhoneGuard.h)). The code is drawn at
+  each start and on the administrator's **New code**, kept in RAM, and never
+  stored or logged, and no console can be given a fixed one (the variable
+  the walk uses, `BRAINO_PHONE_CODE`, is read only in a test build, which no
+  image is); a paired phone is given 64 bits from the system's random source
+  to reconnect with, forgotten when the code changes. Wrong codes are
+  counted for every phone together: three, then 30 seconds in which none is
+  judged, so a guesser gets at most 360 tries an hour at 10,000 codes --
+  even odds of finding it in about 14 hours of guessing, which the
+  television showing the join card and About makes noticeable. Three wrong
+  admin PINs typed on phones stop every phone's PIN, and the serial
+  console's `unlock`, for 30 seconds
+  ([src/engine/PinTries.h](src/engine/PinTries.h)); each press is judged as
+  it reaches the screen, so nothing sent before the wait is taken in it. A
+  television console with no network to join also makes a Wi-Fi access point
+  for the phones, with DHCP and a DNS that answers every name with the
+  console: WPA2, its name and password drawn at each start and shown on the
+  television, and nothing forwarded through it
+  ([host/src/HostHotspot.cpp](host/src/HostHotspot.cpp)). A
+  way to drive the remote without the code, to press anything outside a game
+  from a phone without it, to try PINs from phones faster than that, or to
+  read the code off the network or a log, is in scope. See
+  [docs/BLE_BEACON_SPEC.md](docs/BLE_BEACON_SPEC.md),
+  [include/UpdateChannel.h](include/UpdateChannel.h) and
+  [docs/DATA-FLOWS.md](docs/DATA-FLOWS.md).
 - Anything that causes the device to transmit data it is not supposed to. The
   complete list of what leaves the device is in
   [CONTRIBUTING.md](CONTRIBUTING.md#no-data-collection), and a way to make the
@@ -47,6 +81,9 @@ before you weigh how serious something is.
   harmless by ordinary standards. That list is the product's central promise.
 - Memory-safety bugs reachable from any of the above, or from data on an SD
   card.
+- A game from a card doing anything outside the host functions the console
+  gives it, or outliving its memory and time limits
+  ([src/wasm/](src/wasm/)).
 - Anything that extracts stored Wi-Fi credentials, profile names or scores off
   the device by a route other than physically holding it.
 
@@ -55,7 +92,7 @@ before you weigh how serious something is.
 Stated plainly, because two of these look like vulnerabilities and are not:
 
 - **The admin PIN is a parental control, not a security boundary.** It is four
-  digits, it is stored in plaintext NVS, and anyone with the board and a USB
+  digits, on an ESP32 board it is stored in plaintext NVS, and anyone with the board and a USB
   cable can read or erase it. It exists to stop a young player unhiding a
   game, and it is documented that way in the README. A PIN bypass is a bug
   report, not a security report.
@@ -73,7 +110,9 @@ Stated plainly, because two of these look like vulnerabilities and are not:
 
 - **No dynamic allocation.** There is no `new`, `delete`, `malloc` or `free` in
   the firmware; a check (`tools/check_frame_rules.py`) fails the build if one
-  appears. Every screen is a static instance.
+  appears. Every screen is a static instance. The one exception is the
+  card-game runtime (`src/wasm/`, wasm3), which takes heap memory while a
+  game from a card is loaded and gives it back when the game ends.
 - **A watchdog** reboots the device if the loop stalls past 12 seconds.
 - **The BLE advertisement has exactly one encoder and one decoder**, and the
   device shows the raw bytes it is transmitting on its own System Info screen.
@@ -99,9 +138,11 @@ Stated plainly, because two of these look like vulnerabilities and are not:
   freeze it for as long as they keep a reply trickling. It needs the network,
   not the console, and it ends when they stop; closing it means moving those
   requests off the main loop.
-- **The installer page runs one third-party script**, esp-web-tools from the
-  unpkg CDN, pinned to an exact version but not to a hash, and its own
-  dependencies are resolved by the CDN.
+- **The website runs two third-party scripts.** The installer's,
+  esp-web-tools from the unpkg CDN, is pinned to an exact version but not to
+  a hash, and its own dependencies are resolved by the CDN. The visit
+  counter's, GoatCounter's `count.js` from `gc.zgo.at`, is on every page and
+  pinned to nothing.
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

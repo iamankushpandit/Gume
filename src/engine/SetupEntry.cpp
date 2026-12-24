@@ -11,6 +11,7 @@
 
 #include <string.h>
 
+#include "hal/PhoneLink.h"
 #include "ui/Keypad.h"
 #include "ui/Lang.h"
 
@@ -182,6 +183,7 @@ void SetupScreen::enterPin(GameHost& host) {
         case Pane::Gate:
             pin_ = 0;
             digits_ = 0;
+            PhoneLink::pinJudged(typed == board.adminPin());   // counted when a phone typed it
             if (typed != board.adminPin()) {
                 fail(host, Lang::key("That is not the PIN"));
                 return;
@@ -274,6 +276,7 @@ void SetupScreen::commitName(GameHost& host) {
     } else {
         board.setProfileName(nameFor_, draft_);
     }
+    chose();            // the administrator's name, or a player
     board.beepOk();
     show(step_ == Step::Players && nameFor_ != NO_PLAYER ? Pane::Player : Pane::Step);
 }
@@ -297,7 +300,7 @@ void SetupScreen::drawName(GameHost& host, bool keys) {
     tft.setTextColor(Ui::text(), Ui::surface());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(shown, static_cast<int16_t>(w / 2), static_cast<int16_t>(field.y + field.h / 2),
-                   2);
+                   Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
     if (keys) Ui::Keypad::draw(tft, w, h, Ui::Keypad::FOOTER_BUTTON, lower_);
 }

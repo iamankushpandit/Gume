@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: mirabble
+
 // Host-side test of the Mirabble rules, word list and computer player,
 // compiled against the real src/games/MirabbleRules.cpp and the generated
 // word table. Both are pure C++ with no Arduino in them; this file is what

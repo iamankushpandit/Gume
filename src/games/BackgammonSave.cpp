@@ -226,6 +226,8 @@ void BackgammonGame::resume(AppContext& host, uint32_t awayMs) {
     (void)host;
     if (phase_ == Phase::Computer || phase_ == Phase::Remote) movedOn(timerMs_, awayMs);
     confirmUntilMs_ = 0;
+    /* A line composed in another language would draw as noise. */
+    if (messageIn_ != Lang::current()) setPhaseMessage();
 }
 
 BackgammonGame::Mode BackgammonGame::savedMode(AppContext& host) const {

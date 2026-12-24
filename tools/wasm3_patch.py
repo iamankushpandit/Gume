@@ -1,0 +1,241 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""Teach wasm3 0.5.0 to stop a loop, and to count the memory it moves: the
+one set of changes Braino makes to it.
+
+One call into a game from a card may take three seconds and no longer
+(src/wasm/WasmGuard.h, LIMIT_MS). wasm3 asks its hook m3_Yield() before
+every call a game makes, and Braino answers it; but a loop that calls
+nothing never reaches that hook, so before this it held the console until a
+board's watchdog restarted it, or for good on Linux. wasm3's own source says
+where the check belongs -- a TODO in op_ContinueLoop -- and this puts it
+there: every branch back to the top of a loop (op_ContinueLoop, which `br`
+and `br_table` use, and op_ContinueLoopIf, which `br_if` uses) asks
+m3_Yield() too. A wasm function that neither loops nor calls runs to its end
+in a bounded number of steps, and all but two of those steps are short.
+
+The two are memory.copy and memory.fill: one step that moves up to the whole
+of a game's memory. The guard reads the clock once in 256 questions, so a
+loop with a hundred big copies in its body turned 256 times before anybody
+looked, and on a board that is longer than its watchdog waits. So both ask
+m3_Yield() as well, once and then once more for every BYTES_PER_QUESTION
+they are about to move: 256 questions are then never more than 256 KB moved,
+about 12 ms on an ESP32. An ordinary loop costs what it did.
+
+memory.grow clears what it adds, which would be a third, but for memory only
+ever growing: then each byte is cleared once in a game's life. wasm3 added
+the pages asked for to the pages there are in 32 bits, so memory.grow(-1)
+took one page to none, and the memory.grow(1) after it allocated and cleared
+the whole of it again, as often as a game liked. It now answers -1 when the
+sum wraps, as it does for more than the most a game may have.
+
+With all of these, nothing a game does inside the interpreter can outlast
+the limit. That holds for the start function and the init expressions wasm3
+runs while loading a module as well as for init() and frame().
+
+The change is made to the source in place, and only to the version every
+build pins (platformio.ini, host/cmake/BrainoSources.cmake, braino-wasm3.mk):
+the text it replaces is matched exactly, so a different wasm3 fails here,
+loudly, rather than building without the check. Running it twice changes
+nothing, and a copy an older version of this script patched gets the rest.
+Three builds use it, so there is one definition:
+
+  * PlatformIO, as a pre-build script (platformio.ini, [esp32_common]): it
+    patches .pio/libdeps/<env>/Wasm3/src when the environment has it.
+  * braino_card_games() in host/cmake/BrainoSources.cmake, which runs it on
+    the fetched source -- or on Buildroot's braino-wasm3, which it is given --
+    before compiling it. The PC build, the card images and the Android build
+    all go through that function.
+  * By hand:  python tools/wasm3_patch.py <wasm3 source folder>
+"""
+
+import os
+import sys
+
+MARK = "/* Braino: asked at every loop back-edge (tools/wasm3_patch.py). */"
+
+CONTINUE_LOOP_OLD = """\
+d_m3Op  (ContinueLoop)
+{
+    m3StackCheck();
+
+    // TODO: this is where execution can "escape" the M3 code and callback to the client / fiber switch
+    // OR it can go in the Loop operation. I think it's best to do here. adding code to the loop operation
+    // has the potential to increase its native-stack usage. (don't forget ContinueLoopIf too.)
+
+    void * loopId = immediate (void *);
+    return loopId;
+}
+"""
+
+CONTINUE_LOOP_NEW = """\
+d_m3Op  (ContinueLoop)
+{
+    m3StackCheck();
+
+    """ + MARK + """
+    m3ret_t possible_trap = m3_Yield ();
+    if (UNLIKELY(possible_trap)) return possible_trap;
+
+    void * loopId = immediate (void *);
+    return loopId;
+}
+"""
+
+CONTINUE_LOOP_IF_OLD = """\
+d_m3Op  (ContinueLoopIf)
+{
+    i32 condition = (i32) _r0;
+    void * loopId = immediate (void *);
+
+    if (condition)
+    {
+        return loopId;
+    }
+    else nextOp ();
+}
+"""
+
+CONTINUE_LOOP_IF_NEW = """\
+d_m3Op  (ContinueLoopIf)
+{
+    i32 condition = (i32) _r0;
+    void * loopId = immediate (void *);
+
+    if (condition)
+    {
+        """ + MARK + """
+        m3ret_t possible_trap = m3_Yield ();
+        if (UNLIKELY(possible_trap)) return possible_trap;
+        return loopId;
+    }
+    else nextOp ();
+}
+"""
+
+# One question more for each of these a copy or a fill moves.
+BYTES_PER_QUESTION = 1024
+
+# A function of its own, never inlined, so the two operations keep the native
+# stack they had: every operation run without a return stays on it.
+MEM_COPY_OLD = """\
+d_m3Op  (MemCopy)
+{
+"""
+
+MEM_COPY_NEW = """\
+/* Braino: the limit on a call counts the bytes a game moves (tools/wasm3_patch.py). */
+static __attribute__((noinline, unused)) m3ret_t  BrainoAskToMove  (u32 i_size)
+{
+    u32 more = i_size / %du;
+    m3ret_t possible_trap;
+    do possible_trap = m3_Yield ();
+    while (not possible_trap and more--);
+    return possible_trap;
+}
+
+d_m3Op  (MemCopy)
+{
+""" % BYTES_PER_QUESTION
+
+COPY_MOVE_OLD = """\
+            memmove (dst, src, size);
+"""
+
+COPY_MOVE_NEW = """\
+            m3ret_t possible_trap = BrainoAskToMove (size);
+            if (UNLIKELY(possible_trap)) return possible_trap;
+            memmove (dst, src, size);
+"""
+
+FILL_OLD = """\
+        memset (mem8, (u8) byte, size);
+"""
+
+FILL_NEW = """\
+        m3ret_t possible_trap = BrainoAskToMove (size);
+        if (UNLIKELY(possible_trap)) return possible_trap;
+        memset (mem8, (u8) byte, size);
+"""
+
+# The sum in 32 bits; ResizeMemory() refuses more than the maximum itself.
+GROW_OLD = """\
+        M3Result r = ResizeMemory (runtime, requiredPages);
+"""
+
+GROW_NEW = """\
+        /* Braino: a sum that wraps would shrink the memory (tools/wasm3_patch.py). */
+        M3Result r = requiredPages < numPagesToGrow ? m3Err_wasmMemoryOverflow
+                                                    : ResizeMemory (runtime, requiredPages);
+"""
+
+EDITS = (
+    ("op_ContinueLoop", CONTINUE_LOOP_OLD, CONTINUE_LOOP_NEW),
+    ("op_ContinueLoopIf", CONTINUE_LOOP_IF_OLD, CONTINUE_LOOP_IF_NEW),
+    ("op_MemCopy", MEM_COPY_OLD, MEM_COPY_NEW),
+    ("op_MemCopy's move", COPY_MOVE_OLD, COPY_MOVE_NEW),
+    ("op_MemFill's fill", FILL_OLD, FILL_NEW),
+    ("op_MemGrow's sum", GROW_OLD, GROW_NEW),
+)
+
+
+def patch(source_dir):
+    """Patch m3_exec.h in `source_dir`. Returns 'patched' or 'already';
+    raises RuntimeError when the file is not wasm3 0.5.0's."""
+    path = os.path.join(source_dir, "m3_exec.h")
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        text = f.read()
+    crlf = "\r\n" in text
+    if crlf:
+        text = text.replace("\r\n", "\n")
+    changed = False
+    for what, old, new in EDITS:
+        # The new text first: it may hold the old one inside it.
+        if text.count(new) == 1:
+            continue
+        if text.count(old) != 1:
+            raise RuntimeError("%s is not the wasm3 0.5.0 this patch is for: %s not found once"
+                               % (path, what))
+        text = text.replace(old, new)
+        changed = True
+    if not changed:
+        return "already"
+    if crlf:
+        text = text.replace("\n", "\r\n")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    return "patched"
+
+
+def _platformio():
+    Import("env")  # noqa: F821  (PlatformIO injects it)
+    libdeps = os.path.join(env.subst("$PROJECT_LIBDEPS_DIR"), env.subst("$PIOENV"))  # noqa: F821
+    src = os.path.join(libdeps, "Wasm3", "src")
+    if not os.path.isfile(os.path.join(src, "m3_exec.h")):
+        return   # this environment does not run games from a card
+    try:
+        if patch(src) == "patched":
+            print("wasm3: loops and big copies now stop at the three-second limit (tools/wasm3_patch.py)")
+    except RuntimeError as e:
+        sys.stderr.write("wasm3_patch: %s\n" % e)
+        env.Exit(1)  # noqa: F821
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.stderr.write("usage: python tools/wasm3_patch.py <wasm3 source folder>\n")
+        sys.exit(2)
+    try:
+        print("wasm3_patch: %s" % patch(sys.argv[1]))
+    except (RuntimeError, OSError) as e:
+        sys.stderr.write("wasm3_patch: %s\n" % e)
+        sys.exit(1)
+elif "Import" in globals():   # run by PlatformIO: SCons gives a script Import()
+    _platformio()

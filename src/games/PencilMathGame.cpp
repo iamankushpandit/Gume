@@ -12,25 +12,10 @@
 #include "engine/AppRegistry.h"
 
 namespace {
-constexpr AppScoreInfo PENCIL_MATH_SCORE = {
-    "pencilmath", "Pencil Math", "pencilBest", "stars", false
-};
 
 /* The screen's title is "Pencil": "Pencil Math" is 73px in the top bar's font,
  * and upright on a 240-wide panel with a battery badge the title has about 62.
  * The subtitle stays on one line in the 3x3 launcher's narrow tiles. */
-constexpr AppMetadata PENCIL_MATH_METADATA = {
-    "pencilmath",
-    "Pencil Math",
-    "Pencil",
-    "Every step by hand.",
-    "Pencil Math",
-    "Add, take away, times, divide, step by step.",
-    &PENCIL_MATH_SCORE,
-    LauncherIcon::PencilMath,
-    40,
-    true,
-};
 
 namespace CC = PencilMathCourse;
 namespace CS = PencilMathSheet;
@@ -51,10 +36,6 @@ constexpr uint32_t BLINK_MS = 500;
 constexpr uint32_t GHOST_MS = 250;
 constexpr uint8_t GHOST_FLASHES = 5;
 static_assert(GHOST_MS * (GHOST_FLASHES + 1) < LOOK_MS, "the carry's flash outlasts the look");
-}
-
-const AppMetadata& pencilMathAppMetadata() {
-    return PENCIL_MATH_METADATA;
 }
 
 const char* PencilMathGame::title() const {

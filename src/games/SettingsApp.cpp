@@ -316,7 +316,9 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
          * it in. */
         markFullDirty(); return;
     }
-    if (layoutRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    /* Empty where the screen cannot turn, and an empty rect at 0,0 would
+     * still take a press near the corner within the slop. */
+    if (layoutRect().w > 0 && layoutRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         /* Four positions on one button, split like the theme button beside
          * it: the right half turns the screen a quarter on, the left half a
          * quarter back.
@@ -433,7 +435,7 @@ void SettingsApp::renderStatic(GameHost& host) {
     syncPanel(host);
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
-    Ui::drawTopBar(host.board(), title());
+    if (pinTask_ == PinTask::None) Ui::drawTopBar(host.board(), title());
 
     /* The change-PIN flow owns the whole screen while it runs, so it gets no
      * tab strip. Entering and leaving it are both full repaints, so the strip

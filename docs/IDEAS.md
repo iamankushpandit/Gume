@@ -10,7 +10,7 @@ anybody writes code.
 Each entry says **what** it is, **why** it might be worth doing, its
 **status** -- *idea*, *partly done*, or *blocked on the owner* -- and, where it
 matters, what it costs against the two budgets that bind on a board: **flash**
-(3,606,081 of 3,670,016 bytes of the app partition, 98.3%, on the 4 MB boards,
+(3,608,929 of 3,670,016 bytes of the app partition, 98.3%, on the 4 MB boards,
 leaving about 62 KB) and the **20 ms frame budget**.
 
 Three things are deliberately not repeated here: `docs/FRAMEWORK_PLAN.md` (the
@@ -552,8 +552,8 @@ batches per frame so it never blocks.
 
 ### 4.7 Content packs on the SD card
 
-**What.** `docs/SD_CONTENT_SPEC.md` describes a `/games` tree, but the card is
-used only for Memory and Counting settings. A quiz whose question bank lives on
+**What.** `docs/SD_CONTENT_SPEC.md` describes a `/games` tree, but only
+Memory's settings are read from it. A quiz whose question bank lives on
 the card would let content be written by someone who does not build firmware,
 and is 1.1's "games as libraries" reached from the other end.
 
@@ -605,19 +605,20 @@ from the screen.
 
 ### 4.9 The games in Spanish, French, Hindi and Russian
 
-**What.** The system screens come in five languages; the games are still in
-English. Converting one is mechanical and is written up in
-`docs/LANGUAGES.md`.
+**What.** The system screens come in five languages everywhere. The games
+are translated on Linux and Android (5.16.0) and stay in English on the
+ESP32 boards; this entry is what is left: the boards.
 
 **Why.** A player who reads Hindi can find a game today and cannot read its
 question.
 
 **Cost.** About 165 KB for every game's own text in all four languages, and
 about 610 KB more for the facts in Botany, Animals, Human Body and Space. The
-app partition has about 62 KB left.
+app partition has about 200 KB left.
 
-**Status: blocked on the owner**, three times over: where the room comes from
-(a larger `app0`, an image a language, or fewer games converted); how a name is
+**Status: blocked on the owner** for the boards, three times over: where the
+room comes from (a larger `app0`, an image a language, or fewer games
+converted); how a name is
 typed in Cyrillic or Devanagari, since the on-screen keyboard has Latin letters
 only; and who reads the drafts, because nobody who speaks these languages has.
 
@@ -807,11 +808,58 @@ reading the panel back.
 
 ### 7.4 A case with a built-in handle: a bar that becomes a purse
 
-**What.** A ring built into the case that moves between two positions. Swung
-or slid out, it is a handle, and the console is carried like a small purse --
-on a wrist, or hooked on a bag. Moved back, it folds flush into the case and
-the console is a plain bar again, with nothing sticking out to catch in a
-pocket or get in the way of the screen and the buttons.
+**What.** A handle built into the case that moves between two positions.
+Out, it is a handle, and the console is carried like a small purse -- on a
+wrist, or hooked on a bag. Back in, it sits flush with the case and the
+console is a plain bar again, with nothing sticking out to catch in a pocket
+or get in the way of the screen and the buttons.
+
+**Purse in portrait only.** The handle sits at one short end of the case, so
+when it is out the console hangs upright, in portrait, from that end. It is
+never a purse in landscape: a handle along a long edge would let the console
+swing sideways and hang off-balance.
+
+**Three ways to build it** -- the first two the owner's, the third a
+suggestion. Print more than one and see which survives a week of being
+carried:
+
+- **A. A hinge that turns one way only.** The handle folds flat into a recess
+  on the back and swings up over the short end. It turns in one direction
+  only -- out from folded to open and back -- with a hard stop at each end, so
+  it can never swing past open or over the screen.
+
+  ![Hinge: the handle folded flush on the back at one short end in landscape, swung up over that end with the console upright in portrait, and a side view of the hinge turning one way only between two hard stops](ideas/case-handle.svg)
+
+- **B. A sliding semicircle, like a padlock's shackle.** Two straight legs run
+  in channels inside the case. Pushed in, only the top of the curve shows,
+  flush with the short end; pulled straight up, the curve stands above it as a
+  handle. A collar on each leg meets a narrower lip at the top of its channel,
+  so it slides out to a stop and cannot be pulled free. It moves in a straight
+  line only and never turns, so it needs no space behind the case to swing
+  through -- but the two channels take room inside the case, beside the board
+  and the battery.
+
+  ![Slider: the semicircle pushed into the case flush with the short end, pulled straight up as a handle with the console upright in portrait, and a cutaway of one channel where a collar stops against a lip](ideas/case-handle-slide.svg)
+
+- **C. A soft loop that tucks into a groove.** A loop of flexible filament
+  (TPU) anchored at two points on the long sides near the short end. Tucked
+  in, it lies in a groove round that end, held by two lips; pulled out, it
+  bends up as a handle. Nothing turns and nothing slides, so there is no
+  hinge to wear loose, no channel to jam with grit and no gap to pinch a
+  finger. It needs a printer that can print flexible filament, or a loop
+  printed separately and pressed into the anchors, and it will wear before
+  a rigid handle does -- so it is the one part made to be replaced.
+
+  ![Soft loop: tucked into a groove round the short end, pulled out as a handle with the console upright in portrait, and a cut through the groove showing two lips holding the loop](ideas/case-handle-strap.svg)
+
+**Suggested: A, then C.** The hinge is the simplest to print and to get
+right: one pin, two stops, no tight sliding fit, and it adds nothing inside a
+case that already has the board and the battery to hold. B looks the neatest,
+but its channels compete for that same room, its collars and lips are small
+printed ledges that carry the whole console's weight, and a straight sliding
+fit printed on a hobby printer is either loose or stuck. C is the fallback if
+the hinge pinches fingers or wears loose in use: it gives up some stiffness
+for having no mechanism at all.
 
 **Why.** A console that young players carry from room to room gets dropped. A
 handle that is part of the case is always there, unlike a lanyard that has to
@@ -819,17 +867,20 @@ be threaded and gets lost, and folding it away keeps the bar shape for play.
 
 **Decide first:**
 
-- **How it moves:** a hinge that swings out, a slider, or a ring that snaps
-  into a recess. Each needs a detent, so the handle stays where it is put and
-  does not flop while the console is held.
-- **Strength:** the handle and its pivot take the console's whole weight,
-  battery included, and the force of it being swung. Print orientation, wall
-  thickness and pin size matter; a pivot printed along its layers will split.
+- **Stops and clicks:** for A and B, each end has a hard stop that is part
+  of the print and takes the console's weight hanging from it, and a click
+  (a detent) that holds the handle where it is put, so it does not flop while
+  the console is held or slide out in a pocket.
+- **Strength:** the handle and what holds it -- the hinge pin, the slider's
+  collars and lips, or the loop's two anchors -- take the console's whole
+  weight, battery included, and the force of it being swung. Print orientation, wall
+  thickness and pin size matter; a pivot or a lip printed along its layers
+  will split.
 - **Nothing in the way:** folded, it must not cover the screen, a button, the
   USB socket, the speaker or the reset hole; open, it must not stop the
   console lying flat on a table.
-- **Safety:** no gap that can pinch a finger as it closes, and no sharp
-  edges (7.1 was told its edges are sharp).
+- **Safety:** no gap that can pinch a finger as it closes or slides in, and
+  no sharp edges (7.1 was told its edges are sharp).
 - **Which case first:** probably the 2.8-inch boards' case, the most printed.
   Like the other cases it is designed outside this repository (7.1).
 
@@ -839,8 +890,8 @@ be threaded and gets lost, and folding it away keeps the bar shape for play.
 
 ## 8. Accessibility
 
-The ground is strong and should not be broken by accident: nine themes
-including High Contrast, every pairing checked against WCAG floors
+The ground is strong and should not be broken by accident: twenty-five themes
+including High Contrast and Colour-safe, every pairing checked against WCAG floors
 (`check_contrast.py`) and every screen seen in every theme; brightness floored
 so a player cannot dim themselves out of the setting; nothing that depends on
 colour alone.

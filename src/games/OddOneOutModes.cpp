@@ -13,17 +13,23 @@
  * modes share, is OddOneOutGame.cpp. */
 
 #include "OddOneOutGame.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 namespace OT = OddOneTimes;
 constexpr uint16_t YELLOW = 0xFEC0;
 
-const char* ordinal(uint8_t n) {
-    switch (n) {
-        case 1: return "st";
-        case 2: return "nd";
-        case 3: return "rd";
-        default: return "th";
+/* "You placed 2nd of 4", each place a whole sentence: an ordinal ending
+ * is English's, and a translation has its own. */
+void placedLine(char* out, size_t cap, uint8_t place, uint8_t of) {
+    const unsigned n = static_cast<unsigned>(of);
+    switch (place) {
+        case 1: snprintf(out, cap, tr("You placed 1st of %u"), n); break;
+        case 2: snprintf(out, cap, tr("You placed 2nd of %u"), n); break;
+        case 3: snprintf(out, cap, tr("You placed 3rd of %u"), n); break;
+        default: snprintf(out, cap, tr("You placed %uth of %u"), static_cast<unsigned>(place), n); break;
     }
 }
 
@@ -71,8 +77,8 @@ struct ModeCard {
     const char* line2;
 };
 constexpr ModeCard MODE_CARDS[2] = {
-    {"Timed", "Race the clock", "Beat your fastest"},
-    {"Practice", "No clock", "Next when ready"},
+    {Lang::key("Timed"), Lang::key("Race the clock"), Lang::key("Beat your fastest")},
+    {Lang::key("Practice"), Lang::key("No clock"), Lang::key("Next when ready")},
 };
 }
 
@@ -109,7 +115,7 @@ void OddOneOutGame::renderChoose(AppContext& host) {
     host.drawTopBar(title());
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString("How do you want to play?", GAME_CANVAS_WIDTH / 2, 56, 2);
+    tft.drawString(tr("How do you want to play?"), GAME_CANVAS_WIDTH / 2, 56, 2);
     for (uint8_t i = 0; i < 2; ++i) {
         const Rect r = chooseRect(i);
         const bool last = static_cast<uint8_t>(mode_) == i;
@@ -118,12 +124,12 @@ void OddOneOutGame::renderChoose(AppContext& host) {
         tft.drawRoundRect(r.x, r.y, r.w, r.h, 8, Ui::outline());
         const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
         tft.setTextColor(Ui::onFill(fill), fill);
-        tft.drawString(MODE_CARDS[i].name, cx, r.y + 28, 4);
-        tft.drawString(MODE_CARDS[i].line1, cx, r.y + 62, 2);
-        tft.drawString(MODE_CARDS[i].line2, cx, r.y + 82, 2);
+        tft.drawString(tr(MODE_CARDS[i].name), cx, r.y + 28, 4);
+        tft.drawString(tr(MODE_CARDS[i].line1), cx, r.y + 62, 2);
+        tft.drawString(tr(MODE_CARDS[i].line2), cx, r.y + 82, 2);
         if (last) {
             tft.setTextColor(Ui::onFillSoft(fill), fill);
-            tft.drawString("Last time", cx, r.y + 104, 1);
+            tft.drawString(tr("Last time"), cx, r.y + 104, 1);
         }
     }
     tft.setTextDatum(TL_DATUM);
@@ -152,20 +158,20 @@ void OddOneOutGame::renderChart(Ui::Renderer& tft) const {
     /* The heading says the gap in seconds: how far behind the fastest, or
      * how far ahead of it. */
     const int16_t cx = static_cast<int16_t>(CHART.x + CHART.w / 2);
-    char heading[40];
-    const bool good = OT::chartHeading(chart_, heading, sizeof(heading));
+    char heading[120];
+    const bool good = OT::chartHeading(chart_, heading, sizeof(heading), Lang::tr);
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(good ? Ui::success() : Ui::text(), Ui::panel());
+    tft.setTextColor(Ui::readOn(good ? Ui::success() : Ui::text(), Ui::panel()), Ui::panel());
     tft.drawString(heading, cx, CHART_HEAD_Y, 2);
 
     const uint16_t longest = chart_.youMs > chart_.fastestMs ? chart_.youMs : chart_.fastestMs;
     const int16_t youW = OT::barWidth(chart_.youMs, longest, BAR_FULL, BAR_LEAST);
     const int16_t fastW = OT::barWidth(chart_.fastestMs, longest, BAR_FULL, BAR_LEAST);
-    char value[12];
+    char value[36];
     auto row = [&](int16_t y, const char* label, uint16_t ms, int16_t w, int16_t otherW, uint16_t colour) {
         tft.setTextDatum(ML_DATUM);
         tft.setTextColor(Ui::text(), Ui::panel());
-        tft.drawString(label, LABEL_X, y, 2);
+        tft.drawString(tr(label), LABEL_X, y, 2);
         const int16_t top = static_cast<int16_t>(y - ROW_H / 2);
         tft.fillRect(BAR_X, top, w, ROW_H, colour);
         /* The part of the longer bar past the shorter one is the gap, in its
@@ -174,13 +180,13 @@ void OddOneOutGame::renderChart(Ui::Renderer& tft) const {
             tft.fillRect(static_cast<int16_t>(BAR_X + otherW), top, static_cast<int16_t>(w - otherW),
                          ROW_H, Ui::warning());
         }
-        OT::seconds(ms, value, sizeof(value));
+        OT::seconds(ms, value, sizeof(value), Lang::tr);
         tft.setTextColor(Ui::text(), Ui::panel());
         tft.drawString(value, static_cast<int16_t>(BAR_X + w + VALUE_GAP), y, 2);
     };
     if (chart_.fastestMs > 0) {
-        row(ROW_YOU, "You", chart_.youMs, youW, fastW, Ui::accent());
-        row(ROW_FASTEST, "Fastest", chart_.fastestMs, fastW, youW, Ui::success());
+        row(ROW_YOU, Lang::key("You"), chart_.youMs, youW, fastW, Ui::accent());
+        row(ROW_FASTEST, Lang::key("Fastest"), chart_.fastestMs, fastW, youW, Ui::success());
         /* A line down from the end of the shorter bar through the longer
          * one: where the gap starts. */
         const int16_t gx = static_cast<int16_t>(BAR_X + (youW < fastW ? youW : fastW));
@@ -189,10 +195,10 @@ void OddOneOutGame::renderChart(Ui::Renderer& tft) const {
                               static_cast<int16_t>(ROW_FASTEST - ROW_YOU + ROW_H + 4), Ui::text());
         }
     } else {
-        row(ROW_YOU, "You", chart_.youMs, youW, 0, Ui::accent());
+        row(ROW_YOU, Lang::key("You"), chart_.youMs, youW, 0, Ui::accent());
         tft.setTextDatum(ML_DATUM);
         tft.setTextColor(Ui::muted(), Ui::panel());
-        tft.drawString("Your first at this level", LABEL_X, ROW_FASTEST, 2);
+        tft.drawString(tr("Your first at this level"), LABEL_X, ROW_FASTEST, 2);
     }
     tft.setTextDatum(TL_DATUM);
 }
@@ -201,15 +207,15 @@ void OddOneOutGame::renderChart(Ui::Renderer& tft) const {
  * Timed counts wrong answers. Clears what the Timed header would. */
 void OddOneOutGame::renderPracticeHeader(Ui::Renderer& tft) const {
     tft.fillRect(10, 33, GAME_CANVAS_WIDTH - 18, 18, Ui::bg());
-    char buf[40];
-    snprintf(buf, sizeof(buf), "Level %u  Right %u of %u", static_cast<unsigned>(round_.level),
+    char buf[120];
+    snprintf(buf, sizeof(buf), tr("Level %u  Right %u of %u"), static_cast<unsigned>(round_.level),
              static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
     tft.drawString(buf, 10, 35, 2);
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TR_DATUM);
-    tft.drawString("Practice", GAME_CANVAS_WIDTH - 8, 35, 2);
+    tft.drawString(tr("Practice"), GAME_CANVAS_WIDTH - 8, 35, 2);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -218,12 +224,12 @@ void OddOneOutGame::renderPracticeHeader(Ui::Renderer& tft) const {
 void OddOneOutGame::renderPracticeStrip(Ui::Renderer& tft) const {
     tft.fillRect(STRIP.x, STRIP.y, STRIP.w, STRIP.h, Ui::bg());
     if (answered_) {
-        Ui::drawButton(tft, NEXT, "Next", Ui::success(), Ui::outline(), Ui::onFill(Ui::success()));
+        Ui::drawButton(tft, NEXT, tr("Next"), Ui::success(), Ui::outline(), Ui::onFill(Ui::success()));
         return;
     }
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString("No clock: take your time", GAME_CANVAS_WIDTH / 2, STRIP.y + 11, 2);
+    tft.drawString(tr("No clock: take your time"), GAME_CANVAS_WIDTH / 2, STRIP.y + 11, 2);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -242,44 +248,45 @@ void OddOneOutGame::renderOver(AppContext& host) {
     Ui::clear(tft);
     host.drawTopBar(title());
     const int16_t cx = GAME_CANVAS_WIDTH / 2;
-    char line[64];
+    char line[192];
 
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(Ui::error(), Ui::bg());
-    tft.drawString("Five wrong in a row", cx, 44, 2);
+    tft.setTextColor(Ui::readOn(Ui::error(), Ui::bg()), Ui::bg());
+    tft.drawString(tr("Five wrong in a row"), cx, 44, 2);
 
     tft.setTextColor(Ui::text(), Ui::bg());
-    snprintf(line, sizeof(line), "This run: %u right, avg %lu us",
+    snprintf(line, sizeof(line), tr("This run: %u right, avg %lu us"),
              static_cast<unsigned>(score_), static_cast<unsigned long>(averageUs()));
     tft.drawString(line, cx, 62, 2);
 
-    tft.setTextColor(YELLOW, Ui::bg());
+    tft.setTextColor(Ui::readOn(YELLOW, Ui::bg()), Ui::bg());
     if (tableCount_ > 1) {
-        snprintf(line, sizeof(line), "You placed %u%s of %u", static_cast<unsigned>(place_),
-                 ordinal(place_), static_cast<unsigned>(tableCount_));
+        placedLine(line, sizeof(line), place_, tableCount_);
     } else {
-        snprintf(line, sizeof(line), "%s", newBest_ ? "Your best run yet" : "Run over");
+        snprintf(line, sizeof(line), "%s", newBest_ ? tr("Your best run yet") : tr("Run over"));
     }
     tft.drawString(line, cx, 86, 4);
     if (tableCount_ > 1 && newBest_) {
-        tft.setTextColor(Ui::success(), Ui::bg());
-        tft.drawString("Your best run yet", cx, 106, 1);
+        tft.setTextColor(Ui::readOn(Ui::success(), Ui::bg()), Ui::bg());
+        tft.drawString(tr("Your best run yet"), cx, 106, 1);
     }
 
     /* Everyone's best, with this run among them. */
     for (uint8_t i = 0; i < tableCount_; ++i) {
         const Standing& s = table_[i];
         const int16_t y = static_cast<int16_t>(112 + i * 15);
-        tft.setTextColor(s.you ? YELLOW : Ui::text(), Ui::bg());
+        tft.setTextColor(Ui::readOn(s.you ? YELLOW : Ui::text(), Ui::bg()), Ui::bg());
         tft.setTextDatum(TL_DATUM);
         snprintf(line, sizeof(line), "%u.", static_cast<unsigned>(i + 1));
         tft.drawString(line, 24, y, 2);
-        tft.drawString(s.name, 48, y, 2);
+        /* A player's name as it is; this run's row is "You", kept in
+         * English and translated here. */
+        tft.drawString(s.you ? tr(s.name) : s.name, 48, y, 2);
         tft.setTextDatum(TR_DATUM);
-        snprintf(line, sizeof(line), "%u right", static_cast<unsigned>(s.right));
+        snprintf(line, sizeof(line), tr("%u right"), static_cast<unsigned>(s.right));
         tft.drawString(line, 196, y, 2);
         if (s.avgUs > 0) {
-            snprintf(line, sizeof(line), "%lu us", static_cast<unsigned long>(s.avgUs));
+            snprintf(line, sizeof(line), tr("%lu us"), static_cast<unsigned long>(s.avgUs));
         } else {
             snprintf(line, sizeof(line), "%s", "-");
         }
@@ -287,6 +294,7 @@ void OddOneOutGame::renderOver(AppContext& host) {
     }
     tft.setTextDatum(TL_DATUM);
 
-    Ui::drawButton(tft, againRect(), "Play again", Ui::success(), Ui::outline(), TFT_BLACK);
-    Ui::drawButton(tft, homeRect(), "Home", Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawButton(tft, againRect(), tr("Play again"), Ui::success(), Ui::outline(),
+                   Ui::inkFor(Ui::success()));
+    Ui::drawButton(tft, homeRect(), tr("Home"), Ui::panel(), Ui::outline(), Ui::text());
 }

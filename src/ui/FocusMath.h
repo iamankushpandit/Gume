@@ -66,11 +66,22 @@ inline int step(const Box* boxes, int count, const Box& from, int dx, int dy) {
         if (b.same(from)) continue;
         const int32_t along = (b.cx() - from.cx()) * dx + (b.cy() - from.cy()) * dy;
         if (along <= 0) continue;
-        const int32_t across = dx != 0 ? std::abs(b.cy() - from.cy()) : std::abs(b.cx() - from.cx());
+        /* A box lying across the line straight ahead is not off to a side,
+         * however far away its middle is: a wide button under two narrow ones
+         * was stepped over for the narrow one below it. */
+        const bool ahead = dx != 0 ? (b.y0 <= from.cy() && b.y1 >= from.cy())
+                                   : (b.x0 <= from.cx() && b.x1 >= from.cx());
+        const int32_t across = ahead ? 0
+                               : dx != 0 ? std::abs(b.cy() - from.cy()) : std::abs(b.cx() - from.cx());
         const bool shared = dx != 0 ? (b.y0 <= from.y1 && b.y1 >= from.y0)
                                     : (b.x0 <= from.x1 && b.x1 >= from.x0);
         if (!shared && across > along) continue;
-        const int32_t score = along + 2 * across + (shared ? 0 : OFF_THE_LINE);
+        /* Going up, the header comes after everything on the screen: a small
+         * button under it was passed over for the gear, which is a step along
+         * the header from anywhere in it. */
+        const bool leaving = dy != 0 && b.header && !from.header;
+        const int32_t score = along + 2 * across + (shared ? 0 : OFF_THE_LINE) +
+                              (leaving ? 2 * OFF_THE_LINE : 0);
         if (best < 0 || score < bestScore) {
             best = i;
             bestScore = score;

@@ -11,8 +11,10 @@
 #include <esp_system.h>   // esp_random(), for the deck and the arrangement
 #include "engine/AppRegistry.h"
 #include "games/PracticeGames.h"
+#include "ui/Lang.h"
 
 using CountingCourse::Picture;
+using Lang::tr;
 
 namespace {
 constexpr uint16_t BLUE = 0x24BD;
@@ -146,23 +148,6 @@ static_assert((CountingCourse::GROUPS_MAX + 4) / 5 == 2, "two rows of fives");
 
 /* The buttons print up to two digits at font 4. */
 static_assert(CountingCourse::OPTION_MAX <= 99, "an option label is two digits");
-
-constexpr AppScoreInfo COUNTING_SCORE = {
-    "counting", "Counting", "countBest", "streak", false
-};
-
-constexpr AppMetadata COUNTING_METADATA = {
-    "counting",
-    "Counting",
-    nullptr,
-    "Tap number.",
-    "Counting",
-    "Count objects, tap the number.",
-    &COUNTING_SCORE,
-    LauncherIcon::Counting,
-    7,
-    true,
-};
 
 void dot(Ui::Renderer& tft, int16_t x, int16_t y, int16_t r, uint16_t colour) {
     tft.fillCircle(x, y, r, colour);
@@ -308,10 +293,6 @@ void drawPicture(Ui::Renderer& tft, const Layout& l, const CountingCourse::Quest
 }
 }   // namespace
 
-const AppMetadata& countingAppMetadata() {
-    return COUNTING_METADATA;
-}
-
 const char* CountingGame::title() const {
     return countingAppMetadata().title;
 }
@@ -327,7 +308,7 @@ void CountingGame::begin(AppContext& host) {
     /* Play or Practice first. Nothing is dealt until the player chooses:
      * the card covers the whole canvas, and dealing once, in startRound(),
      * keeps Play's questions the ones it always drew. */
-    front_.open(CountingCourse::LEVEL_COUNT, practiceGame(COUNTING_METADATA.id)->name,
+    front_.open(CountingCourse::LEVEL_COUNT, practiceGame(countingAppMetadata().id)->name,
                 ladder_.level());
     announce_ = false;
     answered_ = false;
@@ -483,11 +464,11 @@ void CountingGame::drawPrompt(Ui::Renderer& tft) const {
         ? static_cast<int16_t>(PracticeFront::levelsRect(w, tft.height()).x - 4)
         : w;
     tft.fillRect(0, PROMPT_Y, span, PROMPT_H, Ui::bg());
-    char line[CountingCourse::LEVEL_LINE_MAX + 1];
-    const char* text = CountingCourse::askText(q_.ask);
+    char line[CountingCourse::LEVEL_LINE_SIZE];
+    const char* text = tr(CountingCourse::askText(q_.ask));
     uint16_t colour = Ui::text();
     if (showLevel_) {
-        CountingCourse::levelLine(level(), line, sizeof(line));
+        CountingCourse::levelLine(level(), line, sizeof(line), Lang::tr);
         text = line;
         colour = Ui::accent();
     }
@@ -495,7 +476,13 @@ void CountingGame::drawPrompt(Ui::Renderer& tft) const {
      * (220px) stays large on the narrow canvas; landscape keeps its 16. */
     const int16_t fit = static_cast<int16_t>(tft.height() > w ? span - 16 : span - 32);
     const uint8_t font = tft.textWidth(text, 4) <= fit ? 4 : 2;
-    tft.setTextColor(colour, Ui::bg());
+    /* A translation too wide even at font 2 is cut between letters. */
+    char cut[CountingCourse::LEVEL_LINE_SIZE > 96 ? CountingCourse::LEVEL_LINE_SIZE : 96];
+    if (font == 2) {
+        Ui::fitInto(tft, text, cut, sizeof(cut), fit, Ui::Type::Text);
+        text = cut;
+    }
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(text, static_cast<int16_t>(span / 2), PROMPT_Y + PROMPT_H / 2, font);
     tft.setTextDatum(TL_DATUM);
@@ -562,7 +549,7 @@ void CountingGame::renderDynamic(AppContext& host) {
         rounds_ != drawnRounds_) {
         /* Two spaces between the three on the narrow canvas: three-digit
          * counts in font 1 would otherwise run past its margins. */
-        char stats[48];
+        char stats[144];
         if (front_.practising()) {
             /* The level in place of the best, which practice does not touch.
              * The line starts below the Levels button's shadow, so its clear
@@ -571,21 +558,26 @@ void CountingGame::renderDynamic(AppContext& host) {
             const int16_t top = static_cast<int16_t>(lv.y + lv.h + Ui::BUTTON_SHADOW_DY);
             tft.fillRect(l.lineX, top, static_cast<int16_t>(w - 2 * l.lineX),
                          static_cast<int16_t>(STATS_Y + STATS_H - top), Ui::bg());
-            snprintf(stats, sizeof(stats), "Practice L%u  Score %u/%u  Streak %u",
+            snprintf(stats, sizeof(stats), tr("Practice L%u  Score %u/%u  Streak %u"),
                      static_cast<unsigned>(level()), static_cast<unsigned>(score_),
                      static_cast<unsigned>(rounds_), static_cast<unsigned>(streak_));
             tft.setTextColor(Ui::muted(), Ui::bg());
             tft.setTextDatum(TC_DATUM);
-            tft.drawString(stats, static_cast<int16_t>(w / 2), static_cast<int16_t>(top + 1), 1);
+            char cut[sizeof(stats)];
+            Ui::fitInto(tft, stats, cut, sizeof(cut), static_cast<int16_t>(w - 4), Ui::Type::Caption);
+            tft.drawString(cut, static_cast<int16_t>(w / 2), static_cast<int16_t>(top + 1), Ui::Type::Caption);
         } else {
             tft.fillRect(l.lineX, STATS_Y, static_cast<int16_t>(w - 2 * l.lineX), STATS_H, Ui::bg());
             snprintf(stats, sizeof(stats),
-                     h > w ? "Score %u/%u  Streak %u  Best %u" : "Score %u/%u   Streak %u   Best %u",
+                     h > w ? tr("Score %u/%u  Streak %u  Best %u")
+                           : tr("Score %u/%u   Streak %u   Best %u"),
                      static_cast<unsigned>(score_), static_cast<unsigned>(rounds_),
                      static_cast<unsigned>(streak_), static_cast<unsigned>(bestStreak_));
             tft.setTextColor(Ui::muted(), Ui::bg());
             tft.setTextDatum(TC_DATUM);
-            tft.drawString(stats, static_cast<int16_t>(w / 2), STATS_Y + 2, 1);
+            char cut[sizeof(stats)];
+            Ui::fitInto(tft, stats, cut, sizeof(cut), static_cast<int16_t>(w - 4), Ui::Type::Caption);
+            tft.drawString(cut, static_cast<int16_t>(w / 2), STATS_Y + 2, Ui::Type::Caption);
         }
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
@@ -624,13 +616,15 @@ void CountingGame::renderDynamic(AppContext& host) {
     if (strip != drawnStrip_) {
         tft.fillRect(l.lineX, l.stripY(), static_cast<int16_t>(w - 2 * l.lineX), STRIP_H, Ui::bg());
         if (strip != 0) {
-            const char* text = strip == 1 ? CountingCourse::askText(q_.ask)
-                             : strip == 2 ? "Correct - tap for next"
-                                          : "Green is the answer";
+            const char* text = strip == 1 ? tr(CountingCourse::askText(q_.ask))
+                             : strip == 2 ? tr("Correct - tap for next")
+                                          : tr("Green is the answer");
+            char cut[96];
+            Ui::fitInto(tft, text, cut, sizeof(cut), static_cast<int16_t>(w - 2 * l.lineX), Ui::Type::Text);
             const uint16_t colour = strip == 1 ? Ui::text() : (strip == 2 ? GREEN : RED);
             tft.setTextDatum(MC_DATUM);
-            tft.setTextColor(colour, Ui::bg());
-            tft.drawString(text, static_cast<int16_t>(w / 2), l.stripY() + STRIP_H / 2, 2);
+            tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
+            tft.drawString(cut, static_cast<int16_t>(w / 2), l.stripY() + STRIP_H / 2, Ui::Type::Text);
             tft.setTextDatum(TL_DATUM);
         }
         drawnStrip_ = strip;

@@ -13,10 +13,7 @@
 #include "engine/Course.h"
 #include "CinnamonCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& cinnamonAppMetadata();
+#include "catalog/GameListings.h"
 
 class CinnamonGame : public AppGame {
 public:

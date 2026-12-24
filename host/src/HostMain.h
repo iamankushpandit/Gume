@@ -19,6 +19,12 @@
  * with the beacon left on the air. */
 [[noreturn]] void hostExit(int code);
 
+/* Serial input from somewhere other than standard input, a line or part of
+ * one at a time, read exactly as typed bytes would be ("@..." lines included).
+ * The web build's page and Node driver feed it; with BRAINO_STDIN=0 nothing
+ * reads stdin at all. Defined in HostArduino.cpp. */
+void hostSerialFeed(const char* text);
+
 /* The whole program after the operating system has started it: the self
  * test, the window, the boot splash and the firmware's setup() and loop().
  * main() is only this on a desktop or a handheld; on Android the system

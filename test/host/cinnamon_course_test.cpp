@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: cinnamon
+
 // Host-side test of src/games/CinnamonCourse.h: Cinnamon Says' levels.
 //
 //   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/cinnamon_course_test.cpp -o cinnamon_course_test && ./cinnamon_course_test

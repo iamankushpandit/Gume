@@ -15,10 +15,7 @@
 #include "ui/Ui.h"
 
 #include "RomanCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& romanAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Roman numerals, both ways round, with the key on the screen.
  *

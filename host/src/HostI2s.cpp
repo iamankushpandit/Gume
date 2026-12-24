@@ -34,6 +34,7 @@ std::mutex deviceLock;
 SDL_AudioDeviceID device = 0;
 bool available = false;   // the first open worked, so a reopen is worth trying
 std::atomic<bool> released{false};
+std::atomic<bool> ending{false};   // shutdown() was called: never opened again
 std::atomic<uint32_t> opens{0};
 int sampleRate = 16000;
 std::atomic<uint8_t> volumePercent{100};
@@ -44,6 +45,7 @@ uint32_t queueLimitBytes() {
 
 /* With deviceLock held. */
 bool openDevice() {
+    if (ending) return false;
     SDL_AudioSpec want{};
     want.freq = sampleRate;
     want.format = AUDIO_S16SYS;
@@ -71,7 +73,11 @@ bool open(int rate) {
     return available;
 }
 
-void setVolume(uint8_t percent) { volumePercent = percent > 100 ? 100 : percent; }
+void setVolume(uint8_t percent, uint8_t) { volumePercent = percent > 100 ? 100 : percent; }
+
+/* SDL's device has a volume of its own only as the desktop's mixer, which
+ * is the computer's and not Braino's to follow. */
+bool takeOutsideVolume(uint8_t&) { return false; }
 
 void release() {
     if (released.exchange(true)) return;
@@ -85,6 +91,13 @@ void release() {
 
 void hold() { released = false; }
 
+void shutdown() {
+    ending = true;   // first: a write waiting for room lets go of the lock
+    std::lock_guard<std::mutex> lock(deviceLock);
+    if (device != 0) SDL_CloseAudioDevice(device);
+    device = 0;
+}
+
 uint32_t openCount() { return opens; }
 
 }   // namespace HostI2s
@@ -97,7 +110,7 @@ esp_err_t i2s_write(i2s_port_t, const void* src, size_t size, size_t* written, T
 
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(ticks);
     for (uint32_t queued; (queued = SDL_GetQueuedAudioSize(device)) > queueLimitBytes();) {
-        if (ticks == 0 || std::chrono::steady_clock::now() >= deadline) return ESP_OK;
+        if (ending || ticks == 0 || std::chrono::steady_clock::now() >= deadline) return ESP_OK;
         /* As long as the excess takes to play, not a fixed poll. */
         const uint32_t bytesPerMs = static_cast<uint32_t>(sampleRate) * 2 * sizeof(int16_t) / 1000;
         const uint32_t ms = (queued - queueLimitBytes()) / (bytesPerMs ? bytesPerMs : 1);

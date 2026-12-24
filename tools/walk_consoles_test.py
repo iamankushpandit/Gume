@@ -1,0 +1,455 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""Start Braino as the consoles that lack something, and check it is missing.
+
+One program serves every Linux and Android console, and what a console lacks
+is in its profile (host/consoles/, host/android/consoles/). The rules have
+host tests; the screens that ask them did not, so a screen that forgot to ask
+would ship (issue 96). tools/walk_test.py walks every screen of a console
+that turns and takes cards. This makes short starts of the others:
+
+  * no profile: a console that turns, and takes cards in a build with card
+    games on. It has everything the others are checked for not having, so a
+    check that could never fail is found out here;
+  * the Raspberry Pi Zero 2 W, whose only screen is a television. Its storage
+    already holds Portrait and a half turn, as one kept from before its
+    Settings lost the control. The setup asks no orientation, Settings offers
+    none, the cable's console refuses both, it is drawn landscape and what
+    was stored is still there;
+  * the Meta Portal+, with --apps: it takes no cards. No page of the tour
+    speaks of them, Expansions is on no launcher and in no player's list, the
+    card's game is nowhere and About has no page about them.
+
+With --apps the first start also gives a player the card's games and reads
+what About and Expansions tell that player before and after.
+
+And, with a stand-in for the program, the start of tools/walk_test.py's own
+Console: a program that dies is reported at once, and one that serves another
+port than it was asked for is stopped and started again.
+
+Run it in Linux or WSL on a test build of host/, as walk_test.py is:
+
+    python3 tools/walk_consoles_test.py build/walk/braino
+    python3 tools/walk_consoles_test.py build/cards/braino --apps out/apps
+
+Exit status 1 if anything failed; every failure is listed at the end.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import walk_test
+from walk_test import Console, Walk, card_titles, stop
+
+ROOT = Path(__file__).resolve().parent.parent
+PANEL = "1280x720"
+PI = ROOT / "host" / "consoles" / "raspberrypi-zero-2-w.conf"
+PORTAL = ROOT / "host" / "android" / "consoles" / "meta-portal-plus.conf"
+WAYS_UP = ("Landscape", "Portrait", "Landscape 180", "Portrait 180")
+ORIENTATION, GAMES, TOUR = 3, 11, 14      # SetupFlow.h's steps, by the numbers they are stored under
+STORED_KEYS = ("layoutMode", "screenFlip")
+# What each place says of games from a card, and says nowhere else.
+TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unticked.")
+ABOUT_CARDS = "Games from a card"
+
+
+class Start(Walk):
+    """One console: what it has, and the walk of the screens that depend on it."""
+
+    def __init__(self, console: Console, shots: Path | None, name: str, turns: bool, cards: bool, titles: dict[str, str]):
+        super().__init__(console, shots)
+        self.name, self.turns, self.cards, self.titles = name, turns, cards, titles
+
+    def at(self, where: str):
+        super().at(f"{self.name}: {where}")
+
+    # ------------------------------------------------------------ what it says
+    def said(self) -> str:
+        """Everything drawn since listen(), as one line: a sentence the
+        screen wrapped is whole again."""
+        return " ".join(self.c.words)
+
+    def listen(self):
+        self.c.words.clear()
+
+    def expect(self, there: bool, want: bool, what: str):
+        if there != want:
+            self.fail(f"{what} is {'missing' if want else 'there'}")
+
+    def cable(self, *lines: str):
+        """Commands that need the PIN, each of which has to be taken."""
+        for line in ("unlock 0000", *lines, "lock"):
+            if not self.c.ask(line).startswith("ok"):
+                self.fail(f"the console refused {line!r}: {self.c.reply!r}")
+
+    # -------------------------------------------------------------- the setup
+    def setup(self):
+        """The setup to its end, by its button to go on, with a second player
+        added over the cable for the lists of games."""
+        self.at("the setup")
+        if not self.wait_screen("Setup", limit=walk_test.START_WAIT):
+            return
+        self.cable("profile-add Ann")
+        met: set[int] = set()
+        tour = ""
+        for _ in range(60):
+            step = self.step()
+            if step == GAMES and step not in met:
+                self.anns_games()
+                self.where = f"{self.name}: the setup"
+            met.add(step)
+            go_on = next((n for n in ("Start", "Next", "Keep 0000", "Yes", "Finish", "Done", "Skip")
+                          if self.find(n) >= 0), None)
+            self.listen()
+            if not go_on or not self.choose(go_on) or self.s["screen"] != "Setup":
+                break
+            if self.step() == TOUR:
+                tour += " " + self.said()
+        if self.s["screen"] == "Setup":
+            self.fail(f"it does not end (on step {self.step()}, with {self.names()})")
+        self.expect(ORIENTATION in met, self.turns, "the step about which way up the screen is")
+        self.expect(GAMES in met, True, "the step about the players' games")
+        if "Every game has a tile." not in tour:
+            self.fail(f"the tour's own words were not read ({tour[:200]!r})")
+        for words in TOUR_CARDS:
+            self.expect(words in tour, self.cards, f"{words!r} in the tour")
+        if not self.cards:
+            self.expect("Expansions" in tour, False, "Expansions in the tour")
+
+    def anns_games(self):
+        """The list Ann's games are given from, one by one. About is ticked,
+        and Expansions where there is one, for tells(). The card's games are
+        not looked for here: a console reads its card once its launcher is up
+        (AppRuntimeWasm.cpp), which on a first run is after this."""
+        self.where = f"{self.name}: a player's list of games"
+        rows = sorted((b["b"] for b in self.boxes if re.fullmatch(r"\d+ of \d+", b["n"])), key=lambda b: b[1])
+        if len(rows) != 2:
+            self.fail(f"not two players to choose games for ({self.names()})")
+            return
+        self.choose(rows[1])
+        self.choose("One by one")
+        listed: set[str] = set()
+        for _ in range(30):
+            page = self.names(False)
+            listed.update(page)
+            for app in ("About", "Expansions"):
+                if self.find(app) >= 0:
+                    self.choose(app)
+            if self.find(">") < 0 or not self.choose(">") or self.names(False) == page:
+                break
+        self.expect("About" in listed, True, "About in a player's list")
+        self.expect("Expansions" in listed, self.cards, "Expansions in a player's list")
+        self.choose("Back")
+        self.choose("Back")
+
+    # ------------------------------------------------------------- the screens
+    def open_app(self, title: str) -> bool:
+        """The app called `title`, from its tile. The apps come after the
+        games, so from the last page back."""
+        self.home()
+        pages = [tiles for _, tiles in self.pages()]
+        for number, tiles in enumerate(reversed(pages)):
+            if number:
+                self.c.press("prev")
+                self.c.settle(0.25)
+            for name, box in tiles:
+                # About's icon is an i, and that is its tile's first word.
+                if name not in (title, "i"):
+                    continue
+                self.listen()
+                self.choose(box)
+                if not self.wait(lambda: self.s["screen"] != "Launcher"):
+                    self.fail(f"{title}'s tile does not open it")
+                    return False
+                if self.s["screen"] == title:
+                    return True
+                self.home()
+        self.fail(f"no tile opens {title}")
+        return False
+
+    def about(self) -> str:
+        """All About says, to its last screen."""
+        self.where = f"{self.name}: About"
+        if not self.open_app("About"):
+            return ""
+        out = self.said()
+        for _ in range(60):
+            at = re.findall(r"\b(\d+)/(\d+)\b", self.said())
+            if at and at[-1][0] == at[-1][1]:
+                self.c.shot(f"{self.name}, About", self.shots)
+                self.home()
+                return out
+            self.listen()
+            self.choose("Next")
+            out += " " + self.said()
+        self.fail("About's counter never came to its last screen")
+        self.home()
+        return out
+
+    def screens(self):
+        """The administrator's: Settings' orientation, the cable's, the way
+        the launcher is drawn, and About's page about cards."""
+        self.be("Admin", admin=True)
+        self.at("Settings")
+        self.choose("gear", True)
+        if self.wait_screen("Settings"):
+            seen: list[str] = []
+            for _ in range(sum(n == "tab" for n in self.names())):
+                seen += self.names(False)
+                self.c.press("tab")
+            if not any(n.startswith("Light: ") for n in seen):
+                self.fail(f"Settings' controls were not read ({seen})")
+            self.expect(any(n.strip("< >") in WAYS_UP for n in seen), self.turns, "the orientation control")
+            self.c.shot(f"{self.name}, Settings", self.shots)
+        self.home()
+        if not self.turns:
+            self.never_turned()
+        words = self.about()
+        if "What the radios do" not in words:
+            self.fail(f"About's own words were not read ({words[:200]!r})")
+        self.expect(ABOUT_CARDS in words, self.cards, "About's page about games from a card")
+        said = self.launcher_says()
+        for title in ("Expansions", *self.titles.values()):
+            self.expect(title in said, self.cards, f"{title} on the administrator's launcher")
+        if not self.cards and self.titles:
+            self.at("giving a player a game from a card, over the cable")
+            self.unlock()
+            for folder in self.titles:
+                if self.c.ask(f"game 1 {folder} on") != "err range unknown game id":
+                    self.fail(f"{folder} is not unknown to the console: {self.c.reply!r}")
+            self.c.ask("lock")
+
+    def launcher_says(self) -> str:
+        """Every word on the launcher that is up, from its first page to its
+        last. Expansions is the last app of all, so a walk that stopped short
+        would find it missing for nothing: the page number has to have
+        reached its end, and About, near it, to have been read."""
+        self.home()
+        self.at("the launcher's words")
+        self.listen()
+        for _ in self.pages():
+            pass
+        said = self.said()
+        pages = re.findall(r"\b(\d+)/(\d+)\b", said)
+        if "About" not in said or not any(at == last for at, last in pages):
+            self.fail(f"the launcher was not read to its last page (pages {pages}, {said[-200:]!r})")
+        return said
+
+    def unlock(self):
+        """The cable's PIN. Without it every command is refused, which would
+        pass for the refusal a check is after."""
+        if not self.c.ask("unlock 0000").startswith("ok"):
+            self.fail(f"the console was not unlocked: {self.c.reply!r}")
+
+    def never_turned(self):
+        """A screen that cannot turn is landscape whatever is stored."""
+        self.at("the orientation it was stored with")
+        for ask, want in (("get layout", 'value="horizontal"'), ("get flip", 'value="off"')):
+            if want not in self.c.ask(ask):
+                self.fail(f"{ask} answered {self.c.reply!r}")
+        self.unlock()
+        for line in ("set layout vertical", "set layout horizontal", "set flip on", "set flip off"):
+            if not self.c.ask(line).startswith("err refused"):
+                self.fail(f"{line!r} was not refused: {self.c.reply!r}")
+        self.c.ask("lock")
+        drawn = [m for line in self.c.lines for m in re.findall(r"^\[launcher\] (\d+)x(\d+)", line)]
+        if not drawn or any(int(w) <= int(h) for w, h in drawn):
+            self.fail(f"the launcher was not drawn landscape ({drawn})")
+
+    # ------------------------------------------------------- what a player reads
+    def tells(self, titles: dict[str, str]):
+        """About's count of the games given, and what an empty Expansions
+        says, to a player with none and then with every one of the card's."""
+        self.be("Ann")
+        self.at("a player with no games from the card")
+        words = self.about()
+        self.where = f"{self.name}: About, to a player with no games from the card"
+        if "Now: none here to play" not in words:
+            self.fail(f"it does not say there are none here to play ({self.about_line(words)!r})")
+        self.where = f"{self.name}: Expansions, to a player with no games from the card"
+        if self.open_app("Expansions"):
+            words = self.said()
+            self.c.shot("Expansions, empty", self.shots)
+            for want in ("No games to show here", "Is the card in? Ask the administrator."):
+                self.expect(want in words, True, repr(want))
+            for title in titles.values():
+                self.expect(title in words, False, f"{title!r}, which nobody gave this player,")
+        self.be("Admin", admin=True)
+        self.at("giving a player the card's games")
+        words = self.about()
+        if f"Now: {len(titles)} from a card, {len(titles)} waiting" not in words:
+            self.fail(f"About does not tell the administrator how many wait ({self.about_line(words)!r})")
+        self.cable(*(f"game 1 {folder} on" for folder in titles))
+        self.be("Ann")
+        self.at("a player who has been given the card's games")
+        words = self.about()
+        want = f"Now: {len(titles)} game{'' if len(titles) == 1 else 's'} given to players"
+        if want not in words:
+            self.fail(f"About does not say {want!r} ({self.about_line(words)!r})")
+        if self.open_app("Expansions"):
+            words = self.said()
+            for title in titles.values():
+                self.expect(title in words, True, f"{title!r} in Expansions")
+            self.expect("No games to show here" in words, False, "'No games to show here'")
+        self.home()
+
+    @staticmethod
+    def about_line(words: str) -> str:
+        """The part of About a failure is about: from its cards' heading on."""
+        at = words.find(ABOUT_CARDS)
+        return words[at:at + 160] if at >= 0 else "no such page"
+
+
+def stored(data: Path) -> dict[str, str]:
+    """The lines of a console's storage that say which way up it was put."""
+    nvs = data / "nvs.txt"
+    found = {}
+    for line in nvs.read_text(encoding="utf-8").splitlines() if nvs.is_file() else []:
+        parts = line.split("\t")
+        if len(parts) > 2 and parts[1] in STORED_KEYS:
+            found[parts[1]] = line
+    return found
+
+
+# A stand-in for braino: it notes each start, says what it is told to serve,
+# and stays or ends. It never says the pairing code is fixed, so a Console
+# that is content with its port stops there, saying so.
+STAND_IN = '''#!/usr/bin/env python3
+import os, sys, time
+port = os.environ["BRAINO_PHONES_PORT"]
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "starts"), "a+") as f:
+    f.write(port + "\\n")
+    f.seek(0)
+    starts = len(f.read().split())
+mode = %r
+if mode == "dies":
+    print("the last thing it said", flush=True)
+    sys.exit(3)
+taken = mode == "always taken" or starts == 1
+print("[phones] serving the controller page on port " + ("8080" if taken else port), flush=True)
+time.sleep(60)
+'''
+
+
+def starting(tmp: Path) -> list[str]:
+    """What Console makes of a program that dies, and of a port that was taken."""
+    print("- walk_test.py's own start, on a stand-in", flush=True)
+    failures = []
+
+    def run(mode: str, port: int | None = None) -> tuple[str, list[str], float]:
+        folder = Path(tempfile.mkdtemp(dir=tmp))
+        program = folder / "braino"
+        program.write_text(STAND_IN % mode, encoding="utf-8")
+        program.chmod(0o755)
+        began, said = time.monotonic(), "nothing"
+        try:
+            Console(str(program), folder, PANEL, port)
+        except RuntimeError as e:
+            said = str(e)
+        return said, (folder / "starts").read_text().split(), time.monotonic() - began
+
+    said, starts, took = run("dies")
+    if "stopped before it served" not in said or "status 3" not in said or "the last thing it said" not in said:
+        failures.append(f"a program that dies at the start is reported as {said!r}")
+    if took > 30:
+        failures.append(f"a program that dies at the start is reported after {took:.0f} seconds")
+    said, starts, _ = run("taken once")
+    if "draws its own pairing code" not in said or len(starts) != 2 or starts[0] == starts[1]:
+        failures.append(f"a taken port is not tried again on another: started on {starts}, and then {said!r}")
+    said, starts, _ = run("always taken", walk_test.free_port())
+    if "leave out --port" not in said or len(starts) != 1:
+        failures.append(f"a taken --port is not said: started on {starts}, and then {said!r}")
+    said, starts, _ = run("always taken")
+    if "no free port" not in said or len(starts) != 5:
+        failures.append(f"ports that are all taken are not given up on: started on {starts}, and then {said!r}")
+    for f in failures:
+        print("  FAIL", f, flush=True)
+    return failures
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("binary")
+    ap.add_argument("--apps", type=Path,
+                    help="a folder of card games, for a build with card games on: as walk_test.py's")
+    ap.add_argument("--shots", type=Path, help="keep a picture of the screens checked here")
+    args = ap.parse_args()
+    titles = card_titles(args.apps) if args.apps else {}
+    if args.shots:
+        args.shots.mkdir(parents=True, exist_ok=True)
+
+    checked = 0
+    with tempfile.TemporaryDirectory(prefix="braino-consoles-", dir=args.shots) as tmp:
+        failures = starting(Path(tmp))
+        plain_stored: dict[str, str] = {}
+        starts = [("no profile", None, True, bool(titles)), ("Raspberry Pi", PI, False, bool(titles))]
+        if titles:
+            starts.append(("Portal+", PORTAL, True, False))
+        for name, profile, turns, cards in starts:
+            data = Path(tmp) / name.replace(" ", "-")
+            data.mkdir()
+            for folder in titles:
+                shutil.copytree(args.apps / folder, data / "apps" / folder)
+            before = {}
+            if not turns:
+                before = plain_stored
+                (data / "nvs.txt").write_text("".join(line + "\n" for line in before.values()), encoding="utf-8")
+            extra = {"BRAINO_WORDS_LOG": "1"}
+            if profile:
+                extra["BRAINO_CONSOLE_PROFILE"] = str(profile)
+            walk = console = None
+            began = time.monotonic()
+            try:
+                console = Console(args.binary, data, PANEL, extra=extra)
+                walk = Start(console, args.shots, name, turns, cards, titles)
+                if profile and not any(l.startswith("[console] ") and str(profile) in l and "not used" not in l
+                                       for l in console.lines):
+                    walk.fail(f"it did not start from {profile.name}")
+                walk.setup()
+                walk.screens()
+                if name == "no profile":
+                    if titles:
+                        walk.tells(titles)
+                    walk.cable("set layout vertical", "set flip on")
+            except (RuntimeError, OSError) as e:
+                if walk is None:
+                    failures.append(f"{name}: {e}")
+                    continue
+                walk.fail(str(e))
+            tail = stop(console, walk)
+            walk.where = f"{name}: what is stored"
+            if name == "no profile":
+                plain_stored = stored(data)
+                if set(plain_stored) != set(STORED_KEYS):
+                    walk.fail(f"Portrait and a half turn were not stored ({plain_stored})")
+            elif before and stored(data) != before:
+                walk.fail(f"the orientation stored was {before}, and is {stored(data)}")
+            print(f"  {name}: {time.monotonic() - began:.0f} seconds", flush=True)
+            checked += walk.checked
+            failures += walk.failures
+            if walk.failures:
+                print("the program's last lines:")
+                print("\n".join("    " + t[:200] for t in tail))
+    print(f"\n{len(starts)} consoles started, {checked} screens checked, {len(failures)} failures")
+    for f in failures:
+        print("  FAIL", f)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

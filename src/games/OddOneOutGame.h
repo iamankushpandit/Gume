@@ -16,10 +16,7 @@
 
 #include "OddOneCourse.h"
 #include "OddOneTimes.h"
-
-struct AppMetadata;
-
-const AppMetadata& oddOneOutAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Odd One Out: a course in seeing a difference. What each level deals, and
  * the guarantee that exactly one card is alone, are in OddOneCourse.h; this

@@ -13,10 +13,7 @@
 #include "engine/Course.h"
 #include "GreCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& greWordsAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * GRE vocabulary trainer: a study mode and a scored quiz.
@@ -26,8 +23,10 @@ const AppMetadata& greWordsAppMetadata();
  * fonts are appropriate here; the 30px minimum touch target is not, and still
  * applies.
  *
- * Word selection is weighted by engine/Progress, so a word that was missed
- * comes back soon and one that is known fades out.
+ * It is a course (engine/Course.h, GreCourse.h): the player's level is kept
+ * between visits, a Course::QuestionDeck deals every word once per pass, and
+ * a word that was missed -- or marked "Didn't" in study -- comes back a few
+ * words later.
  */
 class GreWordsGame : public AppGame {
 public:

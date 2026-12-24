@@ -10,24 +10,15 @@
 #include "PianoGame.h"
 
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 
 /* Score is null: there is nothing to be best at. See PianoGame.h. The field
  * list is positional and the parser in tools/app_registry_parser.py reads it
  * that way, so keep comments out from between the fields. */
-constexpr AppMetadata PIANO_METADATA = {
-    "piano",
-    "Piano",
-    nullptr,
-    "Play a tune.",
-    "Piano",
-    "One octave. Tap a key, hear a note.",
-    nullptr,
-    LauncherIcon::Piano,
-    31,
-    true,
-};
 
 /* Which white key each black key sits between, as an index into the white run.
  * A keyboard has no black key between E-F or B-C, which is the whole reason
@@ -60,10 +51,6 @@ constexpr int16_t CAPTION_H = 22;
 constexpr int16_t MARGIN = 4;
 
 }   // namespace
-
-const AppMetadata& pianoAppMetadata() {
-    return PIANO_METADATA;
-}
 
 const char* PianoGame::title() const {
     return pianoAppMetadata().screenTitle != nullptr
@@ -210,7 +197,7 @@ void PianoGame::drawKey(AppContext& host, uint8_t key, bool lit) const {
                          : blackKeyRect(host, static_cast<uint8_t>(key - WHITE_KEYS));
 
     /* Lit uses the theme's accent rather than a fixed colour, so a key looks
-     * pressed in all nine themes -- including Pocket, which has no hue to
+     * pressed in every theme -- including Pocket, which has no hue to
      * spare and separates by lightness. */
     const uint16_t fill = lit ? Ui::success()
                               : (white ? Ui::rgb(248, 248, 244) : Ui::rgb(24, 24, 28));
@@ -234,7 +221,7 @@ void PianoGame::drawKey(AppContext& host, uint8_t key, bool lit) const {
      * noise -- and on a board with no speaker it is the whole of the feedback. */
     const char* name = white ? WHITE_NAME[key] : BLACK_NAME[key - WHITE_KEYS];
     tft.setTextDatum(BC_DATUM);
-    tft.setTextColor(lit ? Ui::bg() : (white ? Ui::rgb(60, 60, 70) : Ui::rgb(200, 200, 210)),
+    tft.setTextColor(lit ? Ui::inkFor(fill) : (white ? Ui::rgb(60, 60, 70) : Ui::rgb(200, 200, 210)),
                      fill);
     tft.drawString(name, static_cast<int16_t>(r.x + r.w / 2),
                    static_cast<int16_t>(r.y + r.h - 4), 2);
@@ -255,7 +242,7 @@ void PianoGame::renderStatic(AppContext& host) {
     const int16_t h = static_cast<int16_t>(tft.height());
     tft.setTextDatum(BC_DATUM);
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString("Tap the keys", static_cast<int16_t>(tft.width() / 2),
+    tft.drawString(tr("Tap the keys"), static_cast<int16_t>(tft.width() / 2),
                    static_cast<int16_t>(h - 4), 1);
     tft.setTextDatum(TL_DATUM);
 }

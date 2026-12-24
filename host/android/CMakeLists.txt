@@ -42,6 +42,13 @@
 #                                                    which hands the screen to
 #                                                    Android while Braino sleeps
 #                                                    (java/.../BrainoScreen.java)
+#   HostConsoleDetect.cpp (device tree, and       -> src/HostConsoleDetectAndroid.cpp,
+#   /etc/braino/consoles)                            the device's own name against
+#                                                    consoles/*.conf, compiled in
+#   HostCardFolders.cpp ($BRAINO_APPS)            -> src/HostCardFoldersAndroid.cpp,
+#                                                    apps/ on each removable
+#                                                    volume Android has mounted
+#                                                    (java/.../BrainoCards.java)
 # Everything else in host/src/ is the desktop's own file.
 
 cmake_minimum_required(VERSION 3.20)
@@ -59,7 +66,7 @@ endif()
 
 include(../cmake/BrainoSources.cmake)
 
-list(FILTER HOST_SOURCES EXCLUDE REGEX "/host/src/(HostPlatform|HostI2s|HostDrm|HostDevicePose|HostLauncherText|HostWifiOs|HostNimBLE|HostScreenPower|HostDeviceIdentity)\\.cpp$")
+list(FILTER HOST_SOURCES EXCLUDE REGEX "/host/src/(HostPlatform|HostI2s|HostDrm|HostDevicePose|HostLauncherText|HostWifiOs|HostNimBLE|HostScreenPower|HostDeviceIdentity|HostEvdevKeys|HostHotspot|HostConsoleDetect|HostCardFolders)\\.cpp$")
 
 # libcurl for HostNet.cpp's HTTPClient, built here because Android ships none.
 # HTTP only: the time zone lookup (ip-api.com) is plain HTTP, and the update
@@ -128,4 +135,32 @@ target_link_options(braino PRIVATE "-u" "ANativeActivity_onCreate")
 # restart into the same call forever; src/HostSandboxAndroid.cpp answers them
 # as a desktop does instead (-1, EPERM). See that file.
 target_link_options(braino PRIVATE "-Wl,--wrap=settimeofday" "-Wl,--wrap=mount")
+
+# Games from a card, on every Android device: the same runtime as the card
+# images (braino_card_games(), cmake/BrainoSources.cmake). Where they come
+# from is the device's: apps/ on a removable volume -- a microSD card, a USB
+# stick -- and a device with none has no card games (src/HostCardFoldersAndroid.cpp).
+braino_card_games(braino)
+
+# The console profiles an Android device may match (consoles/*.conf; today
+# the Meta Portal+, which takes no cards), compiled in: an app has no
+# /etc/braino/consoles. Each file becomes one string, parsed at start-up by
+# the same HostConsole::parse() the Linux images use.
+file(GLOB ANDROID_CONSOLES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/consoles/*.conf")
+list(SORT ANDROID_CONSOLES)
+set(ANDROID_CONSOLES_H "// Generated from host/android/consoles/*.conf by CMakeLists.txt.\n#pragma once\n")
+string(APPEND ANDROID_CONSOLES_H "static const char* const BRAINO_ANDROID_CONSOLES[] = {\n")
+foreach(conf ${ANDROID_CONSOLES})
+  file(READ "${conf}" CONF_TEXT)
+  string(FIND "${CONF_TEXT}" ")braino\"" CONF_CLASH)
+  if(NOT CONF_CLASH EQUAL -1)
+    message(FATAL_ERROR "${conf} holds )braino\", which ends the string it is compiled into")
+  endif()
+  string(APPEND ANDROID_CONSOLES_H "R\"braino(${CONF_TEXT})braino\",\n")
+endforeach()
+string(APPEND ANDROID_CONSOLES_H "nullptr};\n")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/consoles/BrainoAndroidConsoles.h.new" "${ANDROID_CONSOLES_H}")
+configure_file("${CMAKE_CURRENT_BINARY_DIR}/consoles/BrainoAndroidConsoles.h.new"
+               "${CMAKE_CURRENT_BINARY_DIR}/consoles/BrainoAndroidConsoles.h" COPYONLY)
+target_include_directories(braino PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/consoles")
 target_link_libraries(braino PRIVATE native_app_glue CURL::libcurl android log OpenSLES m)

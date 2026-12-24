@@ -23,6 +23,11 @@
 namespace HostFit {
 
 const bool on = std::getenv("BRAINO_FIT_LOG") != nullptr;
+#if GUME_HOST_TEST_HOOKS
+const bool words = std::getenv("BRAINO_WORDS_LOG") != nullptr;
+#else
+const bool words = false;
+#endif
 
 namespace {
 
@@ -33,6 +38,7 @@ struct Box {
 
 std::deque<std::string> s_measured;   // the last few strings asked about
 std::vector<Box> s_words;             // words on the panel, oldest first
+std::vector<Box> s_outlines;          // outlines on the panel, oldest first
 Box s_fill{0, 0, 0, 0, ""};           // the last box filled
 
 /* The text as a terminal shows it, and its bytes: a Hindi shape has no
@@ -86,12 +92,65 @@ bool covers(const Box& a, const Box& b) {
            a.y + a.h >= b.y + b.h - 2;
 }
 
+bool wholly(const Box& a, const Box& b) {
+    return a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h;
+}
+
+/* Rows (or columns) of `t` that `fill` paints, where it paints some of it
+ * and not all: a word cut by what came after it. */
+int32_t cutBy(const Box& fill, const Box& t) {
+    const int32_t ox = std::min(fill.x + fill.w, t.x + t.w) - std::max(fill.x, t.x);
+    const int32_t oy = std::min(fill.y + fill.h, t.y + t.h) - std::max(fill.y, t.y);
+    if (ox <= 2 || oy <= 0 || covers(fill, t)) return 0;
+    return oy < t.h ? oy : ox;
+}
+
+/* Whether `t` lies across one of the outline's four edges -- a row or a
+ * column the outline was drawn along, inside the outline's own span. Words
+ * wholly inside it, wholly outside it, or a label in a button are not. */
+bool crosses(const Box& o, const Box& t) {
+    if (t.w <= 0 || t.h <= 0) return false;
+    const bool acrossX = t.x < o.x + o.w && t.x + t.w > o.x;
+    const bool acrossY = t.y < o.y + o.h && t.y + t.h > o.y;
+    const auto onRow = [&](int32_t row) { return acrossX && t.y <= row && t.y + t.h > row; };
+    const auto onCol = [&](int32_t col) { return acrossY && t.x <= col && t.x + t.w > col; };
+    return onRow(o.y) || onRow(o.y + o.h - 1) || onCol(o.x) || onCol(o.x + o.w - 1);
+}
+
+void checkOutlines(const Box& t, uint8_t font) {
+    for (const Box& o : s_outlines) {
+        if (crosses(o, t)) {
+            say("outline", t.text, font, 0, "");
+            return;
+        }
+    }
+}
+
+/* A page counter, "3/19" and nothing else: said every time it is drawn, so
+ * a test turning About's pages knows which screen it is on and how many
+ * there are, rather than guessing the end from a picture that did not
+ * change (tools/about_fit_test.py). */
+void noteCounter(const std::string& text) {
+    unsigned at = 0, of = 0;
+    int read = 0;
+    if (std::sscanf(text.c_str(), "%u/%u%n", &at, &of, &read) != 2) return;
+    if (read != static_cast<int>(text.size())) return;
+    std::printf("[fit] counter %u/%u\n", at, of);
+    std::fflush(stdout);
+}
+
 }  // namespace
+
+void wordsNow(const char* text) { std::printf("[words] %s\n", shown(text).c_str()); }
 
 void filledNow(int32_t x, int32_t y, int32_t w, int32_t h) {
     const Box box{x, y, w, h, ""};
+    for (size_t i = s_outlines.size(); i-- > 0;) {
+        if (wholly(box, s_outlines[i])) s_outlines.erase(s_outlines.begin() + static_cast<long>(i));
+    }
     for (size_t i = s_words.size(); i-- > 0;) {
         const Box& t = s_words[i];
+        if (const int32_t by = cutBy(box, t)) say("under", t.text, 0, by, "");
         /* Most of it gone is gone: a button's corners are round. */
         const int32_t ox = std::min(x + w, t.x + t.w) - std::max(x, t.x);
         const int32_t oy = std::min(y + h, t.y + t.h) - std::max(y, t.y);
@@ -100,6 +159,26 @@ void filledNow(int32_t x, int32_t y, int32_t w, int32_t h) {
         }
     }
     if (w >= 12 && h >= 10) s_fill = box;
+}
+
+void outlinedNow(int32_t x, int32_t y, int32_t w, int32_t h) {
+    s_outlines.push_back(Box{x, y, w, h, ""});
+    if (s_outlines.size() > 64) s_outlines.erase(s_outlines.begin());
+}
+
+void groundNow(int32_t x, int32_t y, int32_t w, int32_t h) {
+    if (s_words.empty()) return;
+    /* drawnNow() has just recorded the line being drawn, at its cell; its
+     * ground says how tall its ink really is. */
+    Box& me = s_words.back();
+    const int32_t top = std::min(me.y, y), foot = std::max(me.y + me.h, y + h);
+    me.y = top;
+    me.h = foot - top;
+    const Box ground{x, y, w, h, ""};
+    for (size_t i = 0; i + 1 < s_words.size(); ++i) {
+        if (const int32_t by = cutBy(ground, s_words[i])) say("under", s_words[i].text, 0, by, me.text);
+    }
+    checkOutlines(me, 0);
 }
 
 void measuredNow(const char* text) {
@@ -113,6 +192,7 @@ void drawnNow(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, i
               int32_t clipX, int32_t clipY, int32_t clipW, int32_t clipH) {
     if (text == nullptr || *text == '\0' || w <= 0) return;
     const std::string now = text;
+    noteCounter(now);
 
     /* Ui::fitted() leaves a '.' where it cut, having measured the whole. */
     if (now.size() > 1 && now.back() == '.') {
@@ -154,6 +234,7 @@ void drawnNow(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, i
     }
 
     const Box me{x, y, w, h, now};
+    checkOutlines(me, font);
     for (size_t i = s_words.size(); i-- > 0;) {
         const Box t = s_words[i];
         const int32_t ox = std::min(x + w, t.x + t.w) - std::max(x, t.x);

@@ -58,6 +58,22 @@ void setBrightness(float level);
 
 }   // namespace HostAndroidScreen
 
+/* Braino's volume as Android's media volume (HostSystemVolumeAndroid.cpp),
+ * behind HostI2s's volume calls. */
+namespace HostAndroidVolume {
+
+/* Braino's level, 0..`ceiling` (the board's slider travel). Returns at once;
+ * the media volume follows within a third of a second. */
+void set(uint8_t percent, uint8_t ceiling);
+/* True once Android's media volume carries the level, so the samples go
+ * out at full scale. False where Android will not let an app set it. */
+bool control();
+/* True once per level set outside Braino -- the volume keys, the system's
+ * slider -- and at start, with the device's own level, in Braino's terms. */
+bool takeOutside(uint8_t& percent);
+
+}   // namespace HostAndroidVolume
+
 /* The accelerometer behind DevicePose (HostDevicePoseAndroid.cpp). Its
  * events come in on the looper's LOOPER_ID_USER, so pump() hands them over. */
 namespace HostAndroidPose {

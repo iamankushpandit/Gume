@@ -11,6 +11,12 @@
 #include "MoneyArt.h"
 #include "MoneyLayout.h"
 #include "ui/ClockArt.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
+
+#include <string.h>
+
+using Lang::tr;
 
 using namespace MoneyLayout;
 
@@ -66,6 +72,7 @@ int16_t partsWidth(Ui::Renderer& tft, uint8_t cur, const Part* parts, uint8_t n,
 void drawParts(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t cur, const Part* parts, uint8_t n,
                uint8_t font, uint16_t ink, uint16_t bg) {
     int16_t x = static_cast<int16_t>(cx - partsWidth(tft, cur, parts, n, font) / 2);
+    ink = Ui::readOn(ink, bg);   // the answer's green, red and yellow, on any theme's ground
     tft.setTextColor(ink, bg);
     tft.setTextDatum(ML_DATUM);
     for (uint8_t i = 0; i < n; ++i) {
@@ -85,6 +92,43 @@ void drawParts(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t cur, const Par
         x = static_cast<int16_t>(x + tft.textWidth(buf, font));
     }
     tft.setTextDatum(TL_DATUM);
+}
+
+/* A translated sentence with amounts in it, as Parts: the format has one %s
+ * where each drawn amount goes, so a translation puts the amount where its own
+ * word order wants it rather than where English's pieces had it. */
+struct Sentence {
+    static constexpr uint8_t MAX_AMOUNTS = 2;
+    char text[MAX_AMOUNTS + 1][96];
+    Part parts[2 * MAX_AMOUNTS + 1];
+    uint8_t n = 0;
+};
+
+void compose(Sentence& s, const char* format, const int32_t* amounts, uint8_t count) {
+    s.n = 0;
+    uint8_t texts = 0;
+    uint8_t used = 0;
+    const char* from = format;
+    auto piece = [&](const char* to) {
+        const size_t span = static_cast<size_t>(to - from);
+        if (span == 0 || texts > Sentence::MAX_AMOUNTS) return;
+        char* out = s.text[texts++];
+        /* Cut short, a piece still ends between characters. */
+        const size_t n = span < sizeof(s.text[0]) ? span : LangText::safeLength(from, sizeof(s.text[0]) - 1);
+        memcpy(out, from, n);
+        out[n] = '\0';
+        s.parts[s.n++] = Part{out, -1};
+    };
+    const char* c = format;
+    for (; *c != '\0'; ++c) {
+        if (c[0] == '%' && c[1] == 's' && used < count && used < Sentence::MAX_AMOUNTS) {
+            piece(c);
+            s.parts[s.n++] = Part{nullptr, amounts[used++]};
+            from = c + 2;
+            ++c;
+        }
+    }
+    piece(c);
 }
 
 void drawAmount(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t cur, uint32_t v, uint8_t font,
@@ -271,14 +315,22 @@ void MoneyGame::drawMake(Ui::Renderer& tft) const {
     drawPile(tft, l.makeBox, makeCoins_, makeCount_, l.makeRowPitch, c.radius, c.pitch, c.centred, c.font);
     const uint8_t cur = round_.currency;
     if (l.builtY == 0) {
-        const Part parts[4] = {{"Make ", -1}, {nullptr, round_.target}, {"   Built ", -1}, {nullptr, built_}};
-        drawParts(tft, static_cast<int16_t>(w / 2), l.makeLineY, cur, parts, 4, l.makeLineFont, Ui::text(), Ui::bg());
+        Sentence line;
+        const int32_t amounts[2] = {round_.target, built_};
+        compose(line, tr("Make %s   Built %s"), amounts, 2);
+        drawParts(tft, static_cast<int16_t>(w / 2), l.makeLineY, cur, line.parts, line.n, l.makeLineFont, Ui::text(),
+                  Ui::bg());
     } else {
         /* Portrait: the target large, what is built so far under it. */
-        const Part make[2] = {{"Make ", -1}, {nullptr, round_.target}};
-        drawParts(tft, static_cast<int16_t>(w / 2), l.makeLineY, cur, make, 2, l.makeLineFont, Ui::text(), Ui::bg());
-        const Part built[2] = {{"Built ", -1}, {nullptr, built_}};
-        drawParts(tft, static_cast<int16_t>(w / 2), l.builtY, cur, built, 2, 2, Ui::muted(), Ui::bg());
+        Sentence make;
+        const int32_t target = round_.target;
+        compose(make, tr("Make %s"), &target, 1);
+        drawParts(tft, static_cast<int16_t>(w / 2), l.makeLineY, cur, make.parts, make.n, l.makeLineFont, Ui::text(),
+                  Ui::bg());
+        Sentence built;
+        const int32_t sofar = built_;
+        compose(built, tr("Built %s"), &sofar, 1);
+        drawParts(tft, static_cast<int16_t>(w / 2), l.builtY, cur, built.parts, built.n, 2, Ui::muted(), Ui::bg());
     }
 
     const MC::Level& lv = MC::levelOf(cur, round_.level);
@@ -295,9 +347,9 @@ void MoneyGame::drawMake(Ui::Renderer& tft) const {
                      l.trayCoins.radius, l.trayCoins.font);
         }
     }
-    Ui::drawButton(tft, l.clear, "Clear", Ui::surface(), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, l.clear, tr("Clear"), Ui::surface(), Ui::outline(), Ui::text(), false, 2);
     const bool done = roundComplete_;
-    Ui::drawButton(tft, l.done, "Done", done ? GREEN : BLUE, Ui::outline(), done ? TFT_BLACK : TFT_WHITE, false, 2);
+    Ui::drawButton(tft, l.done, tr("Done"), done ? GREEN : BLUE, Ui::outline(), done ? TFT_BLACK : TFT_WHITE, false, 2);
 }
 
 void MoneyGame::drawMore(Ui::Renderer& tft) const {
@@ -316,7 +368,7 @@ void MoneyGame::drawMore(Ui::Renderer& tft) const {
             fill = RED;
             text = TFT_BLACK;
         }
-        Ui::drawButton(tft, moreRect(i, w, h), i == 0 ? "Left" : "Right", fill, Ui::outline(), text, false,
+        Ui::drawButton(tft, moreRect(i, w, h), i == 0 ? Lang::trc("a side", "Left") : Lang::trc("a side", "Right"), fill, Ui::outline(), text, false,
                        l.moreFont);
     }
 }
@@ -352,7 +404,7 @@ void MoneyGame::drawChange(Ui::Renderer& tft) const {
     }
     tft.setTextColor(Ui::muted(), Ui::surface());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString("Price", static_cast<int16_t>(tag.x + 2), static_cast<int16_t>(tag.y + tag.h + 4), 1);
+    tft.drawString(tr("Price"), static_cast<int16_t>(tag.x + 2), static_cast<int16_t>(tag.y + tag.h + 4), 1);
 
     uint8_t paid[MC::MAX_PILE];
     const uint8_t n = MC::paidPieces(cur, round_.paid, paid, MC::MAX_PILE);
@@ -364,7 +416,7 @@ void MoneyGame::drawChange(Ui::Renderer& tft) const {
     /* The pile's own box is part of the card: draw it in the card's colour. */
     tft.drawRoundRect(pay.x, pay.y, pay.w, pay.h, 6, Ui::surface());
     tft.setTextColor(Ui::muted(), Ui::surface());
-    tft.drawString("You pay", static_cast<int16_t>(pay.x + 4), static_cast<int16_t>(pay.y + pay.h + 2), 1);
+    tft.drawString(tr("You pay"), static_cast<int16_t>(pay.x + 4), static_cast<int16_t>(pay.y + pay.h + 2), 1);
 }
 
 /* "Which money do you use?" and the six, each with one of its notes behind
@@ -374,7 +426,7 @@ void MoneyGame::drawPicker(Ui::Renderer& tft) const {
     const bool tall = h > w;
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(MC_DATUM);
-    tft.drawString("Which money do you use?", static_cast<int16_t>(w / 2), PICK_TITLE_Y, 2);
+    tft.drawString(tr("Which money do you use?"), static_cast<int16_t>(w / 2), PICK_TITLE_Y, 2);
     for (uint8_t i = 0; i < MC::CURRENCY_COUNT; ++i) {
         const Rect r = pickerRect(i, w, h);
         const MC::Currency& c = MC::currency(i);
@@ -394,13 +446,20 @@ void MoneyGame::drawPicker(Ui::Renderer& tft) const {
         tft.setTextColor(Ui::text(), Ui::panel());
         tft.setTextDatum(ML_DATUM);
         const int16_t tx = static_cast<int16_t>(r.x + 54);
+        /* A translated name can be wider than the button the English was
+         * laid out for: font 1 where font 2 does not fit, cut where neither
+         * does. In portrait the code on the right keeps its room. */
+        const int16_t room = static_cast<int16_t>(r.x + r.w - (tall ? 40 : 6) - tx);
+        const uint8_t nameFont = tft.textWidth(tr(c.name), 2) <= room ? 2 : 1;
+        char name[64];
+        Ui::fitInto(tft, tr(c.name), name, sizeof(name), room, nameFont);
         if (tall) {
-            tft.drawString(c.name, tx, iconY, 2);
+            tft.drawString(name, tx, iconY, nameFont);
             tft.setTextColor(Ui::muted(), Ui::panel());
             tft.setTextDatum(MR_DATUM);
             tft.drawString(c.code, static_cast<int16_t>(r.x + r.w - 10), iconY, 1);
         } else {
-            tft.drawString(c.name, tx, static_cast<int16_t>(iconY - 7), 2);
+            tft.drawString(name, tx, static_cast<int16_t>(iconY - 7), nameFont);
             tft.setTextColor(Ui::muted(), Ui::panel());
             tft.drawString(c.code, tx, static_cast<int16_t>(iconY + 11), 1);
         }
@@ -410,17 +469,17 @@ void MoneyGame::drawPicker(Ui::Renderer& tft) const {
 
 void MoneyGame::drawHeader(Ui::Renderer& tft) const {
     const int16_t w = tft.width();
-    char buf[24];
+    char buf[72];
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(round_.level));
+    snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(round_.level));
     tft.drawString(buf, 8, 35, 2);
-    snprintf(buf, sizeof(buf), "Score %u", static_cast<unsigned>(score_));
+    snprintf(buf, sizeof(buf), tr("Score %u"), static_cast<unsigned>(score_));
     tft.drawString(buf, 8, 51, 1);
     tft.setTextDatum(TR_DATUM);
-    snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
+    snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 35, 2);
-    snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(bestStreak_));
+    snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(bestStreak_));
     tft.drawString(buf, static_cast<int16_t>(w - 8), 51, 1);
     /* The chip: the sign and the code, pressed to choose again. */
     const Rect chip = chipRect(w);
@@ -458,41 +517,44 @@ void MoneyGame::renderDynamic(AppContext& host) {
     /* The line under the header: the question, a new level's name over its
      * first question, or how the answer went. */
     const int16_t cx = static_cast<int16_t>(w / 2);
-    char buf[40];
+    char buf[3 * (MC::LEVEL_LINE_MAX + 12)];
     switch (line_) {
         case Line::Right: {
-            const Part p{"Correct - tap for the next", -1};
+            const Part p{tr("Correct - tap for the next"), -1};
             drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, GREEN, Ui::bg());
             break;
         }
         case Line::Wrong:
             if (round_.mode == MC::Mode::More) {
-                snprintf(buf, sizeof(buf), "The %s pile is worth more - tap", round_.more == 0 ? "left" : "right");
-                const Part p{buf, -1};
+                const Part p{round_.more == 0 ? tr("The left pile is worth more - tap")
+                                              : tr("The right pile is worth more - tap"),
+                             -1};
                 drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, RED, Ui::bg());
             } else {
-                const Part parts[3] = {{"It is ", -1}, {nullptr, round_.target}, {" - tap for the next", -1}};
-                drawParts(tft, cx, l.lineY, currency_, parts, 3, 1, RED, Ui::bg());
+                Sentence line;
+                const int32_t target = round_.target;
+                compose(line, tr("It is %s - tap for the next"), &target, 1);
+                drawParts(tft, cx, l.lineY, currency_, line.parts, line.n, 1, RED, Ui::bg());
             }
             break;
         case Line::MakeShort: {
-            const Part p{"Not that amount - try again", -1};
+            const Part p{tr("Not that amount - try again"), -1};
             drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, RED, Ui::bg());
             break;
         }
         case Line::MakeFewer: {
-            const Part p{"Right amount - now use fewer", -1};
+            const Part p{tr("Right amount - now use fewer"), -1};
             drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, RED, Ui::bg());
             break;
         }
         case Line::Prompt:
         default:
             if (banner_) {
-                MC::levelLine(currency_, round_.level, buf, sizeof(buf));
+                MC::levelLine(currency_, round_.level, buf, sizeof(buf), Lang::tr);
                 const Part p{buf, -1};
                 drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, YELLOW, Ui::bg());
             } else {
-                const Part p{MC::prompt(round_), -1};
+                const Part p{MC::prompt(round_, Lang::tr), -1};
                 drawParts(tft, cx, l.lineY, currency_, &p, 1, 1, Ui::muted(), Ui::bg());
             }
             break;

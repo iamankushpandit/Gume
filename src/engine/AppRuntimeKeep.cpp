@@ -9,13 +9,19 @@
 
 #include "AppRuntime.h"
 
+#include <string.h>
+
 #include "engine/NearbyPlay.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
+#if GUME_CARD_GAMES
+#include "wasm/WasmApp.h"
+#include "wasm/WasmShelf.h"
+#endif
 
 /* What the console keeps for a player between two visits to a game: the game
- * itself, until the console is switched off, and the level they have reached
- * in it, for good.
+ * itself, until another is opened or the console is switched off, and the level
+ * they have reached in it, for good.
  *
  * Both live here rather than in the games because both are one rule for
  * forty games. A game says only whether it has something worth coming back
@@ -143,18 +149,32 @@ bool BrainoApp::storeCourseLevel(const char* id, uint8_t track, uint8_t level) {
 
 /* ---- the game a player left ---------------------------------------------
  *
- * Asked as the screen is left, before end(): end() is where a game hands
+ * Every read and write of kept_ goes through an index from keptIndex(), and
+ * KeptGames::Table ignores any index outside it. A card game's listing has
+ * metadata, so it is a "catalog app", but its launcher index is 0xFF: it
+ * used to be made the arena's game, and opening a built-in game after it
+ * then wrote kept_[255], far past the table. Asking whether app IS the
+ * registry's playable entry at its index -- not only whether the index is in
+ * range -- keeps any other definition, whatever index it carries, out. */
+uint8_t BrainoApp::keptIndex(const AppDefinition& app) {
+    if (!app.isCatalogApp()) return 0xFF;
+    const uint8_t i = app.launcherIndex();
+    if (i >= PLAYABLE_APP_COUNT || &playableAppAt(i) != &app) return 0xFF;
+    return i;
+}
+
+/* Asked as the screen is left, before end(): end() is where a game hands
  * things back, and the answer is about the game as it stood. */
 void BrainoApp::noteGameLeft() {
-    if (activeApp_ == nullptr || !activeApp_->isCatalogApp() || activeGame_ == &carryOn_ ||
-        activeGame_ == &splash_) {
+    if (activeApp_ == nullptr || activeGame_ == &carryOn_ ||
+        activeGame_ == &splash_ || activeGame_ == &compat_) {
         return;
     }
-    KeptGame& kept = kept_[activeApp_->launcherIndex()];
-    kept.how = pressedInGame_ ? activeGame_->keepsGame() : Game::Keep::No;
-    kept.profile = board_.activeProfile();
-    kept.epoch = board_.playersEpoch();
-    kept.leftAtMs = millis();
+    /* Nothing is kept of an app with no entry: a system app or a game from
+     * a card. */
+    kept_.left(keptIndex(*activeApp_),
+               pressedInGame_ ? activeGame_->keepsGame() : Game::Keep::No,
+               board_.activeProfile(), board_.playersEpoch(), millis());
 }
 
 /* A kept game is its player's. Another player opening the same game gets a
@@ -163,36 +183,47 @@ void BrainoApp::noteGameLeft() {
  * players after them move down a slot, and a slot number alone would hand
  * the game to whoever now sits in it. */
 Game::Keep BrainoApp::keptHow(const AppDefinition& app) {
-    if (!app.isCatalogApp()) {
-        return Game::Keep::No;
-    }
-    KeptGame& kept = kept_[app.launcherIndex()];
-    if (kept.how != Game::Keep::No &&
-        (kept.profile != board_.activeProfile() || kept.epoch != board_.playersEpoch())) {
-        kept.how = Game::Keep::No;
-    }
-    return kept.how;
+    return kept_.keptFor(keptIndex(app), board_.activeProfile(), board_.playersEpoch());
 }
 
 /* Straight back into a game that asked for no question. */
 void BrainoApp::resumeKept(const AppDefinition& app) {
-    KeptGame& kept = kept_[app.launcherIndex()];
-    const uint32_t awayMs = millis() - kept.leftAtMs;
-    kept.how = Game::Keep::No;
+    const uint32_t awayMs = kept_.take(keptIndex(app), millis());
     enterApp(app, true, awayMs);
 }
 
 /* The one way onto a game's screen: begun, or taken up where it was left. */
+Game& BrainoApp::gameFor(const AppDefinition& app) {
+    /* One game at a time lives in the games' arena (engine/ScreenArena.h).
+     * Opening another builds it in place of the last one, so the last one can
+     * no longer be carried on: its instance is gone. Only the last game left
+     * is held in RAM -- the owner's decision of 2026-12-21. A game that saves
+     * itself (the board games) is read back by its begin() as after a power
+     * cut; any other starts afresh.
+     *
+     * Only a game built in the arena takes it. A game from a card runs in an
+     * instance of its own (WasmApp), so it replaces nothing there: the game
+     * left before it can still be carried on after it. */
+    kept_.built(keptIndex(app));
+    return app.game(games_);
+}
+
 void BrainoApp::enterApp(const AppDefinition& app, bool carryOn, uint32_t awayMs) {
-    activeGame_ = &app.game(games_);
+    activeGame_ = &gameFor(app);
     view_ = View::Game;
     activeApp_ = &app;
     /* Only playable games are announced. Opening Settings or System Info is
      * nobody else's business, and a system screen has no score to share. */
-    NearbyPlay::setActiveApp(board_, app.isCatalogApp() ? &app : nullptr);
+    bool announced = app.isCatalogApp();
+#if GUME_CARD_GAMES
+    /* SPIKE: an app from the card is a game too, known on the air by the
+     * index NearbyPlay::setSpikeGameIndex() gave it. */
+    announced = announced || WasmShelf::runsWasm(app);
+#endif
+    NearbyPlay::setActiveApp(board_, announced ? &app : nullptr);
     Watchdog::setContext(app.title());
     applyRotation(rotationForActiveScreen());
-    heapAtLaunch_ = ESP.getFreeHeap();
+    heapAtLaunch_ = Watchdog::screenHeap();
     /* Somebody is asking this console for a game of this very app. The notice
      * that said so is how the player got here, and the game's lobby is where
      * it can be answered -- so the screen is begun, not taken up: begin() is
@@ -251,7 +282,7 @@ void BrainoApp::askCarryOn(const AppDefinition& app) {
     NearbyPlay::setActiveApp(board_, &app);
     Watchdog::setContext(app.title());
     applyRotation(rotationForActiveScreen());
-    heapAtLaunch_ = ESP.getFreeHeap();
+    heapAtLaunch_ = Watchdog::screenHeap();
     activeGame_->begin(*this);
     pressedInGame_ = false;
     activeGame_->requestRender();
@@ -263,14 +294,14 @@ void BrainoApp::askCarryOn(const AppDefinition& app) {
  * is the active app, untouched until the splash is done. */
 void BrainoApp::showSplash(const AppDefinition& app) {
     leaveActiveGame();
-    splash_.offer(app, app.game(games_));
+    splash_.offer(app, gameFor(app));
     activeGame_ = &splash_;
     view_ = View::Game;
     activeApp_ = &app;
     NearbyPlay::setActiveApp(board_, &app);
     Watchdog::setContext(app.title());
     applyRotation(rotationForActiveScreen());
-    heapAtLaunch_ = ESP.getFreeHeap();
+    heapAtLaunch_ = Watchdog::screenHeap();
     activeGame_->begin(*this);
     pressedInGame_ = false;
     activeGame_->requestRender();
@@ -284,9 +315,88 @@ void BrainoApp::settleSplash() {
     if (activeGame_ != &splash_ || activeApp_ == nullptr || !splash_.done()) {
         return;
     }
-    const AppDefinition& app = *activeApp_;
+    const AppDefinition* app = activeApp_;
+#if GUME_CARD_GAMES
+    /* A game from a card is asked about again, by its name: it may have been
+     * taken from this player since its tile was pressed, and its entry on
+     * the shelf may be another game's by now. */
+    if (WasmShelf::runsWasm(*app)) {
+        app = openCardGameRefused() ? nullptr : WasmShelf::forFile(wasmApp().chosen());
+    }
+#endif
     leaveActiveGame();      // the splash is a screen like any other
-    proceedInto(app);
+    if (app == nullptr) {
+        goHome();
+        return;
+    }
+    proceedInto(*app);
+}
+
+/* In the game's place, when this console does not play it. The game is the
+ * active app -- its title is in the top bar, and a wake from sleep comes
+ * back here through launch() -- but it is never built, so the games' arena
+ * and whatever game a player left in it are not touched. It is not on the
+ * air as the game being played: nobody is playing it. */
+void BrainoApp::showCompatibilityFrom(const AppDefinition& app) {
+    const AppDefinition* back = activeApp_;
+    showCompatibility(app);
+    compatBack_ = back;
+}
+
+void BrainoApp::showCompatibility(const AppDefinition& app) {
+    compatBack_ = nullptr;
+    leaveActiveGame();
+    compat_.offer(app);
+    NearbyPlay::setActiveApp(board_, nullptr);
+#if GUME_CARD_GAMES
+    /* Not opened, but the game this page is about, for the question asked of
+     * a card game on the way back from an idle (openCardGameRefused()). */
+    if (WasmShelf::holds(app)) wasmApp().choose(WasmShelf::fileOf(app));
+#endif
+    activeGame_ = &compat_;
+    view_ = View::Game;
+    activeApp_ = &app;
+    Watchdog::setContext(app.title());
+    applyRotation(rotationForActiveScreen());
+    heapAtLaunch_ = Watchdog::screenHeap();
+    activeGame_->begin(*this);
+    pressedInGame_ = false;
+    activeGame_->requestRender();
+    activeGame_->render(*this);
+    activeGame_->clearDirty();
+}
+
+/* The launcher's search, from the magnifier on its rail. Nobody's app: like
+ * the launcher it stands in front of, it follows the owner's layout. A
+ * result is opened by the screen itself, through openApp(). */
+void BrainoApp::openSearch() {
+    if (setupOpen_) return;
+    leaveActiveGame();
+    NearbyPlay::setActiveApp(board_, nullptr);
+    Watchdog::setContext("Search");
+    activeGame_ = &search_;
+    activeApp_ = nullptr;
+    view_ = View::Game;
+    applyRotation(rotationForActiveScreen());
+    heapAtLaunch_ = Watchdog::screenHeap();
+    activeGame_->begin(*this);
+    pressedInGame_ = false;
+    activeGame_->requestRender();
+    activeGame_->render(*this);
+    activeGame_->clearDirty();
+}
+
+/* Read after every update() of the Compatibility screen. */
+void BrainoApp::settleCompatibility() {
+    if (activeGame_ != &compat_ || !compat_.done()) {
+        return;
+    }
+    if (const AppDefinition* back = compatBack_) {
+        compatBack_ = nullptr;
+        launch(*back);
+        return;
+    }
+    goHome();
 }
 
 /* "Play Chess? -- ANNA wants to play." in front of the game, on the same
@@ -340,9 +450,7 @@ void BrainoApp::settleCarryOn() {
         return;
     }
     const AppDefinition& app = *activeApp_;
-    KeptGame& kept = kept_[app.launcherIndex()];
-    const uint32_t awayMs = millis() - kept.leftAtMs;
-    kept.how = Game::Keep::No;
+    const uint32_t awayMs = kept_.take(keptIndex(app), millis());
     board_.playSound(Sound::Select);
     leaveActiveGame();      // the question is a screen like any other
     enterApp(app, choice == CarryOnScreen::Choice::CarryOn, awayMs);

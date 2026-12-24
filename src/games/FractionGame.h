@@ -15,10 +15,7 @@
 #include "ui/Ui.h"
 
 #include "FractionsCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& fractionAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Fractions: a course in naming, finding, comparing and working with
  * fractions. The levels and the wrong answers are in FractionsCourse.h;

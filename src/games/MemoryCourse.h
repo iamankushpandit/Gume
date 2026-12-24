@@ -13,6 +13,7 @@
 #include <stdio.h>
 
 #include "engine/Course.h"
+#include "ui/Lang.h"
 
 /* WHAT MEMORY TEACHES, LEVEL BY LEVEL.
  *
@@ -49,9 +50,9 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Six cards", 2, 3},     {"Eight cards", 2, 4}, {"Twelve cards", 3, 4},
-    {"Sixteen cards", 4, 4}, {"Twenty cards", 4, 5}, {"Full board", 4, 6},
-    {"Lookalikes", 4, 6},    {"Belong together", 4, 6},
+    {Lang::key("Six cards"), 2, 3},     {Lang::key("Eight cards"), 2, 4}, {Lang::key("Twelve cards"), 3, 4},
+    {Lang::key("Sixteen cards"), 4, 4}, {Lang::key("Twenty cards"), 4, 5}, {Lang::key("Full board"), 4, 6},
+    {Lang::key("Lookalikes"), 4, 6},    {Lang::key("Belong together"), 4, 6},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -63,10 +64,11 @@ inline uint8_t pairsFor(uint8_t level) {
     return static_cast<uint8_t>(levelOf(level).rows * levelOf(level).cols / 2);
 }
 
-constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 30 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 90;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* The best (fewest moves) is a number about one board size; only the full

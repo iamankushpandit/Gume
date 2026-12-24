@@ -58,6 +58,13 @@ const char* trc(const char* context, const char* english);
  *  translations have it. Does nothing: `{Lang::key("Sound"), ...}`. */
 constexpr const char* key(const char* english) { return english; }
 
+/** What a pure header -- one the host tests build without the tables --
+ *  is handed to translate the text it composes: the game passes Lang::tr,
+ *  a test leaves it as asIs. Name the parameter `tr`, so that the tools find
+ *  the strings it is called on: `void levelLine(..., Lang::Words tr = Lang::asIs)`. */
+using Words = const char* (*)(const char*);
+inline const char* asIs(const char* english) { return english; }
+
 /** Word `n` of a translated list written as one string of words with spaces
  *  between them, so that a translator sees the months as twelve and not as
  *  "Mar" and "May". Empty past the last. Not word(): the Arduino core has a
@@ -68,6 +75,14 @@ void nthWord(const char* list, uint8_t n, char* out, size_t size);
  *  height, and more in Hindi, whose vowel signs stand above and below the
  *  line. Wrapped text steps by this and never by a typed-in number. */
 int16_t lineHeight(uint8_t font);
+
+/** How far this language's letters stand above a line's cell, and below it,
+ *  at a panel font: 0 where they keep inside it. A line drawn at y inks from
+ *  y - above() to y + the cell + below(), and paints its ground over all of
+ *  it, so two lines closer than that take the tops or the feet off each
+ *  other. lineHeight() is the cell and both. */
+int16_t above(uint8_t font);
+int16_t below(uint8_t font);
 
 /** Whether the current language's text is taller than the font's cell. */
 bool tall();

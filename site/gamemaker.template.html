@@ -1,0 +1,348 @@
+<!doctype html>
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Braino! game maker</title>
+<meta name="description" content="Make a game for Braino on your own computer, with a free coding model that runs there too. What it is, what it is not, how to install it on Windows, FydeOS or ChromeOS and how to use it.">
+<meta property="og:title" content="The Braino! game maker">
+<meta property="og:description" content="Make a game for Braino on your own computer, with a free coding model. No account, no subscription.">
+<meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#0b0c10; --ink-2:#14161c; --line:rgba(255,255,255,.14);
+    --yellow:#ffd600; --fg:#fff; --muted:rgba(255,255,255,.66);
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --gutter:clamp(20px,5vw,72px);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--fg);font-family:var(--font);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  img{display:block;max-width:100%;height:auto}
+  h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+
+  {{NAV_CSS}}
+
+  .hero{padding:8vh var(--gutter) 3vh;max-width:1100px}
+  .hero h1{font-size:clamp(42px,6.4vw,96px);font-weight:900;letter-spacing:-.05em;line-height:.95;color:var(--yellow)}
+  .hero p{margin-top:24px;font-size:clamp(18px,1.6vw,22px);color:var(--muted);max-width:760px}
+  .hero p b{color:var(--fg)}
+  .hero .meta{margin-top:18px;font-size:15px;color:var(--muted)}
+  .get{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .get a{display:inline-block;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700;font-size:16px}
+  .get a.main{background:var(--yellow);color:var(--ink)}
+  .get a.alt{box-shadow:inset 0 0 0 1.5px var(--line)}
+  .toc{margin:26px 0 0;font-size:16px;color:var(--muted)}
+  .toc a{color:var(--fg)}
+
+  article{max-width:900px;padding:2vh var(--gutter) 10vh}
+  article h2{margin:72px 0 14px;font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em;scroll-margin-top:110px}
+  article h3{margin:34px 0 10px;font-size:22px}
+  article p{margin:12px 0}
+  article ul,article ol{padding-left:24px}
+  article li{margin:8px 0}
+  article code{font-family:var(--mono);font-size:.86em;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+  pre{margin:14px 0;overflow:auto;background:#000;border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px var(--line)}
+  pre code{background:none;padding:0;font-size:14px;line-height:1.55;color:#e6e6e6;white-space:pre}
+  .note{margin:18px 0;padding:14px 18px;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px}
+  .note b{color:var(--yellow)}
+  .needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin:18px 0;padding:0;list-style:none}
+  .needs li{margin:0;padding:12px 14px;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px}
+  .needs li b{display:block;color:var(--yellow);font-size:18px;line-height:1.25;margin-bottom:4px}
+  figure{margin:20px 0 8px}
+  figure img{border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+  figure a{display:block}
+  figcaption{margin-top:10px;font-size:15px;color:var(--muted)}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pair img{image-rendering:pixelated}
+  @media (max-width:640px){.pair{grid-template-columns:1fr}}
+  ol.steps{counter-reset:s;list-style:none;padding-left:0}
+  ol.steps > li{counter-increment:s;position:relative;padding-left:46px;margin:26px 0}
+  ol.steps > li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--yellow);color:var(--ink);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .expect{color:var(--muted);font-size:16px}
+  .expect b{color:var(--fg)}
+
+  footer{padding:60px var(--gutter) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
+  footer a{color:#fff}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+{{COUNTER_SCRIPT}}
+</head>
+<body>
+
+{{NAV}}
+
+<main>
+<header class="hero">
+  <h1>Make a game for Braino.</h1>
+  <p>
+    The game maker turns a few sentences into a game a Braino console plays from
+    a microSD card. A free coding model <b>on your own computer</b> writes it;
+    no account, no subscription, and after the first download no internet.
+  </p>
+  <div class="get">
+    <a class="main" {{DOWNLOAD:gamemaker-windows-exe}}>Download for Windows</a>
+    <a class="alt" {{DOWNLOAD:gamemaker-windows-sha256}}>Its SHA-256</a>
+    <a class="alt" href="#fydeos">On FydeOS or ChromeOS</a>
+  </div>
+  <p class="meta">Windows 10 or 11, 64-bit, or the Linux environment of FydeOS or ChromeOS &middot; a small installer (20 MB on Windows), then about 5.5 GB on first start &middot; Braino v{{VERSION}}</p>
+  <p class="toc"><a href="#what-it-is">What it is</a> &middot; <a href="#what-it-is-not">What it is not</a> &middot; <a href="#install">How to install</a> &middot; <a href="#fydeos">On FydeOS</a> &middot; <a href="#use">How to use</a> &middot; <a href="#sends">What it sends</a></p>
+</header>
+
+<article>
+  <h2 id="what-it-is">What it is</h2>
+  <ul>
+    <li><b>A page in your browser, served by your own computer to itself</b>, at
+      <code>127.0.0.1</code>. Nothing else on your network can reach it.</li>
+    <li><b>You describe a game; a coding model writes it.</b> The model is
+      Qwen2.5-Coder (Apache-2.0), and it runs on this computer through
+      llama.cpp. It writes one C file against the calls a card game may make.</li>
+    <li><b>It compiles and checks what was written</b>: that it is a card game,
+      that it fits in a card game&rsquo;s size and memory, and that its files
+      carry their licence and nothing that identifies a person or a device.</li>
+    <li><b>It packs the game as a folder for a card.</b> Copy the folder to a
+      microSD card, and every console that takes card games has it on its
+      launcher: the ESP32 boards with a card slot, the RG40XX V, and the
+      Raspberry Pi with a USB card reader. Nothing is flashed and the console&rsquo;s own firmware does not
+      change.</li>
+    <li><b>It can get your game ready to offer to Braino</b>, under the
+      project&rsquo;s contribution terms, if you want everyone to have it.</li>
+  </ul>
+  <figure>
+    <a href="assets/gamemaker-new.png"><img src="assets/gamemaker-new.png" width="1280" height="1240" loading="lazy" alt="The game maker's page: A new game, with seven questions about what the game needs, who will play it, the idea in a box, and the title, subtitle and one line about it"></a>
+    <figcaption>A new game: what it needs first, then the idea, the title and one line about it. The list in the middle says which consoles will play it.</figcaption>
+  </figure>
+
+  <h2 id="what-it-is-not">What it is not</h2>
+  <ul>
+    <li><b>Not quick.</b> On a laptop processor with the usual model, one round
+      of writing took <b>about an hour</b> (measured: 54 minutes for the first,
+      70 for a change). It runs on the processor alone, not on a graphics
+      card, so a faster processor is what makes it quicker.</li>
+    <li><b>Not right first time.</b> A small model on your own computer writes a
+      small game that works more often than the game you meant. Expect to ask for
+      changes, one at a time, and to read the result on a console.</li>
+    <li><b>Not for big games.</b> A quiz, a counting game, pressing things
+      before time runs out, a small board like noughts and crosses: yes.
+      Chess, a long story or a game with many screens: no. A card game is small by
+      rule, too: 64 KB of program and 48 KB of memory.</li>
+    <li><b>Not a way to see the game on Windows or FydeOS.</b> The installed game maker
+      writes, compiles, checks and packs a game, but it cannot open it on the
+      consoles&rsquo; screens, because that needs the PC build of Braino, which
+      runs on Linux. You see your game by putting the card in a console. A game
+      that compiled can still stop on its first frame there; if it does, say so
+      in the Change box.</li>
+    <li><b>Not a service.</b> There is no account, nothing in the cloud and
+      nobody else&rsquo;s computer involved. Your games stay on your computer
+      until you copy them somewhere.</li>
+    <li><b>Not signed.</b> The installer has no code-signing certificate, so
+      Windows warns about it. Its SHA-256 is how you know it is the file the
+      release published.</li>
+  </ul>
+  <div class="pair">
+    <figure>
+      <img src="assets/gamemaker-applecount-rg40xxv.png" width="640" height="480" loading="lazy" alt="A game called Apple Count on the RG40XX V: a title, the words Tap the red circle as often as you can, Best 0, and three orange buttons numbered 1, 2 and 3">
+    </figure>
+    <figure>
+      <img src="assets/gamemaker-applecount-board.png" width="640" height="480" loading="lazy" alt="The same game on a 320 by 240 board: a score, a timer and a green circle to tap">
+    </figure>
+  </div>
+  <p class="expect">
+    <b>What two rounds made.</b> Asked for <i>a tree of 1 to 10 apples and three
+    number buttons</i>, the usual model&rsquo;s first round compiled and stopped
+    on its first frame on every console. After one change it played on every
+    console, on the RG40XX V (left) and a 320&times;240 board (right), but as a
+    menu of three buttons and a circle to tap, with no apples. Getting the game
+    you meant takes more rounds than that.
+  </p>
+
+  <h3>What it needs</h3>
+  <ul class="needs">
+    <li><b>Windows 10 or 11</b>64-bit, on an Intel or AMD processor</li>
+    <li><b>Or FydeOS or ChromeOS</b>with its Linux environment turned on, on x86_64 or ARM64</li>
+    <li><b>16 GB of memory</b>for the usual model; with under 10 GB it takes a smaller one</li>
+    <li><b>About 8 GB of disk</b>once everything is downloaded and unpacked</li>
+    <li><b>The internet once</b>about 5.5 GB, the first time it starts</li>
+    <li><b>No administrator</b>it installs for you alone</li>
+  </ul>
+  <p>On macOS or Ubuntu the same game maker runs from a copy of the repository:
+    <code>sh tools/game_maker/setup.sh</code>, then
+    <code>sh tools/game_maker/start.sh</code>. Its
+    <a href="{{REPO}}/blob/main/tools/game_maker/README.md">README</a> says what
+    each part needs.</p>
+
+  <h2 id="install">How to install</h2>
+  <ol class="steps">
+    <li><b>Download two files</b> into your Downloads folder:
+      <a {{DOWNLOAD:gamemaker-windows-exe}}>the installer</a>
+      and <a {{DOWNLOAD:gamemaker-windows-sha256}}>its SHA-256</a>.
+      The release&rsquo;s <code>SHA256SUMS.txt</code> lists the same checksum.</li>
+    <li><b>Check the download.</b> Open PowerShell (Start, type
+      <i>PowerShell</i>) and paste this. It prints <code>True</code> when the
+      installer is the file the release published, and <code>False</code> if it
+      is not; then delete it and download it again.
+      <pre><code>cd "$env:USERPROFILE\Downloads"
+$f = "braino-{{VERSION}}-game-maker-windows-x64.exe"
+(Get-FileHash $f).Hash -eq (Get-Content "$f.sha256").Split(" ")[0]</code></pre></li>
+    <li><b>Open the installer. Windows will stop it.</b> Because it is not
+      signed, the first time it opens Windows shows a blue window titled
+      <i>Windows protected your PC</i>, with only a <b>Don&rsquo;t run</b>
+      button. Choose <b>More info</b> under the text; the window then names the
+      file and shows <b>Run anyway</b>. Choose <b>Run anyway</b>. Your browser
+      may ask once more whether to keep the file; keep it.</li>
+    <li><b>Follow the installer.</b> It asks for no administrator and installs
+      into your own folder,
+      <code>%LOCALAPPDATA%\Programs\Braino Game Maker</code>, about 80 MB. At the
+      end, leave <i>Start the game maker</i> ticked and choose Finish. From then
+      on it is <b>Braino! Game Maker</b> in the Start menu.
+      <figure>
+        <a href="assets/gamemaker-installer.png"><img src="assets/gamemaker-installer.png" width="798" height="615" loading="lazy" alt="The installer's first page: Welcome to the Braino! Game Maker Setup Wizard. It installs the game maker for you alone, and on its first start shows how much more it needs to download, 5.5 GB at most, and downloads nothing until you press its button. Next and Cancel."></a>
+        <figcaption>The installer&rsquo;s first page. Yours names the release you downloaded.</figcaption>
+      </figure></li>
+    <li><b>Two windows open.</b> A black window is the game maker running:
+      close it to stop it. The page opens in your browser.</li>
+    <li><b>Get this computer ready.</b> The first time, the page lists what it
+      still needs, the coding model and the compiler, with each one&rsquo;s size
+      and where it comes from, and how much disk it needs. <b>Nothing is
+      downloaded until you press the button.</b> Then a bar shows each step and
+      each file. On a fast connection it is about half an hour; a download that
+      is cut off carries on the next time you press it. Every file is checked
+      against a checksum before it is used.
+      <figure>
+        <a href="assets/gamemaker-ready.png"><img src="assets/gamemaker-ready.png" width="1280" height="860" loading="lazy" alt="The game maker's first start: Get this computer ready, a table of six downloads with their sizes and where they come from, 5.5 GB in all, a warning about the disk space it needs, and a button Download them (5.5 GB)"></a>
+        <figcaption>The first start. The sizes and the free disk are this computer&rsquo;s; yours says its own.</figcaption>
+      </figure></li>
+    <li><b>To remove it</b>, uninstall <b>Braino! Game Maker</b> in Windows&rsquo;
+      Settings, under Apps. It removes what it installed and what it downloaded.
+      It asks twice: whether to delete the coding model (4.7 GB; keep it if you
+      may install again), and whether to delete the games you made.</li>
+  </ol>
+
+  <h2 id="fydeos">On FydeOS and ChromeOS</h2>
+  <p>The game maker runs in their Linux environment, and its page opens in
+    the browser, as on Windows. It installs from one small script, for you
+    alone and without sudo. <span class="expect">It has been tried in Debian
+    and Ubuntu, not yet on a FydeOS computer.</span></p>
+  <ol class="steps">
+    <li><b>Turn on the Linux environment.</b> In Settings, find
+      <i>Linux development environment</i> (under <i>Developers</i>, in
+      <i>About</i> or <i>Advanced</i>) and choose <b>Turn on</b>. Give it at
+      least 15 GB of disk.</li>
+    <li><b>Download and check it.</b> Open the <b>Terminal</b> app, choose
+      <b>penguin</b>, and paste this. The third line prints <code>OK</code>
+      when the file is the one the release published.
+      <pre><code>curl -LO {{REPO}}/releases/download/v{{VERSION}}/braino-{{VERSION}}-game-maker-fydeos.sh
+curl -LO {{REPO}}/releases/download/v{{VERSION}}/braino-{{VERSION}}-game-maker-fydeos.sh.sha256
+sha256sum -c braino-{{VERSION}}-game-maker-fydeos.sh.sha256</code></pre>
+      Or download <a {{DOWNLOAD:gamemaker-fydeos-sh}}>the installer</a>
+      and <a {{DOWNLOAD:gamemaker-fydeos-sha256}}>its SHA-256</a>,
+      and drag both into <i>Linux files</i> in the Files app.</li>
+    <li><b>Install it.</b> In the Terminal:
+      <pre><code>sh braino-{{VERSION}}-game-maker-fydeos.sh</code></pre>
+      It installs into <code>~/.local/share/braino-game-maker</code>, about
+      290 MB with its Python. It downloads one thing itself, that Python: CPython from
+      python-build-standalone on github.com, about 57 MB (45 MB on ARM),
+      checked against its checksum. When it finishes, it opens the page.</li>
+    <li><b>From then on it is in the launcher.</b> <b>Braino! Game Maker</b>,
+      among the Linux apps, opens the page in the browser.
+      <b>Stop Braino! Game Maker</b> stops it.</li>
+    <li><b>Get this computer ready.</b> The first start is the same as on
+      Windows: a list of what it still needs, each one&rsquo;s size and where
+      it comes from, and the disk it needs. <b>Nothing is downloaded until
+      you press the button.</b> With the usual model it is about 5.5 GB:
+      Python packages from pypi.org (45 MB), the compiler from github.com and
+      storage.googleapis.com (780 MB), three libraries (8 MB) and llama.cpp
+      (24 MB) from github.com, FreeType from download.savannah.gnu.org (4 MB)
+      and the coding model from huggingface.co (4.7 GB). Unpacked, it takes
+      about 7.3 GB.</li>
+    <li><b>To remove it</b>, run this in the Terminal; the launcher&rsquo;s
+      own Uninstall does not work for it. It removes what it installed and
+      what it downloaded, and asks twice, as on Windows: whether to delete
+      the coding model, and whether to delete the games you made.
+      <pre><code>sh ~/.local/share/braino-game-maker/tools/game_maker/installer/fydeos/uninstall.sh</code></pre></li>
+  </ol>
+
+  <h2 id="use">How to use</h2>
+  <ol class="steps">
+    <li><b>Say what your game needs.</b> Choose <b>+ A new game</b>. Tick only
+      what the game cannot be played without: drawing with a finger, dragging,
+      quick taps, typing, telling colours apart, a fast screen. The list below the
+      questions says which consoles will play it and which will show it dimmed.
+      Most games need none of them, and then every console plays them.</li>
+    <li><b>Describe the game, and name it.</b> Say what is on the screen, what
+      the player presses, how they score and when it ends. Give it a title, a
+      subtitle that is a short sentence ending in a full stop, and one line about
+      it: those are what the launcher shows. Choose <b>Make it</b>.</li>
+    <li><b>Wait for it.</b> <i>What it is doing</i> on the left shows the model
+      reading, then writing, then the compile and the checks. <span class="expect">On
+      a laptop expect about an hour. You can leave it; closing the browser does
+      not stop it; closing the black window does, or on FydeOS <b>Stop Braino!
+      Game Maker</b>.</span></li>
+    <li><b>Ask for a change, one at a time.</b> In <b>1. Change it</b>, say
+      what is wrong or what to add: <i>the apples are missing</i>, <i>make the
+      buttons bigger</i>. One change a round works; three at once usually does
+      not.
+      <figure>
+        <a href="assets/gamemaker-change.png"><img src="assets/gamemaker-change.png" width="1280" height="520" loading="lazy" alt="The game Apple Count open in the game maker, with five steps along the top: Change it, See it, Checks, Put it on a card, Send it; a change is typed in the box"></a>
+      </figure></li>
+    <li><b>Run the checks.</b> <b>3. Checks</b> runs the game&rsquo;s own
+      checks and the ones the repository holds every game&rsquo;s files to. The
+      rest run on GitHub if you send the game. <b>2. See it</b> needs the PC
+      build of Braino, which the installed game maker does not have, so it says so.</li>
+    <li><b>Put it on a card, and play it.</b> <b>4. Put it on a card</b> shows
+      the folder to copy. Copy the whole <code>apps</code> folder to the top of a
+      microSD card formatted FAT32 and put the card in a console. The game is the
+      administrator&rsquo;s at first: give it to a player in <b>Profiles &rarr;
+      Edit &rarr; Games</b>. Its scores stay in its own folder on the card.
+      <figure>
+        <a href="assets/gamemaker-card.png"><img src="assets/gamemaker-card.png" width="1280" height="740" loading="lazy" alt="Put it on a card: the folder to copy, what the console makes of the game's listing, and three things only a real console shows: colours, speed and how pressing feels"></a>
+      </figure>
+      <span class="expect">Look at it on the console, not only here: its colours, its speed and how
+      pressing it feels are only true there.</span></li>
+    <li><b>If you want everyone to have it, send it.</b> <b>5. Send it</b>
+      shows the contribution terms. Once you accept them it packs a zip with the
+      game, its commit message and the text for a pull request, and lists the
+      five steps on GitHub&rsquo;s own page: fork, unzip, upload into
+      <code>wasm</code>, commit to a new branch, open the pull request. It needs
+      a GitHub account; the game maker itself never uploads anything.</li>
+  </ol>
+
+  <h2 id="sends">What it sends</h2>
+  <p>
+    The game maker reaches the internet only for the first-start download, and
+    only when its button is pressed: Python packages from pypi.org, the compiler
+    from github.com and storage.googleapis.com, three libraries from github.com,
+    FreeType from download.savannah.gnu.org, llama.cpp from github.com and the
+    coding model from huggingface.co. After that it talks to nothing but the
+    model on this computer. It is not part of the console, and adds nothing to
+    what a console sends; a game from a card has no way to send anything at all.
+    The console&rsquo;s own list is on the <a href="privacy.html">Privacy</a> page.
+  </p>
+</article>
+</main>
+
+<footer>
+  <span>Braino! v{{VERSION}} &middot; page generated {{BUILT}}</span>
+  <span>
+    <a href="index.html">Home</a> &middot;
+    <a href="{{REPO}}/blob/main/tools/game_maker/README.md">The game maker&rsquo;s README</a> &middot;
+    <a href="{{REPO}}/issues">Open an issue</a> &middot;
+    <a href="https://github.com/iamankushpandit">iamankushpandit</a> &middot; GPL-3.0-or-later
+  </span>
+</footer>
+</body>
+</html>

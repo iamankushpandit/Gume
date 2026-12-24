@@ -9,6 +9,8 @@
 
 #include "Board.h"
 #include "DevicePose.h"
+#include "ScreenOrientation.h"
+#include "ScreenTurns.h"
 
 #include "ui/Ui.h"
 
@@ -43,9 +45,11 @@ uint8_t Board::displayRotation() const {
 }
 
 bool Board::drawBmp(const char* path, int16_t x, int16_t y, int16_t maxW, int16_t maxH) {
-    if (!sdMounted_) {
+    if (!sdHold()) {
         return false;
     }
+    /* One answer to every way out of here: the card is given back. */
+    struct LetGo { ~LetGo() { Board::sdLetGo(); } } letGo;
     File bmp = SD.open(path, FILE_READ);
     if (!bmp) {
         return false;
@@ -115,7 +119,20 @@ bool Board::drawBmp(const char* path, int16_t x, int16_t y, int16_t maxW, int16_
  *
  * With Auto on and a pose settled (autoRotating()), both answer from the
  * device's pose instead of the stored choice; the stored choice is left as it
- * was, for when Auto is turned off. */
+ * was, for when Auto is turned off. Where the screen cannot turn at all
+ * (ScreenTurns::possible() false: a television), both answer unflipped
+ * landscape, and again the stored choice is left alone -- a Raspberry Pi
+ * that kept Portrait from before its Settings lost the control is drawn
+ * landscape without anything being written. ScreenOrientation::seen() is
+ * the rule, pure and host-tested. */
+namespace {
+ScreenOrientation::Reading poseReading() {
+    const DevicePose::Pose p = DevicePose::current();
+    return {p == DevicePose::Pose::Portrait || p == DevicePose::Pose::PortraitFlipped,
+            p == DevicePose::Pose::LandscapeFlipped || p == DevicePose::Pose::PortraitFlipped};
+}
+}  // namespace
+
 bool Board::autoRotate() {
     if (!autoRotCached_) {
         cachedAutoRot_ = prefs_.getBool("autoRotate", true);
@@ -124,7 +141,17 @@ bool Board::autoRotate() {
     return cachedAutoRot_;
 }
 
+/* Turning Auto off while the pose is deciding keeps the screen where it is:
+ * the way the device is held now becomes the stored choice. That is what the
+ * header's rotation lock means by "stop turning", and it is the same for
+ * Settings (which then stores the position picked over it) and the serial
+ * console, so the three cannot disagree about what Auto off leaves behind. */
 void Board::setAutoRotate(bool on) {
+    if (!on && autoRotating()) {
+        const ScreenOrientation::Reading held = poseReading();
+        setLayoutMode(held.portrait ? LayoutMode::Vertical : LayoutMode::Horizontal);
+        setScreenFlipped(held.flipped);
+    }
     prefs_.putBool("autoRotate", on);
     cachedAutoRot_ = on;
     autoRotCached_ = true;
@@ -135,19 +162,28 @@ bool Board::autoRotating() {
            DevicePose::current() != DevicePose::Pose::Unknown;
 }
 
-Board::LayoutMode Board::layoutMode() {
-    if (autoRotating()) {
-        const DevicePose::Pose p = DevicePose::current();
-        return (p == DevicePose::Pose::Portrait || p == DevicePose::Pose::PortraitFlipped)
-                   ? LayoutMode::Vertical
-                   : LayoutMode::Horizontal;
-    }
+bool Board::storedPortrait() {
     if (!layoutCached_) {
         cachedLayout_ = prefs_.getUChar("layoutMode", static_cast<uint8_t>(LayoutMode::Horizontal));
         layoutCached_ = true;
     }
-    return cachedLayout_ == static_cast<uint8_t>(LayoutMode::Vertical) ? LayoutMode::Vertical
-                                                                      : LayoutMode::Horizontal;
+    return cachedLayout_ == static_cast<uint8_t>(LayoutMode::Vertical);
+}
+
+bool Board::storedFlipped() {
+    if (!flipCached_) {
+        cachedFlip_ = prefs_.getBool("screenFlip", false);
+        flipCached_ = true;
+    }
+    return cachedFlip_;
+}
+
+Board::LayoutMode Board::layoutMode() {
+    const bool pose = autoRotating();
+    const ScreenOrientation::Reading seen = ScreenOrientation::seen(
+        ScreenTurns::possible(), pose, pose ? poseReading() : ScreenOrientation::Reading{false, false},
+        {storedPortrait(), false});
+    return seen.portrait ? LayoutMode::Vertical : LayoutMode::Horizontal;
 }
 
 void Board::setLayoutMode(LayoutMode mode) {
@@ -157,15 +193,12 @@ void Board::setLayoutMode(LayoutMode mode) {
 }
 
 bool Board::screenFlipped() {
-    if (autoRotating()) {
-        const DevicePose::Pose p = DevicePose::current();
-        return p == DevicePose::Pose::LandscapeFlipped || p == DevicePose::Pose::PortraitFlipped;
-    }
-    if (!flipCached_) {
-        cachedFlip_ = prefs_.getBool("screenFlip", false);
-        flipCached_ = true;
-    }
-    return cachedFlip_;
+    const bool pose = autoRotating();
+    return ScreenOrientation::seen(
+               ScreenTurns::possible(), pose,
+               pose ? poseReading() : ScreenOrientation::Reading{false, false},
+               {false, storedFlipped()})
+        .flipped;
 }
 
 void Board::setScreenFlipped(bool flipped) {

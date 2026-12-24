@@ -30,6 +30,10 @@ constexpr uint8_t MAX_LETTERS = 36;   // the longest alphabet (Russian, 33), '#'
  * the rest -- filed together after the games, behind a gear rather than
  * among them, so the first tile anybody sees is a game. */
 constexpr char SYSTEM = '*';
+/* The stop above the letters: not a letter and not a page, the launcher's
+ * search (engine/SearchScreen.h). It is first[] 0 like the letter after it,
+ * so onPage() never lights it. */
+constexpr char SEARCH = '?';
 constexpr int16_t MIN_PITCH = 13;     // the selector's 12px, and a pixel of daylight
 constexpr int16_t MAX_PITCH = 40;     // past this a rail of few letters is a ladder of gaps
 constexpr uint8_t MAX_COLS = 2;

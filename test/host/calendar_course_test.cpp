@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: calendar
+
 // Host-side test of src/games/CalendarCourse.h: the two tracks of Calendar,
 // their levels and the questions each asks. The header is pure C++, and this
 // file is what proves it, since it will not compile otherwise.

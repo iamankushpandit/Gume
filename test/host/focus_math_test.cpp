@@ -85,6 +85,23 @@ int main() {
     const int up = FocusMath::stepBeyond(boxes, n, boxes[SHOW], -1);
     CHECK(up >= LOCK && boxes[up].header);
 
+    /* A player's menu: two buttons, one as wide as both, two more. The wide
+     * one's middle is off to the side of every other, and each must still
+     * stop on it rather than step over it. */
+    Box menu[5] = {box(63, 74, 208, 107), box(216, 74, 362, 107), box(63, 116, 362, 149),
+                   box(63, 158, 208, 191), box(216, 158, 362, 191)};
+    CHECK(FocusMath::step(menu, 5, menu[0], 0, 1) == 2);
+    CHECK(FocusMath::step(menu, 5, menu[1], 0, 1) == 2);
+    CHECK(FocusMath::step(menu, 5, menu[3], 0, -1) == 2);
+    CHECK(FocusMath::step(menu, 5, menu[4], 0, -1) == 2);
+    CHECK(FocusMath::step(menu, 5, menu[2], 0, 1) >= 3);
+
+    /* A flag quiz: the level button in the middle of the top, the gear in the
+     * corner above it. Up from the right-hand answer is the level button. */
+    Box quiz[3] = {box(216, 197, 420, 221), box(176, 41, 250, 56), box(408, 6, 425, 23, true)};
+    CHECK(FocusMath::step(quiz, 3, quiz[0], 0, -1) == 1);
+    CHECK(FocusMath::step(quiz, 3, quiz[1], 0, 1) == 0);
+
     std::printf("focus_math_test: all checks passed\n");
     return 0;
 }

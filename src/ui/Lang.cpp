@@ -111,6 +111,16 @@ int16_t lineHeight(uint8_t font) {
                                 (tall() ? LANG_TALL_ABOVE[i] + LANG_TALL_BELOW[i] : 0));
 }
 
+int16_t above(uint8_t font) {
+    const uint8_t i = font == 1 ? 0 : (font == 2 ? 1 : 2);
+    return tall() ? LANG_TALL_ABOVE[i] : 0;
+}
+
+int16_t below(uint8_t font) {
+    const uint8_t i = font == 1 ? 0 : (font == 2 ? 1 : 2);
+    return tall() ? LANG_TALL_BELOW[i] : 0;
+}
+
 /* The generator files every title a second time under this context: its place
  * in three digits, then its letter. */
 int16_t sortRank(const char* title, uint16_t& letter) {

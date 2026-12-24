@@ -16,6 +16,8 @@ Rect board_{0, 0, 0, 0};
 Rect also_{0, 0, 0, 0};
 bool boardLive_ = false;
 Rect overlay_{0, 0, 0, 0};
+Rect lock_{0, 0, 0, 0};
+Rect pageOn_{0, 0, 0, 0};
 
 bool empty(const Rect& r) { return r.w <= 0 || r.h <= 0; }
 
@@ -36,7 +38,19 @@ void setOverlayStops(const Rect& overlay) { overlay_ = overlay; }
 
 void clearOverlayStops() { overlay_ = Rect{0, 0, 0, 0}; }
 
+void setLockStops(const Rect& button) { lock_ = button; }
+
+void setPageOn(const Rect& button) { pageOn_ = button; }
+
+bool pageOn(Rect& button) {
+    button = pageOn_;
+    return !empty(pageOn_);
+}
+
 StopRule stopRuleAt(int16_t cx, int16_t cy) {
+    if (!empty(lock_)) {
+        return lock_.contains(cx, cy) ? StopRule::Unstated : StopRule::Quiet;
+    }
     if (!empty(overlay_)) {
         return overlay_.contains(cx, cy) ? StopRule::Unstated : StopRule::Quiet;
     }

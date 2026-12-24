@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+# What Linux builds and runs is checked out with Linux line endings, on every
+# machine: Buildroot's Config.in and .mk files, the images' scripts and the
+# console profiles are read in WSL and copied into a card image as they are,
+# and a carriage return in one stops the build or changes a setting's value.
+host/** text=auto eol=lf
+wasm/** text=auto eol=lf
+*.sh text eol=lf
+
+# Other people's licence texts, kept byte for byte as each project ships
+# them: tools/third_party.py records each one's SHA-256, and a line-ending
+# conversion on checkout would be a change to somebody else's file.
+tools/third_party/licences/** -text

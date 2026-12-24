@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Android
+
+# Android is built, never published (the owner's decision of 2026-12-21,
+# which replaced "no Android in CI"): the library for both processors and
+# the Java beside it are compiled with the runner's own NDK and SDK, and
+# that is all. No APK is packed, signed, kept or attached to anything; the
+# APK is still a hand build (host/android/build.ps1). It is here because
+# the NDK's Clang refuses things GCC lets through, and the first such
+# error was found by hand on the day of a release.
+#
+# Called, never started on its own: by ci.yml on every pull request that
+# reaches the PC build, and by release.yml on the tag before anything is
+# published. One definition, so the release cannot compile Android
+# differently from a pull request. It uploads nothing.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build; empty for the caller's own"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install Ninja
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ninja-build
+
+      - name: Build libbraino.so for both processors
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          [ -d "$NDK" ] || { echo "::error::this runner has no Android NDK"; exit 1; }
+          echo "NDK: $NDK"
+          for abi in arm64-v8a armeabi-v7a; do
+            cmake -S host/android -B "build/android/$abi" -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
+            cmake --build "build/android/$abi"
+          done
+
+      - name: Compile the Java beside it
+        run: |
+          JAR="$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -n 1)"
+          [ -f "$JAR" ] || { echo "::error::this runner has no Android platform"; exit 1; }
+          echo "android.jar: $JAR"
+          mkdir -p build/android/classes
+          find host/android/java -name '*.java' -print0 |
+            xargs -0 javac --release 8 -nowarn -Xlint:-options -cp "$JAR" -d build/android/classes

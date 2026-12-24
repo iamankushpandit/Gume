@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* WHAT FRACTIONS TEACHES, LEVEL BY LEVEL.
  *
  * The game asked three kinds of question in an order taken from the visit's
@@ -100,18 +102,18 @@ struct Level {
 
 /* Pools: 8, 12, 32, 56, 154, 68, 24, drawn, drawn, 114, 154, 88. */
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Halves and quarters", 8},
-    {"Thirds", 12},
-    {"Fifths, sixths, eighths", 32},
-    {"One piece each", 56},
-    {"Same bottom number", 154},
-    {"Same top number", 68},
-    {"Equal fractions", 24},
-    {"Compare any two", 0},
-    {"Compare without pies", 0},
-    {"A fraction of a number", 114},
-    {"Add and take away", 154},
-    {"More than one whole", 88},
+    {Lang::key("Halves and quarters"), 8},
+    {Lang::key("Thirds"), 12},
+    {Lang::key("Fifths, sixths, eighths"), 32},
+    {Lang::key("One piece each"), 56},
+    {Lang::key("Same bottom number"), 154},
+    {Lang::key("Same top number"), 68},
+    {Lang::key("Equal fractions"), 24},
+    {Lang::key("Compare any two"), 0},
+    {Lang::key("Compare without pies"), 0},
+    {Lang::key("A fraction of a number"), 114},
+    {Lang::key("Add and take away"), 154},
+    {Lang::key("More than one whole"), 88},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -121,10 +123,12 @@ inline uint16_t poolSize(uint8_t level) { return LEVELS[clampLevel(level) - 1].p
 inline bool numbered(uint8_t level) { return poolSize(level) > 0; }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
+/* The longest English level line, in characters: what the test holds every
+ * one to. A buffer for a translated one takes three times this. */
 constexpr uint8_t LEVEL_LINE_MAX = 34;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 struct Question {
@@ -145,24 +149,24 @@ struct Question {
 };
 
 /* The line above the question. */
-inline const char* prompt(const Question& q) {
+inline const char* prompt(const Question& q, Lang::Words tr = Lang::asIs) {
     switch (q.mode) {
-        case Mode::NameThePie: return q.level == 7 ? "Pick the simplest form" : "Pick the matching fraction";
-        case Mode::FindThePie: return q.level == 7 ? "Pick the same amount, cut smaller" : "Pick the matching pie";
-        case Mode::Compare: return "Which fraction is bigger?";
+        case Mode::NameThePie: return q.level == 7 ? tr("Pick the simplest form") : tr("Pick the matching fraction");
+        case Mode::FindThePie: return q.level == 7 ? tr("Pick the same amount, cut smaller") : tr("Pick the matching pie");
+        case Mode::Compare: return tr("Which fraction is bigger?");
         case Mode::Written:
-        default: return "Work it out";
+        default: return tr("Work it out");
     }
 }
 
 /* A written question: "3/4 of 12", "3/8 + 2/8", "7/4 as a mixed number". */
-inline int questionText(const Question& q, char* out, size_t len) {
+inline int questionText(const Question& q, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     char a[12];
     char b[12];
     text(q.a, a, sizeof(a));
     text(q.b, b, sizeof(b));
     switch (q.op) {
-        case 0: return snprintf(out, len, "%s of %s", a, b);
+        case 0: return snprintf(out, len, tr("%s of %s"), a, b);
         case 1: return snprintf(out, len, "%s + %s", a, b);
         case 2: return snprintf(out, len, "%s - %s", a, b);
         default: return snprintf(out, len, "%s = ?", a);

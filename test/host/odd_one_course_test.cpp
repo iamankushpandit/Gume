@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: oddone
+
 // Host-side test of src/games/OddOneCourse.h: the levels of Odd One Out and
 // the grids each one deals. The header is pure C++, and this file is what
 // proves it, since it will not compile otherwise.
@@ -22,6 +24,11 @@
 // asks; the odd card is bigger and smaller, up and down, about equally often;
 // it is in each of the nine places; sizes stay readable on a card; and on the
 // ignore-the-rest levels the cards really do differ among themselves.
+// And with colour left out -- a panel with none, or a player who cannot tell
+// two of them apart -- the odd card is still alone in something: a colour
+// round's odd card, and no other card, carries the mark, and holeDrawn()
+// draws it on both of those and nowhere else, so on a colour panel in any
+// other theme a colour round still asks the colour.
 // And OddOneTimes.h: a saved blob of an unknown version starts over; the
 // fastest per level is kept only when beaten and the chart is shown against
 // the one before; bars scale to the longer time and never vanish; the
@@ -62,13 +69,17 @@ struct Rng {
     }
 };
 
-/* What can be seen of a card, one attribute at a time. */
+/* What can be seen of a card, one attribute at a time. Colour is attribute
+ * 0, so 1 and up are what is left on a panel without it, the hole last. */
+constexpr int ATTRIBUTES = 5;
+constexpr int HOLE = ATTRIBUTES - 1;
 static int seen(const Card& c, int attribute) {
     switch (attribute) {
         case 0: return c.colour;
         case 1: return static_cast<int>(c.shape);
         case 2: return c.size;
-        default: return c.shape == Shape::Triangle ? (c.upsideDown ? 1 : 0) : 2;
+        case 3: return c.shape == Shape::Triangle ? (c.upsideDown ? 1 : 0) : 2;
+        default: return holeDrawn(c, false, false) ? 1 : 0;
     }
 }
 
@@ -95,8 +106,9 @@ int main() {
             int alone = 0;
             bool oddAlone = false;
             bool oddAloneInKind = false;
+            bool oddAloneWithoutColour = false;
             bool varied = false;
-            for (int a = 0; a < 4; ++a) {
+            for (int a = 0; a < ATTRIBUTES; ++a) {
                 int distinct = 0;
                 for (uint8_t i = 0; i < CARDS; ++i) {
                     int count = 0;
@@ -109,6 +121,7 @@ int main() {
                         if (i == r.odd) {
                             oddAlone = true;
                             if (a == static_cast<int>(r.kind)) oddAloneInKind = true;
+                            if (a != 0) oddAloneWithoutColour = true;
                         }
                         ++alone;
                     } else {
@@ -126,6 +139,18 @@ int main() {
                 if (distinct > 1) varied = true;
             }
             CHECK(oddAlone && oddAloneInKind, "level %u the odd card is alone in its kind", level);
+            CHECK(oddAloneWithoutColour, "level %u kind %d can be answered only by colour", level,
+                  static_cast<int>(r.kind));
+            for (uint8_t i = 0; i < CARDS; ++i) {
+                const Card& c = r.cards[i];
+                const bool hole = i == r.odd && r.kind == Kind::Colour;
+                CHECK((seen(c, HOLE) == 1) == hole,
+                      "level %u card %u a hole only in a colour round's odd card", level, i);
+                CHECK(holeDrawn(c, true, true) == hole && holeDrawn(c, false, true) == hole,
+                      "level %u card %u the hole in the Colour-safe theme", level, i);
+                CHECK(!holeDrawn(c, true, false),
+                      "level %u card %u no hole where the colour can be seen", level, i);
+            }
             for (uint8_t i = 0; i < CARDS; ++i) {
                 CHECK(r.cards[i].size >= 6 && r.cards[i].size <= 19, "size readable");
             }

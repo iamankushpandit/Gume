@@ -14,10 +14,7 @@
 #include "StateImageCourse.h"
 #include "ui/Ui.h"
 #include "StateData.h"
-
-struct AppMetadata;
-
-const AppMetadata& stateMapAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * Guess the US state from its outline.

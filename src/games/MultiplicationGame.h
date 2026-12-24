@@ -13,10 +13,7 @@
 #include "engine/Game.h"
 #include "MultiplicationCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& multiplicationAppMetadata();
+#include "catalog/GameListings.h"
 
 /* The times tables in the order they are taught, then the missing number,
  * then division as the same facts read backwards. What each level asks, and

@@ -34,9 +34,15 @@
  * frame from outside would be smeared across the screen by the next partial
  * repaint. Kept out of the frame, the cursor costs the firmware nothing. */
 
+#include "HostCommands.h"
 #include "HostControls.h"
+#include "HostDirtyRows.h"
 #include "HostDrm.h"
+#include "HostConsole.h"
+#include "HostEvdevKeys.h"
+#include "HostI2s.h"
 #include "HostInput.h"
+#include "HostPhones.h"
 #include "HostPlatform.h"
 #include "HostScreenPower.h"
 #include "BoardConfig.h"
@@ -47,7 +53,9 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cerrno>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -97,6 +105,7 @@ uint32_t shotTimes[MAX_SHOTS];
 int shotCount = 0;
 int shotNext = 0;
 bool shotRequested = false;
+volatile std::sig_atomic_t shotSignal = 0;   // SIGUSR1, for tools/walk_test.py
 
 uint32_t unmappedSeen = 0;
 bool presentedAsleep = false;
@@ -111,12 +120,14 @@ struct Shown {
     uint8_t lamp = 0;
     bool displayOn = false;
     HostInput::Overlay overlay;
+    uint32_t overlayGen = 0;   // HostPhones' card, 0 when none
 
     bool operator==(const Shown& o) const {
         const HostInput::Overlay& a = overlay;
         const HostInput::Overlay& b = o.overlay;
         return frameGen == o.frameGen && lamp == o.lamp && displayOn == o.displayOn &&
-               a.pressing == b.pressing && a.selector == b.selector && a.box.same(b.box) &&
+               overlayGen == o.overlayGen &&
+               a.sameRing(b) &&
                a.cursor == b.cursor && a.cursorX == b.cursorX && a.cursorY == b.cursorY;
     }
 };
@@ -182,6 +193,7 @@ void onKey(SDL_Keycode key, bool down) {
         case SDLK_PAGEUP: if (down) HostInput::pressPager(false, now); return;
         case SDLK_PAGEDOWN: if (down) HostInput::pressPager(true, now); return;
         case SDLK_m: if (down) HostInput::pressMenu(now); return;
+        case SDLK_AC_BACK: if (down) HostInput::pressBack(now); return;
         case SDLK_l: if (down) HostInput::pressIcon(TFT_eSPI::Icon::Lock, now); return;
         case SDLK_k: if (down) HostInput::pressIcon(TFT_eSPI::Icon::Mute, now); return;
         case SDLK_F10: if (down) quit = true; return;
@@ -191,7 +203,48 @@ void onKey(SDL_Keycode key, bool down) {
     HostInput::showCursor(now);
 }
 
+/* A key on the device itself, not one a phone sent: the phone link's
+ * connect card is not needed once something here has been pressed. */
+void onLocalKey(SDL_Keycode key, bool down) {
+    if (down) HostPhones::noteLocalInput();
+    onKey(key, down);
+}
+
+/* A phone's remote key, as the keyboard key that does the same job. */
+void onPhoneKey(HostPhones::Key key, bool down) {
+    using K = HostPhones::Key;
+    SDL_Keycode k = SDLK_UNKNOWN;
+    switch (key) {
+        case K::Up: k = SDLK_UP; break;
+        case K::Down: k = SDLK_DOWN; break;
+        case K::Left: k = SDLK_LEFT; break;
+        case K::Right: k = SDLK_RIGHT; break;
+        case K::Ok: k = SDLK_RETURN; break;
+        case K::Home: k = SDLK_ESCAPE; break;
+        case K::Back: k = SDLK_AC_BACK; break;
+        case K::Tab: k = SDLK_m; break;
+        case K::Prev: k = SDLK_PAGEUP; break;
+        case K::Next: k = SDLK_PAGEDOWN; break;
+    }
+    HostInput::fromPhone(true);
+    onKey(k, down);
+    HostInput::fromPhone(false);
+}
+
+HostPhones::Setup phoneSetup() {
+    HostPhones::Setup s;
+    s.keys = onPhoneKey;
+    /* A television device may have nothing else to press with, so its page
+     * listens from start-up; a PC has a keyboard and a mouse, and listens
+     * once the phone button is pressed. */
+    s.onDemand = HostConsole::detect().display != HostConsole::Display::Hdmi;
+    return s;
+}
+
 void pumpEvents() {
+#if GUME_HOST_DRM
+    HostEvdevKeys::poll(onLocalKey);   // no window, so SDL delivers no keys
+#endif
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
@@ -202,7 +255,7 @@ void pumpEvents() {
             /* A window uncovered or resized has lost its picture, changed or not. */
             case SDL_WINDOWEVENT: shownOnce = false; break;
             case SDL_KEYDOWN:
-                if (!e.key.repeat) onKey(e.key.keysym.sym, true);
+                if (!e.key.repeat) onLocalKey(e.key.keysym.sym, true);
                 break;
             case SDL_KEYUP: onKey(e.key.keysym.sym, false); break;
             /* With a logical size set, SDL has already mapped mouse
@@ -220,7 +273,10 @@ void pumpEvents() {
                 HostInput::mouseMove(e.motion.x / density, e.motion.y / density);
                 break;
             case SDL_CONTROLLERDEVICEADDED: openController(e.cdevice.which); break;
-            case SDL_CONTROLLERBUTTONDOWN: onButton(e.cbutton.button, true); break;
+            case SDL_CONTROLLERBUTTONDOWN:
+                HostPhones::noteLocalInput();
+                onButton(e.cbutton.button, true);
+                break;
             case SDL_CONTROLLERBUTTONUP: onButton(e.cbutton.button, false); break;
             case SDL_CONTROLLERAXISMOTION:
                 if (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ||
@@ -255,38 +311,57 @@ void drawCursor(const HostInput::Overlay& o) {
     SDL_RenderFillRects(renderer, light, 2);
 }
 
-/* A rectangle in the frame the firmware sees, in real pixels. */
-SDL_Rect toPhys(const HostInput::Rect& r) {
-    return SDL_Rect{r.x * density, r.y * density, r.w * density, r.h * density};
+/* The selector's ring, as HostInput cuts it into spans of real pixels. */
+HostRing::Span ringSpans[HostInput::MAX_RING_SPANS];
+
+int selectorSpans(const HostInput::Overlay& o) {
+    return HostInput::selectorSpans(o, density, ringSpans, HostInput::MAX_RING_SPANS);
 }
 
-void renderOutline(const HostInput::Rect& r) {
-    HostInput::Rect edges[4];
-    const int n = HostInput::outlineInField(r, edges);
-    SDL_Rect phys[4];
-    for (int i = 0; i < n; ++i) phys[i] = toPhys(edges[i]);
-    if (n > 0) SDL_RenderFillRects(renderer, phys, n);
+void rgbOf(uint16_t c, uint8_t& r, uint8_t& g, uint8_t& b) {
+    r = static_cast<uint8_t>(((c >> 11) & 31) << 3 | ((c >> 11) & 31) >> 2);
+    g = static_cast<uint8_t>(((c >> 5) & 63) << 2 | ((c >> 5) & 63) >> 4);
+    b = static_cast<uint8_t>((c & 31) << 3 | (c & 31) >> 2);
 }
 
-/* A ring two pixels thick, just outside the control and in a contrasting pair,
- * so it reads on every theme and over every fill. It turns the colour the
- * crosshair turns while A is held. */
-void drawSelector(const HostInput::Overlay& o) {
-    const HostInput::Rect outer = HostInput::selectorRect();
-    const HostInput::Rect middle{outer.x + 1, outer.y + 1, outer.w - 2, outer.h - 2};
-    const HostInput::Rect inner{outer.x + 2, outer.y + 2, outer.w - 4, outer.h - 4};
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    renderOutline(inner);
-    if (o.pressing) {
-        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    } else {
-        SDL_SetRenderDrawColor(renderer, 255, 210, 0, 255);
+SDL_Texture* overlayTexture = nullptr;
+uint32_t overlayTextureGen = 0;
+int overlayTextureW = 0, overlayTextureH = 0;
+
+/* The phone link's card, from its own texture, blended over the picture. */
+void drawOverlay(const HostPhones::Overlay& o) {
+    if (!overlayTexture || overlayTextureW != o.w || overlayTextureH != o.h) {
+        if (overlayTexture) SDL_DestroyTexture(overlayTexture);
+        overlayTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, o.w, o.h);
+        if (!overlayTexture) return;
+        SDL_SetTextureBlendMode(overlayTexture, SDL_BLENDMODE_BLEND);
+        overlayTextureW = o.w;
+        overlayTextureH = o.h;
+        overlayTextureGen = 0;
     }
-    renderOutline(outer);
-    renderOutline(middle);
+    if (overlayTextureGen != o.generation) {
+        SDL_UpdateTexture(overlayTexture, nullptr, o.argb, o.w * 4);
+        overlayTextureGen = o.generation;
+    }
+    const SDL_Rect dst{o.x, o.y, o.w, o.h};
+    SDL_RenderCopy(renderer, overlayTexture, nullptr, &dst);
 }
 
-void saveShot(uint32_t now) {
+/* The ring on the selected control, with the control's own corners, inside
+ * it so a button keeps its shadow, in the two tones the firmware's selector
+ * would choose (HostInput::selectorSpans()). Its tones swap while A is held. */
+void drawSelector(const HostInput::Overlay& o) {
+    const int n = selectorSpans(o);
+    for (int i = 0; i < n; ++i) {
+        uint8_t r = 0, g = 0, b = 0;
+        rgbOf(ringSpans[i].colour, r, g, b);
+        SDL_SetRenderDrawColor(renderer, r, g, b, 255);
+        const SDL_Rect rect{ringSpans[i].x, ringSpans[i].y, ringSpans[i].w, ringSpans[i].h};
+        SDL_RenderFillRect(renderer, &rect);
+    }
+}
+
+void saveShot(uint32_t now, const char* name = nullptr) {
     if (!panel) return;
     SDL_Surface* frame = SDL_CreateRGBSurfaceWithFormatFrom(
         const_cast<uint16_t*>(panel->frame()), PHYS_W, PHYS_H, 16, PHYS_W * 2,
@@ -297,20 +372,39 @@ void saveShot(uint32_t now) {
     SDL_Surface* s = SDL_ConvertSurface(frame, frame->format, 0);
     SDL_FreeSurface(frame);
     if (!s) return;
-    if (HostInput::overlay(now).selector) {
-        const Uint32 ring = SDL_MapRGB(s->format, 255, 210, 0);
-        const HostInput::Rect r = HostInput::selectorRect();
-        const int x = r.x, y = r.y, w = r.w, h = r.h;
-        const HostInput::Rect edges[4] = {{x, y, w, 2}, {x, y + h - 2, w, 2}, {x, y, 2, h}, {x + w - 2, y, 2, h}};
-        HostInput::Rect shown[4];
-        const int n = HostInput::inSelectorField(edges, 4, shown);
-        SDL_Rect phys[4];
-        for (int i = 0; i < n; ++i) phys[i] = toPhys(shown[i]);
-        if (n > 0) SDL_FillRects(s, phys, n, ring);
+    /* And the phone link's card, as the screen shows it. */
+    HostPhones::Overlay card;
+    if (HostPhones::overlay(card, PHYS_W, PHYS_H, density)) {
+        SDL_Surface* deep = SDL_ConvertSurfaceFormat(s, SDL_PIXELFORMAT_ARGB8888, 0);
+        SDL_Surface* over = SDL_CreateRGBSurfaceWithFormatFrom(const_cast<uint32_t*>(card.argb), card.w, card.h, 32,
+                                                               card.w * 4, SDL_PIXELFORMAT_ARGB8888);
+        if (deep && over) {
+            SDL_SetSurfaceBlendMode(over, SDL_BLENDMODE_BLEND);
+            SDL_Rect at{card.x, card.y, card.w, card.h};
+            SDL_BlitSurface(over, nullptr, deep, &at);
+            SDL_FreeSurface(s);
+            s = deep;
+            deep = nullptr;
+        }
+        if (deep) SDL_FreeSurface(deep);
+        if (over) SDL_FreeSurface(over);
+    }
+    /* The selector last, over the card, as the screen shows it. */
+    const HostInput::Overlay o = HostInput::overlay(now);
+    const int n = selectorSpans(o);
+    for (int i = 0; i < n; ++i) {
+        uint8_t r = 0, g = 0, b = 0;
+        rgbOf(ringSpans[i].colour, r, g, b);
+        const SDL_Rect rect{ringSpans[i].x, ringSpans[i].y, ringSpans[i].w, ringSpans[i].h};
+        SDL_FillRect(s, &rect, SDL_MapRGB(s->format, r, g, b));
     }
     char path[512];
-    std::snprintf(path, sizeof(path), "%s/shot-%06u.bmp", dataDir().c_str(),
-                  static_cast<unsigned>(now));
+    if (name) {
+        std::snprintf(path, sizeof(path), "%s/%s.bmp", dataDir().c_str(), name);
+    } else {
+        std::snprintf(path, sizeof(path), "%s/shot-%06u.bmp", dataDir().c_str(),
+                      static_cast<unsigned>(now));
+    }
     if (SDL_SaveBMP(s, path) == 0) {
         TFT_eSPI::FocusBox boxes[TFT_eSPI::MAX_FOCUS];
         std::printf("[host] saved %s, %d controls\n", path,
@@ -320,6 +414,7 @@ void saveShot(uint32_t now) {
 }
 
 void parseShots() {
+    if (std::getenv("BRAINO_WALK_LOG")) std::signal(SIGUSR1, [](int) { shotSignal = 1; });
     const char* shots = std::getenv("BRAINO_SHOTS");
     if (!shots) return;
     const char* p = shots;
@@ -379,13 +474,14 @@ void drmFill(uint32_t* buf, int stride, int x, int y, int w, int h, uint32_t col
     }
 }
 
-/* The selector's outlines, and nothing else: each edge is cut to the field
- * the selector may be drawn in. */
-void drmOutline(uint32_t* buf, int stride, const HostInput::Rect& r, uint32_t color) {
-    HostInput::Rect edges[4];
-    const int n = HostInput::outlineInField(r, edges);
-    for (int i = 0; i < n; ++i) {
-        drmFill(buf, stride, edges[i].x, edges[i].y, edges[i].w, edges[i].h, color);
+/* A rectangle of real frame pixels, at the output's whole scale. */
+void drmFillPhys(uint32_t* buf, int stride, int x, int y, int w, int h, uint32_t color) {
+    int x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
+    int x1 = x + w > PHYS_W ? PHYS_W : x + w, y1 = y + h > PHYS_H ? PHYS_H : y + h;
+    if (x0 >= x1 || y0 >= y1) return;
+    for (int sy = drmOffY + y0 * drmScale; sy < drmOffY + y1 * drmScale; ++sy) {
+        uint32_t* row = buf + sy * stride;
+        for (int sx = drmOffX + x0 * drmScale; sx < drmOffX + x1 * drmScale; ++sx) row[sx] = color;
     }
 }
 
@@ -403,16 +499,94 @@ void drmCursor(uint32_t* buf, int stride, const HostInput::Overlay& o) {
 }
 
 void drmSelector(uint32_t* buf, int stride, const HostInput::Overlay& o) {
-    const HostInput::Rect outer = HostInput::selectorRect();
-    const HostInput::Rect middle{outer.x + 1, outer.y + 1, outer.w - 2, outer.h - 2};
-    const HostInput::Rect inner{outer.x + 2, outer.y + 2, outer.w - 4, outer.h - 4};
-    drmOutline(buf, stride, inner, DRM_BLACK);
-    const uint32_t c = o.pressing ? DRM_WHITE : DRM_YELLOW;
-    drmOutline(buf, stride, outer, c);
-    drmOutline(buf, stride, middle, c);
+    const int n = selectorSpans(o);
+    for (int i = 0; i < n; ++i) {
+        uint8_t r = 0, g = 0, b = 0;
+        rgbOf(ringSpans[i].colour, r, g, b);
+        drmFillPhys(buf, stride, ringSpans[i].x, ringSpans[i].y, ringSpans[i].w, ringSpans[i].h,
+                    uint32_t(r) << 16 | uint32_t(g) << 8 | b);
+    }
 }
 
-void drmPresent(const HostInput::Overlay& o) {
+/* What the ring or the crosshair covers, in real frame pixels: the parts of
+ * a buffer to convert again once it has moved off. The ring's own spans, not
+ * the box round them, so taking it off costs its perimeter. */
+void drmOverlayRects(const HostInput::Overlay& o, std::vector<HostInput::Rect>& out) {
+    out.clear();
+    if (o.selector) {
+        const int n = selectorSpans(o);
+        for (int i = 0; i < n; ++i) {
+            out.push_back(HostInput::Rect{ringSpans[i].x, ringSpans[i].y, ringSpans[i].w, ringSpans[i].h});
+        }
+    } else if (o.cursor) {
+        const int k = uiScale, arm = 6 * k;
+        out.push_back(HostInput::Rect{(o.cursorX - arm) * density, (o.cursorY - arm) * density,
+                                      (2 * arm + 2 * k) * density, (2 * arm + 2 * k) * density});
+    }
+}
+
+/* Converts a rectangle of the frame (real pixels) into the buffer, at the
+ * output's whole scale. Answers how many frame pixels that was. */
+uint64_t drmConvert(uint32_t* buf, int stride, const uint16_t* src, int y, int x0, int x1) {
+    if (y < 0 || y >= PHYS_H) return 0;
+    if (x0 < 0) x0 = 0;
+    if (x1 > PHYS_W - 1) x1 = PHYS_W - 1;
+    if (x1 < x0) return 0;
+    const uint16_t* s = src + y * PHYS_W;
+    for (int k = 0; k < drmScale; ++k) {
+        uint32_t* d = buf + (drmOffY + y * drmScale + k) * stride + drmOffX;
+        if (drmScale == 1) {
+            for (int x = x0; x <= x1; ++x) {
+                const uint16_t p = s[x];
+                d[x] = lutR[p >> 11] | lutG[(p >> 5) & 63] | lutB[p & 31];
+            }
+        } else {
+            for (int x = x0; x <= x1; ++x) {
+                const uint16_t p = s[x];
+                const uint32_t c = lutR[p >> 11] | lutG[(p >> 5) & 63] | lutB[p & 31];
+                for (int j = 0; j < drmScale; ++j) d[x * drmScale + j] = c;
+            }
+        }
+    }
+    return static_cast<uint64_t>(x1 - x0 + 1);
+}
+
+/* The phone link's card, blended over the picture at the frame's scale. */
+void drmOverlay(uint32_t* buf, int stride, const HostPhones::Overlay& o) {
+    for (int y = 0; y < o.h; ++y) {
+        for (int x = 0; x < o.w; ++x) {
+            const uint32_t s = o.argb[y * o.w + x];
+            const uint32_t a = s >> 24;
+            if (a == 0) continue;
+            for (int k = 0; k < drmScale; ++k) {
+                uint32_t* d = buf + (drmOffY + (o.y + y) * drmScale + k) * stride + drmOffX + (o.x + x) * drmScale;
+                for (int j = 0; j < drmScale; ++j) {
+                    uint32_t out = 0;
+                    for (int sh = 0; sh < 24; sh += 8) {
+                        const uint32_t c = s >> sh & 0xFF, b = d[j] >> sh & 0xFF;
+                        out |= ((c * a + b * (255 - a)) / 255) << sh;
+                    }
+                    d[j] = out;
+                }
+            }
+        }
+    }
+}
+
+/* What each of the two buffers still has to be brought up to date with
+ * (HostDirtyRows.h), and where the ring or crosshair was drawn into it. */
+HostDirty::Tracker drmDirty;
+std::vector<HostInput::Rect> drmDrawnOver[HostDirty::SLOTS];
+uint32_t drmDiffedGen = 0;
+bool drmCardWasUp = false;
+bool drmMarkAll = true;
+/* BRAINO_PRESENT_LOG=1: what presents cost, every hundred. */
+uint64_t drmPresentUs = 0, drmPresentPixels = 0;
+uint32_t drmPresentCount = 0;
+
+void drmPresent(const HostInput::Overlay& o, const HostPhones::Overlay* card, uint32_t frameGen) {
+    static const bool presentLog = std::getenv("BRAINO_PRESENT_LOG") != nullptr;
+    const auto started = std::chrono::steady_clock::now();
     int stride = 0;
     uint32_t* buf = HostDrm::backBuffer(stride);
     if (!buf) return;
@@ -422,6 +596,8 @@ void drmPresent(const HostInput::Overlay& o) {
      * the panel's) cannot hold it, so it stays dark rather than be written
      * past its edge. */
     if (screenW < PHYS_W || screenH < PHYS_H) return;
+    if (drmDirty.width() != PHYS_W || drmDirty.height() != PHYS_H) drmDirty.reset(PHYS_W, PHYS_H);
+    const int slot = drmDirty.slotFor(buf);
     if (drmBordersDirty > 0) {
         for (int y = 0; y < screenH; ++y) {
             const bool inRows = y >= drmOffY && y < drmOffY + PHYS_H * drmScale;
@@ -440,35 +616,59 @@ void drmPresent(const HostInput::Overlay& o) {
     if (level < 0.0f) level = 0.0f;
     if (level > 1.0f) level = 1.0f;
     const uint8_t mod = static_cast<uint8_t>(level * 255.0f + 0.5f);
-    if (!lutValid || mod != lutMod) drmBuildLut(mod);
-
-    const uint16_t* src = panel->frame();
-    static std::vector<uint32_t> lineBuf;
-    lineBuf.resize(PHYS_W);
-    uint32_t* line = lineBuf.data();
-    for (int y = 0; y < PHYS_H; ++y) {
-        const uint16_t* s = src + y * PHYS_W;
-        for (int x = 0; x < PHYS_W; ++x) {
-            const uint16_t p = s[x];
-            line[x] = lutR[p >> 11] | lutG[(p >> 5) & 63] | lutB[p & 31];
-        }
-        for (int k = 0; k < drmScale; ++k) {
-            uint32_t* d = buf + (drmOffY + y * drmScale + k) * stride + drmOffX;
-            if (drmScale == 2) {
-                for (int x = 0; x < PHYS_W; ++x) d[2 * x] = d[2 * x + 1] = line[x];
-            } else {
-                for (int x = 0; x < PHYS_W; ++x) {
-                    for (int j = 0; j < drmScale; ++j) d[x * drmScale + j] = line[x];
-                }
-            }
-        }
+    if (!lutValid || mod != lutMod) {
+        drmBuildLut(mod);
+        drmMarkAll = true;
     }
+
+    /* Only what this buffer does not show yet: the whole of it after a
+     * change of output, lamp or splash, or with the phone card over it (a
+     * blend, so not cheap to take back off); else the frame's changes since
+     * this buffer was drawn, and where the ring or crosshair was drawn into
+     * it then. A selector move changes no pixel of the frame, so it costs the
+     * ring's old and new rows rather than all of them. */
+    const uint16_t* src = panel->frame();
+    if (drmMarkAll || card || drmCardWasUp) {
+        drmDirty.markAll();
+        drmMarkAll = false;
+    }
+    drmCardWasUp = card != nullptr;
+    if (frameGen != drmDiffedGen) {
+        drmDirty.diff(src);
+        drmDiffedGen = frameGen;
+    }
+    uint64_t pixels = 0;
+    for (int y = 0; y < PHYS_H; ++y) {
+        int x0 = 0, x1 = 0;
+        if (drmDirty.row(slot, y, x0, x1)) pixels += drmConvert(buf, stride, src, y, x0, x1);
+    }
+    drmDirty.clean(slot);
+    /* Where this buffer last had the ring or the crosshair: the frame back. */
+    for (const HostInput::Rect& r : drmDrawnOver[slot]) {
+        for (int y = r.y; y < r.y + r.h; ++y) pixels += drmConvert(buf, stride, src, y, r.x, r.x + r.w - 1);
+    }
+    if (card) drmOverlay(buf, stride, *card);
     if (o.selector) {
         drmSelector(buf, stride, o);
     } else if (o.cursor) {
         drmCursor(buf, stride, o);
     }
+    drmOverlayRects(o, drmDrawnOver[slot]);
     HostDrm::flip();
+    if (presentLog) {
+        drmPresentUs += static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                                                  std::chrono::steady_clock::now() - started)
+                                                  .count());
+        drmPresentPixels += pixels;
+        if (++drmPresentCount == 100) {
+            std::printf("[present] last 100: %llu us and %llu pixels converted on average\n",
+                        static_cast<unsigned long long>(drmPresentUs / 100),
+                        static_cast<unsigned long long>(drmPresentPixels / 100));
+            std::fflush(stdout);
+            drmPresentUs = drmPresentPixels = 0;
+            drmPresentCount = 0;
+        }
+    }
 }
 #endif
 
@@ -486,8 +686,9 @@ void present(uint32_t now) {
     /* The panel's lamp is lit only while the panel has the picture. */
     HostScreenPower::setPanelShown(HostDrm::panelShown());
 #endif
-    if (shotRequested) {
+    if (shotRequested || shotSignal) {
         shotRequested = false;
+        shotSignal = 0;
         saveShot(now);
     }
     while (shotNext < shotCount && now >= shotTimes[shotNext]) {
@@ -510,13 +711,19 @@ void present(uint32_t now) {
     shown.lamp = static_cast<uint8_t>(level * 255.0f + 0.5f);
     shown.displayOn = panel->displayOn();
     shown.overlay = HostInput::overlay(now);
+    HostPhones::Overlay card;
+    const bool carded = !asleep && HostPhones::overlay(card, PHYS_W, PHYS_H, density);
+    if (carded) shown.overlayGen = card.generation;
     if (shownOnce && asleep == presentedAsleep && shown == lastShown) return;
+#if GUME_HOST_DRM
+    if (!shownOnce) drmMarkAll = true;   // the splash, a new output: every row again
+#endif
     lastShown = shown;
     shownOnce = true;
 
     presentedAsleep = asleep;
 #if GUME_HOST_DRM
-    drmPresent(shown.overlay);
+    drmPresent(shown.overlay, carded ? &card : nullptr, shown.frameGen);
     lastPresentMs = now;
     ++presents;
     return;
@@ -528,6 +735,7 @@ void present(uint32_t now) {
         SDL_SetTextureColorMod(texture, shown.lamp, shown.lamp, shown.lamp);
         SDL_RenderCopy(renderer, texture, nullptr, nullptr);
     }
+    if (carded) drawOverlay(card);
     if (shown.overlay.selector) {
         drawSelector(shown.overlay);
     } else if (shown.overlay.cursor) {
@@ -624,6 +832,7 @@ bool begin(int argc, char** argv) {
     for (int i = 0; i < SDL_NumJoysticks(); ++i) openController(i);
     parseShots();
     HostInput::parseScript();
+    HostPhones::begin(phoneSetup());
     return true;
 #endif
 
@@ -674,6 +883,7 @@ bool begin(int argc, char** argv) {
     for (int i = 0; i < SDL_NumJoysticks(); ++i) openController(i);
     parseShots();
     HostInput::parseScript();
+    HostPhones::begin(phoneSetup());
     return true;
 }
 
@@ -744,6 +954,7 @@ bool presentImage(const uint8_t* rgb, int w, int h) {
 }
 
 void shutdown() {
+    HostPhones::shutdown();
 #if GUME_HOST_DRM
     HostDrm::shutdown();
 #endif
@@ -753,12 +964,51 @@ void shutdown() {
     texture = nullptr;
     renderer = nullptr;
     window = nullptr;
+    HostI2s::shutdown();   // before SDL closes the device under whoever has it
     SDL_Quit();
+}
+
+/* The host commands a frame may run (HostCommands.h): none of them touches
+ * the firmware, so they are safe from inside delay(). */
+void runHostCommands(uint32_t now) {
+    char line[160];
+    while (HostCommands::takeDuringFrame(line, sizeof(line))) {
+        char name[128] = {0};
+        int x = 0, y = 0;
+        unsigned hold = 120;
+        if (std::sscanf(line, "shot %127[A-Za-z0-9_.-]", name) == 1) {
+            saveShot(now, name);
+            std::printf("[host] @shot %s\n", name);
+        } else if (std::sscanf(line, "tap %d %d %u", &x, &y, &hold) >= 2) {
+            HostInput::scriptTap(x, y, hold, now);
+            std::printf("[host] @tap %d %d %u\n", x, y, hold);
+        } else if (std::sscanf(line, "key %15[a-z] %u", name, &hold) >= 1) {
+            if (std::sscanf(line, "key %*s %u", &hold) != 1) hold = 0;   // the key's own default
+            const bool known = HostInput::scriptKey(name, hold, now);
+            std::printf("[host] @key %s %s\n", name, known ? "ok" : "unknown");
+        } else if (std::strcmp(line, "stops") == 0) {
+            TFT_eSPI::FocusBox boxes[TFT_eSPI::MAX_FOCUS];
+            const int n = panel ? panel->focusTargets(boxes, TFT_eSPI::MAX_FOCUS) : 0;
+            std::printf("[host] @stops %d", n);
+            for (int i = 0; i < n; ++i) {
+                std::printf(" %d,%d,%d,%d,%c", boxes[i].x0, boxes[i].y0, boxes[i].x1,
+                            boxes[i].y1, boxes[i].header ? 'h' : 's');
+            }
+            std::printf("\n");
+        } else if (std::strcmp(line, "quit") == 0) {
+            std::printf("[host] @quit\n");
+            quit = true;
+        } else {
+            std::printf("[host] @? %s\n", line);
+        }
+    }
 }
 
 bool service() {
     pumpEvents();
     const uint32_t now = SDL_GetTicks();
+    HostPhones::tick(now, panel);
+    if (HostCommands::enabled()) runHostCommands(now);
     if (HostInput::step(now) && !quit) {
         std::printf("[host] restart buttons held: leaving Braino\n");
         quit = true;

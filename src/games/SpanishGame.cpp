@@ -9,25 +9,11 @@
 
 #include "SpanishGame.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
-
-constexpr AppScoreInfo SPANISH_SCORE = {
-    "spanish", "Spanish", "spanishBest", "pts", false
-};
-
-constexpr AppMetadata SPANISH_METADATA = {
-    "spanish",
-    "Spanish",
-    nullptr,
-    "First words.",
-    "Spanish",
-    "First words in Spanish, both ways round.",
-    &SPANISH_SCORE,
-    LauncherIcon::Spanish,
-    48,
-    true,
-};
 
 namespace Es = SpanishCourse;
 
@@ -112,10 +98,6 @@ int16_t wordWidth(Ui::Renderer& tft, const char* utf8, uint8_t font) {
 }
 
 }  // namespace
-
-const AppMetadata& spanishAppMetadata() {
-    return SPANISH_METADATA;
-}
 
 const char* SpanishGame::title() const {
     return spanishAppMetadata().screenTitle != nullptr
@@ -242,7 +224,7 @@ void SpanishGame::drawQuestion(Ui::Renderer& tft) {
 
     tft.setTextColor(Ui::muted(), Ui::panel());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString(Es::prompt(q_.ask), cx, static_cast<int16_t>(r.y + 5), 2);
+    tft.drawString(Es::prompt(q_.ask, Lang::tr), cx, static_cast<int16_t>(r.y + 5), Ui::Type::Text);
     drawWord(tft, Es::subject(q_), cx, static_cast<int16_t>(r.y + 39), 4, Ui::text(),
              Ui::panel());
     tft.setTextDatum(TL_DATUM);
@@ -258,10 +240,10 @@ void SpanishGame::drawNote(Ui::Renderer& tft) {
     if (!answered_) {
         char prompt[Es::LEVEL_LINE_MAX + 1];
         if (announce_) {
-            Es::levelLine(ladder_.level(), prompt, sizeof(prompt));
-            tft.setTextColor(Ui::success(), Ui::bg());
+            Es::levelLine(ladder_.level(), prompt, sizeof(prompt), Lang::tr);
+            tft.setTextColor(Ui::readOn(Ui::success(), Ui::bg()), Ui::bg());
         } else {
-            snprintf(prompt, sizeof(prompt), "Tap the answer");
+            snprintf(prompt, sizeof(prompt), "%s", tr("Tap the answer"));
             tft.setTextColor(Ui::muted(), Ui::bg());
         }
         tft.setTextDatum(TC_DATUM);
@@ -272,11 +254,15 @@ void SpanishGame::drawNote(Ui::Renderer& tft) {
 
     char pair[64];
     Es::pairLine(q_.word, pair, sizeof(pair));
-    const uint16_t ink = selected_ == q_.correct ? Ui::success() : Ui::error();
+    const uint16_t ink = Ui::readOn(selected_ == q_.correct ? Ui::success() : Ui::error(), Ui::bg());
     drawWord(tft, pair, cx, static_cast<int16_t>(r.y + 4), 1, ink, Ui::bg());
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString(Es::tipFor(q_.word), cx, static_cast<int16_t>(r.y + 10), 1);
+    /* The tip is written to fit one line in English; a translation is
+     * fitted to the same room. */
+    char tip[160];
+    Ui::fitInto(tft, tr(Es::tipFor(q_.word)), tip, sizeof(tip), static_cast<int16_t>(r.w - 4), Ui::Type::Caption);
+    tft.drawString(tip, cx, static_cast<int16_t>(r.y + 10), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -293,20 +279,20 @@ void SpanishGame::renderDynamic(AppContext& host) {
     if (!drawnHeader_ || score_ != drawnScore_ || streak_ != drawnStreak_) {
         tft.fillRect(10, 33, 150, 32, Ui::bg());
         tft.fillRect(GAME_CANVAS_WIDTH - 10 - 150, 33, 150, 32, Ui::bg());
-        char buf[32];
+        char buf[96];
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(ladder_.level()));
+        snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
         tft.drawString(buf, 10, 35, 2);
-        snprintf(buf, sizeof(buf), "Correct %u", static_cast<unsigned>(score_));
+        snprintf(buf, sizeof(buf), tr("Correct %u"), static_cast<unsigned>(score_));
         tft.drawString(buf, 10, 52, 1);
         tft.setTextDatum(TR_DATUM);
-        snprintf(buf, sizeof(buf), "Streak %u", static_cast<unsigned>(streak_));
+        snprintf(buf, sizeof(buf), tr("Streak %u"), static_cast<unsigned>(streak_));
         tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 35, 2);
         if (best_ > 0) {
-            snprintf(buf, sizeof(buf), "Best %u", static_cast<unsigned>(best_));
+            snprintf(buf, sizeof(buf), tr("Best %u"), static_cast<unsigned>(best_));
         } else {
-            snprintf(buf, sizeof(buf), "Best --");
+            snprintf(buf, sizeof(buf), "%s", tr("Best --"));
         }
         tft.drawString(buf, GAME_CANVAS_WIDTH - 10, 52, 1);
         tft.setTextDatum(TL_DATUM);

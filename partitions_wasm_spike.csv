@@ -1,0 +1,16 @@
+# The WebAssembly spike's flash layout (env:wasmspike*, never a product).
+#
+# The console fills 98% of partitions.csv's 3.5 MB app partition, and the
+# runtime adds about 72 KB, so it does not fit there beside the whole
+# catalogue. For the spike the app takes 3.56 MB and the data partition keeps
+# 384 KB -- enough for the practice history and for /apps on a board with no
+# SD card (src/wasm/WasmFilesEsp32.cpp). nvs and otadata are where
+# partitions.csv has them, so the players, scores and calibration survive;
+# the data partition moves, so its first mount formats it, as it does again
+# when a product image goes back on.
+#
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x5000,
+otadata,  data, ota,     0xe000,   0x2000,
+app0,     app,  ota_0,   0x10000,  0x390000,
+spiffs,   data, spiffs,  0x3A0000, 0x60000,

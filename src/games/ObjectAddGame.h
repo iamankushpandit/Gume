@@ -13,10 +13,7 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& objectAddAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Shape Arith: adding and taking away with shapes the player can count, as
  * a course (ShapeArithCourse.h). Each question shows itself -- the second

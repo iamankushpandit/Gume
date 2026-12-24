@@ -29,7 +29,7 @@ constexpr uint8_t LANG_BLOCK = 8;
 struct LangStrings {
     const char* pool;
     const uint32_t* blocks;   // where every LANG_BLOCK-th string starts in `pool`
-    const uint16_t* page;     // the one-byte codes, LangText::PAGE_SIZE of them
+    const uint16_t* page;     // the one-byte codes, LangText::PAGE_CODES of them
     bool tall;                // Devanagari: taller than the line it is drawn on
 };
 

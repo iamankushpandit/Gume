@@ -16,7 +16,7 @@ It is a [Buildroot](https://buildroot.org) external tree.
 | U-Boot 2026.01 at 8 KB, with TF-A 2.12 BL31 | upstream, plus ROCKNIX's LPDDR4 board config and two patches |
 | Linux 7.2 (mainline) | kernel.org, plus ROCKNIX's H700 patches and device trees |
 | The whole root filesystem, built into the kernel | Buildroot: glibc, busybox, SDL2, ALSA, libcurl + mbedTLS, wpa_supplicant, iw |
-| Braino | this repository, `host/` built with `BRAINO_HOST_DRM` |
+| Braino | this repository, `host/` built with `BRAINO_HOST_DRM` and card games (wasm3) |
 | `rtw8821c_fw.bin`, `rtl8821cs_fw.bin`, `rtl8821cs_config.bin` | `linux-firmware` (Realtek's redistributable licence) |
 | The panel's init sequence | ROCKNIX (`rocknix/firmware/panels/`) |
 
@@ -27,9 +27,9 @@ from RAM and only `BRAINODATA` is ever written.
 
 ### No GPU, no window system
 
-Braino draws a 320×240 picture. `host/src/HostDrm.cpp` puts it on the panel
-through the kernel's DRM driver with two dumb buffers, scaled by a whole
-number, with no libdrm, no Mesa and no X or Wayland. SDL2 is still used, but
+Braino draws at the panel's own 640x480. `host/src/HostDrm.cpp` puts the
+frame on the panel through the kernel's DRM driver with two dumb buffers,
+with no libdrm, no Mesa and no X or Wayland. SDL2 is still used, but
 only for the gamepad, events and sound. The PC build is unchanged: the option
 is off unless `BRAINO_HOST_DRM=ON`.
 
@@ -80,7 +80,7 @@ dark from power-on until Braino's splash. U-Boot draws nothing on this panel.
 
 ### What runs
 
-`/etc/inittab` runs four scripts and Braino, and restarts Braino if it ever
+`/etc/inittab` runs four scripts of the image's own and Braino, and restarts Braino if it ever
 exits (Buildroot's own `S40network` also runs, and brings up only the
 loopback interface):
 
@@ -97,6 +97,19 @@ loopback interface):
   jack read at boot) and `dmesg.txt` next to Braino's own log in
   `BRAINODATA/braino/`, so a card brought back to a PC explains itself. They
   stay on the card; nothing is sent anywhere.
+- `S30slots` starts `/usr/bin/braino-slots`, which watches the second card
+  slot. A FAT32 or exFAT card put in it is mounted, read and write, at
+  `/media/slot2`, and unmounted when it comes out; Braino reads games from
+  `apps/` at the top of that card as well as from `BRAINODATA/apps/` on the
+  card the console started from (`BRAINO_APPS` in `braino-run`), and sees
+  either come and go while the home screen is up. There is no mdev or uevent
+  helper in this image, so the slot is looked at every two seconds. Each card
+  that comes or goes is a line in `BRAINODATA/braino/boot.log`, naming only
+  its kind of file system. A card in any other format is left alone, after
+  three looks. A card put back, or swapped for another, between two looks or
+  while the console was suspended is mounted afresh: the kernel's number for
+  the disk (`diskseq`) tells them apart where the card's own address does
+  not. `test/host/braino_slots_test.cpp` runs the script with stand-in cards.
 - `S40keys` runs busybox's `acpid` for the keys that are not on the gamepad:
   power (turns the console off) and the volume keys (the codec's mixer). It
   also hears the headphone jack, which moves the sound between the speaker
@@ -115,6 +128,16 @@ no network service. The only things that ever leave the device are the four
 outbound flows Braino itself declares (CLAUDE.md, "No data collection"):
 wpa_supplicant and DHCP run only when Braino starts Wi-Fi, and nothing else
 uses the network.
+
+**With no network, the console makes one for phones**, as the Raspberry Pis
+do (the owner's decision of 2026-12-22; `host/CLAUDE.md` has the rule).
+`/usr/bin/braino-hotspot` -- the same script as theirs, which
+`check_privacy.py` holds identical -- runs hostapd (WPA2) and dnsmasq (DHCP,
+and DNS that answers every name with the console) on the radio, and only
+while no network is saved or the saved one has not been joined for 90
+seconds. dnsmasq's own init script is removed by `post-build.sh`: Braino
+starts it, nobody else. Nothing is forwarded, and the name and password are
+drawn afresh at each start and kept nowhere.
 
 ### What the network sees of the console
 
@@ -147,6 +170,18 @@ sound-card hotplug thread. Measured before the last four of those, a night on
 battery lost about 6.9% an hour asleep and 4.4% suspended; muOS loses about 9%
 asleep. The battery's current reading is flat under this kernel, so measure by
 the percentage per hour.
+
+### Games from a card
+
+A game card goes in the **second slot**; the first holds Braino. It is the
+same card an ESP32 board takes in its slot and a Raspberry Pi in a USB
+reader: a microSD card formatted FAT32 (exFAT works here too) with `apps/`
+at its top, one folder a game. The README's
+[Putting a game on a card](../../README.md#putting-a-game-on-a-card) has the
+steps. A game writes its scores and progress into its own `saves/` on that
+card, never onto the console's own card, so they leave with the card.
+`apps/` on `BRAINODATA` is read as well, but that partition is ext4, which
+Windows and macOS do not write.
 
 ## Building
 
@@ -249,17 +284,19 @@ hash moves, no base matches, and the run builds everything; on `dev` or
 The run's summary says which it did and why: "Braino on a stored OS base" with
 the base's run and age, or "Full build" with the reason.
 
-Every Braino release has a card. `release.yml` tags
-`card-rg40xxv-v<version>` on the release's commit and starts this workflow on
-it, which publishes the image, `write-card.ps1`, the update and
-`update-card.ps1`, the checksums and the sources as that version's card release -- a full release, never marked latest,
-so the newest Braino on the releases page stays the one with the ESP32
-images. The site's Install tab links to it by that tag. If that step ever
-failed, start it again by hand on the same commit:
-
-```sh
-git tag card-rg40xxv-v5.14.0 v5.14.0^{} && git push origin card-rg40xxv-v5.14.0
-```
+Every Braino release has a card. `release.yml` calls this workflow on the
+release's tag, as one of the jobs its `publish` job needs, so the card is
+built in the same run as every other image and nothing is published until
+all of them, and every emulator test, have passed. `publish` then tags
+`card-rg40xxv-v<version>` on the same commit and publishes the image,
+`write-card.ps1`, the update and `update-card.ps1`, the checksums and the
+sources as that version's card release -- a full release, never marked
+latest, so the newest Braino on the releases page stays the one with the
+ESP32 images. The site's Install tab links to it by that tag. A release that
+stopped part-way is finished by re-running its failed job, or by starting
+`release.yml` by hand from `main` with the release's tag and the *draft* box
+left unticked: `publish` makes whatever is missing, this card included. This
+workflow refuses a `card-rg40xxv-v<version>` tag of its own.
 
 To publish a test image, push any other `card-rg40xxv-*` tag; that publishes a
 pre-release, which nothing takes for the newest Braino.
@@ -365,6 +402,11 @@ bundle is what a release must offer beside the image.
   (redistributable, binary only).
 
 ### Before the first public release
+
+- **The console's own network for phones is untested on the device.**
+  Whether the RTL8821CS's `rtw88` driver runs an access point at all has
+  not been seen; if it does not, the join card says there is no network, as
+  before, and phones wait for a network to be joined in Settings.
 
 - **The display output switching off in sleep is untested on the device.**
   If the panel ever wakes wrong, set `BRAINO_SLEEP_LCD=0` in `braino-run`.

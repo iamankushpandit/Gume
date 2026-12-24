@@ -1,0 +1,247 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Game maker installer
+
+# The game maker's two installers, each built from source and installed,
+# started and uninstalled before anything keeps it: for Windows (`build`),
+# by tools/game_maker/installer/build.py with Inno Setup, on a Windows
+# runner; for FydeOS and ChromeOS (`fydeos`), by installer/build_fydeos.py,
+# in Debian containers. The repository keeps no installer: every one a
+# release attaches is made here.
+#
+# Called, never started on its own (except by hand, to try it): by ci.yml on
+# a pull request that reaches the game maker, and by release.yml on the tag,
+# whose publish job needs this whole workflow -- both jobs -- and attaches
+# the .exe, the .sh and their .sha256 files. One definition, so the release
+# cannot build an installer differently from a pull request.
+#
+# A release publishes the game maker only while PUBLISH_GAME_MAKER in
+# tools/release_ready.py is True. While it is held back, release.yml calls
+# this with held-back: true and neither installer is built. ci.yml never
+# passes it, so a pull request builds and tries both either way.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build; empty for the caller's own"
+        type: string
+        default: ""
+      # Named for the unusual case: left out, or started by hand, where there
+      # are no inputs at all, it is empty and both installers are built.
+      held-back:
+        description: "The release calling this publishes no game maker: build neither installer"
+        type: boolean
+        default: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Says which this run was, on its own page and in its log, and always runs:
+  # a called workflow with nothing but skipped jobs is itself skipped, and so
+  # is every job that needs it -- release.yml's publish, which would then
+  # publish nothing.
+  state:
+    name: ${{ inputs.held-back && 'held back, nothing built' || 'both installers' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Say whether the installers are built
+        env:
+          HELD_BACK: ${{ inputs.held-back }}
+        run: |
+          if [ "$HELD_BACK" = "true" ]; then
+            echo "The game maker is held back from this release: neither installer is built, and nothing of it is published. The switch is PUBLISH_GAME_MAKER in tools/release_ready.py." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Both installers are built, tried and kept with this run."
+          fi
+
+  build:
+    if: ${{ !inputs.held-back }}
+    # windows-2022 comes with an Inno Setup of its own, which is not used: the
+    # step below installs the one whose licence is kept here.
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The Python the installer carries, as setup.ps1 pins it, kept between
+      # runs; build.py checks its sha256 whatever the cache returns.
+      - uses: actions/cache@v4
+        with:
+          path: maker-cache
+          key: game-maker-python-${{ hashFiles('tools/game_maker/setup.ps1') }}
+
+      # One Inno Setup, by its checksum, in a folder of its own. Its
+      # uninstaller goes out inside the installer and its licence with it, and
+      # build.py stops when the licence beside ISCC.exe is not the text kept in
+      # tools/third_party/licences/. Whichever version the runner came with was
+      # used before, so the day a runner's Inno Setup carried another text
+      # every build here would have stopped, a release's included. To raise it:
+      # the version and SHA-256 here, and its license.txt in
+      # tools/third_party.py, which check_credits.py holds this version to.
+      - name: Inno Setup, the version whose licence is kept
+        env:
+          INNO_VERSION: "6.7.4"
+          INNO_SHA256: a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c
+        run: |
+          $tag = "is-" + $env:INNO_VERSION.Replace(".", "_")
+          $url = "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$env:INNO_VERSION.exe"
+          $setup = Join-Path $env:RUNNER_TEMP "innosetup-$env:INNO_VERSION.exe"
+          Invoke-WebRequest $url -OutFile $setup -MaximumRetryCount 5 -RetryIntervalSec 10
+          $got = (Get-FileHash $setup).Hash.ToLower()
+          if ($got -ne $env:INNO_SHA256) { throw "$url is $got, not $env:INNO_SHA256" }
+          $dir = Join-Path $env:RUNNER_TEMP "inno-setup"
+          $run = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$dir" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "Inno Setup's own installer ended with $($run.ExitCode)" }
+          $iscc = Join-Path $dir "ISCC.exe"
+          foreach ($file in $iscc, (Join-Path $dir "license.txt")) {
+            if (-not (Test-Path $file)) { throw "Inno Setup $env:INNO_VERSION left no $file" }
+          }
+          (Get-Item $iscc).VersionInfo | Format-List FileVersion, ProductName
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+
+      - name: Build the installer
+        run: |
+          python tools/game_maker/installer/build.py --out dist-maker --cache maker-cache --iscc $env:ISCC
+          if ($LASTEXITCODE -ne 0) { throw "build.py failed" }
+
+      - name: Verify the checksum
+        working-directory: dist-maker
+        run: |
+          $line = (Get-Content (Get-ChildItem *.exe.sha256).FullName).Split("  ")
+          $got = (Get-FileHash $line[-1]).Hash.ToLower()
+          if ($got -ne $line[0]) { throw "$($line[-1]) is $got, its .sha256 says $($line[0])" }
+          "OK $($line[-1]) $got"
+
+      # Installed as a person would, silently, for this user; its Python run
+      # on its own copy; its first start asked what it would download, which
+      # downloads nothing; then uninstalled, and the folder must be gone.
+      - name: Install, start and uninstall it
+        run: |
+          $exe = (Get-ChildItem dist-maker/*.exe).FullName
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\Braino Game Maker"
+          Start-Process $exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=install.log" -Wait
+          if (-not (Test-Path "$dir\game-maker-installed.json")) { Get-Content install.log; throw "Not installed in $dir" }
+          $py = "$dir\.game-maker\runtime\python\python.exe"
+          & $py "$dir\tools\game_maker\setup.py" --status
+          if ($LASTEXITCODE -ne 0) { throw "The installed game maker's setup --status failed" }
+          foreach ($t in "test_needs.py", "test_patch.py", "test_setup.py") {
+            & $py "$dir\tools\game_maker\$t"
+            if ($LASTEXITCODE -ne 0) { throw "$t failed in the installed copy" }
+          }
+          foreach ($c in "check_licenses.py", "check_identifiers.py") {
+            & $py "$dir\tools\$c"
+            if ($LASTEXITCODE -ne 0) { throw "$c failed in the installed copy" }
+          }
+          $page = Start-Process $py -ArgumentList "`"$dir\tools\game_maker\maker.py`"", "--no-browser" -WorkingDirectory $dir -PassThru
+          try {
+            $state = $null
+            foreach ($i in 1..30) {
+              Start-Sleep -Seconds 2
+              try { $state = Invoke-RestMethod http://127.0.0.1:8765/api/state; break } catch {}
+            }
+            if (-not $state) { throw "The installed game maker's page did not answer" }
+            if ($state.setup.ready -or -not $state.installed) { throw "The page does not offer the first start" }
+            "First start offers $($state.setup.total_size) in $($state.setup.todo.Count) downloads"
+          } finally { Stop-Process -Id $page.Id -Force }
+          Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          Start-Sleep -Seconds 5      # the uninstaller finishes in a copy of itself
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 40 FullName; throw "$dir is still there after the uninstall" }
+          "Installed, started and uninstalled; nothing left in $dir"
+
+      - name: Say what was built
+        run: |
+          $exe = Get-ChildItem dist-maker/*.exe
+          "### Game maker installer" >> $env:GITHUB_STEP_SUMMARY
+          "" >> $env:GITHUB_STEP_SUMMARY
+          "| File | MB | SHA-256 |" >> $env:GITHUB_STEP_SUMMARY
+          "|---|---:|---|" >> $env:GITHUB_STEP_SUMMARY
+          "| $($exe.Name) | $([math]::Round($exe.Length / 1MB, 1)) | ``$((Get-FileHash $exe).Hash.ToLower())`` |" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-maker-installer
+          path: |
+            dist-maker/*.exe
+            dist-maker/*.exe.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  # The FydeOS and ChromeOS installer: one shell script, built from source by
+  # tools/game_maker/installer/build_fydeos.py, then tried in a fresh Debian
+  # container, the nearest thing a runner has to those systems' own Linux
+  # environment, by installer/fydeos/try-in-debian.sh: installed as an
+  # ordinary user, its copy's tests run, started from its launcher entry,
+  # its page asked what the first start would download, stopped from its
+  # Stop entry, and uninstalled twice -- keeping the model and the games,
+  # then deleting them -- until the home folder is as it was. Debian 12 is
+  # what those systems' container has run; 13 is the one after.
+  fydeos:
+    if: ${{ !inputs.held-back }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        debian: ["12", "13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the installer
+        run: python tools/game_maker/installer/build_fydeos.py --out dist-fydeos
+
+      - name: Verify the checksum
+        working-directory: dist-fydeos
+        run: sha256sum -c ./*-fydeos.sh.sha256
+
+      - name: Install, start and uninstall it in Debian ${{ matrix.debian }}
+        run: |
+          name="$(basename dist-fydeos/*-fydeos.sh)"
+          docker run --rm -v "$PWD:/src:ro" "debian:${{ matrix.debian }}" \
+            sh /src/tools/game_maker/installer/fydeos/try-in-debian.sh "/src/dist-fydeos/$name"
+
+      - name: Say what was built
+        if: matrix.debian == '12'
+        run: |
+          f="$(ls dist-fydeos/*-fydeos.sh)"
+          {
+            echo "### Game maker installer for FydeOS and ChromeOS"
+            echo
+            echo "| File | MB | SHA-256 |"
+            echo "|---|---:|---|"
+            echo "| $(basename "$f") | $(( $(stat -c %s "$f") / 1000000 )) | \`$(sha256sum "$f" | cut -d' ' -f1)\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.debian == '12'
+        with:
+          name: game-maker-installer-fydeos
+          path: |
+            dist-fydeos/*-fydeos.sh
+            dist-fydeos/*-fydeos.sh.sha256
+          if-no-files-found: error
+          retention-days: 7

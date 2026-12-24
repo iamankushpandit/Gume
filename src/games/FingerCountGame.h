@@ -14,10 +14,7 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& fingerCountAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * Finger Counting, as a course (FingersCourse.h).

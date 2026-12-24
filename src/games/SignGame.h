@@ -13,10 +13,7 @@
 #include "engine/Progress.h"
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& signAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * Sign ABC -- the American Sign Language manual alphabet.
@@ -151,6 +148,8 @@ private:
     uint8_t drawnKind_ = NOT_DRAWN;
     uint8_t drawnOption_[OPTION_COUNT] = {};
     uint8_t drawnPrompt_ = NOT_DRAWN;
-    char drawnHeader_[32] = {};
+    /* What the header shows, as drawn: compared to skip a repaint, and
+     * three times the English's room for a translation. */
+    char drawnHeader_[96] = {};
     uint8_t drawnTeach_ = NOT_DRAWN;
 };

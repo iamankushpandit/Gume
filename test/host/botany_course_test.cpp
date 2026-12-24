@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: botany
+
 // Host-side test of src/games/BotanyCourse.h: every question Botany can ask.
 //
 //   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/botany_course_test.cpp -o botany_course_test && ./botany_course_test

@@ -16,11 +16,72 @@
 #include "games/MicroPolyDeal.h"
 #include "games/MicroPolyRules.h"
 #include "games/NearbyWatch.h"
+#include "ui/Lang.h"
 #include "ui/Ui.h"
+#include "catalog/GameListings.h"
 
-struct AppMetadata;
 
-const AppMetadata& microPolyAppMetadata();
+/* A sentence the game keeps -- the news, a computer's reply over a deal --
+ * held as its English format and the words that fill it, and composed in
+ * the language of the moment only when it is drawn. Kept translated, a game
+ * left across a change of language would draw the old language's bytes.
+ *
+ * Every placeholder in a format is %s, so the pieces can be kept as text
+ * whatever they are: a word translated as it is drawn (a colour, "You", a
+ * street), a console's own name (never translated) or a number. */
+struct MpSaid {
+    static constexpr uint8_t ARGS = 4;
+    static constexpr size_t PIECE_MAX = 17;   // the longest street name is 16
+    const char* fmt = "";
+    char arg[ARGS][PIECE_MAX] = {};
+    uint8_t count = 0;
+    uint8_t translate = 0;   // bit i: arg i is English, translated when drawn
+    bool again = false;      // "Roll again!" follows it
+
+    MpSaid& set(const char* english) {
+        fmt = english != nullptr ? english : "";
+        count = 0;
+        translate = 0;
+        again = false;
+        return *this;
+    }
+    MpSaid& word(const char* english) {
+        if (count < ARGS) {
+            snprintf(arg[count], PIECE_MAX, "%s", english);
+            translate = static_cast<uint8_t>(translate | (1U << count));
+            ++count;
+        }
+        return *this;
+    }
+    MpSaid& name(const char* raw) {
+        if (count < ARGS) snprintf(arg[count++], PIECE_MAX, "%s", raw);
+        return *this;
+    }
+    MpSaid& number(long n) {
+        if (count < ARGS) snprintf(arg[count++], PIECE_MAX, "%ld", n);
+        return *this;
+    }
+    bool empty() const { return fmt[0] == 0; }
+    /** The sentence, its words passed through `tr`. */
+    void compose(char* out, size_t size, Lang::Words tr = Lang::asIs) const {
+        if (empty()) {
+            if (size > 0) out[0] = 0;
+            return;
+        }
+        const char* a[ARGS];
+        for (uint8_t i = 0; i < ARGS; ++i) {
+            a[i] = i >= count                                        ? ""
+                   : (translate & (1U << i)) != 0 && arg[i][0] != 0 ? tr(arg[i])
+                                                                    : arg[i];
+        }
+        snprintf(out, size, tr(fmt), a[0], a[1], a[2], a[3]);
+        if (again) {
+            const size_t used = strlen(out);
+            if (used + 1 < size) snprintf(out + used, size - used, " %s", tr("Roll again!"));
+        }
+    }
+};
+
 
 /* MicroPoly: buy streets, collect rent, build houses -- for two to four on one
  * console (any mix of players and computers), or two consoles in the room.
@@ -88,8 +149,19 @@ private:
     bool isComputer(uint8_t seat) const;
     /** Is it a person here who chooses now, with nothing animating? */
     bool ourMove() const;
+    /** A seat in English -- "You", a colour -- or the other console's own
+     *  name. Never drawn as it is: seatLabel() is what is drawn. */
     const char* seatName(uint8_t seat) const;
-    void setMessage(const char* text);
+    /** seatName() as drawn: translated, unless it is a console's name. */
+    const char* seatLabel(uint8_t seat) const;
+    /** Is `seat` the person holding this console, called "You"? */
+    bool isYou(uint8_t seat) const;
+    /** `seat` added to a sentence: a word to translate, or a name. */
+    MpSaid& withSeat(MpSaid& said, uint8_t seat) const;
+    /** The news says an English literal, marked Lang::key() where written. */
+    void setMessage(const char* english);
+    /** The news says a sentence to be filled in: returned to be filled. */
+    MpSaid& sayNews(const char* englishFormat);
     /** The news line as the state alone says it: on restore and after a pause. */
     void setPhaseMessage();
     /** Point the middle at a square, or at nothing (NO_SQUARE). */
@@ -109,12 +181,14 @@ private:
     void pressSeat(AppContext& host, const NearbySeat& shown);
     static bool seatNow(AppContext& host, const char* id, NearbySeat& out);
     static bool invitationHere(AppContext& host, const char* from, NearbySeat& out);
+    /** `note`: an English literal for the lobby, or nullptr. */
     void cancelAsk(AppContext& host, const char* note);
     void startRemote(AppContext& host, const NearbySeat& seat, uint8_t session, bool weFirst,
                      bool waiting);
     void beginRemoteGame(AppContext& host);
     void pollRemote(AppContext& host, uint32_t now);
-    void leaveRemote(AppContext& host, const char* note);
+    /** `note`: an English literal whose %s is `who`, or nullptr. */
+    void leaveRemote(AppContext& host, const char* note, const char* who = nullptr);
     void endRemoteByUs(AppContext& host);
     bool closeRemote(AppContext& host, uint32_t now);
     void holdLastWord(AppContext& host);
@@ -199,9 +273,11 @@ private:
     /* What the two context buttons say and whether they are live, worked out
      * once so that drawing them and pressing them cannot disagree. */
     struct Buttons {
-        char primary[16];
-        char secondary[16];
-        char bank[8];      // Borrow or Repay, when the row is split
+        /* Translated: a Buttons lives for the frame that builds it. Three
+         * times the English, for a translation. */
+        char primary[48];
+        char secondary[48];
+        char bank[24];     // Borrow or Repay, when the row is split
         bool primaryOn;
         bool secondaryOn;
         bool primaryGo;    // drawn as the thing to do next
@@ -234,7 +310,7 @@ private:
     uint32_t haggleSeed_ = 0;
     int32_t counter_ = 0;
     bool hasCounter_ = false;
-    char reply_[48] = {0};
+    MpSaid reply_;   // English and its pieces: see MpSaid
     uint8_t replyTone_ = 0;      // 0 plain, 1 a counter, 2 no, 3 yes
     uint8_t refused_ = 0;        // partners who stopped haggling this turn
     uint32_t refusedKey_ = 0;    // ...which turn: the rolls and the seat
@@ -264,9 +340,10 @@ private:
     int32_t outOwed_ = 0;        // that player's debt, for the card
     uint8_t outOwedTo_ = Mp::NOBODY;
     int32_t outShort_ = 0;
-    char message_[64] = {0};
+    MpSaid message_;   // the news, as English and its pieces
     uint32_t confirmUntilMs_ = 0;
-    char lobbyNote_[32] = {0};
+    const char* lobbyNote_ = nullptr;   // English; its %s is lobbyNoteWho_
+    char lobbyNoteWho_[11] = {0};
     bool savedBehind_ = false;   // the player's own game waits behind the lobby
 
     // ---- a nearby game ------------------------------------------------------------

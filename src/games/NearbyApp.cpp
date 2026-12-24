@@ -366,9 +366,9 @@ void NearbyApp::renderName(GameHost& host) {
         tft.setTextColor(Ui::muted(), Ui::bg());
         char heading[96];
         snprintf(heading, sizeof(heading), tr("Name for %s"), namingId_);
-        tft.drawString(heading, static_cast<int16_t>(W / 2), 8, 2);
+        tft.drawString(heading, static_cast<int16_t>(W / 2), 8, Ui::Type::Text);
         Ui::drawButton(tft, nameCancelRect(W, H), tr("Cancel"), Ui::panel(),
-                       Ui::outline(), Ui::text(), false, 1);
+                       Ui::outline(), Ui::text(), false, Ui::Type::Caption);
         if (keypad_.hidden()) {
             Ui::Typing::drawHint(tft, W, static_cast<int16_t>(
                 Ui::Typing::fieldRect(W, H, 28).y + Ui::Typing::fieldRect(W, H, 28).h + 10));
@@ -395,7 +395,7 @@ void NearbyApp::renderName(GameHost& host) {
      * leaving "will this clear it, or refuse?" to be discovered. */
     tft.drawString(draftLen_ > 0 ? draft_ : tr("(no name)"),
                    static_cast<int16_t>(W / 2),
-                   static_cast<int16_t>(field.y + field.h / 2), 4);
+                   static_cast<int16_t>(field.y + field.h / 2), Ui::Type::Display);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -571,7 +571,7 @@ void NearbyApp::renderDynamic(GameHost& host) {
         const uint16_t fill = !radioOn ? Ui::panel()
                                        : (sharing ? Ui::success() : Ui::panel());
         Ui::drawButton(tft, toggleRect(W), label, fill, Ui::outline(),
-                       radioOn ? Ui::text() : Ui::muted());
+                       !radioOn ? Ui::muted() : Ui::inkFor(fill));
         drawnRadio_ = radioOn;
         drawnSharing_ = sharing;
         drawnToggle_ = true;

@@ -13,10 +13,7 @@
 #include "TracingCourse.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& traceAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Trace printed letters and digits: ABC, abc, 123.
  *
@@ -50,5 +47,4 @@ private:
 
     LetterTracer tracer_;
     TracingCourse::Progress course_;
-    char note_[TracingCourse::NOTE_MAX] = {};
 };

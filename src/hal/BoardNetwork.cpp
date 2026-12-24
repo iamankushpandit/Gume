@@ -12,6 +12,7 @@
 #include <HTTPClient.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <esp_sntp.h>
 #include <stdarg.h>
 #include <sys/time.h>
 #include <time.h>
@@ -136,6 +137,7 @@ void Board::clearWifiCredentials() {
     wifiSsidCache_ = String();
     wifiPassCache_ = String();
     wifiCacheLoaded_ = true;
+    stopTimeSync();   // the link can outlive the network's name until a restart
 }
 
 bool Board::hasWifiCredentials() {
@@ -159,6 +161,33 @@ void Board::setNtpEnabled(bool enabled) {
     prefs_.putBool(NTP_ENABLED_KEY, enabled);
     cachedNtpEnabled_ = enabled;
     ntpEnabledCached_ = true;
+    if (!enabled) stopTimeSync();
+}
+
+/* THE ONE GATE IN FRONT OF THE INTERNET: a network saved, and the time on.
+ *
+ * PRIVACY.md promises that a console with no Wi-Fi set up asks nobody
+ * anything, and that turning the time off stops the time, the time-zone
+ * lookup and the update check alike. Each request used to be guarded by
+ * whichever caller remembered to, and four did not: Sync with the time off
+ * asked for the time and the zone, picking a zone started lwIP's client,
+ * that client went on polling after the switch, and the update check went on
+ * until a restart because the clock still counted as synced. So the calls
+ * that make a request ask this themselves -- detectTimezone(),
+ * ntpUdpProbe(), applyTimeConfig() and tickUpdateCheck() -- and no caller
+ * has to. test/host/internet_requests_test.cpp runs them all against a
+ * network that is always up and counts what leaves. */
+bool Board::mayAskInternet() {
+    return ntpEnabled() && hasWifiCredentials();
+}
+
+/* Nothing more is to be asked: lwIP's client is stopped, since it polls on
+ * its own, and the state machine starts over if the time is ever put back. */
+void Board::stopTimeSync() {
+    if (sntp_enabled()) sntp_stop();
+    sntpConfigured_ = false;
+    timeSyncState_ = TimeSyncState::Idle;
+    lastSyncAttemptMs_ = 0;
 }
 
 uint8_t Board::clampNtpResyncHours(uint8_t hours) {
@@ -282,7 +311,7 @@ void Board::setTzAutomatic() {
     /* Now if it can be, and otherwise on the next connection, as on a console
      * that never picked one. With the time switched off there is no lookup at
      * all, which is what PRIVACY.md says that switch does. */
-    if (ntpEnabled()) lookUpTimezoneOnce();
+    lookUpTimezoneOnce();
 }
 
 int16_t Board::tzOffsetMinutes() {
@@ -300,6 +329,7 @@ void Board::setTzOffsetMinutes(int16_t minutes) {
 }
 
 bool Board::detectTimezone() {
+    if (!mayAskInternet() || tzZoneChosen()) return false;
     if (WiFi.status() != WL_CONNECTED) return false;
     const Watchdog::Pause wdtPause;
     /* What came back, for the Traffic tab: the offset, never the body. */
@@ -529,6 +559,14 @@ void Board::applyTimeConfig() {
                  west < 0 ? '-' : '+', absMin / 60L, absMin % 60L);
     }
 
+    /* With the time off, or no network set up, the zone still applies to the
+     * clock the console has, and lwIP's client is not started for it. */
+    if (!mayAskInternet()) {
+        setenv("TZ", tzSpec, 1);
+        tzset();
+        return;
+    }
+
     if (sntpConfigured_ && strcmp(tzSpec, appliedTz_) == 0 &&
         strcmp(wanted, ntpServerName_) == 0) {
         return;
@@ -548,6 +586,7 @@ void Board::applyTimeConfig() {
 }
 
 bool Board::ntpUdpProbe(const char* host) {
+    if (!mayAskInternet()) return false;
     if (WiFi.status() != WL_CONNECTED) return false;
     const Watchdog::Pause wdtPause;
     /* For the Traffic tab: which compiled-in server, and how it went. */
@@ -652,13 +691,17 @@ void Board::syncTimeNow() {
         Serial.println("[time] manual sync: no saved network");
         return;
     }
+    if (!ntpEnabled()) {
+        Serial.println("[time] manual sync: the time is turned off");
+        return;
+    }
     if (WiFi.status() != WL_CONNECTED) {
         Serial.println("[time] manual sync: not connected, associating");
         beginTimeSync();
         return;
     }
 
-    if (!tzZoneChosen()) detectTimezone();
+    detectTimezone();   // not once one has been picked
     applyTimeConfig();
     if (!ntpUdpProbe(ntpServer().c_str())) {
         ntpUdpProbe("time.google.com");

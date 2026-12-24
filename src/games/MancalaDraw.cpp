@@ -12,6 +12,9 @@
 #include <string.h>
 
 #include "games/MancalaLayout.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Every pixel of the Mancala screen. Geometry and colours are MancalaLayout.h. */
 
@@ -90,31 +93,34 @@ void MancalaGame::drawButtons(Ui::Renderer& tft, uint32_t now) const {
     switch (mode_) {
         case Mode::Computer:
         case Mode::Local:
-            Ui::drawButton(tft, NEW_RECT, "New", Ui::accent(), Ui::outline(),
+            Ui::drawButton(tft, NEW_RECT, tr("New"), Ui::accent(), Ui::outline(),
                            Ui::onFill(Ui::accent()));
-            Ui::drawButton(tft, MODE_RECT, mode_ == Mode::Computer ? "1 player" : "2 players",
+            Ui::drawButton(tft, MODE_RECT,
+                           mode_ == Mode::Computer ? tr("1 player") : tr("2 players"),
                            Ui::surface(), Ui::outline(), Ui::text());
             if (mode_ == Mode::Computer) {
-                Ui::drawButton(tft, LEVEL_RECT, hard_ ? "Hard" : "Easy", Ui::surface(),
+                Ui::drawButton(tft, LEVEL_RECT, hard_ ? tr("Hard") : tr("Easy"), Ui::surface(),
                                Ui::outline(), Ui::text());
             }
             break;
         case Mode::Lobby:
         case Mode::Waiting:
-            Ui::drawButton(tft, MODE_RECT, "Nearby", Ui::surface(), Ui::outline(), Ui::text());
+            Ui::drawButton(tft, MODE_RECT, tr("Nearby"), Ui::surface(), Ui::outline(),
+                           Ui::text());
             break;
         case Mode::Remote:
             if (finished()) {
-                Ui::drawButton(tft, NEW_RECT, "New", Ui::accent(), Ui::outline(),
+                Ui::drawButton(tft, NEW_RECT, tr("New"), Ui::accent(), Ui::outline(),
                                Ui::onFill(Ui::accent()));
-                Ui::drawButton(tft, MODE_RECT, "Nearby", Ui::surface(), Ui::outline(),
+                Ui::drawButton(tft, MODE_RECT, tr("Nearby"), Ui::surface(), Ui::outline(),
                                Ui::text());
             } else {
                 const uint16_t fill = confirming ? Ui::warning() : Ui::surface();
-                Ui::drawButton(tft, NEW_RECT, confirming ? "Sure?" : "End", fill, Ui::outline(),
+                Ui::drawButton(tft, NEW_RECT, confirming ? tr("Sure?") : tr("End"), fill,
+                               Ui::outline(),
                                confirming ? Ui::onFill(fill) : Ui::text());
                 /* Not a button while a game is on: End is the way out. */
-                drawFlat(tft, MODE_RECT, "Nearby", Ui::muted());
+                drawFlat(tft, MODE_RECT, tr("Nearby"), Ui::muted());
             }
             break;
     }
@@ -122,12 +128,12 @@ void MancalaGame::drawButtons(Ui::Renderer& tft, uint32_t now) const {
 
 void MancalaGame::drawTally(Ui::Renderer& tft) const {
     tft.fillRect(TALLY_LEFT, NEW_RECT.y, TALLY_RIGHT - TALLY_LEFT, NEW_RECT.h, Ui::bg());
-    char buf[32];
+    char buf[96];
     if (mode_ == Mode::Computer) {
-        snprintf(buf, sizeof(buf), "Won %u  Lost %u", static_cast<unsigned>(won_),
+        snprintf(buf, sizeof(buf), tr("Won %u  Lost %u"), static_cast<unsigned>(won_),
                  static_cast<unsigned>(lost_));
     } else if (mode_ == Mode::Remote) {
-        snprintf(buf, sizeof(buf), "vs %s", sideName(1));
+        snprintf(buf, sizeof(buf), tr("vs %s"), sideName(1));
     } else {
         return;
     }
@@ -215,12 +221,12 @@ void MancalaGame::drawStore(Ui::Renderer& tft, uint8_t player) const {
 
     tft.setTextDatum(TC_DATUM);
     tft.setTextColor((look & LOOK_TURN) ? gold() : cream(), hollow());
-    const char* who = "You";
+    const char* who = tr("You");
     if (mode_ == Mode::Local) {
-        who = player == 0 ? "P1" : "P2";
+        who = player == 0 ? tr("P1") : tr("P2");
     } else if (player == 1) {
         /* The other console's four-character tag fits; a name might not. */
-        who = mode_ == Mode::Remote ? opponent_ : "CPU";
+        who = mode_ == Mode::Remote ? opponent_ : tr("CPU");
     }
     tft.drawString(who, s.x + s.w / 2, s.y + 8, 1);
 
@@ -242,10 +248,18 @@ void MancalaGame::drawMessages(Ui::Renderer& tft) const {
     const Rect m = MESSAGE_RECT;
     tft.fillRect(m.x, m.y, m.w, m.h, wood());
     tft.setTextDatum(TC_DATUM);
+    /* Composed in the current language now, and cut to the strip, which a
+     * translation may be longer than. */
+    char line[160];
+    char fit[160];
+    compose(turn_, line, sizeof(line));
+    Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(m.w - 4), Ui::Type::Text);
     tft.setTextColor(cream(), wood());
-    tft.drawString(turnText_, m.x + m.w / 2, m.y + 3, 2);
+    tft.drawString(fit, m.x + m.w / 2, m.y + 3, Ui::Type::Text);
+    compose(event_, line, sizeof(line));
+    Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(m.w - 4), Ui::Type::Caption);
     tft.setTextColor(gold(), wood());
-    tft.drawString(eventText_, m.x + m.w / 2, m.y + m.h - 11, 1);
+    tft.drawString(fit, m.x + m.w / 2, m.y + m.h - 11, Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -262,14 +276,14 @@ void MancalaGame::drawTray(Ui::Renderer& tft) {
  * differently. */
 void MancalaGame::renderLobby(AppContext& host) {
     Ui::Renderer& tft = host.display();
-    char label[40];
+    char label[128];
     if (mode_ == Mode::Waiting) {
-        snprintf(label, sizeof(label), "Asking %s to play...", sideName(1));
+        snprintf(label, sizeof(label), tr("Asking %s to play..."), sideName(1));
         drawFlat(tft, lobbyRowRect(0), label, Ui::text());
-        Ui::drawButton(tft, lobbyRowRect(1), "Cancel", Ui::panel(), Ui::outline(), Ui::text(),
-                       false, 2);
+        Ui::drawButton(tft, lobbyRowRect(1), tr("Cancel"), Ui::panel(), Ui::outline(),
+                       Ui::text(), false, Ui::Type::Text);
     } else if (seatCount_ == 0) {
-        drawFlat(tft, lobbyRowRect(0), "No console nearby yet", Ui::muted());
+        drawFlat(tft, lobbyRowRect(0), tr("No console nearby yet"), Ui::muted());
     }
     for (uint8_t i = 0; mode_ == Mode::Lobby && i < seatCount_ && i < LOBBY_ROWS; ++i) {
         const NearbySeat& seat = seats_[i];
@@ -277,17 +291,18 @@ void MancalaGame::renderLobby(AppContext& host) {
         const char* partner = seat.partnerName[0] != 0 ? seat.partnerName : seat.partner;
         const Rect r = lobbyRowRect(i);
         if (seat.inviting && seat.forThisGame) {
-            snprintf(label, sizeof(label), "%s invites you", who);
+            snprintf(label, sizeof(label), tr("%s invites you"), who);
             Ui::drawButton(tft, r, label, Ui::success(), Ui::outline(),
                            Ui::onFill(Ui::success()), false, 2);
         } else if (seat.asking) {
-            snprintf(label, sizeof(label), "%s is asking %s", who, partner);
+            snprintf(label, sizeof(label), tr("%s is asking %s"), who, partner);
             drawFlat(tft, r, label, Ui::muted());
         } else if (seat.inGame && seat.partner[0] != 0) {
-            snprintf(label, sizeof(label), "%s is playing %s", who, partner);
+            snprintf(label, sizeof(label), tr("%s is playing %s"), who, partner);
             drawFlat(tft, r, label, Ui::muted());
         } else {
-            snprintf(label, sizeof(label), seat.inGame ? "Play %s (in a game)" : "Play %s", who);
+            snprintf(label, sizeof(label), seat.inGame ? tr("Play %s (in a game)") : tr("Play %s"),
+                     who);
             Ui::drawButton(tft, r, label, Ui::panel(), Ui::outline(), Ui::text(), false, 2);
         }
     }
@@ -297,10 +312,10 @@ void MancalaGame::renderLobby(AppContext& host) {
      * dies mid-game cannot tell anyone, so this is the moment to say it. */
     const bool low = seatCount_ > 0 && host.batteryLow();
     tft.setTextDatum(BC_DATUM);
-    tft.setTextColor(low ? Ui::warning() : Ui::muted(), Ui::bg());
-    const char* note = low              ? "Battery low: a nearby game may not finish."
-                       : seatCount_ > 0 ? "Moves travel by Bluetooth. Anyone near hears them."
-                                        : "An administrator can switch Beacon and Nearby on.";
+    tft.setTextColor(Ui::readOn(low ? Ui::warning() : Ui::muted(), Ui::bg()), Ui::bg());
+    const char* note = low              ? tr("Battery low: a nearby game may not finish.")
+                       : seatCount_ > 0 ? tr("Moves travel by Bluetooth. Anyone near hears them.")
+                                        : tr("An administrator can switch Beacon and Nearby on.");
     tft.drawString(note, GAME_CANVAS_WIDTH / 2, GAME_CANVAS_HEIGHT - 6, 1);
     tft.setTextDatum(TL_DATUM);
 }
@@ -328,10 +343,7 @@ void MancalaGame::renderStatic(AppContext& host) {
     }
     for (uint8_t& n : drawnSeeds_) n = 0xFF;
     for (uint8_t& l : drawnLook_) l = 0xFF;
-    drawnTurn_[0] = '\x01';
-    drawnTurn_[1] = '\0';
-    drawnEvent_[0] = '\x01';
-    drawnEvent_[1] = '\0';
+    drawnLines_ = false;
     drawnWon_ = 0xFFFFFFFF;
     drawnLost_ = 0xFFFFFFFF;
     drawnButtons_ = 0xFF;
@@ -372,10 +384,11 @@ void MancalaGame::renderDynamic(AppContext& host) {
             drawnSeeds_[slot] = board_.seeds[slot];
             drawnLook_[slot] = look;
         }
-        if (strcmp(turnText_, drawnTurn_) != 0 || strcmp(eventText_, drawnEvent_) != 0) {
+        if (!drawnLines_ || turn_ != drawnTurn_ || event_ != drawnEvent_) {
             drawMessages(tft);
-            snprintf(drawnTurn_, sizeof(drawnTurn_), "%s", turnText_);
-            snprintf(drawnEvent_, sizeof(drawnEvent_), "%s", eventText_);
+            drawnTurn_ = turn_;
+            drawnEvent_ = event_;
+            drawnLines_ = true;
         }
     }
     if (won_ != drawnWon_ || lost_ != drawnLost_) {

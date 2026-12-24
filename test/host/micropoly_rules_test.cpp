@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: micropoly
+
 // Host-side test of the MicroPoly rules engine, compiled against the real
 // src/games/MicroPolyRules.cpp -- which therefore has to stay pure C++ with
 // no Arduino in it, or this will not build.

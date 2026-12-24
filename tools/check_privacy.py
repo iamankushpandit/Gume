@@ -12,10 +12,17 @@
 Privacy & Data Leak Audit for GUme/Braino!
 
 This script enforces the privacy guarantees stated in CONTRIBUTING.md:
-- Only three outbound data flows are allowed:
-  1. NTP time query (pool.ntp.org or configured NTP server)
-  2. One-time timezone lookup (ip-api.com)
+- Only four outbound data flows are allowed (AUTHORIZED_FLOWS below):
+  1. NTP time query (pool.ntp.org, then time.google.com, time.cloudflare.com)
+  2. Timezone lookup (ip-api.com), at each start-up and Sync until a zone is picked
   3. BLE beacon (opt-in, device ID, game/score, and the turns of games between consoles)
+  4. The daily update check (one static file, nothing about the device)
+
+The list is a promise about the whole device, so it is held beyond the
+firmware too: under Braino in every whole-device Linux image (no package,
+script or overlay file of its own reaches out), for games from a card (no
+call a game can make reaches the network), and for the phone page (it
+answers phones on a private network and asks nobody for anything).
 
 No unauthorized data transmission is permitted:
 - No analytics, telemetry, or crash reporting
@@ -122,7 +129,7 @@ ALLOWED_PATTERNS = [
     r"NTP|ntp|SNTP|sntp",
     r"configTzTime|applyTimeConfig|ntpUdpProbe",
 
-    # IP-API timezone lookup (one-time, on first connect)
+    # IP-API timezone lookup (each start-up and Sync until a zone is picked)
     r"ip-api\.com",
     r"detectTimezone",
 
@@ -432,26 +439,745 @@ def check_host_network_identity():
     if wifi and '"udhcpc"' in wifi and not re.search(r'\{\s*"udhcpc"', wifi):
         found.append("host/src/HostWifiOs.cpp: the udhcpc call has changed "
                      "shape and can no longer be checked")
+    # What each whole-device image's kernel and overlay may do is
+    # check_linux_images_stay_quiet()'s, for every image under host/.
+    return found
 
-    image = host / "rg40xxv"
-    if image.exists():
-        fragment = text_of("host/rg40xxv/board/linux.fragment")
-        if fragment and not re.search(r"^# CONFIG_IPV6 is not set$", fragment, re.M):
-            found.append("host/rg40xxv/board/linux.fragment no longer compiles "
-                         "IPv6 out of the card image's kernel")
-        if re.search(r"^CONFIG_IPV6=", fragment, re.M):
-            found.append("host/rg40xxv/board/linux.fragment switches IPv6 on")
-        post = text_of("host/rg40xxv/board/post-build.sh")
-        if post and "CONFIG_IPV6=" not in post:
-            found.append("host/rg40xxv/board/post-build.sh no longer fails the "
-                         "build when the kernel that was really built has IPv6")
-        wpa = text_of("host/rg40xxv/board/overlay/etc/wpa_supplicant.conf")
-        if re.search(r"^\s*network=", wpa, re.M):
-            found.append("the card image's wpa_supplicant.conf names a "
-                         "network: it must know none of its own")
-        if re.search(r"^\s*update_config\s*=\s*1", wpa, re.M):
-            found.append("the card image's wpa_supplicant.conf lets "
-                         "wpa_supplicant save networks to the card")
+
+# --- The whole-device Linux images ------------------------------------------
+#
+# A card image is the whole device: a kernel, an init, a dozen packages and an
+# overlay of scripts, and Braino on top. The closed list of outbound flows is
+# a promise about the device, so it has to hold for everything underneath
+# Braino too. Braino keeps the clock itself (NTP is one of the four flows), so
+# nothing in an image may run a time client of its own, and nothing else in
+# it may reach out at all. Every image under host/ with a Buildroot defconfig
+# is held to this, the RG40XX V's and both Raspberry Pi images alike.
+
+# Packages that reach the network on their own, or would answer it from
+# outside: a time daemon, something that announces the console, a login, a
+# network manager or another DHCP client (each sends a host name and a client
+# identifier of its own choosing), a downloader, a server, or an init that
+# brings its own time and name resolution.
+_IMAGE_PACKAGES_DENIED = (
+    (r"BR2_PACKAGE_(?:NTP|NTPSEC|CHRONY|OPENNTPD|HTPDATE|RDATE)\b",
+     "a time client of its own: Braino keeps the clock, and NTP is its flow"),
+    (r"BR2_PACKAGE_(?:AVAHI|NSS_MDNS|MDNSRESPONDER|LIBMDNS)\b",
+     "a service that announces the console on the network"),
+    (r"BR2_PACKAGE_(?:DROPBEAR|OPENSSH|TELNET|INETUTILS)\b",
+     "a remote login"),
+    (r"BR2_PACKAGE_(?:CONNMAN|NETWORK_MANAGER|IWD|NETIFRC|DHCPCD|DHCP)\b",
+     "a network manager or DHCP client: Braino's udhcpc call is the one "
+     "that is checked to name nobody"),
+    (r"BR2_PACKAGE_(?:WGET|LIBCURL_CURL|ARIA2|RSYNC)\b",
+     "a downloader on the image"),
+    (r"BR2_PACKAGE_(?:LIGHTTPD|NGINX|APACHE|BOA|THTTPD|MONGOOSE|SAMBA4|"
+     r"VSFTPD|PROFTPD|MOSQUITTO|NFS_UTILS)\b",
+     "a server"),
+    (r"BR2_PACKAGE_(?:SYSTEMD|OPKG|SWUPDATE|RAUC|MENDER)\b",
+     "an init or updater that reaches out for time, names or updates"),
+    (r"BR2_INIT_SYSTEMD\b",
+     "systemd as init, which brings its own time and name resolution"),
+)
+
+# Commands an overlay script may not run: time clients, downloaders, DHCP
+# clients, remote shells, name lookups, and the daemons that would answer
+# from outside. The overlay is what runs at boot and around Braino; none of
+# these has a job there. Each counts bare or by its path, which is how the
+# images' own inittab starts everything. `host` alone counts only bare or in
+# a program folder, because "$i"/host*/ is also a pattern over /sys.
+_OVERLAY_COMMANDS_DENIED = re.compile(
+    r"(?<![\w.-])(ntpd|ntpdate|sntp|rdate|chronyd|htpdate|wget|curl|nc|netcat|"
+    r"telnet|ssh|scp|sftp|rsync|ftpget|ftpput|tftp|nslookup|dig|whois|sendmail|"
+    r"udhcpc6?|dhclient|dhcpcd|telnetd|sshd|dropbear|httpd|lighttpd|nginx|ftpd|"
+    r"tftpd|inetd|tcpsvd|udpsvd|dnsd|avahi-daemon|mdnsd)(?![\w.-])"
+    r"|(?<![\w./-])(?:/(?:usr/)?(?:local/)?s?bin/)?(host)(?![\w.*-])")
+
+# Tried on every run (check_linux_images_stay_quiet()): a line, and the
+# command it must be refused for, or None. An address here is a private one.
+_OVERLAY_COMMAND_SAMPLES = (
+    ("::respawn:/usr/sbin/ntpd -n -p 192.168.0.1", "ntpd"),
+    ("/usr/bin/wget 192.168.0.1/x", "wget"),
+    ("wget 192.168.0.1/x", "wget"),
+    ("/usr/sbin/telnetd -l /bin/sh", "telnetd"),
+    ("    httpd -h /tmp &", "httpd"),
+    ("/usr/sbin/dropbear -R", "dropbear"),
+    ("udhcpc -i wlan0", "udhcpc"),
+    ("/usr/bin/host braino", "host"),
+    ("host braino", "host"),
+    ("::respawn:/usr/bin/braino-run", None),
+    ('ls -d "$i"/host*/target*/*/block/*', None),
+    ('dnsmasq -C "$RUN/dnsmasq.conf"', None),
+    ("echo ssh-less nc.old", None),
+)
+
+# Anything that would carry a phone's traffic out of the room: forwarding,
+# NAT, a route the console adds for others.
+_OVERLAY_FORWARDING = re.compile(
+    r"ip_forward|\biptables\b|\bip6tables\b|\bnft\b|MASQUERADE"
+    r"|\bip\s+route\s+add\b|\broute\s+add\b")
+
+# A name with a public top-level domain. An overlay names no server: the
+# firmware's time servers and lookups are the firmware's, chosen in src/.
+_OVERLAY_DOMAIN = re.compile(
+    r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|dev|app|cloud|info|"
+    r"co|uk|de|fr|cn|ru|in|us|gov|edu|xyz|me|tv)\b", re.I)
+
+_OVERLAY_URL = re.compile(r"\b(?:https?|wss?|ftp)://([^/\s\"'<>]+)", re.I)
+
+
+def _private_or_variable(host: str) -> bool:
+    """A URL host that is the console itself: a shell variable naming its
+    own address, localhost, or a private IPv4 literal."""
+    host = host.split(":")[0]
+    if re.fullmatch(r"\$\{?\w+\}?", host) or host == "localhost":
+        return True
+    parts = host.split(".")
+    if len(parts) != 4 or not all(p.isdigit() for p in parts):
+        return False
+    a, b = int(parts[0]), int(parts[1])
+    return (a == 10 or a == 127 or (a == 172 and 16 <= b <= 31)
+            or (a == 192 and b == 168) or (a == 169 and b == 254))
+
+
+def _image_externals() -> dict:
+    """BR2_EXTERNAL name -> directory, from every external.desc under host/."""
+    names = {}
+    for desc in sorted((REPO_ROOT / "host").glob("*/external.desc")):
+        text = desc.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"^name:\s*(\w+)", text, re.M)
+        if m:
+            names[m.group(1)] = desc.parent
+    return names
+
+
+def _image_paths(value: str, externals: dict) -> list:
+    """The files or folders a defconfig value names, $(BR2_EXTERNAL_X_PATH)
+    resolved. A value naming something outside the tree is skipped."""
+    out = []
+    for item in value.split():
+        m = re.match(r"\$\(BR2_EXTERNAL_(\w+)_PATH\)(.*)", item)
+        if not m or m.group(1) not in externals:
+            continue
+        out.append((externals[m.group(1)] / m.group(2).lstrip("/")).resolve())
+    return out
+
+
+def _rel(path: Path) -> str:
+    try:
+        return str(path.relative_to(REPO_ROOT.resolve())).replace("\\", "/")
+    except ValueError:
+        return str(path)
+
+
+def check_linux_images_stay_quiet():
+    """Nothing in a whole-device image reaches out on its own.
+
+    For every host/<image>/configs/*_defconfig:
+
+      - no package that reaches the network by itself (_IMAGE_PACKAGES_DENIED),
+        no DHCP client started at boot (BR2_SYSTEM_DHCP empty), and the host
+        name, where one is set, the same fixed word a board gives its router;
+      - the kernel fragment compiles IPv6 out, and the post-build script fails
+        a kernel that has it anyway;
+      - if dnsmasq is installed, post-build takes its boot script away, so it
+        runs only when Braino starts it;
+      - every file of every overlay the image uses runs no time client,
+        downloader, DHCP client, remote shell or server of its own, bare or
+        by its path, names no server by its domain, links to no address but
+        the console's own, forwards nothing, and a dnsmasq configuration in
+        it answers from the console alone (no-resolv, no upstream server=);
+      - the overlay's wpa_supplicant.conf names no network and cannot save one.
+    """
+    found = []
+    for sample, command in _OVERLAY_COMMAND_SAMPLES:
+        if _overlay_command(sample) != command:
+            found.append("tools/check_privacy.py: _OVERLAY_COMMANDS_DENIED "
+                         "reads %r as %s, not %s"
+                         % (sample, _overlay_command(sample), command))
+    externals = _image_externals()
+    read = set()
+    defconfigs = sorted((REPO_ROOT / "host").glob("*/configs/*_defconfig"))
+    for defconfig in defconfigs:
+        rel = _rel(defconfig.resolve())
+        text = defconfig.read_text(encoding="utf-8", errors="replace")
+        settings = {}
+        for line in text.splitlines():
+            m = re.match(r"^(BR2_\w+)=(.*)$", line.strip())
+            if m:
+                settings[m.group(1)] = m.group(2).strip()
+        for key, value in settings.items():
+            if value == "n":
+                continue
+            for pattern, why in _IMAGE_PACKAGES_DENIED:
+                if re.fullmatch(pattern, key):
+                    found.append("%s: %s -- %s" % (rel, key, why))
+        if settings.get("BR2_SYSTEM_DHCP", '""') != '""':
+            found.append("%s: BR2_SYSTEM_DHCP starts a DHCP client at boot, "
+                         "which names the console to the router; Braino asks "
+                         "for an address itself, with nothing in it" % rel)
+        hostname = settings.get("BR2_TARGET_GENERIC_HOSTNAME")
+        if hostname is not None and hostname != '"braino"':
+            found.append("%s: BR2_TARGET_GENERIC_HOSTNAME is %s; it must be "
+                         "\"braino\", the word every board gives its router"
+                         % (rel, hostname))
+
+        fragments = _image_paths(
+            settings.get("BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES", "").strip('"'),
+            externals)
+        if not fragments:
+            found.append("%s names no kernel fragment, so nothing compiles "
+                         "IPv6 out of its kernel" % rel)
+        for fragment in fragments:
+            frag = fragment.read_text(encoding="utf-8", errors="replace") \
+                if fragment.exists() else ""
+            if not re.search(r"^# CONFIG_IPV6 is not set$", frag, re.M):
+                found.append("%s no longer compiles IPv6 out of the image's "
+                             "kernel: over IPv6 a request can carry an "
+                             "address built from the radio's MAC"
+                             % _rel(fragment))
+            if re.search(r"^CONFIG_IPV6=", frag, re.M):
+                found.append("%s switches IPv6 on" % _rel(fragment))
+
+        posts = _image_paths(
+            settings.get("BR2_ROOTFS_POST_BUILD_SCRIPT", "").strip('"'), externals)
+        post = "".join(p.read_text(encoding="utf-8", errors="replace")
+                       for p in posts if p.exists())
+        if "CONFIG_IPV6=" not in post:
+            found.append("%s: its post-build script no longer fails the build "
+                         "when the kernel that was really built has IPv6" % rel)
+        if settings.get("BR2_PACKAGE_DNSMASQ") == "y" and "S80dnsmasq" not in post:
+            found.append("%s installs dnsmasq and its post-build script no "
+                         "longer removes S80dnsmasq: it would run at every "
+                         "boot rather than only while Braino starts it" % rel)
+
+        overlays = _image_paths(
+            settings.get("BR2_ROOTFS_OVERLAY", "").strip('"'), externals)
+        if not overlays:
+            found.append("%s names no overlay this check can read" % rel)
+        wpa_seen = False
+        for overlay in overlays:
+            if not overlay.is_dir():
+                found.append("%s: overlay %s is missing" % (rel, _rel(overlay)))
+                continue
+            for path in sorted(p for p in overlay.rglob("*") if p.is_file()):
+                if path.name == "wpa_supplicant.conf":
+                    wpa_seen = True
+                if path in read:
+                    continue          # an overlay two images share, once
+                read.add(path)
+                found.extend(_overlay_file_issues(path))
+        if not wpa_seen:
+            found.append("%s: no overlay replaces wpa_supplicant.conf, so "
+                         "Buildroot's, which joins any open network, ships"
+                         % rel)
+    if not defconfigs:
+        found.append("host/*/configs/ holds no image defconfig to check")
+    return found
+
+
+def _overlay_command(line: str):
+    """The denied command this line of an overlay file runs, or None."""
+    m = _OVERLAY_COMMANDS_DENIED.search(line)
+    return next(g for g in m.groups() if g) if m else None
+
+
+def _overlay_file_issues(path: Path) -> list:
+    found = []
+    rel = _rel(path.resolve())
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        return found                      # not text: nothing it can run
+    code = [(n, line) for n, line in enumerate(text.splitlines(), 1)
+            if line.strip() and not line.lstrip().startswith("#")]
+    for n, line in code:
+        command = _overlay_command(line)
+        if command:
+            found.append("%s: Line %d: runs %s -- nothing in an image reaches "
+                         "out on its own; Braino's own requests are the "
+                         "closed list" % (rel, n, command))
+        if _OVERLAY_FORWARDING.search(line):
+            found.append("%s: Line %d: forwards or routes traffic for others "
+                         "(%s): a phone on the console's network must reach "
+                         "the console and nothing past it"
+                         % (rel, n, line.strip()[:60]))
+        for host in _OVERLAY_URL.findall(line):
+            if not _private_or_variable(host):
+                found.append("%s: Line %d: links to %s, which is not the "
+                             "console itself" % (rel, n, host))
+        stripped = _OVERLAY_URL.sub("", line)
+        m = _OVERLAY_DOMAIN.search(stripped)
+        if m:
+            found.append("%s: Line %d: names %s -- an image names no server; "
+                         "the firmware's time servers and lookups are chosen "
+                         "in src/" % (rel, n, m.group(0)))
+    body = "\n".join(line for _, line in code)
+    if re.search(r"^\s*(?:dhcp-range|address=/)", body, re.M):
+        if not re.search(r"^\s*no-resolv\s*$", body, re.M):
+            found.append("%s: a dnsmasq configuration without no-resolv "
+                         "would ask the router's DNS for every name a phone "
+                         "looks up" % rel)
+        if re.search(r"^\s*server=", body, re.M):
+            found.append("%s: a dnsmasq configuration names an upstream "
+                         "server=, so names a phone looks up leave the room"
+                         % rel)
+    if path.name == "wpa_supplicant.conf":
+        if re.search(r"^\s*network=", body, re.M):
+            found.append("%s names a network: the image must know none of "
+                         "its own" % rel)
+        if re.search(r"^\s*update_config\s*=\s*1", body, re.M):
+            found.append("%s lets wpa_supplicant save networks to the card"
+                         % rel)
+    return found
+
+
+# --- The console's own network ----------------------------------------------
+#
+# A console with HDMI makes a Wi-Fi network of its own for phones when it has
+# no other (host/src/HotspotPolicy.h). check_linux_images_stay_quiet() holds
+# it to forwarding nothing and its DNS to answering for the console alone;
+# what is held here is the network's password, which is on the television
+# for the room to read and must go nowhere else.
+
+_HOTSPOT_CODE = ("HostHotspot*.cpp", "HostPhones*.cpp", "HostWifiOs*.cpp",
+                 "HotspotPolicy.h", "HostSavedWifi.h")
+
+
+def check_hotspot_keeps_its_password():
+    """The console's own network: WPA2, and its password shown, not kept.
+
+    - every image's braino-hotspot is the same file, so what is checked here
+      is what every console runs;
+    - it makes a WPA2 (CCMP) network only, writes its configuration under
+      umask 077, and reads the password from standard input -- never from
+      its arguments, which every account on the machine can read;
+    - no line of the hotspot's code, the phone page's or the Wi-Fi's prints a
+      password, and none of it writes one to the settings (Preferences, NVS).
+    """
+    found = []
+    scripts = sorted(REPO_ROOT.glob("host/*/board/overlay/usr/bin/braino-hotspot"))
+    if not (REPO_ROOT / "host").exists():
+        return found
+    if not scripts:
+        return ["host/*/board/overlay/usr/bin/braino-hotspot: no hotspot "
+                "script to check"]
+    first = scripts[0].read_bytes()
+    for path in scripts[1:]:
+        if path.read_bytes() != first:
+            found.append("%s differs from %s: every image makes its network "
+                         "with the same script" % (_rel(path), _rel(scripts[0])))
+    for path in scripts:
+        rel = _rel(path)
+        body = "\n".join(line for _, line in
+                         [(n, l) for n, l in enumerate(path.read_text(
+                             encoding="utf-8", errors="replace").splitlines(), 1)
+                          if l.strip() and not l.lstrip().startswith("#")])
+        if not re.search(r"^\s*wpa=2\s*$", body, re.M) or \
+                not re.search(r"^\s*rsn_pairwise=CCMP\s*$", body, re.M):
+            found.append("%s no longer makes a WPA2 (CCMP) network" % rel)
+        if not re.search(r"^\s*umask 077\s*$", body, re.M):
+            found.append("%s writes its configuration without umask 077" % rel)
+        if not re.search(r"\bread\s+-r\s+PASS\b", body):
+            found.append("%s no longer reads the password from standard "
+                         "input" % rel)
+        if re.search(r"wpa_passphrase=\$\{?[0-9]", body):
+            found.append("%s takes the password from its arguments, which "
+                         "every account can read" % rel)
+
+    host_src = REPO_ROOT / "host"
+    files = sorted({p for pattern in _HOTSPOT_CODE
+                    for p in host_src.rglob(pattern) if p.is_file()})
+    for path in files:
+        rel = _rel(path.resolve())
+        lines = _code_lines(path)
+        for at, (number, raw) in enumerate(lines):
+            # A print's arguments may run onto the next line; its length is
+            # not the password, and neither are the words in its format.
+            line = raw
+            if not raw.rstrip().endswith((";", "{", "}")) and at + 1 < len(lines):
+                line += " " + lines[at + 1][1]
+            line = re.sub(r"\bpassword\s*\.\s*(?:size|length|empty)\s*\(\s*\)", "", line, flags=re.I)
+            line = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line)
+            if re.search(r"\b(?:printf|fprintf|puts|Log\.\w+|__android_log_\w+)\b"
+                         r".*\b(?:password|PASS)\b", line, re.I):
+                found.append("%s: Line %d: prints a password (%s)"
+                             % (rel, number, line.strip()[:60]))
+            if re.search(r"\b(?:put\w*|nvs_set\w*)\s*\([^)]*\bpassword\b",
+                         raw, re.I):
+                found.append("%s: Line %d: stores a password in the settings"
+                             % (rel, number))
+    return found
+
+
+# --- Games from a card -------------------------------------------------------
+#
+# A card game is a program somebody else wrote. What it can do is exactly the
+# calls the runtime links into it, so that set is the whole of its reach: it
+# may draw, read the controls, play sounds, keep files and use the nearby
+# service (Bluetooth, as the built-in games do) -- and no call may reach the
+# internet. The owner's words: card games get Bluetooth, "but no internet".
+
+# Words that name the network in a call a game could make.
+_NETWORK_WORDS = {"http", "https", "url", "net", "network", "internet",
+                  "online", "socket", "wifi", "fetch", "dns", "connect",
+                  "download", "upload", "web", "ip", "tcp", "udp", "request",
+                  "post", "server", "host", "ntp", "email", "mail"}
+
+# Headers and calls that reach the network. None belongs in the card-game
+# runtime: its one radio is the nearby service, reached through NearbyPlay.
+_WASM_NETWORK_CODE = re.compile(
+    r"#\s*include\s*[<\"][^>\"]*(?:WiFi|HTTPClient|esp_http|esp_wifi|lwip|"
+    r"sys/socket|netinet|arpa/|netdb|curl|HostNet|HostWifi|BoardNetwork|"
+    r"BoardUpdate)"
+    r"|\bWiFi\.|\bHTTPClient\b|\bcurl_\w+|\bHostNet::|\bHostWifiOs::"
+    r"|(?<![\w.:>])(?:::)?(?:socket|connect|getaddrinfo|gethostbyname)\s*\(")
+
+# wasm3's own libraries of imports. Linked, a game could reach WASI's
+# filesystem and clock or the C library's; Braino links only "braino".
+_WASM_FOREIGN_LINKS = re.compile(
+    r"\bm3_Link(?:WASI|LibC|SpecTest|Tracer|Emscripten\w*|GasMeter)\b")
+
+
+def _wasm_import_names() -> set:
+    header = REPO_ROOT / "wasm" / "braino.h"
+    if not header.exists():
+        return set()
+    text = header.read_text(encoding="utf-8", errors="replace")
+    return set(re.findall(r'^\s*BRAINO_IMPORT\("(\w+)"\)', text, re.M))
+
+
+def _wasm_linked_names() -> dict:
+    """name -> file, for every row of every `const Link X[] = {...};` table."""
+    linked = {}
+    for path in sorted((REPO_ROOT / "src" / "wasm").glob("*.cpp")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for table in re.finditer(r"const\s+Link\s+\w+\s*\[\]\s*=\s*\{(.*?)\};",
+                                 text, re.S):
+            for name in re.findall(r'\{\s*"(\w+)"\s*,', table.group(1)):
+                linked[name] = _rel(path.resolve())
+    return linked
+
+
+def check_card_games_reach_no_network():
+    """A game from a card has no call that reaches the internet.
+
+    - every call the runtime links into a game is declared in wasm/braino.h,
+      and every call braino.h declares is one the runtime links, so the
+      header a game maker reads is the whole of a game's reach;
+    - no call's name speaks of the network (_NETWORK_WORDS);
+    - every call is linked from those tables, by one module, "braino": no
+      name is linked on its own beside them, where the two rules above would
+      not see it, and none of wasm3's own import libraries is (WASI, libc);
+    - no file of the card-game runtime, on a board or on Linux, includes a
+      network header or makes a network call.
+    """
+    found = []
+    imports = _wasm_import_names()
+    linked = _wasm_linked_names()
+    if not imports:
+        return ["wasm/braino.h declares no BRAINO_IMPORT: the calls a card "
+                "game can make have no description to check"]
+    if not linked:
+        return ["src/wasm/ has no `const Link ...[] = {...}` table: the calls "
+                "linked into a card game can no longer be checked"]
+    for name in sorted(set(linked) - imports):
+        found.append("%s links \"%s\" into every card game, and wasm/braino.h "
+                     "does not declare it: a game's reach must be the header"
+                     % (linked[name], name))
+    for name in sorted(imports - set(linked)):
+        found.append("wasm/braino.h declares \"%s\", which the runtime does "
+                     "not link" % name)
+    for name in sorted(imports | set(linked)):
+        words = set(name.lower().split("_"))
+        if words & _NETWORK_WORDS:
+            found.append("a card game can call \"%s\": no call a card game "
+                         "makes may reach the network" % name)
+
+    sources = sorted((REPO_ROOT / "src" / "wasm").glob("*.[ch]*"))
+    sources += sorted((REPO_ROOT / "host" / "src").glob("HostWasm*.cpp"))
+    sources += [REPO_ROOT / "src" / "engine" / "AppRuntimeWasm.cpp"]
+    for path in sources:
+        if not path.exists():
+            continue
+        rel = _rel(path.resolve())
+        for number, line in _code_lines(path):
+            if _WASM_NETWORK_CODE.search(line):
+                found.append("%s: Line %d: the card-game runtime reaches for "
+                             "the network (%s)" % (rel, number, line.strip()[:60]))
+            if _WASM_FOREIGN_LINKS.search(line):
+                found.append("%s: Line %d: links one of wasm3's own import "
+                             "libraries into a card game" % (rel, number))
+        for number, what in _wasm_link_issues(_code_lines(path)):
+            found.append("%s: Line %d: %s" % (rel, number, what))
+    for lines, refused in _WASM_LINK_SAMPLES:
+        if bool(_wasm_link_issues(list(enumerate(lines, 1)))) != refused:
+            found.append("tools/check_privacy.py: _wasm_link_issues() %s %r"
+                         % ("no longer refuses" if refused else "refuses",
+                            " ".join(lines)))
+    return found
+
+
+# Tried on every run: a call that links, as it may be written, and whether
+# it is refused.
+_WASM_LINK_SAMPLES = (
+    (['m3_LinkRawFunctionEx(run.mod, "braino", l.name, l.sig, &guarded,',
+      "                     fn);"], False),
+    (['m3_LinkRawFunction(mod, "braino", "http_get", "i(*)", &get);'], True),
+    (['m3_LinkRawFunction(mod, "braino",', '    "http_get", "i(*)", &get);'], True),
+    (['m3_LinkRawFunction(mod, "env", l.name, l.sig, &get);'], True),
+    (["m3_LinkRawFunction(mod, where, l.name, l.sig, &get);"], True),
+)
+
+
+def _wasm_link_issues(lines: list) -> list:
+    """(line number, what is wrong) for each call that links a function into
+    a card game: its module must be the literal "braino" and its name must
+    come from a Link table, never be typed at the call."""
+    issues = []
+    code = "\n".join(line for _, line in lines)
+    for m in re.finditer(r"\bm3_LinkRawFunction\w*\s*\(\s*[^,]+,\s*([^,]+?)\s*,"
+                         r"\s*([^,]+?)\s*,", code):
+        number = lines[code.count("\n", 0, m.start())][0]
+        module, name = m.groups()
+        if module != '"braino"':
+            issues.append((number, "links module %s; a card game is given "
+                                   "\"braino\" alone" % module))
+        if '"' in name:
+            issues.append((number, "links %s at the call; a card game's calls "
+                                   "are the rows of the Link tables, which "
+                                   "are held to wasm/braino.h" % name))
+    return issues
+
+
+# What the calls linked into a card game may touch of the console. A call can
+# reach a player's name, a setting or the Wi-Fi details only through what its
+# file includes and what it asks of the console (run.host), so both are held
+# to a list: a call added to a game that needs more is a decision to be made
+# here, with README and PRIVACY.md open. The nearby calls carry numbers and
+# consoles' tags; NearbySeat also has the administrator's label for a console
+# in it, which is why its two name fields are refused by name.
+_CARD_CALL_FILES = {
+    "WasmPlay.cpp": {
+        "Arduino.h", "stdio.h", "string.h", "wasm3.h", "engine/Game.h", "hal/Sound.h",
+        "wasm/CardGame.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
+        "../../wasm/braino.h"},
+    "WasmDraw.cpp": {
+        "Arduino.h", "string.h", "wasm3.h", "ui/Renderer.h", "ui/Ui.h",
+        "wasm/WasmClip.h", "wasm/WasmRun.h"},
+}
+_CARD_HOST_CALLS = {
+    "playSound", "pulseRgb", "batteryLow",
+    "nearbySeatCount", "nearbySeatAt", "nearbyInvite", "nearbyInviteForUs",
+    "nearbyTakeJoin", "nearbyPublish", "nearbyEnd", "nearbyStop",
+    "nearbyStopLater", "nearbyTurnFrom", "nearbyPeerSilentMs",
+    "nearbyPeerAwayMs", "nearbySelfId", "nearbyFreshSession"}
+_CARD_OUT_OF_REACH = re.compile(
+    # `name` of anything at all, whatever the seat is called, but for the mark
+    # a game gives its own picture (run.mark).
+    r"(?<!\brun\.mark)(?:\.|->)\s*name\b|\bpartnerName\b|"
+    r"\b(?:Board|BOARD|Preferences|nvs_\w+|WiFi|SSID|ESP|getenv|fopen|opendir|SD|LittleFS|"
+    r"DataFiles|loadBlob|saveBlob|loadConsoleBlob|profileName|activeProfile)\b")
+
+
+def check_card_games_read_nothing_of_the_console() -> list:
+    """A card game cannot read a player's name, a setting, the Wi-Fi details
+    or another game's files.
+
+    README and the site promise it. A game reaches the console through the
+    calls linked into it and nothing else, so it is a property of the files
+    those calls are in: every link table is in one of _CARD_CALL_FILES; each
+    includes only what is listed there; each asks the console (run.host) only
+    for _CARD_HOST_CALLS; and a file is only ever one of this game's own
+    saves, `appName` being the folder the runtime opened and p.file a name
+    CardGame::saveName() made.
+    """
+    found = []
+    folder = REPO_ROOT / "src" / "wasm"
+    for path in sorted(folder.glob("*.cpp")):
+        text = "\n".join(line for _, line in _code_only(path))
+        listed = _CARD_CALL_FILES.get(path.name)
+        if listed is None:
+            # `guarded` is what WasmApp.cpp puts round every one of them.
+            if re.search(r"\bm3ApiRawFunction\s*\(\s*(?!guarded\b)|\bconst\s+Link\s+\w+\s*\[\]", text):
+                found.append("%s has calls for card games and is not in _CARD_CALL_FILES: "
+                             "what they may reach has not been decided" % _rel(path))
+            continue
+        for name in re.findall(r'#\s*include\s*[<"]([^">]+)[">]', text):
+            if name not in listed:
+                found.append("%s includes %s: a card game's calls could reach what it "
+                             "declares" % (_rel(path), name))
+        for number, line in _code_only(path):
+            code = _STRING_LITERAL.sub('""', line)
+            for call in re.finditer(r"\brun\s*\.\s*host\b\s*(?:->\s*(\w+))?", code):
+                if call.group(1) not in _CARD_HOST_CALLS:
+                    found.append("%s:%d: a card game's call asks the console for %s"
+                                 % (_rel(path), number, call.group(1) or "itself"))
+            if not line.lstrip().startswith("#"):
+                m = _CARD_OUT_OF_REACH.search(code)
+                if m:
+                    found.append("%s:%d: a card game's call reaches %s"
+                                 % (_rel(path), number, m.group(0)))
+            for call in re.finditer(r"\bWasmFiles\s*::\s*(\w+)\s*(\([^;]*)?", code):
+                if (call.group(1) not in ("saveRead", "saveWrite") or
+                        not re.match(r"\(\s*appName\s*,\s*p\.file\s*,", call.group(2) or "")):
+                    found.append("%s:%d: a card game's call opens something other than its own "
+                                 "saves (%s)" % (_rel(path), number, line.strip()[:60]))
+            for use in re.finditer(r"\bp\s*\.\s*file\b", code):
+                around = code[max(0, use.start() - 40):use.end()]
+                if not re.search(r"(?:saveRead|saveWrite)\(\s*appName\s*,\s*p\.file$|"
+                                 r"CardGame::saveName\(\s*p\.file$|sizeof\(\s*p\.file$", around):
+                    found.append("%s:%d: a card game's file name is made somewhere other than "
+                                 "CardGame::saveName()" % (_rel(path), number))
+    for name in _CARD_CALL_FILES:
+        if not (folder / name).exists():
+            found.append("src/wasm/%s is missing: the calls a card game can make can no "
+                         "longer be checked" % name)
+    return found
+
+
+# --- The phone page ----------------------------------------------------------
+#
+# Group games and the phone remote serve a page to phones in the room. It is
+# not an outbound flow because the console only answers: it binds IPv4,
+# answers a phone on a private network alone, and asks nobody for anything.
+
+# Every file of the phone page, the group games and the hotspot.
+_PHONE_FILES = ("HostPhone*.cpp", "HostPhone*.h", "HostPhones*.cpp",
+                "HostPhones*.h", "HostParty*.cpp", "HostParty*.h",
+                "Party*.cpp", "Party*.h", "Phone*.h",
+                "HostHotspot.cpp", "HostHotspot.h", "HostQr*.cpp", "HostQr*.h",
+                "HostStage*.cpp", "HostStage*.h")
+
+# What would make the page ask rather than answer.
+_PHONE_OUTBOUND = re.compile(
+    r"(?<![\w.:>])(?:::)?(?:connect|sendto|getaddrinfo|gethostbyname|res_query)\s*\("
+    r"|\bcurl_\w+|\bHTTPClient\b|\bHostNet::|#\s*include\s*[<\"][^>\"]*"
+    r"(?:curl|HostNet|netdb)")
+
+
+# An address that is not the console's own. The page's one absolute address is
+# its socket's, on location.host; and an address with no scheme is still an
+# address, since a browser reads "//elsewhere/x" as http://elsewhere/x.
+_PAGE_SCHEMELESS = re.compile(r"(?:[\"'`=]|\burl\()\s*//[\w\[]", re.I)
+
+
+def _page_line_names_elsewhere(line: str) -> bool:
+    for m in re.finditer(r"\b(?:https?|wss?)://", line, re.I):
+        if not re.match(r"\"\s*\+\s*location\.host", line[m.end():m.end() + 24]):
+            return True
+    return bool(_PAGE_SCHEMELESS.search(line))
+
+
+# Tried on every run: a line of the page, and whether it is refused.
+_PAGE_SAMPLES = (
+    ('ws=new WebSocket("ws://"+location.host+"/ws");', False),
+    ('<img src="/braino.png">', False),
+    ("a.href='http://elsewhere/'", True),
+    ('img.src="//elsewhere/x?"+name', True),
+    ("<img src=//elsewhere/x.png>", True),
+    ("el.setAttribute('href', '//elsewhere/x.css')", True),
+    ("background:url(//elsewhere/x.png)", True),
+)
+
+
+def _page_script_lines(path: Path) -> list:
+    """The page itself, which is a C++ string: every line, comments too,
+    because what a browser runs is inside the literal."""
+    return list(enumerate(path.read_text(encoding="utf-8",
+                                         errors="replace").splitlines(), 1))
+
+
+def check_phone_page_answers_the_room():
+    """The phone page answers phones in the room and asks nobody anything.
+
+    - HostPhoneServer opens IPv4 only, and accepts a connection only from a
+      peer inRoom() says is on a private network, link-local or this machine,
+      with inRoom() covering exactly those ranges;
+    - no file of the page, the group games or the hotspot opens an outbound
+      connection, resolves a name or calls the HTTP client;
+    - the page a phone loads fetches nothing from anywhere but the console:
+      no absolute address, with a scheme or without one, no fetch() or
+      beacon, its socket on location.host.
+    """
+    found = []
+    for sample, refused in _PAGE_SAMPLES:
+        if _page_line_names_elsewhere(sample) != refused:
+            found.append("tools/check_privacy.py: _page_line_names_elsewhere() "
+                         "%s %r" % ("no longer refuses" if refused
+                                    else "refuses", sample))
+    host_src = REPO_ROOT / "host" / "src"
+    if not host_src.exists():
+        return found
+    server = host_src / "HostPhoneServer.cpp"
+    header = host_src / "HostPhoneServer.h"
+    if not server.exists() or not header.exists():
+        return ["host/src/HostPhoneServer.{h,cpp} is missing: the phone "
+                "page's server can no longer be checked"]
+
+    code = "\n".join(line for _, line in _code_lines(server))
+    if re.search(r"\bAF_INET6\b", code):
+        found.append("host/src/HostPhoneServer.cpp opens an IPv6 socket: the "
+                     "page is IPv4, as every request of the console's is")
+    if not re.search(r"::socket\(\s*AF_INET\b", code):
+        found.append("host/src/HostPhoneServer.cpp no longer opens its socket "
+                     "as AF_INET, so where it listens cannot be checked")
+    accepts = re.findall(r"accept4?\s*\(([^;]*)\)\s*;", code)
+    if not accepts:
+        found.append("host/src/HostPhoneServer.cpp: no accept() to check")
+    for args in accepts:
+        if re.search(r",\s*nullptr\s*,\s*nullptr", args):
+            found.append("host/src/HostPhoneServer.cpp accepts a connection "
+                         "without reading who made it, so it answers anyone "
+                         "who can reach it, not the room")
+    if not re.search(r"!\s*inRoom\s*\(\s*ntohl\s*\(\s*\w+\.sin_addr\.s_addr", code):
+        found.append("host/src/HostPhoneServer.cpp no longer closes a "
+                     "connection from outside the room (inRoom())")
+
+    head = header.read_text(encoding="utf-8", errors="replace")
+    room = re.search(r"constexpr\s+bool\s+inRoom\s*\([^)]*\)\s*\{(.*?)\}", head, re.S)
+    if not room:
+        found.append("host/src/HostPhoneServer.h no longer defines inRoom()")
+    else:
+        # The ranges are the whole definition of "the room". Exactly these.
+        want = {">>24)==10u", ">>20)==0xAC1u", ">>16)==0xC0A8u",
+                ">>16)==0xA9FEu", ">>24)==127u"}
+        have = {re.sub(r"\s+", "", h) for h in
+                re.findall(r">>\s*\d+\)\s*==\s*\w+", room.group(1))}
+        if have != want or "||" not in room.group(1) or "&&" in room.group(1):
+            found.append("host/src/HostPhoneServer.h: inRoom() no longer "
+                         "answers exactly 10/8, 172.16/12, 192.168/16, "
+                         "169.254/16 and 127/8")
+
+    files = sorted({p for pattern in _PHONE_FILES for p in host_src.glob(pattern)})
+    if not files:
+        found.append("host/src/ has none of the phone page's files to check")
+    for path in files:
+        rel = _rel(path.resolve())
+        if path.name == "HostPhonePage.h":
+            continue                     # the page is a script; below
+        for number, line in _code_lines(path):
+            if _PHONE_OUTBOUND.search(line):
+                found.append("%s: Line %d: the phone page asks rather than "
+                             "answers (%s)" % (rel, number, line.strip()[:60]))
+
+    page = host_src / "HostPhonePage.h"
+    if not page.exists():
+        found.append("host/src/HostPhonePage.h is missing")
+        return found
+    for number, line in _page_script_lines(page):
+        if "SPDX" in line or "Part of Braino! --" in line:
+            continue
+        if _page_line_names_elsewhere(line):
+            found.append("host/src/HostPhonePage.h: Line %d: the page names "
+                         "an address that is not the console's (%s)"
+                         % (number, line.strip()[:60]))
+        if re.search(r"\bfetch\s*\(|XMLHttpRequest|sendBeacon|EventSource"
+                     r"|\bimport\s*\(|<script[^>]*\bsrc=|<link[^>]*\bhref="
+                     r"|@import", line):
+            found.append("host/src/HostPhonePage.h: Line %d: the page loads "
+                         "or sends something by itself (%s)"
+                         % (number, line.strip()[:60]))
     return found
 
 
@@ -641,6 +1367,450 @@ def check_stated_flow_count() -> list:
     return issues
 
 
+# --------------------------------------------------------------------------
+# Four promises in PRIVACY.md, SECURITY.md and README.md that no rule above
+# held (docs/TESTS.md lists every promise and what proves it). Each is about
+# what a line of code may hand to the air, a log or the disk, so each is a
+# rule over the source rather than a test of a running console.
+
+# The standalone bench probes: each is its own image, never the product's,
+# and wifi_diag.cpp prints the network it was told to join on purpose.
+_BENCH_PROBES = {"wifi_diag.cpp", "s3_diag.cpp", "diag4.cpp", "battery_diag.cpp"}
+
+# Serial and the serial console's reply stream (`Print& out`), which goes to
+# the same cable; not the panel's print(), which is the screen.
+_PRINT_CALL = re.compile(
+    r"\b(?:(?:Serial\d?|out)\s*(?:\.|->)\s*(?:printf|println|print|write)|std::printf|std::fprintf|"
+    r"(?<![\w:.])printf|(?<![\w:.])fprintf|std::puts|(?<![\w:.])puts|syslog|"
+    r"__android_log_print|__android_log_write|log_[ewidv])\s*\(")
+_STRING_LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
+def _code_only(path: Path) -> list:
+    """(line number, text) for every line with its comments blanked out and
+    its string literals kept whole -- unlike _code_lines(), which cuts a
+    line at the // of "http://"."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    out, i, n, state = [], 0, len(text), None
+    while i < n:
+        c = text[i]
+        two = text[i:i + 2]
+        if state is None:
+            if two == "//":
+                state = "line"
+                i += 2
+                continue
+            if two == "/*":
+                state = "block"
+                i += 2
+                continue
+            if c in "\"'":
+                state = c
+            out.append(c)
+        elif state == "line":
+            if c == "\n":
+                state = None
+                out.append(c)
+        elif state == "block":
+            if two == "*/":
+                state = None
+                i += 2
+                continue
+            if c == "\n":
+                out.append(c)
+        else:   # inside a string or a character literal
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == state or c == "\n":
+                state = None
+        i += 1
+    return [(number, line) for number, line in enumerate("".join(out).splitlines(), 1)
+            if line.strip()]
+
+
+def _print_statements(path: Path) -> list:
+    """(line, arguments with their string literals taken out) for every call
+    that prints, however many lines it spans."""
+    lines = _code_only(path)
+    text = "\n".join(t for _, t in lines)
+    starts, pos = [], 0
+    for number, t in lines:
+        starts.append((pos, number))
+        pos += len(t) + 1
+    found = []
+    for m in _PRINT_CALL.finditer(text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"(": 1, ")": -1}.get(text[i], 0)
+            i += 1
+        args = _STRING_LITERAL.sub('""', text[m.end():i - 1])
+        number = next(n for p, n in reversed(starts) if p <= m.start())
+        found.append((number, args))
+    return found
+
+
+def _source_files(*roots) -> list:
+    out = []
+    for root in roots:
+        base = REPO_ROOT / root
+        if base.exists():
+            out += [p for p in base.rglob("*") if p.suffix in (".cpp", ".h", ".c", ".java", ".kt")
+                    and p.name not in _BENCH_PROBES and "third_party" not in p.parts]
+    return sorted(out)
+
+
+def check_beacon_reads_no_name() -> list:
+    """The beacon's bytes are built from the console's id and numbers alone.
+
+    PRIVACY.md and the site: no player name is ever in the broadcast, and the
+    names the administrator gives other consoles are never sent -- the
+    advertisement is identical byte for byte whether every peer is named or
+    none is. That holds because nothing the advertisement is built in can
+    reach a name, so it is held as exactly that: the beacon's own files name
+    no accessor that returns a player's, a profile's, a peer's or a
+    network's name.
+    """
+    issues = []
+    forbidden = re.compile(
+        r"\b(?:peerName|setPeerName|profileName|copyProfileName|profileShownName|"
+        r"activeProfile|adminProfileIndex|wifiSsid|wifiPassword|hasWifiCredentials|"
+        r"PROFILE_NAME_MAX|loadBlob|getString)\b")
+    for path in sorted((REPO_ROOT / "src" / "hal").glob("BleBeacon*")):
+        for number, line in _code_only(path):
+            m = forbidden.search(line)
+            if m:
+                issues.append("%s:%d: the beacon reaches %s -- what it broadcasts "
+                              "must be built from the console's id and numbers only"
+                              % (_rel(path), number, m.group(0)))
+    return issues
+
+
+def check_logs_name_no_network() -> list:
+    """No line the product prints carries the Wi-Fi network's name or password.
+
+    SECURITY.md: the saved SSID is absent from every serial write; README:
+    the password is never sent over the radio, the cable or the screen. A
+    print may say how long either is -- that is what catches a failed NVS
+    write -- and nothing more, or whether two copies agree. The bench probes
+    are their own images and are left out; wifi_diag.cpp exists to print
+    what it joins.
+    """
+    issues = []
+    secret = re.compile(r"\b\w*(?:ssid|password|passwd|pass_|wifipass)\w*\b", re.I)
+    # A length, an emptiness test, or one side of a comparison: each prints
+    # a number or a verdict, never the words.
+    harmless = re.compile(r"\s*(?:\.\s*(?:length|size|isEmpty|empty)\s*\(\s*\)|\[\s*0\s*\]|[=!]=)")
+    for path in _source_files("src", "host/src", "host/android"):
+        for number, args in _print_statements(path):
+            for m in secret.finditer(args):
+                before = args[:m.start()].rstrip()
+                if harmless.match(args[m.end():]) or re.search(r"(?:\b(?:strlen|sizeof)\s*\(|[=!]=)$", before):
+                    continue
+                if re.fullmatch(r"\w*(?:Len|Length|Bytes|Count)", m.group(0)):
+                    continue
+                issues.append("%s:%d: prints %s -- a log may give the network's "
+                              "name and password only as lengths" % (_rel(path), number, m.group(0)))
+    return issues
+
+
+def check_pairing_code_kept_in_memory() -> list:
+    """The code a phone types is shown on the television and nowhere else.
+
+    PRIVACY.md and SECURITY.md: the pairing code is made at start, held in
+    memory, never stored and never written to a log. Every place that reads
+    it reads it into a buffer of its own (PhoneLink::pairingCode(),
+    PhonePairing::codeText()); none of those buffers may reach a print, a
+    stored setting or a file.
+    """
+    issues = []
+    reader = re.compile(r"\b(?:pairingCode|codeText)\s*\(\s*(\w+)")
+    keeps = re.compile(r"\b(?:put\w*|saveBlob|saveConsoleBlob|DataFiles::write|fwrite|fputs|write)\s*\(([^;]*)")
+    for path in _source_files("src", "host/src"):
+        code = _code_only(path)
+        buffers = {m.group(1) for _, line in code for m in reader.finditer(line)}
+        buffers -= {"char", "const", "unsigned"}
+        if not buffers:
+            continue
+        word = re.compile(r"\b(?:%s)\b" % "|".join(sorted(buffers)))
+        for number, args in _print_statements(path):
+            if word.search(args):
+                issues.append("%s:%d: prints the pairing code" % (_rel(path), number))
+        for number, line in code:
+            m = keeps.search(line)
+            if m and word.search(_STRING_LITERAL.sub('""', m.group(1))):
+                issues.append("%s:%d: stores the pairing code" % (_rel(path), number))
+    return issues
+
+
+# Variables a test reads to know or choose what the console would otherwise
+# draw at random or keep to itself: the phones' pairing code, the seed of
+# esp_random(), which the device id's random bits come from, and the program
+# that is run as root and handed the hotspot's password. Read anywhere but a
+# test build, one word in an environment -- a start script, or the kernel
+# command line on a card's FAT boot partition, which init hands on -- gives
+# every console the same code (issue 57).
+_TEST_ONLY_VARIABLES = ("BRAINO_PHONE_CODE", "BRAINO_SEED", "BRAINO_HOTSPOT_SCRIPT",
+                        "BRAINO_ANSWER_AS", "BRAINO_WORDS_LOG")
+_TEST_GUARD = re.compile(r"#\s*if(?:def)?\s+(?:defined\s*\(\s*)?GUME_HOST_TEST_HOOKS\b")
+# Where an image anybody is given is built from: none may turn the hooks on.
+_IMAGE_TREES = ("host/buildroot", "host/rg40xxv", "host/rpizero2w", "host/rpizerow",
+                "host/android", "host/muos", "host/web", "host/cmake")
+_IMAGE_WORKFLOWS = ("release.yml", "pi-image.yml", "card-image.yml", "android.yml", "pages.yml")
+
+
+def _guarded_code(path: Path):
+    """(line, text, inside the true branch of a GUME_HOST_TEST_HOOKS #if) for
+    every line of code that is not itself a preprocessor conditional."""
+    stack = []
+    for number, line in _code_only(path):
+        s = line.strip()
+        if re.match(r"#\s*if", s):
+            stack.append(bool(_TEST_GUARD.match(s)))
+        elif re.match(r"#\s*(?:elif|else)\b", s):
+            if stack:
+                stack[-1] = False
+        elif re.match(r"#\s*endif\b", s):
+            if stack:
+                stack.pop()
+        else:
+            yield number, line, any(stack)
+
+
+def check_test_variables_need_a_test_build() -> list:
+    """BRAINO_PHONE_CODE, BRAINO_SEED and BRAINO_HOTSPOT_SCRIPT are read only in a test build.
+
+    - every mention of either in code under src/, include/ or host/ (comments
+      aside) sits inside `#if GUME_HOST_TEST_HOOKS`, which only
+      -DBRAINO_TEST_HOOKS=ON defines;
+    - host/CMakeLists.txt keeps that option off by default and refuses it in
+      a cross-compiled build, which every card image is;
+    - nothing an image or a publishing workflow is built from turns it on;
+    - every image's braino-run drops the BRAINO_ variables it was handed
+      before it sets its own, because the kernel passes unknown words of its
+      command line to init as variables.
+    """
+    issues = []
+    for root in ("src", "include", "host"):
+        base = REPO_ROOT / root
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*")):
+            if path.suffix not in (".cpp", ".h", ".c", ".cc") or "third_party" in path.parts:
+                continue
+            for number, line, guarded in _guarded_code(path):
+                for name in _TEST_ONLY_VARIABLES:
+                    if name in line and not guarded:
+                        issues.append("%s:%d: reads %s outside #if GUME_HOST_TEST_HOOKS: a "
+                                      "product build must never take it from its environment"
+                                      % (_rel(path), number, name))
+
+    cmake = REPO_ROOT / "host" / "CMakeLists.txt"
+    if cmake.exists():
+        text = cmake.read_text(encoding="utf-8", errors="replace")
+        if not re.search(r'option\(BRAINO_TEST_HOOKS\s+"[^"]*"\s+OFF\)', text):
+            issues.append("host/CMakeLists.txt: BRAINO_TEST_HOOKS is no longer an option that is off by default")
+        block = re.search(r"if\(BRAINO_TEST_HOOKS\)(.*?)\nendif\(\)", text, re.S)
+        if not block or not re.search(r"if\(CMAKE_CROSSCOMPILING\)\s*\n\s*message\(FATAL_ERROR", block.group(1)):
+            issues.append("host/CMakeLists.txt: a cross-compiled build no longer refuses "
+                          "BRAINO_TEST_HOOKS -- every card image is cross-compiled")
+
+    turns_on = re.compile(r"BRAINO_TEST_HOOKS\s*[=:]|GUME_HOST_TEST_HOOKS")
+    image_files = [p for tree in _IMAGE_TREES for p in (REPO_ROOT / tree).rglob("*")
+                   if p.is_file() and p.suffix != ".md"]
+    image_files += [REPO_ROOT / ".github" / "workflows" / w for w in _IMAGE_WORKFLOWS]
+    for path in image_files:
+        if not path.exists():
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if turns_on.search(line):
+                issues.append("%s:%d: an image's build turns the test hooks on" % (_rel(path), number))
+
+    runs = sorted(REPO_ROOT.glob("host/*/board/overlay/usr/bin/braino-run"))
+    if not runs:
+        issues.append("host/*/board/overlay/usr/bin/braino-run: no image's start script to check")
+    drop = re.compile(r"case\s+\$\{?name\}?\s+in\s+BRAINO_\*\)\s*unset\b")
+    for path in runs:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        first_export = next((i for i, l in enumerate(lines) if re.match(r"\s*export\s+BRAINO_", l)), len(lines))
+        if not any(drop.search(l) for l in lines[:first_export]):
+            issues.append("%s: does not drop the BRAINO_ variables it was handed before setting its "
+                          "own (the kernel command line reaches init's environment)" % _rel(path))
+    return issues
+
+
+def check_no_location_is_read() -> list:
+    """Braino reads no location on any device.
+
+    PRIVACY.md and DATA-FLOWS.md: Android makes Braino hold a location
+    permission to list Wi-Fi networks, and Braino never uses it to read
+    where it is. Nothing under src/ or host/ may call a location service.
+    """
+    issues = []
+    reads = re.compile(r"\b(?:LocationManager|getLastKnownLocation|requestLocationUpdates|"
+                       r"requestSingleUpdate|FusedLocationProvider\w*|getCurrentLocation|"
+                       r"LocationServices|getLatitude|getLongitude|CLLocationManager|geoclue)\b")
+    for path in _source_files("src", "host/src", "host/android"):
+        for number, line in _code_only(path):
+            m = reads.search(line)
+            if m:
+                issues.append("%s:%d: reads a location (%s)" % (_rel(path), number, m.group(0)))
+    return issues
+
+
+def _body(text: str, head: str) -> str:
+    """The braces after `head`, or "" when it is not there."""
+    at = text.find(head)
+    if at < 0:
+        return ""
+    start = i = text.find("{", at)
+    depth = 0
+    while 0 <= i < len(text):
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        if depth == 0:
+            return text[start:i + 1]
+        i += 1
+    return ""
+
+
+def check_every_image_asks_for_updates() -> list:
+    """Every image makes the daily update check, one with card games included.
+
+    README and About promise it, and every image with games from a card once
+    did without: tickUpdateCheck() returned at an #if. So the check is built
+    the same everywhere -- no preprocessor conditional inside it or the
+    request it makes -- it reaches the request, and the main loop calls it in
+    both kinds of image: with nothing in its way where there are no card
+    games, and otherwise told whether one is open and whether the card is
+    being looked at, which only put it off (hal/UpdateGate.h).
+    """
+    found = []
+
+    def code(rel):
+        path = REPO_ROOT / rel
+        return "\n".join(l for _, l in _code_only(path)) if path.exists() else ""
+
+    update = code("src/hal/BoardUpdate.cpp")
+    tick = _body(update, "bool Board::tickUpdateCheck(")
+    if "fetchUpdateManifest(" not in tick:
+        found.append("src/hal/BoardUpdate.cpp: tickUpdateCheck() never reaches "
+                     "fetchUpdateManifest(), so no image looks for an update")
+    for head in ("bool Board::tickUpdateCheck(", "::fetchUpdateManifest("):
+        body = _body(update, head)
+        if not body:
+            found.append("src/hal/BoardUpdate.cpp: %s...) is gone: the update check can no "
+                         "longer be checked" % head)
+        # GUME_EXPERIMENTAL picks which line of the answer is read, after it.
+        elif re.search(r"^\s*#\s*(?:if(?!\s+GUME_EXPERIMENTAL\s*$)|elif)", body, re.M):
+            found.append("src/hal/BoardUpdate.cpp: %s...) has a preprocessor conditional: the "
+                         "update check is the same in every image" % head)
+    # When it may run is decided in this header, and by what it is told.
+    gate = code("src/hal/UpdateGate.h")
+    if "due(" not in gate:
+        found.append("src/hal/UpdateGate.h no longer holds due(): when the update check runs "
+                     "can no longer be checked")
+    if re.search(r"^\s*#\s*(?:if|elif)", gate, re.M) or "GUME_CARD_GAMES" in gate:
+        found.append("src/hal/UpdateGate.h has a preprocessor conditional: when the update check "
+                     "runs is the same in every image")
+    if "GUME_CARD_GAMES" in update:
+        found.append("src/hal/BoardUpdate.cpp reads GUME_CARD_GAMES: an image with card games "
+                     "looks for updates as any other does")
+    squash = lambda s: re.sub(r"\s+", "", s)
+    loop = squash(_body(code("src/engine/AppRuntime.cpp"), "void BrainoApp::loop("))
+    if ("#ifGUME_CARD_GAMEStickCardsUpdateCheck();#elseboard_.tickUpdateCheck(false,false);#endif"
+            not in loop):
+        found.append("src/engine/AppRuntime.cpp: the main loop no longer calls "
+                     "tickCardsUpdateCheck() with card games and "
+                     "board_.tickUpdateCheck(false, false) without")
+    cards = squash(_body(code("src/engine/AppRuntimeWasm.cpp"), "void BrainoApp::tickCardsUpdateCheck("))
+    if cards != ("{updateWantsCardsQuiet_=board_.tickUpdateCheck(activeGame_==&wasmApp(),"
+                 "WasmFiles::looking());}"):
+        found.append("src/engine/AppRuntimeWasm.cpp: tickCardsUpdateCheck() no longer makes the "
+                     "update check every turn, told only whether a card game is open and whether "
+                     "the card is being looked at")
+    return found
+
+
+def check_ble_screen_shows_what_is_sent() -> list:
+    """System Info shows the beacon's bytes from the one description that is sent.
+
+    test/host/beacon_payload_test.cpp proves that BleBeacon::broadcasting() is
+    what the radio was handed. This is the other half: the radio is handed the
+    payload buffer and nothing beside it, and the screen draws from
+    broadcasting() or configured() and never types the bytes out itself.
+    """
+    found = []
+    beacon = "\n".join(l for _, l in _code_only(REPO_ROOT / "src/hal/BleBeacon.cpp"))
+    given = re.findall(r"\.\s*(addData|setName|setManufacturerData|setFlags|setServiceData|"
+                       r"setCompleteServices\w*|setAppearance|addServiceUUID|setScanResponse\w*)\s*\(([^;]*);",
+                       beacon)
+    if not given:
+        found.append("src/hal/BleBeacon.cpp hands the radio no payload this check can see")
+    for call, args in given:
+        if call != "addData" or not re.fullmatch(
+                r"std::string\(reinterpret_cast<const char\*>\(adv_\.payload\), adv_\.payloadLen\)\)", args):
+            found.append("src/hal/BleBeacon.cpp: %s(%s: the radio is handed something other than "
+                         "the payload System Info shows" % (call, args.strip()[:50]))
+    screen = "\n".join(l for _, l in _code_only(REPO_ROOT / "src/games/SystemInfoApp.cpp"))
+    want = ("const BleBeacon::Advertisement& src = onAir ? *live : cfg;",
+            "BleBeacon::toHex(src.payload + off, n)",
+            "BleBeacon::toHex(src.manufacturerData, src.manufacturerLen)")
+    for line in want:
+        if re.sub(r"\s+", "", line) not in re.sub(r"\s+", "", screen):
+            found.append("src/games/SystemInfoApp.cpp no longer draws the beacon from the bytes "
+                         "that are sent (%s)" % line)
+    return found
+
+
+def check_absent_services() -> list:
+    """What DATA-FLOWS.md says is in no image, held to the source.
+
+    No over-the-air update and no Bluetooth connection (GATT) service on any
+    platform, and on the ESP32 boards (src/ and include/) no web server, no
+    ESP-NOW, no mDNS and no Wi-Fi access point either. A console that cannot
+    be connected to and cannot fetch code is a promise about what is absent,
+    which a list of allowed endpoints never sees: none of these needs a
+    server name to exist.
+    """
+    issues = []
+    everywhere = re.compile(
+        r"\b(?:ArduinoOTA|esp_ota_\w+|esp_https_ota\w*|HTTPUpdate|httpUpdate|Update\s*\.\s*begin|"
+        r"NimBLEServer|BLEServer|createServer|ble_gatts_\w+|esp_ble_gatts_\w+)\b")
+    board_only = re.compile(
+        r"\b(?:WebServer|AsyncWebServer|ESP8266WebServer|httpd_start|esp_now_\w+|ESPmDNS|"
+        r"MDNS\s*\.\s*begin|mdns_init|softAP\w*|WIFI_AP_STA|WIFI_MODE_AP|WIFI_MODE_APSTA|WIFI_AP)\b")
+    for path in _source_files("src", "include", "host/src", "host/android"):
+        on_board = _rel(path).startswith(("src/", "include/"))
+        for number, line in _code_only(path):
+            for rule in (everywhere, board_only) if on_board else (everywhere,):
+                m = rule.search(line)
+                if m:
+                    issues.append("%s:%d: %s -- DATA-FLOWS.md says no image has this"
+                                  % (_rel(path), number, m.group(0)))
+    return issues
+
+
+def check_timezone_lookup_asks_the_offset_only() -> list:
+    """PRIVACY.md and README: the time-zone lookup asks for the offset in
+    seconds and nothing else, so no address or place comes back. Every URL
+    to the service, on every platform, is that one."""
+    issues, seen = [], 0
+    for path in _source_files("src", "host/src", "host/android"):
+        for number, line in _code_only(path):
+            for literal in _STRING_LITERAL.findall(line):
+                if "ip-api.com/" in literal:
+                    seen += 1
+                    if literal != '"http://ip-api.com/line/?fields=offset"':
+                        issues.append("%s:%d: the time-zone lookup asks %s; it may ask "
+                                      "for the offset only" % (_rel(path), number, literal))
+    if not seen:
+        issues.append("no time-zone lookup URL found under src/ -- if it moved, "
+                      "check_timezone_lookup_asks_the_offset_only must follow it")
+    return issues
+
+
 def main():
     """Run the privacy audit on all source files."""
     print("=" * 70)
@@ -686,11 +1856,31 @@ def main():
     # What a Linux build could add underneath the firmware's own requests:
     # an address made from the MAC, and a DHCP client that introduces itself.
     all_issues.extend(check_host_network_identity())
+    # Everything underneath Braino in a whole-device image: no package,
+    # script or overlay file of its own reaches out.
+    all_issues.extend(check_linux_images_stay_quiet())
+    # A game from a card: no call it can make reaches the network.
+    all_issues.extend(check_card_games_reach_no_network())
+    all_issues.extend(check_card_games_read_nothing_of_the_console())
+    # The phone page: answers the room, asks nobody.
+    all_issues.extend(check_phone_page_answers_the_room())
+    # The console's own network: WPA2, its password shown and never kept.
+    all_issues.extend(check_hotspot_keeps_its_password())
     # The name the router is given. The leak this guards against was a call
     # that was never made, which no pattern over the source can find.
     all_issues.extend(check_station_hostname_is_fixed())
     # The rulebooks' count of the closed list.
     all_issues.extend(check_stated_flow_count())
+    # What the beacon, the logs and the disk may be handed (docs/TESTS.md).
+    all_issues.extend(check_beacon_reads_no_name())
+    all_issues.extend(check_ble_screen_shows_what_is_sent())
+    all_issues.extend(check_every_image_asks_for_updates())
+    all_issues.extend(check_logs_name_no_network())
+    all_issues.extend(check_pairing_code_kept_in_memory())
+    all_issues.extend(check_test_variables_need_a_test_build())
+    all_issues.extend(check_no_location_is_read())
+    all_issues.extend(check_absent_services())
+    all_issues.extend(check_timezone_lookup_asks_the_offset_only())
 
     # Print results
     if all_issues:
@@ -711,7 +1901,27 @@ def main():
             print("Linux builds: requests are IPv4 only, DHCP sends no client")
             print("  identifier, vendor string or hostname, and the card image's")
             print("  kernel has no IPv6.")
+            print("Card images: no package, script or overlay file of their")
+            print("  own reaches out, and a hotspot forwards nothing.")
+            print("The console's own network: WPA2, the same script in every")
+            print("  image, its password read from standard input and never")
+            print("  printed or stored.")
+            print("Phone page: answers phones on a private network only, and")
+            print("  asks nobody for anything.")
+        print("Card games: every call a game can make is in wasm/braino.h,")
+        print("  and none of them reaches the network, a player's name, a setting,")
+        print("  the Wi-Fi details or another game's files.")
+        print("Update check: made by every image, card games or not.")
         print("Public privacy wording: no absolute network-silence claims.")
+        print("Beacon: built from the console's id and numbers; it reaches no name.")
+        print("Logs: the Wi-Fi network's name and password only as lengths;")
+        print("  the phones' pairing code never printed or stored.")
+        print("Test variables: the pairing code, the random seed and the hotspot")
+        print("  script are read only in a test build, and no image builds one")
+        print("  or passes them on.")
+        print("Location: nothing calls a location service.")
+        print("Absent: no OTA and no GATT service anywhere; on the boards no web")
+        print("  server, ESP-NOW, mDNS or access point. Time zone: the offset only.")
         print("Router host name: one fixed word, set before every station start.")
         print("\n" + "=" * 70)
         return 0

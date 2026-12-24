@@ -16,8 +16,11 @@
 #include "engine/NearbyPlay.h"
 #include "hal/BleBeacon.h"
 #include "hal/Clock.h"
+#include "hal/PhoneLink.h"
 #include "hal/PowerMonitor.h"
 #include "hal/PanelSize.h"
+#include "hal/ScreenOrientation.h"
+#include "hal/ScreenTurns.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
@@ -163,6 +166,9 @@ void BrainoApp::begin() {
     if (board_.isAdminProfile(board_.activeProfile())) {
         board_.setActiveProfile(Board::GUEST_INDEX);
     }
+    /* A finger already on the panel is not a press on the first screen; one
+     * that lands while it draws is (TouchSwallow.h). */
+    touchSwallow_.read(board_.pollTouch().down, millis());
     firstScreen(hadPlayers);
 
     /* The console introduces itself. Synthesised from a phoneme table in
@@ -192,13 +198,17 @@ void BrainoApp::loop() {
     const uint32_t nowMs = millis();
 
     TouchPoint touch = rawTouch;
-    if (swallowTouch_) {
-        if (!rawTouch.down) swallowTouch_ = false;
+    if (touchSwallow_.read(rawTouch.down, nowMs)) {
         touch = TouchPoint{};
     }
 
     board_.tickTimeSync();
-    board_.tickUpdateCheck();
+#if GUME_CARD_GAMES
+    tickCardsUpdateCheck();   // AppRuntimeWasm.cpp
+#else
+    board_.tickUpdateCheck(false, false);
+#endif
+    board_.tickRadioDuty();   // a no-op unless the station is on demand
     board_.tickRgb();
     /* Releases the BLE controller once Wi-Fi is down, when switching the
      * beacon off had to leave it up to avoid a coexistence-teardown panic. */
@@ -208,16 +218,17 @@ void BrainoApp::loop() {
     tickBatteryWarning(nowMs);
     tickUpdateNotice(nowMs);
     tickBenchNotice(nowMs);
+#if GUME_CARD_GAMES
+    tickWasmShelf(nowMs);
+#endif
     tickLightTest(nowMs);
     tickPowerMonitor(nowMs);
     tickSerialQuery();
 
-    /* A Nearby notice appearing, changing its words or expiring. The strip is
-     * all that changes and settleNotice(), below, is all that answers it: the
-     * notice lies along the bottom of the panel, over none of the header, so
-     * nothing of the screen's has to repaint for one to arrive. This used to
-     * ask for the chrome as well, when the strip was painted over the top
-     * bar, and before that for the whole panel. */
+    /* A Nearby notice appearing, changing its words or expiring. The place it
+     * is in is all that changes, and settleNotice(), below, is all that
+     * answers it: nothing else of the screen's has to repaint for one to
+     * arrive. This used to ask for the whole panel. */
     if (NearbyPlay::bannerGeneration() != lastBannerGeneration_) {
         lastBannerGeneration_ = NearbyPlay::bannerGeneration();
         bannerNeedsPaint_ = true;
@@ -247,9 +258,17 @@ void BrainoApp::loop() {
     /* The BOOT key counts as activity exactly as a touch does. Leaving it out
      * would mean pressing Home and watching the saver arrive a moment later,
      * because as far as the idle timer was concerned nobody had touched the
-     * device since before the press. */
+     * device since before the press.
+     *
+     * So does a phone's play, where there are phones: a group game is played
+     * on the phones, and a room playing one for longer than the idle time
+     * got the saver and then the lock screen over it. The platform decides
+     * what counts (hal/PhoneLink.h) and it is never a phone that has only
+     * opened the page or joined. It holds the idle time off and nothing
+     * more: it is read here, so it wakes no saver, sleep or lock screen. */
+    const bool phoneUse = PhoneLink::takeActivity();
     if (rawTouch.down || rawTouch.justPressed || rawTouch.justReleased ||
-        boot.down || boot.justPressed || boot.justReleased || keyPress) {
+        boot.down || boot.justPressed || boot.justReleased || keyPress || phoneUse) {
         lastActivityMs_ = nowMs;
     }
 
@@ -283,9 +302,8 @@ void BrainoApp::loop() {
         /* The digits alone, where the screen can: a few characters drawn over
          * the old ones, not the header wiped and redrawn once a minute. Not
          * outside a live screen -- requestChromeRender() is what knows that,
-         * and it is the fallback. A notice used to own those pixels while it
-         * was up; it is along the bottom now and the clock does not wait for
-         * it. */
+         * and it is the fallback. While a notice is in the bar the clock has
+         * given way to it, and there is nothing to redraw. */
         const bool inPlace = view_ == View::Game && activeGame_ != nullptr &&
                              !chromeNeedsPaint_ &&
                              (beginScreenPaint(), activeGame_->renderClock(*this));
@@ -319,7 +337,9 @@ void BrainoApp::loop() {
     }
 
     if (view_ == View::Asleep) {
-        if (rawTouch.justPressed || rawTouch.down || keyPress) {
+        /* The swallowed touch: the press on the padlock that put the panel to
+         * sleep is still down a poll later, and read raw it woke it again. */
+        if (touch.justPressed || touch.down || keyPress) {
             wakeFromSleep();
         } else {
             tickStationRest(nowMs);
@@ -350,10 +370,19 @@ void BrainoApp::loop() {
          * touch coordinates tested against them must therefore stay in that
          * same physical space, not display()'s, which is scaled while a
          * playable game is active. */
+        /* A screen with its own header has no Home and no gear: its PIN pad's
+         * Back sits in that corner, and a press on it used to go Home. */
+        Rect ownLock{}, ownSpeaker{};
+        const bool topBar = activeGame_ != &launcher_ &&
+                            !activeGame_->headerControls(static_cast<int16_t>(renderer_.width()),
+                                                         static_cast<int16_t>(renderer_.height()),
+                                                         ownLock, ownSpeaker);
         const Rect settingsButton = LauncherLayout::topBarSettingsRect(renderer_.width());
         const Rect homeButton = LauncherLayout::topBarHomeRect();
         const Rect lockButton = activeLockRect();
         const Rect speakerButton = activeSpeakerRect();
+        const Rect phoneButton = activePhoneRect();
+        const Rect rotateButton = activeRotateRect();
         /* BOOT is Home. It is consumed here, above the active screen's
          * update(), for the same reason the Home glyph is: a screen that also
          * saw the press would act on it, and the player would find it done on
@@ -411,14 +440,14 @@ void BrainoApp::loop() {
             /* The notice in the top bar's title slot: taken above the screen,
              * like Home beside it. */
             pressNotice(nowMs);
-            swallowTouch_ = true;
+            touchSwallow_.change();
             selectorLetGo();
         } else if (touch.justPressed && headerNotice_ != nullptr && activeGame_ == &launcher_ &&
                    launcher_.noticeArea(*this).contains(touch.x, touch.y)) {
             /* The notice in the launcher's header: a press on it is the same
              * as a press on the strip, and the launcher never sees it. */
             pressNotice(nowMs);
-            swallowTouch_ = true;
+            touchSwallow_.change();
             selectorLetGo();
         } else if (touch.justPressed && noticeOnPanel_ &&
                    Ui::notificationRect(renderer_.width(), renderer_.height())
@@ -435,21 +464,30 @@ void BrainoApp::loop() {
              * No slop. A strip that took presses from just above itself would
              * be taking them from the controls it lies beside. */
             pressNotice(nowMs);
-            swallowTouch_ = true;
+            touchSwallow_.change();
             selectorLetGo();
-        } else if (activeGame_ != &launcher_ && activeGame_ != &setup_ && Ui::settingsShown() &&
+        } else if (topBar && Ui::settingsShown() &&
             touch.justPressed && settingsButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             /* Only where the gear is drawn: for anyone but the admin the slot
              * is empty, and a press there belongs to the screen. */
             openSettings();
-        } else if (activeGame_ != &launcher_ && activeGame_ != &setup_ &&
-                   touch.justPressed && homeButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (topBar && touch.justPressed && homeButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             goHome();
         /* Above the screen's own update(), so the tap that locks is consumed
          * here and cannot also press whatever it landed on -- the user would
          * find it done when they unlocked. Home is tested first: their touch
          * slop overlaps even though the glyphs do not, and the older target
          * keeps the ambiguous pixels. */
+        /* The phone control, taken before its neighbour: the speaker's slop
+         * reaches over the phone's near edge, and what is drawn under a
+         * finger wins. Past its own edge the slop is shared as ever. */
+        } else if (touch.justPressed && phoneButton.w > 0 && phoneButton.contains(touch.x, touch.y, 0)) {
+            PhoneLink::open();
+        /* The rotation lock likewise: the last control, its neighbour's slop
+         * reaching over its near edge. */
+        } else if (touch.justPressed && rotateButton.w > 0 &&
+                   rotateButton.contains(touch.x, touch.y, 0)) {
+            toggleRotationLock();
         /* An empty rect is a screen showing no padlock (Game::headerControls),
          * and with the slop it would still catch the corner. */
         } else if (touch.justPressed && lockButton.w > 0 &&
@@ -461,6 +499,12 @@ void BrainoApp::loop() {
         } else if (touch.justPressed && Board::hasSound() && speakerButton.w > 0 &&
                    speakerButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             toggleMute();
+        } else if (touch.justPressed && phoneButton.w > 0 &&
+                   phoneButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            PhoneLink::open();
+        } else if (touch.justPressed && rotateButton.w > 0 &&
+                   rotateButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            toggleRotationLock();
         } else if (activeAppIsPlayable() && !activeApp_->followsLayout) {
             /* Below the chrome, a fixed-canvas game hit-tests against its own
              * 320x240 space, so the physical press has to be mapped back into
@@ -481,19 +525,25 @@ void BrainoApp::loop() {
             if (gameTouch.justPressed) {
                 pressedInGame_ = true;      // there is now something to keep
             }
+            updating_ = activeGame_;
             activeGame_->update(*this, gameTouch);
+            updating_ = nullptr;
         } else {
             if (touch.justPressed) {
                 pressedInGame_ = true;
             }
+            updating_ = activeGame_;
             activeGame_->update(*this, touch);
+            updating_ = nullptr;
         }
+        runDeferredMove();
         withdrawKeys();
         /* The runtime asks Carry on / New game on its own screen, drawn as
          * the game it stands in front of; this is where it reads the answer.
          * A no-op on every other screen, and after a press the chrome took. */
         settleCarryOn();
         settleSplash();
+        settleCompatibility();
         settleSetup();
         tickLanguage();
         /* Whether the screen, or its chrome, painted this frame: the
@@ -596,19 +646,28 @@ void BrainoApp::applyRotation(uint8_t rotation) {
     } else {
         scaledRenderer_.configure(PanelSize::landscapeWidth(), PanelSize::landscapeHeight());
     }
-    swallowTouch_ = true;
+    touchSwallow_.change();
 }
 
 uint8_t BrainoApp::effectiveRotation(bool landscape) {
     /* Which quarter-turn is "landscape" depends on where the board puts its
-     * USB socket, so both come from the board profile. */
-    const uint8_t base = landscape ? BOARD.panel.landscapeRotation
-                                   : BOARD.panel.portraitRotation;
-    /* Which way up the board sits depends on the case it was put in, so that
+     * USB socket, so both come from the board profile.
+     *
+     * Which way up the board sits depends on the case it was put in, so that
      * half comes from the owner. Half a turn keeps landscape landscape and
      * portrait portrait, which is why it can be added here, underneath every
-     * caller, without any of them learning a third answer. */
-    return board_.screenFlipped() ? static_cast<uint8_t>((base + 2) & 3) : base;
+     * caller, without any of them learning a third answer.
+     *
+     * And a screen that cannot turn -- a television, the Raspberry Pi's only
+     * screen -- is landscape and unflipped whatever was stored: a Pi that
+     * kept Portrait or a flip from before its Settings lost the control would
+     * otherwise have no way back but a factory reset. Board::layoutMode() and
+     * screenFlipped() already answer that way there, so every caller passes
+     * landscape and no flip; the rule is stated here too because this is the
+     * one function that turns the panel. Nothing stored is rewritten. */
+    return ScreenOrientation::rotation(ScreenTurns::possible(), landscape, board_.screenFlipped(),
+                                       BOARD.panel.landscapeRotation,
+                                       BOARD.panel.portraitRotation);
 }
 
 /* The orientation settings changed while a screen is up. Settings and the
@@ -670,17 +729,26 @@ void BrainoApp::leaveActiveGame() {
     noteGameLeft();     // before end(): the question is about the game as it stood
     activeGame_->end(*this);
     if (practiceOn_) practiceEnd();   // a visit the game did not close is closed for it
+    /* A system screen lives in the arena only while it is open: destroyed
+     * here, after end(), and before the heap is compared below. See
+     * engine/ScreenArena.h. */
+    if (games_.systemScreens.holds(activeGame_)) {
+        games_.systemScreens.close();
+    }
     activeGame_ = nullptr;
     activeApp_ = nullptr;
     /* What the screen said about its board goes with the screen. */
     Ui::clearBoardStops();
     Ui::clearOverlayStops();
+    Ui::setLockStops(Rect{0, 0, 0, 0});
+    Ui::setPageOn(Rect{0, 0, 0, 0});
     Watchdog::noteScreenLeft(leaving, heapAtLaunch_);
     applyPlayerLook();   // the player may have changed: theme before the next paint
 }
 
 void BrainoApp::goHome() {
     if (setupTakesHome()) return;   // during the setup, Home is one step back
+    if (deferMove(DeferredMove::Home, nullptr)) return;
     leaveActiveGame();
     NearbyPlay::setActiveApp(board_, nullptr);
     Watchdog::setContext("Launcher");
@@ -688,7 +756,7 @@ void BrainoApp::goHome() {
     activeApp_ = nullptr;
     view_ = View::Game;
     applyRotation(rotationForActiveScreen());
-    heapAtLaunch_ = ESP.getFreeHeap();
+    heapAtLaunch_ = Watchdog::screenHeap();
     activeGame_->begin(*this);
     /* A SCREEN TRANSITION IS ALWAYS A WHOLE-SCREEN REPAINT.
      *
@@ -719,6 +787,33 @@ void BrainoApp::relaunchActiveGame() {
          * leaves that to the next loop iteration, which would otherwise use
          * whatever flags the previous frame left. */
         activeGame_->requestRender();
+    }
+}
+
+bool BrainoApp::deferMove(DeferredMove move, const AppDefinition* app) {
+    if (updating_ == nullptr || !games_.systemScreens.holds(updating_)) return false;
+    deferredMove_ = move;     // the last one asked for wins, as it would have
+    deferredApp_ = app;
+    return true;
+}
+
+void BrainoApp::runDeferredMove() {
+    const DeferredMove move = deferredMove_;
+    const AppDefinition* app = deferredApp_;
+    deferredMove_ = DeferredMove::None;
+    deferredApp_ = nullptr;
+    switch (move) {
+        case DeferredMove::None:
+            return;
+        case DeferredMove::Home:
+            goHome();
+            return;
+        case DeferredMove::Launch:
+            if (app != nullptr) launch(*app);
+            return;
+        case DeferredMove::Setup:
+            showSetup();
+            return;
     }
 }
 

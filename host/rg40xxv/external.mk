@@ -7,6 +7,8 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
+# Braino's own packages are in host/buildroot/ (BRAINO_PROGRAM), shared with
+# every other Linux image; this tree is only what is the RG40XX V's.
 include $(sort $(wildcard $(BR2_EXTERNAL_BRAINO_PATH)/package/*/*.mk))
 
 # ROCKNIX's kernel patches, applied the way ROCKNIX's build applies them: in

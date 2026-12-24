@@ -9,16 +9,24 @@
 
 # Braino! for the Anbernic RG40XX V: one console, one program, nothing else.
 
-# Architecture: Allwinner H700, four Cortex-A53 cores.
+# --- The Braino program: identical in every aarch64 image -----------------
+# Architecture: Allwinner H700, four Cortex-A53 cores -- the same cores as
+# the Raspberry Pi Zero 2 W. Toolchain: glibc and C++ for the firmware.
+# tools/check_linux_images.py holds these lines equal to every other aarch64
+# image's (host/rpizero2w/), so the boards build the same program. The kernel
+# headers are the OLDEST of those boards' kernels (the Raspberry Pi kernel is
+# 6.12; this one is 7.2): glibc refuses to start on a kernel older than its
+# headers, and newer headers would buy Braino nothing it uses.
 BR2_aarch64=y
 BR2_cortex_a53=y
 BR2_OPTIMIZE_S=y
-BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_BRAINO_PATH)/rocknix/patches"
-
-# Toolchain: glibc and C++ for the firmware; headers from the 6.18 LTS series.
 BR2_TOOLCHAIN_BUILDROOT_GLIBC=y
-BR2_KERNEL_HEADERS_6_18=y
+BR2_KERNEL_HEADERS_6_12=y
 BR2_TOOLCHAIN_BUILDROOT_CXX=y
+BR2_PACKAGE_BRAINO=y
+# --- end of the Braino program ----------------------------------------------
+
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_BRAINO_PATH)/rocknix/patches"
 
 # System: busybox init, no login of any kind, no services but Braino's own.
 BR2_TARGET_GENERIC_HOSTNAME="braino"
@@ -100,8 +108,15 @@ BR2_PACKAGE_WPA_SUPPLICANT=y
 BR2_PACKAGE_WPA_SUPPLICANT_NL80211=y
 BR2_PACKAGE_WPA_SUPPLICANT_CTRL_IFACE=y
 BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
+# The console's own Wi-Fi network for phones, a fallback: the radio as a
+# WPA2 access point, with DHCP and a DNS that answers every name with the
+# console's own address (the captive portal), forwarding nothing. Started by
+# Braino only while no Wi-Fi network is saved or the saved one cannot be
+# joined, and stopped once it is; never running otherwise
+# (host/src/HotspotPolicy.h, host/src/HostHotspot.cpp).
+BR2_PACKAGE_HOSTAPD=y
+BR2_PACKAGE_DNSMASQ=y
 BR2_PACKAGE_ROCKNIX_JOYPAD=y
-BR2_PACKAGE_BRAINO=y
 
 # Host tools for the card image.
 BR2_PACKAGE_HOST_GENIMAGE=y

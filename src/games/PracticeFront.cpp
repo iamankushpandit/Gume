@@ -14,6 +14,9 @@
 #include <stdio.h>
 
 #include "BoardConfig.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 
@@ -99,7 +102,7 @@ Rect PracticeFront::levelsRect(int16_t w, int16_t h) {
 }
 
 void PracticeFront::drawLevelsButton(Ui::Renderer& tft, int16_t w, int16_t h) {
-    Ui::drawButton(tft, levelsRect(w, h), "Levels", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, levelsRect(w, h), tr("Levels"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
 }
 
 bool PracticeFront::update(AppContext& host, const TouchPoint& touch) {
@@ -167,37 +170,37 @@ void PracticeFront::render(AppContext& host, const char* title) {
 
 void PracticeFront::renderCard(Ui::Renderer& tft) {
     const int16_t w = tft.width(), h = tft.height();
-    say(tft, "How would you like to play?", static_cast<int16_t>(w / 2),
+    say(tft, tr("How would you like to play?"), static_cast<int16_t>(w / 2),
         static_cast<int16_t>(HEAD_Y + 10), 2, Ui::text(), Ui::bg());
 
-    char line[40];
+    char line[96];
     const Rect play = playRect(w, h);
     const uint16_t fill = Ui::accent();
     const uint16_t ink = Ui::onFill(fill);
     Ui::drawButton(tft, play, "", fill, Ui::outline(), ink, false, 2);
     const int16_t pcx = static_cast<int16_t>(play.x + play.w / 2);
     const int16_t pcy = static_cast<int16_t>(play.y + play.h / 2);
-    say(tft, "Play", pcx, static_cast<int16_t>(pcy - 13), 4, ink, fill);
-    snprintf(line, sizeof(line), "Level %u", static_cast<unsigned>(ladder_));
+    say(tft, tr("Play"), pcx, static_cast<int16_t>(pcy - 13), 4, ink, fill);
+    snprintf(line, sizeof(line), tr("Level %u"), static_cast<unsigned>(ladder_));
     say(tft, line, pcx, static_cast<int16_t>(pcy + 10), 2, ink, fill);
-    say(tft, "up a level as you go", pcx, static_cast<int16_t>(pcy + 27), 1, ink, fill);
+    say(tft, tr("up a level as you go"), pcx, static_cast<int16_t>(pcy + 27), 1, ink, fill);
 
     const Rect prac = practiceRect(w, h);
     Ui::drawButton(tft, prac, "", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
     const int16_t qcx = static_cast<int16_t>(prac.x + prac.w / 2);
     const int16_t qcy = static_cast<int16_t>(prac.y + prac.h / 2);
-    say(tft, "Practice", qcx, static_cast<int16_t>(qcy - 13), 4, Ui::text(), Ui::panel());
-    say(tft, "Pick any level", qcx, static_cast<int16_t>(qcy + 10), 2, Ui::text(), Ui::panel());
-    say(tft, "and do it again", qcx, static_cast<int16_t>(qcy + 27), 1, Ui::muted(), Ui::panel());
+    say(tft, tr("Practice"), qcx, static_cast<int16_t>(qcy - 13), 4, Ui::text(), Ui::panel());
+    say(tft, tr("Pick any level"), qcx, static_cast<int16_t>(qcy + 10), 2, Ui::text(), Ui::panel());
+    say(tft, tr("and do it again"), qcx, static_cast<int16_t>(qcy + 27), 1, Ui::muted(), Ui::panel());
 }
 
 void PracticeFront::renderLevels(AppContext& host, Ui::Renderer& tft) {
     const int16_t w = tft.width(), h = tft.height();
-    say(tft, "Practise which level?", MARGIN, static_cast<int16_t>(HEAD_Y + 10), 2, Ui::text(),
+    say(tft, tr("Practise which level?"), MARGIN, static_cast<int16_t>(HEAD_Y + 10), 2, Ui::text(),
         Ui::bg(), ML_DATUM);
-    Ui::drawButton(tft, backRect(w, h), "Back", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, backRect(w, h), tr("Back"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
 
-    char line[24];
+    char line[64];
     for (uint8_t n = 1; n <= levels_; ++n) {
         const Rect r = levelRect(n, w, h);
         const bool here = n == ladder_;
@@ -207,16 +210,16 @@ void PracticeFront::renderLevels(AppContext& host, Ui::Renderer& tft) {
         if (here) tft.drawRoundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 5, Ui::accent());
 
         const int16_t top = static_cast<int16_t>(r.y + (r.h - 38) / 2);
-        snprintf(line, sizeof(line), "Level %u", static_cast<unsigned>(n));
+        snprintf(line, sizeof(line), tr("Level %u"), static_cast<unsigned>(n));
         say(tft, line, cx, static_cast<int16_t>(top + 8), 2, Ui::text(), Ui::panel());
         const char* name = name_ ? name_(n) : nullptr;
         if (name != nullptr && name[0] != 0) {
-            say(tft, Ui::fitted(tft, name, static_cast<int16_t>(r.w - 6), 1).c_str(), cx,
+            say(tft, Ui::fitted(tft, tr(name), static_cast<int16_t>(r.w - 6), 1).c_str(), cx,
                 static_cast<int16_t>(top + 23), 1, Ui::muted(), Ui::panel());
         }
         const Practice::Summary s = host.practiceSummary(n);
         if (s.tried == 0) {
-            snprintf(line, sizeof(line), "new");
+            snprintf(line, sizeof(line), "%s", tr("new"));
         } else {
             snprintf(line, sizeof(line), "%u%% %u.%us", static_cast<unsigned>(s.percent()),
                      static_cast<unsigned>(s.pace() / 10), static_cast<unsigned>(s.pace() % 10));
@@ -224,6 +227,6 @@ void PracticeFront::renderLevels(AppContext& host, Ui::Renderer& tft) {
         const uint16_t c = s.tried == 0 ? Ui::muted()
                                         : (s.percent() >= 80 ? Ui::success()
                                                              : (s.percent() >= 50 ? Ui::warning() : Ui::error()));
-        say(tft, line, cx, static_cast<int16_t>(top + 34), 1, c, Ui::panel());
+        say(tft, line, cx, static_cast<int16_t>(top + 34), 1, Ui::readOn(c, Ui::panel()), Ui::panel());
     }
 }

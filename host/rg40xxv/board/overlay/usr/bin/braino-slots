@@ -1,0 +1,176 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+# The RG40XX V's second card slot. Braino looks for games from a card in two
+# places on this console: apps/ on the card it started from (/data/apps), and
+# apps/ at the top of whatever card is in the second slot -- the same layout
+# as an ESP32 board's microSD, so one card works in either. This script is
+# what makes the second one a folder: it mounts the card when it goes in and
+# unmounts it when it comes out, and Braino sees the folder come and go
+# (cards = watch in host/consoles/anbernic-rg40xx-v.conf).
+#
+# The kernel makes the device nodes itself (devtmpfs) and this image has no
+# mdev and no uevent helper, so nothing announces a card: it is looked for
+# every two seconds, which is also how often Braino lists its folders. A
+# look is a few reads of /sys and a handful of short-lived processes: half a
+# wakeup a second, asleep too, beside the hundreds the [drain] lines count.
+# It has not been measured on the console.
+#
+#   braino-slots once    one look, then return (boot, before Braino starts)
+#   braino-slots         look for ever (started by /etc/init.d/S30slots)
+#   braino-slots stop    unmount the card, if one is mounted
+#
+# The four BRAINO_SLOT_* variables exist so the script can be tried on a PC
+# with stand-in cards, which test/host/braino_slots_test.cpp does; the console sets
+# none of them.
+
+SYS=${BRAINO_SLOT_SYS:-/sys/block}
+DEV=${BRAINO_SLOT_DEV:-/dev}
+DIR=${BRAINO_SLOT_DIR:-/media/slot2}
+LOG=${BRAINO_SLOT_LOG:-/data/braino/boot.log}
+EVERY=2
+
+# A line in the boot log for each card that comes, goes or cannot be read.
+# Nothing that names a card -- no label, no serial number -- only the kind of
+# file system, so the log can be attached to a bug report as it is.
+note() {
+    echo "$(cut -d' ' -f1 /proc/uptime 2>/dev/null)s second slot: $*" >>"$LOG" 2>/dev/null
+}
+
+# The disk the console started from, which is never the second slot: the one
+# /data is on, or the one with Braino's partitions, or else mmcblk0 (the first
+# slot, as the device tree's aliases name it).
+boot_disk() {
+    while read -r dev mnt _; do
+        [ "$mnt" = /data ] || continue
+        case "${dev##*/}" in mmcblk*p*) echo "${dev##*/}" | sed 's/p[0-9]*$//'; return ;; esac
+    done </proc/mounts
+    d=$(blkid 2>/dev/null | sed -n 's|^/dev/\(mmcblk[0-9]*\)p[0-9]*:.*LABEL="BRAINO\(DATA\)\{0,1\}".*|\1|p' | head -n 1)
+    echo "${d:-mmcblk0}"
+}
+BOOT=$(boot_disk)
+
+# The second slot's disk, if a card is in it: any SD card's disk that is not
+# the one the console started from. Not "mmcblk1" by name: a card pulled while
+# mounted keeps its number until it is unmounted, and the card put in next is
+# given the one after.
+card_disk() {
+    for b in "$SYS"/mmcblk*; do
+        [ -e "$b" ] || continue
+        n=${b##*/}
+        case "$n" in "$BOOT" | *boot* | *rpmb*) continue ;; esac
+        [ "$(cat "$b/size" 2>/dev/null)" != 0 ] || continue
+        echo "$n"
+        return
+    done
+}
+
+# Which card that is: the path of its device, which carries the address the
+# card gave itself, and the number the kernel gave this disk. The address
+# alone is not enough: a card put back has the one it had, and so may another
+# of the same make, while the kernel numbers every disk afresh (diskseq). Told
+# apart from the last, a card swapped or put back between two looks, or while
+# the console was suspended, is unmounted and mounted again rather than read
+# through a stale mount.
+card_id() {
+    path=$(readlink -f "$SYS/$1/device" 2>/dev/null)
+    [ -n "$path" ] && echo "$path $(cat "$SYS/$1/diskseq" 2>/dev/null)"
+}
+
+# FAT32 or exFAT, read and write. A board's card is FAT32, and a larger card
+# comes formatted exFAT. A card is pulled without warning, so Braino writes a
+# save beside the old one, renames it over, and has both out on the card
+# before the game goes on (WasmFiles::saveWrite()). `flush` is no stand-in
+# for that: it starts writing what is in a file as the file is closed, on
+# FAT32 only, and a rename after the close is not covered.
+mount_one() {
+    [ -e "$DEV/$1" ] || return 1
+    mount -t vfat -o rw,noatime,flush,utf8 "$DEV/$1" "$DIR" 2>/dev/null && { echo vfat; return 0; }
+    mount -t exfat -o rw,noatime,iocharset=utf8 "$DEV/$1" "$DIR" 2>/dev/null && { echo exfat; return 0; }
+    return 1
+}
+
+# The card's partitions in order, then the card itself (a card with no
+# partition table), and the first that mounts is the card.
+mount_card() {
+    for p in "$SYS/$1/$1"p*; do
+        [ -e "$p" ] || continue
+        fs=$(mount_one "${p##*/}") && { echo "$fs"; return 0; }
+    done
+    mount_one "$1"
+}
+
+unmount() {
+    sync
+    # A file Braino had open on a card that is gone keeps the mount busy; a
+    # lazy unmount lets go as soon as it is closed.
+    umount "$DIR" 2>/dev/null || umount -l "$DIR" 2>/dev/null
+}
+
+MOUNTED=""      # the card mounted at $DIR, as card_id gives it
+REFUSED=""      # a card that is in but has nothing this console can read
+FAILED=""       # a card that did not mount, and in how many looks so far
+FAILS=0
+
+# The mount as /proc/mounts has it, in case Braino was restarted under a
+# watcher that had already mounted a card -- or the watcher itself was.
+if mountpoint -q "$DIR" 2>/dev/null; then
+    disk=$(card_disk)
+    [ -n "$disk" ] && MOUNTED=$(card_id "$disk")
+    [ -n "$MOUNTED" ] || unmount
+fi
+
+look() {
+    disk=$(card_disk)
+    id=""
+    [ -n "$disk" ] && id=$(card_id "$disk")
+    if [ -n "$MOUNTED" ] && [ "$id" != "$MOUNTED" ]; then
+        unmount
+        MOUNTED=""
+        note "card taken out"
+    fi
+    [ -n "$id" ] || { REFUSED=""; FAILED=""; return; }
+    [ -z "$MOUNTED" ] || return
+    [ "$id" != "$REFUSED" ] || return
+    mkdir -p "$DIR"
+    if fs=$(mount_card "$disk"); then
+        MOUNTED=$id
+        REFUSED=""
+        FAILED=""
+        note "card in, $fs, mounted at $DIR"
+    else
+        # Refused at the third look, not the first: the kernel shows a disk
+        # before it has read its partition table, and a look in between finds
+        # a good card with no partitions to mount.
+        [ "$id" = "$FAILED" ] || { FAILED=$id; FAILS=0; }
+        FAILS=$((FAILS + 1))
+        [ "$FAILS" -ge 3 ] || return
+        REFUSED=$id
+        note "card in, but not FAT32 or exFAT: not read"
+    fi
+}
+
+case "$1" in
+once)
+    look
+    ;;
+stop)
+    mountpoint -q "$DIR" 2>/dev/null && unmount
+    ;;
+*)
+    trap 'mountpoint -q "$DIR" 2>/dev/null && unmount; exit 0' TERM INT
+    while :; do
+        look
+        sleep "$EVERY" &
+        wait $!
+    done
+    ;;
+esac
+exit 0

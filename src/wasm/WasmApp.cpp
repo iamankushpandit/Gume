@@ -1,0 +1,694 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+//
+// Part of Braino! -- https://github.com/iamankushpandit/Gume
+// Free software under GPL-3.0-or-later. Reusing any part of this file, in
+// any work, must keep this notice, credit iamankushpandit as the
+// author, and stay under the same licence with corresponding source
+// offered. See LICENSE and NOTICE.md.
+
+/* The WebAssembly spike's screen, its host API and its measurements. See
+ * WasmApp.h, and wasm/braino.h for the API as an app sees it. */
+
+#if GUME_CARD_GAMES
+
+#include "wasm/WasmApp.h"
+
+#include <Arduino.h>
+#include <esp_heap_caps.h>
+#include "hal/Board.h"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "wasm3.h"
+#include "m3_env.h"   // M3Runtime::memoryLimit, m3_Malloc
+
+#include "engine/NearbyPlay.h"
+#include "ui/Renderer.h"
+#include "ui/Lang.h"
+#include "ui/Ui.h"
+#include <mbedtls/sha256.h>
+
+#include "wasm/CardBench.h"
+#include "wasm/CardGame.h"
+#include "wasm/WasmFiles.h"
+#include "wasm/WasmGuard.h"
+#include "wasm/WasmStack.h"
+#include "wasm/WasmRun.h"
+#include "wasm/WasmShelf.h"
+
+namespace WasmRun {
+
+Run run;
+const char* appName = "stress";
+
+/* ---- the log --------------------------------------------------------- */
+
+namespace {
+
+/* Every line goes to the serial port; on a bench it is kept for the file
+ * too, stamped, as far as WasmLog::Book allows. `last`: the run's last
+ * line, which may use the room kept back for it. */
+void sayLine(bool last, const char* fmt, va_list ap) {
+    /* The tag and the line in one buffer, written once: in two writes the
+     * power task's line could land between them. */
+    static constexpr char TAG[] = "[wasm] ";
+    constexpr size_t TAG_LEN = sizeof(TAG) - 1;
+    char tagged[TAG_LEN + 200];
+    memcpy(tagged, TAG, TAG_LEN);
+    char* const line = tagged + TAG_LEN;
+    constexpr int LINE_SIZE = 200;
+    int n = vsnprintf(line, LINE_SIZE - 1, fmt, ap);
+    if (n < 0) return;
+    if (n > LINE_SIZE - 2) n = LINE_SIZE - 2;
+    line[n++] = '\n';
+    line[n] = 0;
+    Serial.write(reinterpret_cast<const uint8_t*>(tagged), TAG_LEN + static_cast<size_t>(n));
+    if (!run.log.keeps()) return;
+    char stamped[212];
+    const int stamp = snprintf(stamped, 12, "%8lu ", static_cast<unsigned long>(millis()));
+    memcpy(stamped + stamp, line, static_cast<size_t>(n));
+    run.log.add(stamped, static_cast<size_t>(stamp + n), last);
+}
+
+void lastLine(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+void lastLine(const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    sayLine(true, fmt, ap);
+    va_end(ap);
+}
+
+}  // namespace
+
+void logLine(const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    sayLine(false, fmt, ap);
+    va_end(ap);
+}
+
+void closeMark() {
+    if (!run.haveMark) return;
+    const Mark& m = run.mark;
+    if (m.frames == 0) return;
+    const uint32_t ms = millis() - m.startMs;
+    const float avgFps = m.intervals ? 1e6f * m.intervals / static_cast<float>(m.sumIntervalUs) : 0.0f;
+    const float minFps = m.maxIntervalUs ? 1e6f / m.maxIntervalUs : 0.0f;
+    const float avgFrame = m.sumFrameUs / 1000.0f / m.frames;
+    const float native = m.sumFrameUs ? 100.0f * m.sumNativeUs / m.sumFrameUs : 0.0f;
+    logLine("mark %-11s %5lums frames=%lu fps_avg=%.1f fps_min=%.1f frame_ms_avg=%.2f "
+            "frame_ms_max=%.2f native=%.0f%% calls/frame=%lu free=%u largest=%u stack_deepest=%u",
+            m.name, static_cast<unsigned long>(ms), static_cast<unsigned long>(m.frames), avgFps,
+            minFps, avgFrame, m.maxFrameUs / 1000.0f, native,
+            static_cast<unsigned long>(m.calls / m.frames), static_cast<unsigned>(ESP.getFreeHeap()),
+            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
+            static_cast<unsigned>(run.nativeStack ? run.nativeStack - WasmStack::untouched() : 0));
+}
+
+}  // namespace WasmRun
+
+using namespace WasmRun;
+
+namespace {
+
+/* The .wasm is read whole and stays in RAM while the app runs: wasm3
+ * compiles functions from the bytes and keeps pointing into them. It was a
+ * static buffer first, and the console's DRAM segment had no 32 KB to give
+ * (the link failed by 34 KB), so it comes from the runtime's own allocator
+ * (m3_Malloc) sized to the file, owned by the run and given back by unload()
+ * -- the one allocation this screen makes, beside the runtime's. */
+constexpr uint32_t IMAGE_CAP = 64 * 1024;
+/* What an app's linear memory may actually occupy. wasm's page is 64 KB and
+ * an app declares one; wasm3's memoryLimit allocates only part of it, and
+ * every access past that traps as out of bounds. The part is what the app
+ * says it uses -- its __heap_base, rounded up to 1 KB (declaredHeapBase())
+ * -- and never more than this. The first run on a board asked a flat 48 KB
+ * and failed: with the console up, an ESP32 without PSRAM had 46.8 KB of
+ * heap free and a largest block of 38.9 KB. */
+constexpr uint32_t MEMORY_LIMIT = 48 * 1024;
+/* wasm3's value stack, on the heap. 1 KB is 128 slots, plenty for an
+ * app whose calls are a few deep; 4 KB, then 2, were tried first and the heap
+ * could not spare it beside the compiled code. */
+constexpr uint32_t STACK_BYTES = 1024;
+/* The native stack the interpreter runs on (WasmStack.h says why it has
+ * one). The most it is offered; less is taken if the heap has less, and
+ * end() logs how much of it was ever used. */
+constexpr uint32_t NATIVE_STACK = 10 * 1024;
+
+/* On a bench, the log's buffer to <name>.log when WasmLog::Book says it is
+ * due: between frames (`playing`) only now and then, at the end of loading
+ * and at close whatever is waiting. A product never writes one. */
+bool writeLog(bool playing) {
+    const uint32_t now = millis();
+    if (!run.log.due(now, playing)) return false;
+    WasmFiles::appendLog(appName, run.log.data(), run.log.size());
+    run.log.written(now);   // written or not: a failed write is not tried again every frame
+    return true;
+}
+
+void logHeap(const char* when) {
+    logLine("heap %s: free=%u min=%u largest=%u stack_left=%u", when,
+            static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()),
+            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
+            static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+}
+
+void fail(const char* step, const char* what) {
+    snprintf(run.error, sizeof(run.error), "%s: %s", step, what ? what : "?");
+    if (run.rt) {
+        M3ErrorInfo info;
+        m3_GetErrorInfo(run.rt, &info);
+        if (info.message && info.message[0]) {
+            const size_t n = strlen(run.error);
+            snprintf(run.error + n, sizeof(run.error) - n, " (%s)", info.message);
+        }
+    }
+    run.ok = false;
+    logLine("error %s", run.error);
+}
+
+/* __heap_base, read from the parsed module before it is loaded (and its
+ * memory allocated): an exported i32 global whose initialiser is
+ * `i32.const N`. The stress app's build exports it; 0 when absent. */
+/* Free heap after one stage of loading, so a load that runs out says
+ * which stage took what. */
+void stageHeap(const char* stage) {
+    logLine("heap after %s: free=%u largest=%u code_pages=%u", stage, static_cast<unsigned>(ESP.getFreeHeap()),
+            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
+            static_cast<unsigned>(run.rt ? run.rt->numCodePages : 0));
+}
+
+uint32_t declaredHeapBase(IM3Module mod) {
+    for (u32 i = 0; i < mod->numGlobals; ++i) {
+        const M3Global& g = mod->globals[i];
+        if (!g.name || strcmp(g.name, "__heap_base") != 0 || !g.initExpr || g.initExprSize < 2) continue;
+        const uint8_t* p = g.initExpr;
+        if (*p++ != 0x41) return 0;   // i32.const
+        uint32_t v = 0;
+        for (int shift = 0; shift < 35; shift += 7) {
+            const uint8_t b = *p++;
+            v |= static_cast<uint32_t>(b & 0x7F) << shift;
+            if (!(b & 0x80)) return v;
+        }
+        return 0;
+    }
+    return 0;
+}
+
+/* m3_CallV on the interpreter's own stack: WasmStack::run() takes a
+ * function of no arguments, so the call goes through these. */
+IM3Function callFn_ = nullptr;
+int32_t callArg_ = 0;
+M3Result callResult_ = m3Err_none;
+void callNoArg() { callResult_ = m3_CallV(callFn_); }
+void callOneArg() { callResult_ = m3_CallV(callFn_, callArg_); }
+
+/* THE APP'S WATCHDOG. One call into an app may take WasmGuard::LIMIT_MS
+ * (three seconds) and no longer, and so may each of the two moments wasm3
+ * runs the app's code while loading it: the init expressions of its
+ * globals, data and elements (m3_LoadModule) and its start function (the
+ * first m3_FindFunction). All of them go through runGuarded(), on the
+ * interpreter's own stack.
+ *
+ * wasm3 has no way to stop a function from outside, so the app is stopped
+ * from inside, at the places it cannot avoid: wasm3 asks m3_Yield() before
+ * every call the app makes and -- Braino's change to wasm3,
+ * tools/wasm3_patch.py -- at every branch back to the top of a loop and for
+ * every kilobyte a memory.copy or memory.fill moves, and every host call
+ * goes through guarded(); guard_ answers both. Code that does none of these
+ * runs to its end, so no app can hold the
+ * interpreter past the limit, at load or at play. What is left is a host
+ * function that is itself slow, which is why each one bounds what an app
+ * may ask of it (WasmClip.h for the drawing).
+ *
+ * A stopped app is over: runGuarded() marks it (Run::stopped), and the
+ * runtime goes home and says the game stopped answering, as it does for a
+ * card taken out (AppRuntimeWasm.cpp). The console stays up. */
+constexpr char TOOK_TOO_LONG[] = "the game stopped answering";
+WasmGuard::Guard guard_;
+
+m3ApiRawFunction(guarded) {
+    if (guard_.hostCall(millis())) m3ApiTrap(m3Err_trapAbort);
+    const M3RawCall real = reinterpret_cast<M3RawCall>(const_cast<void*>(_ctx->userdata));
+    return real(runtime, _ctx, _sp, _mem);
+}
+
+/* Run `job` on the interpreter's stack under the limit. It leaves what it
+ * got in callResult_; past the limit the answer is TOOK_TOO_LONG, whatever
+ * wasm3 made of the trap on its way out. */
+M3Result runGuarded(void (*job)()) {
+    callResult_ = m3Err_none;
+    guard_.begin(millis());
+    WasmStack::run(job);
+    guard_.end();
+    if (guard_.stopped()) {
+        run.stopped = true;
+        return TOOK_TOO_LONG;
+    }
+    return callResult_;
+}
+
+M3Result callOnStack(IM3Function fn) {
+    callFn_ = fn;
+    return runGuarded(&callNoArg);
+}
+
+M3Result callOnStack(IM3Function fn, int32_t arg) {
+    callFn_ = fn;
+    callArg_ = arg;
+    return runGuarded(&callOneArg);
+}
+
+/* Loading, where wasm3 runs the app's own code: init expressions, and the
+ * start function on the first lookup of an export. */
+void loadModuleJob() { callResult_ = m3_LoadModule(run.rt, run.mod); }
+IM3Function* findInto_ = nullptr;
+const char* findName_ = nullptr;
+void findJob() { callResult_ = m3_FindFunction(findInto_, run.rt, findName_); }
+
+M3Result findGuarded(IM3Function* into, const char* name) {
+    findInto_ = into;
+    findName_ = name;
+    return runGuarded(&findJob);
+}
+
+void unload() {
+    if (run.rt) m3_FreeRuntime(run.rt);   // frees the module loaded into it
+    else if (run.mod) m3_FreeModule(run.mod);
+    if (run.env) m3_FreeEnvironment(run.env);
+    run.rt = nullptr;
+    run.mod = nullptr;
+    run.env = nullptr;
+    run.fnFrame = nullptr;
+    if (run.image) m3_FreeImpl(run.image);
+    run.image = nullptr;
+    run.ok = false;
+    WasmStack::release();
+}
+
+/* The app's area: the whole panel below the top bar, which is drawn on the
+ * canvas and so is TOP_BAR_HEIGHT canvas rows tall. */
+void placeOn(Ui::Renderer& canvas) {
+    run.gfx = canvas.physicalRenderer();
+    run.sx = canvas.imageScaleX();
+    run.sy = canvas.imageScaleY();
+    run.cx0 = canvas.imageOriginX();
+    run.cy0 = canvas.imageOriginY();
+    run.ox = 0;
+    run.oy = static_cast<int16_t>(run.cy0 + TOP_BAR_HEIGHT * run.sy + 0.999f);
+    run.aw = run.gfx->width();
+    run.ah = static_cast<int16_t>(run.gfx->height() - run.oy);
+}
+
+/* The console's one switch for the Wi-Fi station, as WifiRest.h asks it. */
+struct BoardStation {
+    Board& board;
+    bool resting() const { return board.wifiResting(); }
+    void rest() { board.restWifiForSleep(); }
+    void wake() { board.wakeWifiFromSleep(); }
+};
+
+}  // namespace
+
+WasmApp& wasmApp() {
+    static WasmApp app;
+    return app;
+}
+
+bool WasmApp::running() const { return run.ok; }
+const char* WasmApp::error() const { return run.error; }
+
+bool WasmApp::takeStopped() {
+    const bool was = run.stopped;
+    run.stopped = false;
+    return was;
+}
+
+void WasmApp::choose(const char* name, uint32_t nativeStack) {
+    snprintf(name_, sizeof(name_), "%s", name);
+    nativeStack_ = nativeStack;
+    /* What NearbyPlay advertises as the open game: set before the launch,
+     * from a tile or the serial console alike. */
+    NearbyPlay::setSpikeGameIndex(gameIndexOf(name_));
+}
+
+/* Every begin() loads the game chosen: there is no list of them here. The
+ * runtime decides who may open a card game (WasmShelf::mayRun()) before
+ * this screen is begun, and a begin() again -- a screen started over after
+ * an idle -- runs the same game from the start or is not reached at all. */
+void WasmApp::begin(AppContext& host) {
+    load(host);
+}
+
+void WasmApp::load(AppContext& host) {
+    unload();
+    /* From here to end() this run is this name's, whatever is chosen next. */
+    snprintf(open_, sizeof(open_), "%s", name_);
+    appName = open_;
+    /* The name its tile shows (WasmShelf): "ant_storm" -> "Ant storm". */
+    snprintf(title_, sizeof(title_), "%s", open_);
+    for (char* p = title_; *p; ++p) {
+        if (*p == '_' || *p == '-') *p = ' ';
+    }
+    if (title_[0] >= 'a' && title_[0] <= 'z') title_[0] = static_cast<char>(title_[0] - 'a' + 'A');
+    shownError_ = false;
+    run.stopped = false;
+    run.error[0] = 0;
+    run.haveMark = false;
+    run.totalFrames = 0;
+    run.host = &host;
+    run.homePending = false;
+    placeOn(host.display());
+
+    /* A game in a folder: its listing is read and judged again here, since
+     * this is the one door every way of starting an app comes through. */
+    uint32_t memoryCap = MEMORY_LIMIT;
+    char wantHash[65] = "";
+    WasmFiles::opening(open_);
+    /* A bench's log starts afresh with every load, so it holds this run's
+     * and never more than WasmLog::FILE_MAX. A product keeps none. */
+    if (CardBench::keepsLog()) WasmFiles::removeLog(open_);
+    run.log.begin(CardBench::keepsLog(), millis());
+    run.cardKept = WasmFiles::hasFolder(open_);
+    /* A bare <name>.wasm -- no folder, no listing, nothing checked -- is a
+     * bench's alone (CardBench.h). A product does not list one, and this
+     * is the door a name typed on the serial console comes through too. */
+    if (!CardBench::lists(run.cardKept)) {
+        fail("listing", "not a game in a folder with a listing");
+        markFullDirty();
+        return;
+    }
+    if (run.cardKept) {
+        Board& board = static_cast<GameHost&>(host).board();
+        snprintf(run.device, sizeof(run.device), "%s", board.deviceId());
+        run.guest = board.isGuest();
+        run.player = board.playerCardId(board.activeProfile());
+        static char text[CardGame::LISTING_MAX + 1];
+        const int32_t len = WasmFiles::listingOf(open_, text, sizeof(text));
+        CardGame::Listing listing;
+        const CardGame::Verdict v =
+            CardGame::parse(text, len > 0 ? static_cast<size_t>(len) : 0, open_, listing);
+        if (v != CardGame::Verdict::Ok) {
+            fail("listing", CardGame::why(v));
+            markFullDirty();
+            return;
+        }
+        snprintf(title_, sizeof(title_), "%s", listing.title);
+        snprintf(wantHash, sizeof(wantHash), "%s", listing.sha256);
+        const uint32_t asked = static_cast<uint32_t>(listing.memoryKb) * 1024u;
+        if (asked < memoryCap) memoryCap = asked;
+    }
+
+    logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
+    logHeap("before load");
+    restWifi(host);
+    /* The stack first, while the heap still has its one large block. How
+     * much: every opcode run without a return costs 48 bytes of it on an
+     * ESP32 (wasm3's handlers chain by calls, and the windowed ABI cannot
+     * turn them into jumps), and the duel app reaches 7.9 KB. With the
+     * Wi-Fi station stopped (restWifi() above) and the file freed once it is
+     * compiled, the 4-inch board has about 49 KB here and 16 KB left after
+     * loading with 8 KB of stack -- room for 10, and 8 left only 264 bytes
+     * of it unused. Below 40 KB, 8. It was 44 until discovery's list took
+     * 1.5 KB of the heap: the 4-inch board then had 43.4 KB here, got 8 KB,
+     * and the stress app -- built before the short-function rule -- ran
+     * past it and crashed. Loading takes about 24 KB besides the stack, so
+     * 40 still leaves 6 KB. */
+    const uint32_t byHeap = ESP.getFreeHeap() > 40 * 1024 ? NATIVE_STACK : 8 * 1024;
+    uint32_t nativeStack = 0;
+    for (uint32_t want = nativeStack_ ? nativeStack_ : byHeap; want >= 4096 && !nativeStack;
+         want -= 2048) {
+        nativeStack = WasmStack::reserve(want);
+    }
+    run.nativeStack = nativeStack;
+    logLine("native stack: %u B of the heap%s", static_cast<unsigned>(nativeStack),
+            nativeStack ? "" : " (none: the caller's own)");
+    const uint32_t heap0 = ESP.getFreeHeap();
+    const uint32_t largest0 = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+
+    uint32_t t = micros();
+    const int32_t size = WasmFiles::size(open_);
+    if (size <= 0 || size > static_cast<int32_t>(IMAGE_CAP)) {
+        fail("read", "no such app, or larger than 64 KB");
+        markFullDirty();
+        return;
+    }
+    run.image = static_cast<uint8_t*>(m3_Malloc(static_cast<size_t>(size)));
+    const int32_t bytes = run.image ? WasmFiles::read(open_, run.image, static_cast<uint32_t>(size)) : -1;
+    const uint32_t readUs = micros() - t;
+    logLine("read from %s", WasmFiles::lastReadFrom());
+    if (bytes < 0) {
+        fail("read", run.image ? "could not read the file" : "out of memory for the file");
+        markFullDirty();
+        return;
+    }
+    /* The file is the one its listing describes, or it is not run: a card
+     * that was pulled halfway through a copy, or a file swapped under a
+     * listing, stops here. */
+    uint8_t digest[CardGrant::HASH_BYTES];
+    mbedtls_sha256(run.image, static_cast<size_t>(bytes), digest, 0);
+    if (wantHash[0] != 0) {
+        if (!CardGrant::sameHex(wantHash, digest)) {
+            fail("check", "the game's file is not the one its listing describes");
+            markFullDirty();
+            return;
+        }
+        logLine("sha256 matches the listing");
+    }
+    /* And it is the file the administrator gave (CardGrant::Approvals):
+     * discovery checked it as the card was read, but a card can be swapped
+     * between that look and a tap on the tile. */
+    if (!WasmShelf::fileGiven(static_cast<GameHost&>(host).board(), open_, digest)) {
+        fail("check", "the game's file is not the one the administrator gave");
+        markFullDirty();
+        return;
+    }
+
+    t = micros();
+    run.env = m3_NewEnvironment();
+    run.rt = run.env ? m3_NewRuntime(run.env, STACK_BYTES, nullptr) : nullptr;
+    if (!run.rt) {
+        fail("runtime", "out of memory");
+        markFullDirty();
+        return;
+    }
+    const uint32_t newUs = micros() - t;
+    stageHeap("runtime");
+
+    t = micros();
+    M3Result r = m3_ParseModule(run.env, &run.mod, run.image, static_cast<uint32_t>(bytes));
+    const uint32_t parseUs = micros() - t;
+    if (r) { fail("parse", r); markFullDirty(); return; }
+    const uint32_t declared = declaredHeapBase(run.mod);
+    uint32_t limit = declared ? (declared + 1023) & ~1023u : memoryCap;
+    if (limit > memoryCap) limit = memoryCap;
+    run.rt->memoryLimit = limit;
+    stageHeap("parse");
+
+    t = micros();
+    r = runGuarded(&loadModuleJob);
+    const uint32_t loadUs = micros() - t;
+    if (r) { m3_FreeModule(run.mod); run.mod = nullptr; fail("load", r); markFullDirty(); return; }
+    logLine("linear memory %u B (app's __heap_base %u, cap %u)",
+            static_cast<unsigned>(m3_GetMemorySize(run.rt)), static_cast<unsigned>(declared),
+            static_cast<unsigned>(MEMORY_LIMIT));
+    stageHeap("load");
+
+    t = micros();
+    for (size_t i = 0; i < DRAW_LINK_COUNT + PLAY_LINK_COUNT; ++i) {
+        const Link& l = i < DRAW_LINK_COUNT ? DRAW_LINKS[i] : PLAY_LINKS[i - DRAW_LINK_COUNT];
+        r = m3_LinkRawFunctionEx(run.mod, "braino", l.name, l.sig, &guarded,
+                                 reinterpret_cast<const void*>(l.fn));
+        if (r && r != m3Err_functionLookupFailed) { fail("link", r); markFullDirty(); return; }
+    }
+    const uint32_t linkUs = micros() - t;
+
+    /* Every function compiled now rather than on its first call, so the
+     * first frame of a workload does not pay for it. */
+    t = micros();
+    r = m3_CompileModule(run.mod);
+    const uint32_t compileUs = micros() - t;
+    stageHeap("compile");
+    if (r) { fail("compile", r); markFullDirty(); return; }
+    /* Every function is compiled, and wasm3 copied every name it keeps, so
+     * nothing reads the file any more: the bytes go back to the heap. */
+    m3_FreeImpl(run.image);
+    run.image = nullptr;
+    stageHeap("freeing the file");
+
+    IM3Function fnInit = nullptr;
+    if ((r = findGuarded(&fnInit, "init")) || (r = findGuarded(&run.fnFrame, "frame"))) {
+        fail("exports", r);
+        markFullDirty();
+        return;
+    }
+    uint32_t heapBase = 0;
+    IM3Global g = m3_FindGlobal(run.mod, "__heap_base");
+    M3TaggedValue v;
+    if (g && m3_GetGlobal(g, &v) == m3Err_none) heapBase = v.value.i32;
+
+    run.ok = true;
+    t = micros();
+    r = callOnStack(fnInit);
+    settleRequests();
+    const uint32_t initUs = micros() - t;
+    if (r) { fail("init", r); markFullDirty(); return; }
+
+    run.heapAfterLoad = ESP.getFreeHeap();
+    logLine("load: file=%ld B read=%.1fms runtime=%.1fms parse=%.1fms load=%.1fms link=%.1fms "
+            "compile=%.1fms init=%.1fms total=%.1fms",
+            static_cast<long>(bytes), readUs / 1000.0f, newUs / 1000.0f, parseUs / 1000.0f,
+            loadUs / 1000.0f, linkUs / 1000.0f, compileUs / 1000.0f, initUs / 1000.0f,
+            (readUs + newUs + parseUs + loadUs + linkUs + compileUs + initUs) / 1000.0f);
+    logLine("memory: linear=%u B (cap %u, app uses %u to __heap_base) wasm_stack=%u B "
+            "runtime_heap=%ld B largest_block %u -> %u",
+            static_cast<unsigned>(m3_GetMemorySize(run.rt)), static_cast<unsigned>(MEMORY_LIMIT),
+            static_cast<unsigned>(heapBase), static_cast<unsigned>(STACK_BYTES),
+            static_cast<long>(heap0) - static_cast<long>(run.heapAfterLoad),
+            static_cast<unsigned>(largest0),
+            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
+    logHeap("after load");
+    run.startedMs = millis();
+    run.skipInterval = true;
+    writeLog(false);
+    markFullDirty();
+}
+
+void WasmApp::update(AppContext& host, const TouchPoint& touch) {
+    run.host = &host;
+    if (run.homePending) {
+        run.homePending = false;
+        host.goHome();
+        return;
+    }
+    run.touch = touch;
+    /* On a bench the log may be written here, between frames -- once in
+     * WasmLog::WRITE_GAP_MS at most, never every frame -- and the frame
+     * after it is not counted: a write is not the app's cost. */
+    if (writeLog(true)) run.skipInterval = true;
+    markDirty();
+}
+
+void WasmApp::renderStatic(AppContext& host) {
+    Ui::clear(host.display());
+    host.drawTopBar(title());
+    run.gfx->fillRect(run.ox, run.oy, run.aw, run.ah, 0x0000);
+    run.skipInterval = true;
+}
+
+void WasmApp::renderDynamic(AppContext& host) {
+    Ui::Renderer& d = host.display();
+    if (!run.ok) {
+        /* A game stopped for taking too long is not an error to read: the
+         * runtime takes the console home and says so (Run::stopped). */
+        if (!shownError_ && !run.stopped) {
+            shownError_ = true;
+            d.setTextDatum(TL_DATUM);
+            d.setTextColor(Ui::text(), Ui::bg(), true);
+            d.drawString(Lang::tr("This game could not start:"), 8, run.oy + 8, 2);
+            d.drawString(run.error[0] ? run.error : Lang::tr("Not found"), 8, run.oy + 30, 1);
+        }
+        return;
+    }
+    const uint32_t start = micros();
+    if (!run.skipInterval) {
+        const uint32_t interval = start - run.lastStartUs;
+        run.mark.sumIntervalUs += interval;
+        if (interval > run.mark.maxIntervalUs) run.mark.maxIntervalUs = interval;
+        ++run.mark.intervals;
+    }
+    run.skipInterval = false;
+    run.lastStartUs = start;
+    run.nativeUs = 0;
+    run.calls = 0;
+
+    const M3Result r = callOnStack(run.fnFrame, static_cast<int32_t>(millis()));
+    const uint32_t frameUs = micros() - start;
+    settleRequests();
+    if (r) {
+        fail("frame", r);
+        return;
+    }
+    Mark& m = run.mark;
+    ++m.frames;
+    m.sumFrameUs += frameUs;
+    if (frameUs > m.maxFrameUs) m.maxFrameUs = frameUs;
+    m.sumNativeUs += run.nativeUs;
+    m.calls += run.calls;
+    ++run.totalFrames;
+}
+
+/* SPIKE: no app can reach the network, so while one runs the Wi-Fi station
+ * is stopped the way the console stops it after five minutes asleep --
+ * esp_wifi_stop(), the driver and Bluetooth kept -- and started again when
+ * the app closes. The cast is the spike's: the screen is a system app, so
+ * the context it is given is the runtime. A product would make this a
+ * service the runtime offers an app, not the board in an app's hands. */
+void WasmApp::restWifi(AppContext& host) {
+    BoardStation station{static_cast<GameHost&>(host).board()};
+    if (station.resting()) return;
+    const uint32_t before = ESP.getFreeHeap();
+    if (!wifi_.open(station)) {
+        logLine("wifi: no station to stop");
+        return;
+    }
+    logLine("wifi: station stopped for the app, heap %u -> %u", static_cast<unsigned>(before),
+            static_cast<unsigned>(ESP.getFreeHeap()));
+}
+
+void WasmApp::wakeWifi(AppContext& host) {
+    BoardStation station{static_cast<GameHost&>(host).board()};
+    wifi_.close(station);
+}
+
+/* Waking from sleep started the station again, and an app still running
+ * wants it stopped. The screen saver left it stopped: nothing to do, and it
+ * is still this app's to start (WifiRest.h). */
+void WasmApp::resume(AppContext& host, uint32_t awayMs) {
+    (void)awayMs;
+    if (!run.ok) return;
+    BoardStation station{static_cast<GameHost&>(host).board()};
+    if (wifi_.back(station)) logLine("wifi: station stopped again for the app");
+}
+
+void WasmApp::end(AppContext& host) {
+    wakeWifi(host);
+    closeMark();
+    if (run.startedMs) {
+        logLine("ran %lu frames in %lums", static_cast<unsigned long>(run.totalFrames),
+                static_cast<unsigned long>(millis() - run.startedMs));
+    }
+    if (run.nativeStack) {
+        const uint32_t spare = WasmStack::untouched();
+        logLine("native stack: deepest use %u of %u B", static_cast<unsigned>(run.nativeStack - spare),
+                static_cast<unsigned>(run.nativeStack));
+    }
+    logHeap("before unload");
+    unload();
+    logHeap("after unload");
+    if (run.log.appUnheard()) {
+        logLine("app: %lu more lines not heard (%u a second at most)",
+                static_cast<unsigned long>(run.log.appUnheard()),
+                static_cast<unsigned>(WasmLog::APP_LINES_PER_SECOND));
+    }
+    if (run.log.notKept()) {
+        lastLine("log: %lu lines not kept (%u B at most)", static_cast<unsigned long>(run.log.notKept()),
+                 static_cast<unsigned>(WasmLog::FILE_MAX));
+    }
+    writeLog(false);
+    WasmFiles::opening(nullptr);   // Scores reads this game from where it is now
+    run.startedMs = 0;
+}
+
+/* wasm3's own hook, weak in the library: it is asked before every call an
+ * app makes and, with tools/wasm3_patch.py, at every loop's back edge; an
+ * answer other than none ends the app there. */
+extern "C" M3Result m3_Yield() {
+    return guard_.yield([] { return static_cast<uint32_t>(millis()); }) ? m3Err_trapAbort : m3Err_none;
+}
+
+#endif  // GUME_CARD_GAMES

@@ -76,6 +76,16 @@ int main() {
         CHECK(HostTvMode::pick(nullptr, 0) == -1);
         checks += 2;
     }
+    // A device's own cap. The Pi Zero 2 W stops at 1080p, so a 4K
+    // television gets 1080p60 and upscales it; a box that can drive 4K
+    // takes the television's preferred 2160p.
+    {
+        const Mode m[] = {mode(3840, 2160, 60, true), mode(1920, 1080, 60), mode(1280, 720, 60)};
+        CHECK(HostTvMode::pick(m, 3, 1920, 1080) == 1);
+        CHECK(HostTvMode::pick(m, 3, 3840, 2160) == 0);
+        CHECK(HostTvMode::pick(m, 3, 1280, 720) == 2);
+        checks += 3;
+    }
     // The panel's 640x480 frame: held by 1080p, 720p and VGA, not by 720x400.
     CHECK(HostTvMode::holdsPanel(mode(1920, 1080, 60), 640, 480));
     CHECK(HostTvMode::holdsPanel(mode(1280, 720, 60), 640, 480));

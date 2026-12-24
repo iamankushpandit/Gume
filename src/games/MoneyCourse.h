@@ -13,6 +13,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* WHAT MONEY TEACHES, LEVEL BY LEVEL, IN SIX CURRENCIES.
  *
  * The player picks the money they use -- the US dollar, the euro, the
@@ -109,66 +111,66 @@ constexpr uint16_t NONE[3] = {0, 0, 0};
 /* The order the picker offers them in, which is also the number stored for
  * a player's choice: append, never reorder. */
 constexpr Currency CURRENCIES[CURRENCY_COUNT] = {
-    {"USD", "US Dollar", DOLLAR, 2, 'c',
+    {"USD", Lang::key("US Dollar"), DOLLAR, 2, 'c',
      {1, 5, 10, 25, 50, 100, 500, 1000, 2000, 5000, 10000}, 11, 5,
-     {{"Ones and fives", Mix::Totals, 0, 2, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
-      {"Tens", Mix::TotalsMakes, 0, 3, 3, 35, 1, 0, 0, {0, 0, 0}, 0},
-      {"Quarters", Mix::TotalsMakesMores, 0, 4, 4, 75, 1, 14, 75, {0, 0, 0}, 0},
-      {"Dollar notes", Mix::TotalsMakesMores, 2, 5, 100, 975, 25, 150, 700, {0, 0, 0}, 0},
-      {"Change in fives", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {25, 50, 100}, 5},
-      {"Change to the cent", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {50, 100, 150}, 1},
-      {"Fewest coins", Mix::Fewest, 0, 5, 1, 99, 1, 0, 0, {0, 0, 0}, 0},
-      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 25}}},
-    {"EUR", "Euro", EURO, 2, 'c',
+     {{Lang::key("Ones and fives"), Mix::Totals, 0, 2, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Tens"), Mix::TotalsMakes, 0, 3, 3, 35, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Quarters"), Mix::TotalsMakesMores, 0, 4, 4, 75, 1, 14, 75, {0, 0, 0}, 0},
+      {Lang::key("Dollar notes"), Mix::TotalsMakesMores, 2, 5, 100, 975, 25, 150, 700, {0, 0, 0}, 0},
+      {Lang::key("Change in fives"), Mix::Change, 0, 5, 0, 0, 0, 0, 0, {25, 50, 100}, 5},
+      {Lang::key("Change to the cent"), Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {50, 100, 150}, 1},
+      {Lang::key("Fewest coins"), Mix::Fewest, 0, 5, 1, 99, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("At the shop"), Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 25}}},
+    {"EUR", Lang::key("Euro"), EURO, 2, 'c',
      {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000}, 14, 8,
-     {{"Small coins", Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
-      {"Up to twenty cents", Mix::TotalsMakes, 0, 5, 3, 50, 1, 0, 0, {0, 0, 0}, 0},
-      {"Up to a euro", Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
-      {"Euro notes", Mix::TotalsMakesMores, 5, 5, 500, 2000, 50, 700, 2000, {0, 0, 0}, 0},
-      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
-      {"Change to the cent", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 1},
-      {"Fewest coins", Mix::Fewest, 3, 5, 10, 400, 10, 0, 0, {0, 0, 0}, 0},
-      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {2000, 5000, 10000}, 50}}},
-    {"JPY", "Japanese Yen", YEN, 0, 0,
+     {{Lang::key("Small coins"), Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Up to twenty cents"), Mix::TotalsMakes, 0, 5, 3, 50, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Up to a euro"), Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
+      {Lang::key("Euro notes"), Mix::TotalsMakesMores, 5, 5, 500, 2000, 50, 700, 2000, {0, 0, 0}, 0},
+      {Lang::key("Change"), Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
+      {Lang::key("Change to the cent"), Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 1},
+      {Lang::key("Fewest coins"), Mix::Fewest, 3, 5, 10, 400, 10, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("At the shop"), Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {2000, 5000, 10000}, 50}}},
+    {"JPY", Lang::key("Japanese Yen"), YEN, 0, 0,
      {1, 5, 10, 50, 100, 500, 1000, 5000, 10000}, 9, 6,
-     {{"One and five yen", Mix::Totals, 0, 2, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
-      {"Ten yen", Mix::TotalsMakes, 0, 3, 3, 40, 1, 0, 0, {0, 0, 0}, 0},
-      {"Up to five hundred", Mix::TotalsMakesMores, 1, 5, 20, 800, 10, 100, 800, {0, 0, 0}, 0},
-      {"Yen notes", Mix::TotalsMakesMores, 3, 5, 1000, 8000, 100, 2000, 7000, {0, 0, 0}, 0},
-      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {100, 500, 1000}, 10},
-      {"Change to the yen", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 5000}, 1},
-      {"Fewest pieces", Mix::Fewest, 2, 5, 10, 2500, 10, 0, 0, {0, 0, 0}, 0},
-      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {1000, 5000, 10000}, 10}}},
-    {"GBP", "British Pound", POUND, 2, 'p',
+     {{Lang::key("One and five yen"), Mix::Totals, 0, 2, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Ten yen"), Mix::TotalsMakes, 0, 3, 3, 40, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Up to five hundred"), Mix::TotalsMakesMores, 1, 5, 20, 800, 10, 100, 800, {0, 0, 0}, 0},
+      {Lang::key("Yen notes"), Mix::TotalsMakesMores, 3, 5, 1000, 8000, 100, 2000, 7000, {0, 0, 0}, 0},
+      {Lang::key("Change"), Mix::Change, 0, 5, 0, 0, 0, 0, 0, {100, 500, 1000}, 10},
+      {Lang::key("Change to the yen"), Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 5000}, 1},
+      {Lang::key("Fewest pieces"), Mix::Fewest, 2, 5, 10, 2500, 10, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("At the shop"), Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {1000, 5000, 10000}, 10}}},
+    {"GBP", Lang::key("British Pound"), POUND, 2, 'p',
      {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000}, 12, 8,
-     {{"Small coins", Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
-      {"Up to twenty pence", Mix::TotalsMakes, 0, 5, 3, 50, 1, 0, 0, {0, 0, 0}, 0},
-      {"Up to a pound", Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
-      {"Pound notes", Mix::TotalsMakesMores, 5, 5, 500, 2000, 50, 700, 2000, {0, 0, 0}, 0},
-      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
-      {"Change to the penny", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 1},
-      {"Fewest coins", Mix::Fewest, 3, 5, 10, 400, 10, 0, 0, {0, 0, 0}, 0},
-      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 50}}},
-    {"CNY", "Chinese Yuan", YEN, 2, 0,
+     {{Lang::key("Small coins"), Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Up to twenty pence"), Mix::TotalsMakes, 0, 5, 3, 50, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Up to a pound"), Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
+      {Lang::key("Pound notes"), Mix::TotalsMakesMores, 5, 5, 500, 2000, 50, 700, 2000, {0, 0, 0}, 0},
+      {Lang::key("Change"), Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
+      {Lang::key("Change to the penny"), Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 1},
+      {Lang::key("Fewest coins"), Mix::Fewest, 3, 5, 10, 400, 10, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("At the shop"), Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 50}}},
+    {"CNY", Lang::key("Chinese Yuan"), YEN, 2, 0,
      {10, 50, 100, 500, 1000, 2000, 5000, 10000}, 8, 3,
-     {{"Jiao coins", Mix::Totals, 0, 2, 30, 150, 10, 0, 0, {0, 0, 0}, 0},
-      {"Yuan coins", Mix::TotalsMakes, 0, 3, 30, 500, 10, 0, 0, {0, 0, 0}, 0},
-      {"Yuan notes", Mix::TotalsMakesMores, 1, 4, 200, 3000, 50, 500, 3000, {0, 0, 0}, 0},
-      {"Bigger notes", Mix::TotalsMakesMores, 2, 5, 1000, 9500, 100, 2000, 7000, {0, 0, 0}, 0},
-      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
-      {"Change to the jiao", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 10},
-      {"Fewest pieces", Mix::Fewest, 0, 5, 10, 2500, 10, 0, 0, {0, 0, 0}, 0},
-      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {2000, 5000, 10000}, 50}}},
-    {"INR", "Indian Rupee", RUPEE, 0, 0,
+     {{Lang::key("Jiao coins"), Mix::Totals, 0, 2, 30, 150, 10, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Yuan coins"), Mix::TotalsMakes, 0, 3, 30, 500, 10, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Yuan notes"), Mix::TotalsMakesMores, 1, 4, 200, 3000, 50, 500, 3000, {0, 0, 0}, 0},
+      {Lang::key("Bigger notes"), Mix::TotalsMakesMores, 2, 5, 1000, 9500, 100, 2000, 7000, {0, 0, 0}, 0},
+      {Lang::key("Change"), Mix::Change, 0, 5, 0, 0, 0, 0, 0, {500, 1000, 2000}, 50},
+      {Lang::key("Change to the jiao"), Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {1000, 2000, 5000}, 10},
+      {Lang::key("Fewest pieces"), Mix::Fewest, 0, 5, 10, 2500, 10, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("At the shop"), Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {2000, 5000, 10000}, 50}}},
+    {"INR", Lang::key("Indian Rupee"), RUPEE, 0, 0,
      {1, 2, 5, 10, 20, 50, 100, 200, 500}, 9, 5,
-     {{"Small coins", Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
-      {"Tens and twenties", Mix::TotalsMakes, 0, 5, 3, 60, 1, 0, 0, {0, 0, 0}, 0},
-      {"Rupee notes", Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
-      {"Bigger notes", Mix::TotalsMakesMores, 4, 5, 200, 1000, 50, 250, 700, {0, 0, 0}, 0},
-      {"Change", Mix::Change, 0, 5, 0, 0, 0, 0, 0, {50, 100, 500}, 5},
-      {"Change to the rupee", Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {100, 200, 500}, 1},
-      {"Fewest pieces", Mix::Fewest, 2, 5, 5, 500, 5, 0, 0, {0, 0, 0}, 0},
-      {"At the shop", Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {200, 500, 1000}, 5}}},
+     {{Lang::key("Small coins"), Mix::Totals, 0, 3, 3, 15, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Tens and twenties"), Mix::TotalsMakes, 0, 5, 3, 60, 1, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("Rupee notes"), Mix::TotalsMakesMores, 2, 5, 20, 300, 5, 50, 300, {0, 0, 0}, 0},
+      {Lang::key("Bigger notes"), Mix::TotalsMakesMores, 4, 5, 200, 1000, 50, 250, 700, {0, 0, 0}, 0},
+      {Lang::key("Change"), Mix::Change, 0, 5, 0, 0, 0, 0, 0, {50, 100, 500}, 5},
+      {Lang::key("Change to the rupee"), Mix::ChangeDrawn, 0, 5, 0, 0, 0, 0, 0, {100, 200, 500}, 1},
+      {Lang::key("Fewest pieces"), Mix::Fewest, 2, 5, 5, 500, 5, 0, 0, {0, 0, 0}, 0},
+      {Lang::key("At the shop"), Mix::Shop, 0, 5, 0, 0, 0, 0, 0, {200, 500, 1000}, 5}}},
 };
 
 inline uint8_t clampCurrency(uint8_t c) { return c < CURRENCY_COUNT ? c : 0; }
@@ -215,8 +217,8 @@ inline const char* levelName(uint8_t cur, uint8_t level) { return levelOf(cur, l
  * a currency is known -- Practice's list of levels. */
 inline const char* stepName(uint8_t level) {
     static constexpr const char* NAMES[LEVEL_COUNT] = {
-        "Small coins", "More coins", "All the coins", "Notes",
-        "Change", "Change exactly", "Fewest pieces", "At the shop"};
+        Lang::key("Small coins"), Lang::key("More coins"), Lang::key("All the coins"), Lang::key("Notes"),
+        Lang::key("Change"), Lang::key("Change exactly"), Lang::key("Fewest pieces"), Lang::key("At the shop")};
     return NAMES[clampLevel(level) - 1];
 }
 /* Notes are in play on a level. */
@@ -225,10 +227,12 @@ inline bool notesInPlay(uint8_t cur, uint8_t level) {
     return l.from + l.kinds > currency(cur).firstNote;
 }
 
+/* The longest English level line, in characters: what the test holds every
+ * one to. A buffer for a translated one takes three times this. */
 constexpr uint8_t LEVEL_LINE_MAX = 28;
-inline int levelLine(uint8_t cur, uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(cur, level));
+inline int levelLine(uint8_t cur, uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(cur, level)));
 }
 
 /* An amount as a player reads it, without the sign: "35" and true for 35c
@@ -334,16 +338,16 @@ inline bool pileFits(uint8_t cur, const uint8_t* pieces, uint8_t n, const PileBo
 }
 
 /* The question line. */
-inline const char* prompt(const Round& r) {
+inline const char* prompt(const Round& r, Lang::Words tr = Lang::asIs) {
     switch (r.mode) {
         case Mode::Make:
-            if (!r.fewest) return "Make this amount";
-            return notesInPlay(r.currency, r.level) ? "Use the fewest coins and notes"
-                                                    : "Make it with the fewest coins";
-        case Mode::More: return "Which is worth more?";
-        case Mode::Change: return "How much change?";
+            if (!r.fewest) return tr("Make this amount");
+            return notesInPlay(r.currency, r.level) ? tr("Use the fewest coins and notes")
+                                                    : tr("Make it with the fewest coins");
+        case Mode::More: return tr("Which is worth more?");
+        case Mode::Change: return tr("How much change?");
         case Mode::Total:
-        default: return "How much is this?";
+        default: return tr("How much is this?");
     }
 }
 

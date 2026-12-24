@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: profiles
+
 // Host-side test of a player's own theme and screen saver
 // (src/hal/PlayerLook.h): how the pair is stored in one number, what is
 // used when the player has none or has one that no longer exists, the order

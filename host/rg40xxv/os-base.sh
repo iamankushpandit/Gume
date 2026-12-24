@@ -53,7 +53,7 @@ trim)
     #   images/                   U-Boot and the rest of what post-image packs
     #   build/linux-*             the kernel's own tree: it is relinked with
     #                             the new root filesystem on every build
-    #   build/braino-<library>-*  the three Arduino libraries Braino's CMake
+    #   build/braino-<library>-*  the libraries Braino's CMake (three Arduino ones, wasm3)
     #                             compiles from their extracted sources
     #   build/linux-firmware-*/rtl_bt/rtl8761b_config.bin
     #                             the one file board/post-build.sh copies out
@@ -67,7 +67,7 @@ trim)
     for dir in */; do
         dir=${dir%/}
         case "$dir" in
-        linux-[0-9]*|braino-tft-espi-*|braino-arduinojson-*|braino-map-n-flag-*) ;;
+        linux-[0-9]*|braino-tft-espi-*|braino-arduinojson-*|braino-map-n-flag-*|braino-wasm3-*) ;;
         braino-*) rm -rf "$dir" ;;
         linux-firmware-*)
             find "$dir" -mindepth 1 ! -name '.*' ! -path "$dir/rtl_bt" \

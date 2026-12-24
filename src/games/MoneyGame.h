@@ -15,10 +15,7 @@
 #include "ui/Ui.h"
 
 #include "MoneyCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& moneyAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Money: a course in counting coins and notes and making change, in the
  * money the player uses -- picked the first time the game is opened, and

@@ -42,9 +42,10 @@ namespace LangText {
  *  Unicode code point. The private-use area, so the two never meet. */
 constexpr uint16_t PRIVATE = 0xE000;
 constexpr uint16_t PRIVATE_MAX = 512;
-constexpr uint8_t PAGE_SIZE = 64;
+/** Not PAGE_SIZE: 32-bit Android defines that as a macro. */
+constexpr uint8_t PAGE_CODES = 64;
 
-/** The current language's one-byte codes: PAGE_SIZE entries, or null for a
+/** The current language's one-byte codes: PAGE_CODES entries, or null for a
  *  language with none (English). Lang::setCurrent() sets it. */
 void setPage(const uint16_t* page);
 

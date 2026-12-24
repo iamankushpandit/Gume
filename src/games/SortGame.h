@@ -15,10 +15,7 @@
 #include "ui/Ui.h"
 
 #include "SortCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& sortAppMetadata();
+#include "catalog/GameListings.h"
 
 class SortGame : public AppGame {
 public:

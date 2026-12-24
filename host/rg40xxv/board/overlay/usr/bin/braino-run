@@ -12,10 +12,29 @@
 # Braino is the whole console. The splash belongs to the boot, not to a
 # restart, and a Braino that keeps failing to start is slowed down rather
 # than restarted fifty times a second.
+
+# Braino takes no BRAINO_ variable from outside, only the ones set below.
+# The kernel gives init every word of its command line it does not know as
+# an environment variable, and init passes them on to this script, so a
+# BRAINO_ word added to the command line on the card's FAT boot partition,
+# which any computer can write, would otherwise reach the program (issue 57).
+# The program itself reads its test variables only in a PC test build.
+set -f
+for name in $(env | cut -d= -f1); do
+    case $name in BRAINO_*) unset "$name" ;; esac
+done
+set +f
 DATA=/data/braino
 mkdir -p "$DATA"
 
 export BRAINO_DATA_DIR="$DATA"
+# Games from outside: an apps folder, one folder a game, as on every console
+# (docs/WASM_SPIKE.md). Two places, one a slot: the top of the card in the
+# second slot, which braino-slots mounts at /media/slot2 while a card is in it,
+# and the top of the data partition on the card the console started from.
+# Removable cards come first, as on every Linux console, so a game both cards
+# hold is the one on the card that was put in.
+export BRAINO_APPS=/media/slot2/apps:/data/apps
 export BRAINO_FULLSCREEN=1
 export HOME=/data
 export SDL_AUDIODRIVER=alsa

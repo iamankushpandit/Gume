@@ -14,10 +14,7 @@
 #include "ui/Ui.h"
 
 #include "ColorMixCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& colorMixAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course in mixing colours: what each level asks, and the wrong buttons,
  * are in ColorMixCourse.h; this is the screen. */

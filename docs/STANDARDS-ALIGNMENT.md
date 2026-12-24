@@ -7,8 +7,8 @@
 > third party, and none is certified or endorsed by the bodies that publish
 > them.
 
-This page lists every game, its subject area, the learning objective it is
-designed around, and a *candidate* mapping to:
+This page lists every game with its subject area, the learning objective it
+is designed around, and a *candidate* mapping to:
 
 - **Common Core State Standards** for Mathematics and for English Language
   Arts (CCSS),
@@ -18,7 +18,9 @@ designed around, and a *candidate* mapping to:
 
 ## How the codes were checked
 
-Every code below was read on the publisher's own page on 3 December 2026:
+Every code below was read on the publisher's own page on 3 December 2026,
+and the codes for Crossword, Botany, Human Body and Animals on 23 December
+2026:
 
 - Common Core Mathematics, content standards by grade and domain, and the
   Standards for Mathematical Practice:
@@ -71,6 +73,9 @@ of truth, and a game added there needs a row added here.
 | Space | Science | The Sun, Moon and planets; patterns of day, year and seasons; scale of the solar system | `1-ESS1-1`, `1-ESS1-2`, `5-ESS1-1`, `5-ESS1-2`, `MS-ESS1-1`, `MS-ESS1-3`. Its levels on the layers of the atmosphere match no NGSS performance expectation |
 | Spanish | World language | First Spanish vocabulary, with articles, both ways round | Outside CCSS, NGSS and C3. `TODO(verify): ACTFL World-Readiness Standards mapping, not checked` |
 | Elements | Science | Find elements on the periodic table; names, symbols, states, groups | `5-PS1-1` (matter is made of particles), `MS-PS1-1` (loose fit; the game teaches the table, not molecular models) |
+| Botany | Science | Parts of a plant and what each does; what plants need; seeds, pollen and life cycles; making food from light; food chains | `K-LS1-1`, `2-LS2-1`, `2-LS2-2`, `3-LS1-1`, `4-LS1-1`, `5-LS1-1`, `5-LS2-1`, `MS-LS1-4`, `MS-LS1-6` (a loose fit: the game explains photosynthesis in simple words and does not ask a player to model it). Its levels on plant groups and on plants in our lives match no NGSS performance expectation |
+| Human Body | Science | The senses; where the organs and the main bones are and what they do; muscles, joints, breathing, the heart and digestion; how the brain and nerves carry a message; staying healthy | `K-LS1-1`, `4-LS1-1`, `4-LS1-2`, `MS-LS1-3`, `MS-LS1-8`. Naming organs and bones matches no NGSS performance expectation, and staying healthy is health education, outside CCSS, NGSS and C3 |
+| Animals | Science | The animal groups; babies and parents; body parts and their jobs; what animals eat and where they live; camouflage, migration and hibernation; food chains, life cycles; endangered animals | `K-LS1-1`, `K-ESS3-1`, `1-LS1-2`, `1-LS3-1`, `2-LS4-1`, `3-LS1-1`, `3-LS2-1`, `3-LS4-3`, `4-LS1-1`, `4-LS1-2`, `5-LS2-1`, `5-ESS3-1` (loose fit, for keeping animals safe). Sorting animals into groups matches no NGSS performance expectation |
 | Circuits | Science | Closed loops, conductors and insulators, series and parallel, Ohm's law | `4-PS3-2`, `4-PS3-4`, `2-PS1-1` (conductors as a property of materials). No NGSS expectation covers series and parallel circuits or Ohm's law |
 | Piano | Music | Name the notes of one octave and play freely | Outside CCSS, NGSS and C3 |
 | Chess | Logic | Plan, reason about legal moves, think ahead | `MP1`, `MP7` |
@@ -81,7 +86,7 @@ of truth, and a game added there needs a row added here.
 | Mirabble | Literacy / maths | Spell words; add tile scores | `L.2.2.d`, `2.NBT.B.5` |
 | Go | Logic | Reason about territory and liberties | `MP1`, `MP7` |
 | Mancala | Maths / logic | Count on to predict where a move ends | `K.CC.A.2`, `MP1` |
-| MicroPoly | Maths | Keep a running money total; weigh cost against future gain | `2.NBT.B.5`, `MP1` |
+| Vepoly | Maths | Keep a running money total; weigh cost against future gain | `2.NBT.B.5`, `MP1` |
 | Sign ABC | Language | The American Sign Language hand alphabet | Outside CCSS, NGSS and C3 |
 
 ## Logic, memory and attention
@@ -100,6 +105,7 @@ of truth, and a game added there needs a row added here.
 | Tic-Tac-Toe | Logic | Take turns and block | `MP1` |
 | Trace | Handwriting | Form printed letters, digits and words with correct strokes | `L.K.1.a`, `L.1.1.a`, `RF.K.1.d` |
 | GRE Words | Vocabulary | Advanced vocabulary: meaning, use in context, look-alikes | `L.11-12.4`, `L.11-12.6` |
+| Crossword | Literacy | Read a short clue and spell its answer from a few letters, with crossing letters as a check | `L.K.2.d`, `L.1.2.d`, `L.1.5.b` (each clue defines a word by its kind and one feature: "A pet that barks."), `RF.1.4` |
 | Word Search | Literacy | Scan for known words; read words in every direction | `L.2.2.d` (loose fit) |
 | Dice | Maths | A randomiser for board games | `7.SP.C.5`, `7.SP.C.6` (only as a prompt for discussion; the game teaches nothing on its own) |
 | Coin Flip | Maths | Fair choice; best-of-n is not one toss | `7.SP.C.5`, `7.SP.C.7` (as above) |
@@ -136,10 +142,6 @@ paraphrases here, in any application.
   teacher or a reviewer against the standard's full text.
 - No standard is mapped for a grade a player must be in. Braino has no idea
   of age or grade: a player's level moves with their answers.
-
----
-
-*Part of [Braino!](https://github.com/iamankushpandit/Gume) by [iamankushpandit](https://github.com/iamankushpandit). Copyright © 2026 iamankushpandit, licensed [GPL-3.0-or-later](https://github.com/iamankushpandit/Gume/blob/main/LICENSE) alongside the code — reuse of this document, in whole or in part, must keep this attribution and stay under the same licence. See [NOTICE.md](https://github.com/iamankushpandit/Gume/blob/main/NOTICE.md).*
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

@@ -1,6 +1,6 @@
 # src/games
 
-One `.h`/`.cpp` pair per game or system screen. Settings, Wi-Fi, Profiles, Scores, System Info, About and Nearby are `Game` subclasses (`../engine/Game.h`); the launcher is also a `Game`, but it lives in `src/engine` because it is part of the runtime shell.
+One or more files per game or system screen (`tools/game_libs.py` works out which are whose). Settings, Wi-Fi, Profiles, Scores, System Info, About and Nearby are `Game` subclasses (`../engine/Game.h`); the launcher is also a `Game`, but it lives in `src/engine` because it is part of the runtime shell.
 
 ## Lifecycle
 
@@ -14,21 +14,21 @@ Keep keepsGame() const;                                   // what leaving keeps
 void resume(AppContext& host, uint32_t awayMs);           // optional
 ```
 
-System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info and Nearby, plus the runtime's own `CarryOnScreen` in `src/engine`. Guard protected actions with `requireCapability()`.
+System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info and Nearby, Expansions in `src/wasm`, and the runtime's own `CarryOnScreen`, `SplashScreen`, `SetupScreen`, `SearchScreen` and `CompatibilityScreen` in `src/engine`. Guard protected actions with `requireCapability()`.
 
-`main.cpp` calls `begin()` -> `render()` -> `clearDirty()` on launch, then each frame calls `update()` and re-renders only when `needsRender()` is true. On leaving, `end()` is called once via `leaveActiveGame()`, before the next screen's `begin()`.
+The runtime (`BrainoApp`, `src/engine/AppRuntime.cpp`) calls `begin()` -> `render()` -> `clearDirty()` on launch, then each frame calls `update()` and re-renders only when `needsRender()` is true. On leaving, `end()` is called once via `leaveActiveGame()`, before the next screen's `begin()`.
 
 The default `end()` does nothing, which is right for a game holding only its own members. Override it if your screen acquires anything that outlives a frame. Every transition also compares free heap against the value captured before `begin()` and logs `[heap] '<screen>' left N bytes short` if a screen does not hand it back: watch the serial log after adding one.
 
-**What a game owes a player who left in the middle.** Players press Home by mistake. The runtime keeps the game -- the instance is static, so everything is still there -- and brings it back with `resume()` in place of `begin()`. The game says how, as the screen is left, from `keepsGame()`:
+**What a game owes a player who left in the middle.** Players press Home by mistake. The runtime keeps the game -- the last game left is still built in the games' arena, so everything is still there -- and brings it back with `resume()` in place of `begin()`. Opening another game builds that one in its place and ends the kept one, so a game that must survive that, or a power cut, saves itself, as Chess, Go, Ludo, Backgammon, Sea Battle, Mirabble and Vepoly do (Mancala and Mosaic save only a game across consoles). The game says how, as the screen is left, from `keepsGame()`:
 
 | Answer | When | What the player gets |
 |---|---|---|
 | `Keep::Ask` (the default) | a round under way, a score, a puzzle part done | *Carry on? / New game*, then `resume()` or `begin()` |
-| `Keep::Quietly` | the screen holds a place, not a game -- the letter being traced, the open tab -- or the game has its own control to end one (every board game) | straight back, `resume()` |
+| `Keep::Quietly` | the screen holds a place, not a game -- the letter being traced, the open tab -- or the game has its own control to end one (most board games) | straight back, `resume()` |
 | `Keep::No` | a result or game-over screen, a menu, nothing achieved yet, a tool | `begin()`, as before |
 
-Decide it for every state the screen can be in. Two rules: **never Quietly for a state the player cannot leave by a control on the screen** -- with no question on the way in, that is a game they are shut in until the console is switched off -- and **never test for "nothing pressed yet"**, which the runtime already does.
+Decide it for every state the screen can be in. Two rules: **never Quietly for a state the player cannot leave by a control on the screen** -- with no question on the way in, that is a game they are shut in until another is opened or the console is switched off -- and **never test for "nothing pressed yet"**, which the runtime already does.
 
 `resume(host, awayMs)` is for a game with a clock. Every deadline and stopwatch is a `millis()` stamp, and the game was not running: move each on with `movedOn(stamp_, awayMs)`, or start it again where a fresh window is fairer (the mole that was up in Whack A Mole). Never reset progress, never draw -- a full repaint follows. **It is also called after the screen saver, sleep and the lock screen**, when nothing was lost, so it must leave a paused game exactly as it was, and it must be harmless on a result screen. A game with no `millis()` in it needs no `resume()` at all.
 
@@ -40,7 +40,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
 
 - Prefer `AppGame` for ordinary games. Reach the system through `AppContext`: `display()` returns `Ui::Renderer&`, plus `content()`, scoped score/blob helpers, feedback helpers, `drawTopBar()`, `goHome()`, `relaunchActiveGame()`. Only system screens should still depend on `GameHost` / `Board`; `tools/check_catalog.py` fails if a playable app does.
 - Draw with `Ui::` functions so the active Dark/Light theme applies.
-- A string goes through `Lang::tr()` as it is drawn once its game is converted; the games are still in English. How, and what to leave alone, is in [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
+- A string goes through `Lang::tr()` as it is drawn. Every game is converted: on Linux and Android a game is drawn in the console's language, and on the ESP32 boards in English, because the boards' tables carry only the system screens' strings. How, and what to leave alone, is in [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 - Persist with `getScore()` / `setScore()` / `saveBestScore()` / `loadBlob()` / `saveBlob()` using a plain key: profile prefixing, app-scoped key translation and legacy-key migration all happen inside `Board`, and Guest writes are dropped automatically. Do not build storage keys yourself.
 - Hit test with `Rect{...}.contains(touch.x, touch.y, TOUCH_HIT_SLOP)`.
 - Feedback via `beepOk()` / `beepError()` for a right and a wrong answer: each
@@ -225,13 +225,14 @@ What each line is guarding against:
 
 The full checklist lives in the root `CLAUDE.md` under "Adding a game or an app": work through that, not this summary. It covers the docs, the screenshots and the verification steps, which is where things have actually been shipped broken. The code edits alone are:
 
-1. In the game's own `.cpp`, add one `AppMetadata` declaration and a `...AppMetadata()` accessor. Keep `id` stable; blurb must stay under ~46 chars. The metadata block also owns launcher icon, launcher index and default visibility.
-2. If the game records a score, declare one `AppScoreInfo` there too and point the metadata at it.
+1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, declared in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility.
+2. If the game records a score, declare one `AppScoreInfo` there too and point the listing at it; the game reads it as `...AppMetadata().score`.
 2b. If it asks questions at levels, make it a course (above): the level from `courseLevel()`, never from the score.
-2c. `GameInstances.h`: add the game's static instance as a member, and in `../engine/AppRegistry.cpp` the one-line accessor that returns it.
+2c. `GameInstances.h`: add the game's class to the arena's list, and in `../engine/AppRegistry.cpp` the one-line accessor, written `Seat<NewGame, GameBuild::has("<id>")>::in(games)` like its neighbours. That form is what lets a build leave the game's code out and still list it; no file here reads `GUME_GAMES_OUT`, and `python tools/game_libs.py` shows which files it takes to be the game's. `tools/check_game_libs.py` holds all three.
 3. `../engine/AppRegistry.cpp`: add a `metadataCatalogApp(...AppMetadata(), instance)` line at the same playable position as the metadata launcher index. `tools/check_catalog.py` verifies the index, icon binding and `AppGame` subclass.
 4. `../engine/AppRegistry.h`: update `PLAYABLE_APP_COUNT`.
 5. **Look at its splash before it joins the others.** Every game opens on a splash the runtime draws from that metadata -- the icon doubled on its tile colour, the title, the subtitle -- so the game draws none, and the metadata has to stand being shown that large. Open it from its tile on the PC build, both orientations, small panel and large, and look. `tools/check_catalog.py` refuses an empty icon, title or subtitle, a subtitle with no full stop, and either too long to fit; the look is yours. Step 5b in the root `CLAUDE.md`.
+6. **Its tests, in the same change, or it is not released** (step 16 in the root `CLAUDE.md`): a host test in `test/host/` of the game's pure logic -- the `...Course.h` or `...Rules.h` above is what it tests -- whose header names the game on a `// Covers: <id>` line before the first `#include`, and a play of it in `tools/walk_test.py` by keys and by touch, under `@plays("<id>", "keys")` and `@plays("<id>", "touch")`. `tools/check_game_tests.py` fails a game with neither; `tools/game_tests_baseline.json`, the games that came before the rule, may only shrink.
 
 Then the part that gets forgotten: a README table row and gallery image, a `tools/gen_screens.py` render function, regenerated screens, a changelog entry, and `python tools/check_docs.py` clean. A game that launches correctly and is invisible in every document describing the product is not finished.
 
@@ -818,10 +819,16 @@ travel along the word -- swimming, flying, walking, hopping, driving) over
 word-to-scene table in `WordSearchScenes.h`.
 
 - **A word is marked by its two ends, and either way of marking them works.**
-  A drag from one end to the other, or a tap on each. The second is not a
+  A drag from one end to the other, or taps. The second is not a
   convenience: the d-pad's selector presses by tapping, so without it a
-  console with keys could not play at all. The same cell tapped twice lets
-  go of it.
+  console with keys could not play at all. A tap holds a start; each later
+  tap in a straight line from it moves the other end there, and the line is
+  judged only once it is a word -- R, E, D finds RED, and so does R then D
+  (`WordSearch::tapStep()`, host-tested). A line of taps that is not a word
+  yet is held, not a slip; it used to be judged at the second tap, so a
+  player tapping letter by letter was told R-E was wrong. A tap off the line
+  starts again there; a tap on either end lets go. A drag is judged where
+  the finger lifts, as always.
 - **A puzzle is fair or it is not dealt.** Each word reads exactly once in
   the finished grid, in any of the eight directions -- which is why the list
   has no palindrome and no two chosen words sit inside each other -- and the
@@ -1192,8 +1199,51 @@ Practice's strip.
   Practice is the level Timed starts at and the reverse. Everything under
   "A quiz that is a course" holds: `courseLevel()` read in `begin()` only,
   one `answer()` per grid, `setCourseLevel()` only on a step.
+- **No level is answered by colour alone.** A colour round's odd card is
+  also `marked`, and `drawItem()` draws the mark -- a hole in the middle of
+  the shape -- where colour is not enough: a panel without
+  `PlayAbilities::COLOUR`, or the Colour-safe theme. Everywhere else it is
+  not drawn, so Colour and Close colours still ask the colour. That is why
+  Odd One Out does not ask for a colour screen in `GameNeeds.cpp`; the
+  course test deals every level with colour left out and fails if the odd
+  card is not still the only one of its kind. A new kind of difference
+  that a screen without colour cannot show needs the same second mark.
 - **The game is on the fixed 320x240 landscape canvas** (no `followsLayout`),
   so there is no portrait layout to keep.
+
+## Elements
+
+`ElementsGame.cpp` (flow, the table, the tabs), `ElementsGroups.cpp` (the
+key in the chart's corner, the group picker and what a square says at each
+size), `ElementsCard.cpp` (an element's card and its atom) and
+`ElementsQuiz.cpp`, over `ElementData`, `ElementAtom.h` and
+`ElementGroups.h` (see Shared data).
+
+- **A square says as much as the panel has room for, measured.** On the
+  320x240 canvas, the symbol. Where `drawLettersArt()` answers yes for an
+  empty string at the number's height (the PC build at twice the canvas or
+  more), the number goes in the corner in the panel's own pixels; at three
+  times, the name under the symbol too, on Explore only -- on Quiz a name
+  would answer "Find Calcium". On the 4-inch board, where that answers no,
+  the number and symbol are drawn in font 1 through `physicalRenderer()`
+  once a square is 18 real pixels tall. Never a size typed in for a panel.
+- **Lighting a group dims the rest and keeps the colours**: a dimmed square
+  is its tint mixed 72% into the background with muted ink. A group lights
+  on Explore only; Quiz and Level draw the table as their course says.
+- **The atom is a partial repaint, always.** `stepAtom()` moves whole shells
+  round-robin, at most `ATOM_MOVES_PER_FRAME` electrons a frame every
+  `ATOM_FRAME_MS`: each electron's old box (the dot and a pixel round it)
+  is filled with the background and the rings that pass through it are
+  drawn again through a viewport of that box, then the new dots go down.
+  The atom is drawn in the panel's own pixels (`physicalRenderer()`):
+  where the canvas is stretched more one way than the other -- the 4-inch
+  board, a 1280x720 television -- a ring is a circle and a position is
+  not, and electrons drawn on the canvas sat off their rings and bit them. Nothing on the card is
+  cleared for it. The orbits are slow (`ORBIT_MS_INNER`, a shell's dot moves
+  under 7px a round, which the host test holds) and nothing flashes.
+- **Words are translated where the games are** (Linux and Android); the
+  group labels and descriptions are `Lang::key()` entries in `ElementGroups.h`,
+  each a sentence `element_atom_test` holds to two lines of the corner key.
 
 ## Tracing games
 
@@ -1323,12 +1373,51 @@ Two things to know before adding a control:
   label from a tap somewhere else entirely; the old whole-body clear covered
   that by accident and a clipped repaint does not.
 
+## About is laid out, not placed
+
+About's pages are subjects, and a page takes as many screens as its words
+need in the language it is in: the counter counts screens, so Hindi's About
+is 25 at 320x240 where English is 19. Every block on a page -- a heading, a
+paragraph, a label, a value -- goes through `AboutApp::Flow`, which asks
+`AboutPages::Placer` (pure, `test/host/about_pages_test.cpp`) where it
+stands: a gap under the block before it, or more where the language's
+letters stand above or below their cells (`Lang::above()` / `below()`), and
+the next screen when it would end past the panel's foot. Four things follow:
+
+- **No block is drawn at a row of its own.** A page used to put its lines
+  at fixed rows 14px apart; Hindi's letters are taller than that, and the
+  last line of the controls page sat on Prev and Next. A new line is a
+  `para()` (wrapped, in Text or Caption, never shrunk to fit), a `value()`
+  (one line fitted with the mark) or a `label()` (kept on the screen of the
+  value under it).
+- **Each page is laid out twice a repaint**: once without drawing, to count
+  every page's screens before the counter is drawn, then drawn. A render
+  function must therefore make the same calls whether `f.draw` is set or
+  not, and draw only when it is.
+- **A screen that goes on repeats the page's heading**, and the intro its
+  mark, so a reader dropped on the second screen knows where they are.
+- **What differs between consoles is decided in `AboutPages.h`**: which pages
+  are shown (`shown()`), what the Wi-Fi is used for (`wifiLine()`) and
+  whether the time zone is looked up (`zoneLine()`). Each takes the answers
+  the console gave and is held to every combination by the host test. Never
+  test a platform in `AboutApp.cpp`; ask `src/hal/`'s interface and decide
+  there.
+- **`tools/about_fit_test.py` is the check**: it turns every screen in all
+  five languages at 320x240 and 480x320 on the PC build -- as a Linux
+  console, as a board and as a tablet that takes no cards -- and fails on text
+  on a control, under the outline or over other words, or on a page that is
+  shown where it should not be. It needs a build with
+  `-DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON`. Run it after
+  changing a sentence About shows or a translation of one.
+
 ## Shared data
 
 - `CountryData.{h,cpp}`: 195 countries: ISO2, capital, continent, difficulty tier.
 - `CountryDataTable.cpp`: generated; edit `tools/gen_country_facts.py` and regenerate rather than hand-editing.
 - `ElementData.{h,cpp}`: all 118 elements: symbol, name, atomic number, chart cell, category, room-temperature state, difficulty tier, and one player-facing line. `.cpp` holds only the lookups.
 - `ElementDataTable.cpp`: generated; edit `tools/gen_elements.py` and regenerate. The generator is where the real checking lives — unique chart cells, fact length, tier lists naming real symbols.
+- `ElementAtom.h` + `ElementAtomTable.cpp` (generated by the same script): each element's electrons per shell (seven bytes) and the neutrons of its most common isotope, and the orbit arithmetic of the card's atom. The shells are the real configuration -- the script fills by the Madelung order and then applies the listed exceptions (Cr, Cu, Ag, Pd, Au...) -- and refuses to write a table whose shells do not add up to Z. `test/host/element_atom_test.cpp` checks it again.
+- `ElementGroups.h`: the groups a player can light up on the table -- the ten families, then Gases, Liquids and Solids -- with their plain-words labels, descriptions and the family tints.
 - `MazeData.{h,cpp}`: static maze layouts used by Maze; keep path data out of the redraw logic.
 - `StateData.{h,cpp}`: 50 US states: code, name, capital, tier.
 - `TraceGlyphData.{h,cpp}`: static trace stroke geometry used by Trace; keep glyph data out of the touch/render logic.

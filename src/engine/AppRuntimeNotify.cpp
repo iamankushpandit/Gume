@@ -12,29 +12,30 @@
 #include "engine/NearbyPlay.h"
 #include "ui/Lang.h"
 
-/* The notification strip -- what is laid along the bottom of the screen, and
- * when.
+/* Notices -- which one is up, where it goes, and when.
  *
- * Three things can raise a notice and they share one strip: a low battery, a
- * newer firmware, and Nearby. They are gathered here rather than spread
- * through the runtime because the thing that actually matters about them is a
- * single decision -- which one wins, and how little of the panel is repainted
- * for it -- and that decision is unreadable when its three halves live in
- * three places.
+ * A low battery, a newer firmware, Nearby and showBenchNotice()'s words can
+ * each raise one, and they share one place. They are gathered here rather than
+ * spread through the runtime because the thing that actually matters about
+ * them is a single decision -- which one wins, and how little of the panel is
+ * repainted for it -- and that decision is unreadable when its halves live in
+ * different places.
  *
- * Nothing here repaints the screen, and since the strip moved to the bottom
- * nothing here repaints the header either. A notice arriving paints its own
- * strip. A notice leaving has the screen redraw that strip and no more. See
- * settleNotice().
+ * Nothing here repaints the screen. A notice goes in the top bar, or in the
+ * launcher's header or pager row, and coming or going repaints that alone.
+ * Where a screen has none of those it is a strip along the bottom: arriving
+ * paints the strip, and leaving has the screen redraw the strip and no more.
+ * See settleNotice().
  */
 /* Painted when it first appears and when its words change -- not on every
  * frame, and no longer after every repaint of the screen either, because the
  * screen cannot draw on it. Repainting a strip at 50Hz for five seconds would
  * spend milliseconds a frame redrawing text that has not changed, and the
  * frame budget is 20ms for everything. */
-/* The battery warning is driven by the percentage alone -- at or below 15%,
- * escalating at 5%. There is no charge verdict to consult any more, so on the
- * charger it clears once the reading climbs back over the threshold. */
+/* The battery warning goes by the percentage -- at or below 15%, escalating
+ * at 5% -- and is not raised while the platform says it is charging. An ESP32
+ * board has no such verdict to give, so on its charger the warning clears once
+ * the reading climbs back over the threshold. */
 /* Announce a newer firmware, once a day, to whoever is holding the device.
  *
  * Deliberately not admin-only. The person who can act on this is often not the
@@ -155,16 +156,15 @@ void BrainoApp::tickBatteryWarning(uint32_t nowMs) {
     requestBannerRepaint();
 }
 
-/* Asking for the strip to be looked at again: a notice has appeared, changed
- * its words, or gone. Nothing else is asked for.
+/* Asking for the notice to be looked at again: one has appeared, changed its
+ * words, or gone. Nothing else is asked for.
  *
  * This has asked for less each time it was looked at. First it called
  * requestRender(), so the battery warning wiped the whole panel twice per
  * cycle, once to appear and once to leave, for as long as the cell stayed low.
  * Then it asked for the chrome, because the strip was painted over the header
- * and the header had to come back from underneath it. Along the bottom it is
- * over no chrome at all, and settleNotice() gives the screen back exactly the
- * strip that was covered. */
+ * and the header had to come back from underneath it. Now settleNotice()
+ * repaints the place the notice is in and nothing else. */
 void BrainoApp::requestBannerRepaint() {
     bannerNeedsPaint_ = true;
 }
@@ -242,8 +242,9 @@ bool BrainoApp::settleNotice() {
     /* ON THE LAUNCHER, IN THE HEADER. The launcher's header has empty space
      * between the player's name and the status icons, and a notice there
      * covers nothing: it is part of the header, drawn by drawHeader(), and
-     * coming or going is a repaint of the header alone. The bottom strip is
-     * for every other screen, and for a launcher whose header has no room. */
+     * coming or going is a repaint of the header alone. In portrait it is the
+     * middle of the pager row, repainted alone in the same way. A launcher
+     * with room in neither has the bottom strip. */
     const bool header = activeGame_ == &launcher_ && launcher_.noticeArea(*this).w > 0;
     if (header) {
         bool changed = liftStrip();
@@ -350,6 +351,7 @@ void BrainoApp::pressNotice(uint32_t nowMs) {
     if (!invite || gameIndex >= playableAppCount()) return;
     const AppDefinition& app = playableAppAt(gameIndex);
     if (!app.visible(board_)) return;   // a game hidden from this player is not offered
+    if (!app.playableHere()) return;    // nor one this console does not play
     askJoin(app, from);
 }
 
@@ -372,8 +374,8 @@ void BrainoApp::dismissNotice(uint32_t nowMs) {
 /* `notice "<words>"` on the serial console: those words as a notice, for as
  * long as any other. There is no other way to see one when it is wanted -- a
  * battery has to run down, a newer firmware has to exist, another console has
- * to be in the room -- and where the strip lands, what it covers and how the
- * screen comes back from under it are things to look at on a panel, on every
+ * to be in the room -- and where a notice lands, how its words fit and how its
+ * place comes back when it goes are things to look at on a panel, on every
  * board. Empty words take it down again. */
 void BrainoApp::cmdNotice(int, char** argv, Print& out) {
     showBenchNotice(argv[0], BENCH_NOTICE_MS);

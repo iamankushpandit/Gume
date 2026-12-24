@@ -10,6 +10,9 @@
 #include "MirabbleGame.h"
 
 #include "engine/NearbyPlay.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Mirabble on two consoles, and the lobby that starts it.
  *
@@ -213,7 +216,7 @@ void MirabbleGame::startRemote(AppContext& host, const NearbySeat& seat, uint8_t
     lastAcked_ = true;
     lastWordOnAir_ = false;
     if (waiting) {
-        setMessage("Asking...");
+        setMessage(Lang::key("Asking..."));
     } else {
         host.nearbyPublish(session_, myPly_, myFrom_, myTo_, applied_);
         startTurn(host);
@@ -299,8 +302,8 @@ void MirabbleGame::pollRemote(AppContext& host, uint32_t now) {
     const char* who = opponentName_[0] != 0 ? opponentName_ : opponent_;
 
     if (heard && t.ended && t.ply != applied_ && atOrAfter(t.ply, applied_)) {
-        char note[32];
-        snprintf(note, sizeof(note), "%s ended the game", who);
+        char note[96];
+        snprintf(note, sizeof(note), tr("%s ended the game"), who);
         leaveRemote(host, note);
         return;
     }
@@ -318,7 +321,7 @@ void MirabbleGame::pollRemote(AppContext& host, uint32_t now) {
         }
         const char* self = host.nearbySelfId();
         if (self[0] == 0) {
-            cancelAsk(host, "Nearby was switched off");
+            cancelAsk(host, Lang::key("Nearby was switched off"));
             return;
         }
         /* Both asked each other at once: the greater tag gives way. */
@@ -375,7 +378,7 @@ bool MirabbleGame::closeRemote(AppContext& host, uint32_t now) {
      * says so, a second leaves -- as Backgammon's. */
     if (owed && !watch_.paused() && now >= confirmUntilMs_) {
         confirmUntilMs_ = now + CONFIRM_MS;
-        setMessage("Again to leave", 2);
+        setMessage(Lang::key("Again to leave"), 2);
         host.beepError();
         markDirty();
         return false;
@@ -413,11 +416,12 @@ bool MirabbleGame::updatePause(AppContext& host, const TouchPoint& touch, uint32
     if (watch_.tick(host, opponent_, now)) {
         if (watch_.state() != before) {
             const NearbyWatch::State state = watch_.state();
-            char line[28];
-            snprintf(line, sizeof(line), "%.10s %s", seatName(static_cast<uint8_t>(1 - ourSeat_)),
-                     state == NearbyWatch::State::Gone   ? "out of range"
-                     : state == NearbyWatch::State::Away ? "not in game"
-                                                         : "gone quiet");
+            char line[96];
+            snprintf(line, sizeof(line),
+                     state == NearbyWatch::State::Gone   ? tr("%s out of range")
+                     : state == NearbyWatch::State::Away ? tr("%s not in game")
+                                                         : tr("%s gone quiet"),
+                     seatName(static_cast<uint8_t>(1 - ourSeat_)));
             setMessage(line, 2);
         }
         markDirty();

@@ -60,6 +60,14 @@ bool ProfileApp::renderChrome(GameHost& host) {
         shownMuted_ = muted;
         painted = true;
     }
+    const Rect rotate = LauncherLayout::pickerRotateRect(W);
+    const bool locked = !board.autoRotate();
+    if (rotate.w > 0 && locked != shownLocked_) {
+        tft.fillRect(rotate.x, rotate.y, rotate.w, rotate.h, Ui::bg());
+        Ui::drawRotateIcon(tft, rotate, locked, Ui::text(), Ui::bg());
+        shownLocked_ = locked;
+        painted = true;
+    }
     /* Neither changed, so it was a notification coming or going over the
      * header strip: put the strip back. */
     if (!painted) {
@@ -110,6 +118,14 @@ bool ProfileApp::headerControls(int16_t screenW, int16_t screenH, Rect& lock,
     lock = LauncherLayout::pickerLockRect(screenW);
     speaker = LauncherLayout::pickerSpeakerRect(screenW);
     return true;
+}
+
+void ProfileApp::headerPhone(int16_t screenW, Rect& phone) const {
+    if (phase_ == Phase::Pick) phone = LauncherLayout::pickerPhoneRect(screenW);
+}
+
+void ProfileApp::headerRotate(int16_t screenW, Rect& rotate) const {
+    if (phase_ == Phase::Pick) rotate = LauncherLayout::pickerRotateRect(screenW);
 }
 
 /* PROFILES IS A FULL-REPAINT SCREEN, ON PURPOSE.
@@ -169,10 +185,10 @@ void ProfileApp::renderDynamic(GameHost& host) {
         const int16_t promptY = 32;
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
-        tft.drawString(tr("Who is playing?"), W / 2, promptY, 2);
+        tft.drawString(tr("Who is playing?"), W / 2, promptY, Ui::Type::Text);
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.drawString(tr("Guest plays without saving scores"),
-                       W / 2, static_cast<int16_t>(promptY + 18), 1);
+                       W / 2, static_cast<int16_t>(promptY + 18), Ui::Type::Caption);
 
         /* Lock and Mute, which every other screen has in its top bar. The taps
          * are the runtime's (headerControls()), so nothing here tests them. */
@@ -182,6 +198,10 @@ void ProfileApp::renderDynamic(GameHost& host) {
                                 Ui::text());
             shownMuted_ = !board.soundEnabled();
         }
+        Ui::drawPhoneIcon(tft, LauncherLayout::pickerPhoneRect(W), Ui::text(), Ui::bg());
+        shownLocked_ = !board.autoRotate();
+        Ui::drawRotateIcon(tft, LauncherLayout::pickerRotateRect(W), shownLocked_, Ui::text(),
+                           Ui::bg());
 
         const uint8_t active = board.activeProfile();
         const uint8_t rows = rowCount(board);
@@ -192,7 +212,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
             const Rect slot = slotRect(r, W, H);
             Ui::drawButton(tft, slot, board.shownProfileName(prof),
                            sel ? Ui::accent() : (guest ? Ui::surface() : Ui::panel()),
-                           Ui::outline(), sel ? Ui::onFill(Ui::accent()) : Ui::text(), false, 2);
+                           Ui::outline(), sel ? Ui::onFill(Ui::accent()) : Ui::text(), false, Ui::Type::Text);
 
             /* A padlock on the admin's row. This is the only cue in the picker
              * that the row will ask for a PIN, so it has to be visible before
@@ -206,7 +226,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
 
             if (!guest) {
                 Ui::drawButton(tft, menuRect(r, W, H), tr("Edit"), Ui::surface(),
-                               Ui::outline(), Ui::muted(), false, 2);
+                               Ui::outline(), Ui::muted(), false, Ui::Type::Text);
             }
         }
 
@@ -217,8 +237,8 @@ void ProfileApp::renderDynamic(GameHost& host) {
         const int16_t slot = batterySlot(tft);
         Ui::drawButton(tft, addRect(W, H, slot), label,
                        canAdd ? Ui::goFill() : Ui::surface(),
-                       Ui::outline(), canAdd ? Ui::inkFor(Ui::goFill()) : Ui::muted(), false, 2);
-        Ui::drawButton(tft, doneRect(W, H, slot), tr("Done"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+                       Ui::outline(), canAdd ? Ui::inkFor(Ui::goFill()) : Ui::muted(), false, Ui::Type::Text);
+        Ui::drawButton(tft, doneRect(W, H, slot), tr("Done"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
         drawBatterySlot(tft, W, H, board.getBatteryPercent(), board.batteryCharger());
 
         tft.setTextDatum(TL_DATUM);
@@ -236,25 +256,25 @@ void ProfileApp::renderDynamic(GameHost& host) {
         char who[96];
         snprintf(who, sizeof(who), targetIsAdmin ? tr("%s (Admin)") : "%s",
                  board.shownProfileName(menuFor_));
-        tft.drawString(who, W / 2, tall ? 28 : 24, 4);
-        Ui::drawButton(tft, menuActionRect(0, W, H), tr("Rename"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+        tft.drawString(who, W / 2, tall ? 28 : 24, Ui::Type::Display);
+        Ui::drawButton(tft, menuActionRect(0, W, H), tr("Rename"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
         Ui::drawButton(tft, menuActionRect(1, W, H), tr("Games"), Ui::accent(),
-                       Ui::outline(), Ui::onFill(Ui::accent()), false, 2);
+                       Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
         Ui::drawButton(tft, menuActionRect(2, W, H), tr("Remove"),
                        canRemove ? Ui::stopFill() : Ui::surface(),
                        Ui::outline(), canRemove ? Ui::inkFor(Ui::stopFill()) : Ui::muted(),
-                       false, 2);
-        Ui::drawButton(tft, menuActionRect(3, W, H), tr("Cancel"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+                       false, Ui::Type::Text);
+        Ui::drawButton(tft, menuActionRect(3, W, H), tr("Cancel"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
         const bool lookOn = lookOffered(board);
         Ui::drawButton(tft, menuActionRect(4, W, H), tr("Theme and saver"),
                        lookOn ? Ui::panel() : Ui::surface(), Ui::outline(),
-                       lookOn ? Ui::text() : Ui::muted(), false, 2);
+                       lookOn ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
         const char* note = targetIsAdmin ? tr("Admin profile cannot be removed")
                          : !actorIsAdmin ? tr("Only the admin can remove a player")
                                          : tr("Removing also clears their scores");
-        tft.drawString(note, W / 2, static_cast<int16_t>(H - 20), 1);
+        tft.drawString(note, W / 2, static_cast<int16_t>(H - 20), Ui::Type::Caption);
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -265,13 +285,13 @@ void ProfileApp::renderDynamic(GameHost& host) {
          * worse than one that admits it is locked. */
         const bool canEdit = board.isAdminProfile(board.activeProfile());
 
-        tft.drawString(board.shownProfileName(menuFor_), W / 2, 8, 4);
-        Ui::drawButton(tft, gamesBackRect(W), tr("Back"), Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+        tft.drawString(board.shownProfileName(menuFor_), W / 2, 8, Ui::Type::Display);
+        Ui::drawButton(tft, gamesBackRect(W), tr("Back"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.setTextDatum(TC_DATUM);
         tft.drawString(canEdit ? tr("Tap to show or hide from launcher")
                                : tr("Only the admin can change these"),
-                       W / 2, 30, 1);
+                       W / 2, 30, Ui::Type::Caption);
 
         const uint8_t visible = visibleGameRows(H);
         for (uint8_t row = 0; row < visible; ++row) {
@@ -295,7 +315,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
             }
             tft.setTextColor(canEdit ? Ui::text() : Ui::muted(), Ui::surface());
             tft.setTextDatum(ML_DATUM);
-            tft.drawString(tr(app.label()), r.x + 28, r.y + r.h / 2, 2);
+            tft.drawString(tr(app.label()), r.x + 28, r.y + r.h / 2, Ui::Type::Text);
         }
 
         const bool canPrev = gameScroll_ > 0;
@@ -309,7 +329,7 @@ void ProfileApp::renderDynamic(GameHost& host) {
         snprintf(pager, sizeof(pager), "%u/%u", page, pages);
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(MC_DATUM);
-        tft.drawString(pager, W / 2, static_cast<int16_t>(H - 18), 2);
+        tft.drawString(pager, W / 2, static_cast<int16_t>(H - 18), Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         return;
     }

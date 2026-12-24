@@ -10,6 +10,7 @@
 #include "MicroPolyGame.h"
 #include "engine/AppRegistry.h"
 #include "engine/Entropy.h"
+#include "ui/Lang.h"
 #include "ui/Stops.h"
 
 #include <time.h>
@@ -22,18 +23,6 @@ namespace {
 
 /* The id is "micropoly", from the game's first name, and stays so: it keys
  * every player's saved game, level and visibility. Players see Vepoly. */
-constexpr AppMetadata MICROPOLY_METADATA = {
-    "micropoly",
-    "Vepoly",
-    nullptr,
-    "Buy, build, collect.",
-    "Vepoly",
-    "Buy streets, build houses, collect rent.",
-    nullptr,
-    LauncherIcon::MicroPoly,
-    47,
-    true,
-};
 
 /* The computer waits between choices, and a token walks a square at a time,
  * so a young player can follow what happened rather than find it done. */
@@ -42,13 +31,10 @@ constexpr uint32_t HOP_MS = 150;
 /* Moves from the other console are shown at the computer's pace. */
 constexpr uint32_t REMOTE_MS = 450;
 
-const char* const COLOUR_NAMES[Mp::MAX_PLAYERS] = {"Red", "Blue", "Green", "Gold"};
+const char* const COLOUR_NAMES[Mp::MAX_PLAYERS] = {Lang::key("Red"), Lang::key("Blue"),
+                                                   Lang::key("Green"), Lang::key("Gold")};
 
 }   // namespace
-
-const AppMetadata& microPolyAppMetadata() {
-    return MICROPOLY_METADATA;
-}
 
 const char* MicroPolyGame::title() const {
     return microPolyAppMetadata().title;
@@ -127,61 +113,97 @@ bool MicroPolyGame::ourMove() const {
 }
 
 const char* MicroPolyGame::seatName(uint8_t seat) const {
+    if (seat >= Mp::MAX_PLAYERS) return "";   // nobody: an event with no player
     if (mode_ == Mode::Remote || mode_ == Mode::Waiting) {
-        if (seat == mySeat_) return "You";
+        if (seat == mySeat_) return Lang::key("You");
         return opponentName_[0] != 0 ? opponentName_ : opponent_;
     }
     return COLOUR_NAMES[colour_[seat] % Mp::MAX_PLAYERS];
 }
 
-void MicroPolyGame::setMessage(const char* text) {
-    snprintf(message_, sizeof(message_), "%s", text);
+bool MicroPolyGame::isYou(uint8_t seat) const {
+    return (mode_ == Mode::Remote || mode_ == Mode::Waiting) && seat == mySeat_;
+}
+
+/* The other console's own name is the one seat name never translated. */
+static bool namesAConsole(bool remote, bool you) { return remote && !you; }
+
+const char* MicroPolyGame::seatLabel(uint8_t seat) const {
+    const bool remote = mode_ == Mode::Remote || mode_ == Mode::Waiting;
+    return namesAConsole(remote, isYou(seat)) ? seatName(seat) : Lang::tr(seatName(seat));
+}
+
+MpSaid& MicroPolyGame::withSeat(MpSaid& said, uint8_t seat) const {
+    const bool remote = mode_ == Mode::Remote || mode_ == Mode::Waiting;
+    return namesAConsole(remote, isYou(seat)) ? said.name(seatName(seat)) : said.word(seatName(seat));
+}
+
+void MicroPolyGame::setMessage(const char* english) {
+    message_.set(english);
     newsStale_ = true;
 }
 
+MpSaid& MicroPolyGame::sayNews(const char* englishFormat) {
+    newsStale_ = true;
+    return message_.set(englishFormat);
+}
+
+/* Every sentence about "You" is its own: a language agrees its verb with
+ * the person, which "%s %s" with "are" or "is" put in could not say. */
 void MicroPolyGame::setPhaseMessage() {
-    char line[64];
     const uint8_t p = state_.turn;
-    const char* who = seatName(p);
+    const bool you = isYou(p);
     switch (state_.phase) {
         case Mp::Phase::Over:
-            snprintf(line, sizeof(line), "%s %s!", seatName(state_.winner),
-                     mode_ == Mode::Remote && state_.winner == mySeat_ ? "win" : "wins");
+            if (isYou(state_.winner)) {
+                setMessage(Lang::key("You win!"));
+            } else {
+                withSeat(sayNews(Lang::key("%s wins!")), state_.winner);
+            }
             break;
         case Mp::Phase::Buy: {
             const Mp::Square& sq = Mp::square(state_.pos[p]);
             if (state_.cash[p] < sq.price && humanHere(p)) {
                 /* Offered because the bank would lend enough: say how. */
-                snprintf(line, sizeof(line), "%s costs $%u: $%ld short. Tap your street, then Loan.",
-                         sq.shortName, static_cast<unsigned>(sq.price),
-                         static_cast<long>(sq.price - state_.cash[p]));
+                sayNews(Lang::key("%s costs $%s: $%s short. Tap your street, then Loan."))
+                    .word(sq.shortName)
+                    .number(sq.price)
+                    .number(static_cast<long>(sq.price - state_.cash[p]));
             } else {
-                snprintf(line, sizeof(line), "Buy %s for $%u?", sq.name, static_cast<unsigned>(sq.price));
+                sayNews(Lang::key("Buy %s for $%s?")).word(sq.name).number(sq.price);
             }
             break;
         }
         case Mp::Phase::After:
             if (state_.again) {
-                snprintf(line, sizeof(line), "Doubles! %s roll%s again.", who,
-                         strcmp(who, "You") == 0 ? "" : "s");
+                if (you) {
+                    setMessage(Lang::key("Doubles! You roll again."));
+                } else {
+                    withSeat(sayNews(Lang::key("Doubles! %s rolls again.")), p);
+                }
             } else if (humanHere(p)) {
-                snprintf(line, sizeof(line), "Tap a street to see it, or End turn.");
+                setMessage(Lang::key("Tap a street to see it, or End turn."));
             } else {
-                snprintf(line, sizeof(line), "%s is thinking...", who);
+                withSeat(sayNews(Lang::key("%s is thinking...")), p);
             }
             break;
         default:
             if (state_.jail[p] > 0) {
-                snprintf(line, sizeof(line), "%s %s in Jail: roll doubles or pay $%u.", who,
-                         strcmp(who, "You") == 0 ? "are" : "is", static_cast<unsigned>(Mp::FINE));
+                if (you) {
+                    sayNews(Lang::key("You are in Jail: roll doubles or pay $%s.")).number(Mp::FINE);
+                } else {
+                    withSeat(sayNews(Lang::key("%s is in Jail: roll doubles or pay $%s.")), p)
+                        .number(Mp::FINE);
+                }
             } else if (mode_ == Mode::Remote && p != mySeat_) {
-                snprintf(line, sizeof(line), "Waiting for %s...", who);
+                withSeat(sayNews(Lang::key("Waiting for %s...")), p);
+            } else if (you) {
+                setMessage(Lang::key("You: tap Roll!"));
             } else {
-                snprintf(line, sizeof(line), "%s: tap Roll!", who);
+                withSeat(sayNews(Lang::key("%s: tap Roll!")), p);
             }
             break;
     }
-    setMessage(line);
 }
 
 void MicroPolyGame::focus(uint8_t square) {
@@ -262,10 +284,7 @@ void MicroPolyGame::show(AppContext& host, const Mp::Event& ev, const Mp::State&
         }
         diceStale_ = true;
         host.playSound(Sound::Tap);
-        char line[40];
-        snprintf(line, sizeof(line), "%s rolled %u + %u", seatName(ev.player),
-                 static_cast<unsigned>(ev.dice[0]), static_cast<unsigned>(ev.dice[1]));
-        setMessage(line);
+        withSeat(sayNews(Lang::key("%s rolled %s + %s")), ev.player).number(ev.dice[0]).number(ev.dice[1]);
         markDirty();
         return;
     }
@@ -298,9 +317,10 @@ void MicroPolyGame::finishHop(AppContext& host) {
     view_ = state_;
     timerMs_ = millis() + (mode_ == Mode::Remote ? REMOTE_MS : CPU_MS);
 
-    char line[64] = {0};
-    const char* who = ev.player != Mp::NOBODY ? seatName(ev.player) : "";
-    const bool you = strcmp(who, "You") == 0;
+    /* What happened, as English and its pieces: see MpSaid. */
+    MpSaid line;
+    const uint8_t who = ev.player;
+    const bool you = who != Mp::NOBODY && isYou(who);
     if (ev.card >= 0) {
         card_ = ev.card;
         focus(Mp::NO_SQUARE);
@@ -314,8 +334,11 @@ void MicroPolyGame::finishHop(AppContext& host) {
 
     if (ev.over) {
         const bool ours = mode_ == Mode::Local ? !isComputer(state_.winner) : state_.winner == mySeat_;
-        snprintf(line, sizeof(line), "%s %s the game!", seatName(state_.winner),
-                 strcmp(seatName(state_.winner), "You") == 0 ? "win" : "wins");
+        if (isYou(state_.winner)) {
+            line.set(Lang::key("You win the game!"));
+        } else {
+            withSeat(line.set(Lang::key("%s wins the game!")), state_.winner);
+        }
         if (ours) host.pulseRgb(0, 255, 40, 450);
         host.playSound(ours ? Sound::Victory : Sound::GameOver);
         card_ = -1;
@@ -325,16 +348,24 @@ void MicroPolyGame::finishHop(AppContext& host) {
         /* Why, in the three lines the news has: what was owed, to whom, and
          * how short the player still was after the bank had sold every house
          * and lent on every street. */
-        char owed[12];
-        snprintf(owed, sizeof(owed), "$%ld", static_cast<long>(ev.outOwed));
-        const char* out = seatName(ev.outPlayer);
-        const bool youOut = strcmp(out, "You") == 0;
+        const bool youOut = isYou(ev.outPlayer);
         if (ev.outOwedTo != Mp::NOBODY) {
-            snprintf(line, sizeof(line), "%s %s out: owed %s %s, $%ld short after loans.", out,
-                     youOut ? "are" : "is", seatName(ev.outOwedTo), owed, static_cast<long>(ev.outShort));
+            if (youOut) {
+                line.set(Lang::key("You are out: owed %s $%s, $%s short after loans."));
+            } else {
+                withSeat(line.set(Lang::key("%s is out: owed %s $%s, $%s short after loans.")),
+                         ev.outPlayer);
+            }
+            withSeat(line, ev.outOwedTo).number(static_cast<long>(ev.outOwed)).number(
+                static_cast<long>(ev.outShort));
         } else {
-            snprintf(line, sizeof(line), "%s %s out: owed the bank %s, $%ld short after loans.", out,
-                     youOut ? "are" : "is", owed, static_cast<long>(ev.outShort));
+            if (youOut) {
+                line.set(Lang::key("You are out: owed the bank $%s, $%s short after loans."));
+            } else {
+                withSeat(line.set(Lang::key("%s is out: owed the bank $%s, $%s short after loans.")),
+                         ev.outPlayer);
+            }
+            line.number(static_cast<long>(ev.outOwed)).number(static_cast<long>(ev.outShort));
         }
         /* And the whole of it on a card in the middle, which stays until the
          * next roll or a tap: what they had, what they owed, how short. */
@@ -346,62 +377,78 @@ void MicroPolyGame::finishHop(AppContext& host) {
         middleStale_ = true;
         host.playSound(Sound::GameOver);
     } else if (ev.jailed) {
-        snprintf(line, sizeof(line), "%s %s off to Jail!", who, you ? "go" : "goes");
+        if (you) {
+            line.set(Lang::key("You go off to Jail!"));
+        } else {
+            withSeat(line.set(Lang::key("%s goes off to Jail!")), who);
+        }
         host.playSound(Sound::Wrong);
     } else if (ev.bought) {
-        snprintf(line, sizeof(line), "%s bought %s!", who, Mp::square(ev.landed).name);
+        withSeat(line.set(Lang::key("%s bought %s!")), who).word(Mp::square(ev.landed).name);
         host.playSound(Sound::Coin);
         host.pulseRgb(0, 200, 255, 250);
     } else if (ev.mortgaged) {
-        snprintf(line, sizeof(line), "%s borrowed $%ld on %s.", who, static_cast<long>(ev.got),
-                 Mp::square(ev.landed).shortName);
+        withSeat(line.set(Lang::key("%s borrowed $%s on %s.")), who)
+            .number(static_cast<long>(ev.got))
+            .word(Mp::square(ev.landed).shortName);
         host.playSound(Sound::Coin);
     } else if (ev.unmortgaged) {
-        snprintf(line, sizeof(line), "%s repaid the loan on %s.", who, Mp::square(ev.landed).shortName);
+        withSeat(line.set(Lang::key("%s repaid the loan on %s.")), who)
+            .word(Mp::square(ev.landed).shortName);
         host.playSound(Sound::Pop);
     } else if (ev.built) {
-        snprintf(line, sizeof(line), "%s built on %s.", who, Mp::square(ev.landed).name);
+        withSeat(line.set(Lang::key("%s built on %s.")), who).word(Mp::square(ev.landed).name);
         host.playSound(Sound::Pop);
     } else if (ev.paidTo != Mp::NOBODY && ev.paid > 0) {
         if (ev.raised > 0 && ev.raisedFor == ev.player) {
             /* The rent took a loan or a house to pay: say so, so a street
              * turning grey is not a mystery. */
-            snprintf(line, sizeof(line), "%s paid $%ld rent to %s; the bank raised $%ld.", who,
-                     static_cast<long>(ev.paid), seatName(ev.paidTo), static_cast<long>(ev.raised));
+            withSeat(withSeat(line.set(Lang::key("%s paid $%s rent to %s; the bank raised $%s.")), who)
+                         .number(static_cast<long>(ev.paid)),
+                     ev.paidTo)
+                .number(static_cast<long>(ev.raised));
         } else {
-            snprintf(line, sizeof(line), "%s paid $%ld rent to %s.", who, static_cast<long>(ev.paid),
-                     seatName(ev.paidTo));
+            withSeat(withSeat(line.set(Lang::key("%s paid $%s rent to %s.")), who)
+                         .number(static_cast<long>(ev.paid)),
+                     ev.paidTo);
         }
         host.playSound(Sound::Whoosh);
     } else if (ev.got > 0 && ev.landed == Mp::REST) {
-        snprintf(line, sizeof(line), "%s collected the $%ld pot!", who, static_cast<long>(ev.got));
+        withSeat(line.set(Lang::key("%s collected the $%s pot!")), who).number(static_cast<long>(ev.got));
         host.playSound(Sound::HighScore);
     } else if (ev.freed && ev.steps == 0) {
-        snprintf(line, sizeof(line), "%s paid $%u and %s free.", who, static_cast<unsigned>(Mp::FINE),
-                 you ? "are" : "is");
+        if (you) {
+            line.set(Lang::key("You paid $%s and are free.")).number(Mp::FINE);
+        } else {
+            withSeat(line.set(Lang::key("%s paid $%s and is free.")), who).number(Mp::FINE);
+        }
         host.playSound(Sound::Coin);
     } else if (ev.paid > 0 && ev.landed != Mp::NO_SQUARE &&
                Mp::square(ev.landed).kind == Mp::Kind::Toll) {
-        snprintf(line, sizeof(line), "%s paid the $%ld toll.", who, static_cast<long>(ev.paid));
+        withSeat(line.set(Lang::key("%s paid the $%s toll.")), who).number(static_cast<long>(ev.paid));
         host.playSound(Sound::Whoosh);
     } else if (ev.passedStart) {
-        snprintf(line, sizeof(line), "%s passed Start: +$%ld", who, static_cast<long>(Mp::PASS_START));
+        withSeat(line.set(Lang::key("%s passed Start: +$%s")), who)
+            .number(static_cast<long>(Mp::PASS_START));
         host.playSound(Sound::Coin);
     } else if (ev.dice[0] != 0 && ev.steps == 0 && ev.player != Mp::NOBODY && state_.jail[ev.player] > 0) {
         /* A roll for doubles in Jail that missed: the dice say why nothing moved. */
-        snprintf(line, sizeof(line), "%s rolled %u + %u: no doubles, still in Jail.", who,
-                 static_cast<unsigned>(ev.dice[0]), static_cast<unsigned>(ev.dice[1]));
+        withSeat(line.set(Lang::key("%s rolled %s + %s: no doubles, still in Jail.")), who)
+            .number(ev.dice[0])
+            .number(ev.dice[1]);
         host.playSound(Sound::Wrong);
         diceStale_ = true;
     }
 
-    if (line[0] == 0 || (!ev.over && ev.outPlayer == Mp::NOBODY && state_.phase == Mp::Phase::Buy)) {
+    if (line.empty() || (!ev.over && ev.outPlayer == Mp::NOBODY && state_.phase == Mp::Phase::Buy)) {
         setPhaseMessage();
     } else {
-        if (!ev.over && state_.again && strlen(line) < 40) {
-            strncat(line, " Roll again!", sizeof(line) - strlen(line) - 1);
-        }
-        setMessage(line);
+        /* Measured in English, as it always was: a short line has room. */
+        char english[96];
+        line.compose(english, sizeof(english));
+        line.again = !ev.over && state_.again && strlen(english) < 40;
+        message_ = line;
+        newsStale_ = true;
     }
     if (ev.sold) {
         playersStale_ = true;
@@ -557,16 +604,16 @@ void MicroPolyGame::tapSquare(AppContext& host, uint8_t square) {
     /* The player's own street: what the bank would lend on it, or what its
      * loan costs to repay -- the buttons have room for a word, not a sum. */
     if (mode_ == Mode::Local && ourMove() && state_.owner[square] == state_.turn) {
-        char line[64];
         const Mp::Square& sq = Mp::square(square);
         if (Mp::isMortgaged(state_, square)) {
-            snprintf(line, sizeof(line), "%s has a loan. Repay $%ld.", sq.shortName,
-                     static_cast<long>(Mp::liftCost(square)));
-            setMessage(line);
+            sayNews(Lang::key("%s has a loan. Repay $%s."))
+                .word(sq.shortName)
+                .number(static_cast<long>(Mp::liftCost(square)));
         } else if (Mp::canMortgage(state_, square)) {
-            snprintf(line, sizeof(line), "Loan on %s: get $%ld, repay $%ld.", sq.shortName,
-                     static_cast<long>(Mp::mortgageValue(square)), static_cast<long>(Mp::liftCost(square)));
-            setMessage(line);
+            sayNews(Lang::key("Loan on %s: get $%s, repay $%s."))
+                .word(sq.shortName)
+                .number(static_cast<long>(Mp::mortgageValue(square)))
+                .number(static_cast<long>(Mp::liftCost(square)));
         }
     }
 }

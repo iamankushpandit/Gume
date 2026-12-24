@@ -16,11 +16,21 @@
 // Next and Back walk the same steps in opposite directions; a step that has
 // nothing to ask on this console is never landed on; a power cut resumes at
 // the step it happened on; a console that already had players is offered the
-// tour and never asked; and the stored numbers do not move.
+// tour and never asked; and the stored numbers do not move. A console
+// whose screen cannot turn -- the Raspberry Pi on a television -- is never
+// asked which way up it is, and the tour speaks of games from a card only on
+// a console that takes them -- not the Meta Portal+, whose image has card
+// games and whose profile takes none. Naming the consoles in the room is
+// asked only once Nearby play is on. A step that has to be answered -- the
+// administrator's PIN, and no other -- offers no Skip, and a step that can be
+// passed by does (the owner's rule of 23 December 2026); a page to read and
+// the tour ask nothing and have none; Skip reads until the step has its
+// answer, and each step says what that answer is.
 
 #include "engine/SetupFlow.h"
 
 #include <cstdio>
+#include <initializer_list>
 
 using namespace SetupFlow;
 
@@ -42,14 +52,51 @@ static Facts factsFrom(int bits) {
     f.languages = (bits & 1) != 0;
     f.network = (bits & 2) != 0;
     f.sound = (bits & 4) != 0;
+    f.turns = (bits & 8) != 0;
+    f.cards = (bits & 16) != 0;
+    f.nearby = (bits & 32) != 0;
+    return f;
+}
+
+constexpr int FACT_BITS = 64;
+
+/* The consoles there are, as their facts come out (SetupScreen::facts():
+ * whether the image has card games, then WasmFiles::takesCards()): an ESP32
+ * board with a card slot takes card games and turns (one with none is the
+ * portal's case, no cards); the Raspberry Pi takes card games and
+ * stands under a television; the PC build takes none and turns; the Meta
+ * Portal+ has card games in its image and a profile saying `cards = none`. */
+static Facts board() {
+    Facts f;
+    f.turns = true;
+    f.cards = cardsTaken(true, true);
+    return f;
+}
+static Facts television() {
+    Facts f;
+    f.turns = false;
+    f.cards = cardsTaken(true, true);
+    return f;
+}
+static Facts computer() {
+    Facts f;
+    f.turns = true;
+    f.cards = cardsTaken(false, true);
+    return f;
+}
+static Facts portal() {
+    Facts f;
+    f.turns = true;
+    f.cards = cardsTaken(true, false);
     return f;
 }
 
 static void testWalk() {
-    for (int bits = 0; bits < 8; ++bits) {
+    for (int bits = 0; bits < FACT_BITS; ++bits) {
         const Facts f = factsFrom(bits);
         const uint8_t total = count(f);
-        CHECK(total == STEP_COUNT - 3 + (f.languages ? 1 : 0) + (f.network ? 1 : 0) + (f.sound ? 1 : 0),
+        CHECK(total == STEP_COUNT - 5 + (f.languages ? 1 : 0) + (f.network ? 1 : 0) + (f.sound ? 1 : 0) +
+                           (f.turns ? 1 : 0) + (f.nearby ? 1 : 0),
               "facts %d ask %u steps", bits, total);
         Step s = first(f);
         CHECK(s == (f.languages ? Step::Language : Step::Welcome), "facts %d begin at %d", bits, num(s));
@@ -84,6 +131,176 @@ static void testNetworkArrives() {
     CHECK(next(Step::TimeZone, f) == Step::Look, "on from a zone no longer asked");
 }
 
+/* A screen that cannot turn is not asked about: Welcome leads straight to the
+ * administrator's name, and back from the name is Welcome. */
+static void testTelevision() {
+    const Facts tv = television();
+    CHECK(!asked(Step::Orientation, tv), "a television is asked which way up it is");
+    CHECK(next(Step::Welcome, tv) == Step::AdminName, "on a television Welcome leads to %d",
+          num(next(Step::Welcome, tv)));
+    CHECK(back(Step::AdminName, tv) == Step::Welcome, "on a television back from the name is %d",
+          num(back(Step::AdminName, tv)));
+    CHECK(count(tv) + 1 == count(board()), "a television is asked one question fewer than a board");
+    /* A first run cut at the question on a console that is now under a
+     * television carries on at the next one asked. */
+    CHECK(resumeAt(static_cast<uint8_t>(Step::Orientation), tv) == Step::AdminName,
+          "resumed at %d", num(resumeAt(static_cast<uint8_t>(Step::Orientation), tv)));
+    const Facts held = board();
+    CHECK(asked(Step::Orientation, held), "a board is not asked which way up it is");
+    CHECK(next(Step::Welcome, held) == Step::Orientation, "on a board Welcome leads to %d",
+          num(next(Step::Welcome, held)));
+    CHECK(asked(Step::Orientation, computer()), "the PC build is not asked which way up it is");
+}
+
+/* Nearby play switched on at its step brings the naming after it; switched
+ * off, or off after a power cut, the naming is passed by. Only the naming
+ * offers Skip until it is answered (testSkip). */
+static void testNearbyNames() {
+    Facts f;
+    CHECK(!asked(Step::NearbyNames, f), "naming asked with Nearby play off");
+    CHECK(next(Step::Nearby, f) == Step::Privacy, "Nearby off: after Nearby comes %d",
+          num(next(Step::Nearby, f)));
+    const uint8_t without = count(f);
+    f.nearby = true;
+    CHECK(asked(Step::NearbyNames, f), "naming not asked with Nearby play on");
+    CHECK(next(Step::Nearby, f) == Step::NearbyNames, "Nearby on: after Nearby comes %d",
+          num(next(Step::Nearby, f)));
+    CHECK(next(Step::NearbyNames, f) == Step::Privacy, "after naming comes %d",
+          num(next(Step::NearbyNames, f)));
+    CHECK(back(Step::Privacy, f) == Step::NearbyNames, "back from privacy is %d",
+          num(back(Step::Privacy, f)));
+    CHECK(back(Step::NearbyNames, f) == Step::Nearby, "back from naming is %d",
+          num(back(Step::NearbyNames, f)));
+    CHECK(count(f) == without + 1, "Nearby on adds one step, not %d", count(f) - without);
+    CHECK(position(Step::NearbyNames, f) == position(Step::Nearby, f) + 1,
+          "naming is not the step after Nearby");
+    /* A power cut on the naming: back to it while Nearby play is on, and on
+     * to privacy if it was switched off since (from the serial console). */
+    const uint8_t stored = static_cast<uint8_t>(Step::NearbyNames);
+    CHECK(isStep(stored), "the naming's number is not a step");
+    CHECK(resumeAt(stored, f) == Step::NearbyNames, "resumed at %d", num(resumeAt(stored, f)));
+    f.nearby = false;
+    CHECK(resumeAt(stored, f) == Step::Privacy, "Nearby off since: resumed at %d",
+          num(resumeAt(stored, f)));
+    CHECK(back(Step::NearbyNames, f) == Step::Nearby, "back from a naming no longer asked");
+}
+
+/* Skip, step by step. Every step has a decision here, and a step added to
+ * the setup fails this test until it is given one. */
+struct SkipDecision {
+    Step step;
+    Answer answer;
+    const char* why;
+};
+static const SkipDecision SKIPS[] = {
+    {Step::Language,    Answer::Choice,  "the language shown is kept"},
+    {Step::Welcome,     Answer::Nothing, "a page to read: Start goes on and stores nothing"},
+    {Step::Orientation, Answer::Choice,  "the layout is kept"},
+    {Step::AdminName,   Answer::Choice,  "the administrator stays Admin"},
+    {Step::AdminPin,    Answer::Required, "0000 is kept only by saying so: Keep 0000?"},
+    {Step::Wifi,        Answer::Network, "chosen on Wi-Fi's own screen"},
+    {Step::TimeZone,    Answer::Choice,  "the zone stays Automatic"},
+    {Step::Sound,       Answer::Choice,  "the sound is kept"},
+    {Step::Look,        Answer::Choice,  "the light, theme and saver are kept"},
+    {Step::Players,     Answer::Choice,  "the administrator and Guest"},
+    {Step::Games,       Answer::Choice,  "each game's default"},
+    {Step::Nearby,      Answer::Choice,  "Nearby play stays off"},
+    {Step::NearbyNames, Answer::Named,   "named on Nearby's own screen"},
+    {Step::Privacy,     Answer::Nothing, "a page to read: Next goes on and stores nothing"},
+    {Step::Tour,        Answer::Nothing, "it has End tour"},
+    {Step::Finish,      Answer::Nothing, "the last page"},
+};
+static_assert(sizeof(SKIPS) / sizeof(SKIPS[0]) == STEP_COUNT, "a step with no Skip decision");
+
+static void testSkip() {
+    for (uint8_t i = 0; i < STEP_COUNT; ++i) {
+        const Step s = ORDER[i];
+        const SkipDecision* d = nullptr;
+        for (const SkipDecision& each : SKIPS) {
+            if (each.step == s) d = &each;
+        }
+        CHECK(d != nullptr, "step %d has no Skip decision", num(s));
+        if (d == nullptr) continue;
+        CHECK(answeredBy(s) == d->answer, "step %d (%s): answered by %d", num(s), d->why,
+              static_cast<int>(answeredBy(s)));
+        /* The owner's rule: Skip exactly where something is asked that does
+         * not have to be answered. */
+        const bool must = d->answer == Answer::Required;
+        const bool offers = d->answer != Answer::Nothing && !must;
+        CHECK(mustAnswer(s) == must, "step %d (%s): %s", num(s), d->why,
+              must ? "can be passed by unanswered" : "has to be answered");
+        CHECK(offersSkip(s) == offers, "step %d (%s): Skip %s", num(s), d->why,
+              offers ? "missing" : "offered");
+        /* Skip until answered, then Next; never Skip where it is not offered. */
+        CHECK(showsSkip(s, false) == offers, "step %d unanswered: %s", num(s),
+              offers ? "shows Next" : "shows Skip");
+        CHECK(!showsSkip(s, true), "step %d answered: still shows Skip", num(s));
+    }
+    /* A console always ends with an administrator who chose about the PIN:
+     * on a first run, again, and on every console. Nothing else has to be
+     * answered, so a second step like it is a decision for the owner. */
+    CHECK(!offersSkip(Step::AdminPin), "the PIN step can be skipped");
+    uint8_t required = 0;
+    for (const Step s : ORDER) required = static_cast<uint8_t>(required + (mustAnswer(s) ? 1 : 0));
+    CHECK(required == 1, "%u steps have to be answered", required);
+    /* The questions every console is asked, and a television's, can each
+     * be skipped: only the PIN and the pages are not. */
+    for (const Facts& f : {board(), television(), computer()}) {
+        uint8_t skippable = 0;
+        for (uint8_t i = 0; i < STEP_COUNT; ++i) {
+            if (asked(ORDER[i], f) && offersSkip(ORDER[i])) ++skippable;
+        }
+        const uint8_t pages = 5;    // Welcome, the PIN, Privacy, the tour, Finish
+        CHECK(skippable == count(f) - pages, "%u of %u steps offer Skip", skippable, count(f));
+    }
+}
+
+/* The tour's pages: the first is first, Next and Back walk the same pages
+ * in opposite directions, and the page about cards is there exactly where a
+ * card can bring games. */
+static void testTour() {
+    for (int bits = 0; bits < FACT_BITS; ++bits) {
+        const Facts f = factsFrom(bits);
+        const uint8_t total = tourCount(f);
+        CHECK(total == TOUR_PAGE_COUNT - (f.cards ? 0 : 1), "facts %d show %u tour pages", bits, total);
+        TourPage p = tourFirst(f);
+        CHECK(p == TourPage::Tiles, "facts %d: the tour begins at %d", bits, static_cast<int>(p));
+        CHECK(tourBack(p, f) == p, "facts %d: there is a page before the first", bits);
+        uint8_t walked = 1;
+        bool sawCards = false;
+        while (tourNext(p, f) != p && walked <= TOUR_PAGE_COUNT) {
+            const TourPage after = tourNext(p, f);
+            CHECK(shown(after, f), "facts %d: landed on page %d, which is not shown", bits,
+                  static_cast<int>(after));
+            CHECK(tourBack(after, f) == p, "facts %d: back from %d is not %d", bits,
+                  static_cast<int>(after), static_cast<int>(p));
+            if (after == TourPage::Cards) sawCards = true;
+            p = after;
+            ++walked;
+        }
+        CHECK(p == TourPage::Apps, "facts %d: the tour ends at %d", bits, static_cast<int>(p));
+        CHECK(walked == total, "facts %d: walked %u of %u pages", bits, walked, total);
+        CHECK(sawCards == f.cards, "facts %d: the card page is %s", bits, sawCards ? "shown" : "missing");
+    }
+    /* Per console. */
+    CHECK(shown(TourPage::Cards, board()), "a board takes card games: the tour says so");
+    CHECK(shown(TourPage::Cards, television()), "the Raspberry Pi takes card games: the tour says so");
+    CHECK(!shown(TourPage::Cards, computer()), "the PC build takes none: the tour says nothing of them");
+    CHECK(!shown(TourPage::Cards, portal()),
+          "the Portal+ takes no cards though its image has card games: no card page");
+    CHECK(tourNext(TourPage::Games, portal()) == TourPage::Apps, "on the Portal+, the apps after the games");
+    CHECK(tourCount(portal()) == TOUR_PAGE_COUNT - 1, "the Portal+ shows every page but the card's");
+    /* Both halves, every way: the page needs the image's card games AND a
+     * console that takes a card. */
+    CHECK(cardsTaken(true, true), "card games in the image, a console that takes cards: the page");
+    CHECK(!cardsTaken(true, false), "a console that takes no cards: no page");
+    CHECK(!cardsTaken(false, true), "no card games in the image: no page");
+    CHECK(!cardsTaken(false, false), "neither: no page");
+    CHECK(tourNext(TourPage::Games, board()) == TourPage::Cards, "after a player's games, the card");
+    CHECK(tourNext(TourPage::Games, computer()) == TourPage::Apps, "with no card page, the apps");
+    CHECK(tourBack(TourPage::Apps, computer()) == TourPage::Games, "back past a missing card page");
+}
+
 static void testBoot() {
     CHECK(atBoot(STAGE_NONE, false) == AtBoot::Run, "a new console is set up");
     CHECK(atBoot(STAGE_NONE, true) == AtBoot::Offer, "a console with players is not asked");
@@ -96,7 +313,7 @@ static void testBoot() {
 }
 
 static void testResume() {
-    for (int bits = 0; bits < 8; ++bits) {
+    for (int bits = 0; bits < FACT_BITS; ++bits) {
         const Facts f = factsFrom(bits);
         for (uint8_t i = 0; i < STEP_COUNT; ++i) {
             const Step at = resumeAt(static_cast<uint8_t>(ORDER[i]), f);
@@ -139,10 +356,15 @@ static_assert(static_cast<uint8_t>(Step::Nearby) == 12, "stored");
 static_assert(static_cast<uint8_t>(Step::Privacy) == 13, "stored");
 static_assert(static_cast<uint8_t>(Step::Tour) == 14, "stored");
 static_assert(static_cast<uint8_t>(Step::Finish) == 15, "stored");
+static_assert(static_cast<uint8_t>(Step::NearbyNames) == 16, "stored");
 
 int main() {
     testWalk();
     testNetworkArrives();
+    testTelevision();
+    testNearbyNames();
+    testSkip();
+    testTour();
     testBoot();
     testResume();
     testRemove();

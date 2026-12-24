@@ -32,9 +32,11 @@ namespace Ui {
  * - Images (setAddrWindow's w/h, pushPixels' pixel data) stay native size.
  *   Only the address window's origin moves, so a flag keeps its real pixel
  *   dimensions but lands in the same relative spot on the bigger screen.
- * - Text renders at a fixed whole-number size (TFT_eSPI's font renderer has no
- *   arbitrary-scale option), not proportionally stretched; only its position
- *   moves with everything else.
+ * - Text renders at a whole-number size (TFT_eSPI's font renderer has no
+ *   arbitrary-scale option); only its position moves with everything else.
+ *   Where the platform draws its letters from a typeface (zoomsText()), a
+ *   fractional fill grows the text by the smaller of the two scales, which
+ *   fits wherever 1x fitted, since every box grew by at least that much.
  *
  * On a panel that is exactly the canvas size, scaleX_ and scaleY_ are both 1.0
  * and textScale_ is 1, so every method here is a value-preserving passthrough
@@ -83,12 +85,17 @@ public:
             offsetX_ = (physicalWidth - canvasW_ * whole) / 2;
             offsetY_ = (physicalHeight - canvasH_ * whole) / 2;
             textScale_ = static_cast<uint8_t>(whole);
+            textZoom_ = 1000;
             spanX_ = canvasW_ * whole;
             spanY_ = canvasH_ * whole;
             return;
         }
         scaleX_ = static_cast<float>(physicalWidth) / canvasW_;
         scaleY_ = static_cast<float>(physicalHeight) / canvasH_;
+        textScale_ = 1;
+        const float least = scaleX_ < scaleY_ ? scaleX_ : scaleY_;
+        textZoom_ = inner_.zoomsText() && least > 1.0f ? static_cast<uint16_t>(1000.0f * least)
+                                                       : 1000;
         offsetX_ = 0;
         offsetY_ = 0;
         spanX_ = physicalWidth;
@@ -219,6 +226,16 @@ public:
         return true;
     }
 
+    /* A generated picture (a chess piece, Human Body's figure), moved and
+     * sized into the panel's pixels like the mark. Where the panel declines
+     * -- a board -- the caller draws its mask through this canvas as before. */
+    bool drawPictureArt(uint8_t picture, float x, float y, float w, float h, float grow,
+                        uint16_t colour) override {
+        const float rs = scaleX_ < scaleY_ ? scaleX_ : scaleY_;
+        return inner_.drawPictureArt(picture, offsetX_ + x * scaleX_, offsetY_ + y * scaleY_,
+                                     w * scaleX_, h * scaleY_, grow * rs, colour);
+    }
+
     /* The product mark on a scaled canvas (a game's splash). Offered to the
      * panel first, moved and sized into ITS pixels, so a platform that draws
      * the mark from its artwork (PanelArt::drawLogo) draws it at the size it
@@ -235,7 +252,11 @@ public:
             return false;
         }
         const float rs = scaleX_ < scaleY_ ? scaleX_ : scaleY_;
-        if (inner_.drawLogoArt(which, offsetX_ + x0 * scaleX_, offsetY_ + y0 * scaleY_, zoom * rs,
+        /* A canvas filled wider than it is tall leaves the artwork narrower
+         * than its box. It sits at the box's right, against the trade mark
+         * sign that follows it: at the left the sign floated a letter away. */
+        const float left = offsetX_ + x0 * scaleX_ + width * zoom * (scaleX_ - rs);
+        if (inner_.drawLogoArt(which, left, offsetY_ + y0 * scaleY_, zoom * rs,
                                bits, width, height, stride, colour)) {
             return true;
         }
@@ -251,7 +272,7 @@ public:
      * sign in a line of text -- like that text, at the whole textScale_. */
     bool drawLettersArt(const char* utf8, float x, float capTop, float capH, uint16_t colour,
                         bool asText = false) override {
-        const float rs = asText ? static_cast<float>(textScale_)
+        const float rs = asText ? textScale_ * (textZoom_ / 1000.0f)
                                 : (scaleX_ < scaleY_ ? scaleX_ : scaleY_);
         return inner_.drawLettersArt(utf8, offsetX_ + x * scaleX_, offsetY_ + capTop * scaleY_,
                                      capH * rs, colour, asText);
@@ -287,14 +308,22 @@ public:
     void setTextSize(uint8_t size) override { inner_.setTextSize(size); }
     int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) override {
         inner_.setTextSize(textScale_);
-        return inner_.drawString(text, sx(x), sy(y), font);
+        if (textZoom_ == 1000) return inner_.drawString(text, sx(x), sy(y), font);
+        inner_.setTextZoom(textZoom_);
+        const int16_t right = inner_.drawString(text, sx(x), sy(y), font);
+        inner_.setTextZoom(1000);
+        return right;
     }
-    /* In canvas units: drawn at a whole scale, text is that many times wider
-     * on the panel than the game measures it. textScale_ is 1 everywhere
-     * else, so this divides by nothing there. */
+    /* In canvas units: drawn at a whole scale, or zoomed, text is that many
+     * times wider on the panel than the game measures it. Both are 1 on a
+     * canvas-sized panel, so this divides by nothing there. */
     int16_t textWidth(const char* text, uint8_t font = 2) override {
         inner_.setTextSize(textScale_);
-        return static_cast<int16_t>(inner_.textWidth(text, font) / textScale_);
+        if (textZoom_ == 1000) return static_cast<int16_t>(inner_.textWidth(text, font) / textScale_);
+        inner_.setTextZoom(textZoom_);
+        const int32_t w = inner_.textWidth(text, font);
+        inner_.setTextZoom(1000);
+        return static_cast<int16_t>(w * 1000 / textZoom_ / textScale_);
     }
 
     void setViewport(int32_t x, int32_t y, int32_t w, int32_t h,
@@ -412,6 +441,7 @@ private:
     int32_t spanX_ = GAME_CANVAS_WIDTH;    // the canvas's extent on the panel
     int32_t spanY_ = GAME_CANVAS_HEIGHT;
     uint8_t textScale_;
+    uint16_t textZoom_ = 1000;   // thousandths: text grown with a fractional fill
 };
 
 }  // namespace Ui

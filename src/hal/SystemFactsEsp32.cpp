@@ -12,9 +12,57 @@
  * they are here so that no other platform has to pretend to have them. */
 
 #include "SystemFacts.h"
+#include "AppImage.h"
 #include "ui/Lang.h"
 
 #include <Arduino.h>
+#include <esp_partition.h>
+#include <esp_spi_flash.h>
+
+namespace {
+
+/* The app partition this code is running from, and how much of it the image
+ * fills. Worked out once: neither changes while the firmware runs.
+ *
+ * It was ESP.getSketchSize() and ESP.getFreeSketchSpace(), and the first
+ * hashed the whole image on every build of the Board tab's rows -- see
+ * AppImage.h. The partition is the app partition that holds this function's
+ * own code, found from the partition table and the cache's mapping, not
+ * asked of the OTA API, which no image carries (check_privacy.py). */
+struct RunningApp {
+    uint32_t partitionSize = 0;
+    uint32_t imageLength = 0;  // 0: not worked out
+};
+
+bool readPartition(uint32_t offset, uint8_t* out, uint32_t length, void* context) {
+    return esp_partition_read(static_cast<const esp_partition_t*>(context), offset, out, length) == ESP_OK;
+}
+
+const RunningApp& runningApp() {
+    static RunningApp app;
+    static bool looked = false;
+    if (looked) {
+        return app;
+    }
+    looked = true;
+    const size_t here = spi_flash_cache2phys(reinterpret_cast<const void*>(&runningApp));
+    esp_partition_iterator_t it =
+        esp_partition_find(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_ANY, nullptr);
+    for (; it != nullptr; it = esp_partition_next(it)) {
+        const esp_partition_t* part = esp_partition_get(it);
+        if (here == SPI_FLASH_CACHE2PHYS_FAIL || here < part->address ||
+            here >= part->address + part->size) {
+            continue;
+        }
+        app.partitionSize = part->size;
+        app.imageLength = AppImage::length(0, part->size, readPartition, const_cast<esp_partition_t*>(part));
+        break;
+    }
+    esp_partition_iterator_release(it);
+    return app;
+}
+
+}  // namespace
 
 namespace SystemFacts {
 
@@ -32,9 +80,15 @@ void storage(Section& out) {
     formatSize(ESP.getFlashChipSize(), size, sizeof(size));
     out.add(Lang::key("Chip size"), "%s", size);
     out.add(Lang::trc("chip speed", "Clock"), "%lu MHz", static_cast<unsigned long>(ESP.getFlashChipSpeed() / 1000000UL));
-    formatSize(ESP.getSketchSize(), size, sizeof(size));
+    /* An image that could not be read says so rather than showing 0 B. */
+    const RunningApp& app = runningApp();
+    if (app.imageLength == 0) {
+        out.add(Lang::key("Sketch"), "%s", Lang::tr("Not measured"));
+        return;
+    }
+    formatSize(app.imageLength, size, sizeof(size));
     out.add(Lang::key("Sketch"), "%s", size);
-    formatSize(ESP.getFreeSketchSpace(), size, sizeof(size));
+    formatSize(app.partitionSize - app.imageLength, size, sizeof(size));
     out.add(Lang::key("Free app"), "%s", size);
 }
 

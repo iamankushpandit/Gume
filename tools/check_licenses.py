@@ -42,7 +42,11 @@ for convenience:
     this project's, so stamping its notice on them would claim them -- the
     same reason LICENSE carries none. Likewise the third-party code the
     Linux build compiles in verbatim (host/third_party/, see its README.md)
-    and the font's own licence text (host/fonts/COPYING).
+    and the font's own licence text (host/fonts/COPYING). Likewise the
+    licence texts of the libraries and the platform the images contain
+    (tools/third_party/licences/, each recorded with its SHA-256 in
+    tools/third_party.py): they are other people's licences, copied byte for
+    byte so that a release can carry them.
 
 WHAT GENERATED FILES DO. A generated source file carries the same header as a
 handwritten one, emitted by its generator, so that regenerating it cannot
@@ -53,7 +57,6 @@ original work in their own right.
 import argparse
 import os
 import re
-import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
 
@@ -108,11 +111,15 @@ STYLES = {
     ".py": HASH, ".yml": HASH, ".yaml": HASH, ".sh": HASH,
     ".ini": SEMI,
     ".html": XML, ".svg": XML,
+    # The site header's shared rules (site/nav.css), inlined by gen_site.py.
+    ".css": ("   ", "/*", "*/"),
     ".cmake": HASH,
     # The RG40XX V image's Buildroot tree: makefiles, genimage, kconfig
     # fragments, U-Boot's extlinux and busybox's acpid tables all take "#".
     ".mk": HASH, ".cfg": HASH, ".fragment": HASH, ".desc": HASH,
     ".conf": HASH, ".map": HASH,
+    # Inno Setup: the game maker's Windows installer.
+    ".iss": SEMI,
     # PowerShell: the RG40XX V's card writer for Windows.
     ".ps1": HASH,
     # gettext's translations (lang/).
@@ -128,6 +135,11 @@ NAMED_STYLES = {
     "Config.in": ".mk",       # Buildroot's kconfig
     "inittab": ".mk",         # busybox init
     ".gitattributes": ".mk",
+    # A card game's listing (src/wasm/CardGame.h): "#" starts a comment. It
+    # is the one file of a game that a stranger reads, copied onto a card on
+    # its own, so it carries the notice like the source beside it does;
+    # tools/pack_card_games.py keeps it in the copy a release ships.
+    "game.txt": ".mk",
 }
 
 
@@ -229,16 +241,17 @@ def markdown_footer():
 
 
 def tracked_files():
-    out = subprocess.run(
-        ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout
-    return [p for p in out.splitlines() if p]
+    # git's list; the folder's only in the game maker's installed copy,
+    # which has no git (tools/repo_files.py).
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import repo_files
+    return repo_files.tracked(ROOT)
 
 
 # Third-party, kept verbatim; see the module docstring.
 THIRD_PARTY_DIRS = tuple(
     "host/rg40xxv/rocknix/" + d + "/" for d in ("linux", "dts", "firmware", "patches", "uboot")
-) + ("host/third_party/stb/",)
+) + ("host/third_party/stb/", "tools/third_party/licences/")
 
 
 def classify(path):
@@ -265,8 +278,15 @@ def fix_header(text, ext):
     return "\n".join(head + render(STYLES[ext]) + [""] + rest)
 
 
+# The visible half of the footer, as somebody may have typed or copied it
+# without the SPDX lines this check looks for. Five documents had one and were
+# given the whole footer after it, so each ended with the same sentence twice.
+TYPED_FOOTER = re.compile(r"(?:\n+---)?\n+\*Part of \[%s\][^\n]*\*\s*\Z"
+                          % re.escape(PROJECT))
+
+
 def fix_markdown(text):
-    return text.rstrip("\n") + "\n\n" + MARKDOWN_FOOTER
+    return TYPED_FOOTER.sub("", text.rstrip("\n")) + "\n\n" + MARKDOWN_FOOTER
 
 
 def malformed_svgs(paths):

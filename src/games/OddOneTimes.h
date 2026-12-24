@@ -22,6 +22,7 @@
 #include <cstdio>
 
 #include "OddOneCourse.h"
+#include "ui/Lang.h"
 
 namespace OddOneTimes {
 
@@ -93,15 +94,16 @@ inline uint16_t tenthsOf(uint16_t ms) {
     return t == 0 ? 1 : t;
 }
 
-/* "1.2 s" from tenths. */
-inline void secondsFromTenths(uint32_t tenths, char* out, size_t cap) {
-    std::snprintf(out, cap, "%lu.%lu s", static_cast<unsigned long>(tenths / 10u),
+/* "1.2 s" from tenths. A translation may write the point and the unit its
+ * own way ("1,2 s"). */
+inline void secondsFromTenths(uint32_t tenths, char* out, size_t cap, Lang::Words tr = Lang::asIs) {
+    std::snprintf(out, cap, tr("%lu.%lu s"), static_cast<unsigned long>(tenths / 10u),
                   static_cast<unsigned long>(tenths % 10u));
 }
 
 /* "1.2 s": seconds to a tenth, rounded, never "0.0 s". */
-inline void seconds(uint16_t ms, char* out, size_t cap) {
-    secondsFromTenths(tenthsOf(ms), out, cap);
+inline void seconds(uint16_t ms, char* out, size_t cap, Lang::Words tr = Lang::asIs) {
+    secondsFromTenths(tenthsOf(ms), out, cap, tr);
 }
 
 /* The distance between this answer and the fastest, in the tenths the two
@@ -114,23 +116,23 @@ inline int16_t gapTenths(const Result& r) {
 /* The chart's heading, and whether it is good news. With no fastest yet it
  * is the first; otherwise it says how far off, or ahead of, the fastest
  * this answer was -- the number to beat next time. */
-inline bool chartHeading(const Result& r, char* out, size_t cap) {
+inline bool chartHeading(const Result& r, char* out, size_t cap, Lang::Words tr = Lang::asIs) {
     if (r.fastestMs == 0) {
-        std::snprintf(out, cap, "%s", "New fastest!");
+        std::snprintf(out, cap, "%s", tr("New fastest!"));
         return true;
     }
     const int16_t gap = gapTenths(r);
-    char amount[12];
-    secondsFromTenths(static_cast<uint32_t>(gap < 0 ? -gap : gap), amount, sizeof(amount));
+    char amount[36];
+    secondsFromTenths(static_cast<uint32_t>(gap < 0 ? -gap : gap), amount, sizeof(amount), tr);
     if (gap < 0) {
-        std::snprintf(out, cap, "New fastest! %s faster", amount);
+        std::snprintf(out, cap, tr("New fastest! %s faster"), amount);
         return true;
     }
     if (gap == 0) {
-        std::snprintf(out, cap, "%s", r.newBest ? "New fastest, only just!" : "Same as your fastest!");
+        std::snprintf(out, cap, "%s", r.newBest ? tr("New fastest, only just!") : tr("Same as your fastest!"));
         return r.newBest;
     }
-    std::snprintf(out, cap, "%s behind your fastest", amount);
+    std::snprintf(out, cap, tr("%s behind your fastest"), amount);
     return false;
 }
 

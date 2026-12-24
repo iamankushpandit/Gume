@@ -1,0 +1,349 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""A game's C file into a card folder: compile, look inside, pack.
+
+A game from a card is one WebAssembly file the console runs shut in
+(README, "Games from a card"). This compiles the game the way every
+wasm/*/build.sh does -- clang for wasm32, no C library, no WASI -- then reads
+the file it made, before any console is asked to, for what a console would
+refuse or trip over:
+
+  * it calls only what wasm/braino.h offers, and exports init and frame;
+  * it is no bigger than the console will read, and its memory fits what the
+    console will give it (both limits are read from src/wasm/WasmApp.cpp);
+
+and packs the folder a card holds, exactly as src/wasm/CardGame.h lays it
+out, with the file's SHA-256 in the listing so a console checks it got the
+file that was made:
+
+    apps/<id>/game.txt
+    apps/<id>/game.wasm
+    apps/<id>/saves/
+
+Copy the `apps` folder onto a microSD card and that is the whole install.
+Nothing here reads a number or a word from a list of its own where the
+firmware states it: test_card.py holds the flags to wasm/duel/build.sh.
+"""
+
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import local
+
+ROOT = local.ROOT
+CARD = local.WORK / "card"          # .game-maker/card/apps/<id>/: copy `apps` to a card
+
+# What every game from a card is compiled with; wasm/duel/build.sh says why
+# each is there (the 1 KB stack at the bottom of memory, -fno-inline for the
+# interpreter's native stack on an ESP32, one 64 KB page declared).
+FLAGS = [
+    "--target=wasm32", "-Os", "-fno-inline", "-nostdlib", "-fno-builtin",
+    "-Wl,--no-entry", "-Wl,--strip-all", "-Wl,--allow-undefined",
+    "-Wl,--stack-first", "-Wl,-z,stack-size=1024",
+    "-Wl,--initial-memory=65536", "-Wl,--max-memory=65536",
+    "-Wl,--export=__heap_base",
+]
+# Asked of the compiler as well, so a mistake is a line number, not a trap.
+WARNINGS = ["-Wall", "-Wextra", "-Werror=implicit-function-declaration",
+            "-Werror=return-type", "-Werror=int-conversion", "-Werror=incompatible-pointer-types"]
+
+
+class CardError(Exception):
+    pass
+
+
+# ---- what the firmware says ------------------------------------------------
+
+def _const(rel, name, pattern=r"(\d+)(?:\s*\*\s*(\d+))?"):
+    text = (ROOT / rel).read_text(encoding="utf-8")
+    m = re.search(r"constexpr\s+\w+\s+%s\s*=\s*%s\s*;" % (re.escape(name), pattern), text)
+    if not m:
+        raise CardError("%s: %s was not found" % (rel, name))
+    return int(m.group(1)) * int(m.group(2) or 1)
+
+
+def limits():
+    """The numbers a game is held to, each from the file that enforces it."""
+    listing = (ROOT / "src" / "wasm" / "CardGame.h").read_text(encoding="utf-8")
+    sizes = {k: int(v) for k, v in re.findall(r"char (title|subtitle|blurb)\[(\d+)\]", listing)}
+    return {
+        "file_bytes": _const("src/wasm/WasmApp.cpp", "IMAGE_CAP"),
+        "memory_bytes": _const("src/wasm/WasmApp.cpp", "MEMORY_LIMIT"),
+        "call_ms": _const("src/wasm/WasmGuard.h", "LIMIT_MS"),
+        "format": _const("src/wasm/CardGame.h", "FORMAT"),
+        "api": _const("src/wasm/CardGame.h", "API"),
+        "id_max": _const("src/wasm/CardGame.h", "ID_MAX"),
+        "listing_max": _const("src/wasm/CardGame.h", "LISTING_MAX"),
+        # A field of N chars holds N-1 letters.
+        "title_max": sizes["title"] - 1,
+        "subtitle_max": sizes["subtitle"] - 1,
+        "blurb_max": sizes["blurb"] - 1,
+    }
+
+
+def host_calls():
+    """Every call wasm/braino.h offers a game, by its import name."""
+    text = (ROOT / "wasm" / "braino.h").read_text(encoding="utf-8")
+    return sorted(set(re.findall(r'BRAINO_IMPORT\("([a-z_0-9]+)"\)', text)))
+
+
+# ---- the compiler ----------------------------------------------------------
+
+def _targets_wasm(clang):
+    try:
+        out = subprocess.run([str(clang), "--print-targets"], capture_output=True, text=True,
+                             timeout=30, **local.no_window())
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "wasm32" in out.stdout
+
+
+def find_clang():
+    """A clang that can make wasm32, or None: $CLANG, the one the maker's
+    setup fetched with Emscripten (its LLVM), then the system's."""
+    exe = "clang.exe" if local.IS_WINDOWS else "clang"
+    tried = []
+    if os.environ.get("CLANG"):
+        tried.append(Path(os.environ["CLANG"]))
+    tried.append(local.EMSDK / "upstream" / "bin" / exe)
+    for name in ("clang", "clang-19", "clang-18", "clang-17", "clang-16", "clang-15"):
+        found = shutil.which(name)
+        if found:
+            tried.append(Path(found))
+    for c in tried:
+        if (c.exists() or shutil.which(str(c))) and _targets_wasm(c):
+            return c
+    return None
+
+
+def compile_game(source, out, log=lambda _l: None):
+    """source (a .c beside ../braino.h) -> out (.wasm). (ok, compiler output)."""
+    clang = find_clang()
+    if not clang:
+        return False, ("No clang that can make WebAssembly was found. Run the game maker's "
+                       "setup, or install clang 15 or later with the wasm32 target (and lld), "
+                       "or name one in CLANG.")
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    argv = [str(clang)] + FLAGS + WARNINGS + ["-o", str(out), str(source)]
+    log("$ " + " ".join(argv))
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=300, cwd=str(Path(source).parent),
+                              **local.no_window())
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, "The compiler could not be run: %s" % e
+    text = (done.stdout + done.stderr).strip()
+    return done.returncode == 0 and out.exists(), text
+
+
+def compiler_errors(output, name):
+    """The lines of a failed compile worth showing a model: each error with
+    the code line and caret under it, the game's own file first."""
+    keep, lines = [], output.splitlines()
+    for i, line in enumerate(lines):
+        if re.search(r"\berror:|undefined symbol|fatal error", line):
+            keep.extend(lines[i:i + 3])
+    return "\n".join(dict.fromkeys(keep))[:5000]
+
+
+# ---- reading the .wasm -----------------------------------------------------
+
+def _leb(data, at, signed=False):
+    result = shift = 0
+    while True:
+        byte = data[at]
+        at += 1
+        result |= (byte & 0x7F) << shift
+        shift += 7
+        if not byte & 0x80:
+            if signed and byte & 0x40:
+                result -= 1 << shift
+            return result, at
+
+
+def _name(data, at):
+    n, at = _leb(data, at)
+    return data[at:at + n].decode("utf-8", "replace"), at + n
+
+
+def _limits(data, at):
+    flags = data[at]
+    at += 1
+    _lo, at = _leb(data, at)
+    if flags & 1:
+        _hi, at = _leb(data, at)
+    return at
+
+
+def inspect(path):
+    """What a .wasm asks of a console: its imports, its exports, the pages of
+    memory it declares and where its own data ends (__heap_base)."""
+    data = Path(path).read_bytes()
+    if data[:8] != b"\0asm\x01\0\0\0":
+        raise CardError("%s is not a WebAssembly file" % path)
+    info = {"bytes": len(data), "imports": [], "exports": {}, "pages": 0, "heap_base": None,
+            "sha256": hashlib.sha256(data).hexdigest()}
+    globals_init, imported_globals = [], 0
+    at = 8
+    while at < len(data):
+        section = data[at]
+        size, at = _leb(data, at + 1)
+        end = at + size
+        if section == 2:                                   # imports
+            count, p = _leb(data, at)
+            for _ in range(count):
+                module, p = _name(data, p)
+                field, p = _name(data, p)
+                kind = data[p]
+                p += 1
+                if kind == 0:
+                    _t, p = _leb(data, p)
+                elif kind == 1:
+                    p = _limits(data, p + 1)
+                elif kind == 2:
+                    p = _limits(data, p)
+                elif kind == 3:
+                    p += 2
+                    imported_globals += 1
+                info["imports"].append((module, field))
+        elif section == 5:                                 # memory
+            count, p = _leb(data, at)
+            if count:
+                p += 1
+                info["pages"], p = _leb(data, p)
+        elif section == 6:                                 # globals
+            count, p = _leb(data, at)
+            for _ in range(count):
+                p += 2                                     # type, mutability
+                value = None
+                if data[p] == 0x41:                        # i32.const
+                    value, p = _leb(data, p + 1, signed=True)
+                while data[p] != 0x0B:
+                    p += 1
+                p += 1
+                globals_init.append(value)
+        elif section == 7:                                 # exports
+            count, p = _leb(data, at)
+            for _ in range(count):
+                field, p = _name(data, p)
+                kind = data[p]
+                index, p = _leb(data, p + 1)
+                info["exports"][field] = (kind, index)
+        at = end
+    heap = info["exports"].get("__heap_base")
+    if heap and heap[0] == 3 and 0 <= heap[1] - imported_globals < len(globals_init):
+        info["heap_base"] = globals_init[heap[1] - imported_globals]
+    return info
+
+
+def problems_in(info):
+    """What a console would refuse or trip over, each as a sentence that says
+    what to change. Empty when the file is fit to pack."""
+    lim, offered, out = limits(), set(host_calls()), []
+    for module, field in info["imports"]:
+        if module == "braino" and field in offered:
+            continue
+        if module == "env" and field in ("memcpy", "memset", "memmove", "memcmp"):
+            out.append("The compiler asked for %s(), and the console has no C library. This "
+                       "comes from copying or zero-filling a whole struct or array at once "
+                       "(`a = b;`, `= {0}` on a local array): do it with a loop instead." % field)
+        elif module == "env":
+            out.append("The game calls %s(), which does not exist on the console. Only the "
+                       "braino_ calls in wasm/braino.h and your own functions exist: there is "
+                       "no C library (no printf, malloc, rand, strlen, math.h)." % field)
+        else:
+            out.append("The game imports %s.%s, which the console does not offer." % (module, field))
+    for name in ("init", "frame"):
+        if info["exports"].get(name, (None,))[0] != 0:
+            out.append('The game must define `BRAINO_EXPORT("%s") void %s(%s)`.'
+                       % (name, name, "int32_t now" if name == "frame" else "void"))
+    if info["bytes"] > lim["file_bytes"]:
+        out.append("The game is %d bytes; a console reads at most %d. Make it smaller: fewer "
+                   "or smaller tables and pictures." % (info["bytes"], lim["file_bytes"]))
+    if info["pages"] != 1:
+        out.append("The game must declare exactly one 64 KB page of memory (the build flags do).")
+    if info["heap_base"] is None:
+        out.append("The game does not export __heap_base, so a console cannot tell how much "
+                   "memory it uses (the build flags export it).")
+    elif info["heap_base"] > lim["memory_bytes"]:
+        out.append("The game's own data needs %d bytes of memory and a console gives at most "
+                   "%d. Make its `static` arrays smaller." % (info["heap_base"], lim["memory_bytes"]))
+    return out
+
+
+def memory_kb(info):
+    """What the listing asks for: the game's own data, rounded up to 1 KB, as
+    WasmApp::load() rounds it."""
+    return (info["heap_base"] + 1023) // 1024
+
+
+# ---- the listing and the folder --------------------------------------------
+
+def listing_text(spec, memory=None, sha256=None):
+    """game.txt, as src/wasm/CardGame.h reads it. Without `memory` and
+    `sha256` it is the copy kept beside the source; with them, the card's."""
+    lim = limits()
+    lines = ["format = %d" % lim["format"], "api = %d" % lim["api"],
+             "id = %s" % spec["id"], "title = %s" % spec["title"].strip(),
+             "subtitle = %s" % spec["subtitle"].strip(), "blurb = %s" % spec["blurb"].strip()]
+    if spec.get("needs"):
+        lines.append("needs = %s" % " ".join(spec["needs"]))
+    if spec.get("better_with"):
+        lines.append("better-with = %s" % " ".join(spec["better_with"]))
+    if memory:
+        lines.append("memory = %d" % memory)
+    if sha256:
+        lines.append("sha256 = %s" % sha256)
+    text = "\n".join(lines) + "\n"
+    if len(text.encode("utf-8")) > lim["listing_max"]:
+        raise CardError("The listing is longer than a console reads (%d bytes)." % lim["listing_max"])
+    return text
+
+
+def folder(game_id, base=None):
+    return Path(base or CARD) / "apps" / game_id
+
+
+def pack(spec, wasm, base=None):
+    """Write apps/<id>/ under `base` (default .game-maker/card). Returns the
+    folder. A saves/ folder that is already there is left alone: it is the
+    players' scores."""
+    info = inspect(wasm)
+    found = problems_in(info)
+    if found:
+        raise CardError("\n".join(found))
+    dest = folder(spec["id"], base)
+    (dest / "saves").mkdir(parents=True, exist_ok=True)
+    if Path(wasm).resolve() != (dest / "game.wasm").resolve():
+        shutil.copyfile(wasm, dest / "game.wasm")
+    (dest / "game.txt").write_text(listing_text(spec, memory_kb(info), info["sha256"]),
+                                   encoding="utf-8", newline="\n")
+    return dest
+
+
+def build(spec, source, log=lambda _l: None, base=None):
+    """Compile, look inside, pack. Returns (problems, folder or None)."""
+    staging = local.WORK / "games" / spec["id"] / "game.wasm"
+    ok, out = compile_game(source, staging, log)
+    if not ok:
+        errs = compiler_errors(out, Path(source).name)
+        return ["The compiler said:\n" + (errs or out[-3000:])], None
+    info = inspect(staging)
+    found = problems_in(info)
+    if found:
+        return found, None
+    dest = pack(spec, staging, base)
+    log("  %d bytes of game, %d KB of memory -> %s" % (info["bytes"], memory_kb(info), dest))
+    return [], dest

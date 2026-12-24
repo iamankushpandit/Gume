@@ -9,13 +9,16 @@
 
 #include "SignGame.h"
 #include "map_n_flag.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Every pixel of Sign ABC.
  *
  * The hands are line art stored as an alpha ramp, painted in Ui::text() on a
  * Ui::panel() card -- the same pairing as every other card in the firmware, so
- * the contrast check already covers it and all nine themes get a hand in
- * their own ink.
+ * the contrast check already covers it and every theme gets a hand in
+ * its own ink.
  *
  * A full repaint happens only on a change of stage (SignGame::goTo()), which
  * is a change of screen. Inside one: Next in a lesson repaints the card, the
@@ -107,7 +110,7 @@ void drawBigLetter(Ui::Renderer& tft, uint8_t letter, int16_t cx, int16_t cy) {
 void centredLine(Ui::Renderer& tft, const char* text, int16_t cx, int16_t cy,
                  uint16_t color, uint8_t font) {
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(color, Ui::bg());
+    tft.setTextColor(Ui::readOn(color, Ui::bg()), Ui::bg());
     tft.drawString(text, cx, cy, font);
     tft.setTextDatum(TL_DATUM);
 }
@@ -168,7 +171,7 @@ void SignGame::renderStatic(AppContext& host) {
     host.drawTopBar(title());
 
     if (stage_ != Stage::Lessons) {
-        Ui::drawButton(tft, lessonsChipRect(), "Lessons", Ui::panel(), Ui::outline(),
+        Ui::drawButton(tft, lessonsChipRect(), tr("Lessons"), Ui::panel(), Ui::outline(),
                        Ui::text(), false, 2);
     }
     /* The lesson tiles and the result card change only by leaving and
@@ -204,20 +207,20 @@ void SignGame::drawHeader(Ui::Renderer& tft) {
     const char last = static_cast<char>('A' + lessonEnd(lesson_) - 1);
     switch (stage_) {
         case Stage::Lessons:
-            snprintf(buf, sizeof(buf), "%u of %u lessons done", passed_, LESSONS);
+            snprintf(buf, sizeof(buf), tr("%u of %u lessons done"), passed_, LESSONS);
             break;
         case Stage::Teach:
-            snprintf(buf, sizeof(buf), "Lesson %u: %c to %c", lesson_ + 1, first, last);
+            snprintf(buf, sizeof(buf), tr("Lesson %u: %c to %c"), lesson_ + 1, first, last);
             break;
         case Stage::Quiz:
-            snprintf(buf, sizeof(buf), "Lesson %u quiz: %u of %u", lesson_ + 1,
+            snprintf(buf, sizeof(buf), tr("Lesson %u quiz: %u of %u"), lesson_ + 1,
                      quizNum_ + 1, QUIZ_LEN);
             break;
         case Stage::Result:
-            snprintf(buf, sizeof(buf), "Lesson %u", lesson_ + 1);
+            snprintf(buf, sizeof(buf), tr("Lesson %u"), lesson_ + 1);
             break;
         case Stage::Practice:
-            snprintf(buf, sizeof(buf), "Practice  %u/%u", score_, rounds_);
+            snprintf(buf, sizeof(buf), tr("Practice  %u/%u"), score_, rounds_);
             break;
     }
     if (strcmp(buf, drawnHeader_) == 0) return;
@@ -236,11 +239,11 @@ void SignGame::drawLessons(Ui::Renderer& tft) {
         const bool done = !practice && i < passed_;
         const bool next = !practice && i == passed_;
 
-        char label[12];
+        char label[48];
         const char* status = nullptr;
         if (practice) {
-            snprintf(label, sizeof(label), "Practice");
-            status = open ? "all you know" : "after lesson 1";
+            snprintf(label, sizeof(label), "%s", tr("Practice"));
+            status = open ? tr("all you know") : tr("after lesson 1");
         } else {
             /* "A B C D": the letters themselves, spaced so each reads. */
             uint8_t n = 0;
@@ -249,7 +252,7 @@ void SignGame::drawLessons(Ui::Renderer& tft) {
                 label[n++] = static_cast<char>('A' + c);
             }
             label[n] = '\0';
-            status = done ? "done" : (next ? "next" : "locked");
+            status = done ? tr("done") : (next ? tr("next") : tr("locked"));
         }
 
         const uint16_t fill = done ? Ui::success() : (next ? Ui::accent() : Ui::panel());
@@ -275,24 +278,24 @@ void SignGame::drawTeach(Ui::Renderer& tft) {
     const int16_t cx = SIDE_X + SIDE_W / 2;
     drawBigLetter(tft, letter, cx, BIG_Y + 28);
 
-    char line[24];
-    snprintf(line, sizeof(line), "New hand %u of %u", teachIndex_ + 1, count);
+    char line[72];
+    snprintf(line, sizeof(line), tr("New hand %u of %u"), teachIndex_ + 1, count);
     centredLine(tft, line, cx, BIG_Y + 64, Ui::muted(), 2);
     const mnf_sign_t* sign = mnf_sign_at(letter);
     if (sign != nullptr && sign->moves) {
-        centredLine(tft, "This one moves:", cx, BIG_Y + 82, Ui::accent(), 2);
-        centredLine(tft, "draw it in the air", cx, BIG_Y + 98, Ui::accent(), 2);
+        centredLine(tft, tr("This one moves:"), cx, BIG_Y + 82, Ui::accent(), 2);
+        centredLine(tft, tr("draw it in the air"), cx, BIG_Y + 98, Ui::accent(), 2);
     } else {
-        centredLine(tft, "Make it with", cx, BIG_Y + 82, Ui::text(), 2);
-        centredLine(tft, "your own hand", cx, BIG_Y + 98, Ui::text(), 2);
+        centredLine(tft, tr("Make it with"), cx, BIG_Y + 82, Ui::text(), 2);
+        centredLine(tft, tr("your own hand"), cx, BIG_Y + 98, Ui::text(), 2);
     }
 
     /* Back does nothing on the first card, and looks it. */
-    Ui::drawButton(tft, backRect(), "< Back", Ui::panel(), Ui::outline(),
+    Ui::drawButton(tft, backRect(), tr("< Back"), Ui::panel(), Ui::outline(),
                    teachIndex_ == 0 ? Ui::muted() : Ui::text(), false, 2);
     const bool last = teachIndex_ + 1 >= count;
     const uint16_t nextFill = last ? Ui::accent() : Ui::panel();
-    Ui::drawButton(tft, nextRect(), last ? "Quiz me" : "Next >", nextFill, Ui::outline(),
+    Ui::drawButton(tft, nextRect(), last ? tr("Quiz me") : tr("Next >"), nextFill, Ui::outline(),
                    last ? Ui::onFill(nextFill) : Ui::text(), false, 2);
     drawnTeach_ = teachIndex_;
 }
@@ -325,12 +328,12 @@ void SignGame::drawRead(Ui::Renderer& tft, bool fresh) {
 
     const uint8_t prompt = promptState();
     if (prompt != drawnPrompt_) {
-        char line[24];
+        char line[72];
         uint16_t color = Ui::text();
         if (prompt == 0) {
-            snprintf(line, sizeof(line), "Which letter?");
+            snprintf(line, sizeof(line), "%s", tr("Which letter?"));
         } else {
-            snprintf(line, sizeof(line), prompt == 1 ? "Yes! That's %c" : "That's %c",
+            snprintf(line, sizeof(line), prompt == 1 ? tr("Yes! That's %c") : tr("That's %c"),
                      'A' + current_);
             color = prompt == 1 ? Ui::success() : Ui::warning();
         }
@@ -365,9 +368,9 @@ void SignGame::drawFind(Ui::Renderer& tft, bool fresh) {
     const uint8_t prompt = promptState();
     if (prompt != drawnPrompt_) {
         if (prompt == 0) {
-            drawPrompt(tft, promptRect, "Which hand is this letter?", Ui::text());
+            drawPrompt(tft, promptRect, tr("Which hand is this letter?"), Ui::text());
         } else {
-            drawPrompt(tft, promptRect, prompt == 1 ? "Yes!" : "This one -- look at it",
+            drawPrompt(tft, promptRect, prompt == 1 ? tr("Yes!") : tr("This one -- look at it"),
                        prompt == 1 ? Ui::success() : Ui::warning());
         }
         drawnPrompt_ = prompt;
@@ -390,27 +393,27 @@ void SignGame::drawFind(Ui::Renderer& tft, bool fresh) {
 
 void SignGame::drawResult(Ui::Renderer& tft) {
     const int16_t cx = GAME_CANVAS_WIDTH / 2;
-    char line[40];
-    centredLine(tft, lastPassed_ ? "Well done!" : "Nearly there!", cx, 84,
+    char line[120];
+    centredLine(tft, lastPassed_ ? tr("Well done!") : tr("Nearly there!"), cx, 84,
                 lastPassed_ ? Ui::success() : Ui::warning(), 4);
-    snprintf(line, sizeof(line), "%u of %u right", quizRight_, QUIZ_LEN);
+    snprintf(line, sizeof(line), tr("%u of %u right"), quizRight_, QUIZ_LEN);
     centredLine(tft, line, cx, 116, Ui::text(), 2);
 
     const char* first = nullptr;
     const char* second = nullptr;
     if (lastPassed_) {
         if (lesson_ + 1 < LESSONS) {
-            snprintf(line, sizeof(line), "Lesson %u is open", lesson_ + 2);
-            first = "Next lesson";
+            snprintf(line, sizeof(line), tr("Lesson %u is open"), lesson_ + 2);
+            first = tr("Next lesson");
         } else {
-            snprintf(line, sizeof(line), "You know the whole alphabet!");
-            first = "Practice";
+            snprintf(line, sizeof(line), "%s", tr("You know the whole alphabet!"));
+            first = tr("Practice");
         }
-        second = "Lessons";
+        second = tr("Lessons");
     } else {
-        snprintf(line, sizeof(line), "%u right opens the next lesson", PASS_MARK);
-        first = "Look again";
-        second = "Try again";
+        snprintf(line, sizeof(line), tr("%u right opens the next lesson"), PASS_MARK);
+        first = tr("Look again");
+        second = tr("Try again");
     }
     centredLine(tft, line, cx, 140, Ui::muted(), 2);
 
