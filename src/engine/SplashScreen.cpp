@@ -15,6 +15,7 @@
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
 
@@ -158,7 +159,15 @@ void SplashScreen::renderStatic(GameHost& host) {
      * scaled by a whole number so its strokes stay even. */
     const uint16_t fill = Ui::tileFill(static_cast<uint8_t>(app_->launcherIndex() % 3));
     const int16_t tileX = static_cast<int16_t>(l.cx - l.tile / 2);
-    tft.fillRoundRect(tileX, l.tileY, l.tile, l.tile, static_cast<int16_t>(l.tile / 8), fill);
+    const Rect tile{tileX, l.tileY, l.tile, l.tile};
+    tft.fillRoundRect(tile.x, tile.y, tile.w, tile.h, static_cast<int16_t>(l.tile / 8), fill);
+    /* The tile is the card's one stop for the d-pad (issue 179): outlined in
+     * its own colour, so nothing changes on the panel, and named, so with
+     * keys the ring comes up on it. OK on it is a press on the card, which
+     * starts the game. With nothing of its own the ring was on the header's
+     * first control, and OK opened Settings or went Home. */
+    tft.drawRoundRect(tile.x, tile.y, tile.w, tile.h, static_cast<int16_t>(l.tile / 8), fill);
+    Ui::setNextStop(tft, tile);
     Ui::ScaledRenderer icon{tft};
     icon.setScale(static_cast<float>(l.scale), static_cast<float>(l.scale));
     const int16_t cy = static_cast<int16_t>((l.tileY + l.tile / 2) / l.scale);

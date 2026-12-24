@@ -2513,11 +2513,12 @@ def check_ring_on_answers(walk: "Walk"):
             walk.fail(f"no {game} tile to open")
             continue
         # The splash goes on by itself, or by the tile's own OK: up is the
-        # game drawn, the ring off the header (on the splash, with nothing
-        # of its own, the ring is on the header's first control).
+        # game drawn, the ring off the header, and more stops than the
+        # splash's one, its icon's tile.
         def up() -> bool:
             sel = walk.s["sel"]
-            return walk.s["screen"] == game and sel >= 0 and not walk.boxes[sel]["h"]
+            own = [b for b in walk.boxes if not b["h"]]
+            return walk.s["screen"] == game and sel >= 0 and not walk.boxes[sel]["h"] and len(own) > 1
         if not walk.wait(up, 5):
             walk.fail(f"{game} does not come up with the ring on it "
                       f"(on {walk.s['screen']!r}: {walk.names()})")
@@ -2548,6 +2549,108 @@ def check_ring_on_answers(walk: "Walk"):
         return
     print("   no game came up with the ring on a control that changes what is kept", flush=True)
 
+
+# The launcher's system apps, which open with no splash.
+# A game's card is up for 1.5 s from when it is drawn: anything seen this soon
+# after the tile's OK is the card.
+SPLASH_SEEN = 1.3
+NO_SPLASH = {"About", "Expansions", "Nearby", "Profiles", "Scores", "Settings",
+             "System Info", "Wi-Fi"}
+
+
+def check_splash_by_keys(walk: "Walk"):
+    """With keys, OK while a game's opening card is up starts the game, as a
+    touch on the card does (issue 179). Every game is opened by keys; while
+    its splash is up the ring must be on the card's one stop, its icon's
+    tile, and OK there must bring the game up, never Settings or the
+    launcher. The splash had no stop of its own, so the ring was on the
+    header's first control and OK opened Settings or went Home. Then the OK
+    must not have pressed the game as well: Tic-Tac-Toe, opened again, has
+    no mark to ask about.
+
+    The card is up for 1.5 seconds from when it is drawn, so whatever is
+    seen within SPLASH_SEEN of the tile's OK is the card; a walk too slow to
+    see it then tries that game again, and only a card seen is judged."""
+    walk.at("OK on a game's splash")
+    walk.home()
+    games = [(p, n) for p, tiles in walk.pages() for n, _ in tiles if n not in NO_SPLASH]
+    tried, failed = 0, len(walk.failures)
+
+    def own() -> list:
+        return [b["b"] for b in walk.boxes if not b["h"]]
+
+    def open_tile(page: int, name: str) -> bool:
+        for at, tiles in walk.pages():
+            if at != page:
+                continue
+            box = next((b for n, b in tiles if n == name), None)
+            if box is None or not walk.go(box):
+                return False
+            walk.c.press("ok", 0.12)
+            return True
+        return False
+
+    def see_card():
+        """'card', 'header' (the card up with the ring on the header), or
+        None when the card was not seen in time."""
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < SPLASH_SEEN:
+            walk.c.settle(0.0)
+            sel = walk.s["sel"]
+            if walk.s["screen"] not in ("Launcher", "") and sel >= 0:
+                if walk.boxes[sel]["h"] and not own():
+                    return "header"
+                if not walk.boxes[sel]["h"] and len(own()) == 1:
+                    return "card"
+            time.sleep(0.03)
+        return None
+
+    for page, name in games:
+        walk.where = f"OK on the splash of {name!r}"
+        seen = None
+        for _ in range(3):
+            if not open_tile(page, name):
+                walk.fail(f"no tile {name!r} to open")
+                break
+            seen = see_card()
+            if seen is not None or walk.s["screen"] in NO_SPLASH:
+                break
+            walk.home()                          # missed it: the walk was slow
+        if walk.s["screen"] in NO_SPLASH:        # a system app opens with none
+            walk.home()
+            continue
+        if seen is None:
+            walk.home()
+            continue
+        if seen == "header":
+            walk.fail(f"{name!r}: the splash has no stop of its own, the ring is on "
+                      f"{walk.boxes[walk.s['sel']]['n']!r} in the header")
+            walk.home()
+            continue
+        title, tile = walk.s["screen"], own()
+        walk.c.press("ok", 0.12)
+        if not walk.wait(lambda: walk.s["screen"] != title or own() != tile, 3):
+            walk.fail(f"{name!r}: OK on the splash did not start the game")
+        elif walk.s["screen"] != title:
+            walk.fail(f"{name!r}: OK on the splash opened {walk.s['screen']!r}")
+        tried += 1
+        walk.c.settle(0.3)
+        walk.home()
+    if tried < 10:
+        walk.fail(f"only {tried} splashes were seen in time")
+    # The OK that started Tic-Tac-Toe did not also play its first square:
+    # opened again, it does not ask whether to carry on.
+    ttt = next(((p, n) for p, n in games if n == "Tic-Tac-Toe"), None)
+    if ttt is not None and open_tile(*ttt):
+        walk.wait(lambda: walk.s["screen"] == "Tic-Tac-Toe", 3)
+        time.sleep(1.9)
+        walk.c.settle(0.3)
+        if walk.find("Carry on") >= 0:
+            walk.fail("the OK that started Tic-Tac-Toe from its splash played a square too")
+            walk.choose("New game")
+        walk.home()
+    if len(walk.failures) == failed:
+        print(f"   OK started each of {tried} games from its splash", flush=True)
 
 def picture(path: Path) -> tuple[int, int, list[bytes]]:
     """A photograph of the program's frame: its size, and its rows from the
@@ -2827,6 +2930,7 @@ def main() -> int:
                 check_letters(walk)
                 check_carry_on_upright(walk)
                 check_ring_on_answers(walk)
+                check_splash_by_keys(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

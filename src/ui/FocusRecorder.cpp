@@ -270,6 +270,10 @@ int targets(Target* out, int max) {
             bool holdsAnother = false;
             for (const Mark& o : s_marks) {
                 if (!o.valid || &o == &m) continue;
+                /* Only a smaller card is held: of two drawn one inside the
+                 * other -- a game's icon on its tile on the splash -- each has
+                 * the other's centre, and neither was a stop (issue 179). */
+                if (static_cast<int32_t>(o.w) * o.h >= static_cast<int32_t>(m.w) * m.h) continue;
                 const int32_t cx = o.x + o.w / 2;
                 const int32_t cy = o.y + o.h / 2;
                 if (cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h) holdsAnother = true;

@@ -94,7 +94,11 @@ button if a shadow was drawn just before it, and shadowless cards count only
 where there are no buttons or four or more of them. `drawTab()`,
 `drawPagerButton()` and `RowList::drawScrollBar()` say what drawing cannot:
 a tab, a Prev or Next, a list that scrolls. A fill over a control's middle
-takes it away unless the fill sits inside it. A screen's own word comes
+takes it away unless the fill sits inside it. A card with a smaller card's
+middle inside it is the panel under that one, and not a stop; a card is
+never taken for the panel under a bigger one, or two drawn one inside the
+other -- a game's icon on its tile on the splash -- would each have the
+other's middle and neither be a stop (issue 179). A screen's own word comes
 first: `Ui::stopRuleAt()` (`Stops.h`) makes a quiet board or an overlay's
 background no stop at all, and every square of a live board a stop, the
 same rule `host/src/HostTftFocus.cpp` applies. `Stops.h` also carries the one

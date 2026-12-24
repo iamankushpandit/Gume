@@ -18,6 +18,16 @@ there -- GOLD its sparkle, KITE its bows -- and keep it on a television. A
 press brings the letters back at once, and one on another letter goes
 straight on with the next word.
 
+**With a remote, OK on a game's opening card starts the game (issue 179).**
+The card a game opens with had nothing on it for the d-pad to stop on, so
+the ring was on the header's first control: an OK pressed while the card
+was up opened Settings for the administrator, or went Home or locked the
+console for a player. The game's icon on its tile is now the card's one
+stop, and the ring comes up on it, so OK starts the game at once, as a
+touch on the card does; the header's controls are still a press of Up
+away. `walk_test.py` opens every game by keys and presses OK on its card.
+
+
 **With a remote, a game comes up on what plays it, not on its level (issue 176).**
 In Flags, State Flags, State Maps and US States the first control was the
 Level button, so the ring came up on it, and an OK too many -- the one that
