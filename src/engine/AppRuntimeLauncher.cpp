@@ -511,7 +511,7 @@ void LauncherApp::placeNotice(GameHost& host) {
     const int16_t copyEnd = static_cast<int16_t>(10 + Ui::copyrightWidth(tft));
     notice_ = NoticePlace::launcher(mode == Board::LayoutMode::Vertical, lW,
                                     static_cast<int16_t>(tft.height()),
-                                    nameEnd > copyEnd ? nameEnd : copyEnd,
+                                    NoticePlace::leftPartEnd(mode, lW, nameEnd, copyEnd),
                                     static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word)),
                                     LauncherLayout::groupLeft(mode, lW),
                                     LauncherLayout::headerHeight(mode));

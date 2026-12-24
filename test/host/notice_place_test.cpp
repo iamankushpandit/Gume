@@ -81,12 +81,22 @@ void launcher(Board::LayoutMode mode, int16_t w, int16_t h) {
     using namespace LauncherLayout;
     const Rect none{0, 0, 0, 0};
     const bool tall = mode == Board::LayoutMode::Vertical;
-    const Rect name = profileRect(mode, w);
-    /* A name of any length, down to none. */
-    for (int16_t nameW = 0; nameW <= name.w; nameW = static_cast<int16_t>(nameW + 6)) {
-        const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
+    /* A name of any length, down to none, and the console's ID beside or above
+     * it while the beacon is on. */
+    for (int16_t nameW = 0; nameW <= 99; nameW = static_cast<int16_t>(nameW + 6)) {
+        HeaderMeasures m;
+        m.timeW = 39;
+        m.batteryW = phones ? 0 : 28;
+        m.nameTextW = nameW;
+        m.nameCaptionW = static_cast<int16_t>(nameW * 6 / 11);
+        m.idW = beacon ? 32 : 0;
+        setHeaderMeasures(m);
+        const HeaderLayout::Layout& head = header(mode, w);
+        const Rect name{head.name.x, head.name.y, head.name.w, head.name.h};
+        const Rect id{head.id.x, head.id.y, head.id.w, head.id.h};
+        const int16_t nameEnd = static_cast<int16_t>(name.x + name.w);
         const int16_t copyEnd = 10 + COPYRIGHT_W;
-        const Rect r = NoticePlace::launcher(tall, w, h, nameEnd > copyEnd ? nameEnd : copyEnd,
+        const Rect r = NoticePlace::launcher(tall, w, h, NoticePlace::leftPartEnd(mode, w, nameEnd, copyEnd),
                                              10 + MARK_W, groupLeft(mode, w),
                                              headerHeight(mode)).r;
         onPanel("the launcher", r, w, h);
@@ -97,7 +107,8 @@ void launcher(Board::LayoutMode mode, int16_t w, int16_t h) {
         clear("the phone", r, phoneRect(mode, w), w, h);
         clear("the rotation lock", r, rotateRect(mode, w), w, h);
         clear("the gear", r, gear ? gearRect(mode, w) : none, w, h);
-        clear("the player's name", r, Rect{name.x, name.y, nameW, name.h}, w, h);
+        clear("the player's name", r, name, w, h);
+        clear("the console's ID", r, id, w, h);
         for (uint8_t letters = 0; letters <= 27; letters = static_cast<uint8_t>(letters + 9)) {
             const int16_t rail = railWidth(mode, w, h, letters);
             clear("the letters", r, railArea(mode, w, h, rail), w, h);
