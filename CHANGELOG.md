@@ -68,7 +68,9 @@ wide, in the theme's own ink, as in a phone's status bar. What a sign says, it
 says by its shape: Wi-Fi lights an arc for each step of signal, the clock has
 a tick once it is set and an exclamation mark until then, the card is full or
 an empty outline, and whatever is off has one slash through it. The one colour
-left is the battery's red, at 15% or below. Wi-Fi's fan is even on both sides,
+left is the battery's red, at 15% or below, and an exclamation mark beside the
+number says it as well, for themes whose red is faint and players who see
+colour differently. Wi-Fi's fan is even on both sides,
 Bluetooth's two triangles are one size, and the rotation lock is as large and
 as heavy as its neighbours, locked or not. What a finger presses has not
 moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every

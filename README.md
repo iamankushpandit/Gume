@@ -1984,8 +1984,8 @@ is not a figure anyone can read, and "how long have I got?" is a number
 question. Underneath the digits a two-pixel gauge still runs along the inside
 of the shell, so the analogue cue is there too. It is in the same ink as
 every other sign in the header until the battery is at **15%** or below, when
-shell, digits and gauge all go red: it is the only colour up there, which is
-what makes *charge me* visible across a room.
+shell and digits go red: it is the only colour up there, which is what makes
+*charge me* visible across a room.
 
 **The header's signs are one family**, as in a phone's status bar: the same
 height, the same line and the theme's own ink, on every console. Each says its
@@ -2019,9 +2019,10 @@ to 9%. The status rows around it are still laid out from its measured width,
 because a board with no battery sense shows no icon at all.
 
 At **15% or less** it turns red, and an exclamation mark stands beside the
-number in place of the gauge. A [notice](#notices) says so too, on whatever screen is
-open: *Battery low - time to charge*, and *Battery empty - plug in the
-charger* at 5%. It shows for six seconds and repeats every two minutes, so it
+number in place of the gauge, unless the console knows it is on the charger
+and shows its bolt there. A [notice](#notices) says so too, on whatever
+screen is open: *Battery low - time to charge*, and *Battery empty - plug in
+the charger* at 5%. It shows for six seconds and repeats every two minutes, so it
 stays a warning rather than becoming furniture. A board cannot tell that it is
 charging, so there the notice goes by the percentage alone and stops once the
 reading climbs back above 15%. A console that can tell shows none while it is
