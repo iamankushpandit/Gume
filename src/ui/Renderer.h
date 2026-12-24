@@ -167,9 +167,24 @@ public:
         return false;
     }
 
+    /* Part of a FILLED picture: a run of its rows or columns, `w` by `h` of
+     * this renderer's pixels. ScaledRenderer covers from edge to edge, so runs
+     * that touch here touch on the panel; a picture filled with one-pixel
+     * drawFastHLine()s has gaps at a fractional scale, and Human Body's
+     * figure was striped on the 4-inch board. A line that is meant to be a
+     * line stays drawFastHLine() or drawFastVLine(). Drawn as lines, never
+     * as a fill, so the d-pad's selector does not take it for a control. */
+    virtual void fillCells(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color) {
+        if (w <= 0 || h <= 0) return;
+        if (h <= w) {
+            for (int32_t i = 0; i < h; ++i) drawFastHLine(x, y + i, w, color);
+        } else {
+            for (int32_t i = 0; i < w; ++i) drawFastVLine(x + i, y, h, color);
+        }
+    }
+
     /* A one-bit picture (bit 7 of each byte leftmost) in `colour`, as its
-     * runs. ScaledRenderer overrides it so a run covers every panel row its
-     * logical row reaches: one-pixel lines at a fractional scale leave gaps. */
+     * runs. */
     virtual void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,
                           int16_t height, int16_t stride, uint16_t colour) {
         for (int16_t y = 0; y < height; ++y) {
@@ -180,7 +195,7 @@ public:
                 if (on && start < 0) {
                     start = x;
                 } else if (!on && start >= 0) {
-                    drawFastHLine(x0 + start, y0 + y, x - start, colour);
+                    fillCells(x0 + start, y0 + y, x - start, 1, colour);
                     start = -1;
                 }
             }

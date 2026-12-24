@@ -364,6 +364,8 @@ wrong underneath. Named here so this page lists every one.
   launcher's tiles, that their words stand inside them in every language, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to
   one tile.
+- `filled_picture_test.cpp`: a picture drawn a row or a column at a time
+  (Human Body's figure, Coin Flip's coin) has no gaps on any panel.
 - `paint_clip_test.cpp`: what a clip and a screen's own viewport come to
   together, for a notice shown as a strip.
 - `qr_test.cpp`: the phones' join codes read on a phone.

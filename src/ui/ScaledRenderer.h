@@ -281,27 +281,11 @@ public:
         return inner_.drawLettersArt(utf8, offsetX_ + x * scaleX_, offsetY_ + capTop * scaleY_,
                                      capH * rs, colour, asText);
     }
-    void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width, int16_t height,
-                  int16_t stride, uint16_t colour) override {
-        for (int16_t y = 0; y < height; ++y) {
-            const uint8_t* row = bits + y * stride;
-            const int32_t top = sy(y0 + y);
-            const int32_t rows = sy(y0 + y + 1) - top;
-            if (rows <= 0) {
-                continue;
-            }
-            int16_t start = -1;
-            for (int16_t x = 0; x <= width; ++x) {
-                const bool on = x < width && ((row[x >> 3] >> (7 - (x & 7))) & 1u) != 0;
-                if (on && start < 0) {
-                    start = x;
-                } else if (!on && start >= 0) {
-                    const int32_t left = sx(x0 + start);
-                    inner_.fillRect(left, top, sx(x0 + x) - left, rows, colour);
-                    start = -1;
-                }
-            }
-        }
+    /* From where the first cell's edge lands to where the edge after the last
+     * one does, so neighbouring runs meet: no gap, whatever the scale. */
+    void fillCells(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color) override {
+        const int32_t left = sx(x), top = sy(y);
+        inner_.fillCells(left, top, sx(x + w) - left, sy(y + h) - top, color);
     }
 
     void setTextDatum(uint8_t datum) override { inner_.setTextDatum(datum); }

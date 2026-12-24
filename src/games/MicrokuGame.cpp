@@ -387,13 +387,16 @@ void MicrokuGame::renderDynamic(AppContext& host) {
         const bool thickRow = i % boxRows_ == 0;
         const int16_t x = first.x + i * cell;
         const int16_t y = first.y + i * cell;
-        tft.drawFastVLine(x, first.y, gridSize, thickCol ? LINE : TFT_DARKGREY);
+        /* A box's line is two cells thick, and one line on every panel. */
         if (thickCol) {
-            tft.drawFastVLine(x + 1, first.y, gridSize, LINE);
+            tft.fillCells(x, first.y, 2, gridSize, LINE);
+        } else {
+            tft.drawFastVLine(x, first.y, gridSize, TFT_DARKGREY);
         }
-        tft.drawFastHLine(first.x, y, gridSize, thickRow ? LINE : TFT_DARKGREY);
         if (thickRow) {
-            tft.drawFastHLine(first.x, y + 1, gridSize, LINE);
+            tft.fillCells(first.x, y, gridSize, 2, LINE);
+        } else {
+            tft.drawFastHLine(first.x, y, gridSize, TFT_DARKGREY);
         }
     }
 

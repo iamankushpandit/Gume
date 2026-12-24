@@ -74,6 +74,15 @@ boards' and the PC build's, to the tiles of 320x240, 341x256, 426x240,
 left a strip of the old tiles' colour in the gaps between them; it no longer
 does.
 
+**Human Body's figure is whole on the 4-inch board (issue 172).** The figure
+is drawn a row at a time, and at 480x320 a row of the picture is one or two
+rows of the panel, so every third one stayed ground and the body came out
+striped. A filled picture's rows now go from edge to edge and meet. Coin
+Flip's coin had the same gaps, down instead of across, and is whole too, and
+so are the hollows' shade in Mancala and the box lines in Microku. At 320x240
+nothing moves. `test/host/filled_picture_test.cpp` holds it on every panel
+shape.
+
 **Every quiz shows how far the next level is (issue 161).** Six dots stand
 beside the level: a right answer fills one, a miss empties two, and the
 sixth is the next level. Where a line is free the screen says it in words

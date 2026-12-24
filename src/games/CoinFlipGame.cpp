@@ -231,8 +231,7 @@ void CoinFlipGame::drawCoin(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t r
             continue;
         }
         const bool rim = (dx == -halfWidth || dx == halfWidth);
-        tft.drawFastVLine(cx + dx, cy - halfH, static_cast<int16_t>(2 * halfH + 1),
-                          rim ? coinEdge() : coinFace());
+        tft.fillCells(cx + dx, cy - halfH, 1, 2 * halfH + 1, rim ? coinEdge() : coinFace());
     }
     tft.drawFastVLine(cx - halfWidth, cy - 4, 9, coinEdge());
     tft.drawFastVLine(cx + halfWidth, cy - 4, 9, coinEdge());

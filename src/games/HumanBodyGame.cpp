@@ -105,7 +105,7 @@ void drawBody(Ui::Renderer& tft, int16_t grow, uint16_t c) {
             if (on && start == NO_RUN) {
                 start = x;
             } else if (!on && start != NO_RUN) {
-                tft.drawFastHLine(OX + start, OY + y, x - start, c);
+                tft.fillCells(OX + start, OY + y, x - start, 1, c);
                 start = NO_RUN;
             }
         }
@@ -143,8 +143,8 @@ void drawArt(Ui::Renderer& tft, const HumanBodyArt::PartArt& a, int picture, int
                 start = x;
             } else if (!on && start >= 0) {
                 const int16_t len = static_cast<int16_t>(x - start);
-                tft.drawFastHLine(OX + a.x + start, OY + a.y + y, len, c);
-                if (a.mirror) tft.drawFastHLine(OX + MIRROR - (a.x + x - 1), OY + a.y + y, len, c);
+                tft.fillCells(OX + a.x + start, OY + a.y + y, len, 1, c);
+                if (a.mirror) tft.fillCells(OX + MIRROR - (a.x + x - 1), OY + a.y + y, len, 1, c);
                 start = -1;
             }
         }
