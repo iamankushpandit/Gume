@@ -2117,10 +2117,11 @@ class WordSearchPlay:
         dots = [row[i:i + 3] for row in inside for i in range(0, len(row), 3)]
         return max(set(dots), key=dots.count)
 
-    def find(self, check: bool) -> bool:
+    def find(self, check: bool, onward: bool = False) -> bool:
         """Mark one word by its two ends, and Check where there is one; true
         when its picture came out in each of its own boxes, over nothing else
-        of the grid, and the letters came back."""
+        of the grid, and the letters came back. With `onward` they are sent
+        away by a press on another letter, which has to be held by it."""
         walk = self.walk
         cells = self.cells()
         others = [box for _, box in cells.values()]
@@ -2143,8 +2144,9 @@ class WordSearchPlay:
             if not walk.wait(scratched, 4.0):
                 continue                     # found before, or not one of this grid's
             pictures = out[1]
-            if check:                        # a press ends it; else it ends by itself
-                self.press(boxes[1])
+            held = next(box for box in others if box not in boxes) if onward else None
+            if check or held:                # a press ends it; else it ends by itself
+                self.press(held or boxes[1])
 
             def letters() -> bool:
                 out[:] = self.photograph(boxes)
@@ -2157,7 +2159,12 @@ class WordSearchPlay:
                 walk.fail(f"{word}'s boxes do not come back as letters of a found word: {colours}")
             if self.control("Next") or self.control("Play again"):
                 return True                  # that was the last of them
+            if held and self.ground(self.inside(out[1], held)) == self.ground(self.inside(pictures, held)):
+                walk.fail(f"{word}: the press that sent its pictures away did not mark the letter at {held}")
+                return False
             for box in others:
+                if box == held:
+                    continue
                 same = self.inside(pictures, box) == self.inside(out[1], box)
                 if same == (box in boxes):
                     walk.fail(f"{word}: the box at {box} " + ("shows no picture" if same else "is not the word's, and is painted over"))
@@ -2174,6 +2181,7 @@ def word_search(walk: "Walk", way: str):
     game = WordSearchPlay(walk, way)
     if game.open("1 player"):
         game.find(check=False)
+        game.find(check=False, onward=True)
     if game.open("No list") and game.find(check=True):
         if game.control("Done"):
             game.press(game.control("Done"))

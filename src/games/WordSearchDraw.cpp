@@ -233,13 +233,12 @@ void WordSearchGame::renderDynamic(AppContext& host) {
     canvasH_ = static_cast<int16_t>(tft.height());
     if (phase_ == Phase::Choose || phase_ == Phase::Result) return;   // drawn whole, above
 
-    const bool all = !drawnGrid_;
-    if (all) {
+    if (!drawnGrid_) {
         const Rect a = layout().area;
         tft.fillRect(a.x, a.y, a.w, a.h, Ui::bg());
         memset(drawnLook_, Stale, sizeof(drawnLook_));
         drawnGrid_ = true;
-        drawnStrokes_ = 0;
+        scratched_.none();
     }
     /* A cell repaints when its look changed. */
     for (uint8_t r = 0; r < puzzle_.rows; ++r) {
@@ -250,7 +249,7 @@ void WordSearchGame::renderDynamic(AppContext& host) {
             drawnLook_[r][c] = look;
         }
     }
-    if (picturesUp()) drawPictures(tft, all);
+    if (picturesUp()) drawPictures(tft);
 
     if (two_) {
         renderPanelTwo(tft);

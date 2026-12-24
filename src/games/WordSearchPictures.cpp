@@ -22,36 +22,46 @@ namespace WS = WordSearch;
 namespace WP = WordPictures;
 }  // namespace
 
-/* A word has just been found, read from one cell to another. The red line and
- * anything held go. */
+/* A word has just been found: its first letter's cell and its last's, so that
+ * it is scratched in the order it reads whichever end was marked first. The
+ * red line and anything held go. */
 void WordSearchGame::openPictures(uint16_t word, uint8_t from, uint8_t to) {
     picture_ = WP::pictureOf(WS::WORDS[word]);
     if (picture_ == nullptr) return;
     pictureRun_ = WS::runOf(from, to, WS::MAX_COLS);
     pictureStart_ = millis();
     strokesDue_ = 0;
-    drawnStrokes_ = 0;
+    scratched_.none();
     wrongFrom_ = wrongTo_ = NONE;
     anchor_ = dragTo_ = NONE;
     dragging_ = false;
     markDirty();
 }
 
-/* False once the letters are due back. A press brings every picture out at
- * once; a press with all of them out ends it, and so does time. */
-bool WordSearchGame::tickPictures(const TouchPoint& touch, uint32_t now) {
-    const uint32_t out = WS::scratchedAt(pictureRun_.boxes);
-    uint32_t ran = now - pictureStart_;
-    if (touch.justPressed) {
-        if (ran >= out) ran = out + WS::ENJOY_MS;
-        else pictureStart_ = now - (ran = out);
+void WordSearchGame::openPictures(const WS::Placed& w) {
+    openPictures(w.word, static_cast<uint8_t>(w.row * WS::MAX_COLS + w.col),
+                 static_cast<uint8_t>(w.endRow() * WS::MAX_COLS + w.endCol()));
+}
+
+/* Which of the word's boxes a cell is, or NONE. */
+uint8_t WordSearchGame::pictureBox(uint8_t cell) const {
+    for (uint8_t i = 0; picturesUp() && i < pictureRun_.boxes; ++i) {
+        if (pictureRun_.cell(i) == cell) return i;
     }
-    if (ran >= out + WS::ENJOY_MS) {
+    return NONE;
+}
+
+/* False once the letters are due back: their time is up, or anything was
+ * pressed. */
+bool WordSearchGame::tickPictures(const TouchPoint& touch, uint32_t now) {
+    const uint32_t ran = now - pictureStart_;
+    if (touch.justPressed || ran >= WS::scratchedAt(pictureRun_.boxes) + WS::ENJOY_MS) {
         closePictures(now);
         return false;
     }
     strokesDue_ = WS::strokesDue(ran, pictureRun_.boxes);
-    if (drawnStrokes_ < strokesDue_) markDirty();
+    uint8_t box, stroke;
+    if (scratched_.next(strokesDue_, box, stroke)) markDirty();
     return true;
 }
 
@@ -59,31 +69,21 @@ bool WordSearchGame::tickPictures(const TouchPoint& touch, uint32_t now) {
  * lit when the word was found has this time added, so it is not spent. */
 void WordSearchGame::closePictures(uint32_t now) {
     if (hintCell_ != NONE) hintUntil_ += now - pictureStart_;
-    for (uint8_t i = 0; i < pictureRun_.boxes && drawnStrokes_ > i * WS::STROKES; ++i) {
+    for (uint8_t i = 0; i < pictureRun_.boxes; ++i) {
         const uint8_t cell = pictureRun_.cell(i);
-        drawnLook_[cell / WS::MAX_COLS][cell % WS::MAX_COLS] = Stale;
+        if (scratched_.any(i)) drawnLook_[cell / WS::MAX_COLS][cell % WS::MAX_COLS] = Stale;
     }
     picture_ = nullptr;
     markDirty();
 }
 
-/* The strokes that are due and not yet on the panel, a box's worth in one
- * frame at the most -- or `all` of them, when the grid under them has just
- * been painted afresh, or the pictures would be seen to come out again. */
-void WordSearchGame::drawPictures(Ui::Renderer& tft, bool all) {
-    while (drawnStrokes_ < strokesDue_) {
-        const uint8_t box = drawnStrokes_ / WS::STROKES, first = drawnStrokes_ % WS::STROKES;
-        const uint8_t left = static_cast<uint8_t>(strokesDue_ - box * WS::STROKES);
-        const uint8_t last = left < WS::STROKES ? left : WS::STROKES;
-        scratch(tft, pictureRun_.cell(box), first, last);
-        drawnStrokes_ = static_cast<uint8_t>(box * WS::STROKES + last);
-        if (!all) return;
-    }
-}
-
-/* One cell's strokes, from `first` up to `last`, in the panel's own pixels:
- * a row of each at a time, so nothing has to be kept. */
-void WordSearchGame::scratch(Ui::Renderer& tft, uint8_t cell, uint8_t first, uint8_t last) const {
+/* The next stroke, in the panel's own pixels, a row of it at a time. One and
+ * no more, so a frame costs the same whatever it has to catch up with; the
+ * host test counts it. */
+void WordSearchGame::drawPictures(Ui::Renderer& tft) {
+    uint8_t box, stroke;
+    if (!scratched_.next(strokesDue_, box, stroke)) return;
+    const uint8_t cell = pictureRun_.cell(box);
     const Rect r = cellRect(cell / WS::MAX_COLS, cell % WS::MAX_COLS);
     int16_t x = r.x, y = r.y, w = r.w, h = r.h;
     tft.toPanel(x, y, w, h);
@@ -91,15 +91,18 @@ void WordSearchGame::scratch(Ui::Renderer& tft, uint8_t cell, uint8_t first, uin
     const int16_t fine = panel.finePixels();
     w = static_cast<int16_t>(w * fine);
     h = static_cast<int16_t>(h * fine);
-    const WP::Place at = WP::placeIn(picture_, w, h, Ui::text(), Ui::surface());
+    if (!drawing_.is(picture_, w, h, Ui::text(), Ui::surface())) {
+        drawing_.make(picture_, w, h, Ui::text(), Ui::surface());
+    }
     uint16_t dots[WP::ROW_MAX];
     for (int16_t row = 0; row < h; ++row) {
-        const int16_t to = WS::scratchedTo(last, row, w, h);
-        for (int16_t from = WS::scratchedTo(first, row, w, h); from < to;) {
+        const int16_t to = WS::scratchedTo(stroke + 1, row, w, h);
+        for (int16_t from = WS::scratchedTo(stroke, row, w, h); from < to;) {
             const int16_t end = to - from > WP::ROW_MAX ? static_cast<int16_t>(from + WP::ROW_MAX) : to;
-            WP::row(picture_, at, row, from, end, dots);
+            drawing_.row(row, from, end, dots);
             panel.drawFineRow(x * fine + from, y * fine + row, dots, static_cast<uint16_t>(end - from));
             from = end;
         }
     }
+    scratched_.drew(box);
 }

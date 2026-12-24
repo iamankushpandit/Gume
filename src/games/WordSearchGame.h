@@ -13,6 +13,7 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "WordPictures.h"
 #include "WordSearchCourse.h"
 #include "WordSearchNoList.h"
 #include "WordSearchTurns.h"
@@ -100,10 +101,11 @@ private:
      * (WordSearchPictures.cpp). */
     bool picturesUp() const { return picture_ != nullptr; }
     void openPictures(uint16_t word, uint8_t from, uint8_t to);
+    void openPictures(const WordSearch::Placed& word);
+    uint8_t pictureBox(uint8_t cell) const;
     bool tickPictures(const TouchPoint& touch, uint32_t now);
     void closePictures(uint32_t now);
-    void drawPictures(Ui::Renderer& tft, bool all);
-    void scratch(Ui::Renderer& tft, uint8_t cell, uint8_t first, uint8_t last) const;
+    void drawPictures(Ui::Renderer& tft);
 
     /* Geometry, from the puzzle's shape; every rectangle derives from these. */
     WordSearch::Layout layout() const;
@@ -168,12 +170,16 @@ private:
     uint32_t until_ = 0;           // when a finished puzzle gives way
 
     /* The word being scratched: its picture's bytes (nullptr while there is
-     * none), its cells, when it was found, and how many strokes there should be and are. */
+     * none), its cells, when it was found, and how many
+     * strokes there should be and which there are. drawing_ is the picture read
+     * out of its bytes, about 2 KB, kept so that no stroke reads it again; the
+     * games share one arena as big as the largest, so it costs no RAM. */
     const uint8_t* picture_ = nullptr;
     WordSearch::Run pictureRun_ = {0, 1, 0};
     uint32_t pictureStart_ = 0;
     uint8_t strokesDue_ = 0;
-    uint8_t drawnStrokes_ = 0;
+    WordSearch::Scratched scratched_;
+    WordPictures::Drawing drawing_;
 
     /* Two players. given_ is the words the line now shown red gave away,
      * liftedAt_ when a drag's finger came up: its line is judged

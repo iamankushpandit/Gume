@@ -145,8 +145,8 @@ def _from(op, a, x, y):
 
 
 def picture(data, w, h, ink, ground):
-    """A picture in a box of `w` by `h` pixels, as WordPictures.h's placeIn()
-    and row() draw it."""
+    """A picture in a box of `w` by `h` pixels, as WordPictures.h's Drawing
+    draws it."""
     all_ = shapes(data, w >= BIG and h >= BIG)
     boxes = []
     for op, flags, a in all_:

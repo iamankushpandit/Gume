@@ -67,7 +67,7 @@ void WordSearchGame::judgeNoList(AppContext& host) {
     finds_.add(seen.find);
     if (seen.what == WS::Seen::Hidden) {
         found_ = static_cast<uint8_t>(found_ | (1u << seen.word));
-        openPictures(puzzle_.words[seen.word].word, seen.find.from, seen.find.to);
+        openPictures(puzzle_.words[seen.word]);
     } else {
         /* A word nobody hid has a picture too, if it is one of the words. */
         char text[WS::MAX_COLS + 1];

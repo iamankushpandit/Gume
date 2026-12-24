@@ -100,7 +100,7 @@ void WordSearchGame::judgeTwo(AppContext& host) {
         sayWord_ = firstWord(j.words);
         host.playSound(Sound::Coin);
         startBeat(Say::Found, FOUND_MS);
-        openPictures(puzzle_.words[sayWord_].word, from, to);
+        openPictures(puzzle_.words[sayWord_]);
         return;
     case WS::Verdict::Extra:
     case WS::Verdict::NoWord:

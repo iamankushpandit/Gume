@@ -51,6 +51,31 @@ constexpr uint8_t strokesDue(uint32_t ran, uint8_t boxes) {
                                        : static_cast<uint8_t>(1 + (ran - SCRATCH_AFTER_MS) / STROKE_MS);
 }
 
+/* Which strokes are on the panel, box by box. One is drawn in a frame and no
+ * more, whatever is behind: a grid painted afresh, a late frame or the
+ * selector's ring lifted off a box only makes boxes wait their turn, as the
+ * green letters they are. */
+class Scratched {
+public:
+    void none() { for (uint8_t& d : done_) d = 0; }
+    void again(uint8_t box) { done_[box] = 0; }
+    bool any(uint8_t box) const { return done_[box] != 0; }
+    /* The next stroke wanted, with `due` made over the word; false for none. */
+    bool next(uint8_t due, uint8_t& box, uint8_t& stroke) const {
+        for (box = 0; box < MAX_BOXES && box * STROKES < due; ++box) {
+            const uint8_t want = static_cast<uint8_t>(due - box * STROKES);
+            stroke = done_[box];
+            if (stroke < (want < STROKES ? want : STROKES)) return true;
+        }
+        return false;
+    }
+    void drew(uint8_t box) { ++done_[box]; }
+
+private:
+    static constexpr uint8_t MAX_BOXES = 10;       // the longest side of a grid
+    uint8_t done_[MAX_BOXES] = {};
+};
+
 /* Where row `y` of a box `w` by `h` is once `strokes` have been made: rubbed
  * clean from its left edge up to here. A slanting line, and a ragged one, as
  * a coin leaves it; each stroke takes what lies between two of them, so no

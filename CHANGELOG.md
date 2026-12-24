@@ -15,7 +15,8 @@ no list and for two, and it replaces the card that covered the grid. The
 boxes are as small as 18 pixels, so a picture is worked out pixel by pixel
 rather than drawn small, and 22 of the 159 leave out what only crowds them
 there -- GOLD its sparkle, KITE its bows -- and keep it on a television. A
-press brings every picture out at once, and the next one the letters.
+press brings the letters back at once, and one on another letter goes
+straight on with the next word.
 
 **With a remote, a game comes up on what plays it, not on its level (issue 176).**
 In Flags, State Flags, State Maps and US States the first control was the

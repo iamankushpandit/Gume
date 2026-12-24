@@ -129,8 +129,7 @@ void WordSearchGame::pick(AppContext& host, uint8_t from, uint8_t to) {
     }
     found_ = static_cast<uint8_t>(found_ | (1u << word));
     const WS::Placed& w = puzzle_.words[word];
-    openPictures(w.word, static_cast<uint8_t>(w.row * WS::MAX_COLS + w.col),
-                 static_cast<uint8_t>(w.endRow() * WS::MAX_COLS + w.endCol()));
+    openPictures(w);
     if (hintCell_ != NONE) {
         if (hintCell_ == w.row * WS::MAX_COLS + w.col) hintCell_ = NONE;
     }
@@ -195,12 +194,14 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
      * moved to the next control, it would leave an OK too many on Hint. */
     Ui::setBoardStops(gridRect(), phase_ == Phase::Play || picturesUp());
     if (picturesUp()) {
-        /* Nothing is played until the letters are back; the press that brings
-         * them does nothing else. */
+        /* Any press brings the letters back. On one of the word's own boxes
+         * that is all it does; anywhere else it is also the press it is, for
+         * whoever's turn it is now. */
+        const bool own = touch.justPressed && pictureBox(cellAt(touch.x, touch.y)) != NONE;
         if (tickPictures(touch, now)) return;
-        if (phase_ == Phase::Beat) until_ = now;
+        if (phase_ == Phase::Beat) endBeat(host);
         if (phase_ == Phase::Done) until_ = now + DONE_MS;
-        return;
+        if (own || !touch.justPressed || phase_ == Phase::Result) return;
     }
     if (noList_ && phase_ == Phase::Done) {
         updateNoListDone(host, touch);
@@ -302,11 +303,7 @@ bool WordSearchGame::repaintUnderRing(AppContext& host, const Rect& box) {
     if (cell == NONE) return false;
     const uint8_t r = cell / WS::MAX_COLS, c = cell % WS::MAX_COLS;
     drawCell(host.display(), r, c, lookOf(r, c));
-    for (uint8_t i = 0; picturesUp() && i * WS::STROKES < drawnStrokes_; ++i) {
-        if (cell != pictureRun_.cell(i)) continue;
-        const uint8_t strokes = static_cast<uint8_t>(drawnStrokes_ - i * WS::STROKES);
-        scratch(host.display(), cell, 0, strokes < WS::STROKES ? strokes : WS::STROKES);
-    }
+    if (pictureBox(cell) != NONE) scratched_.again(pictureBox(cell));   // its picture comes out again
     return true;
 }
 #endif

@@ -921,20 +921,29 @@ those free in the word's own boxes, from bytes in `WordPictures.h`'s format.
   come back, because another word may cross them. When each stroke is due and
   which pixels it takes is `WordSearchScratch.h`, pure. Every word has its
   own drawing: `word_search_pictures_test.cpp` fails on a word with none, so a
-  word added to `WORDS` is drawn in the same commit. Six things are
+  word added to `WORDS` is drawn in the same commit. Eight things are
   load-bearing:
   - **Only the word's own boxes are painted, and each pixel of one goes from
-    letter to picture once.** At most one box is worked on in a frame. The
-    letters come back as any cell does, by its look (`Stale`), so a box two
-    words share has the colour it has by then. Only a grid painted afresh
-    puts every picture back at once.
+    letter to picture once.** The letters come back as any cell does, by
+    its look (`Stale`), so a box two words share has the colour it has by
+    then.
+  - **A frame draws one stroke and no more** (`Scratched::next()`), whatever
+    it has to catch up with: after a grid painted afresh, or the selector's
+    ring lifted off a box, the boxes wait their turn as green letters. The
+    picture is read out of its bytes once a word (`WordPictures::Drawing`, a
+    member, about 2 KB of the games' arena), a shape is asked only about the
+    pixels its box reaches, and a root is taken only beside an edge. The
+    host test counts all three in every path and holds them to a limit.
+  - **One press ends it.** On one of the word's own boxes that is all the
+    press does; anywhere else it is also the press it is, so a fast player
+    goes straight on. For two, the turn has passed by then.
   - **A picture is bytes, not code and not an image** (`WordPictures.h`): a
     few shapes in a 100 x 100 box, about 112 bytes. The drawings are in
     `WordPicturesAnimals.h`, `...Food.h`, `...Things.h` and `...Sky.h`, and
     `WordPictureTable.h` says which word each is.
   - **A box is 18 pixels at its smallest, so a picture is worked out, never
-    drawn small**: `WordPictures::row()` gives each pixel its share of every
-    shape that covers part of it, a row at a time with nothing kept between.
+    drawn small**: `Drawing::row()` gives each pixel its share of every
+    shape that covers part of it, a row at a time.
     Hard-edged circles and triangles at that size are not a crab. It goes to
     the panel's own pixels through `Renderer::drawFineRow()`, so the canvas
     stretching it does not blur it and a television gets a smooth one.
