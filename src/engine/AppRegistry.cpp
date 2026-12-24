@@ -227,7 +227,7 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
      * marked for translation here, as its title is on the screen itself:
      * the catalogue of strings reads this table without the entries that
      * only some images have. */
-    systemApp("expansions", "Expansions", Lang::key("Games from a card."), LauncherIcon::SystemInfo,
+    systemApp("expansions", "Expansions", Lang::key("Games from a card."), LauncherIcon::Expansions,
               expansions, APP_CAP_NONE, true),
 #endif
 };

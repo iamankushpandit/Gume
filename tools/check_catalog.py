@@ -16,7 +16,7 @@ in its own `.cpp`, including launcher order, icon and default visibility.
 
 It is still possible to drift: a merge can duplicate an index, leave registry
 order mismatched with metadata order, point the wrong icon at a game, expose a
-playable game to the privileged host API, register a system app without its
+playable game to the privileged host API, give two tiles one icon, register a system app without its
 capabilities, or leave `PLAYABLE_APP_COUNT` out of sync with the actual
 registry entries. This check keeps that from shipping silently.
 
@@ -86,6 +86,27 @@ def course_key(game_id):
         h ^= byte
         h = (h * 16777619) & 0xFFFFFFFF
     return (((h >> 16) ^ (h & 0xFFFF)) & 0x3FFF) or 1
+
+
+# The entry a card's game is played in: neverATile() in AppRegistry.cpp keeps
+# it off the launcher in every build, so its icon is never beside another.
+NEVER_A_TILE = ("wasm",)
+
+
+def system_icons(registry):
+    """(id, icon) of every system app, the two that only a build with games
+    from a card has included: system_apps() leaves those out, and it was one
+    of them, Expansions, that shipped with System Info's icon."""
+    table = registry.split("const AppDefinition APP_REGISTRY", 1)[1]
+    return re.findall(r'systemApp\(\s*"(\w+)"[^;]*?LauncherIcon::(\w+)', table)
+
+
+def shared_icons(tiles):
+    """The icons more than one of these (id, icon) pairs has."""
+    by_icon = {}
+    for app_id, icon in tiles:
+        by_icon.setdefault(icon, []).append(app_id)
+    return {icon: ids for icon, ids in by_icon.items() if len(ids) > 1}
 
 
 def check(problems):
@@ -227,6 +248,25 @@ def check(problems):
         if "APP_CAP_" not in app.capabilities or app.capabilities == "APP_CAP_NONE":
             problems.append(
                 "system app '%s' has no explicit capability declaration" % app.id)
+
+    # 7b. No two tiles have one icon: a player finds a tile by its shape. (A
+    # game from a card is not in the registry. It has the Dice icon and the
+    # card mark in the tile's corner, and is not judged here.)
+    icons = system_icons(registry)
+    entries = len(re.findall(r'\bsystemApp\(\s*"', registry))
+    if len(icons) != entries or not {app.id for app in systems} <= {i for i, _ in icons}:
+        problems.append("AppRegistry.cpp: read %d of %d system apps' icons" % (len(icons), entries))
+    for app_id in NEVER_A_TILE:
+        if 'strcmp(app.systemId, "%s") == 0) return true;' % app_id not in registry:
+            problems.append(
+                "'%s' is left out of the icon check as never a tile, and neverATile() "
+                "in AppRegistry.cpp no longer says so" % app_id)
+    tiles = [(app.id, app.icon) for app in apps] + [t for t in icons if t[0] not in NEVER_A_TILE]
+    for icon, ids in sorted(shared_icons(tiles).items()):
+        problems.append(
+            "%s share LauncherIcon::%s: two tiles that look the same. Draw one of "
+            "them an icon of its own in src/ui/LauncherIcons.cpp."
+            % (" and ".join("'%s'" % i for i in ids), icon))
 
     # 8. Every game has one subject, or the first-time setup's sets of games
     # leave it out of the one it belongs in (GameSubjects::of() files a game

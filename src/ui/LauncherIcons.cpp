@@ -684,6 +684,7 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillTriangle(cx, cy + 8, cx + 16, cy - 1, cx + 12, cy + 7, snow());
             tft.fillCircle(cx, cy - 12, 6, amber());
             tft.fillCircle(cx, cy - 12, 2, ink());
+            break;
         case LauncherIcon::HumanBody:
             /* A whole figure -- head, body, arms apart, two legs -- with a
              * heart on its chest. Rule 5: Profiles is two head-and-shoulders
@@ -698,6 +699,7 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillCircle(cx, cy - 2, 2, coral());
             tft.fillCircle(cx + 4, cy - 2, 2, coral());
             tft.fillTriangle(cx - 2, cy - 1, cx + 6, cy - 1, cx + 2, cy + 4, coral());
+            break;
         case LauncherIcon::Animals:
             /* A paw print: four toes over a pad. Rule 5: nothing else in the
              * set is a cluster of loose blobs round a bigger one -- Cinnamon
@@ -763,6 +765,25 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
                 const int16_t r = static_cast<int16_t>(2 + i * 2);
                 tft.drawCircle(cx, cy + 2, r, Ui::rgb(255, 226, 90));
             }
+            break;
+
+        case LauncherIcon::Expansions:
+            /* A memory card, its corner cut and its contacts along the top,
+             * with a plus on it: more games, from a card. Rule 5: Memory's
+             * two cards are playing cards, whole and side by side, and
+             * System Info is a screen on a stand. No play arrow: this tile
+             * lists what a card brought and starts nothing. Not SdMark made
+             * bigger either -- that one says a card is in, this one says
+             * more. The gap round the plus is the tile's own colour. */
+            tft.fillRoundRect(cx - 16, cy - 17, 26, 34, RADIUS, snow());
+            tft.fillTriangle(cx + 1, cy - 17, cx + 9, cy - 17, cx + 9, cy - 9, fill);
+            for (uint8_t i = 0; i < 3; ++i) {
+                tft.fillRect(static_cast<int16_t>(cx - 12 + i * 5), cy - 13, 3, 6, ink());
+            }
+            tft.fillCircle(cx + 8, cy + 8, 10, fill);
+            tft.fillCircle(cx + 8, cy + 8, 8, amber());
+            tft.fillRect(cx + 4, cy + 7, 9, 3, ink());
+            tft.fillRect(cx + 7, cy + 4, 3, 9, ink());
             break;
     }
 }

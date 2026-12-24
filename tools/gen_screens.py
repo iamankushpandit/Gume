@@ -2456,6 +2456,16 @@ def launcher_icon(d, icon, cx, cy, fill):
             d.rectangle([x + 2, cy - 6, x + 7, cy + 2], fill=(120, 200, 255))
         for r in (2, 4, 6):
             d.ellipse([cx - r, cy + 2 - r, cx + r, cy + 2 + r], outline=(255, 226, 90))
+    elif icon == "Expansions":
+        # A memory card, its corner cut, with a plus on it.
+        _irr(d, cx - 16, cy - 17, 26, 34, ICON_RADIUS, ICON_SNOW)
+        d.polygon([(cx + 1, cy - 17), (cx + 9, cy - 17), (cx + 9, cy - 9)], fill=fill)
+        for i in range(3):
+            d.rectangle([cx - 12 + i * 5, cy - 13, cx - 10 + i * 5, cy - 8], fill=ICON_INK)
+        _idisc(d, cx + 8, cy + 8, 10, fill)
+        _idisc(d, cx + 8, cy + 8, 8, ICON_AMBER)
+        d.rectangle([cx + 4, cy + 7, cx + 12, cy + 9], fill=ICON_INK)
+        d.rectangle([cx + 7, cy + 4, cx + 9, cy + 12], fill=ICON_INK)
     else:
         # Loud, rather than a circle. A silent placeholder is exactly how every
         # launcher still came to show art the device never draws. If a game
@@ -9204,7 +9214,7 @@ def setup_tour_cards(w=W, h=H):
     games, systems = launcher_order()
     key = lambda t: (_rail_key(t) == "#", _rail_key(t), t.upper())
     tiled = [(a.title, a.subtitle, a.icon) for a in systems]
-    tiled.append(("Expansions", "Games from a card.", "SystemInfo"))
+    tiled.append(("Expansions", "Games from a card.", "Expansions"))
     tiled.sort(key=lambda t: key(t[0]))
     cols, rows = (2, 2) if tall else (2, 3)
     per = cols * rows

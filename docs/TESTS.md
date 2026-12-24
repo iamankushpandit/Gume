@@ -307,7 +307,9 @@ wrong underneath. Named here so this page lists every one.
 - `check_docs.py` keeps the documents, this page included, true to the tree.
 - `dirty_rows_test.cpp` and `screen_arena_test.cpp`: what the PC panel
   redraws, and the system screens' memory.
-- `launcher_icons_test.cpp`, `letter_rail_test.cpp`: the launcher's tiles.
+- `launcher_icons_test.cpp`, `letter_rail_test.cpp`: the launcher's tiles, and
+  that no icon draws another over itself; `check_catalog.py` keeps one icon to
+  one tile.
 - `qr_test.cpp`: the phones' join codes read on a phone.
 - `test_switches_test.py`: the variables a test sets -- one makes the program
   log the words on the screen, players' names among them -- do nothing in a
