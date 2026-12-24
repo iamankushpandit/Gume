@@ -24,7 +24,10 @@
 // or another list of players; taking a game back says how long it was away
 // and forgets it; building a different game in the arena forgets the one it
 // replaced, and building the same one again does not; a game from a card run
-// between two visits to a built-in game leaves that game kept.
+// between two visits to a built-in game leaves that game kept; and building a
+// game ends a kept one only when the arena holds another game that is kept
+// (keepsAnother(), which a screen in front of a game asks before it builds
+// the game to learn which way up it is played).
 #include "engine/KeptGames.h"
 
 #include <cstdint>
@@ -132,6 +135,22 @@ void testCardGameBetween() {
     CHECK(t.arena() == 6, "the arena does not hold the game just built");
 }
 
+/* A screen in front of a game may build it to ask which way up it is played
+ * only where that ends nothing kept (issue 168). */
+void testKeepsAnother() {
+    Table t;
+    CHECK(!t.keepsAnother(3), "an empty arena keeps a game");
+    t.built(3);
+    CHECK(!t.keepsAnother(7), "a game in the arena that nobody left with anything is kept");
+    t.left(3, Keep::Ask, PROFILE, EPOCH, 10);
+    CHECK(t.keepsAnother(7), "building another game would end the kept one, and keepsAnother() says no");
+    CHECK(!t.keepsAnother(3), "the kept game itself is another");
+    t.left(3, Keep::Quietly, PROFILE + 1, EPOCH, 20);
+    CHECK(t.keepsAnother(7), "a game kept for another player is not counted as kept");
+    t.take(3, 30);
+    CHECK(!t.keepsAnother(7), "a game taken up again is still counted as kept");
+}
+
 }  // namespace
 
 int main() {
@@ -141,6 +160,7 @@ int main() {
     testTake();
     testArenaReplaces();
     testCardGameBetween();
+    testKeepsAnother();
     if (failures) {
         std::printf("%d of %d checks FAILED\n", failures, checks);
         return 1;

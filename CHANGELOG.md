@@ -30,6 +30,16 @@ to 27, changing player from 7 to 5, and playing the same game again from 4
 to 2. `walk_consoles_test.py` holds the setup to its count, with five
 presses to spare.
 
+**Carry on? stands the way its game does (issue 168).** On a console held
+upright, the question asked on the way back into a game played upright --
+Flags, Math and the other games that turn with the console -- lay on its side,
+and so did an invitation's Play ...? in front of one. The splash before it already
+turned with its game; the question now does too. An invitation to a game
+other than the one kept is still asked lying down, because finding out which
+way that game is played would end the kept one. `kept_games_test.cpp` and a
+step of `walk_test.py` held upright hold it.
+
+
 **The signs in every header are one family (issues 149, 150, 152 and 153).**
 The padlock, speaker, phone, rotation lock, gear, Home, card, sync check,
 Bluetooth, Wi-Fi and battery were 13, 15, 18 and 20 rows tall, in green,

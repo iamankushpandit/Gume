@@ -274,6 +274,9 @@ private:
     /* The screen for app -- for a game, from the games' arena, forgetting the
      * kept game it replaces. */
     Game& gameFor(const AppDefinition& app);
+    /* Whether app's game is played upright, for a screen shown in front of
+     * it, without ending a kept game to find out. */
+    bool playsUpright(const AppDefinition& app);
     void askCarryOn(const AppDefinition& app);
     /* An invitation's notice was pressed: ask "Play <game>?" in front of it,
      * and on Join open the game with joinFrom_ set (nearbyTakeJoin()). */

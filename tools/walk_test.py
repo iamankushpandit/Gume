@@ -45,7 +45,8 @@ button for a whole set of games and apps gives nobody a game from a card.
 
 Last, on the smallest panel, the arrows go from the launcher's tiles to the
 letters beside them, over every one and back, and a letter and the search are
-pressed.
+pressed. Then, held upright, Flags is left with a flag answered and opened
+again, and Carry on? has to stand upright in front of it, as Flags does.
 
 A second console is started beside it, on a small panel held upright. Its
 setup is left by Leave setup, and then it is the console in the room that the
@@ -2275,6 +2276,55 @@ def check_named_tile(walk: "Walk", rail):
     print(f"  four OKs on Next turned four pages, past {game!r}'s", flush=True)
 
 
+def check_carry_on_upright(walk: "Walk"):
+    """Carry on? stands the way its game does (issue 168). Flags is played
+    upright, so on a console held upright the question in front of it is
+    upright too: its two buttons, side by side on the screen, are one above
+    the other in the panel's own picture, which lies on its side. It used to
+    lie on its side itself, the two buttons in one row of the picture.
+    Flags rather than Math, because Flags keeps a game once any flag is
+    answered and Math only once one is answered right."""
+    walk.at("Carry on? in front of a game played upright")
+    walk.home()
+    for line in ("unlock 0000", "set layout vertical", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+    walk.c.settle(0.4)
+
+    def open_flags() -> bool:
+        for _, tiles in walk.pages():
+            box = next((b for n, b in tiles if n == "Flags"), None)
+            if box is not None:
+                walk.choose(box)
+                time.sleep(1.9)          # the splash, which goes on by itself
+                walk.c.settle(0.3)
+                return walk.s["screen"] == "Flags"
+        walk.fail("no Flags tile on any page")
+        return False
+
+    if not open_flags():
+        return
+    if walk.wake():                      # a flag answered: there is a game to keep
+        walk.c.press("ok", 0.12)
+        walk.c.settle(0.4)
+    walk.home()
+    if not open_flags():
+        return
+    if not walk.wait(lambda: walk.find("Carry on") >= 0 and walk.find("New game") >= 0):
+        walk.fail(f"Flags, left with a flag answered, does not ask Carry on? ({walk.names()})")
+    else:
+        walk.check("Carry on? upright")
+        on, new = (walk.boxes[walk.find(n)]["b"] for n in ("Carry on", "New game"))
+        if on[1] == new[1]:
+            walk.fail(f"Carry on? lies on its side in front of a game played upright: "
+                      f"Carry on {tuple(on)} and New game {tuple(new)} are one row of the picture")
+        walk.choose("Carry on")
+    walk.home()
+    for line in ("unlock 0000", "set layout horizontal", "lock"):
+        walk.c.ask(line)
+    walk.c.settle(0.4)
+
+
 def picture(path: Path) -> tuple[int, int, list[bytes]]:
     """A photograph of the program's frame: its size, and its rows from the
     top, three bytes a pixel."""
@@ -2549,6 +2599,7 @@ def main() -> int:
                 walk.guest_told = False
                 check_notices(walk)
                 check_letters(walk)
+                check_carry_on_upright(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail
