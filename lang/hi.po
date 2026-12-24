@@ -1506,11 +1506,6 @@ msgstr "पास का खेल"
 msgid "Name consoles"
 msgstr "कंसोल के नाम"
 
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Keep on Braino"
-msgstr "Braino पर रखें"
-
 #: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Privacy"
@@ -1790,21 +1785,6 @@ msgstr "कमरे के हर कंसोल को अपना एक �
 #, fuzzy
 msgid "A console is heard once Nearby play is on there too. Wait for one, or skip. Home comes back here."
 msgstr "किसी कंसोल पर भी पास का खेल चालू हो, तब वह सुनाई देता है। इंतज़ार करो, या छोड़ो। होम यहाँ वापस लाता है।"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Keep this tablet on Braino?"
-msgstr "यह टैबलेट Braino पर रखें?"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
-msgstr "हाँ से Braino स्क्रीन पर पिन हो जाता है, ताकि दूसरे ऐप गलती से न खुलें। Android हर बार शुरू होने पर पहले पूछता है।"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Android's own way out of a pinned screen still works. Settings can change this later."
-msgstr "पिन की गई स्क्रीन से निकलने का Android का अपना तरीका काम करता रहता है। सेटिंग्स में इसे बाद में बदल सकते हैं।"
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -32217,26 +32197,6 @@ msgstr "सैर करो"
 msgid "Recalibrate touch"
 msgstr "छुअन फिर से ठीक करो"
 
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Tap again to give it back"
-msgstr "लौटाने के लिए फिर से छुएँ"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Give the tablet back to Android"
-msgstr "टैबलेट Android को लौटाएँ"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Keep on Braino: Yes"
-msgstr "Braino पर रखें: हाँ"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Keep on Braino: No"
-msgstr "Braino पर रखें: नहीं"
-
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "This panel needs no calibration."
@@ -37539,6 +37499,46 @@ msgstr "इस कंसोल पर भेजा गया।"
 #, fuzzy
 msgid "A game here already has its name"
 msgstr "यहाँ के एक खेल का यही नाम है"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino"
+msgstr "Braino पर रखें"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep this tablet on Braino?"
+msgstr "यह टैबलेट Braino पर रखें?"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
+msgstr "हाँ से Braino स्क्रीन पर पिन हो जाता है, ताकि दूसरे ऐप गलती से न खुलें। Android हर बार शुरू होने पर पहले पूछता है।"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Android's own way out of a pinned screen still works. Settings can change this later."
+msgstr "पिन की गई स्क्रीन से निकलने का Android का अपना तरीका काम करता रहता है। सेटिंग्स में इसे बाद में बदल सकते हैं।"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino: Yes"
+msgstr "Braino पर रखें: हाँ"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino: No"
+msgstr "Braino पर रखें: नहीं"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Give the tablet back to Android"
+msgstr "टैबलेट Android को लौटाएँ"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Tap again to give it back"
+msgstr "लौटाने के लिए फिर से छुएँ"
 
 #: host/src/HostLevelNotes.h
 #, fuzzy

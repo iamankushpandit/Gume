@@ -1506,11 +1506,6 @@ msgstr "Juego cercano"
 msgid "Name consoles"
 msgstr "Nombrar consolas"
 
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Keep on Braino"
-msgstr "Quedarse en Braino"
-
 #: src/engine/SetupDraw.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Privacy"
@@ -1790,21 +1785,6 @@ msgstr "Ponle a cada consola de la sala un nombre tuyo. Los nombres se quedan en
 #, fuzzy
 msgid "A console is heard once Nearby play is on there too. Wait for one, or skip. Home comes back here."
 msgstr "Una consola se oye cuando allí también está encendido el Juego cercano. Espera a una, o salta. Inicio vuelve aquí."
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Keep this tablet on Braino?"
-msgstr "¿Dejar esta tableta en Braino?"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
-msgstr "Sí fija Braino en la pantalla, para que no se abran otras apps sin querer. Android pregunta antes, en cada inicio."
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Android's own way out of a pinned screen still works. Settings can change this later."
-msgstr "La forma de Android de salir de una pantalla fijada sigue funcionando. Ajustes puede cambiarlo después."
 
 #: src/engine/SetupSteps.cpp
 #, fuzzy
@@ -32217,26 +32197,6 @@ msgstr "Ver el recorrido"
 msgid "Recalibrate touch"
 msgstr "Calibrar pantalla"
 
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Tap again to give it back"
-msgstr "Toca otra vez para devolverla"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Give the tablet back to Android"
-msgstr "Devolver la tableta a Android"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Keep on Braino: Yes"
-msgstr "Quedarse en Braino: Sí"
-
-#: host/src/HostKioskWords.h
-#, fuzzy
-msgid "Keep on Braino: No"
-msgstr "Quedarse en Braino: No"
-
 #: src/games/SettingsPin.cpp
 #, fuzzy
 msgid "This panel needs no calibration."
@@ -37539,6 +37499,46 @@ msgstr "Enviado a esta consola."
 #, fuzzy
 msgid "A game here already has its name"
 msgstr "Un juego de aquí ya tiene su nombre"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino"
+msgstr "Quedarse en Braino"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep this tablet on Braino?"
+msgstr "¿Dejar esta tableta en Braino?"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
+msgstr "Sí fija Braino en la pantalla, para que no se abran otras apps sin querer. Android pregunta antes, en cada inicio."
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Android's own way out of a pinned screen still works. Settings can change this later."
+msgstr "La forma de Android de salir de una pantalla fijada sigue funcionando. Ajustes puede cambiarlo después."
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino: Yes"
+msgstr "Quedarse en Braino: Sí"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino: No"
+msgstr "Quedarse en Braino: No"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Give the tablet back to Android"
+msgstr "Devolver la tableta a Android"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Tap again to give it back"
+msgstr "Toca otra vez para devolverla"
 
 #: host/src/HostLevelNotes.h
 #, fuzzy
