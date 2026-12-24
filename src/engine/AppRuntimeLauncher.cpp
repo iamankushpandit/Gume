@@ -489,8 +489,7 @@ void LauncherApp::drawName(GameHost& host) {
     }
 }
 
-/* Kept from the last header paint: the runtime asks every frame, and
- * measuring the name needs it as a String. */
+/* Kept from the last header paint: the runtime asks every frame. */
 bool LauncherApp::noticeRect(GameHost& host, Rect& place) {
     (void)host;
     place = notice_.r;

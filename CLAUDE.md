@@ -442,8 +442,9 @@ after it with the one before, pixel by pixel). They used to have the strip
 along the bottom, which lay over Prev and Next, Add Player and Done, and the
 setup's Back and Next.
 
-- **The launcher: the header's empty space** between the player's name (or,
-  where they reach further, the copyright and this console's tag under it) and the status icons' hairline, where that is at least
+- **The launcher: the header's empty space** between the button with the
+  player's name (or, where they reach further, the copyright and this console's
+  tag under it) and the status icons' hairline, where that is at least
   `NoticePlace::MIN_W` (120px) wide -- the 4-inch board, a tablet, a
   television. **Otherwise the middle of the pager row, between Prev and Next,
   in the page number's place, never over it**: the two share one slot
