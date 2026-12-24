@@ -5176,8 +5176,8 @@ def counting(picture="rods", shown=43, ask="How many dots?",
     f = F4 if d.textlength(top, font=F4) <= CNT_PROMPT_W else F2
     d.text((W / 2 - d.textlength(top, font=f) / 2, CNT_PROMPT_CY - (13 if f is F4 else 8)),
            top, font=f, fill=ACCENT if level_line else TEXT)
-    level_dots(d, 6, 64, goal)
-    d.text((W - 8 - d.textlength(stats, font=F1), 60), stats, font=F1, fill=MUTED)
+    level_dots(d, 6, 67, goal)
+    d.text((W - 8 - d.textlength(stats, font=F1), 63), stats, font=F1, fill=MUTED)
     x, y, w, h = CNT_PANEL
     d.rounded_rectangle([x, y, x + w, y + h], 8, fill=PANEL, outline=OUTLINE)
     _cnt_picture(d, picture, shown)
@@ -6881,8 +6881,8 @@ def percent(goal=3):
     q = "What percent?"   # PercentCircleGame: font 4, centred on x=160, y=60
     d.text((160 - d.textlength(q, font=F4) / 2, 48), q, font=F4, fill=MUTED)
 
-    # Draw circle at (96, 130) with radius 62
-    cx, cy, r = 96, 130, 62
+    # Draw circle at (96, 139) with radius 62
+    cx, cy, r = 96, 139, 62
 
     # Draw the circle background and outline
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(81, 113, 147), outline=BLUE)
@@ -6940,7 +6940,7 @@ def percent_make():
     q = "Shade 70%"
     d.text((160 - d.textlength(q, font=F4) / 2, 48), q, font=F4, fill=MUTED)
 
-    cx, cy, r = 96, 130, 62
+    cx, cy, r = 96, 139, 62
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(81, 113, 147), outline=BLUE)
     for angle in range(-90, -90 + 162, 3):  # 45% of 360 = 162 degrees
         a, b = math.radians(angle), math.radians(angle + 3)
