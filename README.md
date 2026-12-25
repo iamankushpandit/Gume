@@ -198,7 +198,10 @@ that start with it. The letters come from the games themselves, so a new game
 adds its own. The last stop, a small computer, opens About, Settings, Wi-Fi,
 Nearby and the other system screens, which sit after the games on a page of
 their own. On the Attaky Core and the Anbernic the arrow keys reach every
-letter like any other button. The writing on the tiles is one size in
+letter like any other button. Where the letters are more in the way than
+useful -- a small touch panel -- **Settings → Device → Letters** switches them
+off: the tiles take their width, and the search moves to a magnifier at the
+start of the header's controls. The writing on the tiles is one size in
 portrait and landscape alike, chosen so that every name fits both ways.
 
 **Changing player.** The button at the top of the home screen has the name of
@@ -558,7 +561,8 @@ the ESP32 images leave out two: **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
 and the card-game program in, the image is 94.7% of its space. Both are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
-says the game was left out of this console. Neither game is gone. Both are in the image of every console
+says the game is not on this console, that it was removed to optimize it, and
+which consoles it is now available on. Neither game is gone. Both are in the image of every console
 with the room for them: the Raspberry Pi, the RG40XX V, the Android tablets
 and the PC build. US States, the third of the set, stays on every board.
 
@@ -594,7 +598,7 @@ and the PC build. US States, the third of the set, stays on every board.
 | **Botany** | A whole course about plants: 390 questions over sixteen levels, each building on the last -- the parts of a plant (with a drawn plant and an arrow at its flower, leaf, stem or root) and what each part does; what plants need and why; seeds and growing; water's journey from root hairs to the leaves; making food from light; using food, day and night; flowers and pollen; fruits and seeds on the move; life cycles; plant groups, from flowering plants and conifers to ferns and mosses; plants and their habitats; food chains; the parts we eat (*Which part of a potato do we eat?*); plants in our lives; and amazing plants. Every answer, right or wrong, is followed by a line or two saying why | How a plant works as one living thing, and why: from naming its parts up through photosynthesis and respiration in simple words, water rising through a stem, pollination, seed dispersal and adaptations to desert, rainforest, pond and mountain. The wrong answers are the mistakes people make -- a potato is always offered as a root, and Spanish moss as a moss. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
 | **Human Body** | A whole course in how the body works, 325 questions over twelve levels that each build on the last: the five senses; what each organ does; where the organs are; the skeleton's sixteen main bones by name, the longest and the smallest, and how many there are; what bones do and the four kinds of bone; muscles, tendons, ligaments and joints, and how a move goes from brain to nerve to muscle to bone; breathing, step by step down to the air sacs; the heart, its chambers and valves, and what blood is made of; food's journey and the kinds of teeth; the brain, nerves, reflexes, and how seeing, hearing and touch reach the brain; skin, hair, healing and growing; and staying healthy, with true-or-false facts. A body outline stands beside every question, with its skeleton inside on the bones levels and for any bone or joint: where-is-it questions light a part to name, and every other question lights its part once answered. Every answer, right or wrong, is followed by a line saying why | The body as parts that each have a job and a place, the journeys of air, blood, food, light, sound and a touch put in order step by step, both ways round, and the habits that keep it well. The wrong answers are the real mix-ups: the parts nearest the lit one, the jobs of its neighbours, the other steps of the same journey. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
 | **Animals** | A whole course on how animals live: 366 questions over fourteen levels, each building on the last. The six groups (*What kind of animal is a whale?*); babies and how parents care for them; body parts and their jobs; what makes a group a group, and the tricky ones -- whale, bat, penguin, platypus; how animals move and breathe; what they eat; their senses; homes and habitats; fitting in -- camouflage, hibernation, migration, keeping warm and cool; food chains and webs; life cycles of the frog, the butterfly and the chicken; how animals talk to each other; keeping animals safe -- endangered, extinct and how to help; and amazing animals. Every answer, right or wrong, is followed by one plain sentence saying why | How animals are sorted and why, and how each one's body, food and home fit together. The wrong answers are the mistakes players make -- a whale offered as a fish, a bat as a bird, a frog as a reptile -- and never a second right answer. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
-| **Elements** | **Explore** the real 118-cell periodic table, every square coloured by its family, with a key in the chart's empty corner that says in plain words what the colour means; tap the key to light up one group -- the gases, the liquids, the solids, or a family -- and dim the rest. On a bigger screen each square also shows its atomic number, and on a television its name. Tap any square to read what it is and where you have met it, and to watch its atom: the nucleus with its protons and neutrons, and every electron going round on its own shell (silver's 2, 8, 18, 18 and 1); **Quiz** is a course of nine levels: the 26 famous elements' names, then their symbols and states, then where they sit and their protons; the 63 common elements the same ways, with families and which element comes next; then all 118, names and then places -- row, column and family; then all of it. **Level** follows the player, or pins the easy, common or whole table | The periodic table as a place rather than a list — a player who has never taken chemistry can find Oxygen on the chart, learn that Helium is what makes balloons float, and never be asked about an element they have not seen |
+| **Elements** | **Explore** the real 118-cell periodic table, every square coloured by its family, with a key in the chart's empty corner that says in plain words what the colour means; tap the key to light up one group -- the gases, the liquids, the solids, or a family -- and dim the rest. A line goes round each family's whole area, as on a printed chart, a gas has a folded corner and a liquid waves along its foot, all with nothing picked, and a line under the chart says so. On a bigger screen each square also shows its atomic number, and on a television its name. Tap any square to read what it is and where you have met it, and to watch its atom: the nucleus with its protons and neutrons, and every electron going round on its own shell (silver's 2, 8, 18, 18 and 1); **Quiz** is a course of nine levels: the 26 famous elements' names, then their symbols and states, then where they sit and their protons; the 63 common elements the same ways, with families and which element comes next; then all 118, names and then places -- row, column and family; then all of it. **Level** follows the player, or pins the easy, common or whole table | The periodic table as a place rather than a list — a player who has never taken chemistry can find Oxygen on the chart, learn that Helium is what makes balloons float, and never be asked about an element they have not seen |
 | **Circuits** | A half-built circuit, a tray of parts and a Power button: fill the sockets, switch on, and see what the circuit does — bulbs glow bright or dim, live wires light up, a short circuit shows red. Twelve levels, from the first idea to the last: close the loop; find the gap that matters; what conducts (a coin, a nail) and what does not (an eraser, a stick); add a switch; add the bulb, and find out that wire alone is a short circuit; two bulbs on one path, then a path each; cells in a row, the right way round; a switch for one path only; resistors that protect a bulb from 6, 9 and 12 V; Ohm's law, read on an ammeter; and resistors side by side. A circuit that does not work is told why (*"Too dim: the bulbs share one path"*), and after three tries the course shows one way | What a circuit is, and then how to design one: closed loops, conductors and insulators, series and parallel, voltage, current and resistance, as far as *amps = volts / ohms*. The answer is built rather than picked from four, and it is judged by working the circuit out, so any design that does the job is right. Each player's level is kept |
 | **Piano** | One octave, C to C, with the note name on every key; tap or hold a key and it sounds for as long as you hold it | The first thing here with no right answer — a young player can make something rather than be tested on it, and the note names are on the keys so the naming comes for free |
 | **Chess** | The full rules, against a friend or against the console — on one device, on two in the same room over Bluetooth, or on your own at Easy or Medium. Tap a piece and every square it may legally move to is ringed, including castling and en passant. Check and checkmate are called out, and so are the draws, each with its reason: stalemate, too few pieces to mate with, and fifty moves without a capture. Captured pieces are shown for both sides, the game is remembered if you put the device down, and either player can end one nobody can finish | Learning chess by seeing what is legal rather than being told when you are wrong — and the one game here two people play against each other — or, on your own, an opponent that is beatable on purpose |
@@ -629,7 +633,7 @@ letter, so what a player misses comes back: see
 | **Trace** | Trace uppercase, lowercase, digits and fifty-four short printed words following dots. A numbered arrow beside each stroke, outside the letter, shows where it starts and which way it goes, with an extra arrow at a sharp turn like the top of an A. Words are spelled out of the same lowercase letters, so a young player writes 'cat' with the strokes they practised on c, a and t. Six stages: capitals, small letters, numbers and words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits | Letter formation and stroke order, with Again and Next controls so a player can repeat any character, then putting letters together into words |
 | **GRE Words** | **Study** flips a card to its meaning and an example; **Quiz** asks over six levels: pick the meaning, with the wrong ones another part of speech; pick it from four of the same part of speech; pick the word from its meaning; pick the word that fills the gap in its own sentence; tell a word from its look-alikes, the words beside it in the alphabet; and all of them mixed | 250 GRE-level words. Each player's level is kept between visits and moves up or down with their quiz answers, every word comes up before any repeats, and a word missed or marked *Didn't* comes back a few words later. Aimed at an older player, not a younger one |
 | **Crossword** | A small crossword made fresh each time from everyday words, each asked by a clue a parent would give ("A pet that barks."). Press a word's squares, or the clue to go to the next word; a row of letter tiles under the grid holds that word's letters, shuffled, and pressing one puts it in the next square. A right word turns green and stays, a wrong one shows red and its letters go back. Eight levels: two crossing words, then three and four; extra tiles that are not in the word; five words; longer words; six; and a grid of seven. **Hint** fills a square. A puzzle finished with no more than one slip counts towards the level | Reading a short clue and spelling the answer: choosing the right letters among a few and putting them in order, with the crossing letters as a check. Each player's level is kept |
-| **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found ends on a picture of itself, drawn part by part in front of the player -- a crab gets its body, then its legs, its claws and its eyes -- and all 159 words have their own; a press finishes the picture and another goes back to the grid. A puzzle cleared with no more than one slip counts towards the level, and six dots and a number say how many more the next level takes. **No list** deals the same grids without saying what is in them: any real word of three letters or more counts, hidden there or not, and Done lights the ones that were missed; it has a level of its own. Two players can pass one console and take turns instead, over four words, each with a colour and a shape of their own: a word marked exactly is a point, one marked with extra letters goes to the other player, and two each is a draw. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
+| **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found shows what it names: box after box along it the letter is scratched away, as on a scratch card, and a picture comes out from under it, so LEG is three legs. All 159 words have their own; a press brings the letters back at once, and one on another letter goes straight on with the next word. A puzzle cleared with no more than one slip counts towards the level, and six dots and a number say how many more the next level takes. **No list** deals the same grids and says how many words are hidden, an empty line for each, but not which: any real word of three letters or more counts, hidden there or not, and Done lights the ones that were missed; it has a level of its own. Two players can pass one console and take turns instead, over four words, each with a colour and a shape of their own: a word marked exactly is a point, one marked with extra letters goes to the other player, and two each is a draw. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
 | **Dice** | Pick one, two or three dice and throw them | A physical randomiser to play board games with when the real dice are lost. Keeps no score, because a best total would be luck |
 | **Coin Flip** | Spin a coin, best of one, three or five | Settling an argument fairly, and seeing that best-of-five is not the same as one toss. Keeps no score, for the same reason |
 | **Mosaic** | A tile-drafting game for two — against the computer, passing one console, or against another console in the room over Bluetooth. Five plates of bright tiles sit on the table: tap a colour and you take every tile of it, while the rest slide to the middle. Put them on one of your five rows; a full row sends one tile to its place on your wall at the end of the round, scoring more the more it touches. Tiles that do not fit fall to the floor and cost points. The rows that can take your tiles light up, with the tiles shown where they would land, and every colour has its own shape as well as its hue | Planning a turn ahead, weighing a sure point now against a bigger one later, and counting what a choice leaves for the other player. Bonuses for a full row, column or colour reward a plan over a whole game |
@@ -1256,9 +1260,9 @@ One screen per game, in launcher order.
   <img src="docs/screens/coinflip.png" width="300" alt="Coin Flip: best of five">
   <img src="docs/screens/wordsearch.png" width="300" alt="Word Search: two words found, one line being dragged">
   <img src="docs/screens/wordsearch-tall.png" width="225" alt="Word Search, Tall layout">
-  <img src="docs/screens/wordsearch-picture.png" width="300" alt="Word Search: ROBIN is found, and a robin is drawn part by part">
+  <img src="docs/screens/wordsearch-picture.png" width="300" alt="Word Search: ROBIN is found, and a robin has been scratched free in each of its five boxes">
   <img src="docs/screens/wordsearch-choose.png" width="300" alt="Word Search: with the list, without it, or two players">
-  <img src="docs/screens/wordsearch-no-list.png" width="300" alt="Word Search with no list: three words found so far">
+  <img src="docs/screens/wordsearch-no-list.png" width="300" alt="Word Search with no list: two of six words found, a line waiting for each of the others">
   <img src="docs/screens/wordsearch-no-list-over.png" width="300" alt="Word Search with no list: the words that were missed are lit">
   <img src="docs/screens/wordsearch-two.png" width="300" alt="Word Search, two players: a line waiting for Check">
   <img src="docs/screens/wordsearch-two-miss.png" width="300" alt="Word Search, two players: a letter too many gives the word away">
@@ -1339,8 +1343,10 @@ console that already had players when it was updated is not asked anything,
 and is as loud and as bright as it was; its administrator is offered the tour,
 once, by a notice on the home screen.
 *Settings → Admin* has **Set up again** and **Take the tour**. Setting up
-again removes no players and no scores, and shows the sound and the brightness
-the console has. A factory reset brings the first-time questions back, and
+again asks for the admin PIN as it opens, 0000 as well, because its steps
+change the players, their games and the PIN; Close there goes back to
+Settings. It removes no players and no scores, and shows the sound and the
+brightness the console has. A factory reset brings the first-time questions back, and
 medium with them.
 
 ### Settings
@@ -1367,7 +1373,7 @@ than Coast:
 
 Four tabs. **Device** holds theme, the screen position, the case light, the BLE beacon,
 the NTP resync interval, the Network button, the [language](#languages), the
-Nearby switch, screen brightness, and a factory reset behind a two-tap confirm. Nearby greys out and
+Nearby switch, screen brightness, and a factory reset behind a two-tap confirm and the admin PIN. Nearby greys out and
 reads *needs Beacon* while the radio is off — it rides on that radio, and a
 switch that flips without doing anything is worse than one that says why.
 Automatic NTP resync is **1–24 hours**, default **6 hours**; boot-time sync and
@@ -1394,8 +1400,8 @@ and the speaker: 85 was set by listening on the Freenove's own driver, and 75
 by ear on the 2.8-inch boards, above which the speaker distorts without
 getting meaningfully louder. Two test buttons sit under it, because setting a
 volume you cannot hear while you set it is guesswork: one plays a cue, the
-other says "Let's play Braino!". Dragging the slider plays a note at the new
-level as you go. On a board with no audio path at all the tab says so plainly
+other says "Let's play Braino!". Each press of the minus or the plus beside it
+plays a note at the new level. On a board with no audio path at all the tab says so plainly
 rather than offering controls that do nothing — "this board cannot" and "you
 have muted it" are different things to tell an owner — though every supported
 board has one today. See [Sound](#sound).
@@ -1421,8 +1427,8 @@ Game visibility is **not** here — it is per player, so it lives with the playe
 under *Profiles → the player's pencil → Games*. See [The admin profile](#the-admin-profile).
 
 Brightness floors at **25%, not 0**, deliberately: at lower duty the panel is
-unreadable and a player who dragged the slider to the bottom could not see the
-control needed to undo it.
+unreadable and a player who took it to the bottom could not see the control
+needed to undo it.
 
 **The screen has four positions**, on one split button: *Landscape*,
 *Portrait*, *Landscape 180* and *Portrait 180*. The right half of the button
@@ -1507,6 +1513,8 @@ the card each one opens with: the flash has no room for them
 What a game teaches stays as it is in every language: the GRE and Spanish
 words, the crossword's words, the letters traced and signed. The keyboard is
 Latin too: a player's name is typed in Latin letters whatever the language.
+An answer is never cut short in its button, in any language: one that is too
+long for a line goes onto two, and only then into the smaller letters.
 
 **The translations are machine drafts that no native speaker has read yet**,
 and every one is marked so in the files. If you speak one of these languages,
@@ -1521,19 +1529,27 @@ says how.
 </p>
 
 One profile is the **admin**, and it is guarded by a four-digit PIN. It carries
-a small padlock in the profile picker, so the lock is visible before the tap
-rather than after it. The picker, *Choose your profile*, shows each player as a
-round bubble with their first letter in a colour of its own and their name
-below; the profile in use has a ring round it. The pencil beside a bubble opens
-that player's menu, the bubble with a plus adds a player, and there is always
-one for Guest. The first time Guest is chosen after a start, the console says
-once that Guest's scores are not saved.
+a small shield with a star in the profile picker, so the player who will be
+asked for a PIN is seen before the tap rather than after it. The picker,
+*Choose your profile*, shows each player as a round bubble with their first
+letter in a colour of its own and their name below; the profile in use has a
+ring round it. The Braino! mark is at the top and the players stand centred
+under it as one group. There is always one for Guest. The first time Guest is chosen
+after a start, the console says once that Guest's scores are not saved.
 
-The PIN is asked for on the two routes *into* the admin profile:
+**Changing a player is the admin's alone.** In the admin's session -- the admin
+the player in use -- the picker has a pencil beside each bubble, which opens
+that player's menu, and a bubble with a plus that adds a player. For every
+other player and for Guest there are only the bubbles: no pencil, no Add
+Player, and nothing to press where they would be.
 
-- switching to it,
-- opening its menu with the **pencil** — which reaches rename and that profile's
-  per-player game list.
+The PIN is asked for on the two routes *into* the admin's powers:
+
+- switching to the admin profile,
+- the first **pencil** or **Add Player** of each visit to the picker, which
+  reach renaming, adding, each player's games, their theme and saver, and
+  removing them. That PIN is good until the picker is left, a player is
+  chosen or the console goes idle; every change checks it again by itself.
 
 It is asked **every time**, including immediately after a correct entry.
 "Already admin" is not evidence that the person now holding the device is the
@@ -1544,14 +1560,14 @@ device handed to a player mid-session.
 *Profiles → the player's pencil → Games*, and only the admin can change it. Anyone can open
 the list and see which games are on or off — a player seeing that something is
 switched off is fine, and better than a launcher that is mysteriously short —
-but the checkboxes only respond to the admin. Before this the feature enforced
-nothing: a player opened their own row and turned back on everything that had
-been hidden from them.
+and the checkboxes only respond to the admin who gave the PIN on that visit.
+Before this the feature enforced nothing: a player opened their own row and
+turned back on everything that had been hidden from them.
 
 **Removing a player is also the admin's call**, because it destroys that
 player's scores and mastery data permanently. Any player could previously delete
-a sibling in two taps. Renaming is deliberately left open — it is harmless, and
-a player wanting their own name spelled properly is not a threat.
+a sibling in two taps. Renaming and adding players were left open once; they
+are the admin's too now, since a name is what the whole console calls a player.
 
 **Settings is the admin's.** A player who is not the admin does not see
 Settings, Wi-Fi or System Info at all: no tile for them in the launcher, and
@@ -1575,8 +1591,9 @@ row and says why.
 
 A fresh device ships with the admin profile **Admin** and the PIN **0000**,
 and the [first-time setup](#the-first-time-it-is-switched-on) asks for both.
-Change the PIN later from *Settings → Admin → Change admin PIN*: the new PIN is entered
-twice and is only written if both entries match. A mistyped PIN stored anyway
+Change the PIN later from *Settings → Admin → Change admin PIN*: the present PIN is
+asked first, then the new PIN is entered twice and is only written if both
+entries match. A mistyped PIN stored anyway
 would lock the owner out of their own device with no recovery short of a
 factory reset.
 
@@ -1617,13 +1634,13 @@ Nearby at the first console it named, which is where the administrator names
 consoles. Pokes, finds and invitations still have a notice each.
 
 **Your own tag is on the home screen.** While the beacon is on, the launcher
-shows the four characters other consoles see this one as, in a badge beside
-the Bluetooth rune and under the player's name, so people in a room can tell
+shows the four characters other consoles see this one as, beside the
+Bluetooth rune at the head of the header's top row, so people in a room can tell
 each other their numbers. It is read from what the beacon already sends, and
 every player sees it, on every panel.
 
 <p align="center">
-  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: this console's tag in a badge beside the Bluetooth rune, under the button with the player's name, and one notice naming three consoles that came into range">
+  <img src="docs/screens/launcher-nearby.png" width="420" alt="Home screen on a 480x320 panel: the header's top row with this console's tag beside the Bluetooth rune, Wi-Fi, the battery and the clock, the padlock, speaker and gear under them, and between Prev and Next one notice naming three consoles that came into range">
 </p>
 
 **Poke.** Each peer in the list carries a *Poke* button. Pressing it nudges that
@@ -1801,6 +1818,10 @@ tolerant of the way a resistive panel drops contact mid-press: gaps of up to
 150 ms do not restart the hold. If nobody unlocks within 12 seconds the device
 goes back to sleep on its own.
 
+On a television -- the Raspberry Pi -- **one press of OK** unlocks it. Many
+televisions pass on a key of their remote as one short press, however long it
+is held, and a console under a television is in no bag.
+
 Turn it off in **Settings → Power → Hold to unlock** if you would rather any
 touch went straight through. It is on by default, and like every device
 setting it is global and admin-writable only.
@@ -1894,8 +1915,8 @@ of the screen does not blink.
 Four more screens, all of them ordinary `Game` subclasses like everything else:
 
 - **Profiles** -- shown at boot; picks whose scores are being written. Carries
-  the Braino! product mark in a branded header, with the copyright line
-  beside it, and the battery at its foot. A press on a bubble goes
+  the Braino! product mark at the top, the copyright line centred at its foot
+  and the battery beside it. A press on a bubble goes
   straight in; only the administrator also has *Done*, to leave without typing
   the PIN again.
 - **Scores** -- two tabs:
@@ -1949,6 +1970,7 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 
 <p align="center">
   <img src="docs/screens/profiles.png" width="360" alt="Profiles: choose your profile, a bubble for each player">
+  <img src="docs/screens/profiles-admin.png" width="360" alt="Profiles: the administrator's picker, with a pencil beside each player and Add Player">
   <img src="docs/screens/profiles-guest.png" width="360" alt="Profiles: Guest's scores are not saved, said once after a start">
   <img src="docs/screens/about-radios.png" width="360" alt="About: what the radios do">
   <img src="docs/screens/about-phones.png" width="360" alt="About: phones in the room, on a console they can join">
@@ -2290,8 +2312,8 @@ Portal+ takes no cards and looks at no storage.
 The beacon is **off by default** and opt-in from *Settings -> Device -> Beacon*. When it is
 on, the launcher header shows the Bluetooth sign -- drawn **only** while the radio
 is genuinely advertising, so it is never a question of whether an icon looks
-greyed out. It stands under the player's name, beside the badge with this
-console's tag, in both orientations, and nothing else in the header moves as
+greyed out. It stands with this console's tag at the head of the header's
+top row, in both orientations, and nothing else in the header moves as
 it comes or goes.
 
 With Nearby off, what goes on air is a device name and a hardware id. That is
@@ -2631,7 +2653,7 @@ PIN: after `unlock <PIN>`,
 
 | What | Commands |
 |---|---|
-| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), light, beacon, nearby, ntp, ntp_hours, timezone |
+| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
@@ -2993,11 +3015,14 @@ src/
     ScreenTurnsEsp32.cpp  a board's: yes
     PanelLamp.h         whether the light behind the screen is ours to set (a television's is not)
     PanelLampEsp32.cpp  a board's: yes, with a backlight pin in its profile
-    LevelReach.h        whether Settings' brightness reaches the whole device
-    LevelReachEsp32.cpp a board's: it does
+    LevelReach.h        whether Settings' brightness and volume reach the whole device
+    LevelReachEsp32.cpp a board's: they do
     StartLevels.h       the sound and brightness a new console starts with (pure)
     SecretStore.h       how the Wi-Fi password is kept, for About's page on it
     SecretStoreEsp32.cpp  a board's: readable, in plain flash
+    ScreenPin.h         keeping the screen on Braino, where a platform can pin it
+    ScreenPinEsp32.cpp  a board's: nothing to pin
+    BoardKiosk.cpp      the administrator's answer to keeping it on Braino
     ScreenOrientation.h which way up the screen is read and turned, from all of those (pure)
     DataFilesEsp32.cpp  a small file store on the spare flash partition
     SystemFactsEsp32.cpp  what System Info says about the machine: a board's answer
@@ -3039,7 +3064,9 @@ src/
     TypeZoom.h          how much each size of text grows on a stretched game canvas
     TypeZoomEsp32.cpp   a board's: every size alike, as the canvas
     LauncherLayout.cpp  launcher header, profile and tile geometry
+    HeaderLayout.h      the home screen's header as one rule (pure, host-tested)
     GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
+    ButtonText.h        the size and lines a button's label takes so it is whole
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
@@ -3053,6 +3080,7 @@ src/
     Keypad.cpp          the one on-screen QWERTY keyboard, bottom-anchored
     TypingPanel.cpp     a text field with a clip-on keyboard typing: no keypad
     RowList.cpp         scrolling label/value list; fixed buffers, no heap
+    ModeCards.cpp       the ways to play a game, a card with a picture for each
     Stops.cpp           whether a board takes a press now, for the d-pad
 host/
   CMakeLists.txt        builds src/ unchanged as a desktop program (SDL2)
@@ -3130,13 +3158,15 @@ docs/
   PORTING.md            adding a board: the two files, and the bring-up order
   LANGUAGES.md          the languages: correcting one, adding one, and putting
                         a game's words through them
+  ANDROID-KIOSK.md      keeping an Android tablet on Braino: three levels, set up and undone
   SD_CONTENT_SPEC.md    optional SD content format
 cases/
   <BOARD_NAME>/         printable enclosure for that board -- STL, 3MF, print notes
 ```
 
 `AppRegistry` matters more than it looks: each playable game declares its own
-metadata once, including launcher icon, order and default visibility, and the
+metadata once, including launcher icon, order, default visibility and the game's
+own version (`docs/GAME-VERSIONS.md` says what each version changed), and the
 registry binds that metadata to its concrete game instance alongside the
 launchable system apps. That replaced the old split between `CATALOG_KINDS[]`,
 `launchKind()` and the icon switch in `main.cpp`, which could drift silently.

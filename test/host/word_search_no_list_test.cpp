@@ -21,7 +21,8 @@
 // every line that spells a word counts, whichever way it was marked, and one
 // that spells none does not. On a grid written out here: a word inside a
 // word, a word that reads as another backwards, and the same one twice, DAD
-// from its other end among them. And the course's answer: all of the hidden words, or all but one.
+// from its other end among them. A line for each hidden word fills in the
+// order they are found, and a word nobody hid fills none. And the course's answer: all of the hidden words, or all but one.
 
 #include "MirabbleWords.h"
 #include "WordSearchNoList.h"
@@ -67,6 +68,7 @@ int main() {
             ++puzzles;
             W::Finds finds;
             uint8_t found = 0;
+            CHECK(W::bitsIn(found) == 0 && p.count == W::levelOf(level).words, "level %u hides %u words", level, p.count);
             for (uint8_t i = 0; i < p.count; ++i) {
                 const W::Placed& w = p.words[i];
                 const W::Find ends = line(w.row, w.col, w.endRow(), w.endCol());
@@ -81,6 +83,27 @@ int main() {
                 finds.add(a.find);
                 const W::Look1 again = W::lookAt(p, found, finds, ends, real);
                 CHECK(again.what == W::Seen::Already, "%s counts twice", W::WORDS[w.word]);
+            }
+            CHECK(W::bitsIn(found) == p.count, "%u of %u at the end", W::bitsIn(found), p.count);
+            /* Found last first, with two of three words left: each on the
+             * next line, and the missed ones after them. */
+            W::Finds late;
+            uint8_t some = 0;
+            for (uint8_t i = p.count; i-- > 1;) {
+                const W::Placed& w = p.words[i];
+                late.add(line(w.row, w.col, w.endRow(), w.endCol()));
+                some = static_cast<uint8_t>(some | (1u << i));
+                const uint8_t n = W::bitsIn(some);
+                CHECK(n == p.count - i, "%u found, %u said", p.count - i, n);
+                unsigned seen = 0;
+                for (uint8_t k = 0; k < p.count; ++k) {
+                    const int8_t word = W::wordOnLine(p, late, some, k);
+                    CHECK(word >= 0 && (k < n ? word == p.count - 1 - k : (some & (1u << word)) == 0),
+                          "line %u has word %d with %u found", k, word, n);
+                    seen |= 1u << word;
+                }
+                CHECK(seen == (1u << p.count) - 1, "a hidden word has no line");
+                CHECK(W::wordOnLine(p, late, some, p.count) == -1, "a line too many");
             }
             /* Every other line on the grid. */
             for (int from = 0; from < p.rows * W::MAX_COLS; ++from) {
@@ -128,6 +151,12 @@ int main() {
     CHECK(W::lookAt(p, 0, finds, line(0, 5, 0, 0), real).what == W::Seen::Hidden, "CARROT after CAR");
     CHECK(W::lookAt(p, 0, finds, line(0, 3, 2, 3), real).what == W::Seen::Extra, "RAT does not count");
     finds.add(line(0, 3, 2, 3));
+    W::Find extra;
+    CHECK(W::hiddenAt(p, line(0, 0, 0, 5)) == 0 && W::hiddenAt(p, line(0, 0, 0, 2)) == -1, "CAR is CARROT");
+    CHECK(W::extraAt(p, finds, 0, extra) && extra.to == 2 * W::MAX_COLS + 3 && W::extraAt(p, finds, 1, extra) &&
+              extra.to == 2 && !W::extraAt(p, finds, 2, extra),
+          "the extra words are not RAT and then CAR");
+    CHECK(W::wordOnLine(p, finds, 0, 0) == 0 && W::wordOnLine(p, finds, 0, 1) == -1, "a word nobody hid has a line");
     CHECK(W::lookAt(p, 0, finds, line(0, 3, 2, 3), real).what == W::Seen::Already, "RAT counts twice");
     CHECK(W::lookAt(p, 0, finds, line(2, 3, 0, 3), real).what == W::Seen::Extra, "TAR, RAT backwards, does not count");
     CHECK(W::lookAt(p, 0, finds, line(0, 0, 1, 2), real).what == W::Seen::Slip, "a crooked line is an answer");

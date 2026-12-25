@@ -6,6 +6,218 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+**Keys reach every button and card on a stretched game, and every way to play
+Word Search.** With a remote, a d-pad or a phone's keys, the way played last
+could not be chosen again: its frame was drawn between the card and its
+shadow, by which the selector knows a button. And on the 4-inch board upright
+and on a tablet, a button's shadow is stretched with the game and on some
+rows lay further away than the selector looked, so a button there could be
+passed over. `test/host/mode_cards_test.cpp` holds both.
+
+**The A to Z letters can be switched off (issue 207).** On a small touch
+panel such as the Attaky Core's the letters down the home screen's right side
+are too small for a finger and take width from the tiles. Settings' Device
+tab has a Letters switch, beside the language; off, the rail goes, the tiles
+take its width, and the search becomes a magnifier at the start of the
+header's controls, before the padlock, the same size, reached by a finger, a
+remote and the d-pad alike. On is the default, as before. It is the console's
+setting like the theme, and the cable's console sets it as `set letters
+on|off`. The tour leaves out its page about the letters while they are off.
+
+
+**An answer is never cut short in its button (issue 194).** On the 2.8-inch
+board Human Body's "Part with a job" read "Part with a j": the game chose the
+size by one measure and the button cut the label by a narrower one. One rule
+now says which size a label takes so that it is whole -- the size asked for,
+then two lines of it where the button is tall enough, then the smaller
+letters on one line or two, broken at a space or after a hyphen -- and
+`Ui::drawButton()` follows it for every button in every language
+(`src/ui/ButtonText.h`). Human Body, Animals, Botany, Space and Roman no
+longer measure their answers themselves, and Flags and US States no longer
+cut them before the button sees them: "Central African Republic" was
+"Central African Repu.". Three translations of Human Body's answers say it
+in fewer words, which no size could hold (French "Stops sneezes" and "Helps
+food move", Russian "Many small bones"). `test/host/answers_whole_test.cpp`
+lays every answer each quiz can deal, and its translations, into that
+game's own button with the boards' glyph widths.
+
+**The home screen's header is straight columns (issue 207).** The signs stand in
+columns from the right edge, one gap between every two, in two rows that
+differ by one sign at most: every sign is exactly over or under another, and
+whatever a console lacks leaves no hole. Which sign goes where is one list in
+order of rank -- Bluetooth, the card, Wi-Fi, the gear, the search, the phone,
+the rotation lock, the padlock, the speaker -- with the time over the battery
+second from the right. With no battery the time and the check end the upper
+row and the signs split where the two rows come out the same width, the
+narrower spread to the same two ends. A thin
+line stands between the signs and the name again. The console's ID is four
+small letters in an outline, beside the name on a screen 480 wide or more and
+above it on a smaller one, and Bluetooth is a sign of its own. Where the name
+needs room the gap gives way for every column alike, from 9 down to 6, and a
+press goes to the sign whose half of the space it is in. Wi-Fi is drawn as
+wide as the other signs, the card a little wider, and the search has a
+magnifier, for when the letters down the side are off. It is one rule,
+`src/ui/HeaderLayout.h`, read by the drawing, the presses, the d-pad's
+stops, the tour and the notice; `test/host/header_layout_test.cpp` holds it
+over every set of signs, both ways up, from 240 to 640 wide.
+
+**On Choose your profile, Braino! comes first and the players after it (issue 187).**
+On a tablet the bubbles were 96 pixels across beside a mark 26 tall, so the
+eye met the players before the name of the console. The picker now stands on
+one line down the middle: the mark at the top with air above it, *Choose your
+profile* under it, and the players as one group, centred, with a row that is
+not full centred too. Lying down, up to four stand in one row, five are three
+and two, six three and three; upright, two rows of up to three. The mark is
+wider than two bubbles: on the 4-inch board it is a new, larger wordmark of
+32 rows, and on a tablet it is drawn from the artwork, an eighth of the short
+side. Upright, the group stands a little high in the room under the heading,
+so the heading and the players belong together. The padlock and the speaker
+are small in the top corner (beside the mark on the 2.8-inch board), the
+battery is at the bottom left, Done at the bottom right, and the copyright
+centred at the foot. In the administrator's look each pencil has half as much
+air again between it and the next bubble as between it and its own, more
+where the row has room, so whose pencil it is is never a question, and a
+press anywhere on a pencil is that pencil's, never the next player's. The
+note about Guest is one group too -- Guest's bubble, *Playing as Guest*, the
+sentence and OK, evenly spaced under the mark.
+
+
+**Only the administrator changes a player, and only with the PIN (issue 188).**
+Any player could press any pencil on *Choose your profile*, rename anybody
+and add players; and while the administrator was still the player in use,
+whoever picked the console up could change everybody's games and theme, or
+remove them, without the PIN. Now the pencils and Add Player are there in the
+administrator's session alone, and the first of them on each visit asks for
+the PIN, which lasts until the picker is left, a player is chosen or the
+console goes idle. Every change checks it again by itself, whether it came
+from a finger, the keys, a keyboard or a phone. A player or Guest sees the
+bubbles and nothing to edit. Three doors in Settings had the same fault and
+are closed too: *Set up again* asks for the PIN as it opens, 0000 as well,
+*Change admin PIN* asks for the present PIN before the new one, and *Reset
+device* asks for it after *Tap to ERASE*, before anything is erased.
+
+**Word Search opens on pictures of its three ways to play (issue 190).** Each
+way is a card: Word list shows a small grid with a word marked and crossed
+off, No list a magnifying glass over the grid with empty lines beside it,
+and 2 players two people, with a word each in the grid. With the picture are
+its name, a short line and the player's level in it, and the way played last
+has a frame. The game's name stands over them in letter boxes. For two
+players, "Extra letters give the word away" is said over the grid when a
+game starts, once a visit, instead of at the foot of the first screen.
+
+
+**Word Search's pictures are never cut short on a slow console.** The 2.4
+seconds a found word's pictures stay up are counted from the last stroke
+drawn, not from when it was due. The walk's Word Search plays photograph the
+glass while they press, so that a slow machine cannot make them miss the
+pictures or press after they have gone.
+
+
+**Word Search with no list says how many words are hidden (issue 189).** It
+showed only how many had been found, so a player had to guess how many there
+were to find. From the start the panel now has an empty line for each hidden
+word and "0 of 3 words" over them, and a word found is written on the next line.
+The lines are all alike, so they say nothing about the words. A real word
+nobody hid still counts, and fills no line: it is a "+1" beside the count,
+and is named below where there is room.
+
+**About says every game's sentence whole (issue 199).** On a 320x240
+panel the column beside a game's name holds about thirty letters, and some
+twenty sentences were cut short with a mark ("Timed runs, or Practice with
+n."), more in a translation. A sentence that does not fit on one line now
+takes two, in the same row and the same size, broken between words; three
+Hindi sentences, whose lines are too tall for two in a row, are said in
+fewer words. `about_fit_test.py` fails on a sentence cut, in every language
+at both sizes.
+
+**Every game has a version of its own (issue 191).** Its opening card says
+it beside the hint -- "Version 2 · Tap to start" -- and About's list of
+games after its name. It goes up when the game is played or looks so that
+a player would call it another version, never for a fix, and
+`docs/GAME-VERSIONS.md` says what each version changed. Word Search is 2,
+for playing with no list and for two and its pictures scratched free; Chess
+is 3, for two consoles and the computer; Trace, Fingers and Odd One Out are
+2; every other game is 1. A game from a card may say `version = 2` in its
+`game.txt`. It is not Braino's version, and nothing sends it.
+
+
+**Word Search scratches a picture free in each box of a found word (issue 183).**
+LEG is three legs, one where each letter was: the word turns green, then box
+after box along it the letter is rubbed away in a few strokes, as on a
+scratch card, and its picture comes out. They stay a moment and the letters
+come back, for the words that cross them. It is the same with a list, with
+no list and for two, and it replaces the card that covered the grid. The
+boxes are as small as 18 pixels, so a picture is worked out pixel by pixel
+rather than drawn small, and 22 of the 159 leave out what only crowds them
+there -- GOLD its sparkle, KITE its bows -- and keep it on a television. A
+press brings the letters back at once, and one on another letter goes
+straight on with the next word.
+
+**Elements draws a line round each family, and marks the gases and the liquids (issue 192).**
+On Explore each family of elements now stands as a block with one line round
+it, as on a printed chart. A gas has a folded corner and each of the two
+liquids waves along its foot, so the two are told apart without colour; the
+solids are plain, and a line under the chart says which is which. Before, a
+player had to pick Gases in the key to find them. All of it stays when a
+group is lit. The Quiz has none: it would answer it. The ring of a square
+picked also left a thin line round the square when it moved on; it no longer
+does, and `walk_test.py` compares the square before and after.
+
+**With a remote, the ring stays on the board while the computer plays (issue 180).**
+A board game said its board took no press while the computer thought or
+sowed, and that took its squares off the d-pad's list, so the ring fell to
+the nearest button -- in Mancala "1 player", where the next OK made it a
+game for two and started it again. A board now says it is waiting: its
+squares stay where the ring can be, and an OK on one does nothing until it
+is the player's turn. Mancala, Chess, Go, Backgammon, Ludo, Mirabble and
+Vepoly (while a token hops) do it; Sea Battle, Mosaic and Tic-Tac-Toe never
+lost the ring. `walk_test.py` plays Mancala by keys and presses OK while the
+computer sows.
+
+
+**With a remote, OK on a game's opening card starts the game (issue 179).**
+The card a game opens with had nothing on it for the d-pad to stop on, so
+the ring was on the header's first control: an OK pressed while the card
+was up opened Settings for the administrator, or went Home or locked the
+console for a player. The game's icon on its tile is now the card's one
+stop, and the ring comes up on it, so OK starts the game at once, as a
+touch on the card does; the header's controls are still a press of Up
+away. `walk_test.py` opens every game by keys and presses OK on its card.
+On Linux and Android the ring is taken off with the card when the game
+begins, as on a board: it had stayed and gone to the control nearest the
+icon, which in Number Line, whose frog hops before any answer is drawn,
+was the header's phone.
+
+
+**With a remote, a game comes up on what plays it, not on its level (issue 176).**
+In Flags, State Flags, State Maps and US States the first control was the
+Level button, so the ring came up on it, and an OK too many -- the one that
+opened the game, pressed twice -- moved the player to another level, which
+is kept. Those four and Calendar now bring the ring up on the first answer,
+and leave it where the player put it for the next question. Three more
+games had a first control that throws something away: Tic-Tac-Toe's Reset
+cleared a game coming back from Carry on?, Mancala's New started the game
+over with no question, and a letter set's tab in Trace and Cursive started
+the set again from its first letter. Tic-Tac-Toe now starts on its first
+square, Mancala on this console's first pit, and the tracers on the dot
+being traced, which the ring follows. `walk_test.py` opens each by keys
+and checks where the ring is once each is up, and that an OK too
+many in the quizzes leaves the level as it was.
+
+**Four board games keep their Hindi lines apart (issue 175).** Hindi's
+letters carry marks above and below, so its lines are taller than the
+boxes these games had made for two lines of Latin letters. Sea Battle,
+lying down: the status's second line sat on the first; the status is now
+as tall as its two lines, and the small sea of your own fleet is a cell
+smaller to make the room. Backgammon: the message under the pips kept only
+its first line; it has room for two now, both ways up. Mosaic: the
+status's second line sat on the foot of its box; a sentence that needs two
+lines of Text there is set in two of Caption, as a long one already was,
+and beside End game it has one line. Vepoly: a player's name and "in
+Jail" ran into each other; in Hindi they share one line. A language whose
+letters have no marks above or below draws exactly as before.
+
+
 **A search that finds one game opens it by the remote's keys (issue 174).**
 The search's matches are cards, and the selectors on the PC build, the
 Raspberry Pi, the RG40XX V, Android and the Attaky Core take one to three
@@ -76,17 +288,45 @@ as heavy as its neighbours, locked or not. What a finger presses has not
 moved. `test/host/header_signs_test.cpp` measures the drawn pixels of every
 sign in every state, and the mock-ups are drawn from those pixels.
 
+**A game's name always stands a step above its subtitle (issue 193).** The
+launcher chose the two sizes apart, so where there was room for larger
+subtitles but not larger names both came out one size: on the Galaxy Tab A
+lying down, and upright on the Tab A and the Portal+ in four languages. They
+are chosen as a pair now, a 26px name over a 16px subtitle or a 16px name
+over an 8px one, the largest pair that fits, whichever way up and in every
+language. `test/host/tile_text_test.cpp` holds every panel to it.
+
+**The home screen's header is balanced (issue 186).** Six signs shared one
+row with only the clock and the gear on the other, and this console's tag was
+squeezed under the player's name. Now the top row tells -- the tag, the card,
+Wi-Fi, the battery and the clock with its check -- and the row under it is
+pressed: the padlock, the speaker, the phone, the rotation lock and the gear.
+Both end at the same edge with even gaps, whichever of them a console has, and
+the same way whichever way up it is held. The player's name stands by itself
+with room round it, lying down always the same step after the Braino! mark;
+on the smallest screens it is the first thing in the row that is pressed. The tag is small letters beside its sign instead of a badge.
+On a small screen lying down the card's sign stands beside the padlock, where
+there is room for it. A press between two controls goes to the nearer one, so
+the edge of the gear no longer mutes. `launcher_header_test.cpp` holds the
+rows, the gaps, the room round the name and the presses at every width.
+
+**The pencil beside a player looks like a pencil (issue 184).** It was a
+slanted wedge in a round badge, which read as a blade. It has a point, a body
+and a rubber now, and stands bare beside the player, as tall as the
+administrator's shield. More of the screen round it takes a press than
+before, and a remote's selector stops on it as it did. In a narrow column a
+player's bubble is a little smaller, to keep the two apart.
+
 **The player's name on the home screen is a button (issue 160).** Pressing
 the name beside the Braino! mark opened the list of players before, and
 nothing showed it: the name was plain text. It stands in a button now, in the
-theme's own colours, with an arrow down after it where there is room. The
-name is never cut: the longest one, nine letters, is whole on every screen,
-for the administrator too, whose header also has the gear. Where room is
-short the arrow goes first, then the space either side of the name, then the
-larger writing. The four characters of this console's Bluetooth tag, under
-the name, are in a solid badge: they are there to be read, and pressing them
-does nothing. `test/host/launcher_header_test.cpp` lays the header out at
-every width from 240 to 640, both ways up, for names of one to nine letters.
+theme's own colours, with the name in its middle and nothing else in it
+(issue 182 took away the small arrow it had first). The name is never cut:
+the longest one, nine letters, is whole on every screen, for the
+administrator too, whose header also has the gear. Where room is short the
+space either side of the name goes first, then the larger writing.
+`test/host/launcher_header_test.cpp` lays the header out at every width from
+240 to 640, both ways up, for names of one to nine letters.
 
 **Android 7 shows a translated line's words, and Roman's hint clears its box
 (issue 158).** On a Galaxy Tab A in Hindi, Flags' "Level 1" was an empty
@@ -177,17 +417,95 @@ Botany, Space, Math and Flags drawn on the PC build at 512x384; tested by
 `test/host/type_zoom_test.cpp`; `BRAINO_TYPE_ZOOM=tablet` shows it on the
 PC build. Not yet seen on a tablet.
 
+**The brightness and the volume are set with a minus and a plus, and stored
+once (issue 185).** On the Galaxy Tab A the screen's brightness changed in
+steps half a second to almost two apart. Two things made it: Settings'
+sliders moved only where a finger came down, never where it was dragged, and
+every level a slider was given was stored at once -- on Linux and Android
+that is the whole settings file written again and synced, on the loop's
+thread. Now, in Settings and in the first-time setup alike, each level is a
+minus at the left end of its bar and a plus at the right: one press is one
+step of 10, ending exactly at the lowest and the highest level, and a button
+held down goes on a step at a time at a calm pace. The minus and the plus
+are drawn as strokes the size of the header's signs, not as letters, which
+read as a speck on the 2.8-inch panel. The bar between them shows the level
+and takes no touch. Each step is seen or heard at once, and
+the level is stored once: a second after the presses stop, when a finger
+that held a button lifts, and if the screen is left, the console goes idle
+or locks, or the program ends. With a remote, OK on a button is a step, and
+Left and Right move the selector between the buttons as anywhere else
+instead of sliding the bar; a key held on one, as on the Attaky Core, is
+stored once when it is let go, as a finger is. The keys and the serial console store at once
+as before, and Reset device stores nothing a press still owed.
+`test/host/level_slide_test.cpp` counts the stores. Not yet seen on a
+tablet. On Linux and Android a save of the settings that takes longer than
+50 ms now says so in the log, `[nvs] slow save: N ms, M bytes`, with nothing
+of what was saved, so what the other saves cost can be read off a tablet.
+
+**Time's hour hand is one solid hand on a tablet.** It was two lines a
+pixel apart, which on a 320x240 canvas are one hand two pixels wide; on a
+canvas stretched by a fraction -- the Galaxy Tab A, the Portal+, the 4-inch
+board -- a line stays one pixel of the panel thick while the pixel between
+the two grows, so the hand was two thin lines with a gap down the middle.
+Both hands are now offered as round-ended strokes, which a stretched
+canvas draws in the panel's own pixels, the minute hand as thin beside the
+hour hand as on a board. At 1:1 nothing takes them and the lines are drawn
+as before: on the PC build at 320x240, sixteen deals of the clock are the
+same pixel for pixel. Not yet seen on a tablet.
+
+**On Android, Settings says when its brightness or volume is Braino's alone
+(issue 155).** Braino's brightness slider is the tablet's brightness only
+where Android lets it write system settings, and its volume the tablet's
+media volume only where that is not fixed. Without those the slider still
+dims Braino's own window, or scales its own sound, and looked as if it half
+worked. Now the caption above it says so in words, and what would change it:
+"Brightness: Braino's screen only. Allow Modify system settings", or
+"Volume: Braino's sound only. This device's volume is fixed". Once the permission is given the
+
+**Trace's and Cursive's stroke and arrows are solid on a tablet (card
+178).** The line a player's finger leaves and the shafts of the arrows
+were two or three lines a pixel apart, and on a stretched canvas -- the
+Galaxy Tab A, the Portal+, the 4-inch board -- they came apart with a gap
+down the middle, as Time's hour hand did. They are drawn now with
+`Renderer::drawWideLine()`, which at 1:1 is those lines and on a stretched
+canvas is the band they lie in, filled in the panel's own pixels: solid,
+the same every time it is drawn, meeting the piece before it at every dot,
+inside the box an arrow is erased by, and drawn in fewer runs than the
+lines took. `test/host/wide_line_test.cpp` holds all of that on eight
+panels; on the PC build at 320x240 Trace is the same pixel for pixel, half
+traced. Not yet seen on a tablet.
+
 **On Android, Settings says when its brightness is Braino's alone (issue
 155).** Braino's brightness slider is the tablet's brightness only where
 Android lets it write system settings. Without that the slider still dims
 Braino's own window, and looked as if it half worked. Now the caption above
 it says so in words, and what would change it: "Brightness: Braino's screen
 only. Allow Modify system settings". Once the permission is given the
+
 caption is "Brightness" again, within two seconds. A new per-platform
 interface, `src/hal/LevelReach.h`, answers; the boards, the PC build, the
-Raspberry Pis and the RG40XX V answer that the slider reaches the device, so
-their Settings are unchanged, and the sentence is in the Linux and Android
-translation tables alone. Not yet seen on a tablet.
+Raspberry Pis and the RG40XX V answer that both sliders reach the device, so
+their Settings are unchanged, and the sentences are in the Linux and Android
+translation tables alone. The mapping between the slider and the tablet's
+volume steps is now `host/src/SystemLevels.h`, tested both ways by
+`test/host/system_levels_test.cpp`. Not yet seen on a tablet.
+
+**An Android tablet can be kept on Braino (issue 156).** Three levels, each
+further than the one before, and each one undone from Braino or a cable:
+the home app, which Braino asks Android to offer once at its first start
+(the role question from Android 10, the page of home apps before it);
+screen pinning, asked of the administrator in the first-time setup after
+Nearby and in Settings' Admin tab, and then by Android itself at every
+start; and a full kiosk, with Braino made the device owner of a reset
+tablet over `adb`, which locks the screen with no question and is given
+back from Settings. `docs/ANDROID-KIOSK.md` is the guide. The platform
+interface is `src/hal/ScreenPin.h`: the ESP32 boards and the Linux consoles
+answer that there is nothing to pin, so neither the step nor the button
+appears there; the console's `kiosk` setting is refused the same way. The
+manifest gains a device-admin receiver and no permission. Written without
+a build and not yet tried on a tablet. On a tablet that has Braino already
+and whose home app is another, the first start after this update asks once
+to choose the home app, and never again.
 
 **A television is always drawn landscape, whatever was stored (issue 62).**
 Issue 49 took the orientation control away from a console whose screen
@@ -1093,8 +1411,8 @@ PIN if one has been chosen.
   81 KB that was not there. Every ESP32 image now leaves the code of those
   two games out, which frees about 300 KB: the 2.8-inch board's image is
   3,355,329 of 3,670,016 bytes (91.4%) before the card-game runtime went in. Both games stay on the boards'
-  launcher, dimmed, and the Compatibility screen says they were left out of
-  this console. The Raspberry Pi, the RG40XX V,
+  launcher, dimmed, and the Compatibility screen says they were
+  removed to optimize the console and which consoles have them. The Raspberry Pi, the RG40XX V,
   Android and the PC build carry both. US States stays everywhere.
 - **Android is compiled in CI.** `ci.yml` builds the Android library for
   both processors and the Java beside it on every change that reaches the PC
@@ -1106,7 +1424,7 @@ PIN if one has been chosen.
   Linux builds) drops those games' source files from the image;
   `tools/game_libs.py` works out which files a game is, from the source. The
   game stays on the launcher, dimmed, and the Compatibility screen says it
-  was left out of this console. Measured
+  was removed to optimize this console. Measured
   on the 2.8-inch board's image: without Flags it is 3,138,353 bytes
   (85.5%) against 3,634,745 (99.0%), and without Flags and the three US
   states games 2,832,025 (77.2%).
@@ -1813,8 +2131,8 @@ into range at once raise one notice -- "0BE1, 7E09 and 2 more are nearby",
 by the owner's name for any that have one -- five seconds after the first,
 instead of a notice each; pressing it opens Nearby at the first of them,
 where the administrator names consoles. While the beacon is on, the
-launcher shows this console's own tag beside the Bluetooth rune, under the
-player's name, so people can tell each other their numbers. And in portrait the page number no longer comes back on top
+launcher shows this console's own tag beside the Bluetooth rune, in its
+header, so people can tell each other their numbers. And in portrait the page number no longer comes back on top
 of a notice between Prev and Next: the two share one slot, and a notice
 coming or going repaints that slot alone.
 

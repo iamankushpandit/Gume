@@ -100,8 +100,7 @@ was started from. And nothing waits a fixed time for the program to catch
 up: every key is held until the program has read it, and every pause for
 the screen to settle is counted in the program's own turns of its loop as
 well as in seconds, so a slow frame makes the walk slower, not wrong. The
-taps the host makes up itself -- Back, Tab, Prev, Next and an arrow on a
-slider -- are held for whole frames of the firmware's as well as their time
+taps the host makes up itself -- Back, Tab, Prev and Next -- are held for whole frames of the firmware's as well as their time
 (host/src/HostFrameTaps.h), so a slow frame cannot miss them either.
 
 Exit status 1 if anything failed; every failure is listed at the end.
@@ -148,7 +147,9 @@ SMALL_PANEL = (320, 240)
 # screen to it.
 SETUP_ASKS = {1: "the language", 3: "which way up", 4: "the administrator's name", 6: "Wi-Fi",
               7: "the time zone", 8: "the sound", 9: "light and colours", 10: "the players",
-              11: "their games", 12: "Nearby", 16: "the consoles nearby"}
+              11: "their games", 12: "Nearby", 16: "the consoles nearby",
+              17: "keeping the tablet on Braino"}
+KIOSK_STEP = 17                      # asked on an Android tablet alone (ScreenPin::available())
 SETUP_MUST = {5: "the administrator's PIN"}
 SETUP_TELLS = {2: "the welcome", 13: "privacy", 14: "the tour", 15: "the finish"}
 SETUP_WAITS = (6, 16)
@@ -370,6 +371,7 @@ class Console:
         self.state: dict = {"screen": "", "boxes": [], "sel": -1, "stage": 0, "back": 0, "more": [0, 0]}
         self.size = (320, 240)       # what the screens are laid out on, as the program says
         self.changed = time.monotonic()
+        self.turns = 0               # how often the program's loop was waited for: turn()
         self.changes = 0             # walk lines read: a screen that changed and changed back still counts
         self.lines: deque[str] = deque(maxlen=4000)
         self.reply = ""
@@ -599,6 +601,7 @@ class Console:
         walk line is printed before the loop that answers, so by then every
         screen the earlier turn drew has been read too."""
         self.turning = True
+        self.turns += times
         try:
             for _ in range(times):
                 if not self.ask(TURN).startswith(("ok ", "err ")):
@@ -845,7 +848,7 @@ class Walk:
         self.where = "First-time setup"
         self.check("Setup, first question")
         answer = {1: self.setup_language, 5: self.setup_pin, 6: self.setup_wifi, 8: self.setup_sound,
-                  12: self.setup_nearby}
+                  9: self.setup_look, 12: self.setup_nearby}
         if self.pose:
             answer[3] = self.setup_turning
         met: set[int] = set()
@@ -868,10 +871,13 @@ class Walk:
         if self.s["screen"] == "Setup":
             self.fail(f"the setup does not end (controls {self.names()})")
         # The time zone is asked only with a network, so setup_wifi() is what
-        # meets it, and setup_nearby() the step that names the consoles.
+        # meets it, and setup_nearby() the step that names the consoles. A PC
+        # has no screen to pin, so there the question of a tablet is a fault.
         for step, what in sorted((SETUP_ASKS | SETUP_MUST | SETUP_TELLS).items()):
-            if step not in met and step not in (7, 16):
+            if step not in met and step not in (7, 16, KIOSK_STEP):
                 self.fail(f"never came to {what} (step {step})")
+        if KIOSK_STEP in met:
+            self.fail("asks about keeping a tablet on Braino, on a console that is not one")
         self.levels("after Next on both questions")
 
     def step(self) -> int:
@@ -963,18 +969,53 @@ class Walk:
         self.asking(6, answered=False)
 
     def setup_sound(self):
-        """The header's speaker chooses for this step as its own two cells do.
-        And Left and Right on the slider are the volume's: a program that said
-        they lead to the - and + beside it would send go() and check() a way
-        that is not there."""
+        """The header's speaker chooses for this step as its own two cells do,
+        and the minus and the plus step the volume."""
         for want in ("off", "on"):
             self.choose("speaker", True)
             if f'value="{want}"' not in self.c.ask("get sound"):
                 self.fail(f"the header's speaker did not turn the sound {want}")
             self.asking(8)
-        slider = self.find("slider")    # held upright it is no stop
-        if slider >= 0 and self.boxes[slider]["to"][2:] != [-1, -1]:
-            self.fail("Left and Right on the slider are said to lead off it, and they move it")
+        self.step_level("the sound step")
+
+    def setup_look(self):
+        """The minus and the plus step the brightness."""
+        self.step_level("the light step")
+
+    def level_values(self) -> list[int]:
+        out = []
+        for key in ("brightness", "volume"):
+            m = re.search(r'value="(\d+)"', self.c.ask("get " + key))
+            out.append(int(m.group(1)) if m else -1)
+        return out
+
+    def step_level(self, where: str) -> None:
+        """A level is a minus and a plus with a bar between them that is no
+        stop (issue 185): one arrow goes from the minus to the plus and one
+        back -- Right and Left lying down, whichever the frame turns them to
+        upright -- and each press is one step of the level, at once."""
+        less, more = self.find("-"), self.find("+")
+        if less < 0 or more < 0:
+            self.fail(f"{where}: no minus and plus beside the level (has {self.names()})")
+            return
+        if more not in self.boxes[less]["to"] or less not in self.boxes[more]["to"]:
+            self.fail(f"{where}: no arrow leads from the minus to the plus and back, past the bar")
+        was = self.level_values()
+        self.choose("-")
+        low = self.level_values()
+        self.choose("+")
+        back = self.level_values()
+        moved = [k for k in range(2) if back[k] > low[k] and low[k] <= was[k]]
+        if not moved and 'value="off"' not in self.c.ask("get sound"):
+            self.fail(f"{where}: the minus and the plus did not step a level ({was}, {low}, {back})")
+        # A step is on the tens, so a level of 42 does not come back by its
+        # buttons: put it back as it was, for the checks of what is kept.
+        lines = ["unlock 0000"] + [f"set {key} {value}" for key, value, now in
+                                   zip(("brightness", "volume"), was, back) if value >= 0 and value != now]
+        if len(lines) > 1:
+            for line in lines + ["lock"]:
+                if not self.c.ask(line).startswith("ok"):
+                    self.fail(f"{where}: the console refused {line!r}: {self.c.reply!r}")
 
     def setup_nearby(self):
         """Nearby switched on brings the step that names the consoles in the
@@ -1239,17 +1280,87 @@ class Walk:
             self.admin = False           # every way out of the setup is Guest's
             self.be("Admin", admin=True)
 
-    def again(self) -> bool:
-        """Into Set up again, by the gear."""
+    def admin_tab(self, label: str) -> bool:
+        """Settings, by the gear, on the tab with `label`."""
         self.home()
         self.choose("gear", True)
         if not self.wait_screen("Settings"):
             return False
         for _ in range(sum(n == "tab" for n in self.names())):
-            if self.find("Set up again") >= 0:
-                break
+            if self.find(label) >= 0:
+                return True
             self.c.press("tab")
-        return self.choose("Set up again") and self.wait_screen("Setup")
+        return self.find(label) >= 0
+
+    def again(self) -> bool:
+        """Into Set up again, by the gear, and past its PIN."""
+        if not self.admin_tab("Set up again"):
+            return False
+        if not (self.choose("Set up again") and self.wait_screen("Setup")):
+            return False
+        if not self.pin_pad():
+            self.fail(f"Set up again opened with no PIN ({self.names()[:12]})")
+            return False
+        self.pin("0000")
+        return self.wait(lambda: not self.pin_pad(), 3.0)
+
+    def admin_doors(self):
+        """Issue 188's other two doors, by keys and by touch. Set up again
+        asks the PIN as it opens, 0000 too, refuses a wrong one, and its Close
+        goes back to Settings; Change admin PIN asks for the present PIN
+        before a new one, so two wrong ones there change nothing. A right PIN
+        stands between any three wrong ones: three start the 30-second wait."""
+        def press(way: str, name: str):
+            at = self.find(name)
+            if at < 0:
+                raise RuntimeError(f"no {name!r} on {self.s['screen']!r} ({self.names()[:12]})")
+            self.press_box(way, self.boxes[at]["b"])
+
+        def typed(way: str, digits: str):
+            for d in digits:
+                press(way, d)
+            press(way, "OK")
+
+        for way in ("keys", "touch"):
+            self.at(f"Set up again's PIN, by {way}")
+            for visit in ("closed", "typed"):
+                if not self.admin_tab("Set up again"):
+                    return
+                press(way, "Set up again")
+                if not self.wait_screen("Setup") or not self.pin_pad():
+                    self.fail(f"Set up again, by {way}, opened with no PIN ({self.names()[:12]})")
+                    return
+                if visit == "closed":
+                    press(way, "Close")
+                    if not self.wait_screen("Settings") or self.find("Set up again") < 0:
+                        self.fail(f"Close on Set up again's PIN, by {way}, does not lead back to Settings")
+                        return
+                    continue
+                typed(way, "1111")
+                if self.s["screen"] != "Setup" or not self.pin_pad():
+                    self.fail(f"a wrong PIN, by {way}, passed Set up again's ({self.names()[:12]})")
+                    return
+                typed(way, "0000")
+                if not self.wait(lambda: not self.pin_pad(), 3.0):
+                    self.fail(f"0000, by {way}, did not open Set up again ({self.names()[:12]})")
+                    return
+                press(way, "Close")
+                if self.wait_screen("Profiles"):
+                    self.admin = False           # every way out of the setup is Guest's
+                    self.be("Admin", admin=True)
+            self.at(f"Change admin PIN asks the present one, by {way}")
+            if not self.admin_tab("Change admin PIN"):
+                return
+            press(way, "Change admin PIN")
+            for _ in range(2):          # were it the new PIN's pad, 1111 twice would be stored
+                typed(way, "1111")
+            self.c.press("back")
+            self.wait_screen("Settings")
+            if not self.c.ask("unlock 0000").startswith("ok"):
+                self.fail(f"two wrong PINs on Change admin PIN, by {way}, changed the PIN: {self.c.reply!r}")
+                return
+            self.c.ask("lock")
+        self.home()
 
     def ground(self) -> str:
         """What the theme on the screen is drawn on, as every phone is told it."""
@@ -1287,6 +1398,119 @@ class Walk:
         for d in digits:
             self.choose(d)
         self.choose("OK")
+
+    def pin_pad(self) -> bool:
+        """The administrator's PIN pad is up: the ten digits and no letters
+        (the name field's keyboard has a row of digits too)."""
+        self.c.settle(0.2)
+        return all(self.find(d) >= 0 for d in "0123456789") and self.find("Q") < 0
+
+    def edit_pin(self):
+        """After a pencil or Add Player: the PIN, if this visit has not had it."""
+        if self.pin_pad():
+            self.pin("0000")
+
+    def press_box(self, way: str, box: list):
+        """A control's box pressed by the remote's keys, or by a finger on
+        the phone's touch pad at its middle."""
+        if way == "keys":
+            self.choose(box)
+        else:
+            w, h = self.c.size
+            self.c.touch((box[0] + box[2]) / 2 / w, (box[1] + box[3]) / 2 / h)
+            self.c.settle(0.25)
+
+    def edit_is_admins(self):
+        """Issue 188: a player is changed by the administrator alone, and
+        only with the PIN given on this visit to the picker. The first pencil
+        or Add Player asks for it, by keys and by touch; it is good for the
+        rest of the visit; and it is asked again on the next. Keeps where the
+        pencils and Add Player stand for no_edit()."""
+        self.home()
+        self.at("Editing players, the administrator's")
+        if not self.picker():
+            return
+        spots = [self.pencil("Admin"), self.pencil("Ann")]
+        add = self.find("Add Player")
+        if None in spots or add < 0:
+            self.fail(f"the administrator has no pencils or no Add Player ({self.names()})")
+            return
+        spots.append(self.boxes[add]["b"])
+        self.edit_spots = spots
+        for way in ("keys", "touch"):
+            self.where = f"Ann's pencil, by {way}"
+            self.press_box(way, spots[1])
+            if not self.pin_pad():
+                self.fail(f"Ann's pencil, by {way}, asked the administrator no PIN ({self.names()[:12]})")
+                return
+            self.pin("0000")
+            if self.find("Remove") < 0:
+                self.fail(f"the right PIN, by {way}, did not open Ann's menu ({self.names()[:12]})")
+                return
+            self.choose("Cancel")
+            self.wait(lambda: self.find("Guest") >= 0, 3.0)
+            self.where = f"Add Player after the PIN, by {way}"
+            self.press_box(way, spots[2])
+            if self.pin_pad() or self.find("Q") < 0:
+                self.fail(f"Add Player, by {way}, after the PIN asked it again or opened no keyboard "
+                          f"({self.names()[:12]})")
+                return
+            self.c.press("back")
+            self.wait(lambda: self.find("Guest") >= 0, 3.0)
+            self.where = f"The administrator's pencil after the PIN, by {way}"
+            self.press_box(way, spots[0])
+            if self.pin_pad() or self.find("Remove") < 0 and self.find("Rename") < 0:
+                self.fail(f"the administrator's pencil, by {way}, asked the PIN twice in one visit "
+                          f"({self.names()[:12]})")
+                return
+            self.choose("Cancel")
+            # A new visit is a new PIN.
+            self.home()
+            if not self.picker():
+                return
+            self.where = f"Add Player on the next visit, by {way}"
+            self.press_box(way, spots[2])
+            if not self.pin_pad():
+                self.fail(f"Add Player, by {way}, on a new visit asked no PIN ({self.names()[:12]})")
+                return
+            self.c.press("back")
+            self.wait(lambda: self.find("Guest") >= 0, 3.0)
+        self.home()
+
+    def no_edit(self, player: str):
+        """Issue 188: for a player or Guest the picker has no pencil and no
+        Add Player for the selector to stop on, and a finger where they stand
+        for the administrator edits nobody."""
+        self.home()
+        self.at(f"No pencils for {player}")
+        if not self.picker():
+            return
+        self.check(f"Choose your profile as {player}", self.controls)
+        if self.find("Add Player") >= 0:
+            self.fail(f"{player} is offered Add Player")
+        for who in ("Admin", "Ann"):
+            if self.pencil(who) is not None:
+                self.fail(f"{player} has a pencil beside {who} ({self.names()})")
+        for spot, what in zip(getattr(self, "edit_spots", []), ("the administrator's pencil",
+                                                               "Ann's pencil", "Add Player")):
+            self.press_box("touch", spot)
+            # A player's own cell may reach there (issue 187): choosing a player, the
+            # note about Guest or the pad that asks for the PIN is all it may do.
+            if self.find("Remove") >= 0 or self.find("Q") >= 0 or "gear" in self.names(True):
+                self.fail(f"a finger where {what} stands opened something for {player} "
+                          f"(on {self.s['screen']!r}: {self.names()[:12]})")
+                return
+            if self.pin_pad():
+                self.c.press("back")
+                self.wait(lambda: self.find("Guest") >= 0, 3.0)
+            elif self.find("OK") >= 0:
+                self.guest_told = True
+                self.choose("OK")
+            if self.s["screen"] != "Profiles" or self.find("Guest") < 0:
+                self.home()
+                if not self.picker():
+                    return
+        self.home()
 
     def guest_note(self, player: str):
         """Guest's scores are not saved: said the first time Guest is chosen
@@ -1615,17 +1839,13 @@ class Walk:
             return
         for i in range(sum(n == "tab" for n in self.names())):
             self.check(f"Settings, tab {i + 1}", self.bar)
-            if self.find("slider") >= 0:
-                self.choose("slider")
-                at = self.s["slide"]
-                self.c.press("left")
-                lower = self.s["slide"]
-                self.c.press("right")
-                if not (lower < at and self.s["slide"] > lower):
-                    self.fail(f"the slider does not move with the arrows ({at}, {lower}, {self.s['slide']})")
+            if self.find("+") >= 0:
+                self.step_level(f"Settings, tab {i + 1}")
             for label in ("Change admin PIN",):
                 if self.find(label) >= 0:
                     self.choose(label)
+                    self.check("The present PIN's pad", set())
+                    self.pin("0000")
                     self.check("New PIN pad", set())
                     self.c.press("back")
                     if self.find(label) < 0:
@@ -1641,12 +1861,17 @@ class Walk:
         if not self.picker():
             return
         self.choose("Add Player")
+        if not self.pin_pad():                       # the first edit of a visit (issue 188)
+            self.fail(f"Add Player asked the administrator no PIN ({self.names()[:12]})")
+            return
+        self.pin("0000")
         self.check("New player, the keyboard", set())
         self.c.press("back")
         if self.find("Add Player") < 0:
             self.fail("Back on the keyboard does not lead to the player list")
             return
         self.choose("Add Player")
+        self.edit_pin()
         for letter in "Ann":
             self.choose(letter)
         self.choose("OK")
@@ -1661,8 +1886,7 @@ class Walk:
         if not self.go(pencil):
             return
         self.c.press("ok", 0.12)
-        if self.find("Cancel") < 0:                  # the PIN is asked for every time
-            self.pin("0000")
+        self.edit_pin()                              # good for the visit once given
         self.check("A player's menu", set())
         for item in ("Games", "Theme and saver", "Rename"):
             self.where = "A player's menu"
@@ -1818,8 +2042,7 @@ class Walk:
             self.fail(f"no second player to edit ({self.names()})")
             return
         self.c.press("ok", 0.12)
-        if self.find("Cancel") < 0:                  # as in players()
-            self.pin("0000")
+        self.edit_pin()                              # as in players()
         self.choose("Theme and saver")
         for _ in range(3):              # the first may be the console's own
             self.choose(">")
@@ -1868,9 +2091,9 @@ class Walk:
 
     def reset_device(self, data: Path):
         """README and PRIVACY.md: Reset device erases every player, score and
-        setting, and restarts. Two presses on the same button; then the
-        console is the one it was new, and nothing of the players is left in
-        its data folder."""
+        setting, and restarts. Two presses on the same button, then the admin
+        PIN (issue 188: a wrong one erases nothing); then the console is the
+        one it was new, and nothing of the players is left in its data folder."""
         self.be("Admin", admin=True)
         self.at("Reset device")
         nvs, files = data / "nvs.txt", data / "files"
@@ -1912,7 +2135,17 @@ class Walk:
         if kept() != (keys, held):
             self.fail("one press has already erased something")
         self.go("Tap to ERASE")
-        self.c.restarts(lambda: self.c.press("ok", 0.12))
+        self.c.press("ok")
+        if not self.pin_pad():
+            self.fail(f"Tap to ERASE asks for no PIN ({self.names()[:12]})")
+            return
+        self.pin("1111")
+        if not self.pin_pad() or kept() != (keys, held):
+            self.fail("a wrong PIN on Tap to ERASE erased something, or put the pad away")
+            return
+        for d in "0000":
+            self.choose(d)
+        self.c.restarts(lambda: self.choose("OK"))
         self.admin = False
         self.guest_told = False
         if not self.wait_screen("Setup", limit=START_WAIT):
@@ -2021,20 +2254,42 @@ GUEST_SLOT = 5
 WORD_SEARCH = Path(__file__).resolve().parent.parent / "src" / "games" / "WordSearchCourse.h"
 
 
+class PlayTooLong(Exception):
+    """A play that did not come to an end, or whose console went idle in it."""
+
+
 class WordSearchPlay:
     """Word Search played off its own screen: every cell is a control named by
     its letter, so the grid is read back and the game's words looked for in
-    it. A word found is known by its picture: until it is closed the cells
-    under it are not stops."""
+    it. A word found is known by its pictures: one in each of its own boxes,
+    all of them the same, and nothing else of the grid touched."""
+
+    WAYS = ("Word list", "No list", "2 players")
+
+    # A play's minute, and as many of the program's turns and photographs as
+    # a minute has turns: a slow machine makes fewer of them in the time.
+    LIMIT = 60.0
 
     def __init__(self, walk: "Walk", way: str):
         self.walk, self.way = walk, way
+        self.began, self.steps, self.turns = time.monotonic(), 0, walk.c.turns
+        self.found: set = set()              # the words marked in the grid that is up
         body = re.search(r"WORDS\[[^\]]*\]\s*=\s*\{(.*?)\};", WORD_SEARCH.read_text(encoding="utf-8"), re.S)
         self.words = sorted(re.findall(r'"([A-Z]{3,})"', body.group(1)) if body else [], key=len, reverse=True)
         if not self.words:
             walk.fail("no words read from WordSearchCourse.h")
 
+    def step(self, doing: str):
+        """Before every press and photograph: still a play that gets somewhere?"""
+        self.steps += 1
+        spent, turns = time.monotonic() - self.began, self.walk.c.turns - self.turns + self.steps
+        if self.walk.s["screen"] in IDLE_VIEWS:
+            raise PlayTooLong(f"the console went idle ({self.walk.s['screen']}) {spent:.0f} s into the play, {doing}")
+        if spent > self.LIMIT and turns > self.LIMIT / FRAME:
+            raise PlayTooLong(f"not over after {spent:.0f} s and {turns} turns, {doing}")
+
     def press(self, box: list):
+        self.step(f"about to press {box}")
         if self.way == "keys":
             self.walk.choose(box)
         else:
@@ -2046,26 +2301,33 @@ class WordSearchPlay:
         return next((b["b"] for b in self.walk.boxes if not b["h"] and b["n"] == name), None)
 
     def cells(self) -> dict:
-        """{(row, column): (letter, box)}, some or all gone while a picture is up."""
+        """{(row, column): (letter, box)}"""
         found = [b for b in self.walk.boxes if not b["h"] and re.fullmatch("[A-Z]", b["n"])]
         ys = sorted({b["b"][1] for b in found})
         xs = sorted({b["b"][0] for b in found})
         return {(ys.index(b["b"][1]), xs.index(b["b"][0])): (b["n"], b["b"]) for b in found}
 
     def ends(self, cells: dict):
-        """Every word of the game's in the grid: (word, box, box), longest first."""
+        """Every word of the game's in the grid: (word, its boxes), longest first."""
         for word in self.words:
             for (r, c) in cells:
                 for dr in (-1, 0, 1):
                     for dc in (-1, 0, 1):
                         line = [(r + dr * k, c + dc * k) for k in range(len(word))]
                         if (dr or dc) and all(at in cells and cells[at][0] == ch for at, ch in zip(line, word)):
-                            yield word, cells[line[0]][1], cells[line[-1]][1]
+                            yield word, [cells[at][1] for at in line]
 
     def open(self, how: str) -> bool:
         """The question the game opens on, answered with `how`."""
         walk = self.walk
+        self.found.clear()
         for _ in range(3):
+            # Every way is a stop whichever was played last. The card with that
+            # one's frame was none, so no key could choose the way again; each
+            # way is asked for after another, and by touch after the last by keys.
+            missing = [way for way in self.WAYS if not self.control(way)]
+            if 0 < len(missing) < len(self.WAYS):
+                walk.fail(f"asked how to play, {missing} cannot be chosen (has {walk.names()})")
             if self.control(how):
                 self.press(self.control(how))
                 if walk.wait(lambda: len(self.cells()) > 8):
@@ -2087,41 +2349,191 @@ class WordSearchPlay:
         walk.fail(f"never asked how to play (on {walk.s['screen']!r}: {walk.names()})")
         return False
 
-    def find(self, check: bool) -> bool:
-        """Mark one word by its two ends, and Check where there is one; true
-        when its picture came up and went again."""
+    def photograph(self, boxes: list) -> tuple[list, list]:
+        """The grid as it is on the glass: the insides of `boxes`, each as its
+        rows of pixels, and the whole picture. The outer edge of a box is the
+        selector's, so it is left out."""
         walk = self.walk
-        cells = self.cells()
-        whole = len(cells)
-        for word, first, last in self.ends(cells):
-            self.press(first)
-            self.press(last)
-            if check:
-                self.press(self.control("Check"))
-            if not walk.wait(lambda: len(self.cells()) < whole, 2.0):
-                continue                     # found before, or not one of this grid's
-            for _ in range(2):               # the rest of the picture, then away
-                if len(self.cells()) >= whole:
+        self.step("about to photograph the grid")
+        with tempfile.TemporaryDirectory() as tmp:
+            walk.c.shot("grid", Path(tmp))
+            shot = picture(Path(tmp) / "grid.bmp")
+        return [self.inside(shot, box) for box in boxes], shot
+
+    def inside(self, shot, box: list) -> list[bytes]:
+        w, h, rows = shot
+        scale = min(w // self.walk.c.size[0], h // self.walk.c.size[1])
+        left, top = ((at - size * scale) // 2 for at, size in zip((w, h), self.walk.c.size))
+        edge = max(4, (box[2] - box[0]) // 7)
+        x, y = (left + (box[0] + edge) * scale), (top + (box[1] + edge) * scale)
+        wide, high = ((box[2] - box[0] - 2 * edge) * scale), ((box[3] - box[1] - 2 * edge) * scale)
+        return [rows[y + k][3 * x:3 * (x + wide)] for k in range(high)]
+
+    def film(self, box: list, boxes: list):
+        """Press `box`, photographing the glass from before the press until
+        `boxes` all show one picture: that photograph, or None if they never
+        do. Pictures stay up for 2.4 seconds, and on a slow machine a press
+        alone takes longer to settle, so looking afterwards finds them gone.
+        None is not said by the clock alone either: the glass has to have been
+        seen eight times since the press.
+
+        It is the camera that stops, never the reader waiting for a moment
+        with no photograph left: a runner that takes them faster than it reads
+        them has none, and one word that was not there kept the play here,
+        pressing nothing, until the console went to sleep."""
+        console, over, pressed, frames = self.walk.c, threading.Event(), threading.Event(), queue.Queue()
+
+        def run():
+            since, end = 0, 0.0
+            while not over.is_set() and (since < 8 or time.monotonic() < end):
+                if pressed.is_set():
+                    end = end or time.monotonic() + 3.0
+                    since += 1
+                console.proc.send_signal(signal.SIGUSR1)
+                try:
+                    frames.put(Path(console.saved.get(timeout=ANSWER_WAIT)))
+                except queue.Empty:
                     break
-                if self.way == "keys":
-                    walk.c.press("ok")
-                else:
-                    walk.c.touch(0.4, 0.5)
-            if not walk.wait(lambda: len(self.cells()) >= whole or self.control("Next") or self.control("Play again"), 6.0):
-                walk.fail(f"the picture of {word} does not go away")
+                time.sleep(0.05)             # twenty a second at most; pictures stay for 2.4
+            frames.put(None)
+        camera = threading.Thread(target=run, daemon=True)
+        found = None
+        if self.way == "keys":
+            self.walk.go(box)                # the way there is not worth a photograph
+        try:
+            camera.start()
+            self.press(box)
+            pressed.set()
+            while found is None and (path := frames.get()) is not None:
+                shot = picture(path)
+                path.unlink()
+                insides = [self.inside(shot, at) for at in boxes]
+                # Letters differ, and a picture is more than one colour: a dark screen is not.
+                if all(one == insides[0] for one in insides) and len(set(b"".join(insides[0]))) > 3:
+                    found = shot
+        finally:
+            over.set()
+            camera.join(ANSWER_WAIT + 1)
+            while not frames.empty():
+                left = frames.get()
+                if left is not None:
+                    left.unlink(missing_ok=True)
+        return found
+
+    @staticmethod
+    def ground(inside: list[bytes]) -> bytes:
+        """The colour most of a box is."""
+        dots = [row[i:i + 3] for row in inside for i in range(0, len(row), 3)]
+        return max(set(dots), key=dots.count)
+
+    def find(self, check: bool, onward: bool = False) -> bool:
+        """Mark one word by its two ends, and Check where there is one; true
+        when its picture came out in each of its own boxes, over nothing else
+        of the grid, and the letters came back. With `onward` they are sent
+        away by a press on another letter, which has to be held by it."""
+        walk = self.walk
+        if not walk.wait(lambda: len(self.cells()) > 8):
+            walk.fail(f"no grid to find a word in (on {walk.s['screen']!r}, with {walk.names()})")
+            return False
+        cells = self.cells()
+        others = [box for _, box in cells.values()]
+        for word, boxes in self.ends(cells):
+            if len(set(word)) < 2 or (word, str(boxes)) in self.found:
+                continue
+            plain, _ = self.photograph(boxes)
+            self.press(boxes[0])
+            if check:
+                self.press(boxes[-1])
+                if not self.control("Check"):
+                    break                    # the puzzle ended under a line of ours
+            pictures = self.film(self.control("Check") if check else boxes[-1], boxes)
+            if pictures is None:
+                continue                     # not one of this grid's
+            self.found.add((word, str(boxes)))
+            out: list = []
+            # The pictures end by themselves. A press on another letter ends them
+            # sooner and holds it, and holds it as well if it comes too late.
+            held = next(box for box in others if box not in boxes) if onward else None
+            if held:
+                self.press(held)
+
+            # 6 seconds, and on a slow machine as many looks at the glass as that is.
+            end, looks, back = time.monotonic() + 6.0, 0, False
+            while not back and (looks < 25 or time.monotonic() < end):
+                out[:] = self.photograph(boxes)
+                looks, back = looks + 1, not any(box == out[0][0] for box in out[0][1:])
+            walk.c.settle()
+            if not back:
+                walk.fail(f"the pictures of {word} do not go away")
                 return False
+            colours = {self.ground(box) for box in out[0]}
+            if len(colours) != 1 or colours == {self.ground(plain[0])}:
+                walk.fail(f"{word}'s boxes do not come back as letters of a found word: {colours}")
+            if self.control("Next") or self.control("Play again"):
+                return True                  # that was the last of them
+            if held and self.ground(self.inside(out[1], held)) == self.ground(self.inside(pictures, held)):
+                walk.fail(f"{word}: the press that sent its pictures away did not mark the letter at {held}")
+                return False
+            for box in others:
+                if box == held:
+                    continue
+                same = self.inside(pictures, box) == self.inside(out[1], box)
+                if same == (box in boxes):
+                    walk.fail(f"{word}: the box at {box} " + ("shows no picture" if same else "is not the word's, and is painted over"))
+                    return False
+            walk.checked += 1
             return True
         walk.fail("no word in the grid could be marked: " +
                   " ".join(cells[at][0] for at in sorted(cells)))
         return False
 
 
+    def waiting(self) -> int:
+        """With no list: how many lines wait for a word in the panel -- rows of
+        the glass, over Check, that are one colour for a word's width, not the
+        ground's, and end there: the rule over the words is longer."""
+        walk, check = self.walk, self.control("Check")
+        _, (w, h, rows) = self.photograph([])
+        scale = min(w // walk.c.size[0], h // walk.c.size[1])
+        left, top = ((at - size * scale) // 2 for at, size in zip((w, h), walk.c.size))
+        unit = (check[2] - check[0]) / 70 * scale              # one of the canvas's pixels
+        x, foot = left + check[0] * scale, top + check[1] * scale
+        ys = range(int(foot - 107 * unit), int(foot - 2 * unit))
+        strips = [rows[y][3 * int(x + 4 * unit):3 * int(x + 48 * unit)] for y in ys]
+        beyond = [rows[y][3 * int(x + 58 * unit):3 * int(x + 58 * unit) + 3] for y in ys]
+        lines = [len(set(s[i:i + 3] for i in range(0, len(s), 3))) == 1 for s in strips]
+        ground = max(set(strips), key=strips.count)
+        lines = [one and s != ground and b == ground[:3] for one, s, b in zip(lines, strips, beyond)]
+        return sum(now and not before for now, before in zip(lines, [False] + lines))
+
+
 def word_search(walk: "Walk", way: str):
     """Each of the three ways to play, a word at least in each."""
-    game = WordSearchPlay(walk, way)
-    if game.open("1 player"):
+    try:
+        word_search_ways(walk, WordSearchPlay(walk, way))
+    except PlayTooLong as why:
+        walk.fail(str(why))
+
+
+def word_search_ways(walk: "Walk", game: WordSearchPlay):
+    if game.open("Word list"):
         game.find(check=False)
-    if game.open("No list") and game.find(check=True):
+        game.find(check=False, onward=True)
+    dealt = game.open("No list")
+    hides = game.waiting() if dealt else 0
+    wants = re.search(r"LEVELS\[\] = \{\s*\{[^,]*, *\d+, *\d+, *(\d+)", WORD_SEARCH.read_text(encoding="utf-8"))
+    if dealt and (wants is None or hides != int(wants.group(1))):
+        walk.fail(f"level 1 with no list shows {hides} empty lines, not one for each hidden word")
+    if dealt and game.find(check=True):
+        # A word of the game's that nobody hid here fills no line, so on to the next.
+        # The word is written a frame or more after its pictures: wait for that.
+        def filled() -> bool:
+            return not game.control("Check") or walk.wait(lambda: game.waiting() < hides, 5)
+        while not filled() and game.find(check=True):
+            pass
+        left = game.waiting() if game.control("Check") else hides - 1
+        if left != hides - 1:
+            walk.fail(f"a hidden word found leaves {left} of {hides} lines empty")
         if game.control("Done"):
             game.press(game.control("Done"))
         if not walk.wait(lambda: game.control("Next")):
@@ -2251,6 +2663,61 @@ def check_letters(walk: "Walk"):
     walk.wait_screen("Search")
     check_search_by_keys(walk, rail)
     check_named_tile(walk, rail)
+
+
+def check_letters_off(walk: "Walk"):
+    """The letters switched off from the cable (issue 207): no rail beside
+    the tiles, and its search first among the header's controls. A page
+    turned by the remote's arrows and by a finger, the search opened from the
+    header by keys and by a finger, and the letters switched back on."""
+    walk.at("The launcher with its letters off")
+    for line in ("unlock 0000", "set letters off", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+            return
+    walk.home()
+    walk.c.settle(0.5)
+    tiles = walk.tiles()
+    right = max(box[2] for _, box in tiles)
+    beside = [b["n"] or str(b["b"]) for b in walk.boxes
+              if not b["h"] and b["b"][0] > right and b["n"] not in ("Prev", "Next")]
+    if beside:
+        walk.fail(f"with the letters off, beside the tiles: {beside}")
+    if "search" not in walk.names(True):
+        walk.fail(f"with the letters off, no search in the header (has {walk.names(True)})")
+        return
+    walk.check("Launcher, letters off", walk.launcher_header | {"search"})
+    # A page by the arrows and OK, and back by a finger on Prev.
+    if not walk.choose("Next") or not walk.wait(lambda: walk.tiles() != tiles, 3):
+        walk.fail("Next by keys turns no page with the letters off")
+        return
+    prev = walk.boxes[walk.find("Prev")]["b"]
+    walk.c.tap((prev[0] + prev[2]) // 2, (prev[1] + prev[3]) // 2)
+    if not walk.wait(lambda: walk.tiles() == tiles, 3):
+        walk.fail("a finger on Prev does not turn back to the first page with the letters off")
+    # The search by the arrows and OK, then by a finger.
+    if not walk.choose("search", header=True) or not walk.wait_screen("Search"):
+        walk.fail(f"OK on the header's search does not open the search (on {walk.s['screen']!r})")
+        return
+    walk.home()
+    box = walk.boxes[walk.find("search", header=True)]["b"]
+    walk.c.tap((box[0] + box[2]) // 2, (box[1] + box[3]) // 2)
+    if not walk.wait_screen("Search"):
+        walk.fail(f"a finger on the header's search does not open it (on {walk.s['screen']!r})")
+        return
+    walk.home()
+    for line in ("unlock 0000", "set letters on", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+            return
+    walk.home()
+    walk.c.settle(0.5)
+    if "search" in walk.names(True):
+        walk.fail("with the letters back on, the header still has a search")
+    if not any(not b["h"] and b["b"][0] > max(x[2] for _, x in walk.tiles()) and b["n"] not in ("Prev", "Next")
+               for b in walk.boxes):
+        walk.fail("with the letters back on, there is no rail beside the tiles")
+    print("  letters off: no rail, a page by keys and by touch, the search by both; back on", flush=True)
 
 
 KEYPAD_KEYS = set("1234567890QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm") | {
@@ -2411,6 +2878,257 @@ def check_carry_on_upright(walk: "Walk"):
     walk.c.settle(0.4)
 
 
+# A game, and the controls its ring must not come up on: each changes
+# something kept, or throws away the game coming back (issue 176).
+RING_NOT_ON = (
+    ("Flags", ("Level",)),
+    ("State Flags", ("Level",)),
+    ("State Maps", ("Level",)),
+    ("US States", ("Level",)),
+    ("Calendar", ("Days", "Months")),
+    ("Tic-Tac-Toe", ("Reset",)),
+    ("Mancala", ("New", "1 player", "2 players", "Easy", "Hard")),
+    ("Cursive", ("ABC", "abc", "Words")),
+)
+
+
+def check_ring_on_answers(walk: "Walk"):
+    """With a remote, a game comes up with the ring on what plays it, never on
+    a control that changes what is kept (issue 176). Each game of
+    RING_NOT_ON is opened by keys, and once it is up the ring must not be on
+    one of the game's controls named there; in the four quizzes one OK more,
+    the OK too many of a player who pressed it twice, must leave the level as
+    it was. It came up on Level, and that OK moved the player to another
+    level, which is kept."""
+    walk.at("The ring on what plays a game")
+    walk.home()
+    titles = {n for _, tiles in walk.pages() for n, _ in tiles}
+    opened, failed = 0, len(walk.failures)
+    for game, never in RING_NOT_ON:
+        if game not in titles:
+            continue
+        opened += 1
+        walk.where = f"the ring in {game}"
+        pressed = False
+        for _, tiles in walk.pages():
+            box = next((b for n, b in tiles if n == game), None)
+            if box is not None:
+                pressed = walk.choose(box)       # on its page, as open_flags() does
+                break
+        if not pressed:
+            walk.fail(f"no {game} tile to open")
+            continue
+        # The splash goes on by itself, or by the tile's own OK: up is the
+        # game drawn, the ring off the header, and more stops than the
+        # splash's one, its icon's tile.
+        def up() -> bool:
+            sel = walk.s["sel"]
+            own = [b for b in walk.boxes if not b["h"]]
+            return walk.s["screen"] == game and sel >= 0 and not walk.boxes[sel]["h"] and len(own) > 1
+        if not walk.wait(up, 5):
+            walk.fail(f"{game} does not come up with the ring on it "
+                      f"(on {walk.s['screen']!r}: {walk.names()})")
+            walk.home()
+            continue
+        walk.c.settle(0.6)
+        if walk.find("New game") >= 0:           # a game kept by an earlier step
+            walk.choose("New game")
+            walk.c.settle(0.6)
+        sel = walk.s["sel"]
+        on = walk.boxes[sel]["n"] if sel >= 0 else None
+        if on is None:
+            walk.fail(f"{game} comes up with no ring ({walk.names(False)})")
+        elif walk.boxes[sel]["h"] or on.startswith(never):
+            walk.fail(f"{game} comes up with the ring on {on!r}, where OK changes what is kept")
+        elif never == ("Level",):
+            level = [n for n in walk.names(False) if n.startswith("Level")]
+            walk.c.press("ok", 0.12)             # the OK one too many
+            walk.c.settle(0.6)
+            after = [n for n in walk.names(False) if n.startswith("Level")]
+            if after != level:
+                walk.fail(f"an OK one too many in {game} moved {level} to {after}")
+        print(f"   {game}: the ring comes up on {on!r}", flush=True)
+        walk.home()
+    if opened < 4:
+        walk.fail(f"only {opened} of the games in RING_NOT_ON have a tile here ({sorted(titles)})")
+    if len(walk.failures) > failed:
+        return
+    print("   no game came up with the ring on a control that changes what is kept", flush=True)
+
+
+def check_ring_while_computer_plays(walk: "Walk"):
+    """With a remote, the ring stays on the board while the computer plays,
+    and an OK there does nothing (issue 180). Mancala is opened by keys
+    against the computer and the pit the ring comes up on is played; while
+    the computer sows, the ring must stay on a pit, and one OK pressed then
+    must change nothing -- not the mode, not the game. The board said it
+    took no press, so its pits stopped being stops: the ring fell to
+    "1 player", and the next OK made it a game for two and started it
+    again."""
+    walk.at("The ring while the computer plays")
+    walk.home()
+    game, never = "Mancala", dict(RING_NOT_ON)["Mancala"]
+    walk.where = "the ring while the computer plays Mancala"
+    failed = len(walk.failures)
+    opened = False
+    for _, tiles in walk.pages():
+        box = next((b for n, b in tiles if n == game), None)
+        if box is not None:
+            opened = walk.choose(box)
+            break
+    if not opened:
+        walk.fail("no Mancala tile to open")
+        return
+
+    def up() -> bool:
+        sel = walk.s["sel"]
+        own = [b for b in walk.boxes if not b["h"]]
+        return walk.s["screen"] == game and sel >= 0 and not walk.boxes[sel]["h"] and len(own) > 1
+    if not walk.wait(up, 5):
+        walk.fail(f"Mancala does not come up ({walk.s['screen']!r}: {walk.names()})")
+        walk.home()
+        return
+    walk.c.settle(0.6)
+    if walk.find("New game") >= 0:
+        walk.choose("New game")
+        walk.c.settle(0.6)
+    mode = [n for n in walk.names(False) if n.endswith(("player", "players"))]
+    if mode != ["1 player"]:
+        walk.fail(f"Mancala is not against the computer: {mode}")
+        walk.home()
+        return
+
+    def ring() -> str:
+        sel = walk.s["sel"]
+        if sel < 0:
+            return "(none)"
+        return "(header) " + walk.boxes[sel]["n"] if walk.boxes[sel]["h"] else walk.boxes[sel]["n"]
+    walk.c.press("ok", 0.12)                     # the pit the ring came up on
+    pressed_again = False
+    seen = set()
+    start = time.monotonic()
+    while time.monotonic() - start < 4.0:
+        walk.c.settle(0.0)
+        on = ring()
+        seen.add(on)
+        if not pressed_again and time.monotonic() - start > 0.5:
+            walk.c.press("ok", 0.12)             # while the computer sows
+            pressed_again = True
+        time.sleep(0.05)
+    walk.c.settle(0.6)
+    fell = sorted(o for o in seen if o.startswith(("(", ) + never))
+    if fell:
+        walk.fail(f"while the computer played Mancala the ring went to {fell}")
+    mode = [n for n in walk.names(False) if n.endswith(("player", "players"))]
+    if mode != ["1 player"]:
+        walk.fail(f"an OK while the computer played Mancala changed it to {mode}")
+    walk.home()
+    if len(walk.failures) == failed:
+        print("   the ring stayed on the pits while the computer played Mancala", flush=True)
+
+
+# The launcher's system apps, which open with no splash.
+# A game's card is up for 1.5 s from when it is drawn: anything seen this soon
+# after the tile's OK is the card.
+SPLASH_SEEN = 1.3
+NO_SPLASH = {"About", "Expansions", "Nearby", "Profiles", "Scores", "Settings",
+             "System Info", "Wi-Fi"}
+
+
+def check_splash_by_keys(walk: "Walk"):
+    """With keys, OK while a game's opening card is up starts the game, as a
+    touch on the card does (issue 179). Every game is opened by keys; while
+    its splash is up the ring must be on the card's one stop, its icon's
+    tile, and OK there must bring the game up, never Settings or the
+    launcher. The splash had no stop of its own, so the ring was on the
+    header's first control and OK opened Settings or went Home. Then the OK
+    must not have pressed the game as well: Tic-Tac-Toe, opened again, has
+    no mark to ask about.
+
+    The card is up for 1.5 seconds from when it is drawn, so whatever is
+    seen within SPLASH_SEEN of the tile's OK is the card; a walk too slow to
+    see it then tries that game again, and only a card seen is judged."""
+    walk.at("OK on a game's splash")
+    walk.home()
+    games = [(p, n) for p, tiles in walk.pages() for n, _ in tiles if n not in NO_SPLASH]
+    tried, failed = 0, len(walk.failures)
+
+    def own() -> list:
+        return [b["b"] for b in walk.boxes if not b["h"]]
+
+    def open_tile(page: int, name: str) -> bool:
+        for at, tiles in walk.pages():
+            if at != page:
+                continue
+            box = next((b for n, b in tiles if n == name), None)
+            if box is None or not walk.go(box):
+                return False
+            walk.c.press("ok", 0.12)
+            return True
+        return False
+
+    def see_card():
+        """'card', 'header' (the card up with the ring on the header), or
+        None when the card was not seen in time."""
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < SPLASH_SEEN:
+            walk.c.settle(0.0)
+            sel = walk.s["sel"]
+            if walk.s["screen"] not in ("Launcher", "") and sel >= 0:
+                if walk.boxes[sel]["h"] and not own():
+                    return "header"
+                if not walk.boxes[sel]["h"] and len(own()) == 1:
+                    return "card"
+            time.sleep(0.03)
+        return None
+
+    for page, name in games:
+        walk.where = f"OK on the splash of {name!r}"
+        seen = None
+        for _ in range(3):
+            if not open_tile(page, name):
+                walk.fail(f"no tile {name!r} to open")
+                break
+            seen = see_card()
+            if seen is not None or walk.s["screen"] in NO_SPLASH:
+                break
+            walk.home()                          # missed it: the walk was slow
+        if walk.s["screen"] in NO_SPLASH:        # a system app opens with none
+            walk.home()
+            continue
+        if seen is None:
+            walk.home()
+            continue
+        if seen == "header":
+            walk.fail(f"{name!r}: the splash has no stop of its own, the ring is on "
+                      f"{walk.boxes[walk.s['sel']]['n']!r} in the header")
+            walk.home()
+            continue
+        title, tile = walk.s["screen"], own()
+        walk.c.press("ok", 0.12)
+        if not walk.wait(lambda: walk.s["screen"] != title or own() != tile, 3):
+            walk.fail(f"{name!r}: OK on the splash did not start the game")
+        elif walk.s["screen"] != title:
+            walk.fail(f"{name!r}: OK on the splash opened {walk.s['screen']!r}")
+        tried += 1
+        walk.c.settle(0.3)
+        walk.home()
+    if tried < 10:
+        walk.fail(f"only {tried} splashes were seen in time")
+    # The OK that started Tic-Tac-Toe did not also play its first square:
+    # opened again, it does not ask whether to carry on.
+    ttt = next(((p, n) for p, n in games if n == "Tic-Tac-Toe"), None)
+    if ttt is not None and open_tile(*ttt):
+        walk.wait(lambda: walk.s["screen"] == "Tic-Tac-Toe", 3)
+        time.sleep(1.9)
+        walk.c.settle(0.3)
+        if walk.find("Carry on") >= 0:
+            walk.fail("the OK that started Tic-Tac-Toe from its splash played a square too")
+            walk.choose("New game")
+        walk.home()
+    if len(walk.failures) == failed:
+        print(f"   OK started each of {tried} games from its splash", flush=True)
+
 def picture(path: Path) -> tuple[int, int, list[bytes]]:
     """A photograph of the program's frame: its size, and its rows from the
     top, three bytes a pixel."""
@@ -2423,7 +3141,10 @@ def picture(path: Path) -> tuple[int, int, list[bytes]]:
     for y in range(abs(h)):
         row = raw[start + y * pitch:start + y * pitch + w * step]
         if step == 4:
-            row = b"".join(row[i:i + 3] for i in range(0, len(row), 4))
+            three = bytearray(3 * w)
+            for at in range(3):
+                three[at::3] = row[at::4]
+            row = bytes(three)
         rows.append(row)
     return w, abs(h), rows if h < 0 else rows[::-1]
 
@@ -2486,6 +3207,61 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
     return not met and not marks
 
 
+def check_elements_squares(walk: "Walk"):
+    """On Elements' Explore a square picked and then left is as it was, to the
+    pixel: its ring stands in the gutter round it, and a thin line of that
+    stayed behind (issue 192). Oxygen and phosphorus stand at the edge of
+    their family, whose line passes through that gutter and has to come back
+    whole, and oxygen wears a gas's mark; manganese has neither."""
+    walk.at("Elements' squares after their ring")
+    walk.home()
+    for _, tiles in walk.pages():
+        # The icon's own 8 is the last word drawn on the tile on some panels.
+        box = next((b for n, b in tiles if n in ("Elements", "8", "O")), None)
+        if box is not None:
+            break
+    if box is None or not walk.choose(box):
+        walk.fail("no Elements tile to open")
+        return
+
+    def squares() -> list:
+        own = [tuple(b["b"]) for b in walk.boxes if not b["h"]]
+        sizes = [(b[2] - b[0], b[3] - b[1]) for b in own]
+        most = max(set(sizes), key=sizes.count) if sizes else None
+        return [list(b) for b, s in zip(own, sizes) if s == most]
+    if not walk.wait(lambda: walk.s["screen"] == "Elements" and len(squares()) > 100, 5):
+        walk.fail(f"Elements' chart does not come up ({walk.s['screen']!r}, {len(squares())} squares)")
+        walk.home()
+        return
+    cells = squares()                             # as drawn, so hydrogen first
+    failed = len(walk.failures)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+
+        def around(cell):
+            """The square and the pixels round it, as they are now."""
+            walk.c.settle(0.3)
+            walk.c.shot("square", folder)
+            w, h, rows = picture(folder / "square.bmp")
+            sx, sy = w / walk.c.size[0], h / walk.c.size[1]
+            x0, x1 = int((cell[0] - 1) * sx), int((cell[2] + 1) * sx) + 1
+            return [r[3 * x0:3 * x1] for r in rows[int((cell[1] - 1) * sy):int((cell[3] + 1) * sy) + 1]]
+        for name, z in (("oxygen", 8), ("phosphorus", 15), ("manganese", 25)):
+            walk.choose(cells[19 - 1])            # potassium: nowhere near either
+            before = around(cells[z - 1])
+            walk.choose(cells[z - 1])
+            picked = around(cells[z - 1])
+            walk.choose(cells[19 - 1])
+            if picked == before:
+                walk.fail(f"Elements: picking {name} changed nothing on its square")
+            elif around(cells[z - 1]) != before:
+                walk.fail(f"Elements: the ring of {name} left something on its square")
+            walk.checked += 1
+    walk.home()
+    if len(walk.failures) == failed:
+        print("   Elements' squares are as they were once their ring has gone", flush=True)
+
+
 def notice_both_ways(walk: "Walk", folder: Path, where: str, rows: int | None = None):
     """notice_here(), with the console upright and then on its side."""
     for layout in ("vertical", "horizontal"):
@@ -2542,6 +3318,7 @@ def check_notices(walk: "Walk"):
         notice_both_ways(walk, folder, "the PIN pad")
         walk.c.press("back")
         walk.choose(edits[1])
+        walk.edit_pin()                     # the pad was left unanswered (issue 188)
         notice_both_ways(walk, folder, "a player's menu")
         for page, out, rows in (("Rename", "Cancel", None), ("Games", "Back", None),
                                 ("Theme and saver", "Back", 38)):
@@ -2560,6 +3337,7 @@ def check_notices(walk: "Walk"):
             walk.c.settle(0.4)
             if walk.find("Remove") < 0:          # that page led back to the player list
                 walk.choose(edits[1])
+                walk.edit_pin()
         walk.home()
         walk.picker()
         walk.choose("Guest")
@@ -2640,8 +3418,10 @@ def main() -> int:
                 if args.only in (None, "admin"):
                     walk.be("Admin", admin=True)
                     walk.settings()
+                    walk.admin_doors()
                     walk.pin_every_time()
                     walk.players()
+                    walk.edit_is_admins()
                     walk.set_up_again(titles)
                     walk.games("Admin")
                     walk.header_controls()      # locking ends the administrator's session
@@ -2652,8 +3432,10 @@ def main() -> int:
                     check_apps_given(walk)
                     walk.practises("Ann")
                     walk.own_theme("Ann", 1)
+                    walk.no_edit("Ann")
                     walk.be("Guest")
                     walk.practises("Guest")
+                    walk.no_edit("Guest")
                     walk.be("Admin", admin=True)
                     if titles:
                         check_cards(walk, titles)
@@ -2682,12 +3464,18 @@ def main() -> int:
             try:
                 small = Path(tmp) / "small"
                 small.mkdir()
-                console = Console(args.binary, small, "%dx%d" % SMALL_PANEL, extra=extra)
+                console = Console(args.binary, small, "%dx%d" % SMALL_PANEL,
+                                  extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
                 walk.c, walk.admin, walk.pose = console, False, False
                 walk.guest_told = False
                 check_notices(walk)
                 check_letters(walk)
+                check_letters_off(walk)
                 check_carry_on_upright(walk)
+                check_ring_on_answers(walk)
+                check_splash_by_keys(walk)
+                check_ring_while_computer_plays(walk)
+                check_elements_squares(walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

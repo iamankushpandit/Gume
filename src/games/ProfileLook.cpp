@@ -36,7 +36,7 @@ constexpr uint8_t SAVER_COUNT = static_cast<uint8_t>(Savers::Style::Count);
 }
 
 bool ProfileApp::lookOffered(Board& board) const {
-    return board.isAdminProfile(board.activeProfile()) &&
+    return editAllowed(board) &&
            PlayerLook::hasOwn(menuFor_, Board::GUEST_INDEX, board.adminProfileIndex());
 }
 

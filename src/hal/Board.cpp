@@ -738,6 +738,20 @@ void Board::setWakeLockEnabled(bool enabled) {
     wakeLockCached_ = true;
 }
 
+bool Board::lettersShown() {
+    if (!lettersCached_) {
+        cachedLetters_ = prefs_.getBool("letters", true);
+        lettersCached_ = true;
+    }
+    return cachedLetters_;
+}
+
+void Board::setLettersShown(bool shown) {
+    prefs_.putBool("letters", shown);
+    cachedLetters_ = shown;
+    lettersCached_ = true;
+}
+
 bool Board::deepSleepEnabled() {
     if (!deepSleepCached_) {
         cachedDeepSleep_ = prefs_.getBool("deepSleep", false);

@@ -10,6 +10,7 @@
 #include "SequenceGame.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -299,4 +300,7 @@ void SequenceGame::renderDynamic(AppContext& host) {
         }
         drawnTiles_ = tiles;
     }
+    /* The d-pad starts on the first answer, not on Days, which changes the
+     * track (issue 176). The same tile for every question. */
+    Ui::setNextStop(tft, answerTile(0, w, h));
 }

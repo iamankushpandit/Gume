@@ -107,10 +107,17 @@ $apk = Join-Path $build "braino.apk"
 $version = [regex]::Match((Get-Content -Raw (Join-Path $repo "include\AppVersion.h")),
     '#define\s+BRAINO_VERSION\s+"([^"]+)"').Groups[1].Value
 if (-not $version) { throw "no BRAINO_VERSION in include/AppVersion.h" }
+# res/ holds one file, xml/device_admin.xml, which Android reads to accept
+# BrainoAdmin as the device owner (docs/ANDROID-KIOSK.md).
+$resZip = Join-Path $build "res.zip"
+Invoke-Step "compile the resources" {
+    & (Join-Path $bt "aapt2.exe") compile --dir (Join-Path $PSScriptRoot "res") -o $resZip
+}
 Invoke-Step "pack the manifest ($version)" {
     & (Join-Path $bt "aapt2.exe") link -o $unsigned -I $androidJar `
         --manifest (Join-Path $PSScriptRoot "AndroidManifest.xml") `
-        --min-sdk-version $MinSdk --target-sdk-version 28 --version-name $version
+        --min-sdk-version $MinSdk --target-sdk-version 28 --version-name $version `
+        $resZip
 }
 Invoke-Step "add the library and the dex" {
     Push-Location $stage

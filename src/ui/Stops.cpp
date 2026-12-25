@@ -21,6 +21,7 @@ Rect lock_{0, 0, 0, 0};
 Rect pageOn_{0, 0, 0, 0};
 Rect nextStop_{0, 0, 0, 0};
 uint32_t nextStopEpoch_ = 0;
+uint32_t screenEpoch_ = 0;
 const ScaledRenderer* canvas_ = nullptr;
 
 bool empty(const Rect& r) { return r.w <= 0 || r.h <= 0; }
@@ -31,6 +32,10 @@ void setBoardStops(const Rect& board, bool live, const Rect& also) {
     board_ = board;
     also_ = also;
     boardLive_ = live;
+}
+
+void setBoardStops(const Rect& board, BoardNow now, const Rect& also) {
+    setBoardStops(board, now != BoardNow::Quiet, also);
 }
 
 void clearBoardStops() {
@@ -65,12 +70,21 @@ void setNextStop(const Rect& control) {
     ++nextStopEpoch_;
 }
 
+void setNextStop(Renderer& drawnWith, const Rect& control) {
+    Rect r = control;
+    if (!empty(r)) drawnWith.toPanel(r.x, r.y, r.w, r.h);
+    setNextStop(r);
+}
+
 bool nextStop(Rect& control) {
     control = nextStop_;
     return !empty(nextStop_);
 }
 
 uint32_t nextStopEpoch() { return nextStopEpoch_; }
+
+void screenChanged() { ++screenEpoch_; }
+uint32_t screenEpoch() { return screenEpoch_; }
 
 StopRule stopRuleAt(int16_t cx, int16_t cy) {
     if (!empty(lock_)) {

@@ -25,6 +25,8 @@ constexpr uint32_t WRONG_MS = 600;
 constexpr uint32_t HINT_MS = 1600;
 /* Slips allowed in a puzzle that still counts as right. */
 constexpr uint8_t SLIPS_ALLOWED = 1;
+/* The way this player played last, marked as the game opens. */
+constexpr char WAY_KEY[] = "way";
 
 }
 
@@ -36,7 +38,9 @@ const char* WordSearchGame::title() const {
  * the level does not. How to play is asked every time. */
 void WordSearchGame::begin(AppContext& host) {
     ladder_.start(WS::LEVEL_COUNT, host.courseLevel());
-    two_ = noList_ = false;
+    two_ = noList_ = ruled_ = false;
+    last_ = 0;
+    host.loadBlob(WAY_KEY, &last_, sizeof(last_));
     phase_ = Phase::Choose;
     markFullDirty();
 }
@@ -46,6 +50,10 @@ void WordSearchGame::updateChoose(AppContext& host, const TouchPoint& touch) {
     for (uint8_t i = 0; i < 3; ++i) {
         if (!chooseRect(i).contains(touch.x, touch.y)) continue;
         host.playSound(Sound::Select);
+        if (last_ != i + 1) {
+            last_ = static_cast<uint8_t>(i + 1);
+            host.saveBlob(WAY_KEY, &last_, sizeof(last_));
+        }
         i == 0 ? startOne(host) : i == 1 ? startNoList(host) : startTwo(host);
         return;
     }
@@ -74,7 +82,7 @@ void WordSearchGame::resume(AppContext& host, uint32_t awayMs) {
     movedOn(until_, awayMs);
     movedOn(wrongUntil_, awayMs);
     movedOn(hintUntil_, awayMs);
-    movedOn(cardStart_, awayMs);
+    movedOn(pictureStart_, awayMs);
     /* A line still under a finger when the game was left is let go, not
      * judged -- a turn is not lost to the screen going dark. */
     if ((two_ || noList_) && phase_ == Phase::Play && dragging_) letGo(Say::Turn);
@@ -97,7 +105,7 @@ void WordSearchGame::newPuzzle() {
     say_ = Say::Turn;
     wrongFrom_ = wrongTo_ = NONE;
     hintCell_ = NONE;
-    cardPicture_ = nullptr;
+    picture_ = nullptr;
     drawnGrid_ = false;
     drawnPanel_ = false;
 }
@@ -128,9 +136,9 @@ void WordSearchGame::pick(AppContext& host, uint8_t from, uint8_t to) {
         return;
     }
     found_ = static_cast<uint8_t>(found_ | (1u << word));
-    openCard(puzzle_.words[word].word);
+    const WS::Placed& w = puzzle_.words[word];
+    openPictures(w);
     if (hintCell_ != NONE) {
-        const WS::Placed& w = puzzle_.words[word];
         if (hintCell_ == w.row * WS::MAX_COLS + w.col) hintCell_ = NONE;
     }
     if (found_ == (1u << puzzle_.count) - 1) {
@@ -190,16 +198,18 @@ void WordSearchGame::update(AppContext& host, const TouchPoint& touch) {
         phase_ == Phase::Choose ? updateChoose(host, touch) : updateResult(host, touch);
         return;
     }
-    Ui::setBoardStops(gridRect(), phase_ == Phase::Play);
-    if (cardUp()) {
-        Ui::setOverlayStops(cardRect());      // the card, and nothing beside it
-        /* Nothing under the card is played until it goes; the press that
-         * closes it does nothing else. */
-        if (tickCard(touch, now)) return;
-        Ui::clearOverlayStops();
-        if (phase_ == Phase::Beat) until_ = now;
+    /* The selector stays where it marked the word while its pictures are up:
+     * moved to the next control, it would leave an OK too many on Hint. */
+    Ui::setBoardStops(gridRect(), phase_ == Phase::Play || picturesUp());
+    if (picturesUp()) {
+        /* Any press brings the letters back. On one of the word's own boxes
+         * that is all it does; anywhere else it is also the press it is, for
+         * whoever's turn it is now. */
+        const bool own = touch.justPressed && pictureBox(cellAt(touch.x, touch.y)) != NONE;
+        if (tickPictures(touch, now)) return;
+        if (phase_ == Phase::Beat) endBeat(host);
         if (phase_ == Phase::Done) until_ = now + DONE_MS;
-        return;
+        if (own || !touch.justPressed || phase_ == Phase::Result) return;
     }
     if (noList_ && phase_ == Phase::Done) {
         updateNoListDone(host, touch);
@@ -301,11 +311,7 @@ bool WordSearchGame::repaintUnderRing(AppContext& host, const Rect& box) {
     if (cell == NONE) return false;
     const uint8_t r = cell / WS::MAX_COLS, c = cell % WS::MAX_COLS;
     drawCell(host.display(), r, c, lookOf(r, c));
-    if (drawnCard_ && cardPicture_ != nullptr && underCard(r, c)) {
-        drawnParts_ = 0;                      // the card goes back over it, whole and at once
-        drawnBlink_ = false;
-        drawCard(host.display());
-    }
+    if (pictureBox(cell) != NONE) scratched_.again(pictureBox(cell));   // its picture comes out again
     return true;
 }
 #endif

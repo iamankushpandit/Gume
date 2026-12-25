@@ -14,6 +14,7 @@
 #include "hal/BleBeacon.h"
 #include "hal/BleScanner.h"
 #include "hal/DevicePose.h"
+#include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -78,8 +79,7 @@ void countPeers(Board& board, uint8_t& heard, uint8_t& named) {
         if (seen.deviceId[0] != '\0' && board.peerName(seen.deviceId) != nullptr) ++named;
     }
 }
-constexpr int16_t STEP_W = 40;          // the - and + beside a slider
-constexpr uint8_t SLIDER_STEP = 10;
+constexpr int16_t STEP_W = Ui::LEVEL_BUTTON_W;   // the - and + beside a slider, as Settings'
 
 /* The cells of the two steps with a slider on them. */
 enum SoundCell : uint8_t { SOUND_ON, SOUND_OFF, SOUND_TEST, SOUND_LESS, SOUND_MORE, SOUND_CELLS };
@@ -99,8 +99,8 @@ Rect rightEnd(const Rect& row) {
     return Rect{static_cast<int16_t>(row.x + row.w - STEP_W), row.y, STEP_W, row.h};
 }
 Rect between(const Rect& row) {
-    return Rect{static_cast<int16_t>(row.x + STEP_W + 8), row.y,
-                static_cast<int16_t>(row.w - 2 * (STEP_W + 8)), row.h};
+    return Rect{static_cast<int16_t>(row.x + STEP_W + Ui::LEVEL_BUTTON_GAP), row.y,
+                static_cast<int16_t>(row.w - 2 * (STEP_W + Ui::LEVEL_BUTTON_GAP)), row.h};
 }
 }   // namespace
 
@@ -151,6 +151,13 @@ void SetupScreen::stepWords(GameHost& host, Words& out) {
             headline = tr("Name the consoles nearby?");
             out.text[0] = tr("Give each console in the room a name of your own. Names stay on this console and are never sent.");
             out.text[1] = tr("A console is heard once Nearby play is on there too. Wait for one, or skip. Home comes back here.");
+            break;
+        case Step::Kiosk:
+            /* The words are the platform's (hal/ScreenPin.h): a board, which
+             * never asks this, carries none of them. */
+            headline = tr(ScreenPin::words(ScreenPin::Words::Question));
+            out.text[0] = tr(ScreenPin::words(ScreenPin::Words::WhatYesDoes));
+            out.text[1] = tr(ScreenPin::words(ScreenPin::Words::WayOut));
             break;
         case Step::Privacy:
             headline = tr("What stays here");
@@ -306,6 +313,16 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
             say(out.text, sizeof(out.text), i == 0 ? tr("Off") : tr("On"));
             return true;
         }
+        case Step::Kiosk: {
+            if (i > 1) return false;
+            const ScreenPin::Choice c = board.screenPinChoice();
+            out.r = gridRect(w, h, 1, 0, 2, i);
+            /* No is lit until Yes is chosen, as Nearby's Off is on a new
+             * console: unanswered, the tablet is not pinned, so it is true. */
+            out.style = (i == 1) == (c == ScreenPin::Choice::Yes) ? Style::Chosen : Style::Plain;
+            say(out.text, sizeof(out.text), i == 0 ? tr("No") : tr("Yes"));
+            return true;
+        }
         case Step::NearbyNames:
             /* What is heard, and the way into Nearby's own naming, which
              * there is nothing to press for until a console is heard. */
@@ -390,20 +407,19 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
                 markDirty();
             } else if (i == SOUND_TEST) {
                 board.playSound(Sound::Victory);
+            } else if (!board.soundEnabled()) {
+                host.beepError();       // a level nobody can hear is a guess
             } else {
-                const int16_t step = i == SOUND_LESS ? -SLIDER_STEP : SLIDER_STEP;
-                setSlider(host, static_cast<uint8_t>(constrain(
-                                    static_cast<int16_t>(board.volume() + step), 0,
-                                    static_cast<int16_t>(Board::AUDIO_VOLUME_MAX))));
+                heldCell_ = i;
+                repeat_.press(millis());
+                stepSlider(host, i == SOUND_MORE, false);
             }
             return;
         case Step::Look:
             if (i == LOOK_LESS || i == LOOK_MORE) {
-                const int16_t step = i == LOOK_LESS ? -SLIDER_STEP : SLIDER_STEP;
-                setSlider(host, static_cast<uint8_t>(constrain(
-                                    static_cast<int16_t>(board.brightness() + step),
-                                    static_cast<int16_t>(Board::BRIGHTNESS_MIN),
-                                    static_cast<int16_t>(100))));
+                heldCell_ = i;
+                repeat_.press(millis());
+                stepSlider(host, i == LOOK_MORE, false);
             } else if (i == LOOK_SAVER_BACK || i == LOOK_SAVER_ON || i == LOOK_SAVER_NAME) {
                 constexpr uint8_t COUNT = static_cast<uint8_t>(Savers::Style::Count);
                 const uint8_t now = static_cast<uint8_t>(Savers::fromStored(board.saverStyle()));
@@ -426,6 +442,14 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
             return;
         case Step::NearbyNames:
             if (i == 1 && shownPeers_ > 0) want_ = Want::Nearby;
+            return;
+        case Step::Kiosk:
+            /* Stored as it is chosen, like every step, and acted on at once:
+             * Yes asks Android to pin, and Android asks its own question. */
+            board.setScreenPinChoice(i == 1 ? ScreenPin::Choice::Yes : ScreenPin::Choice::No);
+            ScreenPin::pin(i == 1);
+            board.beepOk();
+            markDirty();
             return;
         default:
             return;
@@ -477,30 +501,32 @@ bool SetupScreen::sliderRect(GameHost& host, Rect& out) const {
     return true;
 }
 
-void SetupScreen::dragSlider(GameHost& host, int16_t x) {
-    Rect r;
-    if (!sliderRect(host, r)) return;
-    if (onStep(Step::Sound) && !host.board().soundEnabled()) {
-        host.beepError();       // a level nobody can hear is a guess
-        dragging_ = false;
-        return;
-    }
-    setSlider(host, onStep(Step::Sound)
-                        ? Ui::sliderValueAt(r, x, 0, Board::AUDIO_VOLUME_MAX)
-                        : Ui::sliderValueAt(r, x, Board::BRIGHTNESS_MIN));
-}
-
-void SetupScreen::setSlider(GameHost& host, uint8_t value) {
+void SetupScreen::stepSlider(GameHost& host, bool up, bool held) {
     Board& board = host.board();
     if (onStep(Step::Sound)) {
-        if (value == board.volume()) return;
-        board.setVolume(value);
-        board.playSound(Sound::Coin);       // the new level, at the new level
-    } else {
-        if (value == board.brightness()) return;
-        board.setBrightness(value);
+        /* The new level, at the new level (LevelSlide::heard()). */
+        if (LevelSlide::heard(board.stepVolume(up, held), held)) board.playSound(Sound::Coin);
+    } else if (!board.stepBrightness(up, held)) {
+        return;
     }
     markDirty();
+}
+
+bool SetupScreen::holdSlider(GameHost& host, const TouchPoint& touch) {
+    if (heldCell_ == NO_CELL) return false;
+    Cell c;
+    const bool still = touch.down && (onStep(Step::Sound) || onStep(Step::Look)) &&
+                       stepCell(host, heldCell_, c) && c.r.contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    if (!still) {
+        heldCell_ = NO_CELL;
+        repeat_.release();
+        return false;
+    }
+    if (touch.justPressed) return false;
+    if (repeat_.due(millis())) {
+        stepSlider(host, onStep(Step::Sound) ? heldCell_ == SOUND_MORE : heldCell_ == LOOK_MORE, true);
+    }
+    return true;
 }
 
 void SetupScreen::drawSlider(GameHost& host) {

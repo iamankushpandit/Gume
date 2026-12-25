@@ -42,6 +42,11 @@ using Lang::tr;
  * theme: whoever landed on one they cannot read knows their own when it
  * comes round.
  *
+ * The third row is in thirds too since issue 207: Network, Language and
+ * Letters -- whether the launcher shows its A to Z letters -- the shortest
+ * labels left, beside the language because both are about what the screens
+ * show.
+ *
  * Nearby is deliberately next to Beacon's row rather than beside it: it does
  * nothing unless Beacon is on, and reading downwards is the order you have to
  * turn them on in. */
@@ -124,8 +129,9 @@ Rect SettingsApp::layoutRect() const {
 Rect SettingsApp::lightRect()   const { return gridThird(1, 0); }
 Rect SettingsApp::bleRect()     const { return gridThird(1, 1); }
 Rect SettingsApp::ntpSyncRect() const { return gridThird(1, 2); }
-Rect SettingsApp::wifiRect()    const { return gridCell(2, 0); }
-Rect SettingsApp::languageRect() const { return gridCell(2, 1); }
+Rect SettingsApp::wifiRect()    const { return gridThird(2, 0); }
+Rect SettingsApp::languageRect() const { return gridThird(2, 1); }
+Rect SettingsApp::lettersRect()  const { return gridThird(2, 2); }
 Rect SettingsApp::nearbyRect()  const { return gridCell(3, 0); }
 Rect SettingsApp::resetRect()   const { return gridCell(3, 1); }
 
@@ -349,6 +355,9 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
     snprintf(label, sizeof(label), "< %s >", Lang::ownName(Lang::current()));
     Ui::drawButton(tft, languageRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
+    snprintf(label, sizeof(label), tr("Letters: %s"), board.lettersShown() ? tr("On") : tr("Off"));
+    Ui::drawButton(tft, lettersRect(), label,
+                   admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     /* Greyed, not hidden, when the beacon is off: the control is what tells
      * you the feature exists and what it depends on. */
     const bool beaconOn = board.bleBeaconEnabled();
@@ -378,7 +387,7 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
         snprintf(label, sizeof(label), "%u%%", board.brightness());
         tft.drawString(label, panelW_ - 8, static_cast<int16_t>(brightRect().y - 10), Ui::Type::Caption);
         tft.setTextDatum(TL_DATUM);
-        Ui::drawSlider(tft, brightRect(), board.brightness(), Board::BRIGHTNESS_MIN);
+        Ui::drawLevel(tft, brightRect(), board.brightness(), Board::BRIGHTNESS_MIN, 100, admin);
     }
 }
 
@@ -565,7 +574,9 @@ void SettingsApp::renderSoundTab(GameHost& host) {
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString(tr("Volume"), 8, static_cast<int16_t>(volumeRect().y - SOUND_CAPTION_H), Ui::Type::Caption);
+    const char* reach = present ? LevelReach::volumeNote() : nullptr;
+    tft.drawString(reach ? tr(reach) : tr("Volume"), 8,
+                   static_cast<int16_t>(volumeRect().y - SOUND_CAPTION_H), Ui::Type::Caption);
     tft.setTextDatum(TR_DATUM);
     if (!present) {
         snprintf(label, sizeof(label), "--");
@@ -580,8 +591,8 @@ void SettingsApp::renderSoundTab(GameHost& host) {
     tft.drawString(label, panelW_ - 8, static_cast<int16_t>(volumeRect().y - SOUND_CAPTION_H), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 
-    Ui::drawSlider(tft, volumeRect(), present ? board.volume() : 0, 0,
-                   Board::AUDIO_VOLUME_MAX);
+    Ui::drawLevel(tft, volumeRect(), present ? board.volume() : 0, 0,
+                  Board::AUDIO_VOLUME_MAX, live);
 
     const uint16_t testFill = live ? Ui::accent() : Ui::shade(Ui::panel(), 80);
     const uint16_t testInk = live ? Ui::onFill(testFill) : Ui::muted();

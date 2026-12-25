@@ -198,9 +198,10 @@ void ElementsGame::updatePicker(AppContext& host, const TouchPoint& touch) {
 // ---- a square's writing ----------------------------------------------------
 
 void ElementsGame::drawCellText(Ui::Renderer& tft, const ElementFact& e, const Rect& r,
-                                uint16_t ink, uint16_t fill) {
+                                uint16_t ink, uint16_t fill, ElementMarks::Shape mark) {
     char num[4];
     snprintf(num, sizeof(num), "%u", static_cast<unsigned>(e.z));
+    const bool liquid = mark == ElementMarks::Shape::Liquid;   // its foot is taken
 
     /* The PC and the Linux consoles at a UI scale of 2 or more set letters
      * finer than the canvas (Renderer::drawLettersArt(); a board declines,
@@ -231,7 +232,7 @@ void ElementsGame::drawCellText(Ui::Renderer& tft, const ElementFact& e, const R
         if (named) {
             const float nameW = widthEm(tr(e.name)) * nameCap * rs / CAP_EM / sx;
             tft.drawLettersArt(tr(e.name), r.x + (r.w - nameW) * 0.5f,
-                               r.y + r.h - 1.0f - nameCap * rs / sy, nameCap, ink);
+                               r.y + r.h - (liquid ? 2.6f : 1.0f) - nameCap * rs / sy, nameCap, ink);
         }
         return;
     }
@@ -257,7 +258,7 @@ void ElementsGame::drawCellText(Ui::Renderer& tft, const ElementFact& e, const R
             phys->setTextDatum(TL_DATUM);
             phys->drawString(num, x0 + 1, y0 + 1, 1);
             phys->setTextDatum(BC_DATUM);
-            phys->drawString(e.symbol, (x0 + x1) / 2, y1 - 1, 1);
+            phys->drawString(e.symbol, (x0 + x1) / 2, y1 - (liquid ? 3 : 1), 1);
             phys->setTextDatum(TL_DATUM);
             return;
         }
@@ -266,5 +267,65 @@ void ElementsGame::drawCellText(Ui::Renderer& tft, const ElementFact& e, const R
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(ink, fill);
     tft.drawString(e.symbol, r.x + r.w / 2, r.y + r.h / 2, 1);
+    tft.setTextDatum(TL_DATUM);
+}
+
+// ---- the marks of the gases and the liquids --------------------------------
+
+ElementMarks::Shape ElementsGame::markOf(const ElementFact& e) const {
+    if (tab_ != Tab::Explore) return ElementMarks::Shape::None;
+    return e.state == ELEM_GAS ? ElementMarks::Shape::Gas
+         : e.state == ELEM_LIQUID ? ElementMarks::Shape::Liquid
+         : ElementMarks::Shape::None;
+}
+
+/* In the finest pixels the panel has, so a fold is a clean slope on a
+ * television and not a staircase of canvas pixels. */
+void ElementsGame::drawMark(Ui::Renderer& tft, const Rect& r, ElementMarks::Shape shape, uint16_t ink) {
+    Ui::Renderer& out = *tft.physicalRenderer();
+    const int16_t fine = out.finePixels();
+    int16_t x = r.x, y = r.y, w = r.w, h = r.h;
+    tft.toPanel(x, y, w, h);
+    const float scale = tft.imageScale() * fine;
+    w = static_cast<int16_t>(w * fine);
+    h = static_cast<int16_t>(h * fine);
+    uint16_t run[32];
+    for (uint16_t& p : run) p = ink;
+    const int16_t deep = ElementMarks::depth(shape, scale);
+    const int16_t top = shape == ElementMarks::Shape::Liquid ? static_cast<int16_t>(h - deep) : 0;
+    for (int16_t j = top; j < top + deep; ++j) {
+        for (int16_t from = 0; from < w; ++from) {
+            int16_t to = from;
+            while (to < w && to - from < 32 && ElementMarks::covers(shape, to, j, w, h, scale)) ++to;
+            if (to == from) continue;
+            const int16_t len = static_cast<int16_t>(to - from);
+            if (fine == 1) out.fillRect(x + from, y + j, len, 1, ink);
+            else out.drawFineRow(x * fine + from, y * fine + j, run, static_cast<uint16_t>(len));
+            from = static_cast<int16_t>(to - 1);
+        }
+    }
+}
+
+void ElementsGame::drawMarkKey(Ui::Renderer& tft) {
+    const int16_t w = tft.width();
+    const int16_t y = hintLineY(w, tft.height());
+    const char* const words[2] = {tr(ElementGroups::label(ElementGroups::GAS)),
+                                  tr(ElementGroups::label(ElementGroups::LIQUID))};
+    constexpr int16_t BOX_W = 13, BOX_H = 11, NEAR = 4, APART = 18;
+    const int16_t first = tft.textWidth(words[0], Ui::Type::Caption);
+    const int16_t all = static_cast<int16_t>(2 * (BOX_W + NEAR) + APART + first +
+                                             tft.textWidth(words[1], Ui::Type::Caption));
+    int16_t x = static_cast<int16_t>((w - all) / 2);
+    const uint16_t fill = Ui::mix(Ui::bg(), Ui::muted(), 35);   // a square of no family
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(Ui::readOn(Ui::muted(), Ui::bg()), Ui::bg());
+    for (uint8_t i = 0; i < 2; ++i) {
+        const Rect box{x, y, BOX_W, BOX_H};
+        tft.fillRect(box.x, box.y, box.w, box.h, fill);
+        drawMark(tft, box, i == 0 ? ElementMarks::Shape::Gas : ElementMarks::Shape::Liquid, Ui::text());
+        x = static_cast<int16_t>(x + BOX_W + NEAR);
+        tft.drawString(words[i], x, y + BOX_H / 2, Ui::Type::Caption);
+        x = static_cast<int16_t>(x + first + APART);
+    }
     tft.setTextDatum(TL_DATUM);
 }

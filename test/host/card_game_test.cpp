@@ -51,6 +51,7 @@ int main() {
         "needs = colour drawing\n"
         "better-with = nearby colour holograms\n"
         "memory = 64\n"
+        "version = 3\n"
         "sha256 = " + hash + "\n"
         "publisher = 0123abcd\n"
         "signature = ff00\n"
@@ -66,6 +67,7 @@ int main() {
     /* Better-with: the unknown word is passed over, a need is not repeated. */
     CHECK(l.betterWith == PlayAbilities::NEARBY);
     CHECK(l.memoryKb == 64);
+    CHECK(l.version == 3);
     CHECK(hash == l.sha256);
     CHECK(std::strcmp(l.publisher, "0123abcd") == 0);
     CHECK(l.isSigned);
@@ -78,6 +80,7 @@ int main() {
     Listing m;
     CHECK(read("format = 1\nid = a\ntitle = A\n", "a", m) == Verdict::Ok);
     CHECK(m.needs == 0 && m.betterWith == 0 && m.memoryKb == MEMORY_DEFAULT_KB);
+    CHECK(m.version == 0);   // none stated: none is shown
     CHECK(m.sha256[0] == '\0' && !m.isSigned);
     CHECK(read("format = 1\nid = a\ntitle = A", nullptr, m) == Verdict::Ok);
 
@@ -102,6 +105,9 @@ int main() {
         {"format = 1\nid = a\ntitle = A\nsha256 = abc\n", "a", Verdict::BadHash},
         {"format = 1\nid = a\ntitle = A\nthis is not a line\n", "a", Verdict::BadLine},
         {"format = 1\nid = a\ntitle = A\nmemory = lots\n", "a", Verdict::BadLine},
+        {"format = 1\nid = a\ntitle = A\nversion = 0\n", "a", Verdict::BadLine},
+        {"format = 1\nid = a\ntitle = A\nversion = 256\n", "a", Verdict::BadLine},
+        {"format = 1\nid = a\ntitle = A\nversion = two\n", "a", Verdict::BadLine},
     };
     for (const Case& c : cases) {
         Listing x;

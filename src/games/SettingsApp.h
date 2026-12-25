@@ -12,6 +12,7 @@
 #include "BoardConfig.h"
 #include "engine/Game.h"
 #include "engine/Savers.h"
+#include "hal/LevelSlide.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
 
@@ -33,6 +34,10 @@ class SettingsApp : public Game {
 public:
     const char* title() const override;
     void begin(GameHost& host) override;
+    /* The next visit opens on the Admin tab, once: the way back from Set up
+     * again closed at its PIN. Static, because this screen is built afresh
+     * in the arena on every visit. */
+    static void openOnAdminTab();
     void update(GameHost& host, const TouchPoint& touch) override;
     /* While a new PIN is typed the pad has the whole panel, its Back where
      * Home would be: no header, and nothing for the runtime to take there. */
@@ -62,7 +67,9 @@ private:
      * is asked on the way into the admin profile, so there is no lock screen
      * here -- the PIN pad exists purely to set a new PIN, which is entered
      * twice. */
-    enum class PinTask : uint8_t { None, SetNew, ConfirmNew };
+    /* Current: the PIN there is now, before a new one; Erase: the PIN before
+     * Tap to ERASE erases (issue 188's other doors). */
+    enum class PinTask : uint8_t { None, Current, SetNew, ConfirmNew, Erase };
 
     /* One accessor, four tabs: the strip is an even division of the width, so
      * stating it once is what keeps them the same size. Adding a fifth tab is
@@ -103,6 +110,11 @@ private:
      * is present but wrong, which `hasTouchCalibration()` reports as fine and
      * so never re-runs on its own. */
     Rect recalibrateRect() const;
+    /* The tablet kept on Braino (hal/ScreenPin.h), in the calibration row's
+     * place: only where nothing needs calibrating and the platform can pin,
+     * so on Android alone. */
+    bool kioskShown() const;
+    void pressKiosk(GameHost& host);
     Rect pinCancelRect() const;
     Rect pinKeyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect pinDeleteRect(int16_t screenW, int16_t screenH) const;
@@ -114,6 +126,7 @@ private:
     Rect bleRect() const;
     Rect wifiRect() const;
     Rect languageRect() const;
+    Rect lettersRect() const;
     Rect ntpSyncRect() const;
     Rect nearbyRect() const;
     Rect resetRect() const;
@@ -171,7 +184,18 @@ private:
     void deletePinDigit();
 
     Tab tab_ = Tab::Device;
+    /* The minus or the plus held down, which steps again on its own until
+     * the finger lifts or leaves it (issue 185, LevelSlide::Repeat). */
+    enum class Held : uint8_t { None, BrightLess, BrightMore, VolumeLess, VolumeMore };
+    Held held_ = Held::None;
+    LevelSlide::Repeat repeat_;
+    Rect heldRect() const;
+    void stepLevel(GameHost& host, Held which, bool held);
+    void markLevel(const Rect& row);
     bool confirmReset_ = false;
+    /* Giving the tablet back to Android asks for a second press, like the
+     * reset: it ends the full kiosk, which only a cable and a reset made. */
+    bool confirmGiveBack_ = false;
     uint16_t enteredPin_ = 0;
     /* Tracked separately from the value: "0000" and an empty field are the
      * same number, so the value alone cannot say how many digits are in. */

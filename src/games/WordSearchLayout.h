@@ -92,17 +92,67 @@ static_assert(fits(layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), GAME_CANVAS
 static_assert(fits(layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
               "the portrait layout does not fit");
 
-/* With no list, the rows its finds have between `top` and Check, or beside
- * Check where the list is two columns. */
-constexpr uint8_t findRows(const Layout& l, int16_t top) {
-    return l.perColumn < MAX_WORDS ? MAX_WORDS : static_cast<uint8_t>((l.check.y - top) / WORD_STEP);
+/* With no list. The level is one block and the words are another, with a rule
+ * between them, or "6 to go" would be read as words. In landscape the level's
+ * is made smaller for it: its dots without the number under them, and for
+ * more than six words without the level's name. The buttons are a little
+ * lower too. The words start at wordsY with how many are found. */
+constexpr int16_t RULE_GAP = 3;             // over the rule, and under it
+constexpr Layout layoutForNoList(int16_t w, int16_t h, uint8_t words, bool goal) {
+    Layout l = layoutFor(w, h);
+    if (h > w) {
+        l.wordsY = 241;
+        return l;
+    }
+    l.hint = Rect{l.hint.x, 212, l.hint.w, 23};
+    l.check = Rect{l.check.x, 185, l.check.w, 23};
+    if (words > 6) l.name.h = 0;
+    l.goal = Rect{l.goal.x, static_cast<int16_t>(l.name.y + l.name.h), l.goal.w, static_cast<int16_t>(goal ? 10 : 0)};
+    l.wordsY = static_cast<int16_t>(l.goal.y + l.goal.h + 2 * RULE_GAP);
+    return l;
 }
-constexpr bool fitsNoList(const Layout& l) {
-    return findRows(l, l.wordsY + GOAL_H) >= 5 && l.check.y + l.check.h + Ui::BUTTON_SHADOW_DY <= l.hint.y &&
-           (l.perColumn == MAX_WORDS || (l.check.y >= l.goal.y + l.goal.h && l.wordsX + 2 * l.wordW <= l.check.x));
+
+/* "1 of 3 words", and under it a line for each hidden word, as far apart as a
+ * list's rows are if there is room. Rows left over are for words nobody hid.
+ * The words are capitals, 10 pixels high at font 2 and more on a large
+ * panel: closer than 14 they touch. */
+struct Lines {
+    Rect count;
+    int16_t x, y, w, pitch;
+    uint8_t perColumn, rows;
+    constexpr Rect at(uint8_t i) const {
+        return Rect{static_cast<int16_t>(x + i / perColumn * w), static_cast<int16_t>(y + i % perColumn * pitch), w, pitch};
+    }
+};
+constexpr int16_t COUNT_H = 14;
+constexpr int16_t LEAST_PITCH = 14;
+constexpr Lines linesFor(const Layout& l, uint8_t words) {
+    const int16_t y = static_cast<int16_t>(l.wordsY + COUNT_H);
+    if (l.perColumn < MAX_WORDS) {
+        return Lines{Rect{l.wordsX, l.wordsY, static_cast<int16_t>(2 * l.wordW), COUNT_H},
+                     l.wordsX, y, l.wordW, 16, l.perColumn, MAX_WORDS};
+    }
+    const int16_t room = static_cast<int16_t>(l.check.y - y);
+    const int16_t share = static_cast<int16_t>(room / (words > 0 ? words : 1));
+    const int16_t pitch = share < WORD_STEP ? share : WORD_STEP;
+    const uint8_t rows = static_cast<uint8_t>(room / pitch);
+    return Lines{Rect{l.wordsX, l.wordsY, l.wordW, COUNT_H}, l.wordsX, y, l.wordW, pitch, rows, rows};
 }
-static_assert(fitsNoList(layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT)) &&
-              fitsNoList(layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH)),
+/* Every level's lines, clear of the buttons and on the canvas. */
+constexpr bool fitsNoList(int16_t w, int16_t h) {
+    for (uint8_t level = 1; level <= LEVEL_COUNT; ++level) {
+        const uint8_t words = LEVELS[level - 1].words;
+        const Layout l = layoutForNoList(w, h, words, level < LEVEL_COUNT);
+        const Lines n = linesFor(l, words);
+        const Rect last = n.at(static_cast<uint8_t>((words < n.perColumn ? words : n.perColumn) - 1));
+        if (l.check.y + l.check.h + Ui::BUTTON_SHADOW_DY > l.hint.y || l.hint.y + l.hint.h + Ui::BUTTON_SHADOW_DY > h) return false;
+        if (words > n.rows || n.pitch < LEAST_PITCH || last.y + last.h > h) return false;
+        if (l.level.y + l.level.h > n.count.y - 2 * RULE_GAP + 1 || l.goal.y + l.goal.h > n.count.y - 2 * RULE_GAP) return false;
+        if (h > w ? n.x + 2 * n.w > l.check.x : last.y + last.h > l.check.y) return false;
+    }
+    return true;
+}
+static_assert(fitsNoList(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT) && fitsNoList(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
               "the layout with no list does not fit");
 
 /* The same two arrangements for two players: a line of words over the grid,

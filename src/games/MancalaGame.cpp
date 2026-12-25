@@ -524,7 +524,9 @@ void MancalaGame::update(AppContext& host, const TouchPoint& touch) {
         confirmUntilMs_ = 0;
         markDirty();   // "Sure?" goes back to "End"
     }
-    Ui::setBoardStops(BOARD_RECT, boardLive());
+    /* While the computer or the other console moves, or the seeds are being
+     * sown, the pits stay stops and take no press (issue 180). */
+    Ui::setBoardStops(BOARD_RECT, Ui::boardNow(boardLive(), showsBoard() && !finished()));
 
     if (!touch.justPressed) {
         return;

@@ -603,7 +603,7 @@ msgstr "दोस्त या कंप्यूटर।"
 #: src/games/ChessGame.cpp
 #, fuzzy
 msgid "A friend or the computer. Tap to see moves."
-msgstr "दोस्त या कंप्यूटर। छुओ, चालें दिखेंगी।"
+msgstr "दोस्त या कंप्यूटर। छूकर चालें देखो।"
 
 #: src/games/SeaBattleGame.cpp
 #, fuzzy
@@ -833,7 +833,7 @@ msgstr "दीवार बनाओ।"
 #: src/games/MosaicGame.cpp
 #, fuzzy
 msgid "Pick tiles, fill rows, build a bright wall."
-msgstr "टाइल चुनो, कतार भरो, दीवार बनाओ।"
+msgstr "टाइल लो, कतार भरो, दीवार बनाओ।"
 
 #: src/games/MirabbleGame.cpp
 #, fuzzy
@@ -863,7 +863,7 @@ msgstr "खरीदो, बनाओ।"
 #: src/games/MicroPolyGame.cpp
 #, fuzzy
 msgid "Buy streets, build houses, collect rent."
-msgstr "सड़कें खरीदो, घर बनाओ, किराया लो।"
+msgstr "सड़क खरीदो, घर बनाओ, भाड़ा लो।"
 
 #: src/games/SpanishGame.cpp host/src/PartyQuizzes.cpp
 #, fuzzy
@@ -1017,8 +1017,8 @@ msgstr "कार्ड से खेल।"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "It was left out of this console"
-msgstr "यह इस कंसोल में शामिल नहीं है"
+msgid "It was removed to optimize this console."
+msgstr "इस कंसोल को बेहतर चलाने के लिए इसे हटाया गया।"
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
@@ -1084,6 +1084,11 @@ msgstr "बटन दबाकर रखो"
 #, fuzzy
 msgid "Hold to unlock"
 msgstr "दबाकर रखो"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press OK to unlock"
+msgstr "OK दबाओ"
 
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
@@ -1197,8 +1202,8 @@ msgstr "टचस्क्रीन वाला कंसोल"
 
 #: src/engine/Compatibility.h
 #, fuzzy
-msgid "A Raspberry Pi with a phone"
-msgstr "फ़ोन के साथ Raspberry Pi"
+msgid "A Raspberry Pi connected to a TV, driven by a phone"
+msgstr "टीवी से जुड़ा Raspberry Pi, फ़ोन से चलता है"
 
 #: src/engine/Compatibility.h
 #, fuzzy
@@ -1212,6 +1217,11 @@ msgstr "ठीक"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
+msgid "%s is not on this console."
+msgstr "%s इस कंसोल पर नहीं है।"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
 msgid "You can play %s on this console."
 msgstr "तुम इस कंसोल पर %s खेल सकते हो।"
 
@@ -1220,12 +1230,22 @@ msgstr "तुम इस कंसोल पर %s खेल सकते हो
 msgid "%s cannot be played on this console."
 msgstr "%s इस कंसोल पर नहीं खेल सकते।"
 
-#: src/engine/CompatibilityScreen.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "It is now available on:"
+msgstr "अब यह इन पर मिलता है:"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "Every kind of console"
+msgstr "हर तरह का कंसोल"
+
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Yes"
 msgstr "हाँ"
 
-#: src/engine/CompatibilityScreen.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "No"
 msgstr "नहीं"
@@ -1244,11 +1264,6 @@ msgstr "इस कंसोल में है"
 #, fuzzy
 msgid "You can play it on:"
 msgstr "इसे इन पर खेल सकते हो:"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "Every kind of console"
-msgstr "हर तरह का कंसोल"
 
 #: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy
@@ -1461,6 +1476,11 @@ msgstr "खिलाड़ी"
 msgid "Games"
 msgstr "खेल"
 
+#: src/engine/SetupDraw.cpp src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "फिर से सेट करो"
+
 #: src/engine/SetupDraw.cpp
 #, fuzzy
 msgid "Carry on setting up"
@@ -1656,7 +1676,7 @@ msgstr "सारे खेल"
 msgid "Scores and other apps"
 msgstr "स्कोर और दूसरे ऐप"
 
-#: src/engine/SetupPlayers.cpp
+#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u / %u"
@@ -2016,15 +2036,15 @@ msgstr "खेलों के बाद:"
 msgid "Tap to start"
 msgstr "छूकर शुरू करो"
 
+#: src/engine/SplashScreen.cpp src/games/AboutApp.cpp
+#, fuzzy
+msgid "Version %s"
+msgstr "संस्करण %s"
+
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Educational games for %s."
 msgstr "%s के लिए सीखने के खेल।"
-
-#: src/games/AboutApp.cpp
-#, fuzzy
-msgid "Version %s"
-msgstr "संस्करण %s"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -2055,6 +2075,11 @@ msgstr "दो कंसोल का खेल: अभी परख रहे �
 #, fuzzy
 msgid "Up to 5 players, plus a Guest."
 msgstr "5 खिलाड़ी तक, और एक मेहमान।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "v%u"
+msgstr "v%u"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -9116,7 +9141,7 @@ msgstr "%s के बच्चे को क्या कहते हैं?"
 msgid "Tap the answer"
 msgstr "जवाब दबाओ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "स्तर %u"
@@ -9239,7 +9264,7 @@ msgstr "प्रशासक बीकन और पास में चाल�
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "Tap Roll to start"
-msgstr "शुरू करने के लिए फेंको छुओ"
+msgstr "शुरू: फेंको छुओ"
 
 #: src/games/BackgammonGame.cpp
 #, fuzzy
@@ -9294,7 +9319,7 @@ msgstr "%s की गैमन जीत"
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "%s wins a backgammon"
-msgstr "%s की बैकगैमन जीत"
+msgstr "बैकगैमन जीत: %s"
 
 #: src/games/BackgammonGame.cpp
 #, fuzzy
@@ -9309,7 +9334,7 @@ msgstr "तुम्हारी गैमन जीत"
 #: src/games/BackgammonGame.cpp
 #, fuzzy
 msgid "You win a backgammon"
-msgstr "तुम्हारी बैकगैमन जीत"
+msgstr "बैकगैमन जीत: तुम"
 
 #: src/games/BackgammonGame.cpp src/games/GoGame.cpp src/games/LudoTable.cpp src/games/MancalaDraw.cpp src/games/MancalaGame.cpp src/games/MicroPolyGame.cpp src/games/MirabbleGame.cpp src/games/MosaicGame.cpp src/games/NearbyApp.cpp src/games/OddOneOutModes.cpp
 #, fuzzy
@@ -9369,7 +9394,7 @@ msgstr "पास में बंद हो गया"
 #: src/games/BackgammonNet.cpp src/games/MirabbleNet.cpp
 #, fuzzy
 msgid "Again to leave"
-msgstr "छोड़ने के लिए फिर छुओ"
+msgstr "छोड़ने को फिर छुओ"
 
 #: src/games/BackgammonNet.cpp src/games/GoNet.cpp src/games/MirabbleNet.cpp
 #, fuzzy
@@ -27851,12 +27876,12 @@ msgstr "%s ने तुम्हारे बिना खेल जारी �
 msgid "New"
 msgstr "नया"
 
-#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/MancalaDraw.cpp
 #, fuzzy
 msgid "1 player"
 msgstr "1 खिलाड़ी"
 
-#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/MancalaDraw.cpp src/games/WordSearchStart.cpp
 #, fuzzy
 msgid "2 players"
 msgstr "2 खिलाड़ी"
@@ -30882,7 +30907,7 @@ msgstr "बिना घड़ी"
 msgid "Next when ready"
 msgstr "तैयार हो तो आगे"
 
-#: src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/OddOneOutModes.cpp
 #, fuzzy
 msgid "How do you want to play?"
 msgstr "कैसे खेलना है?"
@@ -31512,12 +31537,17 @@ msgstr "कौन सा स्तर दोहराना है?"
 msgid "new"
 msgstr "नया"
 
+#: src/games/ProfileApp.cpp src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Add Player"
+msgstr "जोड़ो"
+
 #: src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "%s (Admin)"
 msgstr "%s (एडमिन)"
 
-#: src/games/ProfileDraw.cpp
+#: src/games/ProfileDraw.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Enter Admin PIN"
 msgstr "एडमिन PIN"
@@ -31531,11 +31561,6 @@ msgstr "दिखाने या छिपाने के लिए छुओ"
 #, fuzzy
 msgid "Only the admin can change these"
 msgstr "सिर्फ़ एडमिन बदल सकता है"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Add Player"
-msgstr "जोड़ो"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31944,6 +31969,11 @@ msgstr "समय: %u घं"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
+msgid "Letters: %s"
+msgstr "अक्षर: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
 msgid "Nearby: %s"
 msgstr "पास में: %s"
 
@@ -32181,11 +32211,6 @@ msgstr "कोई एडमिन प्रोफ़ाइल नहीं"
 #, fuzzy
 msgid "Admin profile: %s"
 msgstr "एडमिन प्रोफ़ाइल: %s"
-
-#: src/games/SettingsPin.cpp
-#, fuzzy
-msgid "Set up again"
-msgstr "फिर से सेट करो"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
@@ -36871,18 +36896,48 @@ msgstr "%u बाकी"
 
 #: src/games/WordSearchNoList.cpp
 #, fuzzy
-msgid "Found: %u"
-msgstr "मिले: %u"
+msgid "words"
+msgstr "शब्द"
 
 #: src/games/WordSearchNoList.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "Check"
 msgstr "जाँचो"
 
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Word list"
+msgstr "सूची के साथ"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Find each word"
+msgstr "हर शब्द ढूँढो"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "No list"
+msgstr "बिना सूची"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Find all you can"
+msgstr "जितने हो सके ढूँढो"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Take turns"
+msgstr "बारी-बारी से"
+
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "Player %u: find a word"
 msgstr "खिलाड़ी %u: शब्द ढूँढो"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Extra letters give the word away"
+msgstr "ज़्यादा अक्षर तो शब्द दूसरे का"
 
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy
@@ -36923,31 +36978,6 @@ msgstr "वहाँ शब्द नहीं। अंक नहीं"
 #, fuzzy
 msgid "A word starts at the light"
 msgstr "रोशनी से शब्द शुरू है"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "No list"
-msgstr "बिना सूची"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "At your level"
-msgstr "तुम्हारे स्तर पर"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "Find all you can"
-msgstr "जितने हो सके ढूँढो"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "Take turns"
-msgstr "बारी-बारी से"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "2 players: extra letters give the word away."
-msgstr "2 खिलाड़ी: ज़्यादा अक्षर तो शब्द दूसरे का।"
 
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy
@@ -37500,10 +37530,55 @@ msgstr "इस कंसोल पर भेजा गया।"
 msgid "A game here already has its name"
 msgstr "यहाँ के एक खेल का यही नाम है"
 
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino"
+msgstr "Braino पर रखें"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep this tablet on Braino?"
+msgstr "यह टैबलेट Braino पर रखें?"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
+msgstr "हाँ से Braino स्क्रीन पर पिन हो जाता है, ताकि दूसरे ऐप गलती से न खुलें। Android हर बार शुरू होने पर पहले पूछता है।"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Android's own way out of a pinned screen still works. Settings can change this later."
+msgstr "पिन की गई स्क्रीन से निकलने का Android का अपना तरीका काम करता रहता है। सेटिंग्स में इसे बाद में बदल सकते हैं।"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino: Yes"
+msgstr "Braino पर रखें: हाँ"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino: No"
+msgstr "Braino पर रखें: नहीं"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Give the tablet back to Android"
+msgstr "टैबलेट Android को लौटाएँ"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Tap again to give it back"
+msgstr "लौटाने के लिए फिर से छुएँ"
+
 #: host/src/HostLevelNotes.h
 #, fuzzy
 msgid "Brightness: Braino's screen only. Allow Modify system settings"
 msgstr "चमक: केवल Braino की स्क्रीन। सिस्टम सेटिंग बदलने की अनुमति दें"
+
+#: host/src/HostLevelNotes.h
+#, fuzzy
+msgid "Volume: Braino's sound only. This device's volume is fixed"
+msgstr "आवाज़: केवल Braino की आवाज़। इस डिवाइस की आवाज़ तय है"
 
 #: host/src/HostParty.cpp
 #, fuzzy

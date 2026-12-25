@@ -8,8 +8,10 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "SettingsApp.h"
+#include "hal/PhoneLink.h"
 
 #include "hal/Board.h"
+#include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -47,6 +49,42 @@ Rect SettingsApp::changePinRect() const { return Rect{8, 58, 304, 30}; }
 Rect SettingsApp::setupAgainRect() const { return Rect{8, 140, 148, 30}; }
 Rect SettingsApp::tourRect() const { return Rect{164, 140, 148, 30}; }
 Rect SettingsApp::recalibrateRect() const { return Rect{8, 176, 304, 30}; }
+
+bool SettingsApp::kioskShown() const {
+    return !BOARD.touch.needsCalibration() && ScreenPin::available();
+}
+
+/* Yes and No ask Android to pin and to stop, as the setup's step does, and
+ * store the answer for every start after. As the device owner the first
+ * press arms and the second gives the tablet back: Braino stops being its
+ * owner, no reset needed, and the answer becomes No so that nothing pins
+ * again at the next start. */
+void SettingsApp::pressKiosk(GameHost& host) {
+    Board& board = host.board();
+    if (ScreenPin::owned()) {
+        if (!confirmGiveBack_) {
+            confirmGiveBack_ = true;
+        } else {
+            confirmGiveBack_ = false;
+            /* No is stored first: Android may close Braino while it lets
+             * go, and the next start must not pin again. Should it fail,
+             * Braino is still the owner, which pins whatever is stored. */
+            board.setScreenPinChoice(ScreenPin::Choice::No);
+            if (ScreenPin::giveBack()) {
+                board.beepOk();
+            } else {
+                board.beepError();
+            }
+        }
+        markControl(recalibrateRect());
+        return;
+    }
+    const bool on = board.screenPinChoice() != ScreenPin::Choice::Yes;
+    board.setScreenPinChoice(on ? ScreenPin::Choice::Yes : ScreenPin::Choice::No);
+    ScreenPin::pin(on);
+    board.beepOk();
+    markControl(recalibrateRect());
+}
 
 /* Abandons a half-finished PIN change. Without it a mis-tap on Change PIN
  * traps the admin on the pad with no way back. */
@@ -113,6 +151,32 @@ void SettingsApp::confirmPin(GameHost& host) {
     switch (pinTask_) {
         case PinTask::None:
             break;      // pad is not in use
+        case PinTask::Current: {
+            const bool ok = value == board.adminPin();
+            PhoneLink::pinJudged(ok);   // counted when a phone typed it
+            if (!ok) {
+                host.beepError();
+                markDirty();            // the dots go back to empty; the pad stays
+                return;
+            }
+            pinTask_ = PinTask::SetNew;
+            host.beepOk();
+            break;
+        }
+        case PinTask::Erase: {
+            const bool ok = value == board.adminPin();
+            PhoneLink::pinJudged(ok);   // counted when a phone typed it
+            if (!ok) {
+                host.beepError();
+                markDirty();            // the dots go back to empty; the pad stays
+                return;
+            }
+            pinTask_ = PinTask::None;
+            if (host.requireCapability(APP_CAP_FACTORY_RESET, "factory reset")) {
+                board.factoryReset();   // starts the console again
+            }
+            break;
+        }
         case PinTask::SetNew:
             pendingPin_ = value;
             pinTask_ = PinTask::ConfirmNew;
@@ -327,6 +391,24 @@ void SettingsApp::renderAdminTab(GameHost& host) {
      * why rather than leaving a gap. */
     if (BOARD.touch.needsCalibration()) {
         Ui::drawButton(tft, recalibrateRect(), tr("Recalibrate touch"),
+                       admin ? Ui::panel() : Ui::surface(), Ui::outline(),
+                       admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
+    } else if (kioskShown()) {
+        /* A tablet: nothing to calibrate, and the row keeps it on Braino.
+         * As its device owner Braino is kept whatever is chosen, so the row
+         * is the way to give the tablet back, armed by a first press. The
+         * words say only what Android does: pinned, Android's own way out
+         * still leaves. */
+        const char* label;
+        if (ScreenPin::owned()) {
+            label = tr(ScreenPin::words(confirmGiveBack_ ? ScreenPin::Words::GiveBackAgain
+                                                         : ScreenPin::Words::GiveBack));
+        } else {
+            label = tr(ScreenPin::words(board.screenPinChoice() == ScreenPin::Choice::Yes
+                                            ? ScreenPin::Words::KeptYes
+                                            : ScreenPin::Words::KeptNo));
+        }
+        Ui::drawButton(tft, recalibrateRect(), label,
                        admin ? Ui::panel() : Ui::surface(), Ui::outline(),
                        admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     } else {

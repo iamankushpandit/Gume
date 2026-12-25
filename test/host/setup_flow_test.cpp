@@ -57,10 +57,11 @@ static Facts factsFrom(int bits) {
     f.turns = (bits & 8) != 0;
     f.cards = (bits & 16) != 0;
     f.nearby = (bits & 32) != 0;
+    f.pins = (bits & 64) != 0;
     return f;
 }
 
-constexpr int FACT_BITS = 64;
+constexpr int FACT_BITS = 128;
 
 /* The consoles there are, as their facts come out (SetupScreen::facts():
  * whether the image has card games, then WasmFiles::takesCards()): an ESP32
@@ -97,8 +98,8 @@ static void testWalk() {
     for (int bits = 0; bits < FACT_BITS; ++bits) {
         const Facts f = factsFrom(bits);
         const uint8_t total = count(f);
-        CHECK(total == STEP_COUNT - 5 + (f.languages ? 1 : 0) + (f.network ? 1 : 0) + (f.sound ? 1 : 0) +
-                           (f.turns ? 1 : 0) + (f.nearby ? 1 : 0),
+        CHECK(total == STEP_COUNT - 6 + (f.languages ? 1 : 0) + (f.network ? 1 : 0) + (f.sound ? 1 : 0) +
+                           (f.turns ? 1 : 0) + (f.nearby ? 1 : 0) + (f.pins ? 1 : 0),
               "facts %d ask %u steps", bits, total);
         Step s = first(f);
         CHECK(s == (f.languages ? Step::Language : Step::Welcome), "facts %d begin at %d", bits, num(s));
@@ -186,6 +187,35 @@ static void testNearbyNames() {
     CHECK(back(Step::NearbyNames, f) == Step::Nearby, "back from a naming no longer asked");
 }
 
+/* Keeping the tablet on Braino is asked only where the platform can pin
+ * (Android), after the naming and before privacy, and can be passed by. */
+static void testKiosk() {
+    Facts f;
+    CHECK(!asked(Step::Kiosk, f), "a console that cannot pin is asked to");
+    CHECK(next(Step::Nearby, f) == Step::Privacy, "cannot pin: after Nearby comes %d",
+          num(next(Step::Nearby, f)));
+    const uint8_t without = count(f);
+    f.pins = true;
+    CHECK(asked(Step::Kiosk, f), "a tablet that can pin is not asked");
+    CHECK(next(Step::Nearby, f) == Step::Kiosk, "can pin: after Nearby comes %d",
+          num(next(Step::Nearby, f)));
+    CHECK(next(Step::Kiosk, f) == Step::Privacy, "after keeping comes %d",
+          num(next(Step::Kiosk, f)));
+    CHECK(back(Step::Privacy, f) == Step::Kiosk, "back from privacy is %d",
+          num(back(Step::Privacy, f)));
+    CHECK(count(f) == without + 1, "pinning adds one step, not %d", count(f) - without);
+    f.nearby = true;
+    CHECK(next(Step::NearbyNames, f) == Step::Kiosk, "after naming comes %d",
+          num(next(Step::NearbyNames, f)));
+    CHECK(offersSkip(Step::Kiosk), "the question has to be answered");
+    const uint8_t stored = static_cast<uint8_t>(Step::Kiosk);
+    CHECK(isStep(stored), "the step's number is not a step");
+    CHECK(resumeAt(stored, f) == Step::Kiosk, "resumed at %d", num(resumeAt(stored, f)));
+    f.pins = false;
+    CHECK(resumeAt(stored, f) == Step::Privacy, "cannot pin: resumed at %d",
+          num(resumeAt(stored, f)));
+}
+
 /* Skip and Next, step by step. Every step has a decision here, and a step
  * added to the setup fails this test until it is given one. */
 struct StepDecision {
@@ -207,6 +237,7 @@ static const StepDecision DECISIONS[] = {
     {Step::Games,       Answer::Shown,   "each game's default"},
     {Step::Nearby,      Answer::Shown,   "Nearby play stays off"},
     {Step::NearbyNames, Answer::Named,   "named on Nearby's own screen"},
+    {Step::Kiosk,       Answer::Shown,   "the tablet stays Android's"},
     {Step::Privacy,     Answer::Nothing, "a page to read: Next goes on and stores nothing"},
     {Step::Tour,        Answer::Nothing, "it has End tour"},
     {Step::Finish,      Answer::Nothing, "the last page"},
@@ -294,6 +325,16 @@ static void testTour() {
           "the Portal+ takes no cards though its image has card games: no card page");
     CHECK(tourNext(TourPage::Games, portal()) == TourPage::Apps, "on the Portal+, the apps after the games");
     CHECK(tourCount(portal()) == TOUR_PAGE_COUNT - 1, "the Portal+ shows every page but the card's");
+    /* The letters switched off (issue 207): their page goes, the rest stay. */
+    {
+        Facts off = board();
+        off.noLetters = true;
+        CHECK(!shown(TourPage::Pages, off), "letters off: no page about them");
+        CHECK(shown(TourPage::Pages, board()), "letters on, as a console starts: their page");
+        CHECK(tourNext(TourPage::Tiles, off) == TourPage::Name, "letters off: the name after the tiles");
+        CHECK(tourBack(TourPage::Name, off) == TourPage::Tiles, "letters off: back from the name is the tiles");
+        CHECK(tourCount(off) == tourCount(board()) - 1, "letters off: one page fewer");
+    }
     /* Both halves, every way: the page needs the image's card games AND a
      * console that takes a card. */
     CHECK(cardsTaken(true, true), "card games in the image, a console that takes cards: the page");
@@ -334,6 +375,7 @@ static void testResume() {
     CHECK(!asksPinToCarryOn(0), "0000 is nobody's choice yet");
     CHECK(asksPinToCarryOn(1), "0001 is a PIN");
     CHECK(asksPinToCarryOn(9999), "9999 is a PIN");
+    CHECK(asksPinToSetUpAgain(), "Set up again opens with no PIN (issue 188)");
 }
 
 static void testRemove() {
@@ -361,12 +403,14 @@ static_assert(static_cast<uint8_t>(Step::Privacy) == 13, "stored");
 static_assert(static_cast<uint8_t>(Step::Tour) == 14, "stored");
 static_assert(static_cast<uint8_t>(Step::Finish) == 15, "stored");
 static_assert(static_cast<uint8_t>(Step::NearbyNames) == 16, "stored");
+static_assert(static_cast<uint8_t>(Step::Kiosk) == 17, "stored");
 
 int main() {
     testWalk();
     testNetworkArrives();
     testTelevision();
     testNearbyNames();
+    testKiosk();
     testSkipAndNext();
     testTour();
     testBoot();

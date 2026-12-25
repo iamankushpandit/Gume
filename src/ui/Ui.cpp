@@ -12,6 +12,7 @@
 #include "hal/Board.h"
 #include "ui/Lang.h"
 #include "ui/LangText.h"
+#include "ui/ButtonText.h"
 #include "ui/LauncherLayout.h"
 #include "ui/FocusRecorder.h"
 #include "ui/GreyRenderer.h"
@@ -645,6 +646,10 @@ LogoArt logoArt(Logo which) {
             return {&LogoMask::ICON_BITS[0][0], LogoMask::ICON_WIDTH,
                     LogoMask::ICON_HEIGHT, LogoMask::ICON_BYTES_PER_ROW,
                     LogoMask::ICON_CENTRE};
+        case Logo::WordBig:
+            return {&LogoMask::WORD_BIG_BITS[0][0], LogoMask::WORD_BIG_WIDTH,
+                    LogoMask::WORD_BIG_HEIGHT, LogoMask::WORD_BIG_BYTES_PER_ROW,
+                    LogoMask::WORD_BIG_CENTRE};
         case Logo::IconBig:
             return {&LogoMask::ICON_BIG_BITS[0][0], LogoMask::ICON_BIG_WIDTH,
                     LogoMask::ICON_BIG_HEIGHT, LogoMask::ICON_BIG_BYTES_PER_ROW,
@@ -685,6 +690,32 @@ void drawLogo(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t colour,
                                   static_cast<int16_t>(x - runStart), colour);
                 runStart = -1;
             }
+        }
+    }
+}
+
+void drawLogoZoomed(Ui::Renderer& tft, int16_t x, int16_t cy, uint16_t colour, Logo which,
+                    float zoom) {
+    if (zoom <= 1.0f) {
+        drawLogo(tft, static_cast<int16_t>(x + logoCentre(which)), cy, colour, which);
+        return;
+    }
+    const LogoArt art = logoArt(which);
+    const float y0 = static_cast<float>(cy) - art.height * zoom / 2.0f;
+    if (tft.drawLogoArt(static_cast<uint8_t>(which), x, y0, zoom, art.bits, art.width, art.height,
+                        art.stride, colour)) {
+        return;
+    }
+    /* No artwork here: the mask, a block a pixel. */
+    for (int16_t y = 0; y < art.height; ++y) {
+        const uint8_t* row = art.bits + y * art.stride;
+        const int16_t top = static_cast<int16_t>(y0 + y * zoom);
+        const int16_t h = static_cast<int16_t>(static_cast<int16_t>(y0 + (y + 1) * zoom) - top);
+        for (int16_t bx = 0; bx < art.width; ++bx) {
+            if (((row[bx >> 3] >> (7 - (bx & 7))) & 1u) == 0) continue;
+            const int16_t left = static_cast<int16_t>(x + bx * zoom);
+            const int16_t w = static_cast<int16_t>(static_cast<int16_t>(x + (bx + 1) * zoom) - left);
+            if (w > 0 && h > 0) tft.fillRect(left, top, w, h, colour);
         }
     }
 }
@@ -1041,29 +1072,18 @@ String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font)
 
 namespace {
 constexpr int16_t TAG_SIGN_W = 10 + 3;  // the sign's ten columns, and the gap after them
-constexpr int16_t TAG_PAD = 4;          // of the pill, either side of the characters
-
-int16_t tagPillWidth(Ui::Renderer& tft, const char* tag) {
-    return static_cast<int16_t>(tft.textWidth(tag, Ui::Type::Caption) + 2 * TAG_PAD);
-}
 }   // namespace
 
 int16_t consoleTagWidth(Ui::Renderer& tft, const char* tag) {
-    return static_cast<int16_t>(TAG_SIGN_W + tagPillWidth(tft, tag));
+    return static_cast<int16_t>(TAG_SIGN_W + tft.textWidth(tag, Ui::Type::Caption));
 }
 
 void drawConsoleTag(Ui::Renderer& tft, int16_t x, int16_t cy, const char* tag) {
     const uint16_t ground = surface();
-    const uint16_t ink = inkFor(ground);   // so the ground is as easy to read on the ink
     drawBleBadge(tft, static_cast<int16_t>(x + 5), cy, ground);
-    const int16_t pillX = static_cast<int16_t>(x + TAG_SIGN_W);
-    /* As tall as the sign beside it. Round ends where the theme rounds its
-     * buttons, square where it squares them, as the selector's ring is. */
-    tft.fillRoundRect(pillX, static_cast<int16_t>(cy - SIGN_H / 2), tagPillWidth(tft, tag), SIGN_H,
-                      COLOR_RADIUS > 0 ? SIGN_H / 2 : 0, ink);
-    tft.setTextColor(ground, ink);
+    tft.setTextColor(inkFor(ground), ground);
     tft.setTextDatum(ML_DATUM);
-    tft.drawString(tag, static_cast<int16_t>(pillX + TAG_PAD), static_cast<int16_t>(cy + 1), Ui::Type::Caption);
+    tft.drawString(tag, static_cast<int16_t>(x + TAG_SIGN_W), static_cast<int16_t>(cy + 1), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -1135,17 +1155,46 @@ void drawSlider(Ui::Renderer& tft, const Rect& r, uint8_t pct, uint8_t minPct,
     tft.fillCircle(hx, cy, 6, accent);
 }
 
-uint8_t sliderValueAt(const Rect& r, int16_t x, uint8_t minPct, uint8_t maxPct) {
-    if (maxPct < minPct) maxPct = minPct;
-    const int16_t pad = 11;
-    const int16_t x0 = static_cast<int16_t>(r.x + pad);
-    const int16_t span = static_cast<int16_t>(r.w - 2 * pad);
-    if (span <= 0) return minPct;
+Rect levelLess(const Rect& row) { return Rect{row.x, row.y, LEVEL_BUTTON_W, row.h}; }
 
-    int32_t rel = x - x0;
-    if (rel < 0) rel = 0;
-    if (rel > span) rel = span;
-    return static_cast<uint8_t>(minPct + (rel * (maxPct - minPct)) / span);
+Rect levelMore(const Rect& row) {
+    return Rect{static_cast<int16_t>(row.x + row.w - LEVEL_BUTTON_W), row.y, LEVEL_BUTTON_W, row.h};
+}
+
+Rect levelBar(const Rect& row) {
+    return Rect{static_cast<int16_t>(row.x + LEVEL_BUTTON_W + LEVEL_BUTTON_GAP), row.y,
+                static_cast<int16_t>(row.w - 2 * (LEVEL_BUTTON_W + LEVEL_BUTTON_GAP)), row.h};
+}
+
+/* The setup's minus and plus as they always were: a button in the panel's
+ * colour, or the surface's with muted ink when it does nothing now. The bar
+ * is cleared first because its handle moves; the buttons are idempotent. */
+void drawLevel(Ui::Renderer& tft, const Rect& row, uint8_t pct, uint8_t minPct,
+               uint8_t maxPct, bool live) {
+    const uint16_t fill = live ? COLOR_PANEL : COLOR_SURFACE;
+    const uint16_t ink = live ? COLOR_TEXT : COLOR_MUTED;
+    drawLevelButton(tft, levelLess(row), false, fill, ink);
+    drawLevelButton(tft, levelMore(row), true, fill, ink);
+    const Rect bar = levelBar(row);
+    tft.fillRect(bar.x, bar.y, bar.w, bar.h, COLOR_BG);
+    drawSlider(tft, bar, pct, minPct, maxPct);
+}
+
+void drawLevelButton(Ui::Renderer& tft, const Rect& r, bool more, uint16_t fill, uint16_t ink) {
+    /* The name, in the fill: drawn and not seen (see Ui.h). */
+    drawButton(tft, r, more ? "+" : "-", fill, COLOR_OUTLINE, fill, false, Ui::Type::Text);
+    int16_t len = LEVEL_SIGN_LEN;
+    const int16_t room = static_cast<int16_t>((r.w < r.h ? r.w : r.h) - 8);
+    if (len > room) len = static_cast<int16_t>(room | 1);   // odd still
+    if (len < LEVEL_SIGN_LINE) return;
+    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
+    const int16_t half = static_cast<int16_t>(len / 2);
+    const int16_t thin = static_cast<int16_t>(LEVEL_SIGN_LINE / 2);
+    tft.fillRect(static_cast<int16_t>(cx - half), static_cast<int16_t>(cy - thin), len, LEVEL_SIGN_LINE, ink);
+    if (more) {
+        tft.fillRect(static_cast<int16_t>(cx - thin), static_cast<int16_t>(cy - half), LEVEL_SIGN_LINE, len, ink);
+    }
 }
 
 void drawChip(Ui::Renderer& tft, const Rect& r, const char* label, const char* value) {
@@ -1359,15 +1408,38 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
     tft.drawRoundRect(r.x, r.y + yOffset, r.w, r.h, COLOR_RADIUS, outline);
     tft.setTextDatum(MC_DATUM);
 
-    /* A translation is often longer than the English the button was sized
-     * for, and small words whole are better than large ones cut short. English
-     * is left as it is: each screen chose its own font for it. */
-    const int16_t room = static_cast<int16_t>(r.w - 12);
-    if (font == 2 && Lang::current() != Lang::Id::English && tft.textWidth(label, Ui::Type::Text) > room) font = 1;
+    /* The font asked for is the largest the label may take; ButtonText says
+     * the size and the lines that hold it whole, in every language (issue
+     * 194). A screen never measures a label for a button itself. */
     char shown[96];
-    fitInto(tft, label.c_str(), shown, sizeof(shown), room, font);
-    inkOn(tft, shown, text, fill);
-    tft.drawString(shown, r.x + r.w / 2, r.y + yOffset + r.h / 2, font);
+    LangText::copy(shown, sizeof(shown), label.c_str());
+    auto width = [&tft](const char* s, size_t n, uint8_t f) -> int16_t {
+        char part[96];
+        const size_t len = n < sizeof(part) - 1 ? n : sizeof(part) - 1;
+        memcpy(part, s, len);
+        part[len] = '\0';
+        return tft.textWidth(part, f);
+    };
+    const ButtonText::Fit fit = ButtonText::choose(shown, r.w, r.h, font, width, Lang::lineHeight);
+    const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
+    const int16_t cy = static_cast<int16_t>(r.y + yOffset + r.h / 2);
+    if (fit.lines == 2) {
+        const int16_t step = ButtonText::lineStep(fit.font, Lang::lineHeight);
+        char first[96];
+        memcpy(first, shown, fit.firstEnd);
+        first[fit.firstEnd] = '\0';
+        const char* second = shown + fit.breakAt;
+        inkOn(tft, shown, text, fill);
+        tft.drawString(first, cx, static_cast<int16_t>(cy - step / 2), fit.font);
+        tft.drawString(second, cx, static_cast<int16_t>(cy + step - step / 2), fit.font);
+    } else {
+        if (!fit.whole) {
+            fitInto(tft, label.c_str(), shown, sizeof(shown),
+                    static_cast<int16_t>(r.w - ButtonText::INSET), fit.font);
+        }
+        inkOn(tft, shown, text, fill);
+        tft.drawString(shown, cx, cy, fit.font);
+    }
     tft.setTextDatum(TL_DATUM);
 }
 

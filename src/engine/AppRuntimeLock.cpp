@@ -14,6 +14,7 @@
 
 #include "AppVersion.h"
 #include "hal/Clock.h"
+#include "hal/ScreenTurns.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
 #include "ui/LangText.h"
@@ -244,7 +245,7 @@ Rect BrainoApp::activePhoneRect() {
     if (activeGame_ != nullptr &&
         activeGame_->headerControls(w, static_cast<int16_t>(renderer_.height()), lock, speaker)) {
         Rect phone{};
-        activeGame_->headerPhone(w, phone);
+        activeGame_->headerPhone(w, static_cast<int16_t>(renderer_.height()), phone);
         return phone;
     }
     return LauncherLayout::topBarPhoneRect(w);
@@ -257,7 +258,7 @@ Rect BrainoApp::activeRotateRect() {
     if (activeGame_ != nullptr &&
         activeGame_->headerControls(w, static_cast<int16_t>(renderer_.height()), lock, speaker)) {
         Rect rotate{};
-        activeGame_->headerRotate(w, rotate);
+        activeGame_->headerRotate(w, static_cast<int16_t>(renderer_.height()), rotate);
         return rotate;
     }
     return LauncherLayout::topBarRotateRect(w);
@@ -332,14 +333,18 @@ Rect BrainoApp::lockProgressRect() {
                       static_cast<int16_t>(renderer_.height())).bar;
 }
 
+/* A screen that cannot turn is a television's (hal/ScreenTurns.h). */
+uint32_t BrainoApp::lockHoldMs() { return ScreenTurns::possible() ? LOCK_HOLD_MS : 0; }
+
 uint8_t BrainoApp::lockProgressPercent(uint32_t nowMs) const {
     if (!lockHolding_) return 0;
     const uint32_t held = nowMs - lockHoldStartMs_;
-    if (held >= LOCK_HOLD_MS) return 100;
+    if (held >= lockHoldMs()) return 100;
     return static_cast<uint8_t>(held * 100UL / LOCK_HOLD_MS);
 }
 
 void BrainoApp::enterLock() {
+    board_.settleLevels();
     noticeOffPanel();
     board_.setRgbColor(0, 0, 0);
     Watchdog::setContext("Locked");
@@ -386,7 +391,7 @@ void BrainoApp::updateLock(const TouchPoint& touch, uint32_t nowMs) {
         }
     }
 
-    if (lockHolding_ && nowMs - lockHoldStartMs_ >= LOCK_HOLD_MS) {
+    if (lockHolding_ && nowMs - lockHoldStartMs_ >= lockHoldMs()) {
         board_.beepOk();
         lockHolding_ = false;
         idle_.start(nowMs);
@@ -477,16 +482,17 @@ void BrainoApp::renderLock() {
         tft.drawString(Lang::tr("Locked"),
                        static_cast<int16_t>(groupX + GLYPH + GLYPH_GAP),
                        lockedY, Ui::Type::Display);
-        if (l.hintY >= 0) {
+        const bool hold = lockHoldMs() > 0;
+        if (l.hintY >= 0 && hold) {
             tft.setTextDatum(TC_DATUM);
             tft.setTextColor(Ui::muted(), Ui::bg());
             drawCenteredFitted(tft, Lang::tr("Press and hold the button"), W / 2, l.hintY, textMaxW, 1);
         }
 
-        Ui::drawButton(tft, btn, Lang::tr("Hold to unlock"), Ui::accent(), Ui::outline(),
+        Ui::drawButton(tft, btn, hold ? Lang::tr("Hold to unlock") : Lang::tr("Press OK to unlock"), Ui::accent(), Ui::outline(),
                        Ui::onFill(Ui::accent()), false, Ui::Type::Text);
 
-        tft.drawRoundRect(bar.x, bar.y, bar.w, bar.h, 4, Ui::outline());
+        if (hold) tft.drawRoundRect(bar.x, bar.y, bar.w, bar.h, 4, Ui::outline());
         tft.setTextColor(Ui::muted(), Ui::bg());
         const char* footer = lockFooterText(tft, textMaxW, 1);
         drawSentence(tft, Lang::tr(footer), static_cast<int16_t>(W / 2), lockFooterY(tft),
@@ -537,6 +543,7 @@ void BrainoApp::renderLock() {
     /* The bar is repainted only when its width actually changes. Repainting the button and its label at frame
      * rate would spend milliseconds a frame redrawing text that has not moved
      * -- and the whole frame allowance is 20ms. */
+    if (lockHoldMs() == 0) return;   // nothing to fill: one press unlocks
     if (lockPaintedPct_ == static_cast<int16_t>(pct)) {
         return;
     }

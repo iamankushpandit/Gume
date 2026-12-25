@@ -218,6 +218,11 @@ public:
     /* Long enough that a press through a bag cannot complete it, short enough
      * that a young player holding a button does not give up. */
     static constexpr uint32_t LOCK_HOLD_MS = 900;
+    /* None on a television: many pass on their remote's OK as one short press
+     * however long it is held, so nobody with only that remote could get out
+     * of the lock screen. And a console under a television is in no bag. The
+     * press that woke it still does not count (enterLock()). */
+    static uint32_t lockHoldMs();
     /* Resistive contact drops out mid-hold. Forgive gaps up to this long. */
     static constexpr uint32_t LOCK_CONTACT_GRACE_MS = 150;
     /* How soon a contact that dropped out is still the same finger, after a
@@ -708,8 +713,12 @@ private:
     /* Whatever the selector was pressing is let go, as when a finger takes
      * over: the rest of a press it was making is not delivered. */
     void selectorLetGo() { sel_.script = SelectorState::Script::None; }
+    /* A key is pressing something on the screen for the selector, as a
+     * finger would: held down, or a tap or drag not finished yet. */
+    bool selectorPressing() const { return sel_.script != SelectorState::Script::None; }
 #else
     void selectorLetGo() {}
+    bool selectorPressing() const { return false; }
 #endif
 #if GUME_HAS_KEYBOARD
     char frameTyped_ = 0;     /* the same, for a typed character */
@@ -851,6 +860,6 @@ private:
     int8_t lastBatteryCharger_ = -1;
     /* Whether the beacon was on the air when the header was last asked for:
      * the launcher's rune and this console's tag beside it come and go with
-     * it, and the header's hairline moves with them. */
+     * it. */
     bool lastBeaconActive_ = false;
 };

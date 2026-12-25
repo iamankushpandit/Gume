@@ -254,19 +254,6 @@ public:
     };
     bool scrollArea(ScrollArea& out) const;
 
-    /* The slider on screen -- Settings' brightness and volume -- in the
-     * rotation-1 frame, read off Ui::drawSlider() as it draws: an 8px round
-     * track, then a handle of radius 10 outlined on it. It is one of the
-     * selector's stops, which left and right move along its track; the
-     * firmware never hears of it but as presses on the track. Landscape only,
-     * as every screen with a slider is. */
-    struct Slider {
-        int16_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;   // the stop, inclusive
-        int16_t from = 0, to = 0;                 // the handle's travel
-        int16_t handle = 0;
-    };
-    bool slider(Slider& out) const;
-
     /* Where the header's Settings gear, padlock, speaker or Home is, in the
      * rotation-1 frame, or false when it is not on screen. The host's M, R2
      * and L2 press the first three, and the d-pad's selector can stop on all
@@ -281,7 +268,7 @@ public:
      * administrator alone, and every player needs to reach the name. Phone is
      * the phone control, a rounded body with a screen and a button cut out.
      * Rotate is the rotation lock, a ring of two arrows (Ui::drawRotateIcon). */
-    enum class Icon : uint8_t { Settings, Lock, Mute, Home, Profile, Phone, Rotate };
+    enum class Icon : uint8_t { Settings, Lock, Mute, Home, Profile, Phone, Rotate, Search };
     bool iconTarget(Icon icon, int16_t& fx, int16_t& fy) const;
 
     /* The tab after the selected one in the screen's tab strip, wrapping to
@@ -305,8 +292,8 @@ public:
         const char* label;        // the words on it, or the icon's name: for the log
         /* How it was drawn, for the selector's ring: the outline's corner
          * radius in logical pixels, and the fill and outline colours. Known
-         * for a fill and an outline; `drawn` false for a tab, the slider and
-         * a header icon, whose colours the ring reads off the frame. */
+         * for a fill and an outline; `drawn` false for a tab and a header
+         * icon, whose colours the ring reads off the frame. */
         int16_t radius = 0;
         uint16_t fill = 0, outline = 0;
         bool drawn = false;
@@ -374,16 +361,6 @@ private:
         int32_t thumbTop = 0, thumbBottom = 0;
     };
     ScrollMark scroll_;
-    struct SliderMark {
-        bool pending = false;
-        bool valid = false;
-        uint8_t rot = 1;
-        int32_t x = 0, y = 0, w = 0;   // the track, 8 tall
-        int32_t handle = 0;
-    };
-    SliderMark slider_;
-    void noteSliderFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
-    void noteSliderHandle(int32_t x, int32_t y, int32_t r);
     void noteScrollFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
     void noteScrollOutline(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
 
@@ -398,11 +375,12 @@ private:
         uint8_t count[6] = {0};
         int32_t bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;   // round all its round fills: Profile's button
     };
-    static constexpr int ICON_KINDS = 7;
+    static constexpr int ICON_KINDS = 8;
     static constexpr int ICON_SLOTS = 5;
     IconTrack icons_[ICON_KINDS][ICON_SLOTS];
     uint8_t iconsRot_ = 0xFF;
     bool iconsGear_ = false;   // the gear was shown when they were placed: it moves the others
+    bool iconsLetters_ = true; // so were the launcher's letters: without them the search is one more
     const IconTrack* iconTrack(Icon icon) const;
     bool iconDrawn(Icon icon, int slot) const;
     void placeIcons();

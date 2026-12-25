@@ -331,6 +331,14 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   there made the first OK in every game Mute, or Settings for the
   administrator. Until an arrow is pressed, `stepFocus()` moves it to the
   nearest control of the screen's own as soon as there is one.
+- **A new screen is a change of `Ui::screenEpoch()`, not of the title.**
+  `stepFocus()` takes the selector off when the runtime has left a screen,
+  as the boards' selector does, and places it again as below. It went by
+  `Watchdog::context()` alone, which a game's opening card shares with its
+  game, so the ring on the card's icon was carried into the game and
+  followed to the nearest control -- in Number Line, whose frog hops
+  before an answer is drawn, the header's phone, and an OK opened the
+  phone card.
 - **After a key, a new screen comes up with the selector on what goes on**
   (issue 157). The screen names it (`Ui::setNextStop()`, read through
   `TFT_eSPI::nextStopTarget()`); `stepFocus()` places the ring on the box
@@ -353,9 +361,13 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   back on the first control, topmost then leftmost (`noticeAnswered()`,
   `noticeNewContent()`). Left where it was, it pointed at an answer nobody
   had chosen yet.
-- **A slider is a stop** (`TFT_eSPI::slider()`, read off `Ui::drawSlider()`).
-  Left and right press its track a tenth lower or higher; OK leaves it as it
-  is.
+- **A level's bar is no stop; its minus and plus are** (`Ui::drawLevel()`,
+  issue 185). Left and Right go between them as between any two controls,
+  and OK on one is a step. The bar was a stop once, whose Left and Right
+  pressed its track a tenth lower or higher. Their signs are strokes, so
+  their names, "-" and "+", are drawn in each button's own fill
+  (`Ui::drawLevelButton()`): that is where `noteFocusLabel()` reads them,
+  and the walk finds them by those names.
 - **An icon is recognised by what it is drawn from, so redrawing one in `Ui`
   can lose it here.** The gear went from lines to triangles and no remote
   could open Settings until `iconDrawn()` followed. `tools/walk_test.py`
@@ -979,8 +991,9 @@ Wi-Fi -- on the Pi Zero W and Zero 2 W it is up for phones once the console
 is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
-`SystemFacts`, `ScreenTurns`, `PanelLamp`, `LevelReach` (the brightness slider reaches
-the whole device here, so Settings' caption is as on a board), `TypeZoom` (every size of text grows with a
+`SystemFacts`, `ScreenTurns`, `ScreenPin` (nothing to pin on Linux; Android
+pins, `android/CLAUDE.md`), `PanelLamp`, `LevelReach` (both sliders reach the
+whole device here, so Settings' captions are as on a board), `TypeZoom` (every size of text grows with a
 stretched game canvas alike; `BRAINO_TYPE_ZOOM=tablet` shows the Android
 tablets' sizes, from `TypeZoomTablet.h`), `SecretStore` (sealed, or in memory only where
 `HostSecret` has no key), `WasmFiles` and `WasmStack`. Their host versions are in `src/Host*.cpp`, and
@@ -1161,12 +1174,12 @@ Everything else reads that one answer:
 | `src/HostText.cpp` | The text itself: GNU FreeSans (`fonts/`, GPL-3.0-or-later with the font exception), rasterised by stb_truetype (`third_party/`, public domain or MIT) and cached per size. |
 | `src/HostWire.cpp` | An emulated FT6336U answering BoardTouch's one transaction with the pointer, in the panel's native portrait frame. |
 | `src/HostPanelSize.cpp` | `PanelSize`: the panel `HostPlatform` found, for `src/`. |
-| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). |
+| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). A save over 50 ms logs `[nvs] slow save: N ms, M bytes`, and nothing else of it: what a tablet's hitch after a move or a press costs (issue 185). |
 | `src/HostAudio.cpp`, `HostI2s.cpp` | The codec backend: an SDL queue kept about as deep as the codec board's DMA, so the audio task is paced the way it is on hardware. The volume goes to `HostI2s::setVolume(percent, ceiling)`, which here scales the samples; a platform with a system volume of its own takes it there instead and reports a level set outside Braino through `takeOutsideVolume()`, which `Board::volume()` adopts (Android: `android/CLAUDE.md`, "Volume"). |
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
 | `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |
 | `src/HostInput.cpp` | What a press means, with no SDL in it: the d-pad's selector, the crosshair, each control's job, `BRAINO_TAPS`, and the one touch point all of it becomes. Every time is passed in. It was the middle of `HostPlatform.cpp`, split out unchanged (scripted d-pad walks photograph byte-identical before and after) so a platform without SDL can run the same selector rather than a copy. |
-| `src/HostFrameTaps.h` | How long a press the host makes up lasts -- a tap on Back, Tab, a page key or a slider, a BOOT press, A, a key typed on a phone, a finger on its touch pad -- in the firmware's frames as well as milliseconds, whether a phone's key asked for it, and each arrow press one step; pure, header-only, host-tested. |
+| `src/HostFrameTaps.h` | How long a press the host makes up lasts -- a tap on Back, Tab or a page key, a BOOT press, A, a key typed on a phone, a finger on its touch pad -- in the firmware's frames as well as milliseconds, whether a phone's key asked for it, and each arrow press one step; pure, header-only, host-tested. |
 | `src/HostSwipe.h` | A swipe across a pager screen pressing its Prev or Next, for the mouse here and Android's touchscreen; pure, header-only, host-tested. |
 | `src/HostConsole.cpp`, `HostConsoleDetect.cpp` | Which handheld this is: reading a profile from `consoles/`, and finding this console's from the device tree. Nothing under `include/boards/` has a counterpart chosen at run time; this is it. |
 | `src/HostControls.h` | Which control does which job on that console: a forwarder to `src/hal/ControlJobs.h`, pure arithmetic, tested for every combination of controls. |
@@ -1731,12 +1744,12 @@ quiet machine and fails on the release runner.
 **A press the host makes up is held in frames, not milliseconds**
 (`src/HostFrameTaps.h`, pure, tested by
 `test/host/host_frame_taps_test.cpp`; issues 51 and 85). Back, Tab, Prev and
-Next, and an arrow on a slider, become a tap on the screen's own control,
+Next become a tap on the screen's own control,
 and Back where a screen has none, or Home, a BOOT press. Each used to last
 100ms by the clock (`tapAt()`), however long the key was held, so a
 firmware loop longer than that went past it whole and the key was lost --
-under the sanitizers on a busy machine, a Settings slider that did not
-move and a Back that did nothing. `HostMain.cpp` now calls
+under the sanitizers on a busy machine, a Settings slider (as it was then)
+that did not move and a Back that did nothing. `HostMain.cpp` now calls
 `HostInput::frameBegins()` before every `loop()`; a tap goes down as a
 frame begins and comes up only once that whole frame has seen it and
 100ms have passed, and the next waits for a whole frame up and 60ms, so
@@ -1790,8 +1803,8 @@ worst place for a press -- in a build configured with
 `-DBRAINO_TEST_HOOKS=ON` and in no other (`host/CMakeLists.txt`): no image
 is built with it. It is how this was shown: with every frame 300ms slower
 and the sanitizers on, a remote pressing Next and Prev four times each on
-the launcher, then Tab eight times and a slider's arrows eight times in
-Settings, lost every one of those presses before the change, and Back on
+the launcher, then Tab eight times and (as Settings was then) a slider's
+arrows eight times in Settings, lost every one of those presses before the change, and Back on
 the administrator's PIN pad as well. After it, none was lost, and neither
 was any of four presses of Back on Settings' new-PIN pad.
 

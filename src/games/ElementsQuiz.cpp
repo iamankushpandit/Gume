@@ -193,8 +193,8 @@ void ElementsGame::renderQuiz(AppContext& host) {
             restoreA_ = 0xFF;
             restoreB_ = 0xFF;
         } else {
-            if (restoreA_ != 0xFF) { drawCellResting(tft, restoreA_); restoreA_ = 0xFF; }
-            if (restoreB_ != 0xFF) { drawCellResting(tft, restoreB_); restoreB_ = 0xFF; }
+            if (restoreA_ != 0xFF) { drawCellUnringed(tft, restoreA_); restoreA_ = 0xFF; }
+            if (restoreB_ != 0xFF) { drawCellUnringed(tft, restoreB_); restoreB_ = 0xFF; }
         }
 
         if (revealUntilMs_ != 0) {

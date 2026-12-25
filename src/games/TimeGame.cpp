@@ -309,9 +309,24 @@ void TimeGame::drawClock(Ui::Renderer& tft) const {
     const int16_t hy = cy + static_cast<int16_t>(sinf(hourAngle) * hourHand);
     const int16_t mx = cx + static_cast<int16_t>(cosf(minuteAngle) * minuteHand);
     const int16_t my = cy + static_cast<int16_t>(sinf(minuteAngle) * minuteHand);
-    tft.drawLine(cx, cy, hx, hy, HAND);
-    tft.drawLine(cx + 1, cy, hx + 1, hy, HAND);
-    tft.drawLine(cx, cy, mx, my, MINUTE_HAND);
+    /* The hour hand is two lines a pixel apart, which at 1:1 are one hand two
+     * pixels wide. On a stretched canvas -- a tablet, the 4-inch board -- a
+     * line stays one panel pixel thick while the pixel between the two grows,
+     * so the hand was two thin lines with a gap down the middle. So it is
+     * offered first as one round-ended stroke down the middle of those two
+     * lines, which a stretched canvas draws in the panel's own pixels; at 1:1
+     * nobody takes it and the lines are drawn as they always were. The
+     * minute hand is one line, offered the same way so that it is as thin
+     * beside the hour hand on a tablet as it is on a board. */
+    const float hand[5] = {cx + 1.0f, cy + 0.5f, hx + 1.0f, hy + 0.5f, 1.0f};
+    if (!tft.drawCapsulesArt(hand, 1, HAND)) {
+        tft.drawLine(cx, cy, hx, hy, HAND);
+        tft.drawLine(cx + 1, cy, hx + 1, hy, HAND);
+    }
+    const float minuteStroke[5] = {cx + 0.5f, cy + 0.5f, mx + 0.5f, my + 0.5f, 0.5f};
+    if (!tft.drawCapsulesArt(minuteStroke, 1, MINUTE_HAND)) {
+        tft.drawLine(cx, cy, mx, my, MINUTE_HAND);
+    }
     tft.fillCircle(cx, cy, 4, HAND);
     tft.setTextDatum(TL_DATUM);
 }

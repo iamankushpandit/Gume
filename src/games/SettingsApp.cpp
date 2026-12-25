@@ -12,6 +12,7 @@
 #include "engine/NearbyPlay.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
+#include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -34,10 +35,19 @@ using Lang::tr;
 
 const char* SettingsApp::title() const { return "Settings"; }
 
+namespace {
+bool adminTabNext = false;   // openOnAdminTab(), taken by the next begin()
+}
+
+void SettingsApp::openOnAdminTab() { adminTabNext = true; }
+
 void SettingsApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_DEVICE_SETTINGS, "open settings");
     confirmReset_ = false;
-    tab_ = Tab::Device;
+    tab_ = adminTabNext ? Tab::Admin : Tab::Device;
+    adminTabNext = false;
+    held_ = Held::None;
+    repeat_.release();
     enteredPin_ = 0;
     enteredPinDigits_ = 0;
     pinTask_ = PinTask::None;
@@ -103,7 +113,20 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         }
         return;
     }
+    /* A minus or a plus held down steps again on its own, at a calm pace,
+     * until the finger lifts or leaves it (LevelSlide::Repeat). */
+    if (held_ != Held::None) {
+        if (!touch.down || !heldRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            held_ = Held::None;
+            repeat_.release();
+        } else if (!touch.justPressed) {
+            if (repeat_.due(millis())) stepLevel(host, held_, true);
+            return;
+        }
+    }
     if (!touch.justPressed) return;
+    held_ = Held::None;
+    repeat_.release();
 
     Board& board = host.board();
 
@@ -130,6 +153,7 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
              * lives on: coming back to a Device tab already saying "Tap to
              * ERASE" is one stray press from wiping the console. */
             confirmReset_ = false;
+            confirmGiveBack_ = false;
             markFullDirty();
         }
         return;
@@ -161,7 +185,9 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             return;
         }
         if (changePinRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            pinTask_ = PinTask::SetNew;
+            /* The present PIN first, 0000 too: being the administrator is no
+             * evidence of who is holding the console now. */
+            pinTask_ = PinTask::Current;
             keypad_.begin();
             enteredPin_ = 0;
             enteredPinDigits_ = 0;
@@ -180,6 +206,12 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             recalibrateRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             board.runTouchCalibration();
             markFullDirty();
+        }
+        if (kioskShown() && recalibrateRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            pressKiosk(host);
+        } else if (confirmGiveBack_) {
+            confirmGiveBack_ = false;      // a press anywhere else disarms it
+            markControl(recalibrateRect());
         }
         return;
     }
@@ -204,29 +236,22 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             markDirty();
             return;
         }
-        if (volumeRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        /* The minus and the plus at the ends of the volume's bar; the bar
+         * itself takes no touch (issue 185). */
+        const bool less = Ui::levelLess(volumeRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+        if (less || Ui::levelMore(volumeRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             if (!board.soundEnabled()) {
-                /* Dragging a slider you cannot hear is not setting a volume,
-                 * it is guessing at one. Refuse out loud and leave the stored
-                 * level alone. */
+                /* A step you cannot hear is not setting a volume, it is
+                 * guessing at one. Refuse out loud and leave the level. */
                 board.beepError();
                 return;
             }
-            board.setVolume(Ui::sliderValueAt(volumeRect(), touch.x, 0,
-                                              Board::AUDIO_VOLUME_MAX));
-            /* The new level, at the new level. This is the only way to set a
-             * volume by ear rather than by number. */
-            board.playSound(Sound::Coin);
-            /* The slider AND its readout, which sits 12px above it (see
-             * renderSoundTab). Dragging is the fastest-repainting thing in
-             * this app -- a drag is a touch every frame -- so it is the one
-             * that most needed to stop clearing the whole tab. */
-            markControl(Rect{volumeRect().x,
-                             static_cast<int16_t>(volumeRect().y - 14),
-                             volumeRect().w,
-                             static_cast<int16_t>(volumeRect().h + 14)});
+            held_ = less ? Held::VolumeLess : Held::VolumeMore;
+            repeat_.press(millis());
+            stepLevel(host, held_, false);
             return;
         }
+        if (volumeRect().contains(touch.x, touch.y, 0)) return;   // the bar: nothing, and nothing near it
         if (testCueRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             board.playSound(board.soundEnabled() ? Sound::Victory : Sound::Correct);
             if (!board.soundEnabled()) board.beepError();
@@ -368,6 +393,9 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     if (lightRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setRgbEnabled(!board.rgbEnabled()); markControl(lightRect()); return;
     }
+    if (lettersRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        board.setLettersShown(!board.lettersShown()); markControl(lettersRect()); return;
+    }
     if (bleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setBleBeaconEnabled(!board.bleBeaconEnabled());
         /* Nearby play rides on this radio. Turning the beacon off stands it
@@ -388,9 +416,17 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     }
     if (resetRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         if (confirmReset_) {
-            if (host.requireCapability(APP_CAP_FACTORY_RESET, "factory reset")) {
-                board.factoryReset();
-            }
+            /* The PIN before anything is erased, 0000 too: being the
+             * administrator is no evidence of who is holding the console now,
+             * and this is the one change nothing can take back. */
+            confirmReset_ = false;
+            pinTask_ = PinTask::Erase;
+            keypad_.begin();
+            enteredPin_ = 0;
+            enteredPinDigits_ = 0;
+            pendingPin_ = 0;
+            markFullDirty();
+            return;
         }
         confirmReset_ = true;
         markControl(resetRect()); return;
@@ -419,16 +455,46 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         Lang::setCurrent(static_cast<Lang::Id>(next));
         return;
     }
-    if (brightRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        board.setBrightness(Ui::sliderValueAt(brightRect(), touch.x, Board::BRIGHTNESS_MIN));
-        /* The slider and the readout above it -- same shape as the volume
-         * one, and the same reason: a drag is a touch every frame. */
-        markControl(Rect{brightRect().x,
-                         static_cast<int16_t>(brightRect().y - 14),
-                         brightRect().w,
-                         static_cast<int16_t>(brightRect().h + 14)});
+    const bool less = Ui::levelLess(brightRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    if (less || Ui::levelMore(brightRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        held_ = less ? Held::BrightLess : Held::BrightMore;
+        repeat_.press(millis());
+        stepLevel(host, held_, false);
         return;
     }
+}
+
+Rect SettingsApp::heldRect() const {
+    switch (held_) {
+        case Held::BrightLess: return Ui::levelLess(brightRect());
+        case Held::BrightMore: return Ui::levelMore(brightRect());
+        case Held::VolumeLess: return Ui::levelLess(volumeRect());
+        case Held::VolumeMore: return Ui::levelMore(volumeRect());
+        default: return Rect{0, 0, 0, 0};
+    }
+}
+
+/* One step, from a press (`held` false) or a held button: applied now,
+ * stored once the presses stop (Board::stepVolume(), issue 185), heard at the
+ * new level as LevelSlide::heard() says, and the bar with its readout
+ * repainted. */
+void SettingsApp::stepLevel(GameHost& host, Held which, bool held) {
+    Board& board = host.board();
+    const bool up = which == Held::BrightMore || which == Held::VolumeMore;
+    if (which == Held::VolumeLess || which == Held::VolumeMore) {
+        const bool moved = board.stepVolume(up, held);
+        if (LevelSlide::heard(moved, held)) board.playSound(Sound::Coin);
+        if (moved || !held) markLevel(volumeRect());
+    } else if (board.stepBrightness(up, held) || !held) {
+        markLevel(brightRect());
+    }
+}
+
+/* The readout sits 10 to 12px above the row (renderDeviceTab,
+ * renderSoundTab), so the repaint takes in 14 rows above it. */
+void SettingsApp::markLevel(const Rect& row) {
+    markControl(Rect{row.x, static_cast<int16_t>(row.y - 14), row.w,
+                     static_cast<int16_t>(row.h + 14)});
 }
 
 void SettingsApp::renderStatic(GameHost& host) {
@@ -445,8 +511,10 @@ void SettingsApp::renderStatic(GameHost& host) {
      * the heading and Back do not change while a PIN is being typed, and
      * repainting them on every digit is what made this screen flash. */
     if (pinTask_ != PinTask::None) {
-        renderPinPadChrome(host, pinTask_ == PinTask::SetNew ? tr("Enter new PIN")
-                                                             : tr("Re-enter new PIN"));
+        renderPinPadChrome(host, pinTask_ == PinTask::Current ||
+                                         pinTask_ == PinTask::Erase ? tr("Enter Admin PIN")
+                                 : pinTask_ == PinTask::SetNew ? tr("Enter new PIN")
+                                                               : tr("Re-enter new PIN"));
         return;
     }
 

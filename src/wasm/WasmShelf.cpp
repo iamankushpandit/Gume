@@ -168,7 +168,8 @@ bool sync() {
         s->meta[k] = AppMetadata{s->file[k].name, s->title[k], s->title[k], where, s->title[k], where,
                                  nullptr, LauncherIcon::Dice,
                                  0xFF,   // no launcher index: it is no game of the firmware's
-                                 false}; // shown to nobody until the administrator says
+                                 false,  // shown to nobody until the administrator says
+                                 s->file[k].version};
         s->def[k] = AppDefinition{&s->meta[k], nullptr, nullptr, nullptr, false, false,
                                   LauncherIcon::Dice, APP_CAP_NONE, wasmInstance};
         s->clash[k] = builtIn(s->def[k]);

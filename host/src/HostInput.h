@@ -112,8 +112,8 @@ void pressBack(uint32_t now);
 void pressIcon(TFT_eSPI::Icon icon, uint32_t now);
 
 /* A frame of the firmware's is about to begin: called once before each
- * loop(). The taps the host makes up (Back, Tab, a page key, a slider's
- * arrow), the BOOT press, a press of A and an arrow's repeat are all held for
+ * loop(). The taps the host makes up (Back, Tab, a page key), the BOOT
+ * press, a press of A and an arrow's repeat are all held for
  * whole frames, so a frame slower than their time cannot go past them
  * (HostFrameTaps.h). So is what phones type, answer and touch, which takes its
  * turn with them (HostPhones::frameBegins()). */

@@ -30,6 +30,10 @@ bool PanelArt::drawArc(TFT_eSPI&, int16_t, int16_t, int16_t, int16_t, int16_t, u
     return false;
 }
 
+int16_t PanelArt::finePixels(TFT_eSPI&) { return 1; }
+
+bool PanelArt::drawFineRow(TFT_eSPI&, int32_t, int32_t, const uint16_t*, uint16_t) { return false; }
+
 bool PanelArt::drawPicture(TFT_eSPI&, uint8_t, float, float, float, float, float, uint16_t) {
     return false;   // the mask was drawn for these pixels
 }

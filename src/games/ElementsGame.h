@@ -15,6 +15,7 @@
 #include "ElementsCourse.h"
 #include "ElementAtom.h"
 #include "ElementGroups.h"
+#include "ElementMarks.h"
 #include "ui/Ui.h"
 #include "catalog/GameListings.h"
 
@@ -119,7 +120,17 @@ private:
     /** A square's writing: the symbol, and where the panel has the pixels
      *  the atomic number and the name as well. */
     void drawCellText(Ui::Renderer& tft, const ElementFact& e, const Rect& r,
-                      uint16_t ink, uint16_t fill);
+                      uint16_t ink, uint16_t fill, ElementMarks::Shape mark);
+    /** The mark `e` wears on the chart up now: a gas's or a liquid's on
+     *  Explore, none on the Quiz, where it would answer a question. */
+    ElementMarks::Shape markOf(const ElementFact& e) const;
+    static void drawMark(Ui::Renderer& tft, const Rect& r, ElementMarks::Shape shape, uint16_t ink);
+    /** The line under Explore's chart that says what the two marks mean. */
+    static void drawMarkKey(Ui::Renderer& tft);
+    /** The gap round a square: the line round its family where one passes. */
+    void drawGutter(Ui::Renderer& tft, uint8_t index) const;
+    /** Every such line at once, for a panel just cleared. */
+    static void drawLines(Ui::Renderer& tft);
 
     // ---- the card and its atom (ElementsCard.cpp) ----
     static AtomGeom atomGeom(int16_t w, int16_t h);
@@ -153,6 +164,8 @@ private:
     void drawCell(Ui::Renderer& tft, uint8_t index, CellStyle style);
     /** Repaint one cell in its resting style: Normal, or Dimmed if out of level. */
     void drawCellResting(Ui::Renderer& tft, uint8_t index);
+    /** The same for a square whose ring goes away: the gutter round it too. */
+    void drawCellUnringed(Ui::Renderer& tft, uint8_t index);
     CellStyle restingStyle(uint8_t index) const;
     void drawStrip(Ui::Renderer& tft, const char* text, uint16_t ink);
     void renderExplore(AppContext& host);

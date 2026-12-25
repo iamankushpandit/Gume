@@ -324,7 +324,6 @@ void TFT_eSPI::fillCircleHalves(int32_t x0, int32_t y0, int32_t r, uint8_t sides
 void TFT_eSPI::drawCircle(int32_t x, int32_t y, int32_t r, uint32_t color) {
     if (r < 0) return;
     noteIconPrim(Prim::CircleOutline, x - r, y - r, x + r, y + r);
-    noteSliderHandle(x, y, r);
     const uint16_t c = static_cast<uint16_t>(color);
     if (realShapes()) {
         realCircle(vpDatum_ ? x + vpX_ : x, vpDatum_ ? y + vpY_ : y, r, false, 0x0F, c);
@@ -382,7 +381,6 @@ void TFT_eSPI::fillRoundRect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t
                              uint32_t color) {
     if (w <= 0 || h <= 0) return;
     noteScrollFill(x, y, w, h, r);
-    noteSliderFill(x, y, w, h, r);
     noteIconPrim(Prim::RoundFill, x, y, x + w - 1, y + h - 1);
     noteTabFill(x, y, w, h, r);
     noteFocusFill(x, y, w, h, static_cast<uint16_t>(color));

@@ -25,18 +25,10 @@
 using Lang::tr;
 
 namespace {
-/* The pencil that says Edit, inside a round of radius `r`: a barrel at half a
- * right angle and its point, clear of the three rows of the round's edge that
- * the d-pad's selector paints. */
-void drawPencil(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t r, uint16_t ink, uint16_t ground) {
-    const int16_t s = static_cast<int16_t>(r / 2);
-    const int16_t t = static_cast<int16_t>((s + 1) / 2);
-    const int16_t left = static_cast<int16_t>(cx - s + t), low = static_cast<int16_t>(cy + s - t);
-    const int16_t far = static_cast<int16_t>(left + t), high = static_cast<int16_t>(low - t);
-    tft.fillTriangle(cx + s - t, cy - s, cx + s, cy - s + t, left, high, ink);
-    tft.fillTriangle(cx + s, cy - s + t, left, high, far, low, ink);
-    tft.fillTriangle(left, high, far, low, cx - s, cy + s, ink);
-    if (r >= 14) tft.drawLine(left, high, far, low, ground);
+/* The box of a sign reaching `half` each way from its middle. */
+Rect signRect(int16_t cx, int16_t cy, int16_t half) {
+    return Rect{static_cast<int16_t>(cx - half), static_cast<int16_t>(cy - half),
+                static_cast<int16_t>(2 * half + 1), static_cast<int16_t>(2 * half + 1)};
 }
 
 /* Nobody's name may run under the next bubble. In twice where it is the
@@ -106,12 +98,12 @@ bool ProfileApp::renderChrome(GameHost& host) {
     }
     const bool muted = !board.soundEnabled();
     if (Board::hasSound() && muted != shownMuted_) {
-        const Rect s = LauncherLayout::pickerSpeakerRect(W);
+        const Rect s = LauncherLayout::pickerSpeakerRect(W, H);
         tft.fillRect(s.x, s.y, s.w, s.h, Ui::bg());
         Ui::drawSpeakerIcon(tft, s, muted, Ui::bg());
         shownMuted_ = muted;
     }
-    const Rect rotate = LauncherLayout::pickerRotateRect(W);
+    const Rect rotate = LauncherLayout::pickerRotateRect(W, H);
     const bool locked = !board.autoRotate();
     if (rotate.w > 0 && locked != shownLocked_) {
         tft.fillRect(rotate.x, rotate.y, rotate.w, rotate.h, Ui::bg());
@@ -121,12 +113,14 @@ bool ProfileApp::renderChrome(GameHost& host) {
     return true;
 }
 
-Rect ProfileApp::noticePlace(int16_t W) const {
+Rect ProfileApp::noticePlace(int16_t W, int16_t H) const {
     switch (phase_) {
-        case Phase::Pick:     // 27: the strip is 30 rows
-        case Phase::GuestNote:
-            return NoticePlace::markRow(
-                W, static_cast<int16_t>(10 + Ui::logoWidth(Ui::Logo::Word)), 27);
+        case Phase::Pick:     // the mark's place, clear of the signs beside it
+        case Phase::GuestNote: {
+            const PlayerBubbles::Box b =
+                PlayerBubbles::noticeBox(W, H, LauncherLayout::pickerLockRect(W, H).x);
+            return Rect{b.x, b.y, b.w, b.h};
+        }
         case Phase::Menu:
             return NoticePlace::playerMenu(W);
         case Phase::Games:
@@ -140,7 +134,8 @@ Rect ProfileApp::noticePlace(int16_t W) const {
 }
 
 bool ProfileApp::noticeRect(GameHost& host, Rect& place) {
-    place = noticePlace(static_cast<int16_t>(host.display().width()));
+    place = noticePlace(static_cast<int16_t>(host.display().width()),
+                        static_cast<int16_t>(host.display().height()));
     return true;
 }
 
@@ -172,14 +167,14 @@ void ProfileApp::drawTitle(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
-    const Rect place = noticePlace(W);
+    const Rect place = noticePlace(W, H);
     const char* words = picture_ ? nullptr : host.headerNotice();
     if (phase_ == Phase::Pick || phase_ == Phase::GuestNote) {
-        tft.fillRect(place.x, place.y, place.w, place.h, Ui::surface());
+        tft.fillRect(place.x, place.y, place.w, place.h, Ui::bg());
         if (words != nullptr) {
             Ui::drawNoticeBox(tft, place, words);
         } else {
-            drawMarkRow(tft, W, place.x);
+            drawMark(tft, W, H);
         }
         return;
     }
@@ -224,25 +219,15 @@ void ProfileApp::drawTitle(GameHost& host) {
     tft.resetViewport();
 }
 
-void ProfileApp::drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H) {
-    const Rect header = headerRect(W, H);
-    tft.fillRect(header.x, header.y, header.w, header.h, Ui::surface());
-    drawMarkRow(tft, W, 0);
-}
-
-/* Only the copyright where `from` is past the mark. */
-void ProfileApp::drawMarkRow(Ui::Renderer& tft, int16_t W, int16_t from) {
-    /* The mark rather than the name in font 4 -- the wordmark variant is
-     * cut to that height, so the header's geometry does not move. */
-    if (from <= 10) {
-        Ui::drawLogo(tft,
-                     static_cast<int16_t>(10 + Ui::logoCentre(Ui::Logo::Word)),
-                     15, Ui::text(), Ui::Logo::Word);
-    }
-    // The mark is the brand's, the copyright is the author's -- two
-    // different facts, and AppVersion.h is where both are spelled.
-    Ui::drawCopyright(tft, static_cast<int16_t>(W - 8 - Ui::copyrightWidth(tft)), 11, Ui::muted(),
-                      Ui::surface());
+/* The mark, centred at the top with air above it: the first thing the eye
+ * meets (PlayerBubbles::frame(), issue 187). A board draws its mask pixel for
+ * pixel; a tablet's layout draws it larger, from the artwork. */
+void ProfileApp::drawMark(Ui::Renderer& tft, int16_t W, int16_t H) {
+    const PlayerBubbles::Frame f = PlayerBubbles::frame(W, H, LauncherLayout::pickerSignsWidth(W));
+    const Ui::Logo which =
+        f.mark == PlayerBubbles::Mark::WordBig ? Ui::Logo::WordBig : Ui::Logo::Word;
+    Ui::drawLogoZoomed(tft, f.markX,
+                       static_cast<int16_t>(f.markTop + f.markH / 2), Ui::text(), which, f.zoom);
 }
 
 /* The badge at the left of the row Done is on. Its own small rect is cleared
@@ -266,7 +251,7 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
     Board& board = host.board();
     Ui::Renderer& tft = host.display();
     const PlayerBubbles::Place p = PlayerBubbles::place(
-        place, static_cast<int16_t>(tft.width()), static_cast<int16_t>(tft.height()), inUse);
+        place, static_cast<int16_t>(tft.width()), static_cast<int16_t>(tft.height()), look_, inUse);
     const PlayerBubbles::Tones tones = tonesOf(profile);
     char name[40];
     strlcpy(name, board.shownProfileName(profile), sizeof(name));
@@ -284,20 +269,26 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
     drawLetter(tft, p.cx, p.cy, p.r, name, tones.ink);
     drawUnder(tft, p, name, Ui::text(), inUse);
     if (profile == Board::GUEST_INDEX) return;
-    drawRound(tft, p.px, p.py, p.pr, Ui::panel(), Ui::seenOn(Ui::muted(), Ui::bg()));
-    drawPencil(tft, p.px, p.py, p.pr, Ui::text(), Ui::panel());
     /* The only sign that this one will ask for a PIN, so it has to be seen
-     * before the tap and not after. */
+     * before the tap and not after -- by everybody. */
     if (board.isAdminProfile(profile)) {
-        Ui::drawLockIcon(tft, Rect{static_cast<int16_t>(p.lx - p.lr), static_cast<int16_t>(p.ly - p.lr),
-                                   static_cast<int16_t>(2 * p.lr), static_cast<int16_t>(2 * p.lr)},
-                         Ui::text(), Ui::bg());
+        Ui::drawAdminSign(tft, signRect(p.lx, p.ly, p.lr), Ui::text(), Ui::bg());
     }
+    /* The pencil is the administrator's (issue 188); the tour's picture is
+     * drawn as the administrator sees it. */
+    if (!picture_ && !editShown(board)) return;
+    /* The pencil stands bare on the ground, as the shield does. What the d-pad
+     * stops on is round it, a fill and an outline in the ground's own colour:
+     * nothing to see until the ring is on it, and the same nothing after. */
+    const Rect stop = signRect(p.px, p.py, p.pr);
+    tft.fillRoundRect(stop.x, stop.y, stop.w, stop.h, PlayerBubbles::STOP_CORNER, Ui::bg());
+    tft.drawRoundRect(stop.x, stop.y, stop.w, stop.h, PlayerBubbles::STOP_CORNER, Ui::bg());
+    Ui::drawEditSign(tft, signRect(p.px, p.py, p.lr), Ui::text(), Ui::bg());
 }
 
 void ProfileApp::drawAddPlayer(Ui::Renderer& tft, uint8_t place) {
     const PlayerBubbles::Place p = PlayerBubbles::place(
-        place, static_cast<int16_t>(tft.width()), static_cast<int16_t>(tft.height()));
+        place, static_cast<int16_t>(tft.width()), static_cast<int16_t>(tft.height()), look_, false);
     drawRound(tft, p.cx, p.cy, p.r, Ui::bg(), Ui::seenOn(Ui::muted(), Ui::bg()));
     const int16_t arm = static_cast<int16_t>(p.r * 2 / 5);
     const int16_t thick = static_cast<int16_t>(max<int16_t>(1, p.r / 16));     // each side of the middle
@@ -311,17 +302,19 @@ void ProfileApp::renderGuestNote(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
-    drawHeaderStrip(tft, W, H);
-    if (host.headerNotice() != nullptr) drawTitle(host);
-    const Rect ok = noteOkRect(W, H);
+    if (host.headerNotice() != nullptr) {
+        drawTitle(host);
+    } else {
+        drawMark(tft, W, H);
+    }
     char lines[3][Ui::WRAP_LINE_MAX];
     const uint8_t n = min<uint8_t>(3, Ui::wrapLines(tft, tr("Guest's scores are not saved."),
                                                     static_cast<int16_t>(W - 24), Ui::Type::Text, lines, 3));
-    const int16_t words = static_cast<int16_t>(ok.y - 14 - n * 20);
-    const int16_t heading = static_cast<int16_t>(words - 34);
-    const int16_t room = static_cast<int16_t>(heading - 10 - 38);
-    const int16_t r = static_cast<int16_t>(min<int16_t>(PlayerBubbles::MOST_R, room / 2));
-    const int16_t cy = static_cast<int16_t>(38 + room / 2);
+    noteLines_ = n < 1 ? 1 : n;
+    /* One group under the mark, as the picker's players (PlayerBubbles::note()). */
+    const PlayerBubbles::Note note = PlayerBubbles::note(W, H, LauncherLayout::pickerSignsWidth(W), noteLines_);
+    const Rect ok = noteOkRect(W, H);
+    const int16_t words = note.wordsY, heading = note.headingY, r = note.r, cy = note.cy;
     const PlayerBubbles::Tones tones = tonesOf(Board::GUEST_INDEX);
     tft.fillCircle(W / 2, cy, r, tones.fill);       // a picture, not a control
     drawLetter(tft, static_cast<int16_t>(W / 2), cy, r, host.board().shownProfileName(Board::GUEST_INDEX),
@@ -333,7 +326,7 @@ void ProfileApp::renderGuestNote(GameHost& host) {
                 Ui::Type::Display);
     tft.drawString(title, W / 2, heading, Ui::Type::Display);
     for (uint8_t i = 0; i < n; ++i) {
-        tft.drawString(lines[i], W / 2, words + i * 20, Ui::Type::Text);
+        tft.drawString(lines[i], W / 2, words + i * PlayerBubbles::NOTE_LINE, Ui::Type::Text);
     }
     tft.setTextDatum(TL_DATUM);
     Ui::drawButton(tft, ok, tr("OK"), Ui::goFill(), Ui::outline(), Ui::inkFor(Ui::goFill()), false,
@@ -346,66 +339,85 @@ void ProfileApp::renderPick(GameHost& host) {
     Ui::Renderer& tft = host.display();
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
-    drawHeaderStrip(tft, W, H);
-    if (!picture_ && host.headerNotice() != nullptr) drawTitle(host);
+    const bool withAdd = picture_ || editShown(board);    // the administrator's (issue 188)
+    look_ = lookOf(host, withAdd);
+    const PlayerBubbles::Frame f = PlayerBubbles::frame(W, H, look_.signsW);
+    if (!picture_ && host.headerNotice() != nullptr) {
+        drawTitle(host);
+    } else {
+        drawMark(tft, W, H);
+    }
 
-    /* Lock and Mute, which every other screen has in its top bar. The taps
-     * are the runtime's (headerControls()), so nothing here tests them. */
-    const Rect lock = LauncherLayout::pickerLockRect(W);
-    char ask[96];
-    Ui::fitInto(tft, tr("Choose your profile"), ask, sizeof(ask), static_cast<int16_t>(lock.x - 14),
-                Ui::Type::Text);
-    tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString(ask, 10, 33, Ui::Type::Text);
-    Ui::drawLockIcon(tft, Ui::signBox(lock), Ui::inkFor(Ui::bg()), Ui::bg());
+    /* Lock and Mute, which every other screen has in its top bar, small in
+     * the corner. The taps are the runtime's (headerControls()), so nothing
+     * here tests them. */
+    Ui::drawLockIcon(tft, Ui::signBox(LauncherLayout::pickerLockRect(W, H)), Ui::inkFor(Ui::bg()),
+                     Ui::bg());
     if (Board::hasSound()) {
-        Ui::drawSpeakerIcon(tft, LauncherLayout::pickerSpeakerRect(W), !board.soundEnabled(),
+        Ui::drawSpeakerIcon(tft, LauncherLayout::pickerSpeakerRect(W, H), !board.soundEnabled(),
                             Ui::bg());
         shownMuted_ = !board.soundEnabled();
     }
-    Ui::drawPhoneIcon(tft, LauncherLayout::pickerPhoneRect(W), Ui::bg());
+    Ui::drawPhoneIcon(tft, LauncherLayout::pickerPhoneRect(W, H), Ui::bg());
     shownLocked_ = !board.autoRotate();
-    Ui::drawRotateIcon(tft, LauncherLayout::pickerRotateRect(W), shownLocked_, Ui::bg());
+    Ui::drawRotateIcon(tft, LauncherLayout::pickerRotateRect(W, H), shownLocked_, Ui::bg());
+
+    /* The heading under the mark, one step under its weight and one above the
+     * names: Display where it fits, Text on a small board or where it does not. */
+    const char* asked = tr("Choose your profile");
+    const int16_t most = static_cast<int16_t>(W - 16);
+    const uint8_t type =
+        !f.compact && tft.textWidth(asked, Ui::Type::Display) <= most ? Ui::Type::Display : Ui::Type::Text;
+    char ask[96];
+    Ui::fitInto(tft, asked, ask, sizeof(ask), most, type);
+    tft.setTextDatum(TC_DATUM);
+    tft.setTextColor(Ui::text(), Ui::bg());
+    const int16_t headY = type == Ui::Type::Display
+        ? f.headY
+        : static_cast<int16_t>(f.headY + (f.headH - PlayerBubbles::NAME_H) / 2);
+    tft.drawString(ask, W / 2, headY, type);
 
     const uint8_t rows = rowCount(board);
     for (uint8_t place = 0; place < rows; ++place) {
         const uint8_t prof = profileForRow(board, place);
         drawPlayer(host, place, prof, prof == board.activeProfile());
     }
-    if (rows < PlayerBubbles::PLACES) drawAddPlayer(tft, rows);
+    if (rows < PlayerBubbles::PLACES && withAdd) drawAddPlayer(tft, rows);
 
     if (doneShown(board)) {
         Ui::drawButton(tft, doneRect(W, H), tr("Done"), Ui::panel(), Ui::outline(), Ui::text(), false,
                        Ui::Type::Text);
     }
     drawBatterySlot(tft, W, H, board.getBatteryPercent(), board.batteryCharger());
+    /* The mark is the brand's, the copyright is the author's -- two different
+     * facts, and AppVersion.h is where both are spelled. At the foot, centred
+     * and quiet. */
+    Ui::drawCopyright(tft, static_cast<int16_t>((W - look_.copyW) / 2),
+                      PlayerBubbles::foot(W, H, look_).copyY, Ui::muted(), Ui::bg());
     /* Every bubble and pencil is a stop, however few players there are. */
-    Ui::setBoardStops(Rect{0, PlayerBubbles::GRID_TOP, W,
-                           static_cast<int16_t>(H - PlayerBubbles::FOOT_H - PlayerBubbles::GRID_TOP)},
-                      true);
+    const PlayerBubbles::Box stops = PlayerBubbles::region(W, H, look_);
+    Ui::setBoardStops(Rect{stops.x, stops.y, stops.w, stops.h}, true);
     tft.setTextDatum(TL_DATUM);
 }
 
 bool ProfileApp::headerControls(int16_t screenW, int16_t screenH, Rect& lock,
                                 Rect& speaker) const {
-    (void)screenH;
     if (phase_ != Phase::Pick) {
         lock = Rect{};
         speaker = Rect{};
         return true;
     }
-    lock = LauncherLayout::pickerLockRect(screenW);
-    speaker = LauncherLayout::pickerSpeakerRect(screenW);
+    lock = LauncherLayout::pickerLockRect(screenW, screenH);
+    speaker = LauncherLayout::pickerSpeakerRect(screenW, screenH);
     return true;
 }
 
-void ProfileApp::headerPhone(int16_t screenW, Rect& phone) const {
-    if (phase_ == Phase::Pick) phone = LauncherLayout::pickerPhoneRect(screenW);
+void ProfileApp::headerPhone(int16_t screenW, int16_t screenH, Rect& phone) const {
+    if (phase_ == Phase::Pick) phone = LauncherLayout::pickerPhoneRect(screenW, screenH);
 }
 
-void ProfileApp::headerRotate(int16_t screenW, Rect& rotate) const {
-    if (phase_ == Phase::Pick) rotate = LauncherLayout::pickerRotateRect(screenW);
+void ProfileApp::headerRotate(int16_t screenW, int16_t screenH, Rect& rotate) const {
+    if (phase_ == Phase::Pick) rotate = LauncherLayout::pickerRotateRect(screenW, screenH);
 }
 
 /* PROFILES IS A FULL-REPAINT SCREEN, ON PURPOSE.

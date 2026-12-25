@@ -31,6 +31,7 @@ constexpr AppMetadata MEMORY_METADATA = {
     LauncherIcon::Memory,
     0,
     true,
+    1,
 };
 
 /* 1: MoneyGame */
@@ -49,6 +50,7 @@ constexpr AppMetadata MONEY_METADATA = {
     LauncherIcon::Money,
     1,
     true,
+    1,
 };
 
 /* 2: FlagGame */
@@ -63,6 +65,7 @@ constexpr AppMetadata FLAG_METADATA = {
     LauncherIcon::Flag,
     2,
     true,
+    1,
 };
 
 /* 3: MicrokuGame */
@@ -81,6 +84,7 @@ constexpr AppMetadata MICROKU_METADATA = {
     LauncherIcon::Microku,
     3,
     true,
+    1,
 };
 
 /* 4: NumberLineGame */
@@ -95,6 +99,7 @@ constexpr AppMetadata NUMBER_LINE_METADATA = {
     LauncherIcon::NumberLine,
     4,
     true,
+    1,
 };
 
 /* 5: GreWordsGame */
@@ -113,6 +118,7 @@ constexpr AppMetadata GRE_WORDS_METADATA = {
     LauncherIcon::GreWords,
     5,
     true,
+    1,
 };
 
 /* 6: TraceGame */
@@ -127,6 +133,7 @@ constexpr AppMetadata TRACE_METADATA = {
     LauncherIcon::Trace,
     6,
     true,
+    2,
 };
 
 /* 7: CountingGame */
@@ -145,6 +152,7 @@ constexpr AppMetadata COUNTING_METADATA = {
     LauncherIcon::Counting,
     7,
     true,
+    1,
 };
 
 /* 8: TicTacToeGame */
@@ -159,6 +167,7 @@ constexpr AppMetadata TIC_TAC_TOE_METADATA = {
     LauncherIcon::TicTacToe,
     8,
     true,
+    1,
 };
 
 /* 9: MathGame */
@@ -177,6 +186,7 @@ constexpr AppMetadata MATH_METADATA = {
     LauncherIcon::Math,
     9,
     true,
+    1,
 };
 
 /* 10: MultiplicationGame */
@@ -195,6 +205,7 @@ constexpr AppMetadata MULTIPLICATION_METADATA = {
     LauncherIcon::Multiplication,
     10,
     true,
+    1,
 };
 
 /* 11: TimeGame */
@@ -213,6 +224,7 @@ constexpr AppMetadata TIME_GAME_METADATA = {
     LauncherIcon::Time,
     11,
     true,
+    1,
 };
 
 /* 12: WhackAMoleGame */
@@ -231,6 +243,7 @@ constexpr AppMetadata WHACK_A_MOLE_METADATA = {
     LauncherIcon::WhackAMole,
     12,
     true,
+    1,
 };
 
 /* 13: CinnamonGame */
@@ -249,6 +262,7 @@ constexpr AppMetadata CINNAMON_METADATA = {
     LauncherIcon::Cinnamon,
     13,
     true,
+    1,
 };
 
 /* 14: ShapeColorGame */
@@ -267,6 +281,7 @@ constexpr AppMetadata SHAPE_COLOR_METADATA = {
     LauncherIcon::ShapeColor,
     14,
     true,
+    1,
 };
 
 /* 15: FractionGame */
@@ -285,6 +300,7 @@ constexpr AppMetadata FRACTION_METADATA = {
     LauncherIcon::Fractions,
     15,
     true,
+    1,
 };
 
 /* 16: MazeGame */
@@ -303,6 +319,7 @@ constexpr AppMetadata MAZE_METADATA = {
     LauncherIcon::Maze,
     16,
     true,
+    1,
 };
 
 /* 17: SortGame */
@@ -321,6 +338,7 @@ constexpr AppMetadata SORT_METADATA = {
     LauncherIcon::Sort,
     17,
     true,
+    1,
 };
 
 /* 18: ColorMixGame */
@@ -339,6 +357,7 @@ constexpr AppMetadata COLOR_MIX_METADATA = {
     LauncherIcon::ColorMix,
     18,
     true,
+    1,
 };
 
 /* 19: SlidingPuzzleGame */
@@ -353,6 +372,7 @@ constexpr AppMetadata SLIDING_PUZZLE_METADATA = {
     LauncherIcon::SlidingPuzzle,
     19,
     true,
+    1,
 };
 
 /* 20: OddOneOutGame */
@@ -371,6 +391,7 @@ constexpr AppMetadata ODD_ONE_OUT_METADATA = {
     LauncherIcon::OddOneOut,
     20,
     true,
+    2,
 };
 
 /* 21: ObjectAddGame */
@@ -385,6 +406,7 @@ constexpr AppMetadata OBJECT_ADD_METADATA = {
     LauncherIcon::ObjectAdd,
     21,
     true,
+    1,
 };
 
 /* 22: FingerCountGame */
@@ -399,6 +421,7 @@ constexpr AppMetadata FINGER_COUNT_METADATA = {
     LauncherIcon::FingerCount,
     22,
     true,
+    2,
 };
 
 /* 23: SequenceGame */
@@ -413,6 +436,7 @@ constexpr AppMetadata SEQUENCE_METADATA = {
     LauncherIcon::Sequence,
     23,
     true,
+    1,
 };
 
 /* 24: StatesGame */
@@ -431,6 +455,7 @@ constexpr AppMetadata STATES_METADATA = {
     LauncherIcon::States,
     24,
     true,
+    1,
 };
 
 /* 25: StateFlagGame */
@@ -449,6 +474,7 @@ constexpr AppMetadata STATE_FLAG_METADATA = {
     LauncherIcon::StateFlag,
     25,
     true,
+    1,
 };
 
 /* 26: StateMapGame */
@@ -467,6 +493,7 @@ constexpr AppMetadata STATE_MAP_METADATA = {
     LauncherIcon::StateMap,
     26,
     true,
+    1,
 };
 
 /* 27: PercentCircleGame */
@@ -485,6 +512,7 @@ constexpr AppMetadata PERCENT_METADATA = {
     LauncherIcon::Percent,
     27,
     true,
+    1,
 };
 
 /* 28: DiceGame */
@@ -499,6 +527,7 @@ constexpr AppMetadata DICE_METADATA = {
     LauncherIcon::Dice,
     28,
     true,
+    1,
 };
 
 /* 29: CoinFlipGame */
@@ -513,6 +542,7 @@ constexpr AppMetadata COIN_FLIP_METADATA = {
     LauncherIcon::CoinFlip,
     29,
     true,
+    1,
 };
 
 /* 30: ElementsGame */
@@ -531,6 +561,7 @@ constexpr AppMetadata ELEMENTS_METADATA = {
     LauncherIcon::Elements,
     30,
     true,
+    1,
 };
 
 /* 31: PianoGame */
@@ -545,6 +576,7 @@ constexpr AppMetadata PIANO_METADATA = {
     LauncherIcon::Piano,
     31,
     true,
+    1,
 };
 
 /* 32: ChessGame */
@@ -559,6 +591,7 @@ constexpr AppMetadata CHESS_METADATA = {
     LauncherIcon::Chess,
     32,
     true,
+    3,
 };
 
 /* 33: SeaBattleGame */
@@ -573,6 +606,7 @@ constexpr AppMetadata SEA_BATTLE_METADATA = {
     LauncherIcon::SeaBattle,
     33,
     true,
+    1,
 };
 
 /* 34: CursiveGame */
@@ -591,6 +625,7 @@ constexpr AppMetadata CURSIVE_METADATA = {
     LauncherIcon::Cursive,
     34,
     true,
+    1,
 };
 
 /* 35: LudoGame */
@@ -605,6 +640,7 @@ constexpr AppMetadata LUDO_METADATA = {
     LauncherIcon::Ludo,
     35,
     true,
+    1,
 };
 
 /* 36: BackgammonGame */
@@ -619,6 +655,7 @@ constexpr AppMetadata BACKGAMMON_METADATA = {
     LauncherIcon::Backgammon,
     36,
     true,
+    1,
 };
 
 /* 37: GoGame */
@@ -637,6 +674,7 @@ constexpr AppMetadata GO_METADATA = {
     LauncherIcon::Go,
     37,
     true,
+    1,
 };
 
 /* 38: SpaceGame */
@@ -655,6 +693,7 @@ constexpr AppMetadata SPACE_METADATA = {
     LauncherIcon::Space,
     38,
     true,
+    1,
 };
 
 /* 39: RomanGame */
@@ -673,6 +712,7 @@ constexpr AppMetadata ROMAN_METADATA = {
     LauncherIcon::Roman,
     39,
     true,
+    1,
 };
 
 /* 40: PencilMathGame */
@@ -691,6 +731,7 @@ constexpr AppMetadata PENCIL_MATH_METADATA = {
     LauncherIcon::PencilMath,
     40,
     true,
+    1,
 };
 
 /* 41: SignGame */
@@ -709,6 +750,7 @@ constexpr AppMetadata SIGN_METADATA = {
     LauncherIcon::Signs,
     41,
     true,
+    1,
 };
 
 /* 42: CircuitsGame */
@@ -727,6 +769,7 @@ constexpr AppMetadata CIRCUITS_METADATA = {
     LauncherIcon::Circuits,
     42,
     true,
+    1,
 };
 
 /* 43: WordSearchGame */
@@ -745,6 +788,7 @@ constexpr AppMetadata WORD_SEARCH_METADATA = {
     LauncherIcon::WordSearch,
     43,
     true,
+    2,
 };
 
 /* 44: MancalaGame */
@@ -759,6 +803,7 @@ constexpr AppMetadata MANCALA_METADATA = {
     LauncherIcon::Mancala,
     44,
     true,
+    1,
 };
 
 /* 45: MosaicGame */
@@ -777,6 +822,7 @@ constexpr AppMetadata MOSAIC_METADATA = {
     LauncherIcon::Mosaic,
     45,
     true,
+    1,
 };
 
 /* 46: MirabbleGame */
@@ -791,6 +837,7 @@ constexpr AppMetadata MIRABBLE_METADATA = {
     LauncherIcon::Mirabble,
     46,
     true,
+    1,
 };
 
 /* 47: MicroPolyGame */
@@ -805,6 +852,7 @@ constexpr AppMetadata MICROPOLY_METADATA = {
     LauncherIcon::MicroPoly,
     47,
     true,
+    1,
 };
 
 /* 48: SpanishGame */
@@ -823,6 +871,7 @@ constexpr AppMetadata SPANISH_METADATA = {
     LauncherIcon::Spanish,
     48,
     true,
+    1,
 };
 
 /* 49: CrosswordGame */
@@ -841,6 +890,7 @@ constexpr AppMetadata CROSSWORD_METADATA = {
     LauncherIcon::Crossword,
     49,
     true,
+    1,
 };
 
 /* 50: BotanyGame */
@@ -859,6 +909,7 @@ constexpr AppMetadata BOTANY_METADATA = {
     LauncherIcon::Botany,
     50,
     true,
+    1,
 };
 
 /* 51: HumanBodyGame */
@@ -877,6 +928,7 @@ constexpr AppMetadata HUMANBODY_METADATA = {
     LauncherIcon::HumanBody,
     51,
     true,
+    1,
 };
 
 /* 52: AnimalsGame */
@@ -895,6 +947,7 @@ constexpr AppMetadata ANIMALS_METADATA = {
     LauncherIcon::Animals,
     52,
     true,
+    1,
 };
 
 }   // namespace

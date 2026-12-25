@@ -27,6 +27,7 @@ using Lang::tr;
 namespace {
 namespace WS = WordSearch;
 constexpr uint32_t WRONG_MS = 600;
+constexpr int16_t LINE_W = 50;             // a six-letter word's, whatever the word
 
 /* Mirabble's list, two to eight letters. */
 bool realWord(const char* text, uint8_t len) {
@@ -67,13 +68,13 @@ void WordSearchGame::judgeNoList(AppContext& host) {
     finds_.add(seen.find);
     if (seen.what == WS::Seen::Hidden) {
         found_ = static_cast<uint8_t>(found_ | (1u << seen.word));
-        openCard(puzzle_.words[seen.word].word);
+        openPictures(puzzle_.words[seen.word]);
     } else {
         /* A word nobody hid has a picture too, if it is one of the words. */
         char text[WS::MAX_COLS + 1];
         WS::readLine(puzzle_, seen.find, text);
         for (uint16_t i = 0; i < WS::WORD_COUNT; ++i) {
-            if (strcmp(WS::WORDS[i], text) == 0) openCard(i);
+            if (strcmp(WS::WORDS[i], text) == 0) openPictures(i, seen.find.from, seen.find.to);
         }
     }
     if (found_ == (1u << puzzle_.count) - 1) {
@@ -129,40 +130,62 @@ WordSearchGame::Look WordSearchGame::lookOfNoList(uint8_t row, uint8_t col) cons
     return Plain;
 }
 
-/* While playing: how many, then the newest finds that fit. At the end: the
- * words that were hidden, a missed one on the colour it is lit in. */
-void WordSearchGame::drawFindRow(Ui::Renderer& tft, uint8_t row) const {
-    const Rect r = wordRowRect(row);
-    const bool over = phase_ == Phase::Done;
+/* How many of the hidden words are found, "1 of 3 words", and then how many
+ * words nobody hid as well, "1 of 3 +2". */
+void WordSearchGame::drawFindCount(Ui::Renderer& tft) const {
+    const Rect r = WS::linesFor(layout(), puzzle_.count).count;
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
-    char text[48] = "";
-    uint16_t fill = Ui::bg(), ink = Ui::text();
-    if (over) {
-        if (row >= puzzle_.count) return;
-        snprintf(text, sizeof(text), "%s", WS::WORDS[puzzle_.words[row].word]);
-        if ((found_ & (1u << row)) != 0) {
-            ink = Ui::muted();
-        } else {
-            fill = Ui::warning();
-            ink = Ui::onFill(fill);
+    const uint8_t hidden = WS::bitsIn(found_);
+    char text[48], more[48];
+    snprintf(text, sizeof(text), tr("%u of %u"), static_cast<unsigned>(hidden), static_cast<unsigned>(puzzle_.count));
+    const bool extra = finds_.count > hidden;
+    if (extra) snprintf(more, sizeof(more), "+%u", static_cast<unsigned>(finds_.count - hidden));
+    else snprintf(more, sizeof(more), "%s", tr("words"));
+    const uint8_t role = extra ? Ui::Type::Text : Ui::Type::Caption;
+    const int16_t x = static_cast<int16_t>(r.x + 6 + tft.textWidth(text, Ui::Type::Text));
+    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(Ui::text());
+    tft.drawString(text, r.x + 2, cy, Ui::Type::Text);
+    tft.setTextColor(Ui::muted());
+    /* The word gives way where a language has no room for it. */
+    if (x + tft.textWidth(more, role) <= r.x + r.w) tft.drawString(more, x, extra ? cy : cy + 1, role);
+    tft.setTextDatum(TL_DATUM);
+}
+
+/* A line for each hidden word, all alike until its word is found and written
+ * on it; at the end the missed ones too, on the colour they are lit in. Rows
+ * left over have the newest words nobody hid, with a plus. The ground is clear. */
+void WordSearchGame::drawFindRow(Ui::Renderer& tft, uint8_t row) const {
+    const Rect r = WS::linesFor(layout(), puzzle_.count).at(row);
+    char text[WS::MAX_COLS + 2] = "";
+    uint16_t ink = Ui::text();
+    if (row < puzzle_.count) {
+        const int8_t word = WS::wordOnLine(puzzle_, finds_, found_, row);
+        const bool got = row < WS::bitsIn(found_);
+        if (word < 0 || (!got && phase_ != Phase::Done)) {
+            tft.fillRect(r.x + 2, r.y + r.h - 4, LINE_W, 1, Ui::muted());
+            return;
         }
-    } else if (row == 0) {
-        snprintf(text, sizeof(text), tr("Found: %u"), static_cast<unsigned>(finds_.count));
+        snprintf(text, sizeof(text), "%s", WS::WORDS[puzzle_.words[word].word]);
+        if (!got) {
+            tft.fillRect(r.x, r.y, tft.textWidth(text, Ui::Type::Text) + 4, r.h - 1, Ui::warning());
+            ink = Ui::onFill(Ui::warning());
+        }
     } else {
-        if (row > finds_.count) return;
-        WS::readLine(puzzle_, finds_.list[finds_.count - row], text);
+        WS::Find extra;
+        if (!WS::extraAt(puzzle_, finds_, static_cast<uint8_t>(row - puzzle_.count), extra)) return;
+        text[0] = '+';
+        WS::readLine(puzzle_, extra, text + 1);
         ink = Ui::muted();
     }
-    char fitted[48];
+    /* The letters alone, no ground: a row can be lower than the font's box. */
+    char fitted[WS::MAX_COLS + 2];
     Ui::fitInto(tft, text, fitted, sizeof(fitted), static_cast<int16_t>(r.w - 4), Ui::Type::Text);
-    const int16_t w = tft.textWidth(fitted, Ui::Type::Text);
-    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
-    if (fill != Ui::bg()) tft.fillRect(r.x, r.y, w + 4, r.h - 1, fill);
-    tft.setTextColor(ink, fill);
+    tft.setTextColor(ink);
     tft.setTextDatum(ML_DATUM);
-    tft.drawString(fitted, r.x + 2, cy, Ui::Type::Text);
+    tft.drawString(fitted, r.x + 2, static_cast<int16_t>(r.y + r.h / 2 + 1), Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
-    if (over && (found_ & (1u << row)) != 0) tft.fillRect(r.x + 1, cy, w + 2, 2, Ui::success());
 }
 
 void WordSearchGame::renderPanelNoList(Ui::Renderer& tft) {
@@ -170,19 +193,22 @@ void WordSearchGame::renderPanelNoList(Ui::Renderer& tft) {
     const bool over = phase_ == Phase::Done;
     const bool all = !drawnPanel_;
     const bool ready = say_ == Say::Check;
-    const uint8_t rows = over ? WS::MAX_WORDS : WS::findRows(l, wordRowRect(0).y);
     if (all) {
-        if (over) {
-            /* Check has gone, and the words that were hidden need its room. */
-            tft.fillRect(l.check.x, l.check.y, l.check.w, l.check.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
-        }
+        /* Check is gone once the puzzle is over. */
+        if (over) tft.fillRect(l.check.x, l.check.y, l.check.w + Ui::BUTTON_SHADOW_DX,
+                              l.check.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
         drawLevel(tft);
+        tft.fillRect(l.wordsX + 2, l.wordsY - WS::RULE_GAP, l.check.x == l.wordsX ? l.wordW - 4 : 2 * l.wordW - 4, 1, Ui::outline());
+        Ui::drawButton(tft, l.hint, over ? tr("Next") : tr("Done"), Ui::panel(), Ui::outline(), Ui::text());
     }
     if (all || drawnFinds_ != finds_.count) {
-        for (uint8_t i = 0; i < rows; ++i) drawFindRow(tft, i);
-    }
-    if (all) {
-        Ui::drawButton(tft, l.hint, over ? tr("Next") : tr("Done"), Ui::panel(), Ui::outline(), Ui::text());
+        drawFindCount(tft);
+        /* The whole list is cleared and then written: a row's own clearing
+         * would cut the feet off the word above it, where the letters come
+         * out a little taller than a row. */
+        const WS::Lines n = WS::linesFor(l, puzzle_.count);
+        tft.fillRect(n.x, n.y, n.rows > n.perColumn ? 2 * n.w : n.w, n.perColumn * n.pitch, Ui::bg());
+        for (uint8_t i = 0; i < n.rows; ++i) drawFindRow(tft, i);
     }
     if (!over && (all || drawnCheck_ != ready)) {
         const uint16_t fill = ready ? Ui::accent() : Ui::surface();

@@ -559,6 +559,11 @@ void BackgammonGame::update(AppContext& host, const TouchPoint& touch) {
     if (mode_ == Mode::Lobby) {
         Ui::clearBoardStops();
     } else {
-        Ui::setBoardStops(stopsRect(), boardLive());
+        /* The other side's turn keeps the points stops, taking no press
+         * (issue 180); our own Roll and Opening do not, for the ring to
+         * find Roll. */
+        const bool waits = (phase_ == Phase::Computer || phase_ == Phase::Remote) &&
+                           mode_ != Mode::Waiting && !watch_.cardShown();
+        Ui::setBoardStops(stopsRect(), Ui::boardNow(boardLive(), waits));
     }
 }

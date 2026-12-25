@@ -10,6 +10,7 @@
 #include "TicTacToeGame.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -240,6 +241,11 @@ void TicTacToeGame::renderStatic(AppContext& host) {
         tft.fillRect(cx, cy, cellSize - 4, cellSize - 4, Ui::panel());
         tft.drawRect(cx, cy, cellSize - 4, cellSize - 4, Ui::panel());
     }
+    /* The d-pad starts on the first square, not on Reset, which clears a
+     * game coming back from Carry on? (issue 176). A square already played
+     * takes no mark, so an OK too many there does nothing. */
+    Ui::setNextStop(tft, Rect{static_cast<int16_t>(board.x + 2), static_cast<int16_t>(board.y + 2),
+                              static_cast<int16_t>(cellSize - 4), static_cast<int16_t>(cellSize - 4)});
     for (uint8_t i = 1; i < 3; ++i) {
         tft.fillRect(board.x + i * cellSize - 2, board.y, 4, board.h, TFT_DARKGREY);
         tft.fillRect(board.x, board.y + i * cellSize - 2, board.w, 4, TFT_DARKGREY);

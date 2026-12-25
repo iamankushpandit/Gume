@@ -513,8 +513,7 @@ void HumanBodyGame::renderDynamic(AppContext& host) {
             const uint16_t fill = state == 1 ? Ui::success() : (state == 2 ? Ui::error() : Ui::accent());
             const uint16_t ink = Ui::onFill(fill);
             const char* label = tr(q_.options[order_[i]]);
-            const uint8_t font = tft.textWidth(label, 2) <= r.w - 10 ? 2 : 1;
-            Ui::drawButton(tft, r, label, fill, Ui::outline(), ink, false, font);
+            Ui::drawButton(tft, r, label, fill, Ui::outline(), ink, false, Ui::Type::Text);
         }
         drawnButton_[i] = state;
     }

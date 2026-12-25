@@ -94,10 +94,17 @@ button if a shadow was drawn just before it, and shadowless cards count only
 where there are no buttons or four or more of them. `drawTab()`,
 `drawPagerButton()` and `RowList::drawScrollBar()` say what drawing cannot:
 a tab, a Prev or Next, a list that scrolls. A fill over a control's middle
-takes it away unless the fill sits inside it. A screen's own word comes
+takes it away unless the fill sits inside it. A card with a smaller card's
+middle inside it is the panel under that one, and not a stop; a card is
+never taken for the panel under a bigger one, or two drawn one inside the
+other -- a game's icon on its tile on the splash -- would each have the
+other's middle and neither be a stop (issue 179). A screen's own word comes
 first: `Ui::stopRuleAt()` (`Stops.h`) makes a quiet board or an overlay's
 background no stop at all, and every square of a live board a stop, the
-same rule `host/src/HostTftFocus.cpp` applies. `Stops.h` also carries the one
+same rule `host/src/HostTftFocus.cpp` applies. A board that waits -- the
+computer or the other console moving, a move being shown -- is stops as a
+live one is, and the game takes no press on it, so the ring stays where the
+player left it (`Ui::BoardNow::Waits`, issue 180). `Stops.h` also carries the one
 button that goes on where a screen has no pager: `Ui::setPageOn()`, said by
 the first-time setup's footer as it is drawn, cleared as the screen is left,
 and pressed by the page-forward key where there is no Next to turn a page.
@@ -109,7 +116,15 @@ not, so a screen may say it on every paint. Clearing it is not a placement,
 and naming a control after a clear is one, even the same control: so a name
 that holds only for a while is cleared when the while is over and not said
 again -- the launcher's game just left, on the page Home showed; the PIN
-pad's first key, until a key is pressed.
+pad's first key, until a key is pressed. A game on the stretched canvas
+names its control with `setNextStop(tft, rect)`, in its own coordinates:
+`Renderer::toPanel()` says where that rect is on the panel, which
+`ScaledRenderer` works out as `fillRect()` would and every other renderer
+leaves alone (issue 176).
+And `Ui::screenChanged()` / `screenEpoch()`: a count of the runtime's changes
+of screen, bumped in `leaveActiveGame()` beside the clearing of all of the
+above. A selector tells one screen from the next by it, never by the title,
+which a game's opening card shares with its game.
 Fixed tables, no allocation,
 and on every other board every call is an empty inline. `FocusMath.h` is the
 pure step-and-nearest arithmetic, shared with `host/` -- change it for both.
@@ -195,6 +210,11 @@ letter an accented capital goes under -- is not a comparison of bytes.
 `check_lang.py` refuses more than the 31 letters a 320x240 rail holds, in
 three columns. **A stop is drawn as `Geometry::box()` says and never under
 `SMALLEST_STOP` (12px)**, the least the d-pad's selector takes for a control.
+**The rail may be switched off** (issue 207): `LauncherLayout::lettersShown()`
+answers the console's setting, `railWidth()` is then 0 and nothing of the rail
+is drawn or pressed, and `searchRect()` puts its search in the header's
+pressed row instead. LetterRail itself does not know: it is asked for no
+stops.
 Pure C++, tested by `test/host/letter_rail_test.cpp`. The launcher draws it
 (`engine/AppRuntimeLauncherRail.cpp`) and `LauncherLayout::railArea()` /
 `railWidth()` / `railCellW()` place it; `tileRect()` takes its width so the
@@ -251,7 +271,7 @@ everywhere.
 
 ## Renderer
 
-`Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**, so a filled picture is drawn with `fillCells()`, which `ScaledRenderer` takes from where the run's first edge lands to where the next run's does; `drawMask()` and `drawLogoArt()` go through it. Through one-pixel `drawFastHLine()`s the product mark on a game's splash, Human Body's figure and Coin Flip's coin came out striped on the 4-inch board, a panel row blank every few. `drawFastHLine()` and `drawFastVLine()` are for a line that is meant to be a line. **`ScaledRenderer` also passes round-ended strokes through** (`drawCapsulesArt()`, ClockArt's figures -- Money's currency signs): turned into panel coordinates, so the host draws them at its full resolution, and filled in panel pixels where a board declines. Left to ClockArt's own fill on a scaled canvas they were canvas-pixel dots with gaps -- the signs on the Portal+ came out as speckle. At 1:1 it steps aside, and ClockArt's edge-blended fill is used as before.
+`Renderer::drawMask()` draws a one-bit picture as its runs. **On a scaled canvas a one-pixel row is not one row of the panel**, so a filled picture is drawn with `fillCells()`, which `ScaledRenderer` takes from where the run's first edge lands to where the next run's does; `drawMask()` and `drawLogoArt()` go through it. Through one-pixel `drawFastHLine()`s the product mark on a game's splash, Human Body's figure and Coin Flip's coin came out striped on the 4-inch board, a panel row blank every few. `drawFastHLine()` and `drawFastVLine()` are for a line that is meant to be a line. **`ScaledRenderer` also passes round-ended strokes through** (`drawCapsulesArt()`, ClockArt's figures -- Money's currency signs): turned into panel coordinates, so the host draws them at its full resolution, and filled in panel pixels where a board declines. Left to ClockArt's own fill on a scaled canvas they were canvas-pixel dots with gaps -- the signs on the Portal+ came out as speckle. At 1:1 it steps aside, and ClockArt's edge-blended fill is used as before. **A line two pixels wide is `drawWideLine()`**, never two `drawLine()`s a pixel apart: on a stretched canvas each line stays one panel pixel thick and the pixel between them grows, so Trace's stroke and arrows came apart down the middle. At 1:1 it is those lines; `ScaledRenderer` fills the band they lie in, a run a row or a column, in solid colour, so a stroke drawn twice or in pieces looks the same (`test/host/wide_line_test.cpp`). A capsule (`drawCapsulesArt()`) has blended edges on the host, which grow heavier each time it is drawn again over itself: use it for something drawn once on a cleared ground, as Time's hands are.
 
 `Renderer.h` is the app-facing drawing interface. It declares the small RGB565 primitive set used by games and UI helpers without including `TFT_eSPI.h`, so host renderers can implement the same surface later. `TftRenderer.h` is the firmware adapter around the real panel driver and is owned by `BrainoApp`; ordinary games get only `Ui::Renderer&` from `AppContext::display()`.
 
@@ -273,7 +293,9 @@ The lesson generalises: when a theme "can't be done", check for a colour that is
 
 ## Widgets
 
-`drawButton()` (3D bevel + shadow), `drawTopBar()` (Home, Lock, Mute, the title, gear, clock, Wi-Fi/sync badges), `drawSlider()`, `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
+`drawButton()` (3D bevel + shadow), `drawTopBar()` (Home, Lock, Mute, the title, gear, clock, Wi-Fi/sync badges), `drawSlider()` and `drawLevel()` (a minus, `drawSlider()`'s bar, a plus: the brightness and the volume, whose bar takes no touch -- issue 185; each button is `drawLevelButton()`, two strokes `LEVEL_SIGN_LEN` by `LEVEL_SIGN_LINE`, with its name "-" or "+" drawn in its own fill for the selector and the walk, and the setup's cells draw theirs through it), `drawPagerButton()`, `drawLabel()`, `drawWrappedText()`, `drawHopArc()` (semicircular hop animation, used by Number Line).
+
+**A button's label is never measured by the screen that draws it.** `drawButton()`'s font is the largest the label may take; `ButtonText.h` (pure, `test/host/answers_whole_test.cpp`) says which size and how many lines hold it whole -- that size, then two lines of it where the button is tall enough, then Caption on one line or two, broken at a space or after a hyphen -- and only a label none of those holds is cut; a translation that no size holds says it in fewer words. Human Body chose font 2 by `r.w - 10` while the button cut by `r.w - 12`, and "Part with a job" read "Part with a j" (issue 194): one rule, one measure. A quiz with a new course adds its answers to that test.
 
 Tabs have an ordering contract: draw all `drawTab()` calls **first**, then `drawTabBaseline()`, and start the page one row below the baseline -- System Info's list began on that row and painted it out. A tab has three outlined sides **with their corners** (the corners used to be missing, which on Classic and High Contrast read as missing pixels), is square where the theme's buttons are square, keeps a pixel of ground either side so a strip is separate tabs, and the selected one is filled with `page` -- whatever lies under the strip -- and carries a bar of the accent. **Its first two fills are a contract with `host/`**: a radius-6 rounded fill then a seven-row square foot is how the PC and Android panels find a tab (`noteTabFill()` / `noteTabSquare()` in `host/src/HostTft.cpp`), so a square theme squares the corners afterwards instead of asking for another fill. A label that does not fit at font 2 drops to font 1 before it is cut.
 
@@ -382,6 +404,20 @@ top edge instead of guessing. Key width is the thing to know before adding a
 caller: 26px on a 320px landscape panel, 42px on the 4-inch, and **20px in
 240px portrait**, which is the narrowest target in the firmware and is only
 usable because `TOUCH_HIT_SLOP` widens it. Do not add an eleventh column.
+
+## ModeCards -- how do you want to play?
+
+A game with more than one way to play asks with cards (`ModeCards.h`): a
+picture of that way, its name, one short line, the player's level where it
+has one, and a frame round the way played last. The helper lays out and
+draws the card; **the game draws the picture**, in `modeCardPicture()`, in
+fills only -- an outline round the same box as a fill is a stop for the
+d-pad. The names are one step of the type scale over the lines, and all the
+cards of a screen take the same step (`modeCardsLarge()`), measured in the
+language of now. The frame is outside the card's own box, because the
+selector's ring is drawn inside it, and it is drawn before the card's shadow:
+a fill between the two and the card is no stop for the d-pad. Word Search uses it; the next game with
+a choice does too, rather than a list of its own.
 
 ## TypingPanel -- the keypad's absence
 

@@ -11,6 +11,8 @@
 
 #include "engine/Game.h"
 #include "engine/Savers.h"
+#include "games/PickerEdit.h"
+#include "games/PlayerBubbles.h"
 #include "hal/PlayerLook.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
@@ -20,6 +22,10 @@ public:
     const char* title() const override;
     void begin(GameHost& host) override;
     void update(GameHost& host, const TouchPoint& touch) override;
+    /* Back from the saver, sleep or the lock screen, and on the way out: the
+     * PIN given for editing is forgotten (PickerEdit, issue 188). */
+    void resume(GameHost& host, uint32_t awayMs) override;
+    void end(GameHost& host) override;
     /* Two-phase, but deliberately NOT a partial-repaint screen -- see the
      * note above renderStatic() in the .cpp, and its entry in
      * docs/RENDER_AUDIT.md. */
@@ -49,17 +55,27 @@ public:
      * copyright's, or the mark's row -- and none of those holds a control. */
     bool noticeRect(GameHost& host, Rect& place) override;
     void drawNotice(GameHost& host) override { drawTitle(host); }
-    void headerPhone(int16_t screenW, Rect& phone) const override;
-    void headerRotate(int16_t screenW, Rect& rotate) const override;
+    void headerPhone(int16_t screenW, int16_t screenH, Rect& phone) const override;
+    void headerRotate(int16_t screenW, int16_t screenH, Rect& rotate) const override;
 
     /* For the administrator's tour (engine/SetupTour.cpp), which shows this
      * screen and points at parts of it: the picker, or one player's games
      * list, painted on the panel by the code that draws the real one. It is
      * not the active screen then, and takes no press. */
     void drawAsPicture(GameHost& host, bool gamesList, uint8_t player);
-    /* The player in place `i`, and the pencil beside them: what the tour rings. */
-    static Rect playerRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse);
-    static Rect pencilRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse);
+    /* The player in place `i`, and the pencil beside them: what the tour
+     * rings, in the picker `look` describes. */
+    static Rect playerRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse,
+                           const PlayerBubbles::Look& look);
+    static Rect pencilRect(uint8_t i, int16_t screenW, int16_t screenH, bool inUse,
+                           const PlayerBubbles::Look& look);
+    /* How many places the picker sets out: the players, Guest, and -- `withAdd`,
+     * the administrator's session -- Add Player while there is room for another. */
+    static uint8_t placeCount(Board& board, bool withAdd);
+    /* What the picker shows, measured: the places, the pencils, Done, and how
+     * wide the names, the copyright and the battery are. Its layout follows
+     * from it (PlayerBubbles::group()). */
+    static PlayerBubbles::Look lookOf(GameHost& host, bool withAdd);
     static Rect gameCheckRect(uint8_t row, int16_t screenW);
     /* The pad for the administrator's PIN is up (BrainoApp::screenUp()). */
     bool asksPin() const { return phase_ == Phase::PinEntry; }
@@ -73,9 +89,20 @@ private:
     /* What a successful PIN entry should do. Both routes into the admin
      * profile are gated: switching to it, and opening its Edit menu (which
      * leads to rename and to the per-profile game list). */
-    enum class PinPurpose : uint8_t { Switch, OpenMenu };
+    enum class PinPurpose : uint8_t { Switch, OpenMenu, AddPlayer };
 
-    Rect headerRect(int16_t screenW, int16_t screenH) const;
+    /* Editing players is the administrator's alone (PickerEdit.h): whether
+     * the pencils and Add Player are there, and whether a change may be made
+     * now. Every door to a change asks editAllowed() itself. */
+    bool editShown(Board& board) const;
+    bool editAllowed(Board& board) const;
+    bool editPhase() const;
+    /* A pencil, or Add Player (profile 0xFF): the PIN first, once a visit. */
+    void openEdit(Board& board, uint8_t profile);
+    void startAddPlayer();
+    bool mayRemove(Board& board) const;
+    PickerEdit::Visit edit_;
+
     Rect pinKeyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect pinDeleteRect(int16_t screenW, int16_t screenH) const;
     Rect pinConfirmRect(int16_t screenW, int16_t screenH) const;
@@ -86,7 +113,6 @@ private:
      * administrator, whose own bubble asks for the PIN again. */
     static bool doneShown(Board& board);
     Rect noteOkRect(int16_t screenW, int16_t screenH) const;
-    void drawHeaderStrip(Ui::Renderer& tft, int16_t W, int16_t H);
     void drawBatterySlot(Ui::Renderer& tft, int16_t W, int16_t H, int8_t percent, int8_t charger);
     Rect keyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect menuActionRect(uint8_t i, int16_t screenW, int16_t screenH) const;
@@ -109,6 +135,7 @@ private:
      * the way: a console goes to Guest by itself as well, and says nothing. */
     void renderGuestNote(GameHost& host);
     bool guestTold_ = false;
+    uint8_t noteLines_ = 1;    // the lines the note about Guest last drew its sentence in
 
     void beginPinEntry(uint8_t profile, PinPurpose purpose);
     void appendPinDigit(uint8_t digit);
@@ -145,8 +172,11 @@ private:
      * place. Paints that and nothing else (ProfileDraw.cpp). */
     void drawTitle(GameHost& host);
     void drawTitleWords(GameHost& host);
-    Rect noticePlace(int16_t screenW) const;
-    static void drawMarkRow(Ui::Renderer& tft, int16_t W, int16_t from);
+    Rect noticePlace(int16_t screenW, int16_t screenH) const;
+    /* The mark, centred at the top (PlayerBubbles::frame()). */
+    static void drawMark(Ui::Renderer& tft, int16_t W, int16_t H);
+    /* What the picker last laid out, which its presses are judged by. */
+    PlayerBubbles::Look look_{};
     /* In the tour's picture there is no notice: it is on the tour's card. */
     bool picture_ = false;
 
