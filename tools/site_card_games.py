@@ -193,6 +193,8 @@ def render_compile():
     if not found or "-o tapsquare.wasm tapsquare.c" not in found.group(1):
         raise CardGamesError("wasm/tapsquare/build.sh has no clang command the page can show")
     flags = " ".join(found.group(1).replace("\\\n", " ").split())
+    # In quotes, or PowerShell takes the comma in -Wl,... for a list.
+    flags = re.sub(r"(-Wl,\S+)", r'"\1"', flags)
     return _code("clang " + flags.replace("-o tapsquare.wasm tapsquare.c", "-o game.wasm mygame.c"))
 
 

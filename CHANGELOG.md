@@ -9,6 +9,9 @@ it in, plug the Pi into HDMI, and the whole room can play.
 
 - **Your phone is the remote.** Scan the code on the television. There is
   nothing to install.
+- **For the very first start** have the television's remote, a USB keyboard or a
+  USB gamepad to hand, the last two with a micro-USB OTG adapter. Starting with a
+  phone alone has not been tried on a Pi yet.
 - **Eight group games**, made for the television, for up to eight players, each
   on their own phone: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number
   race, Which is more?, Name one and Quiz time.
@@ -132,6 +135,9 @@ the room.
 - **A phone has to type the four digits** the television shows before it can
   work the console, and the page it opens is served by the console itself, to
   that room and nobody else.
+- **A console on a television with no Wi-Fi** makes a small network of its own for
+  the phones. It has a new name and password at each start, reaches the console
+  and nothing else, and stops when the console joins your Wi-Fi.
 - **The privacy policy** is written out in full, with every single thing a
   console ever sends: [read it](https://iamankushpandit.github.io/Gume/privacy.html).
 
@@ -144,8 +150,9 @@ the room.
 - **Screens and games share their memory now**, which gives about 28 KB back on
   an ESP32: the room a game from a card runs in.
 - **Tested before it is released.** Every ESP32 and Raspberry Pi image is started
-  in an emulator, and every screen of the console is opened and checked, before
-  anything is published.
+  in an emulator, and every screen is opened and checked in an emulator and in the
+  PC build, before anything is published. Only a real device can show its screen,
+  touch, sound and radios: tell us how it does on yours.
 - **Builders wanted:** add a game, port a board, port to a platform, design a
   case. [Come and build](https://iamankushpandit.github.io/Gume/#community).
 

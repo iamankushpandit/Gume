@@ -202,7 +202,9 @@
     <li><b>Save <a href="{{REPO}}/blob/main/wasm/braino.h">braino.h</a></b> in the outer
       folder. It names everything a game may ask of the console.</li>
     <li><b>Install <a href="https://releases.llvm.org/" rel="noopener">clang</a></b>, a free
-      compiler, version 15 or later, with its linker, <code>wasm-ld</code>.</li>
+      compiler, version 15 or later, with its linker, <code>wasm-ld</code>. On a
+      Mac, the one that comes with Xcode cannot make WASM: install LLVM, with
+      Homebrew for example, and use its clang. On Linux, install clang and lld.</li>
     <li><b>Open a terminal in the inner folder</b> and paste this, with your
       game&rsquo;s name at the end. A moment later <code>game.wasm</code> is there.</li>
   </ol>
