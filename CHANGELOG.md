@@ -129,6 +129,20 @@ the room.
 
 - **Attaky Cyber Deck Plus**, now a full product, installed from the browser or
   from Attaky's firmware store.
+- **New: the dual-USB 2.8-inch CYD with ST7789 glass, the CYD2USB.** The same
+  board as the inverted-panel ESP32-2432S028, sold under the same listings,
+  with a different display controller inside; under the inverted-panel image
+  it drew washed-out colours
+  ([issue 200](https://github.com/iamankushpandit/Gume/issues/200)). The
+  installer offers its own image beside the inverted one. Not sure which you
+  have? Flash the ST7789 image first: every colour wrong means the ILI9341
+  glass. It has no battery; run it from USB power.
+- **Builds to try before they ship.** Every pull request attaches its images
+  to its CI run, and the site's
+  [Experimental page](https://iamankushpandit.github.io/Gume/experimental.html)
+  offers the ones waiting for somebody holding the board. Asking for a new
+  board now takes photographs: the front, the back with the chip markings
+  readable, the display's flex label, and the screen under any Braino! image.
 - **Anbernic RG40XX V on your television? Your phone is the remote now.** With
   the HDMI cable on top the console is awkward to hold: press the phone sign,
   scan the code and play from the sofa. It plays games from a card, too.
