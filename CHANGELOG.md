@@ -1,6 +1,15 @@
 # Changelog
 
-## 5.16.0-SNAPSHOT — Unreleased
+## 5.17.0-SNAPSHOT — Unreleased
+
+In development on `dev`. Nothing here has shipped; the version carries the
+`-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
+`release.yml` refuses to publish a tag whose version carries it.
+
+- **On a phone the website shows its whole menu.** The links wrap onto as many
+  lines as they need instead of standing in one row that had to be swiped.
+
+## 5.16.0 — 2026-12-25
 
 ### A new console: Braino on your television
 

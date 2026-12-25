@@ -1225,11 +1225,11 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,475,913 / 3,670,016 bytes,
-**94.7%**, with the card-game runtime and without State Flags and State Maps, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, four
+Flash is global and nearly the binding constraint (3,568,689 / 3,670,016 bytes,
+**97.2%**, with the card-game runtime and without State Flags and State Maps, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, four
 languages of the system screens for 87 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
-at 99,844 / 327,680 (30.5%) -- higher than it was, deliberately: RowList holds
+at 101,628 / 327,680 (31.0%) -- higher than it was, deliberately: RowList holds
 its rows in fixed buffers, wide enough for Hindi at two bytes a letter, for zero
 heap traffic, storage diagnostics keep their
 profile-move buffers static, and the console's reply and the `[power]` line
