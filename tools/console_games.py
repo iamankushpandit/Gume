@@ -155,7 +155,8 @@ def linux_left_out():
 # profiles under one name must agree, or the name says something untrue of
 # one of them.
 KINDS = (
-    {"key": "esp32", "name": "the ESP32 boards", "plural": True, "esp32": True},
+    {"key": "esp32", "name": "the ESP32 boards and the Attaky deck", "plural": True,
+     "esp32": True},
     {"key": "rg40xxv", "name": "the RG40XX V", "profiles": ("anbernic-rg40xx-v.conf",)},
     {"key": "pi", "name": "the Raspberry Pi",
      "profiles": ("raspberrypi-zero-2-w.conf", "raspberrypi-zero-w.conf")},

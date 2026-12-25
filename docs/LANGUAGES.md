@@ -1,19 +1,43 @@
 # Languages
 
 Braino's screens can be read in English, Spanish, French, Hindi and Russian.
+
+## Is Spanish, French, Hindi or Russian your first language?
+
+**Every translation here is a machine draft, and needs a reader who speaks the
+language.** Telling us what sounds wrong is worth more to this project than any
+code in it, and it takes no programming and no git.
+
+1. **Put Braino in your language.** Install it from
+   [the website](https://iamankushpandit.github.io/Gume/). A new console asks
+   for the language first. On one already in use, the administrator chooses it
+   in *Settings -> Device*, on the button with the language's own name.
+2. **Use it, and read.** On a Raspberry Pi and an RG40XX V the games are
+   translated too. On the ESP32 boards and the Attaky the games stay in
+   English, and everything around them is in your language. With no console,
+   read [the pictures of the screens](lang-sheets): `es` is Spanish, `fr`
+   French, `hi` Hindi, `ru` Russian. Some are older than what a console shows
+   now.
+3. **Tell us what sounds wrong.**
+   [Open an issue](https://github.com/iamankushpandit/Gume/issues/new?template=bug_report.yml&title=Translation%3A%20)
+   and write under *What happened*: the language, the screen or the game, what
+   it says, and what you would say instead. One sentence is enough. A photo of
+   the screen helps, with no player's name in it. If the form asks something
+   you cannot answer, write the same in
+   [Discussions](https://github.com/iamankushpandit/Gume/discussions).
+
+## What is translated
+
 The system screens are translated: the launcher and every game's title, the
 splash, the player picker, Settings, Wi-Fi, Scores, System Info, About, Nearby,
 the lock screen, notices, *Carry on?*, the first start's setup and the tour.
 **The games are translated on Linux and Android** -- the PC program, the
 card images and the tablets -- facts, element and country names included.
 **On the ESP32 boards the games stay in English**, because there is no room
-for all of them (see "What the games cost", below). This page is for three people:
-one correcting a translation, one adding a language, and one converting a
-game.
+for all of them (see "What the games cost", below).
 
-**Every translation here is a machine draft.** Nobody who speaks Spanish,
-French, Hindi or Russian has read them yet. A reader is worth more to this
-project than any code in it.
+The rest of this page is for whoever works on the files: to correct a
+translation there, to add a language, or to convert a game.
 
 ## Correcting a translation
 

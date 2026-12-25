@@ -62,9 +62,9 @@ Verified byte-identical to the explicit flags on this board.
 
 ## Release notes come out of CHANGELOG.md
 
-The section for the version being released is lifted verbatim. Hand-written
-release notes are a second changelog that agrees with the first only on the day
-it is written.
+The section for the version being released is lifted word for word, with its
+wrapped lines joined. Hand-written release notes are a second changelog that
+agrees with the first only on the day it is written.
 """
 
 import argparse
@@ -291,8 +291,44 @@ def merge(env_dir, parts, out_path, chip, bootloader_offset):
             % (env_dir, result.stdout.decode("utf-8", "replace")))
 
 
+# The most a version's CHANGELOG section may hold, in characters: about four
+# minutes' reading. Somebody deciding whether to update reads a page, and
+# GitHub takes 125,000 characters at most, which `publish` would learn only
+# after the cards were out. 5.16's section had grown to 171,000 before it was
+# rewritten; check_docs.py refuses a longer one than this on every pull
+# request. Shorten the section before raising it.
+NOTES_LIMIT = 6000
+
+# A line that starts something of its own rather than carrying on the last:
+# a heading, a list item, a table row, a quotation.
+OWN_LINE = re.compile(r"\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|\||>)")
+
+
+def unwrapped(text):
+    """The same words, with each paragraph and each list item on one line.
+
+    CHANGELOG.md is wrapped to be read in an editor, and GitHub shows every
+    line end in a release's text as a line break: 5.14.0's notes went out
+    broken in the middle of their sentences. Code between fences is left as
+    it is."""
+    lines, fenced, carries_on = [], False, False
+    for line in text.split("\n"):
+        fence = line.lstrip().startswith("```")
+        if fence or fenced or not line.strip():
+            lines.append(line)
+            fenced = fenced != fence
+            carries_on = False
+        elif carries_on and not OWN_LINE.match(line):
+            lines[-1] = "%s %s" % (lines[-1].rstrip(), line.strip())
+        else:
+            lines.append(line)
+            carries_on = not line.lstrip().startswith(("#", "|"))
+    return "\n".join(lines)
+
+
 def changelog_section(version):
-    """The CHANGELOG entry for this version, verbatim, without its heading."""
+    """The CHANGELOG entry for this version, word for word, without its
+    heading and with its wrapped lines joined."""
     changelog = read("CHANGELOG.md")
     match = re.search(
         r"^##\s+%s\b[^\n]*\n(.*?)(?=^##\s|\Z)" % re.escape(version),
@@ -300,7 +336,7 @@ def changelog_section(version):
     if not match:
         die("CHANGELOG.md has no '## %s' section -- release notes are lifted "
             "from it rather than written twice" % version)
-    return match.group(1).strip()
+    return unwrapped(match.group(1).strip())
 
 
 def sha256(path):

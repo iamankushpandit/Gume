@@ -129,7 +129,7 @@ const GreWord GRE_WORDS[] = {
     {"eloquent", "adj.", "fluent and persuasive", "An eloquent defence of the plan."},
     {"embellish", "v.", "add detail to make attractive", "He embellished the tale each telling."},
     {"empirical", "adj.", "based on observation, not theory", "Empirical evidence settled it."},
-    {"emulate", "v.", "match or surpass by imitation", "Younger players emulate her style."},
+    {"emulate", "v.", "match or surpass by imitation", "New players emulate her style."},
     {"enervate", "v.", "drain of energy", "The heat enervated the whole crew."},
     {"engender", "v.", "give rise to", "The delay engendered real distrust."},
     {"enigma", "n.", "something puzzling", "His motive remains an enigma."},

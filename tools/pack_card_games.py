@@ -28,7 +28,7 @@ What it writes under --out:
 
 A folder under wasm/ is SHIPPED when it holds a game.txt: that file is the
 decision, and today Tap Square is the one. Every other folder with a .c named
-after it is a test app (the stress test, the watchdog's runaways, the
+after it is an example or a test app (hello, the stress test, the watchdog's runaways, the
 two-console bench game) and is compiled too but not packed, so a change to
 wasm/braino.h that breaks any of them fails here rather than on a bench.
 wasm/stuck/ is a generator, not a game, and has no such .c.

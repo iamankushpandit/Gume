@@ -3,6 +3,10 @@
 Make a Braino! game on your own computer, with a free coding model that runs
 there too. No subscription, no account, and once it is set up, no internet.
 
+**It is held back from the release for now.** Braino! 5.16 carries no
+installer of it and the website has no page about it, because it is still
+being worked on; it runs from a checkout of this repository.
+
 What it makes is a **game from a card**: a small WebAssembly program in a
 folder. Copy the folder to a microSD card, put the card in a console that
 takes card games, and the game is on its launcher. Nothing is added to the
@@ -106,12 +110,12 @@ by setup on every system:
 
 ## On Windows, from the installer
 
-A release carries `braino-<version>-game-maker-windows-x64.exe`, an installer
-for Windows 10 and 11 on x64, and its `.sha256`. It is the way in for
-somebody who has never used git: no repository, no terminal. The site's
-[game maker page](https://iamankushpandit.github.io/Gume/gamemaker.html) says
-what it is and is not, how to install it and how to use it, with pictures of
-its page.
+`braino-<version>-game-maker-windows-x64.exe`, with its `.sha256`, is an
+installer for Windows 10 and 11 on x64. It is the way in for somebody who has
+never used git: no repository, no terminal. What it is and is not, how to
+install it and how to use it, with pictures of its page, is
+[`site/gamemaker.template.html`](../../site/gamemaker.template.html), a page
+of the website that is published with the installers.
 
 - **It installs for one user, with no administrator**, into
   `%LOCALAPPDATA%\Programs\Braino Game Maker`, and puts **Braino! Game
@@ -158,15 +162,15 @@ The installers are built in GitHub Actions, never kept in the repository:
 `.github/workflows/game-maker-installer.yml` runs `installer/build.py` with
 Inno Setup on a Windows runner, installs the result, starts it, asks the page
 what the first start would download, uninstalls it and checks the folder is
-gone. A pull request that reaches the game maker runs it, and so does every
-release, which attaches the installer and its `.sha256` only after that has
-passed. `python tools/game_maker/installer/build.py --out <dir> --stage-only`
+gone. A pull request that reaches the game maker runs it, and so does a
+release while `PUBLISH_GAME_MAKER` in `tools/release_ready.py` is on, which
+attaches the installer and its `.sha256` only after that has passed. `python tools/game_maker/installer/build.py --out <dir> --stage-only`
 writes the folder the installer would install, without Inno Setup.
 
 ## On FydeOS and ChromeOS, from the installer
 
-A release also carries `braino-<version>-game-maker-fydeos.sh` and its
-`.sha256`: the game maker for FydeOS and ChromeOS, installed in their Linux
+`braino-<version>-game-maker-fydeos.sh`, with its `.sha256`, is the game
+maker for FydeOS and ChromeOS, installed in their Linux
 environment (the Debian container they call Linux; Crostini). The maker
 runs inside the container, and its page opens in the browser outside it:
 the system forwards every port 1024 and above that a program in the

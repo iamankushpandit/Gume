@@ -1,0 +1,75 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 610" role="img" aria-label="How a game gets from the card to the screen" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>How a game gets from the card to the screen</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#cfd3dc"/></marker></defs>
+<rect width="860" height="610" rx="18" fill="#0f1015"/>
+<rect x="32" y="24" width="184" height="92" rx="12" fill="#0e8c86"/>
+<text x="124" y="57.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Look</text>
+<text x="124" y="77.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">every ten seconds,</text>
+<text x="124" y="96.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">on the home screen</text>
+<path d="M218 70 L232 70" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="236" y="24" width="184" height="92" rx="12" fill="#0e8c86"/>
+<text x="328" y="57.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Read game.txt</text>
+<text x="328" y="77.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">name, icon, what</text>
+<text x="328" y="96.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">it needs</text>
+<path d="M422 70 L436 70" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="440" y="24" width="184" height="92" rx="12" fill="#d8336e"/>
+<text x="532" y="57.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Check the file</text>
+<text x="532" y="77.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">SHA-256 against</text>
+<text x="532" y="96.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">the approved one</text>
+<path d="M626 70 L640 70" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="644" y="24" width="184" height="92" rx="12" fill="#3a47d5"/>
+<text x="736" y="57.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Show a tile</text>
+<text x="736" y="77.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">only to players it</text>
+<text x="736" y="96.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">was given to</text>
+<path d="M736 120 L736 150" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<text x="724" y="142" font-size="14" fill="#ffe98a" font-weight="400" text-anchor="end">a press</text>
+<rect x="32" y="156" width="796" height="300" rx="16" fill="#191b22"/>
+<text x="48" y="182" font-size="14" fill="#aab0bd" font-weight="600" text-anchor="start">While it runs</text>
+<rect x="300" y="200" width="260" height="92" rx="12" fill="#ffd60a"/>
+<text x="430" y="235" font-size="20" fill="#14151a" font-weight="700" text-anchor="middle">wasm3</text>
+<text x="430" y="255" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">runs the program, on a</text>
+<text x="430" y="274" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">stack of its own</text>
+<rect x="48" y="344" width="146" height="92" rx="12" fill="#1f8a4c"/>
+<text x="121" y="387" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Draw</text>
+<text x="121" y="407" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">in its own area</text>
+<path d="M342 296 L121 338" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="202" y="344" width="146" height="92" rx="12" fill="#1f8a4c"/>
+<text x="275" y="387" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Controls</text>
+<text x="275" y="407" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">touch or keys</text>
+<path d="M386 296 L275 338" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="356" y="344" width="146" height="92" rx="12" fill="#1f8a4c"/>
+<text x="429" y="387" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Sound</text>
+<text x="429" y="407" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">Braino's own cues</text>
+<path d="M430 296 L429 338" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="510" y="344" width="146" height="92" rx="12" fill="#1f8a4c"/>
+<text x="583" y="387" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Save</text>
+<text x="583" y="407" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">in its own folder</text>
+<path d="M474 296 L583 338" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="664" y="344" width="146" height="92" rx="12" fill="#1f8a4c"/>
+<text x="737" y="387" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Nearby</text>
+<text x="737" y="407" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">another console</text>
+<path d="M518 296 L737 338" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="600" y="200" width="212" height="92" rx="12" fill="#d8336e"/>
+<text x="706" y="233.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">A guard</text>
+<text x="706" y="253.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">three seconds a call,</text>
+<text x="706" y="272.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">then home</text>
+<path d="M596 246 L566 246" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="48" y="200" width="212" height="92" rx="12" fill="#3a3d46"/>
+<text x="154" y="233.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">No door to</text>
+<text x="154" y="253.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">the network, names,</text>
+<text x="154" y="272.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">settings, other games</text>
+<rect x="32" y="476" width="796" height="62" rx="12" fill="#0e8c86"/>
+<text x="430" y="504" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">The card is taken out</text>
+<text x="430" y="524" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">the game ends, its memory comes back, nothing stays behind</text>
+<text x="430" y="580" font-size="17" fill="#ffe98a" font-weight="600" text-anchor="middle">Nothing is flashed. The same file runs on every console that takes cards.</text>
+</svg>

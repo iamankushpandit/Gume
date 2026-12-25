@@ -19,9 +19,9 @@ and speed are the board's to show: the checklist below.
 It is the Zero 2 W's image ([`host/rpizero2w/`](../rpizero2w/README.md)) for
 an older processor, and everything that README says about
 [what it needs](../rpizero2w/README.md#what-it-needs) -- a TV remote over
-HDMI-CEC, a USB keyboard or a USB gamepad to set it up, and a phone on the
-same Wi-Fi to play once it has joined one -- controls, the network, group
-games, games from a card, writing a card and
+HDMI-CEC, a USB keyboard or a USB gamepad to hand for the first start, and
+phones, on your Wi-Fi or on the network the console makes when it has none --
+controls, the network, group games, games from a card, writing a card and
 [updating one while keeping the players](../rpizero2w/README.md#updating-a-card-keeping-the-players)
 holds here unchanged. Its update is `braino-rpizerow-update.zip`, written by
 the same `update-card.ps1`, which tells the boards apart by the kernel on

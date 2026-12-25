@@ -44,6 +44,11 @@ PAGES = (
      "Braino! learning design",
      "The learning research behind Braino's shared engine: spaced practice, "
      "retrieval, adaptive levels, feedback, and its limits."),
+    ("design.html", os.path.join("docs", "DESIGN.md"),
+     "How Braino! works inside",
+     "Braino's system design: one C++ source for ESP32 boards, handhelds and "
+     "televisions, without a framebuffer or a heap, with sandboxed games from "
+     "a card."),
 )
 
 
@@ -96,6 +101,13 @@ def _inline(text, source, repo, problems):
         return "\x01%d\x01" % (len(links) - 1)
 
     text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, text)
+
+    # <https://...> is a link that is its own label, kept as it is written.
+    def address(m):
+        spans.append('<a href="%s" rel="noopener">%s</a>' % ((_escape(m.group(1)),) * 2))
+        return "\x00%d\x00" % (len(spans) - 1)
+
+    text = re.sub(r"<(https?://[^\s<>]+)>", address, text)
     html = _escape(text)
     html = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html)
     html = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", html)
@@ -202,6 +214,10 @@ def render(markdown, source, repo):
             out.append("".join(html))
             continue
         m = re.match(r"^([-*]|\d+\.)\s+(.*)$", stripped)
+        # In a paragraph only "1." begins a list, as on GitHub: a date or a
+        # year can land at the start of a wrapped line.
+        if m and para and m.group(1)[0].isdigit() and m.group(1) != "1.":
+            m = None
         if m and not line.startswith("    "):
             flush()
             ordered = m.group(1)[0].isdigit()
@@ -236,6 +252,17 @@ def render(markdown, source, repo):
             out.append("<blockquote><p>%s</p></blockquote>"
                        % _inline(" ".join(quote), source, repo, problems))
             continue
+        # A picture on a line of its own: one of docs/design/'s diagrams, which
+        # gen_site.py copies beside the pages.
+        m = re.match(r"^!\[([^\]]+)\]\((design/[a-z0-9-]+\.svg)\)$", stripped)
+        if m:
+            flush()
+            if not os.path.isfile(os.path.join(ROOT, os.path.dirname(source), m.group(2))):
+                problems.append("%s: no picture %s" % (source, m.group(2)))
+            out.append('<figure class="art"><img src="%s" alt="%s" width="860" loading="lazy"></figure>'
+                       % (m.group(2), _escape(m.group(1))))
+            i += 1
+            continue
         if stripped.startswith("<"):
             problems.append("%s: raw HTML is not rendered: %s" % (source, stripped[:60]))
         para.append(stripped)
@@ -253,9 +280,28 @@ def read(path):
         return handle.read()
 
 
+# Rendered on every check: some Markdown, and the page it has to make.
+SAMPLES = (
+    ("Checked on 3 December\n2026. Titles are as given.\n\n- One\n- Two",
+     "<p>Checked on 3 December 2026. Titles are as given.</p>\n"
+     "<ul><li>One</li><li>Two</li></ul>"),
+    ("Two steps:\n1. One\n2. Two",
+     "<p>Two steps:</p>\n<ol><li>One</li><li>Two</li></ol>"),
+    ("See <https://doi.org/10.1/a_b_c>.",
+     '<p>See <a href="https://doi.org/10.1/a_b_c" rel="noopener">'
+     'https://doi.org/10.1/a_b_c</a>.</p>'),
+)
+
+
 def validate(repo="https://github.com/iamankushpandit/Gume"):
-    """Every page's document renders and every relative link resolves."""
+    """Every page's document renders, every relative link resolves, and the
+    samples come out as they should."""
     problems = []
+    for markdown, page in SAMPLES:
+        made = render("# Sample\n\n" + markdown, "a sample", repo)[1].split("\n", 1)[1]
+        if made != page:
+            problems.append("tools/doc_pages.py: %r is rendered as %s, not %s"
+                            % (markdown, made, page))
     for _, source, _, _ in PAGES:
         if not os.path.exists(os.path.join(ROOT, source)):
             problems.append("%s is published on the site but does not exist" % source)

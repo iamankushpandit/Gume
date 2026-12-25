@@ -261,7 +261,7 @@ engine it uses. The full list of games and what each one builds is in the
 - **No efficacy study.** Nobody has measured whether playing Braino improves
   learning, retention or any outcome. Everything on this page is a rationale
   for the design, not evidence that it works.
-- **No outcome data, by design.** Braino collects nothing and sends nothing
+- **No outcome data, by design.** Braino collects nothing about its players
   ([PRIVACY.md](../PRIVACY.md)). A study would have to gather its own data,
   with consent, from outside the device: for example tests before and after,
   or reading the on-device Scores and Practice screens with the
