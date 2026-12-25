@@ -502,8 +502,7 @@ void RomanGame::renderDynamic(AppContext& host) {
         const uint16_t fill = state == 1 ? GREEN : (state == 2 ? RED : BLUE);
         const uint16_t ink = state == 0 ? TFT_WHITE : TFT_BLACK;
         const Rect r = answerRect(i, w, h);
-        const uint8_t font = tft.textWidth(options_[i], 4) <= r.w - 10 ? 4 : 2;
-        Ui::drawButton(tft, r, options_[i], fill, TFT_DARKGREY, ink, false, font);
+        Ui::drawButton(tft, r, options_[i], fill, TFT_DARKGREY, ink, false, Ui::Type::Display);
         drawnButton_[i] = state;
     }
 

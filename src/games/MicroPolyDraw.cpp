@@ -874,13 +874,28 @@ void MicroPolyGame::drawPlayers(Ui::Renderer& tft) const {
             snprintf(full, sizeof(full), "%s", seatLabel(p));
         }
         /* Up to the money on the right, whose widest is "$9,999". */
-        Ui::fitInto(tft, full, name, sizeof(name), static_cast<int16_t>(r.w - 21 - 3 - tft.textWidth("$9999", Ui::Type::Text)), Ui::Type::Caption);
+        const bool jailed = view_.jail[p] > 0 && alive;
+        /* The name and "in Jail" are two lines of Caption in a row 20 tall.
+         * Where the language's lines are taller than half of that (Hindi,
+         * issue 175) the two ran into each other: there they share one
+         * line, the name first and cut to leave room for the jail. */
+        const bool oneLine = 2 * Lang::lineHeight(Ui::Type::Caption) > r.h;
+        const char* jail = tr("in Jail");
+        int16_t room = static_cast<int16_t>(r.w - 21 - 3 - tft.textWidth("$9999", Ui::Type::Text));
+        if (oneLine && jailed) room = static_cast<int16_t>(room - tft.textWidth(jail, Ui::Type::Caption) - 4);
+        Ui::fitInto(tft, full, name, sizeof(name), room, Ui::Type::Caption);
         tft.setTextColor(alive ? Ui::text() : Ui::muted(), ground);
         tft.setTextDatum(ML_DATUM);
-        tft.drawString(name, r.x + 21, r.y + r.h / 2 - 4, 1);
-        if (view_.jail[p] > 0 && alive) {
+        const int16_t nameY = static_cast<int16_t>(r.y + r.h / 2 - (oneLine ? 0 : 4));
+        tft.drawString(name, r.x + 21, nameY, 1);
+        if (jailed) {
             tft.setTextColor(Ui::readOn(Ui::warning(), ground), ground);
-            tft.drawString(tr("in Jail"), r.x + 21, r.y + r.h / 2 + 5, Ui::Type::Caption);
+            if (oneLine) {
+                tft.drawString(jail, static_cast<int16_t>(r.x + 21 + tft.textWidth(name, Ui::Type::Caption) + 4),
+                               nameY, Ui::Type::Caption);
+            } else {
+                tft.drawString(jail, r.x + 21, r.y + r.h / 2 + 5, Ui::Type::Caption);
+            }
         }
         char cash[36];
         if (alive) {

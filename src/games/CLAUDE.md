@@ -14,7 +14,7 @@ Keep keepsGame() const;                                   // what leaving keeps
 void resume(AppContext& host, uint32_t awayMs);           // optional
 ```
 
-System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info and Nearby, Expansions in `src/wasm`, and the runtime's own `CarryOnScreen`, `SplashScreen`, `SetupScreen`, `SearchScreen` and `CompatibilityScreen` in `src/engine`. Guard protected actions with `requireCapability()`.
+System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info and Nearby, Expansions in `src/wasm`, and the runtime's own `CarryOnScreen`, `SplashScreen`, `SetupScreen`, `SearchScreen` and `CompatibilityScreen` in `src/engine`. Guard protected actions with `requireCapability()`. Profiles guards one more thing of its own: a change to a player is the administrator's, with the PIN given on that visit (`PickerEdit.h`, `ProfileApp::editAllowed()`; the root CLAUDE.md says why), and a new edit on that screen asks it.
 
 The runtime (`BrainoApp`, `src/engine/AppRuntime.cpp`) calls `begin()` -> `render()` -> `clearDirty()` on launch, then each frame calls `update()` and re-renders only when `needsRender()` is true. On leaving, `end()` is called once via `leaveActiveGame()`, before the next screen's `begin()`.
 
@@ -242,7 +242,7 @@ What each line is guarding against:
 
 The full checklist lives in the root `CLAUDE.md` under "Adding a game or an app": work through that, not this summary. It covers the docs, the screenshots and the verification steps, which is where things have actually been shipped broken. The code edits alone are:
 
-1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, declared in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility.
+1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, declared in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility, and last the game's own version: 1 for a new game, raised only when the game plays or looks so that a player would call it another version, never for a fix, with its row in `docs/GAME-VERSIONS.md` in the same commit (issue 191; `check_catalog.py` holds the two together). The splash and About show it; nothing sends it.
 2. If the game records a score, declare one `AppScoreInfo` there too and point the listing at it; the game reads it as `...AppMetadata().score`.
 2b. If it asks questions at levels, make it a course (above): the level from `courseLevel()`, never from the score.
 2c. `GameInstances.h`: add the game's class to the arena's list, and in `../engine/AppRegistry.cpp` the one-line accessor, written `Seat<NewGame, GameBuild::has("<id>")>::in(games)` like its neighbours. That form is what lets a build leave the game's code out and still list it; no file here reads `GUME_GAMES_OUT`, and `python tools/game_libs.py` shows which files it takes to be the game's. `tools/check_game_libs.py` holds all three, and that a game with a level shows how far the next one is.
@@ -441,7 +441,28 @@ a stop however few are left -- beside buttons the selector otherwise takes one
 to three plain squares for something to look at, which left a Ludo endgame
 with two tokens and a die unplayable from the keys. The second rectangle is
 for a control that stands apart from the board and is live with it (Ludo's
-die).
+die). **While the other side moves the board waits, not quiet**:
+`Ui::setBoardStops(rect, Ui::boardNow(live, waits))`, with *waits* while the
+computer thinks, the other console has the turn or a move is being shown
+(issue 180). Its squares stay stops and the game takes no press on them, so
+the ring stays where the player left it; a quiet board's stops went, the ring
+fell to the nearest button, and the next OK pressed New or "1 player".
+Mancala, Chess, Go, Backgammon, Ludo, Mirabble and Vepoly's hop say it; Sea
+Battle and Mosaic stay live through the computer's turn, and Tic-Tac-Toe's
+squares are always stops. Quiet is for a game that is over, a card over the
+board and an invitation not answered. `check_ring_while_computer_plays()` in
+`tools/walk_test.py` plays Mancala by keys and holds it.
+
+**A game whose first control changes what is kept says what plays it.**
+With keys the ring comes up on a screen's first control, and an OK too many
+lands there. Where that is Level, a track, Reset, New or a letter set's tab,
+the game names what plays it as it draws it, `Ui::setNextStop(tft, rect)`
+with the renderer it draws through (issue 176): the first answer, the first
+square, this console's first pit, the dot being traced. Name the same rect
+for every question, so a new one leaves the ring where the player put it;
+`check_ring_on_answers()` in `tools/walk_test.py` lists the games and the
+controls the ring must not come up on, and a new game of that kind goes in
+its `RING_NOT_ON`.
 
 Nothing about this transmits. It is derived from the ABSENCE of the beacon
 that is already there, which is why it needed no payload change and no
@@ -829,8 +850,8 @@ Find every word hidden in a grid. `WordSearchCourse.h` holds the eight
 levels, the word list and the generator, and is pure: a puzzle is a function
 of (level, seed), and `test/host/word_search_course_test.cpp` builds 24,000
 of them. `WordSearchGame.cpp` is the flow and the input, `WordSearchDraw.cpp`
-every pixel but the found words' pictures: `WordSearchCard.cpp` builds those on
-a card over the grid, from bytes in `WordPictures.h`'s format.
+every pixel but the found words' pictures: `WordSearchPictures.cpp` scratches
+those free in the word's own boxes, from bytes in `WordPictures.h`'s format.
 
 - **A word is marked by its two ends, and either way of marking them works.**
   A drag from one end to the other, or taps. The second is not a
@@ -850,7 +871,9 @@ a card over the grid, from bytes in `WordPictures.h`'s format.
   added to the list must not contain a blocked string either way round; the
   test says which, as it did for SHEEP.
 - **Two players are a mode, and the rules of it are `WordSearchTurns.h`'s.**
-  Every visit asks how to play. Two take turns over `WORDS_FOR_TWO`
+  Every visit asks how to play (`WordSearchStart.cpp`: `Ui::ModeCard`s, and
+  the pictures on them; the way that player chose last, blob `way`, has the
+  frame). Two take turns over `WORDS_FOR_TWO`
   (four) words on the opener's level grid; `WordSearchTwo.cpp` is the flow and
   `WordSearchTwoDraw.cpp` what only they see, over the rectangles in
   `WordSearchLayout.h` that both modes share. Six things are load-bearing:
@@ -887,8 +910,14 @@ a card over the grid, from bytes in `WordPictures.h`'s format.
     `MISSED_ALLOWED` is right -- and is track 1 (`NO_LIST_TRACK`), so
     `level wordsearch:1` on the serial console. Done with nothing found is
     not an answer.
-  - How many are hidden is not said until the end; then the missed ones
-    light, and stay lit until Next.
+  - **How many are hidden is said from the start** (issue 189): "1 of 3", and
+    a line for each. They are all alike and fill in the order the words are
+    found (`wordOnLine()`), so an empty one tells nothing about its word. A
+    word nobody hid fills none: it is a "+1" beside the count, and is
+    written under the lines where a row is left. At the end the missed ones
+    are written on theirs and light in the grid, and stay until Next. The
+    level's block and the words' have a rule between them, or "6 to go" is
+    read as words: lying down it is the dots alone (`layoutForNoList()`).
   - It moves no best score.
 - **How far the next level is, is on the screen** (`drawGoal()`): a dot for
   each right puzzle a level takes, full for each in hand, and the number to
@@ -903,32 +932,51 @@ a card over the grid, from bytes in `WordPictures.h`'s format.
   puzzle is live. `repaintUnderRing()` puts the letter back.
 - **Only a new puzzle clears the grid.** A found word, a line being dragged,
   a red line or a hint repaints the cells whose look changed (`drawnLook_`).
-- **A found word ends on a picture of itself, built in front of the player.**
-  A crab's body, its legs, its claws, its eyes; EAR is an ear. Every word has
-  its own drawing and no two share one: `word_search_pictures_test.cpp` fails
-  on a word with none, so a word added to `WORDS` is drawn in the same
-  commit. Five things are load-bearing:
+- **A found word is scratched free to show what it names, a picture to a
+  box** (issue 183): LEG is three legs. The word turns green, then box after
+  box in the order it is read the letter is rubbed away in five slanting
+  strokes; all out -- drawn, not due, on frames too slow for a stroke each --
+  the pictures stay for `ENJOY_MS` and the green letters
+  come back, because another word may cross them. When each stroke is due and
+  which pixels it takes is `WordSearchScratch.h`, pure. Every word has its
+  own drawing: `word_search_pictures_test.cpp` fails on a word with none, so a
+  word added to `WORDS` is drawn in the same commit. Eight things are
+  load-bearing:
+  - **Only the word's own boxes are painted, and each pixel of one goes from
+    letter to picture once.** The letters come back as any cell does, by
+    its look (`Stale`), so a box two words share has the colour it has by
+    then.
+  - **A frame draws one stroke and no more** (`Scratched::next()`), whatever
+    it has to catch up with: after a grid painted afresh, or the selector's
+    ring lifted off a box, the boxes wait their turn as green letters. The
+    picture is read out of its bytes once a word (`WordPictures::Drawing`, a
+    member, about 2 KB of the games' arena), a shape is asked only about the
+    pixels its box reaches, and a root is taken only beside an edge. The
+    host test counts all three in every path and holds them to a limit.
+  - **One press ends it.** On one of the word's own boxes that is all the
+    press does; anywhere else it is also the press it is, so a fast player
+    goes straight on. For two, the turn has passed by then.
   - **A picture is bytes, not code and not an image** (`WordPictures.h`): a
-    few shapes in a 100 x 100 box, `NEXT` between the parts, about 95 to 150
-    bytes each. The drawings are in `WordPicturesAnimals.h`, `...Food.h`,
-    `...Things.h` and `...Sky.h`, and `WordPictureTable.h` says which word
-    each is. All of them, and the code that draws them, are about 24 KB on a
-    board. `python tools/word_pictures.py` draws a sheet: **look at a new
-    one at a board's size, on a dark and a light theme.**
+    few shapes in a 100 x 100 box, about 112 bytes. The drawings are in
+    `WordPicturesAnimals.h`, `...Food.h`, `...Things.h` and `...Sky.h`, and
+    `WordPictureTable.h` says which word each is.
+  - **A box is 18 pixels at its smallest, so a picture is worked out, never
+    drawn small**: `Drawing::row()` gives each pixel its share of every
+    shape that covers part of it, a row at a time.
+    Hard-edged circles and triangles at that size are not a crab. It goes to
+    the panel's own pixels through `Renderer::drawFineRow()`, so the canvas
+    stretching it does not blur it and a television gets a smooth one.
+  - **`MORE` is where a small box stops**: the sparkle over GOLD, the snow
+    round the snowman. A word with none of it is drawn whole at every size.
+    `python tools/word_pictures.py` draws the sheets: **look at a new one at
+    the smallest box, on a dark and a light theme.**
   - **The thing keeps its own colours in every theme, and every shape has
     the theme's ink round it**, which is what keeps a white swan on a white
     theme and a black bat on a black one.
-  - **Nothing on the card is ever erased.** A part is painted over the last,
-    and a blink is taken off by painting the last part again, so it has to
-    lie inside what that part covers. When the card goes, its own box and
-    the cells it was over are painted, and nothing else.
-  - **One press finishes the picture, the next closes it**, and it closes by
-    itself after `ENJOY_MS`. Neither press reaches the grid. A finished puzzle, and a turn for two,
-    wait for it.
-  - **While it is up the card is the only stop**: a fill and an outline of
-    one box, with `Ui::setOverlayStops()` round it, so OK finishes or closes
-    the picture whatever square the selector was on. It has to stay under a
-    quarter of the canvas, or the selector takes it for a panel.
+  - **One press brings every picture out, the next brings the letters back**;
+    neither reaches the grid. The cells stay stops the while, or the
+    selector would go to the nearest control left and an OK too many would
+    be Hint. A finished puzzle, and a turn for two, wait for the pictures.
 
 ## Mancala
 
@@ -1291,6 +1339,25 @@ size), `ElementsCard.cpp` (an element's card and its atom) and
 - **Lighting a group dims the rest and keeps the colours**: a dimmed square
   is its tint mixed 72% into the background with muted ink. A group lights
   on Explore only; Quiz and Level draw the table as their course says.
+- **A line goes round each family on Explore, and it belongs to the squares**
+  (issue 192; `ElementMarks.h`, pure, held by `element_atom_test`). It stands
+  in the gap between two squares, on the sides where the other is of another
+  family or there is none, so no square is smaller for it. `drawGutter()`
+  draws a square's share, corners included; its neighbours would draw the
+  same, so any one of them brings it back. It is drawn in the panel's own
+  pixels from square to square: drawn on the canvas it left slivers and open
+  corners on every panel that is not a whole multiple of it. The ring of the
+  square picked stands in that gap too, so a ring that goes away is taken off
+  with `drawCellUnringed()`, never `drawCellResting()`. A full paint draws
+  the lines alone, each run as one rectangle (`drawLines()`): the two must
+  paint the same pixels, so change them together.
+- **A gas has a folded corner and a liquid waves along its foot**, told apart
+  by shape and place; a solid is plain. Explore only, because on the Quiz it
+  answers "which one is a gas?". They replaced frames inside the square,
+  which the symbol broke into brackets at 16 pixels. They are part of
+  `drawCell()`, after the letters, so whatever repaints a square brings them
+  back, and clear of the symbol at every size; the square picked has its ring
+  instead.
 - **The atom is a partial repaint, always.** `stepAtom()` moves whole shells
   round-robin, at most `ATOM_MOVES_PER_FRAME` electrons a frame every
   `ATOM_FRAME_MS`: each electron's old box (the dot and a pixel round it)
@@ -1451,6 +1518,14 @@ the next screen when it would end past the panel's foot. Four things follow:
   `para()` (wrapped, in Text or Caption, never shrunk to fit), a `value()`
   (one line fitted with the mark) or a `label()` (kept on the screen of the
   value under it).
+- **A game's sentence in the list of games is whole.** The rows are 21px
+  apart; a sentence that does not fit on one line of Caption beside the name
+  takes two in the same row (`drawGameSentence()`, broken between words by
+  `Ui::wrapLines()`), and one that fits keeps to one, level with the name.
+  Where two of a language's lines are taller than a row -- Hindi's -- it
+  keeps to one, and its translation is said in fewer words until it fits
+  (issue 199: "Timed runs, or Practice with n." was what a 320 panel left of
+  a sentence). No page more and no smaller letters.
 - **Each page is laid out twice a repaint**: once without drawing, to count
   every page's screens before the counter is drawn, then drawn. A render
   function must therefore make the same calls whether `f.draw` is set or
@@ -1466,8 +1541,9 @@ the next screen when it would end past the panel's foot. Four things follow:
 - **`tools/about_fit_test.py` is the check**: it turns every screen in all
   five languages at 320x240 and 480x320 on the PC build -- as a Linux
   console, as a board and as a tablet that takes no cards -- and fails on text
-  on a control, under the outline or over other words, or on a page that is
-  shown where it should not be. It needs a build with
+  on a control, under the outline or over other words, on a line of words
+  shortened to fit (a text with no space in it, a commit or an address, is
+  fitted on purpose), or on a page that is shown where it should not be. It needs a build with
   `-DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON`. Run it after
   changing a sentence About shows or a translation of one.
 

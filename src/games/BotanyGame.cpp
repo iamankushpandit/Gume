@@ -470,11 +470,10 @@ void BotanyGame::renderDynamic(AppContext& host) {
         const Rect r = answerRect(i, w, h);
         const char* label = tr(q_.options[order_[i]]);
         /* An option like "Carbon dioxide" is wider than the button at font 2.
-         * Measured rather than guessed: TFT_eSPI cuts a string at the viewport
-         * edge with no mark, mid-word, and gen_screens.py cannot reproduce
-         * that -- so a label that overflows looks fine in every mock-up. */
-        const uint8_t font = tft.textWidth(label, 2) <= r.w - 10 ? 2 : 1;
-        Ui::drawButton(tft, r, label, fill, TFT_DARKGREY, ink, false, font);
+         * drawButton() takes it onto two lines or into Caption, by the one
+         * rule in ui/ButtonText.h: a game never measures its answers itself
+         * (issue 194). */
+        Ui::drawButton(tft, r, label, fill, TFT_DARKGREY, ink, false, Ui::Type::Text);
         drawnButton_[i] = state;
     }
 

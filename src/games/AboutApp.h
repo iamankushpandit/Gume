@@ -64,6 +64,8 @@ private:
     uint8_t measure(Ui::Renderer& tft, Board& board);
     void renderIntro(Flow& f);
     void renderGames(Ui::Renderer& tft, int16_t w);
+    void drawGameSentence(Ui::Renderer& tft, const char* text, int16_t x, int16_t y,
+                          int16_t maxW);
     void renderRadios(Flow& f, Board& board);
     /* Only where phones can join (hal/PhoneLink.h); see PAGE_PHONES in the
      * .cpp. */

@@ -21,7 +21,9 @@ namespace WS = WordSearch;
 }
 
 WS::Layout WordSearchGame::layout() const {
-    return two_ ? WS::layoutForTwo(canvasW_, canvasH_) : WS::layoutFor(canvasW_, canvasH_);
+    return two_      ? WS::layoutForTwo(canvasW_, canvasH_)
+           : noList_ ? WS::layoutForNoList(canvasW_, canvasH_, puzzle_.count, hasGoal())
+                     : WS::layoutFor(canvasW_, canvasH_);
 }
 
 int16_t WordSearchGame::cellSize() const {
@@ -158,7 +160,9 @@ void WordSearchGame::drawLevel(Ui::Renderer& tft) const {
     char buf[48];
     const WS::Layout l = layout();
     const Rect& LEVEL_RECT = l.level;
-    const Rect& NAME_RECT = l.name;
+    /* With no list, how it ended is said where Check was. */
+    const bool below = noList_ && phase_ == Phase::Done;
+    const Rect NAME_RECT = below ? Rect{l.check.x, static_cast<int16_t>(l.check.y + 6), l.check.w, 12} : l.name;
     tft.fillRect(LEVEL_RECT.x, LEVEL_RECT.y, LEVEL_RECT.w, LEVEL_RECT.h, Ui::bg());
     tft.setTextColor(Ui::text(), Ui::bg());
     snprintf(buf, sizeof(buf), tr("Level %u"), static_cast<unsigned>(puzzle_.level));
@@ -177,7 +181,7 @@ void WordSearchGame::drawLevel(Ui::Renderer& tft) const {
         tft.setTextColor(announce_ || all ? Ui::readOn(Ui::success(), Ui::bg()) : Ui::text(), Ui::bg());
         tft.drawString(fitted, static_cast<int16_t>(NAME_RECT.x + 2),
                        static_cast<int16_t>(NAME_RECT.y + 2), Ui::Type::Caption);
-    } else {
+    } else if (NAME_RECT.h != 0) {
         tft.setTextColor(Ui::muted(), Ui::bg());
         /* Eleven letters in English; a translation is fitted to the room. */
         char name[48];
@@ -203,7 +207,7 @@ void WordSearchGame::drawGoal(Ui::Renderer& tft) const {
     const bool wide = canvasW_ > canvasH_;
     const int16_t cy = static_cast<int16_t>(wide ? r.y + 5 : r.y + 6);
     LevelGoal::drawDots(tft, static_cast<int16_t>(r.x + 2), cy, LevelGoal::full(ladder_, announce_));
-    if (announce_) return;
+    if (announce_ || (wide && noList_)) return;
     char text[48], fitted[48];
     snprintf(text, sizeof(text), tr("%u to go"), static_cast<unsigned>(LevelGoal::toGo(ladder_)));
     const int16_t x = static_cast<int16_t>(wide ? r.x + 2 : r.x + WS::GOAL_DOTS * WS::DOT_STEP + 4);
@@ -221,7 +225,7 @@ void WordSearchGame::renderStatic(AppContext& host) {
     canvasH_ = static_cast<int16_t>(host.display().height());
     Ui::clear(host.display());
     host.drawTopBar(title());
-    if (phase_ == Phase::Choose) drawChoose(host.display());
+    if (phase_ == Phase::Choose) drawChoose(host);
     if (phase_ == Phase::Result) drawResult(host.display());
     drawnGrid_ = false;
     drawnPanel_ = false;
@@ -238,34 +242,18 @@ void WordSearchGame::renderDynamic(AppContext& host) {
         tft.fillRect(a.x, a.y, a.w, a.h, Ui::bg());
         memset(drawnLook_, Stale, sizeof(drawnLook_));
         drawnGrid_ = true;
-        drawnCard_ = false;
-        drawnParts_ = 0;
-        drawnBlink_ = false;
-    } else if (drawnCard_ && !cardUp()) {
-        /* The card has gone: its own box, and the cells it was over. */
-        const Rect r = cardRect();
-        tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
-        for (uint8_t row = 0; row < puzzle_.rows; ++row) {
-            for (uint8_t col = 0; col < puzzle_.cols; ++col) {
-                if (underCard(row, col)) drawnLook_[row][col] = Stale;
-            }
-        }
-        drawnCard_ = false;
+        scratched_.none();
     }
-    /* A cell repaints when its look changed; one under the card waits until
-     * the card has gone. */
+    /* A cell repaints when its look changed. */
     for (uint8_t r = 0; r < puzzle_.rows; ++r) {
         for (uint8_t c = 0; c < puzzle_.cols; ++c) {
             const Look look = lookOf(r, c);
-            if (look == drawnLook_[r][c] || (drawnCard_ && underCard(r, c))) continue;
+            if (look == drawnLook_[r][c]) continue;
             drawCell(tft, r, c, look);
             drawnLook_[r][c] = look;
         }
     }
-    if (cardUp()) {
-        drawCard(tft);
-        drawnCard_ = true;
-    }
+    if (picturesUp()) drawPictures(tft);
 
     if (two_) {
         renderPanelTwo(tft);

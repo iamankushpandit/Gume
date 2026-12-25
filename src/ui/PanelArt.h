@@ -64,6 +64,13 @@ bool drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, int16_t fr
  * pixel at a time. */
 bool drawCapsules(TFT_eSPI& panel, const float* pieces, uint16_t count, uint16_t colour);
 
+/* How many of the panel's real pixels one logical pixel is each way, and a
+ * row of them, `count` colours from real pixel (x, y): for a picture worked
+ * out pixel by pixel, which can be worked out as finely as the panel shows.
+ * One on a board, which declines the row and has it blitted. */
+int16_t finePixels(TFT_eSPI& panel);
+bool drawFineRow(TFT_eSPI& panel, int32_t x, int32_t y, const uint16_t* colours, uint16_t count);
+
 /* The pictures a game draws from a one-bit mask that a generator made from
  * an SVG, and which a platform may draw from that SVG's outline instead. */
 enum Picture : uint8_t {

@@ -24,11 +24,6 @@
       "delay": 0,
       "heap": 0
     },
-    "src/games/FlagGame.cpp": {
-      "String": 1,
-      "delay": 0,
-      "heap": 0
-    },
     "src/games/MicrokuGame.cpp": {
       "String": 2,
       "delay": 0,

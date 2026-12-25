@@ -1017,8 +1017,8 @@ msgstr "Juegos de tarjeta."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
-msgid "It was left out of this console"
-msgstr "No se incluyó en esta consola"
+msgid "It was removed to optimize this console."
+msgstr "Se quitó para optimizar esta consola."
 
 #: src/engine/AppRuntimeKeep.cpp
 #, fuzzy
@@ -1084,6 +1084,11 @@ msgstr "Mantén pulsado el botón"
 #, fuzzy
 msgid "Hold to unlock"
 msgstr "Mantén pulsado"
+
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press OK to unlock"
+msgstr "Pulsa OK"
 
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
@@ -1197,8 +1202,8 @@ msgstr "Una consola con pantalla táctil"
 
 #: src/engine/Compatibility.h
 #, fuzzy
-msgid "A Raspberry Pi with a phone"
-msgstr "Una Raspberry Pi con un teléfono"
+msgid "A Raspberry Pi connected to a TV, driven by a phone"
+msgstr "Una Raspberry Pi conectada a un televisor, manejada con un teléfono"
 
 #: src/engine/Compatibility.h
 #, fuzzy
@@ -1212,6 +1217,11 @@ msgstr "OK"
 
 #: src/engine/CompatibilityScreen.cpp
 #, fuzzy
+msgid "%s is not on this console."
+msgstr "%s no está en esta consola."
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
 msgid "You can play %s on this console."
 msgstr "Puedes jugar a %s en esta consola."
 
@@ -1220,12 +1230,22 @@ msgstr "Puedes jugar a %s en esta consola."
 msgid "%s cannot be played on this console."
 msgstr "No se puede jugar a %s en esta consola."
 
-#: src/engine/CompatibilityScreen.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "It is now available on:"
+msgstr "Ahora está disponible en:"
+
+#: src/engine/CompatibilityScreen.cpp
+#, fuzzy
+msgid "Every kind of console"
+msgstr "Todo tipo de consola"
+
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/AnimalsCourse.h src/games/NearbyApp.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "Yes"
 msgstr "Sí"
 
-#: src/engine/CompatibilityScreen.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupSteps.cpp src/games/SpaceCourse.h src/games/SystemInfoApp.cpp src/games/SystemInfoPower.cpp
 #, fuzzy
 msgid "No"
 msgstr "No"
@@ -1244,11 +1264,6 @@ msgstr "¿Lo tiene la consola?"
 #, fuzzy
 msgid "You can play it on:"
 msgstr "Puedes jugar en:"
-
-#: src/engine/CompatibilityScreen.cpp
-#, fuzzy
-msgid "Every kind of console"
-msgstr "Todo tipo de consola"
 
 #: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy
@@ -1461,6 +1476,11 @@ msgstr "Jugadores"
 msgid "Games"
 msgstr "Juegos"
 
+#: src/engine/SetupDraw.cpp src/games/SettingsPin.cpp
+#, fuzzy
+msgid "Set up again"
+msgstr "Preparar otra vez"
+
 #: src/engine/SetupDraw.cpp
 #, fuzzy
 msgid "Carry on setting up"
@@ -1656,7 +1676,7 @@ msgstr "Todos"
 msgid "Scores and other apps"
 msgstr "Puntos y otras apps"
 
-#: src/engine/SetupPlayers.cpp
+#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u de %u"
@@ -2016,15 +2036,15 @@ msgstr "Después de los juegos:"
 msgid "Tap to start"
 msgstr "Toca para empezar"
 
+#: src/engine/SplashScreen.cpp src/games/AboutApp.cpp
+#, fuzzy
+msgid "Version %s"
+msgstr "Versión %s"
+
 #: src/games/AboutApp.cpp
 #, fuzzy
 msgid "Educational games for %s."
 msgstr "Juegos educativos para %s."
-
-#: src/games/AboutApp.cpp
-#, fuzzy
-msgid "Version %s"
-msgstr "Versión %s"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -2055,6 +2075,11 @@ msgstr "Juego entre dos consolas: en pruebas."
 #, fuzzy
 msgid "Up to 5 players, plus a Guest."
 msgstr "Hasta 5 jugadores y un invitado."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "v%u"
+msgstr "v%u"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -9116,7 +9141,7 @@ msgstr "¿Cómo se llama una cría de %s?"
 msgid "Tap the answer"
 msgstr "Toca la respuesta"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Nivel %u"
@@ -27851,12 +27876,12 @@ msgstr "%s siguió jugando sin ti"
 msgid "New"
 msgstr "Nueva"
 
-#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/MancalaDraw.cpp
 #, fuzzy
 msgid "1 player"
 msgstr "1 jugador"
 
-#: src/games/MancalaDraw.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/MancalaDraw.cpp src/games/WordSearchStart.cpp
 #, fuzzy
 msgid "2 players"
 msgstr "2 jugadores"
@@ -30882,7 +30907,7 @@ msgstr "Sin reloj"
 msgid "Next when ready"
 msgstr "Sig. cuando quieras"
 
-#: src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp
+#: src/games/OddOneOutModes.cpp
 #, fuzzy
 msgid "How do you want to play?"
 msgstr "¿Cómo quieres jugar?"
@@ -31512,12 +31537,17 @@ msgstr "¿Qué nivel practicas?"
 msgid "new"
 msgstr "nuevo"
 
+#: src/games/ProfileApp.cpp src/games/ProfileDraw.cpp
+#, fuzzy
+msgid "Add Player"
+msgstr "Añadir"
+
 #: src/games/ProfileDraw.cpp
 #, fuzzy
 msgid "%s (Admin)"
 msgstr "%s (Admin)"
 
-#: src/games/ProfileDraw.cpp
+#: src/games/ProfileDraw.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Enter Admin PIN"
 msgstr "PIN de Admin"
@@ -31531,11 +31561,6 @@ msgstr "Toca para mostrar u ocultar"
 #, fuzzy
 msgid "Only the admin can change these"
 msgstr "Solo Admin puede cambiarlos"
-
-#: src/games/ProfileDraw.cpp
-#, fuzzy
-msgid "Add Player"
-msgstr "Añadir"
 
 #: src/games/ProfileDraw.cpp
 #, fuzzy
@@ -31944,6 +31969,11 @@ msgstr "Hora: %u h"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
+msgid "Letters: %s"
+msgstr "Letras: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
 msgid "Nearby: %s"
 msgstr "Cerca: %s"
 
@@ -32181,11 +32211,6 @@ msgstr "No hay perfil de Admin"
 #, fuzzy
 msgid "Admin profile: %s"
 msgstr "Perfil de Admin: %s"
-
-#: src/games/SettingsPin.cpp
-#, fuzzy
-msgid "Set up again"
-msgstr "Preparar otra vez"
 
 #: src/games/SettingsPin.cpp
 #, fuzzy
@@ -36871,18 +36896,48 @@ msgstr "Faltan %u"
 
 #: src/games/WordSearchNoList.cpp
 #, fuzzy
-msgid "Found: %u"
-msgstr "Van: %u"
+msgid "words"
+msgstr "palabras"
 
 #: src/games/WordSearchNoList.cpp src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "Check"
 msgstr "Revisar"
 
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Word list"
+msgstr "Con lista"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Find each word"
+msgstr "Halla cada palabra"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "No list"
+msgstr "Sin lista"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Find all you can"
+msgstr "Halla las que puedas"
+
+#: src/games/WordSearchStart.cpp
+#, fuzzy
+msgid "Take turns"
+msgstr "Por turnos"
+
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy
 msgid "Player %u: find a word"
 msgstr "Jugador %u: busca una palabra"
+
+#: src/games/WordSearchTwoDraw.cpp
+#, fuzzy
+msgid "Extra letters give the word away"
+msgstr "Con letras de más, es del otro"
 
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy
@@ -36923,31 +36978,6 @@ msgstr "No hay palabra. Sin punto"
 #, fuzzy
 msgid "A word starts at the light"
 msgstr "Una empieza en la luz"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "No list"
-msgstr "Sin lista"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "At your level"
-msgstr "A tu nivel"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "Find all you can"
-msgstr "Halla las que puedas"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "Take turns"
-msgstr "Por turnos"
-
-#: src/games/WordSearchTwoDraw.cpp
-#, fuzzy
-msgid "2 players: extra letters give the word away."
-msgstr "2 jugadores: con letras de más, la palabra es del otro."
 
 #: src/games/WordSearchTwoDraw.cpp
 #, fuzzy
@@ -37500,10 +37530,55 @@ msgstr "Enviado a esta consola."
 msgid "A game here already has its name"
 msgstr "Un juego de aquí ya tiene su nombre"
 
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino"
+msgstr "Quedarse en Braino"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep this tablet on Braino?"
+msgstr "¿Dejar esta tableta en Braino?"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Yes pins Braino to the screen, so other apps are not opened by mistake. Android asks first, at every start."
+msgstr "Sí fija Braino en la pantalla, para que no se abran otras apps sin querer. Android pregunta antes, en cada inicio."
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Android's own way out of a pinned screen still works. Settings can change this later."
+msgstr "La forma de Android de salir de una pantalla fijada sigue funcionando. Ajustes puede cambiarlo después."
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino: Yes"
+msgstr "Quedarse en Braino: Sí"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Keep on Braino: No"
+msgstr "Quedarse en Braino: No"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Give the tablet back to Android"
+msgstr "Devolver la tableta a Android"
+
+#: host/src/HostKioskWords.h
+#, fuzzy
+msgid "Tap again to give it back"
+msgstr "Toca otra vez para devolverla"
+
 #: host/src/HostLevelNotes.h
 #, fuzzy
 msgid "Brightness: Braino's screen only. Allow Modify system settings"
 msgstr "Brillo: solo la pantalla de Braino. Activa Modificar ajustes del sistema"
+
+#: host/src/HostLevelNotes.h
+#, fuzzy
+msgid "Volume: Braino's sound only. This device's volume is fixed"
+msgstr "Volumen: solo el sonido de Braino. El volumen del aparato es fijo"
 
 #: host/src/HostParty.cpp
 #, fuzzy

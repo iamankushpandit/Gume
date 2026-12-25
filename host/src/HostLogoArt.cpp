@@ -48,7 +48,7 @@ bool ink(const uint8_t* bits, int16_t stride, int x, int y) {
 
 HostSplash::MarkPart partOf(uint8_t which) {
     switch (which) {
-        case 1: case 2: return HostSplash::MarkPart::Wordmark;   // Word, WordSmall
+        case 1: case 2: case 6: return HostSplash::MarkPart::Wordmark;   // Word, WordSmall, WordBig
         case 4: case 5: return HostSplash::MarkPart::Icon;       // Icon, IconBig
         default: return HostSplash::MarkPart::Badge;             // Badge, BadgeMid
     }
@@ -157,6 +157,23 @@ bool PanelArt::drawArc(TFT_eSPI& panel, int16_t cx, int16_t cy, int16_t radius, 
                        int16_t toDeg, uint16_t colour) {
     if (panel.frameScale() < 2) return false;   // at 1:1 the pixels are the art
     panel.drawArcReal(cx, cy, radius, fromDeg, toDeg, colour);
+    return true;
+}
+
+int16_t PanelArt::finePixels(TFT_eSPI& panel) {
+    return static_cast<int16_t>(std::max<int>(panel.frameScale(), 1));
+}
+
+bool PanelArt::drawFineRow(TFT_eSPI& panel, int32_t x, int32_t y, const uint16_t* colours,
+                           uint16_t count) {
+    if (panel.frameScale() < 2) return false;   // at 1:1 a blit is the same
+    static const std::vector<uint8_t> solid(256, 255);
+    for (int32_t i = 0; i < count;) {
+        int32_t n = 1;
+        while (i + n < count && n < 256 && colours[i + n] == colours[i]) ++n;
+        panel.blendArt(0, 0, x + i, y, solid.data(), n, 1, colours[i]);
+        i += n;
+    }
     return true;
 }
 

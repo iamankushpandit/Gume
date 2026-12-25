@@ -54,14 +54,18 @@ enum class Step : uint8_t {
      * skip. It comes after Nearby in ORDER and takes the next number free,
      * because the numbers before it are stored on consoles part way through. */
     NearbyNames = 16,
+    /* Keep this tablet on Braino: Android's screen pinning (hal/ScreenPin.h).
+     * Asked only where the platform can pin, so on Android alone; it comes
+     * after the consoles nearby and takes the next number free. */
+    Kiosk = 17,
 };
 
 /* The order they are asked in, which is not a fact about their numbers. */
 constexpr Step ORDER[] = {
     Step::Language, Step::Welcome,  Step::Orientation, Step::AdminName,   Step::AdminPin,
     Step::Wifi,     Step::TimeZone, Step::Sound,       Step::Look,        Step::Players,
-    Step::Games,    Step::Nearby,   Step::NearbyNames, Step::Privacy,     Step::Tour,
-    Step::Finish,
+    Step::Games,    Step::Nearby,   Step::NearbyNames, Step::Kiosk,       Step::Privacy,
+    Step::Tour,     Step::Finish,
 };
 constexpr uint8_t STEP_COUNT = sizeof(ORDER) / sizeof(ORDER[0]);
 
@@ -90,11 +94,18 @@ struct Facts {
     /* This console takes games from a card: the tour has a page about them.
      * Nothing is asked about it. Two facts make it, see cardsTaken(). */
     bool cards = false;
+    /* The launcher's A to Z letters are switched off (issue 207): the tour's
+     * page about them is not shown. Named for the exception so that a Facts
+     * left at its defaults has the letters, as a console does. */
+    bool noLetters = false;
     /* Nearby play is on: the beacon and the sharing, both stored. It is the
      * answer to the Nearby step, so the step after it comes and goes with
      * that answer, as the time zone does with the network, and a power cut
      * on it resumes there only while Nearby play is still on. */
     bool nearby = false;
+    /* The platform can keep the screen on Braino (ScreenPin::available()):
+     * Android, and nowhere else. The question is asked only there. */
+    bool pins = false;
 };
 
 /* Facts::cards from its two halves: the image carries card games at all
@@ -112,6 +123,7 @@ constexpr bool asked(Step step, const Facts& facts) {
            : step == Step::TimeZone    ? facts.network
            : step == Step::Sound       ? facts.sound
            : step == Step::NearbyNames ? facts.nearby
+           : step == Step::Kiosk       ? facts.pins
                                        : true;
 }
 
@@ -183,7 +195,7 @@ constexpr Answer answeredBy(Step step) {
          * step shows: the language, the layout, the administrator's name
          * ("Admin"), the zone (Automatic), the sound, the screen, the
          * players (the administrator and Guest), their games (each game's
-         * default) and Nearby play (off). */
+         * default), Nearby play (off) and the tablet kept on Braino (no). */
         case Step::Language:
         case Step::Orientation:
         case Step::AdminName:
@@ -193,6 +205,7 @@ constexpr Answer answeredBy(Step step) {
         case Step::Players:
         case Step::Games:
         case Step::Nearby:
+        case Step::Kiosk:
             return Answer::Shown;
         case Step::Wifi:
             return Answer::Network;
@@ -289,7 +302,9 @@ constexpr uint8_t TOUR_PAGE_COUNT = static_cast<uint8_t>(TourPage::Apps) + 1;
 
 /* Games from a card are spoken of only where a card can bring any. */
 constexpr bool shown(TourPage page, const Facts& facts) {
-    return page == TourPage::Cards ? facts.cards : true;
+    return page == TourPage::Cards ? facts.cards
+         : page == TourPage::Pages ? !facts.noLetters
+                                   : true;
 }
 
 /** The tour's first page, the one after and the one before: the first page
@@ -345,6 +360,11 @@ constexpr Step resumeAt(uint8_t stage, const Facts& facts) {
  * whoever carries on after a power cut or an idle screen shows they know it:
  * the steps can change the PIN, the players and the network. */
 constexpr bool asksPinToCarryOn(uint16_t adminPin) { return adminPin != 0; }
+
+/* Setting up again always asks, 0000 as well: it is opened from Settings by
+ * whoever holds a console the administrator left there, and its steps change
+ * the players, their games and the PIN (issue 188's second door). */
+constexpr bool asksPinToSetUpAgain() { return true; }
 
 /* Setting up again deletes nobody, and the administrator's own profile is
  * never removed. */

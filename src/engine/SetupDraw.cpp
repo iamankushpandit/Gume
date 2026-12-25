@@ -9,7 +9,10 @@
 
 #include "SetupScreen.h"
 
+#include <cstring>
+
 #include "SetupFooter.h"
+#include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 #include "ui/NoticePlace.h"
@@ -179,7 +182,9 @@ const char* SetupScreen::heading() const {
         case Pane::Remove:      return Lang::key("Players");
         case Pane::PlayerGames:
         case Pane::GameList:    return Lang::key("Games");
-        case Pane::Gate:        return Lang::key("Carry on setting up");
+        case Pane::Gate:
+            return mode_ == SetupFlow::Mode::Again ? Lang::key("Set up again")
+                                                   : Lang::key("Carry on setting up");
         case Pane::Step:        break;
     }
     switch (step_) {
@@ -196,6 +201,7 @@ const char* SetupScreen::heading() const {
         case Step::Games:       return Lang::key("Games");
         case Step::Nearby:      return Lang::key("Nearby play");
         case Step::NearbyNames: return Lang::key("Name consoles");
+        case Step::Kiosk:       return ScreenPin::words(ScreenPin::Words::Heading);
         case Step::Privacy:     return Lang::key("Privacy");
         case Step::Tour:        return Lang::key("Tour");
         case Step::Finish:      return Lang::key("Finished");
@@ -219,12 +225,14 @@ bool SetupScreen::headerControls(int16_t screenW, int16_t, Rect& lock, Rect& spe
     return true;
 }
 
-void SetupScreen::headerPhone(int16_t screenW, Rect& phone) const {
+void SetupScreen::headerPhone(int16_t screenW, int16_t screenH, Rect& phone) const {
+    (void)screenH;
     if (onStep(Step::Tour) && onPicture()) return;
     phone = LauncherLayout::setupPhoneRect(screenW);
 }
 
-void SetupScreen::headerRotate(int16_t screenW, Rect& rotate) const {
+void SetupScreen::headerRotate(int16_t screenW, int16_t screenH, Rect& rotate) const {
+    (void)screenH;
     if (onStep(Step::Tour) && onPicture()) return;
     rotate = LauncherLayout::setupRotateRect(screenW);
 }
@@ -286,10 +294,10 @@ void SetupScreen::drawHeader(GameHost& host) {
     drawTitle(host);
     Ui::drawLockIcon(tft, Ui::signBox(lock), Ui::inkFor(Ui::surface()), Ui::surface());
     Rect phone{};
-    headerPhone(w, phone);
+    headerPhone(w, static_cast<int16_t>(tft.height()), phone);
     Ui::drawPhoneIcon(tft, phone, Ui::surface());
     Rect rotate{};
-    headerRotate(w, rotate);
+    headerRotate(w, static_cast<int16_t>(tft.height()), rotate);
     Ui::drawRotateIcon(tft, rotate, !host.board().autoRotate(), Ui::surface());
     if (Board::hasSound()) {
         Ui::drawSpeakerIcon(tft, speaker, !host.board().soundEnabled(), Ui::surface());
@@ -493,6 +501,12 @@ void SetupScreen::drawCell(Ui::Renderer& tft, const Cell& c) {
                                  : c.style == Style::Stop ? Ui::inkFor(fill)
                                  : c.style == Style::Off  ? Ui::muted()
                                                           : Ui::text();
+            /* A level's minus and plus are Ui's, drawn as in Settings. */
+            const bool less = std::strcmp(c.text, "-") == 0;
+            if (less || std::strcmp(c.text, "+") == 0) {
+                Ui::drawLevelButton(tft, r, !less, fill, ink);
+                break;
+            }
             Ui::drawButton(tft, r, c.text, fill, Ui::outline(), ink, false,
                            fontFor(tft, c.text, static_cast<int16_t>(r.w - 12)));
             break;

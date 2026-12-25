@@ -11,7 +11,9 @@
 // (src/ui/TileText.h): in every language, on every panel the console runs
 // on, landscape and upright, nothing of a line is painted outside its tile
 // or on the tile's frame, and every language whose letters are their cells
-// is laid out exactly as it was before Hindi had a rule of its own.
+// is laid out exactly as it was before Hindi had a rule of its own; and a
+// tile's name and subtitle are a pair of the type scale, never one size
+// (issue 193: on the Tab A lying down they were).
 //
 // Issue 158: on the 2.8-inch board in Hindi, three lines of Hindi -- the
 // title and two of subtitle -- were taller than a landscape tile, and the
@@ -310,6 +312,60 @@ int main() {
         const int tileH = tileHeight(n, false, 320, 240);
         CHECK(TileText::wideBlock(title, sub, 1, 2) > tileH, "Hindi's three lines were taller than the tile");
         CHECK(TileText::wideLines(title, sub, 1, tileH) == 1, "one line of subtitle in Hindi at 320x240");
+    }
+
+    /* Issue 193: the name and its subtitle are chosen as a pair, never two
+     * alike. Every pair is a step of the type scale apart, largest first, and
+     * whatever fits answers -- every pattern of yes and no -- choosePair()
+     * gives the largest that fits, or the smallest, and so never two alike. */
+    {
+        using TileText::PAIRS;
+        using TileText::PAIR_COUNT;
+        const uint8_t scale[] = {Ui::Type::Display, Ui::Type::Text, Ui::Type::Caption};
+        CHECK(PAIR_COUNT >= 2, "%u pairs", PAIR_COUNT);
+        for (uint8_t i = 0; i < PAIR_COUNT; ++i) {
+            int step = -1;
+            for (int s = 0; s + 1 < 3; ++s) {
+                if (scale[s] == PAIRS[i].title && scale[s + 1] == PAIRS[i].sub) step = s;
+            }
+            CHECK(step >= 0, "pair %u is fonts %u/%u, not a step of the scale", i, PAIRS[i].title, PAIRS[i].sub);
+            if (i > 0) CHECK(Ui::Type::height(PAIRS[i].title) < Ui::Type::height(PAIRS[i - 1].title), "pair %u not smaller", i);
+        }
+        for (unsigned pattern = 0; pattern < (1u << PAIR_COUNT); ++pattern) {
+            const uint8_t got = TileText::choosePair([&](const TileText::Sizes& p) {
+                for (uint8_t i = 0; i < PAIR_COUNT; ++i) {
+                    if (&PAIRS[i] == &p) return ((pattern >> i) & 1u) != 0;
+                }
+                return false;
+            });
+            uint8_t want = PAIR_COUNT - 1;
+            for (uint8_t i = 0; i + 1 < PAIR_COUNT; ++i) {
+                if ((pattern >> i) & 1u) { want = i; break; }
+            }
+            CHECK(got == want, "fits pattern %u: pair %u, wanted %u", pattern, got, want);
+            CHECK(PAIRS[got].title != PAIRS[got].sub, "fits pattern %u: two alike", pattern);
+        }
+        /* And on every panel, both ways up, in every language, with the
+         * heights chooseStyles() asks of a tile: one pair, never two alike. */
+        for (const Panel& p : PANELS) {
+            for (const bool upright : {false, true}) {
+                const int w = upright ? p.h : p.w;
+                const int h = upright ? p.w : p.h;
+                const int tileH = tileHeight(n, upright, w, h);
+                for (const Language& l : languages) {
+                    const uint8_t got = TileText::choosePair([&](const TileText::Sizes& s) {
+                        const Line title = line(n, l, s.title);
+                        const Line sub = line(n, l, s.sub);
+                        if (upright) return title.height() <= tileH / 4 &&
+                                            title.height() + 2 * (sub.height() + 2) <= tileH * 52 / 100;
+                        return title.height() + 8 + 12 <= tileH &&
+                               title.height() + 4 + 2 * sub.height() + 2 + 8 <= tileH;
+                    });
+                    CHECK(PAIRS[got].title != PAIRS[got].sub, "%s, %dx%d: fonts %u/%u", l.name, w, h,
+                          PAIRS[got].title, PAIRS[got].sub);
+                }
+            }
+        }
     }
 
     std::printf("tile_text_test: %ld checks, %d failed\n", checks, failures);

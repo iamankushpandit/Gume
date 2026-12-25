@@ -55,7 +55,7 @@ struct Platform {
  * fails if a row here has drifted from them. */
 constexpr Platform PLATFORMS[] = {
     {Lang::key("A touchscreen console"), PlayAbilities::ALL},
-    {Lang::key("A Raspberry Pi with a phone"),
+    {Lang::key("A Raspberry Pi connected to a TV, driven by a phone"),
      PlayAbilities::DRAWING | PlayAbilities::TYPING | PlayAbilities::PANEL | PlayAbilities::EXTRAS},
     {Lang::key("An Anbernic RG40XX V"), PlayAbilities::PANEL | PlayAbilities::EXTRAS},
 };
@@ -97,6 +97,14 @@ constexpr const Platform* platformAt(uint8_t needs, uint8_t n) {
         --n;
     }
     return nullptr;
+}
+
+/** The nth kind of console that plays a game this image was built without.
+ *  The images with games left out are the touchscreen boards', all of them
+ *  alike ([esp32_games_out] in platformio.ini), so the first row is never an
+ *  answer; nullptr past the last, and at once where no other kind plays it. */
+constexpr const Platform* elsewhereAt(uint8_t needs, uint8_t n) {
+    return platformAt(needs, static_cast<uint8_t>(n + 1));
 }
 
 /* How the page's height is shared out: the sentence with the game's name,

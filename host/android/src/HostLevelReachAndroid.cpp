@@ -13,7 +13,11 @@
  * system settings: BrainoScreen.systemBrightness(), Settings.System.canWrite.
  * The owner can give that permission while Braino runs, so it is asked
  * again, at most every two seconds -- Settings asks as it draws, which is
- * not every frame. */
+ * not every frame.
+ *
+ * The volume reaches the tablet's own once Android's media volume carries
+ * it (HostAndroidVolume::control()): false on a device whose volume is
+ * fixed, where the samples are scaled instead. */
 
 #include "hal/LevelReach.h"
 
@@ -22,4 +26,8 @@
 
 const char* LevelReach::brightnessNote() {
     return HostAndroidScreen::brightnessIsSystems() ? nullptr : HostLevelNotes::brightness();
+}
+
+const char* LevelReach::volumeNote() {
+    return HostAndroidVolume::control() ? nullptr : HostLevelNotes::volume();
 }

@@ -15,6 +15,7 @@
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
 
@@ -89,6 +90,41 @@ void drawCentred(Ui::Renderer& tft, const char* text, int16_t cx, int16_t y, int
     tft.drawString(text, cx, y, font);
     tft.setTextDatum(TL_DATUM);
 }
+/* The hint, and the game's own version before it on the same row (issue
+ * 191): "Version 2 . Tap to start", centred as one, both in the muted
+ * Caption, with a dot between them. The canvas has no room for a row more --
+ * the static_assert above holds every other row to it -- and the hint's row
+ * is the only one with room beside it. A game from a card that states no
+ * version has the hint alone. Where the two do not fit side by side, the
+ * hint gives way first. */
+constexpr int16_t VERSION_GAP = 12;   // the dot and the air either side of it
+void drawHintRow(Ui::Renderer& tft, uint8_t version, int16_t cx, int16_t y, int16_t w) {
+    const char* hint = Lang::tr("Tap to start");
+    const uint16_t ink = Ui::muted();
+    tft.setTextColor(ink, Ui::bg());
+    if (version == 0) {
+        tft.setTextDatum(TC_DATUM);
+        tft.drawString(hint, cx, y, Ui::Type::Caption);
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
+    char number[4];
+    snprintf(number, sizeof(number), "%u", static_cast<unsigned>(version));
+    char said[32];
+    snprintf(said, sizeof(said), Lang::tr("Version %s"), number);
+    const int16_t vw = static_cast<int16_t>(tft.textWidth(said, Ui::Type::Caption));
+    const int16_t room = static_cast<int16_t>(w - vw - VERSION_GAP);
+    char shown[64];
+    Ui::fitInto(tft, hint, shown, sizeof(shown), room, Ui::Type::Caption);
+    const int16_t hw = static_cast<int16_t>(tft.textWidth(shown, Ui::Type::Caption));
+    const int16_t x0 = static_cast<int16_t>(cx - (vw + VERSION_GAP + hw) / 2);
+    tft.setTextDatum(TL_DATUM);
+    tft.drawString(said, x0, y, Ui::Type::Caption);
+    tft.fillCircle(static_cast<int16_t>(x0 + vw + VERSION_GAP / 2),
+                   static_cast<int16_t>(y + Ui::Type::height(Ui::Type::Caption) / 2 - 1), 1, ink);
+    tft.drawString(shown, static_cast<int16_t>(x0 + vw + VERSION_GAP), y, Ui::Type::Caption);
+}
+
 /* The trade mark sign, drawn: the panel's smallest font is eight pixels,
  * which made a "TM" as tall as the name it qualifies. Five rows, small and
  * raised as the sign is set in print. tools/gen_screens.py draws the same
@@ -158,7 +194,15 @@ void SplashScreen::renderStatic(GameHost& host) {
      * scaled by a whole number so its strokes stay even. */
     const uint16_t fill = Ui::tileFill(static_cast<uint8_t>(app_->launcherIndex() % 3));
     const int16_t tileX = static_cast<int16_t>(l.cx - l.tile / 2);
-    tft.fillRoundRect(tileX, l.tileY, l.tile, l.tile, static_cast<int16_t>(l.tile / 8), fill);
+    const Rect tile{tileX, l.tileY, l.tile, l.tile};
+    tft.fillRoundRect(tile.x, tile.y, tile.w, tile.h, static_cast<int16_t>(l.tile / 8), fill);
+    /* The tile is the card's one stop for the d-pad (issue 179): outlined in
+     * its own colour, so nothing changes on the panel, and named, so with
+     * keys the ring comes up on it. OK on it is a press on the card, which
+     * starts the game. With nothing of its own the ring was on the header's
+     * first control, and OK opened Settings or went Home. */
+    tft.drawRoundRect(tile.x, tile.y, tile.w, tile.h, static_cast<int16_t>(l.tile / 8), fill);
+    Ui::setNextStop(tft, tile);
     Ui::ScaledRenderer icon{tft};
     icon.setScale(static_cast<float>(l.scale), static_cast<float>(l.scale));
     const int16_t cy = static_cast<int16_t>((l.tileY + l.tile / 2) / l.scale);
@@ -167,7 +211,7 @@ void SplashScreen::renderStatic(GameHost& host) {
     const int16_t textW = static_cast<int16_t>(w - 16);
     drawCentred(tft, Lang::tr(app_->title()), l.cx, l.titleY, textW, 4, 2, Ui::text());
     drawCentred(tft, Lang::tr(app_->subtitle()), l.cx, l.subY, textW, 2, 1, Ui::muted());
-    drawCentred(tft, Lang::tr("Tap to start"), l.cx, l.hintY, textW, 1, 1, Ui::muted());
+    drawHintRow(tft, app_->version(), l.cx, l.hintY, textW);
     drawFooter(tft, l.cx, l.footY);
 
     tft.fillRoundRect(l.barX, l.barY, l.barW, BAR_H, BAR_H / 2, Ui::surface());

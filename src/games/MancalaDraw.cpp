@@ -13,6 +13,7 @@
 
 #include "games/MancalaLayout.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -364,6 +365,9 @@ void MancalaGame::renderDynamic(AppContext& host) {
     if (!showsBoard()) {
         return;
     }
+    /* The d-pad starts on this console's first pit, which is always a stop,
+     * not on New, which starts the game over with no question (issue 176). */
+    Ui::setNextStop(tft, pitRect(0));
     /* Under the pause card nothing moves; repainting a pit would cut it. */
     if (!(remote() && watch_.cardShown() && pausePainted_)) {
         /* A seed landing changes one slot and moves the cyan ring off

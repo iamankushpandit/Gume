@@ -22,9 +22,11 @@
 #include "ui/Stops.h"            // what the screen says about its board, and its page key
 
 namespace {
-/* Ui::BUTTON_SHADOW_DX and DY, the offset of the fill drawn before the button.
- * Not read from Ui.h: a little slack costs nothing, and a theme may change it. */
-constexpr int32_t SHADOW_REACH = 4;
+/* How far the fill before a button's own may sit from it and be its shadow:
+ * Ui::BUTTON_SHADOW_DX and DY, 2 and 3, on a game's canvas stretched by up to
+ * twice (ScaledRenderer). At 4, a button upright on a 480x320 panel was one
+ * on some rows and none on others, by how its place rounded. */
+constexpr int32_t SHADOW_REACH = 6;
 constexpr int32_t SMALLEST_CONTROL = 12;
 constexpr int MIN_CARD_CONTROLS = 4;
 constexpr int32_t ROUND_NAME_REACH = 24;   // from a round control to the middle of its name
@@ -110,9 +112,6 @@ void TFT_eSPI::noteFocusLabel(const char* text, int32_t cx, int32_t cy) {
  * the control: that is the control repainting its own contents. A launcher tile
  * does that on every page turn, and a label's background does it all the time. */
 void TFT_eSPI::forgetFocusUnder(int32_t x, int32_t y, int32_t w, int32_t h) {
-    if (x <= slider_.x && y <= slider_.y && x + w >= slider_.x + slider_.w && y + h >= slider_.y + 8 && h > 8) {
-        slider_ = SliderMark{};
-    }
     for (FocusMark& m : focus_) {
         if (!m.valid) continue;
         const int32_t cx = m.x + m.w / 2;
@@ -124,44 +123,7 @@ void TFT_eSPI::forgetFocusUnder(int32_t x, int32_t y, int32_t w, int32_t h) {
     }
 }
 
-/* Ui::drawSlider()'s track, and the shorter fill over it that says how far. */
-void TFT_eSPI::noteSliderFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r) {
-    if (h != 8 || r != 4 || w < 1) return;
-    if (vpDatum_) {
-        x += vpX_;
-        y += vpY_;
-    }
-    if (slider_.pending && x == slider_.x && y == slider_.y && w <= slider_.w) return;
-    if (w < 60) return;
-    slider_ = SliderMark{true, false, rotation_, x, y, w, 0};
-}
-
-void TFT_eSPI::noteSliderHandle(int32_t x, int32_t y, int32_t r) {
-    if (vpDatum_) {
-        x += vpX_;
-        y += vpY_;
-    }
-    if (!slider_.pending || r != 10 || y != slider_.y + 4 || x < slider_.x || x > slider_.x + slider_.w) return;
-    slider_.pending = false;
-    slider_.valid = true;
-    slider_.handle = x;
-}
-
-bool TFT_eSPI::slider(Slider& out) const {
-    if (!slider_.valid || slider_.rot != rotation_ || (rotation_ & 1) == 0) return false;
-    int16_t ax = 0, ay = 0, bx = 0, by = 0, hx = 0, hy = 0, fx = 0, tx = 0;
-    logicalToFrame(slider_.x - 11, slider_.y + 4 - 13, ax, ay);
-    logicalToFrame(slider_.x + slider_.w + 11, slider_.y + 4 + 13, bx, by);
-    logicalToFrame(slider_.handle, slider_.y + 4, hx, hy);
-    logicalToFrame(slider_.x, slider_.y, fx, hy);
-    logicalToFrame(slider_.x + slider_.w, slider_.y, tx, hy);
-    out = Slider{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by),
-                 std::min(fx, tx), std::max(fx, tx), hx};
-    return true;
-}
-
 void TFT_eSPI::forgetFocus() {
-    slider_ = SliderMark{};
     for (FocusMark& m : focus_) m.valid = false;
     focusFill_ = FocusFill{};
 }
@@ -175,6 +137,7 @@ static const char* iconName(TFT_eSPI::Icon icon) {
         case TFT_eSPI::Icon::Phone: return "phone";
         case TFT_eSPI::Icon::Rotate: return "rotate";
         case TFT_eSPI::Icon::Settings: return "gear";
+        case TFT_eSPI::Icon::Search: return "search";
     }
     return "";
 }
@@ -209,6 +172,10 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
             bool holdsAnother = false;
             for (const FocusMark& o : focus_) {
                 if (!o.valid || &o == &m) continue;
+                /* Only a smaller card is held: of two drawn one inside the
+                 * other -- a game's icon on its tile on the splash -- each has
+                 * the other's centre, and neither was a stop (issue 179). */
+                if (static_cast<int32_t>(o.w) * o.h >= static_cast<int32_t>(m.w) * m.h) continue;
                 const int32_t cx = o.x + o.w / 2;
                 const int32_t cy = o.y + o.h / 2;
                 if (cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h) holdsAnother = true;
@@ -229,9 +196,8 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
         logicalToFrame(t.x + t.w - 1, t.bottom - 1, bx, by);
         out[count++] = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), false, "tab"};
     }
-    Slider s;
-    if (count < max && slider(s)) out[count++] = FocusBox{s.x0, s.y0, s.x1, s.y1, false, "slider"};
-    for (const Icon icon : {Icon::Home, Icon::Profile, Icon::Lock, Icon::Mute, Icon::Phone, Icon::Rotate, Icon::Settings}) {
+    for (const Icon icon : {Icon::Home, Icon::Profile, Icon::Search, Icon::Lock, Icon::Mute, Icon::Phone, Icon::Rotate,
+                            Icon::Settings}) {
         const IconTrack* t = iconTrack(icon);
         if (!t || count >= max) continue;
         /* The player's name is a button as wide as the name, not as the room

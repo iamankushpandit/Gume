@@ -97,11 +97,10 @@ void Board::tickAudio() {
 }
 
 uint8_t Board::volume() {
-    if (!volumeCached_) {
+    if (!volumeLevel_.known()) {
         uint8_t stored = prefs_.getUChar("sndVol", AUDIO_VOLUME_DEFAULT);
         if (stored > AUDIO_VOLUME_MAX) stored = AUDIO_VOLUME_MAX;
-        cachedVolume_ = stored;
-        volumeCached_ = true;
+        volumeLevel_.know(stored);
     }
     /* A volume set outside Braino -- Android's volume keys -- becomes the
      * setting, so Settings shows the level the speaker is at. Not handed
@@ -110,19 +109,22 @@ uint8_t Board::volume() {
     uint8_t outside = 0;
     if (HostI2s::takeOutsideVolume(outside)) {
         if (outside > AUDIO_VOLUME_MAX) outside = AUDIO_VOLUME_MAX;
-        if (outside != cachedVolume_) {
-            cachedVolume_ = outside;
+        if (outside != volumeLevel_.value()) {
+            volumeLevel_.set(outside);
             prefs_.putUChar("sndVol", outside);
             Serial.printf("[audio] volume %u%%, set on the device\n", (unsigned)outside);
         }
     }
-    return cachedVolume_;
+    return volumeLevel_.value();
 }
 
 void Board::setVolume(uint8_t percent) {
     if (percent > AUDIO_VOLUME_MAX) percent = AUDIO_VOLUME_MAX;
-    cachedVolume_ = percent;
-    volumeCached_ = true;
+    volumeLevel_.set(percent);
     prefs_.putUChar("sndVol", percent);
+    applyVolume(percent);
+}
+
+void Board::applyVolume(uint8_t percent) {
     if (codecUp) applyCodecVolume(percent);
 }

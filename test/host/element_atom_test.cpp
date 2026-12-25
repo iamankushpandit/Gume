@@ -25,6 +25,7 @@
 // every family's tint reads at 7:1 or better under the ink onFill() picks.
 #include "ElementAtom.h"
 #include "ElementGroups.h"
+#include "ElementMarks.h"
 #include "ElementData.h"
 
 #include <cmath>
@@ -81,6 +82,112 @@ static double luminance(ElementGroups::Rgb c) {
 }
 static double contrast(double a, double b) {
     return a > b ? (a + 0.05) / (b + 0.05) : (b + 0.05) / (a + 0.05);
+}
+
+/* The marks of the gases and the liquids, on the squares they are drawn on:
+ * the small board's both ways up, the 4-inch board's and a television's. */
+static void checkMarks() {
+    using namespace ElementMarks;
+    /* `x0`..`y1` is where the symbol's letters are. */
+    struct Square { int16_t w, h; float scale; int16_t x0, y0, x1, y1; };
+    const Square squares[] = {
+        {16, 14, 1.0f, 2, 3, 13, 10}, {12, 18, 1.0f, 0, 5, 11, 12},
+        {24, 19, 1.333f, 6, 8, 17, 15}, {32, 28, 2.0f, 6, 10, 26, 20}, {64, 42, 3.0f, 16, 12, 48, 25},
+    };
+    for (const Square& q : squares) {
+        int count[2] = {}, top[2] = {};
+        for (int s = 0; s < 2; ++s) {
+            const Shape shape = s == 0 ? Shape::Gas : Shape::Liquid;
+            for (int16_t y = 0; y < q.h; ++y) {
+                int along = 0;
+                for (int16_t x = 0; x < q.w; ++x) {
+                    CHECK(!covers(Shape::None, x, y, q.w, q.h, q.scale), "a solid is plain");
+                    if (!covers(shape, x, y, q.w, q.h, q.scale)) continue;
+                    ++count[s];
+                    ++along;
+                    if (y < q.h / 2) ++top[s];
+                    CHECK(!(x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1), "%dx%d: over the symbol", q.w, q.h);
+                    const int16_t deep = shape == Shape::Gas ? y : static_cast<int16_t>(q.h - 1 - y);
+                    CHECK(deep < depth(shape, q.scale), "%dx%d: a row that is not drawn", q.w, q.h);
+                }
+                if (s == 1 && y == q.h - 1) CHECK(along == q.w, "%dx%d: a gap in the pool", q.w, q.h);
+            }
+        }
+        /* Apart by place and shape: one in the top corner, one along the foot. */
+        CHECK(count[0] >= 15 && top[0] == count[0], "%dx%d: a gas's corner is %d pixels", q.w, q.h, count[0]);
+        CHECK(count[1] > q.w && top[1] == 0, "%dx%d: a liquid's pool is %d pixels", q.w, q.h, count[1]);
+    }
+}
+
+/* The line round each family, on the whole chart: on every side where another
+ * family or nobody is, on no other, and closed at every corner. */
+static void checkBoundaries() {
+    using namespace ElementMarks;
+    const auto family = [](int col, int row, int own) -> uint8_t {
+        if ((row > 7) != (own > 7)) return NOBODY;   // the two rows below stand on their own
+        for (uint8_t i = 0; i < ELEMENT_ATOM_COUNT; ++i) {
+            if (ELEMENTS[i].col == col && ELEMENTS[i].row == row) return ELEMENTS[i].category;
+        }
+        return NOBODY;
+    };
+    const auto around = [&](const ElementFact& e) {
+        Around a{};
+        for (int dy = 0; dy < 3; ++dy) {
+            for (int dx = 0; dx < 3; ++dx) a.at[dy][dx] = family(e.col + dx - 1, e.row + dy - 1, e.row);
+        }
+        return a;
+    };
+    int lines = 0;
+    for (uint8_t i = 0; i < ELEMENT_ATOM_COUNT; ++i) {
+        const ElementFact& e = ELEMENTS[i];
+        const Around a = around(e);
+        const uint8_t g = edges(a);
+        const int across[4][3] = {{TOP, 0, -1}, {RIGHT, 1, 0}, {BOTTOM, 0, 1}, {LEFT, -1, 0}};
+        for (const auto& s : across) {
+            const bool on = g & s[0];
+            const uint8_t near = family(e.col + s[1], e.row + s[2], e.row);
+            CHECK(on == (near != e.category), "%s: side %d", e.symbol, s[0]);
+            lines += on;
+        }
+        /* A side with a line has it to both its corners, and the square at
+         * the other end of a corner says the same of it. */
+        CHECK(!(g & TOP) || (corner(a, 0, 0) && corner(a, 1, 0)), "%s: open at the top", e.symbol);
+        CHECK(!(g & RIGHT) || (corner(a, 1, 0) && corner(a, 1, 1)), "%s: open at the right", e.symbol);
+        CHECK(!(g & BOTTOM) || (corner(a, 0, 1) && corner(a, 1, 1)), "%s: open at the foot", e.symbol);
+        CHECK(!(g & LEFT) || (corner(a, 0, 0) && corner(a, 0, 1)), "%s: open at the left", e.symbol);
+        for (uint8_t j = 0; j < ELEMENT_ATOM_COUNT; ++j) {
+            const ElementFact& o = ELEMENTS[j];
+            const int dx = o.col - e.col, dy = o.row - e.row;
+            if ((o.row > 7) != (e.row > 7) || dx < 0 || dx > 1 || dy < -1 || dy > 1 || (dx == 0 && dy != 1)) continue;
+            const Around b = around(o);
+            for (int cx = dx; cx <= 1; ++cx) {
+                for (int cy = dy > 0 ? 1 : 0; cy <= (dy < 0 ? 0 : 1); ++cy) {
+                    CHECK(corner(a, cx, cy) == corner(b, cx - dx, cy - dy), "%s and %s: their corner", e.symbol, o.symbol);
+                }
+            }
+        }
+    }
+    CHECK(lines > 100, "%d sides have a line", lines);
+
+    /* A full paint's lines are those same sides, each once. */
+    Grid grid;
+    memset(&grid, NOBODY, sizeof(grid));
+    for (uint8_t i = 0; i < ELEMENT_ATOM_COUNT; ++i) grid.at[gridRow(ELEMENTS[i].row)][ELEMENTS[i].col] = ELEMENTS[i].category;
+    uint8_t across[GRID_ROWS][GRID_COLS] = {}, along[GRID_ROWS][GRID_COLS] = {};
+    int runs = 0;
+    ElementMarks::lines(grid, [&](bool down, uint8_t gap, uint8_t first, uint8_t last) {
+        ++runs;
+        CHECK(first >= 1 && first <= last && last < (down ? GRID_ROWS : GRID_COLS) - 1, "run %d leaves the chart", runs);
+        for (uint8_t i = first; i <= last; ++i) ++(down ? along[i][gap] : across[gap][i]);
+    });
+    for (uint8_t i = 0; i < ELEMENT_ATOM_COUNT; ++i) {
+        const ElementFact& e = ELEMENTS[i];
+        const uint8_t g = edges(around(e)), r = gridRow(e.row), c = e.col;
+        CHECK(across[r - 1][c] == !!(g & TOP) && across[r][c] == !!(g & BOTTOM) && along[r][c - 1] == !!(g & LEFT) &&
+                  along[r][c] == !!(g & RIGHT), "%s: a full paint's lines are not its own", e.symbol);
+    }
+    CHECK(runs < 70, "a full paint draws %d lines", runs);
+    printf("a full paint draws %d lines\n", runs);
 }
 
 int main() {
@@ -196,6 +303,9 @@ int main() {
         CHECK(ElementGroups::holds(ElementGroups::ofFamily(ELEM_NOBLE), ELEMENTS[i].category, ELEMENTS[i].state), "Ne noble");
         CHECK(!ElementGroups::holds(ElementGroups::SOLID, ELEMENTS[i].category, ELEMENTS[i].state), "Ne no solid");
     }
+
+    checkMarks();
+    checkBoundaries();
 
     bool picked[ElementGroups::COUNT] = {};
     for (uint8_t slot = 0; slot < ElementGroups::COUNT; ++slot) {

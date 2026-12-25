@@ -642,6 +642,9 @@ void MirabbleGame::update(AppContext& host, const TouchPoint& touch) {
         Ui::clearBoardStops();
     } else {
         /* The rack is pressed with the board and is live with it. */
-        Ui::setBoardStops(boardArea(), boardLive(), rackArea());
+        /* The other side's turn: stops that take no press (issue 180). */
+        const bool waits = (phase_ == Phase::Computer || phase_ == Phase::Remote) &&
+                           mode_ != Mode::Waiting && !watch_.cardShown();
+        Ui::setBoardStops(boardArea(), Ui::boardNow(boardLive(), waits), rackArea());
     }
 }

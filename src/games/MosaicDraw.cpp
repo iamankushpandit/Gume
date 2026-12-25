@@ -501,12 +501,15 @@ void MosaicGame::drawStatus(Ui::Renderer& tft) {
         const int16_t w = static_cast<int16_t>(b.w - 8);
         uint8_t n = Ui::wrapLines(tft, status2, w, Ui::Type::Text, lines, 1);
         tft.setTextColor(Ui::text());
+        /* Above End game there is room for two lines of Latin letters and
+         * one of Hindi's, which carry marks above and below (issue 175). */
+        const uint8_t most = Lang::above(Ui::Type::Caption) + Lang::below(Ui::Type::Caption) > 0 ? 1 : 2;
         if (n <= 1) {
             tft.drawString(lines[0], b.x + b.w / 2, b.y + 29, 2);
         } else {
-            n = Ui::wrapLines(tft, status2, w, Ui::Type::Caption, lines, 2);
+            n = Ui::wrapLines(tft, status2, w, Ui::Type::Caption, lines, most);
             const int16_t step = max<int16_t>(9, Lang::lineHeight(Ui::Type::Caption));
-            for (uint8_t i = 0; i < n && i < 2; ++i) {
+            for (uint8_t i = 0; i < n && i < most; ++i) {
                 tft.drawString(lines[i], b.x + b.w / 2, b.y + 23 + i * step, Ui::Type::Caption);
             }
         }
@@ -514,14 +517,22 @@ void MosaicGame::drawStatus(Ui::Renderer& tft) {
         drawEndButton(tft);
         return;
     }
-    uint8_t n = Ui::wrapLines(tft, status2, static_cast<int16_t>(b.w - 10), Ui::Type::Text, lines, 2);
-    uint8_t font = 2;
+    /* As many lines as their pitch fits under the first line: two of Text
+     * and three of Caption for Latin letters, as the box always held, and
+     * one and two for Hindi's, whose second line of Text sat on the box's
+     * foot (issue 175). A message longer than that many lines of Text is
+     * set in Caption, as a long one always was. */
+    const int16_t room = static_cast<int16_t>(b.y + b.h - (b.y + 24));
     int16_t pitch = max<int16_t>(15, Lang::lineHeight(Ui::Type::Text));
-    if (n > 2) {
-        n = Ui::wrapLines(tft, status2, static_cast<int16_t>(b.w - 10), Ui::Type::Caption, lines, 3);
+    const uint8_t textLines = static_cast<uint8_t>(max<int16_t>(1, room / pitch));
+    uint8_t n = Ui::wrapLines(tft, status2, static_cast<int16_t>(b.w - 10), Ui::Type::Text, lines, textLines);
+    uint8_t font = 2;
+    if (n > textLines) {
         font = 1;
         pitch = max<int16_t>(10, Lang::lineHeight(Ui::Type::Caption));
-        if (n > 3) n = 3;
+        const uint8_t most = static_cast<uint8_t>(min<int16_t>(3, max<int16_t>(1, room / pitch)));
+        n = Ui::wrapLines(tft, status2, static_cast<int16_t>(b.w - 10), Ui::Type::Caption, lines, most);
+        if (n > most) n = most;
     }
     tft.setTextColor(Ui::text());
     const int16_t top = static_cast<int16_t>(b.y + 24 + (font == 2 && n == 1 ? 8 : 0));

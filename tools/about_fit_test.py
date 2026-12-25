@@ -28,8 +28,12 @@ on any of these kinds:
   under    a button, or the next line's ground, drawn over part of it
   outline  across the panel's outline
 
-`cut` and `short` -- a text shortened to fit, with or without a mark -- are
-listed and do not fail: a commit or an address is fitted on purpose.
+`cut` and `short` -- a text shortened to fit, with or without a mark -- fail
+when what was shortened is words: a game's sentence beside its name, or any
+other line of words, is drawn on two lines or said in fewer words, never cut
+(issue 199: on a 320 panel "Timed runs, or Practice with n." was what was left
+of a sentence). A text with no space in it -- a commit, an address, a
+network's code -- is fitted on purpose, and is listed without failing.
 
 Consoles do not all show the same About, so it is turned three times over:
 
@@ -200,6 +204,19 @@ def kind(line):
     return words[2] if len(words) > 2 and words[1] == "[fit]" else ""
 
 
+SHORTENED = ("cut", "short")
+WHAT = re.compile(r'\[fit\] \w+ font=\d+ by=-?\d+ "([^"]*)"')
+
+
+def cut_words(line):
+    """A line of words shortened to fit: issue 199. A text with no space in
+    it is a commit, an address or a code, which is fitted on purpose."""
+    if kind(line) not in SHORTENED:
+        return False
+    m = WHAT.search(line)
+    return bool(m) and " " in m.group(1).strip()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("binary", help="the PC build's braino")
@@ -218,10 +235,12 @@ def main():
             for language in args.languages.split(","):
                 found, at, total = walk(args.binary, panel, language, console, args.shots)
                 totals[console, panel, language] = total
-                bad = [line for line in found if kind(line) in FAILING]
+                bad = [line for line in found if kind(line) in FAILING or cut_words(line)]
+                cut = sum(1 for line in bad if cut_words(line))
                 noted = len(found) - len(bad)
                 print(f"{console} {panel} {language}: {at} of {total} screens, "
-                      f"{len(bad)} misplaced, {noted} shortened to fit", flush=True)
+                      f"{len(bad) - cut} misplaced, {cut} sentences cut, "
+                      f"{noted} fitted on purpose", flush=True)
                 for line in bad:
                     print("  " + line)
                 failed += bad
@@ -241,9 +260,10 @@ def main():
                   "where it is not true, or was this built without games from a card or the test hooks?")
             failed.append("page counts")
     if failed:
-        print(f"FAIL: {len(failed)} problems: texts drawn where they should not be, or pages not turned")
+        print(f"FAIL: {len(failed)} problems: texts drawn where they should not be, sentences cut, "
+              "or pages not turned")
         return 1
-    print("ok: no About text on a control, under an outline or over other words")
+    print("ok: no About text on a control, under an outline or over other words, and no sentence cut")
     return 0
 
 

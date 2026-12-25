@@ -81,13 +81,23 @@ void launcher(Board::LayoutMode mode, int16_t w, int16_t h) {
     using namespace LauncherLayout;
     const Rect none{0, 0, 0, 0};
     const bool tall = mode == Board::LayoutMode::Vertical;
-    const Rect name = profileRect(mode, w);
-    /* A name of any length, down to none. */
-    for (int16_t nameW = 0; nameW <= name.w; nameW = static_cast<int16_t>(nameW + 6)) {
-        const int16_t nameEnd = static_cast<int16_t>(name.x + nameW);
+    /* A name of any length, down to none, and the console's ID beside or above
+     * it while the beacon is on. */
+    for (int16_t nameW = 0; nameW <= 99; nameW = static_cast<int16_t>(nameW + 6)) {
+        HeaderMeasures m;
+        m.timeW = 39;
+        m.batteryW = phones ? 0 : 28;
+        m.nameTextW = nameW;
+        m.nameCaptionW = static_cast<int16_t>(nameW * 6 / 11);
+        m.idW = beacon ? 32 : 0;
+        setHeaderMeasures(m);
+        const HeaderLayout::Layout& head = header(mode, w);
+        const Rect name{head.name.x, head.name.y, head.name.w, head.name.h};
+        const Rect id{head.id.x, head.id.y, head.id.w, head.id.h};
+        const int16_t nameEnd = static_cast<int16_t>(name.x + name.w);
         const int16_t copyEnd = 10 + COPYRIGHT_W;
-        const Rect r = NoticePlace::launcher(tall, w, h, nameEnd > copyEnd ? nameEnd : copyEnd,
-                                             10 + MARK_W, headerDividerX(mode, w),
+        const Rect r = NoticePlace::launcher(tall, w, h, NoticePlace::leftPartEnd(mode, w, nameEnd, copyEnd),
+                                             10 + MARK_W, groupLeft(mode, w),
                                              headerHeight(mode)).r;
         onPanel("the launcher", r, w, h);
         clear("Prev", r, pagerPrevRect(w, h), w, h);
@@ -97,7 +107,8 @@ void launcher(Board::LayoutMode mode, int16_t w, int16_t h) {
         clear("the phone", r, phoneRect(mode, w), w, h);
         clear("the rotation lock", r, rotateRect(mode, w), w, h);
         clear("the gear", r, gear ? gearRect(mode, w) : none, w, h);
-        clear("the player's name", r, Rect{name.x, name.y, nameW, name.h}, w, h);
+        clear("the player's name", r, name, w, h);
+        clear("the console's ID", r, id, w, h);
         for (uint8_t letters = 0; letters <= 27; letters = static_cast<uint8_t>(letters + 9)) {
             const int16_t rail = railWidth(mode, w, h, letters);
             clear("the letters", r, railArea(mode, w, h, rail), w, h);
@@ -110,22 +121,32 @@ void launcher(Board::LayoutMode mode, int16_t w, int16_t h) {
 
 void picker(int16_t w, int16_t h) {
     using namespace LauncherLayout;
-    const Rect r = NoticePlace::markRow(w, 10 + MARK_W, 27);
+    const PlayerBubbles::Box b = PlayerBubbles::noticeBox(w, h, pickerLockRect(w, h).x);
+    const Rect r{b.x, b.y, b.w, b.h};
     onPanel("the player picker", r, w, h);
-    clear("the picker's padlock", r, pickerLockRect(w), w, h);
-    clear("the picker's speaker", r, pickerSpeakerRect(w), w, h);
-    clear("the picker's phone", r, pickerPhoneRect(w), w, h);
-    clear("the picker's rotation lock", r, pickerRotateRect(w), w, h);
+    clear("the picker's padlock", r, pickerLockRect(w, h), w, h);
+    clear("the picker's speaker", r, pickerSpeakerRect(w, h), w, h);
+    clear("the picker's phone", r, pickerPhoneRect(w, h), w, h);
+    clear("the picker's rotation lock", r, pickerRotateRect(w, h), w, h);
+    PlayerBubbles::Look look;      // the administrator's: every place, a pencil beside each
+    look.pencils = look.done = true;
+    look.widest = 60;
     for (uint8_t i = 0; i < PlayerBubbles::PLACES; ++i) {
-        const PlayerBubbles::Place p = PlayerBubbles::place(i, w, h, true);
+        const PlayerBubbles::Place p = PlayerBubbles::place(i, w, h, look, true);
         const PlayerBubbles::Box c = p.cell;
         clear("a player", r, Rect{c.x, c.y, c.w, c.h}, w, h);
         clear("a pencil", r, Rect{static_cast<int16_t>(p.px - p.pr), static_cast<int16_t>(p.py - p.pr),
                                   static_cast<int16_t>(2 * p.pr + 1), static_cast<int16_t>(2 * p.pr + 1)}, w, h);
     }
     /* The note about Guest's scores has the picker's header, and its place. */
-    const PlayerBubbles::Box ok = PlayerBubbles::noteOk(w, h);
-    clear("the OK of Guest's note", r, Rect{ok.x, ok.y, ok.w, ok.h}, w, h);
+    for (uint8_t lines = 1; lines <= 3; ++lines) {
+        const PlayerBubbles::Box ok = PlayerBubbles::noteOk(w, h, pickerSignsWidth(w), lines);
+        clear("the OK of Guest's note", r, Rect{ok.x, ok.y, ok.w, ok.h}, w, h);
+        ++looked;      // and on the panel, with air under it
+        if (!(ok.y >= 0 && ok.y + ok.h <= h - 8 && ok.x >= 0 && ok.x + ok.w <= w) && ++failures <= 20) {
+            std::printf("FAIL %dx%d: the OK of Guest's note at %d,%d in %u lines\n", w, h, ok.x, ok.y, lines);
+        }
+    }
 }
 
 /* The pages Profiles opens from the picker. */

@@ -159,11 +159,15 @@ void hostExit(int code) {
     /* Takes the beacon off the air and joins the HCI reader. A reader still
      * running when statics are destroyed aborts the program. */
     NimBLEDevice::deinit();
+    /* A level stepped by its minus or plus and not stored yet is stored as
+     * it stands: the one setting that waits (Board::settleLevels()). */
+    app.board().settleLevels();
     HostScreenPower::restore();
     HostPlatform::shutdown();
     std::fflush(stdout);   // not every stream: the console thread holds stdin
     /* Not std::exit(): the firmware's tasks run on threads nobody joins, and
      * destroying the screens and the board under them aborts the program.
-     * Settings are on the card the moment they change, so nothing is owed. */
+     * Settings are on the card the moment they change, and a stepped level
+     * was settled above, so nothing is owed. */
     std::_Exit(code);
 }

@@ -174,6 +174,7 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
         add(LauncherLayout::phoneRect(mode, w));
         add(LauncherLayout::rotateRect(mode, w));
         if (Ui::settingsShown()) add(LauncherLayout::gearRect(mode, w));   // the admin's only
+        add(LauncherLayout::searchRect(mode, w));                         // while the letters are off
         return n;
     }
     Rect lock{}, speaker{};
@@ -181,10 +182,10 @@ int BrainoApp::selectorTargets(Focus::Target* out, int max) {
         add(lock);
         if (Board::hasSound()) add(speaker);
         Rect phone{};
-        activeGame_->headerPhone(w, phone);
+        activeGame_->headerPhone(w, h, phone);
         add(phone);
         Rect rotate{};
-        activeGame_->headerRotate(w, rotate);
+        activeGame_->headerRotate(w, h, rotate);
         add(rotate);
         return n;
     }

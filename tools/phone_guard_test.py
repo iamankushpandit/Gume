@@ -143,7 +143,7 @@ def look(console: wt.Console) -> tuple:
     """What is on the screen: its name, the join card or group game over it,
     which control is selected, and every control with where it is."""
     s = console.state
-    return (s["screen"], s["stage"], s["sel"], s.get("slide", 0),
+    return (s["screen"], s["stage"], s["sel"],
             tuple((b["n"], tuple(b["b"])) for b in s["boxes"]))
 
 
@@ -153,21 +153,21 @@ def told_apart(before: tuple, after: tuple) -> str:
         return f"the screen went from {before[0]!r} to {after[0]!r}"
     if before[1] != after[1]:
         return f"what covers the screen went from {before[1]} to {after[1]}"
-    old, new = [n for n, _ in before[4]], [n for n, _ in after[4]]
+    old, new = [n for n, _ in before[3]], [n for n, _ in after[3]]
     if old != new:
         return f"the controls went from {old[:12]} to {new[:12]}"
-    for (name, was), (_, now) in zip(before[4], after[4]):
+    for (name, was), (_, now) in zip(before[3], after[3]):
         if was != now:
             return f"the control {name!r} went from {was} to {now}"
-    return f"the selection went from {before[2]} to {after[2]}, or the slider from {before[3]} to {after[3]}"
+    return f"the selection went from {before[2]} to {after[2]}"
 
 
 def clocks_own(before: tuple, after: tuple) -> bool:
     """Whether all that changed is a clock drawn on the screen, which turns by
     itself: its cards are boxes with no name. Settings plays the flip clock on
     its Power tab."""
-    named = [[b for b in looked[4] if b[0] not in ("", "AM", "PM")] for looked in (before, after)]
-    return before[:4] == after[:4] and named[0] == named[1]
+    named = [[b for b in looked[3] if b[0] not in ("", "AM", "PM")] for looked in (before, after)]
+    return before[:3] == after[:3] and named[0] == named[1]
 
 
 def try_everything(console: wt.Console, phone: Phone):
@@ -235,7 +235,9 @@ def ask(walk: wt.Walk, *lines: str):
 
 
 def on_pad(walk: wt.Walk) -> bool:
-    return walk.s["screen"] in ("Profiles", "Setup") and all(walk.find(d) >= 0 for d in "0123456789")
+    """A PIN pad on a screen that has one: the picker, the setup, Settings."""
+    return walk.s["screen"] in ("Profiles", "Setup", "Settings") and \
+        all(walk.find(d) >= 0 for d in "0123456789")
 
 
 def open_pad(walk: wt.Walk) -> bool:
@@ -453,11 +455,11 @@ def a_quiz(walk: Watched, stranger: Phone):
     walk.wait(lambda: stranger.state("phase") == "buzz", 20)
     # An answer is marked, with every button where it was, and the next moves
     # on to another question: other words on them.
-    question = [name for name, _ in look(console)[4]]
+    question = [name for name, _ in look(console)[3]]
     for _ in range(5):
         if not buzz_and_answer(walk, stranger):
             return
-        if walk.wait(lambda: [name for name, _ in look(console)[4]] != question, 3):
+        if walk.wait(lambda: [name for name, _ in look(console)[3]] != question, 3):
             break
     else:
         walk.fail("five answers in a quiz pressed nothing")
@@ -808,6 +810,89 @@ def slow(binary: str, tmp: Path) -> list[str]:
     return walk.failures
 
 
+def editing(binary: str, tmp: Path) -> list[str]:
+    """Issue 188: a phone's remote edits nobody without the PIN, and neither
+    Set up again nor Change admin PIN opens without it. With the
+    administrator in use, a pencil pressed from a phone by key or by touch
+    brings the PIN pad, never a player's menu; with a player in use the
+    picker has no pencil and no Add Player, and a touch where they stood, or
+    a letter typed, change nothing the cable can see."""
+    console, walk, phone = start(binary, tmp / "editing")
+    try:
+        walk.at("The administrator's picker, from a phone")
+        if not open_pad(walk):
+            return walk.failures
+        walk.pin(RIGHT)
+        walk.wait_screen("Launcher")
+        walk.home()
+        walk.picker()
+        spots = [walk.pencil("Ben"), walk.pencil("Admin")]
+        add = walk.find("Add Player")
+        if None in spots or add < 0:
+            walk.fail(f"the administrator has no pencils or no Add Player ({walk.names()})")
+            return walk.failures
+        spots.append(walk.boxes[add]["b"])
+        w, h = laid_out(console)
+        for way in ("keys", "touch"):
+            for spot in spots:
+                walk.press_box(way, spot)
+                if not on_pad(walk) or walk.find("Remove") >= 0 or walk.find("Q") >= 0:
+                    walk.fail(f"a pencil or Add Player by the phone's {way} opened "
+                              f"{walk.names()[:12]} without the PIN")
+                    return walk.failures
+                walk.c.press("back")
+                walk.wait(lambda: walk.find("Guest") >= 0, 3.0)
+        walk.at("A player's picker, from a phone")
+        walk.choose("Ben")
+        walk.wait_screen("Launcher")
+        walk.home()
+        walk.picker()
+        if walk.find("Add Player") >= 0 or walk.pencil("Ben") or walk.pencil("Admin"):
+            walk.fail(f"Ben's picker has a pencil or Add Player ({walk.names()})")
+        for spot in spots:
+            walk.press_box("touch", spot)
+            phone.send("text Z")         # a letter typed; Enter would choose the bubble the ring is on
+            walk.c.settle(0.4)
+            # Now a player's own cell may reach there (issue 187): choosing a player,
+            # or the pad that asks for the administrator's PIN, is all it may do.
+            if walk.find("Remove") >= 0 or walk.find("Q") >= 0 or "gear" in walk.names(True):
+                walk.fail(f"a phone's touch where a pencil stood opened {walk.names()[:12]} for Ben")
+                break
+            if on_pad(walk):
+                walk.c.press("back")
+                walk.wait(lambda: walk.find("Guest") >= 0, 3.0)
+            elif walk.s["screen"] != "Profiles":
+                walk.home()
+                walk.picker()
+        walk.at("Settings' PINs, from a phone")
+        walk.be("Admin", admin=True)
+        if walk.admin_tab("Set up again"):
+            walk.choose("Set up again")
+            if not walk.wait_screen("Setup") or not on_pad(walk):
+                walk.fail(f"Set up again from a phone opened with no PIN ({walk.names()[:12]})")
+            walk.choose("Close")
+            walk.wait_screen("Settings")
+            walk.choose("Change admin PIN")
+            for _ in range(2):          # the new PIN's pad would store this
+                for line in ("text 2", "text 4", "text 6", "text 8", "enter"):
+                    phone.send(line)
+                walk.c.settle(1.5)
+            walk.c.press("back")
+            if not console.ask("unlock 0000").startswith("ok"):
+                walk.fail(f"a phone changed the PIN without the present one: {console.reply!r}")
+            ask(walk, "lock")
+        ask(walk, "unlock 0000")
+        names = re.findall(r'\bp\d="([^"]*)"', console.ask("profiles"))
+        ask(walk, "lock")
+        if any(n not in ("Admin", "Ben") for n in names):
+            walk.fail(f"a phone changed the players: {console.reply!r}")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    stop(console, walk)
+    return walk.failures
+
+
 def codes(binary: str, tmp: Path) -> list[str]:
     """The television's code: three wrong ones, from two phones between them,
     and even the right one waits; and a phone that never got it right still
@@ -1128,7 +1213,7 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
             return walk.failures
         if not in_settings(walk, "Reset device"):
             return walk.failures
-        # By way of the control above it: an arrow sideways on the slider slides it.
+        # By way of the control above it, the language, rather than the brightness's minus and plus.
         if not (walk.go("< English >") and walk.choose("Reset device") and walk.go("Tap to ERASE")):
             return walk.failures
         practice = data / "files" / "p1-math"
@@ -1136,7 +1221,13 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
         practice.write_bytes(b"a week of sums")
         held = kept_open()
         console.lines.clear()
-        console.restarts(lambda: console.press("ok", 0.12))
+        console.press("ok")
+        if not walk.wait(lambda: on_pad(walk), 5.0):
+            walk.fail(f"Tap to ERASE asks for no PIN ({walk.names()[:12]})")
+            return walk.failures
+        for d in "0000":
+            walk.choose(d)
+        console.restarts(lambda: walk.choose("OK"))
         walk.admin = False
         if practice.exists() or not overwritten(held):
             walk.fail("what the console held before can still be read off the card")
@@ -1432,7 +1523,7 @@ def dark(binary: str, tmp: Path) -> list[str]:
 
 SCENARIOS = {"unpaired": unpaired, "three": three, "batch": batch, "early": early, "gate": gate, "queued": queued,
              "late": late, "slow": slow, "codes": codes, "seat": seat, "card": card, "moved": moved,
-             "forgotten": forgotten, "session": session, "dark": dark}
+             "forgotten": forgotten, "session": session, "dark": dark, "editing": editing}
 
 
 def prepare(binary: str, folder: Path) -> list[str]:

@@ -48,6 +48,7 @@ void WasmFiles::describe(Found& f, const char* name, uint32_t bytes) {
     }
     f.needs = listing.needs;
     f.betterWith = listing.betterWith;
+    f.version = listing.version;
     f.memoryKb = listing.memoryKb;
     snprintf(f.title, sizeof(f.title), "%s", listing.title);
     snprintf(f.subtitle, sizeof(f.subtitle), "%s", listing.subtitle);

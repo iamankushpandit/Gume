@@ -325,10 +325,14 @@ class Console:
             self.tap("name", header=True)
             self.wait_screen("Profiles")
         self.tap("Admin")
+        self.type_pin()
+        return self.wait_screen("Launcher") and self.box("gear", header=True) is not None
+
+    def type_pin(self):
+        """The administrator's PIN on the pad that is up."""
         for _ in range(4):
             self.tap("0")
         self.tap("OK")
-        return self.wait_screen("Launcher") and self.box("gear", header=True) is not None
 
     def lock_and_wake(self):
         """The padlock, a press to wake it, and the hold that unlocks it."""
@@ -793,6 +797,9 @@ def giving_run(program, work):
     c.tap("name", header=True)
     c.wait_screen("Profiles")
     c.tap("", beside="Tester")
+    # Changing a player asks for the PIN once a visit, the administrator too.
+    expect("the pencil beside a player asks for the PIN", c.box("OK") is not None, c.names())
+    c.type_pin()
     c.tap("Games")
     for _ in range(16):
         c.tap("Next", hold=120)

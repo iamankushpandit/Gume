@@ -61,6 +61,7 @@ void BrainoApp::endAdminSessionUnderPlay(uint32_t nowMs) {
 }
 
 void BrainoApp::enterScreenSaver() {
+    board_.settleLevels();
     noticeOffPanel();
     endAdminSessionForIdle();
     board_.setRgbColor(0, 140, 255);
@@ -79,6 +80,7 @@ void BrainoApp::enterScreenSaver() {
 }
 
 void BrainoApp::enterSleep() {
+    board_.settleLevels();
     noticeOffPanel();
     endAdminSessionForIdle();
     if (view_ == View::Game) {

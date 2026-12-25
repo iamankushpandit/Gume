@@ -12,12 +12,13 @@
   Braino! as the whole device on Android. The activity is the system's own
   NativeActivity, which loads libbraino.so - src/ compiled unchanged - and
   runs it, subclassed only to pass on the Home key (BrainoActivity.java).
-  hasCode="true" for that and four more small classes in java/...:
+  hasCode="true" for that and six more small classes in java/...:
   BrainoBle.java, the Bluetooth API's callbacks, which only Java can
   implement; BrainoScreen.java, which hands the screen to Android while
   Braino sleeps; BrainoHotspot.java, a hotspot for phones on a tablet with
-  HDMI and no network; and BrainoCards.java, the removable volumes a card's
-  games are on.
+  HDMI and no network; BrainoCards.java, the removable volumes a card's
+  games are on; and BrainoKiosk.java with BrainoAdmin.java, which keep the
+  tablet on Braino (docs/ANDROID-KIOSK.md).
 
   HOME makes Braino the device's home screen: what it boots into, and what
   every way back leads to. Nothing else is installed for the player to reach.
@@ -103,5 +104,22 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- The device owner, for the full kiosk: named by `adb shell dpm
+             set-device-owner` and by nothing in Braino, which never makes
+             itself the owner. It asks for no policy
+             (res/xml/device_admin.xml) and adds no permission: only the
+             system may send it anything (BIND_DEVICE_ADMIN). -->
+        <receiver
+            android:name="io.github.iamankushpandit.braino.BrainoAdmin"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

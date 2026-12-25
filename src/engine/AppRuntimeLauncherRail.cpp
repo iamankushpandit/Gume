@@ -219,20 +219,17 @@ bool LauncherApp::scrubRail(GameHost& host, const TouchPoint& touch) {
  * the same console, held two ways, looked like two products. Now every label
  * is measured against the tiles of both orientations -- the panel as it is
  * and turned a quarter -- and each kind of label takes the largest size at
- * which all of its kind fit in both. Uniform across the grid, across the
+ * which all of them fit in both. Uniform across the grid, across the
  * pages and across a turn of the console; complete rather than large.
  *
- * Two sizes for a title (font 4, font 2 -- font 2 doubled read as shouting on
- * the Portal+ in landscape, so 26px is the top) and two for a
- * subtitle (font 2, font 1), largest first. A subtitle may take two lines in
- * either orientation. The log says, once per layout, what held
- * each kind below its largest size. */
+ * The title and the subtitle are chosen together, as a pair of the type
+ * scale (TileText::PAIRS): Display over Text, or Text over Caption, so the
+ * name always stands a step above its subtitle. They were chosen apart, and
+ * a tablet lying down set both in Text (issue 193). Font 2 doubled is not
+ * offered: it read as shouting on the Portal+ in landscape, so 26px is the
+ * top. A subtitle may take two lines in either orientation. The log says,
+ * once per layout, which app held the larger pair, and by what. */
 LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
-    static constexpr TextStyle TITLES[] = {{4, 1}, {2, 1}};
-    static constexpr TextStyle SUBS[] = {{2, 1}, {1, 1}};
-    constexpr uint8_t TITLE_COUNT = sizeof(TITLES) / sizeof(TITLES[0]);
-    constexpr uint8_t SUB_COUNT = sizeof(SUBS) / sizeof(SUBS[0]);
-
     Ui::Renderer& tft = host.display();
     const int16_t w = static_cast<int16_t>(tft.width());
     const int16_t h = static_cast<int16_t>(tft.height());
@@ -261,6 +258,7 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
     mix(static_cast<uint32_t>(w) << 16 | static_cast<uint16_t>(h));
     mix(static_cast<uint32_t>(Lang::current()) << 8 | total);
     mix(own ? (tallNow ? 3u : 2u) : 1u);
+    mix(LauncherLayout::lettersShown() ? 5u : 4u);   // the tiles' width
     for (uint8_t i = 0; i < total; ++i) {
         mix(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&host.launcherEntry(i))));
     }
@@ -278,65 +276,47 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
         rooms[roomCount++] = Room{tall, static_cast<int16_t>(tall ? t.w - 6 : t.w * 0.66f - 4), t.h};
     }
 
-    Styles out;
-    const char* titleHeldBy = nullptr;
-    uint8_t ti = 0;
-    for (; ti < TITLE_COUNT; ++ti) {
-        const TextStyle s = TITLES[ti];
-        if (ti + 1 == TITLE_COUNT) break;   // the smallest is the floor
-        bool fits = true;
+    /* The title and the subtitle are one choice, a pair from
+     * TileText::PAIRS: the largest of which every title and every subtitle
+     * fits, in every room. What held the larger pair is said once, for the
+     * log: which app, and whether its name or its subtitle. */
+    const char* heldBy = nullptr;
+    const char* heldWhat = "";
+    auto fits = [&](const TileText::Sizes& pair) {
+        const TextStyle title{pair.title, 1};
+        const TextStyle s{pair.sub, 1};
         for (uint8_t k = 0; k < roomCount; ++k) {
             const Room& r = rooms[k];
             /* Room for the subtitle under it in landscape; in portrait the
              * icon above and two subtitle lines below share the tile. */
-            if (r.tall ? s.height() > r.tileH / 4 : s.height() + 8 + 12 > r.tileH) fits = false;
-        }
-        tft.setTextSize(s.size);
-        for (uint8_t i = 0; fits && i < total; ++i) {
-            const AppDefinition& e = host.launcherEntry(i);
-            for (uint8_t k = 0; k < roomCount; ++k) {
-                const Room& r = rooms[k];
-                if (tft.textWidth(Lang::tr(e.title()), s.font) > r.textW) {
-                    fits = false;
-                    titleHeldBy = e.id();
-                    break;
-                }
-            }
-        }
-        if (fits) break;
-    }
-    out.title = TITLES[ti < TITLE_COUNT ? ti : TITLE_COUNT - 1];
-
-    const char* subHeldBy = nullptr;
-    uint8_t si = 0;
-    for (; si < SUB_COUNT; ++si) {
-        const TextStyle s = SUBS[si];
-        if (si + 1 == SUB_COUNT) break;
-        bool fits = true;
-        for (uint8_t k = 0; k < roomCount; ++k) {
-            const Room& r = rooms[k];
+            if (r.tall ? title.height() > r.tileH / 4 : title.height() + 8 + 12 > r.tileH) return false;
             /* The title and two subtitle lines; in landscape 4px between
              * them and 8px clear of the tile's edges, as drawn. */
-            const int16_t need = r.tall ? static_cast<int16_t>(out.title.height() + 2 * (s.height() + 2))
-                                        : static_cast<int16_t>(out.title.height() + 4 +
-                                                               2 * s.height() + 2 * s.size + 8);
-            if (r.tall ? need > r.tileH * 52 / 100 : need > r.tileH) fits = false;
+            const int16_t need = r.tall ? static_cast<int16_t>(title.height() + 2 * (s.height() + 2))
+                                        : static_cast<int16_t>(title.height() + 4 + 2 * s.height() + 2 * s.size + 8);
+            if (r.tall ? need > r.tileH * 52 / 100 : need > r.tileH) return false;
         }
-        tft.setTextSize(s.size);
-        for (uint8_t i = 0; fits && i < total; ++i) {
+        for (uint8_t i = 0; i < total; ++i) {
             const AppDefinition& e = host.launcherEntry(i);
             for (uint8_t k = 0; k < roomCount; ++k) {
                 const Room& r = rooms[k];
+                if (tft.textWidth(Lang::tr(e.title()), title.font) > r.textW) {
+                    if (!heldBy) { heldBy = e.id(); heldWhat = " (its name)"; }
+                    return false;
+                }
                 if (!subtitleFits(tft, Lang::tr(e.subtitle()), r.textW, true, s.font)) {
-                    fits = false;
-                    subHeldBy = e.id();
-                    break;
+                    if (!heldBy) { heldBy = e.id(); heldWhat = " (its subtitle)"; }
+                    return false;
                 }
             }
         }
-        if (fits) break;
-    }
-    out.sub = SUBS[si < SUB_COUNT ? si : SUB_COUNT - 1];
+        return true;
+    };
+    tft.setTextSize(1);
+    const TileText::Sizes pair = TileText::PAIRS[TileText::choosePair(fits)];
+    Styles out;
+    out.title = TextStyle{pair.title, 1};
+    out.sub = TextStyle{pair.sub, 1};
     tft.setTextSize(1);
     /* The smallest sizes are taken whether they fit or not, and a tall
      * language's three lines can be taller than a landscape tile on a 240px
@@ -353,12 +333,11 @@ LauncherApp::Styles LauncherApp::chooseStyles(GameHost& host, uint8_t total) {
                             (static_cast<uint32_t>(Lang::current()) << 12);
     if (logKey != loggedScaleKey_) {
         loggedScaleKey_ = logKey;
-        Serial.printf("[launcher] %dx%d%s: titles font %u x%u%s%s, subtitles font %u x%u%s%s%s\n",
+        Serial.printf("[launcher] %dx%d%s: titles font %u x%u, subtitles font %u x%u%s%s%s%s\n",
                       static_cast<int>(w), static_cast<int>(h), own ? " (this way up only)" : "",
                       static_cast<unsigned>(out.title.font), static_cast<unsigned>(out.title.size),
-                      titleHeldBy ? ", held by " : "", titleHeldBy ? titleHeldBy : "",
                       static_cast<unsigned>(out.sub.font), static_cast<unsigned>(out.sub.size),
-                      subHeldBy ? ", held by " : "", subHeldBy ? subHeldBy : "",
+                      heldBy ? ", held by " : "", heldBy ? heldBy : "", heldBy ? heldWhat : "",
                       out.wideLines == 2 ? "" : out.wideLines == 1 ? ", one line in landscape" : ", none in landscape");
     }
     return out;

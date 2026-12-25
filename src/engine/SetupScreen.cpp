@@ -10,6 +10,7 @@
 #include "SetupScreen.h"
 
 #include "hal/BleBeacon.h"
+#include "hal/ScreenPin.h"
 #include "hal/ScreenTurns.h"
 #include "ui/Keypad.h"
 #include "ui/Lang.h"
@@ -44,6 +45,10 @@ SetupFlow::Facts SetupScreen::facts(Board& board) const {
      * naming finds the same answer it was asked under. */
     f.nearby = BleBeacon::enabled() && board.nearbyEnabled();
     f.cards = takesCards();
+    f.noLetters = !board.lettersShown();
+    /* Not asked of a tablet whose device owner Braino is: that one is kept
+     * on Braino whatever is answered, and only Settings gives it back. */
+    f.pins = ScreenPin::available() && !ScreenPin::owned();
     return f;
 }
 
@@ -65,6 +70,11 @@ void SetupScreen::start(SetupFlow::Mode mode, Board& board) {
         }
         case SetupFlow::Mode::Again:
             reach(board, SetupFlow::first(facts(board)));
+            /* Its steps rename, add and remove players, give them games and
+             * change the PIN, so it asks for the PIN as it opens, 0000 too:
+             * the administrator left in Settings is no evidence of who holds
+             * the console now. */
+            if (SetupFlow::asksPinToSetUpAgain()) openPin(Pane::Gate);
             return;
         case SetupFlow::Mode::Tour:
             reach(board, Step::Tour);
@@ -76,7 +86,8 @@ void SetupScreen::start(SetupFlow::Mode mode, Board& board) {
  * back from the Wi-Fi or the Nearby screen. */
 void SetupScreen::begin(GameHost& host) {
     want_ = Want::None;
-    dragging_ = false;
+    heldCell_ = NO_CELL;
+    repeat_.release();
     peerLookMs_ = 0;
     if (onStep(Step::NearbyNames)) watchPeers(host);   // what Nearby named, at once
     markFullDirty();
@@ -91,7 +102,8 @@ SetupScreen::Want SetupScreen::take() {
 void SetupScreen::show(Pane pane) {
     pane_ = pane;
     page_ = 0;
-    dragging_ = false;
+    heldCell_ = NO_CELL;
+    repeat_.release();
     note_ = nullptr;
     Ui::clearOverlayStops();
     /* What the footer says of its Next, which it says again as it is drawn. */
@@ -156,6 +168,7 @@ void SetupScreen::skip(GameHost& host) {
 void SetupScreen::goBack(GameHost& host) {
     switch (pane_) {
         case Pane::Gate:
+            if (mode_ == SetupFlow::Mode::Again) want_ = Want::Return;
             return;
         case Pane::Leave:
         case Pane::Pin:
@@ -192,7 +205,9 @@ void SetupScreen::goBack(GameHost& host) {
 /* The way out of the whole setup. Only a first run is asked whether it means
  * it: there is nothing else to lose by leaving. */
 void SetupScreen::pressLeave(GameHost& host) {
-    if (onStep(Step::Tour) && mode_ != SetupFlow::Mode::Tour) {
+    if (pane_ == Pane::Gate && mode_ == SetupFlow::Mode::Again) {
+        want_ = Want::Return;            // nothing was changed: back where it came from
+    } else if (onStep(Step::Tour) && mode_ != SetupFlow::Mode::Tour) {
         go(host, Step::Finish);
     } else if (pane_ == Pane::Step && mode_ == SetupFlow::Mode::First) {
         show(Pane::Leave);
@@ -339,14 +354,7 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
         watchPeers(host);
         if (step_ != Step::NearbyNames) return;     // gone on: a press was for what was there
     }
-    if (dragging_) {
-        if (touch.down) {
-            dragSlider(host, touch.x);
-        } else {
-            dragging_ = false;
-        }
-        return;
-    }
+    if (holdSlider(host, touch)) return;
     if (!touch.justPressed) return;
     if (onStep(Step::Tour)) {
         updateTour(host, touch);
@@ -356,12 +364,10 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
      * closer together than the slop round them, the last one is as close to
      * the footer, and on a panel 240 wide so are the footer's own buttons. */
     if (pressCell(host, touch.x, touch.y, 0)) return;
+    /* The bar between the minus and the plus shows the level and takes no
+     * touch, nor lends one to the buttons beside it (issue 185). */
     Rect slider;
-    if (sliderRect(host, slider) && slider.contains(touch.x, touch.y, 0)) {
-        dragging_ = true;
-        dragSlider(host, touch.x);
-        return;
-    }
+    if (sliderRect(host, slider) && slider.contains(touch.x, touch.y, 0)) return;
     if (pane_ == Pane::Name) {
         const int16_t w = static_cast<int16_t>(host.display().width());
         const int16_t h = static_cast<int16_t>(host.display().height());

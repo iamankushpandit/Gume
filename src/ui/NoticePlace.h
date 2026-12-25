@@ -54,9 +54,21 @@ struct Launcher {
     Rect r;
 };
 
+/* Where the header's left part ends, for launcher()'s `textEnd`: the name's
+ * button, the copyright, or the console's ID, which stands beside the name on
+ * a wide panel while the beacon is on. A notice that did not know of the ID
+ * was drawn over it. */
+inline int16_t leftPartEnd(Board::LayoutMode mode, int16_t w, int16_t nameEnd, int16_t copyEnd) {
+    const HeaderLayout::Box& id = LauncherLayout::header(mode, w).id;
+    int16_t end = nameEnd > copyEnd ? nameEnd : copyEnd;
+    if (!id.empty() && id.right() > end) end = id.right();
+    return end;
+}
+
 /* The launcher's. In landscape the header's empty space, from `textEnd` --
- * where the player's name or the copyright under it ends -- to the status
- * icons' hairline. Where that is too narrow, and held upright, the middle of
+ * where the player's name, the copyright under it or the console's ID ends
+ * (leftPartEnd()) -- to what
+ * the console says and does (LauncherLayout::groupLeft()). Where that is too narrow, and held upright, the middle of
  * the pager row; and upright on a panel too narrow for that, the mark's row. */
 inline Launcher launcher(bool tall, int16_t w, int16_t h, int16_t textEnd, int16_t markEnd,
                          int16_t dividerX, int16_t headerH) {

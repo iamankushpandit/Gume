@@ -10,6 +10,7 @@
 #include "AppRuntime.h"
 
 #include "engine/NearbyPlay.h"
+#include "games/SettingsApp.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
 
@@ -64,7 +65,11 @@ void BrainoApp::startSetup(SetupFlow::Mode mode) {
     /* A first run whose PIN has been chosen already -- the power went half
      * way, or the console was put down -- asks for it before anything else,
      * and nobody is the administrator until it is given. */
-    board_.setActiveProfile(setup_.asksPin() ? Board::GUEST_INDEX : board_.adminProfileIndex());
+    board_.setActiveProfile(mode == SetupFlow::Mode::First && setup_.asksPin()
+                                ? Board::GUEST_INDEX
+                                : board_.adminProfileIndex());
+    /* Set up again's PIN is asked of the administrator still in use, so that
+     * closing it goes back to Settings as it was; nothing passes it unasked. */
     showSetup();
 }
 
@@ -109,6 +114,11 @@ void BrainoApp::settleSetup() {
             return;
         case SetupScreen::Want::Leave:
             closeSetup();
+            return;
+        case SetupScreen::Want::Return:
+            setupOpen_ = false;
+            SettingsApp::openOnAdminTab();   // where Set up again was pressed
+            launch(appById("settings"));
             return;
     }
 }

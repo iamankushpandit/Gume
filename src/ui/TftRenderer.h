@@ -59,6 +59,10 @@ public:
     bool drawCapsulesArt(const float* pieces, uint16_t count, uint16_t colour) override {
         return PanelArt::drawCapsules(tft_, pieces, count, colour);
     }
+    int16_t finePixels() override { return PanelArt::finePixels(tft_); }
+    void drawFineRow(int32_t x, int32_t y, uint16_t* colours, uint16_t count) override {
+        if (!PanelArt::drawFineRow(tft_, x, y, colours, count)) Renderer::drawFineRow(x, y, colours, count);
+    }
     bool drawPictureArt(uint8_t picture, float x, float y, float w, float h, float grow,
                         uint16_t colour) override {
         return PanelArt::drawPicture(tft_, picture, x, y, w, h, grow, colour);

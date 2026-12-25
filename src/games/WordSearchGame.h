@@ -13,9 +13,11 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "WordPictures.h"
 #include "WordSearchCourse.h"
 #include "WordSearchNoList.h"
 #include "WordSearchTurns.h"
+#include "WordSearchScratch.h"
 #include "catalog/GameListings.h"
 
 /* Find every word hidden in a grid of letters. A word is marked by its two
@@ -67,8 +69,9 @@ private:
     /* Two players: a word of player 1's, of player 2's, a letter in one of
      * each, and the line each is marking. */
                           Mark1, Mark2, MarkBoth, Held1, Held2, Stale };
-    /* The line over two players' grid. */
-    enum class Say : uint8_t { Turn, Crooked, Check, Short, Already, Found, Extra, NoWord, Hint };
+    /* The line over two players' grid. Rule is what a visit's first game
+     * says until its first letter is held. */
+    enum class Say : uint8_t { Turn, Rule, Crooked, Check, Short, Already, Found, Extra, NoWord, Hint };
 
     static constexpr uint8_t NONE = 0xFF;
 
@@ -84,6 +87,7 @@ private:
     void finishNoList(AppContext& host);
     void updateNoListDone(AppContext& host, const TouchPoint& touch);
     Look lookOfNoList(uint8_t row, uint8_t col) const;
+    void drawFindCount(Ui::Renderer& tft) const;
     void drawFindRow(Ui::Renderer& tft, uint8_t row) const;
     void renderPanelNoList(Ui::Renderer& tft);
     void updateResult(AppContext& host, const TouchPoint& touch);
@@ -95,14 +99,15 @@ private:
     void pick(AppContext& host, uint8_t from, uint8_t to);
     void puzzleDone(AppContext& host);
     void hint(AppContext& host);
-    /* The found word's picture, on a card over the grid (WordSearchCard.cpp). */
-    bool cardUp() const { return cardPicture_ != nullptr; }
-    void openCard(uint16_t word);
-    bool tickCard(const TouchPoint& touch, uint32_t now);
-    void closeCard(uint32_t now);
-    Rect cardRect() const;
-    bool underCard(uint8_t row, uint8_t col) const;
-    void drawCard(Ui::Renderer& tft);
+    /* The found word's picture, scratched free in each of its boxes
+     * (WordSearchPictures.cpp). */
+    bool picturesUp() const { return picture_ != nullptr; }
+    void openPictures(uint16_t word, uint8_t from, uint8_t to);
+    void openPictures(const WordSearch::Placed& word);
+    uint8_t pictureBox(uint8_t cell) const;
+    bool tickPictures(const TouchPoint& touch, uint32_t now);
+    void closePictures(uint32_t now);
+    void drawPictures(Ui::Renderer& tft);
 
     /* Geometry, from the puzzle's shape; every rectangle derives from these. */
     WordSearch::Layout layout() const;
@@ -137,7 +142,10 @@ private:
     void drawMessage(Ui::Renderer& tft) const;
     void drawCheck(Ui::Renderer& tft) const;
     void renderPanelTwo(Ui::Renderer& tft);
-    void drawChoose(Ui::Renderer& tft) const;
+    /* The way in (WordSearchStart.cpp): a card for each way to play, and
+     * the picture on it. */
+    void drawChoose(AppContext& host) const;
+    void drawWay(Ui::Renderer& tft, uint8_t way, const Rect& r, int16_t box) const;
     void drawResult(Ui::Renderer& tft) const;
 
     /* The canvas this frame has: 320x240, or 240x320 in portrait. Read from
@@ -166,22 +174,25 @@ private:
     uint32_t hintUntil_ = 0;
     uint32_t until_ = 0;           // when a finished puzzle gives way
 
-    /* The card: the word on it, its picture's bytes (nullptr while there is
-     * no card), when it opened, and how much of it there should be and is. */
-    uint16_t cardWord_ = 0;
-    const uint8_t* cardPicture_ = nullptr;
-    uint32_t cardStart_ = 0;
-    uint8_t cardParts_ = 0;
-    bool cardBlink_ = false;
-    uint8_t drawnParts_ = 0;
-    bool drawnBlink_ = false;
-    bool drawnCard_ = false;
+    /* The word being scratched: its picture's bytes (nullptr while there is
+     * none), its cells, when it was found, and how many
+     * strokes there should be and which there are. drawing_ is the picture read
+     * out of its bytes, about 2 KB, kept so that no stroke reads it again; the
+     * games share one arena as big as the largest, so it costs no RAM. */
+    const uint8_t* picture_ = nullptr;
+    WordSearch::Run pictureRun_ = {0, 1, 0};
+    uint32_t pictureStart_ = 0;
+    uint8_t strokesDue_ = 0;
+    WordSearch::Scratched scratched_;
+    WordPictures::Drawing drawing_;
 
     /* Two players. given_ is the words the line now shown red gave away,
      * liftedAt_ when a drag's finger came up: its line is judged
      * LIFT_GRACE_MS later, unless the finger is back. */
     bool two_ = false;
     bool noList_ = false;
+    bool ruled_ = false;           // Rule has been said, this visit
+    uint8_t last_ = 0;             // the way played last, from 1; 0 for none
     WordSearch::Finds finds_;
     WordSearch::Match match_;
     Say say_ = Say::Turn;

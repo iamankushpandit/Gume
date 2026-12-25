@@ -236,7 +236,7 @@ named("touch calibration", 2, 312, "Tap and hold the top-left target",
       "Tap and hold the right target", "Tap and hold the bottom target")
 named("a Carry on? button", 1, 124, "Carry on", "New game", "Join", "Not now")
 named("the Carry on? screen", 2, 300, "Carry on?")
-named("the lock screen's button", 2, 190, "Hold to unlock")
+named("the lock screen's button", 2, 190, "Hold to unlock", "Press OK to unlock")
 # The first-time setup's first page and its last, where Next reads Start or
 # Finish and has Skip's empty place to grow over (SetupFooter.h's grown()). The
 # four buttons under every other step are in STRIPS.
@@ -249,8 +249,12 @@ named("the Compatibility screen's second heading", 2, 150, "This console has it"
 named("a need on the Compatibility screen", 2, 226, "Drawing with a finger",
       "Dragging with a finger", "Quick taps on the screen", "A keyboard to type on",
       "A colour screen", "A fast screen", "Other consoles nearby")
-named("the Compatibility screen", 2, WIDE, "You can play it on:", "Every kind of console",
-      "A touchscreen console", "A Raspberry Pi with a phone", "An Anbernic RG40XX V")
+named("the Compatibility screen", 2, WIDE, "It was removed to optimize this console.",
+      "It is now available on:", "You can play it on:", "Every kind of console",
+      "A touchscreen console", "An Anbernic RG40XX V")
+# This one may take a second line there.
+named("the Compatibility screen", 2, WIDE,
+      "A Raspberry Pi connected to a TV, driven by a phone", lines=2)
 # The narrowest card of the tour, beside the letters: SetupTour.cpp's
 # tourButton().
 named("the tour's Back or Next", 1, 37, "Back", "Next")

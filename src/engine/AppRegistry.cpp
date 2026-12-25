@@ -267,6 +267,10 @@ uint8_t AppDefinition::launcherIndex() const {
     return metadata != nullptr ? metadata->launcherIndex : 0xFF;
 }
 
+uint8_t AppDefinition::version() const {
+    return metadata != nullptr ? metadata->version : 0;
+}
+
 /* A system app is off by default: a player sees About, Nearby, Profiles or
  * Scores only once the admin has ticked it for them. See visible(). */
 bool AppDefinition::defaultVisible() const {
@@ -307,11 +311,15 @@ const char* AppDefinition::refusal() const {
 #if GUME_CARD_GAMES
     if (WasmShelf::holds(*this)) return WasmShelf::refusalOf(*this);
 #endif
-    if (!built()) return Lang::key("It was left out of this console");
+    if (!built()) return Lang::key("It was removed to optimize this console.");
     return nullptr;
 }
 
 bool AppDefinition::built() const {
+#if GUME_CARD_GAMES
+    /* A card game's code is its own file's, whatever its folder is called. */
+    if (WasmShelf::holds(*this)) return true;
+#endif
     return metadata == nullptr || GameBuild::has(id());
 }
 

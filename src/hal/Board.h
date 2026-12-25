@@ -18,7 +18,9 @@
 #include "BoardConfig.h"
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
+#include "hal/LevelSlide.h"
 #include "hal/PlayerLook.h"
+#include "hal/ScreenPin.h"
 #include "hal/Sound.h"
 #include "hal/StartLevels.h"
 #include "hal/TouchTypes.h"
@@ -295,6 +297,22 @@ public:
     void setSoundEnabled(bool on);
     uint8_t volume();
     void setVolume(uint8_t percent);
+    /* A press of the minus or the plus beside the volume or the brightness,
+     * in Settings or the setup: one step (LevelSlide::stepped()), applied at
+     * once and stored once, by tickLevels() when the presses have stopped or
+     * the finger lifts after holding, or by settleLevels() on the way out
+     * (issue 185, LevelSlide.h). `held` is a step a button held down made.
+     * False when the level was already at that end. setVolume() and
+     * setBrightness() store at once, as they always did: the device's own
+     * keys, the serial console. volume() and brightness() answer the level
+     * as applied. */
+    bool stepVolume(bool up, bool held = false);
+    bool stepBrightness(bool up, bool held = false);
+    /* Every frame, from the loop: stores a level the presses have left. */
+    void tickLevels(uint32_t nowMs, bool fingerDown);
+    /* Stores whatever a press still owes: the screen left, the saver,
+     * sleep, the lock, the program ending. */
+    void settleLevels();
 
     /* Whether this board can make a sound at all. Distinct from the mute
      * switch: a muted console could be unmuted, a board with no audio path
@@ -427,8 +445,8 @@ public:
     void setSetupStage(uint8_t stage);
     /* Backlight brightness as a percentage. The floor is deliberately well
      * above zero: at very low duty the panel is unreadable, and a player who
-     * dragged it to the bottom would have no way to see the control to undo
-     * it. The slider's full travel maps to BRIGHTNESS_MIN..100, and 100 is
+     * took it to the bottom would have no way to see the control to undo
+     * it. The level's whole range is BRIGHTNESS_MIN..100, and 100 is
      * the level of a console with none stored. BRIGHTNESS_MEDIUM is stored in
      * a new one as it starts (hal/StartLevels.h). */
     static constexpr uint8_t BRIGHTNESS_MIN = 25;
@@ -539,6 +557,12 @@ public:
 
     bool wakeLockEnabled();
     void setWakeLockEnabled(bool enabled);
+    /* Whether the launcher shows its A to Z letters (issue 207). On by
+     * default; off, the rail goes and its search moves into the header. The
+     * console's, like the theme, and RAM-mirrored because every launcher
+     * paint and press asks it. */
+    bool lettersShown();
+    void setLettersShown(bool shown);
     /* Which screen saver runs: a Savers::Style, stored as its number. Global
      * and RAM-mirrored like the rest of the idle settings; Board does not
      * know the styles, so it stores whatever it is given and Savers decides
@@ -575,6 +599,14 @@ public:
      * every poll. */
     bool deepSleepEnabled();
     void setDeepSleepEnabled(bool enabled);
+
+    /* Whether the administrator wants the tablet kept on Braino
+     * (ScreenPin): not asked yet, yes or no. Global like every device
+     * setting, meaningful only where ScreenPin::available(), and cleared by
+     * a factory reset like the rest. RAM-mirrored because Settings' Admin
+     * tab reads it as it draws. In BoardKiosk.cpp. */
+    ScreenPin::Choice screenPinChoice();
+    void setScreenPinChoice(ScreenPin::Choice choice);
 
     /* Panel sleep. Backlight to zero and the controller to its low-power
      * state; the CPU stays up so touch still wakes it. This is NOT
@@ -1008,8 +1040,12 @@ private:
      * it, and it never changes while the device is up. */
     char cachedDeviceId_[20] = {0};
     bool cachedWakeLock_ = true;
+    bool lettersCached_ = false;
+    bool cachedLetters_ = true;
     bool deepSleepCached_ = false;
     bool cachedDeepSleep_ = false;
+    bool screenPinCached_ = false;
+    ScreenPin::Choice cachedScreenPin_ = ScreenPin::Choice::Unasked;
     bool ntpEnabledCached_ = false;
     bool cachedNtpEnabled_ = true;
     bool ntpResyncCached_ = false;
@@ -1031,8 +1067,12 @@ private:
     void loadPeerNames();
     bool soundCached_ = false;
     bool cachedSound_ = true;
-    bool volumeCached_ = false;
-    uint8_t cachedVolume_ = AUDIO_VOLUME_DEFAULT;
+    /* The volume and the brightness, as applied, with what a step of their
+     * minus and plus still owes storage. The brightness was an NVS read on
+     * every call. */
+    LevelSlide::Level volumeLevel_;
+    LevelSlide::Level brightLevel_;
+    void applyVolume(uint8_t percent);   // per backend: BoardAudioBackend.cpp, host/src/HostAudio.cpp
     bool adminIdxCached_ = false;
     uint8_t cachedAdminIdx_ = 0;
     bool adminPinCached_ = false;

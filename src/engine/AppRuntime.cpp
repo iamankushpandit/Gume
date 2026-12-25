@@ -15,11 +15,13 @@
 #include <math.h>
 #include "engine/NearbyPlay.h"
 #include "hal/BleBeacon.h"
+#include "hal/LevelSlide.h"
 #include "hal/Clock.h"
 #include "hal/PhoneLink.h"
 #include "hal/PowerMonitor.h"
 #include "hal/PanelSize.h"
 #include "hal/ScreenOrientation.h"
+#include "hal/ScreenPin.h"
 #include "hal/ScreenTurns.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
@@ -96,6 +98,7 @@ void BrainoApp::begin() {
     s_settingsBoard = &board_;
     s_settingsApp = &appById("settings");
     Ui::setSettingsShownQuery(settingsOpenToPlayer);
+    LauncherLayout::setLettersShownQuery([]() { return s_settingsBoard == nullptr || s_settingsBoard->lettersShown(); });
     s_runtime = this;
     Ui::setTopBarNoticeQuery([]() -> const char* {
         return s_runtime != nullptr ? s_runtime->topBarNotice() : nullptr;
@@ -170,6 +173,14 @@ void BrainoApp::begin() {
      * that lands while it draws is (TouchSwallow.h). */
     touchSwallow_.read(board_.pollTouch().down, millis());
     firstScreen(hadPlayers);
+    /* Keep the tablet on Braino if the administrator said so, or always as
+     * its device owner (src/hal/ScreenPin.h). Android takes the pin once
+     * Braino is in front, and asks its own question unless Braino is the
+     * owner. Nothing on a board or a Linux console. */
+    if (ScreenPin::available() &&
+        (ScreenPin::owned() || board_.screenPinChoice() == ScreenPin::Choice::Yes)) {
+        ScreenPin::pin(true);
+    }
 
     /* The console introduces itself. Synthesised from a phoneme table in
      * BoardAudio.cpp rather than played from a clip -- there is no audio file
@@ -210,6 +221,13 @@ void BrainoApp::loop() {
 #endif
     board_.tickRadioDuty();   // a no-op unless the station is on demand
     board_.tickRgb();
+    /* A level stepped by its minus or plus is stored a second after the
+     * last step, or as a finger that held a button lifts (issue 185): the
+     * raw finger, since a swallowed one is still on the glass, or a key
+     * the selector is pressing with. Its press is put into `touch` only
+     * below, so it is asked here as last frame left it; the release it
+     * makes is seen a frame late, which is one frame of a second. */
+    board_.tickLevels(nowMs, LevelSlide::pressing(rawTouch.down, selectorPressing()));
     /* Releases the BLE controller once Wi-Fi is down, when switching the
      * beacon off had to leave it up to avoid a coexistence-teardown panic. */
     BleBeacon::tickRadio();
@@ -438,6 +456,21 @@ void BrainoApp::loop() {
 #else
         const uint8_t selectorJobs = 0;
 #endif
+        /* Which control a press is on, asked after the selector has put its
+         * own touch in the frame's place and never before: worked out above
+         * it, the d-pad's press on the padlock and the speaker was lost
+         * (launcher_header_test.cpp holds the order). On the launcher's header
+         * the controls stand close together, and a press is the nearest one's
+         * (LauncherLayout::pressAt()). */
+        const bool onLauncher = activeGame_ == &launcher_;
+        const LauncherLayout::Press headerPress =
+            onLauncher && touch.justPressed
+                ? LauncherLayout::pressAt(board_.layoutMode(), static_cast<int16_t>(renderer_.width()),
+                                          launcher_.nameButton(), touch.x, touch.y)
+                : LauncherLayout::Press::None;
+        const auto pressed = [&](LauncherLayout::Press what, const Rect& r, int16_t slop) {
+            return onLauncher ? headerPress == what : r.w > 0 && r.contains(touch.x, touch.y, slop);
+        };
         const bool powerLock = keys.power() || (selectorJobs & SELECTOR_LOCK) != 0;
         const bool homeKey = !powerLock &&
                              (boot.justPressed || (selectorJobs & SELECTOR_HOME) != 0);
@@ -507,29 +540,28 @@ void BrainoApp::loop() {
         /* The phone control, taken before its neighbour: the speaker's slop
          * reaches over the phone's near edge, and what is drawn under a
          * finger wins. Past its own edge the slop is shared as ever. */
-        } else if (touch.justPressed && phoneButton.w > 0 && phoneButton.contains(touch.x, touch.y, 0)) {
+        } else if (touch.justPressed && pressed(LauncherLayout::Press::Phone, phoneButton, 0)) {
             PhoneLink::open();
         /* The rotation lock likewise: the last control, its neighbour's slop
          * reaching over its near edge. */
-        } else if (touch.justPressed && rotateButton.w > 0 &&
-                   rotateButton.contains(touch.x, touch.y, 0)) {
+        } else if (touch.justPressed && pressed(LauncherLayout::Press::Rotate, rotateButton, 0)) {
             toggleRotationLock();
         /* An empty rect is a screen showing no padlock (Game::headerControls),
          * and with the slop it would still catch the corner. */
-        } else if (touch.justPressed && lockButton.w > 0 &&
-                   lockButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (touch.justPressed &&
+                   pressed(LauncherLayout::Press::Lock, lockButton, TOUCH_HIT_SLOP)) {
             lockAndSleepNow();
         /* Mute is consumed up here for the same reason Home, the gear and
          * Lock are: a tap that also reached the screen would press whatever
          * sat under the speaker, and the player would find it done. */
-        } else if (touch.justPressed && Board::hasSound() && speakerButton.w > 0 &&
-                   speakerButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (touch.justPressed && Board::hasSound() &&
+                   pressed(LauncherLayout::Press::Speaker, speakerButton, TOUCH_HIT_SLOP)) {
             toggleMute();
-        } else if (touch.justPressed && phoneButton.w > 0 &&
-                   phoneButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (touch.justPressed &&
+                   pressed(LauncherLayout::Press::Phone, phoneButton, TOUCH_HIT_SLOP)) {
             PhoneLink::open();
-        } else if (touch.justPressed && rotateButton.w > 0 &&
-                   rotateButton.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        } else if (touch.justPressed &&
+                   pressed(LauncherLayout::Press::Rotate, rotateButton, TOUCH_HIT_SLOP)) {
             toggleRotationLock();
         } else if (activeAppIsPlayable() && !activeApp_->followsLayout) {
             /* Below the chrome, a fixed-canvas game hit-tests against its own
@@ -749,6 +781,7 @@ void BrainoApp::leaveActiveGame() {
         return;
     }
     const char* leaving = Watchdog::context();
+    board_.settleLevels();   // a level stepped and not stored yet is stored now
     /* A join request belongs to the visit it was made for: taken, or not,
      * it goes when that screen does (settleCarryOn() sets it afresh). */
     asking_join_ = false;
@@ -771,6 +804,7 @@ void BrainoApp::leaveActiveGame() {
     Ui::setLockStops(Rect{0, 0, 0, 0});
     Ui::setPageOn(Rect{0, 0, 0, 0});
     Ui::setNextStop(Rect{0, 0, 0, 0});
+    Ui::screenChanged();   // for a selector, which must not go by the title
     Watchdog::noteScreenLeft(leaving, heapAtLaunch_);
     applyPlayerLook();   // the player may have changed: theme before the next paint
 }

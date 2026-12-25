@@ -31,6 +31,8 @@
  *   title = Flags
  *   subtitle = Flags of the world.
  *   blurb = Name the country from its flag.
+ *   version = 2                 the game's own version, 1..255, shown on its
+ *                               opening card; none: none is shown
  *   needs = colour              what it cannot be played without
  *   better-with = nearby        what it is played without
  *   memory = 64                 KB of memory it asks for; the console's cap
@@ -77,6 +79,7 @@ struct Listing {
     uint8_t needs = 0;          // PlayAbilities' bits
     uint8_t betterWith = 0;
     uint16_t memoryKb = MEMORY_DEFAULT_KB;
+    uint8_t version = 0;        // 0: the listing states none
     char sha256[65] = "";       // lower-case hex, or empty: no check asked for
     char publisher[33] = "";
     bool isSigned = false;      // a signature line was there; not verified
@@ -238,6 +241,9 @@ inline Verdict parse(const char* text, size_t len, const char* folder, Listing& 
         } else if (same(key, kn, "memory")) {
             if (!number(val, vn, num) || num == 0 || num > 0xFFFF) return Verdict::BadLine;
             out.memoryKb = static_cast<uint16_t>(num);
+        } else if (same(key, kn, "version")) {
+            if (!number(val, vn, num) || num == 0 || num > 0xFF) return Verdict::BadLine;
+            out.version = static_cast<uint8_t>(num);
         } else if (same(key, kn, "sha256")) {
             if (vn != 64) return Verdict::BadHash;
             for (size_t i = 0; i < vn; ++i) {

@@ -86,6 +86,12 @@ void drawHomeIcon(Ui::Renderer& tft, const Rect& r, uint16_t bg);
  * launcher header and at four times the size by the lock screen, so it takes
  * its proportions from the rect rather than from constants. */
 void drawLockIcon(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
+/* The sign of the administrator, in the middle of `r`: a shield with a star
+ * taken out in `bg`. Never the padlock, which turns the screen off. */
+void drawAdminSign(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
+/* Change this player: a pencil, in the middle of `r`, its cut point taken out
+ * in `bg`. */
+void drawEditSign(Ui::Renderer& tft, const Rect& r, uint16_t color, uint16_t bg);
 /* The gear: a wheel, eight teeth and a bore. `bg` is what is behind it, which
  * the bore is punched back out in. Sized by the rect -- signBox() in a
  * header, larger on the Settings tile. */
@@ -114,6 +120,7 @@ enum class Logo : uint8_t {
     BadgeMid,    // the whole artwork at two thirds: the lock screen
     Icon,        // the brain alone, beside a header row's wordmark
     IconBig,     // the brain alone, for a page corner
+    WordBig,     // the wordmark alone, 32 rows: the player picker on a larger board
 };
 
 /* `cx` is where the mark should LOOK centred. That is not the middle of its
@@ -122,6 +129,12 @@ enum class Logo : uint8_t {
  * pass `x + logoCentre(which)`. */
 void drawLogo(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t colour,
               Logo which = Logo::Badge);
+/* The same mark `zoom` times its mask's size, its left edge at `x` and its
+ * middle row at `cy`: drawn from the artwork where the platform can
+ * (ui/PanelArt.h), and from the mask in blocks where it cannot, which is why
+ * a screen asks for a zoom only on a panel no board has. */
+void drawLogoZoomed(Ui::Renderer& tft, int16_t x, int16_t cy, uint16_t colour, Logo which,
+                    float zoom);
 int16_t logoWidth(Logo which = Logo::Badge);
 int16_t logoHeight(Logo which = Logo::Badge);
 int16_t logoCentre(Logo which = Logo::Badge);
@@ -211,13 +224,14 @@ int16_t batteryBadgeWidth(Ui::Renderer& tft, int8_t percent);
  * Its upright stands on (cx, cy), SIGN_H tall and ten columns wide. */
 void drawBleBadge(Ui::Renderer& tft, int16_t cx, int16_t cy, uint16_t bg);
 
-/* THIS CONSOLE'S TAG, AS A BADGE: the Bluetooth sign and, beside it, the four
- * characters other consoles see this one as, cut out of a solid pill in the
- * sign's ink and of its height. From `x`, centred on `cy`, on the launcher
- * header's ground, which is the one place it stands. It is there to be
- * read out, not pressed, and it says so twice: solid where the player's name
- * is an outlined button, and a fill with no outline, which neither console's
- * selector takes for a control (ui/FocusRecorder.h). */
+/* The magnifier: a ring and its handle down to the right, in the sign box
+ * `r` (SIGN_H square). The launcher shows it while the letters are off. */
+void drawSearchSign(Ui::Renderer& tft, const Rect& r, uint16_t bg);
+
+/* THIS CONSOLE'S TAG: the Bluetooth sign and, beside it in small letters, the
+ * four characters other consoles see this one as. From `x`, centred on `cy`,
+ * on the launcher header's ground, which is the one place it stands. It is
+ * there to be read out, not pressed, so there is no box round it. */
 void drawConsoleTag(Ui::Renderer& tft, int16_t x, int16_t cy, const char* tag);
 int16_t consoleTagWidth(Ui::Renderer& tft, const char* tag);
 
@@ -277,7 +291,34 @@ bool wifiUp();
  * A control that lies about its range is worse than one with a shorter range. */
 void drawSlider(Ui::Renderer& tft, const Rect& r, uint8_t pct, uint8_t minPct,
                 uint8_t maxPct = 100);
-uint8_t sliderValueAt(const Rect& r, int16_t x, uint8_t minPct, uint8_t maxPct = 100);
+
+/* A level set by a minus at the left end of `row` and a plus at its right
+ * end, with drawSlider()'s bar between them showing it (issue 185, the
+ * owner's decision of 24 December 2026): the brightness and the volume, in
+ * Settings and in the first-time setup. The bar takes no touch and is no
+ * stop for a selector; the two buttons are each a fill and an outline of
+ * one rectangle, so the d-pad stops on them. A press is one step
+ * (LevelSlide.h, Board::stepVolume()). */
+constexpr int16_t LEVEL_BUTTON_W = 40;
+constexpr int16_t LEVEL_BUTTON_GAP = 8;
+Rect levelLess(const Rect& row);
+Rect levelMore(const Rect& row);
+Rect levelBar(const Rect& row);
+/* The two buttons, and the bar between them. `live` false draws all three
+ * as a control that does nothing now (muted, or not the administrator's). */
+void drawLevel(Ui::Renderer& tft, const Rect& row, uint8_t pct, uint8_t minPct,
+               uint8_t maxPct, bool live);
+/* One of them, `more` the plus: a button whose sign is two strokes, not a
+ * letter -- a "-" of the Text size in a 40 by 30 box read as a speck on the
+ * 2.8-inch panel. LEVEL_SIGN_LEN long and LEVEL_SIGN_LINE thick, centred,
+ * in the UI's own pixels like the header's signs (SIGN_H), so a platform
+ * that scales the UI scales them with it. The button still says "-" or "+",
+ * in its own fill, where the d-pad's selector, the walk and the phones read
+ * a control's name; that leaves no pixel. Settings and the setup both draw
+ * it here. */
+constexpr int16_t LEVEL_SIGN_LEN = 13;    // odd, so the plus has a middle
+constexpr int16_t LEVEL_SIGN_LINE = 3;
+void drawLevelButton(Ui::Renderer& tft, const Rect& r, bool more, uint16_t fill, uint16_t ink);
 
 /* Browser-style tab. The selected one is filled with `page` -- the colour of
  * whatever lies under the strip, the ground unless the caller says otherwise

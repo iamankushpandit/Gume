@@ -33,6 +33,7 @@
 
 #include "engine/TourCard.h"
 #include "games/PlayerBubbles.h"
+#include "ui/HeaderLayout.h"
 
 #define CHECK(cond, ...)                                             \
     do {                                                             \
@@ -59,6 +60,15 @@ static const int16_t LINE_HEIGHTS[] = {18, 20};
 /* The number that follows `first`, and then `then` after it, in a source
  * file. White space does not count, so a file can be reformatted; a number
  * that cannot be found fails the test, which must then be told where it went. */
+/* The picker the tour shows: the administrator's, every place, a pencil
+ * beside each player (ProfileApp::lookOf(host, true)). */
+static PlayerBubbles::Look adminLook() {
+    PlayerBubbles::Look look;
+    look.pencils = look.done = true;
+    look.widest = 60;
+    return look;
+}
+
 static int numberAfter(const char* path, const char* first, const char* then = "") {
     const auto packed = [](const std::string& text) {
         std::string out;
@@ -86,14 +96,27 @@ static int numberAfter(const char* path, const char* first, const char* then = "
 static const char* const LAYOUT = "src/ui/LauncherLayout.cpp";
 static const char* const PLAYERS = "src/games/ProfileApp.cpp";
 
+/* The middle of the lower row of the header's signs, from the rule that lays
+ * them out: the padlock and the speaker are in it on every console. */
+static int lowerRow(bool tall) {
+    HeaderLayout::Facts f;
+    f.tall = tall;
+    f.w = tall ? 240 : 320;
+    f.signs = HeaderLayout::signBit(HeaderLayout::Wifi) | HeaderLayout::signBit(HeaderLayout::Lock) |
+              HeaderLayout::signBit(HeaderLayout::Speaker) | HeaderLayout::signBit(HeaderLayout::Check);
+    f.timeW = 32;
+    const int cy = HeaderLayout::layout(f).lowerCy;
+    CHECK(cy > 0, "no lower row in the header, tall %d", tall ? 1 : 0);
+    return cy;
+}
+
 struct Numbers {
     /* [0] landscape, [1] portrait. */
     int header[2] = {numberAfter(LAYOUT, "LAUNCHER_HEADER_H_WIDE ="),
                      numberAfter(LAYOUT, "LAUNCHER_HEADER_H_TALL =")};
     int control = numberAfter("src/ui/Ui.h", "CONTROL_H =");
     /* Under the last row of the header's controls. */
-    int controlsEnd[2] = {numberAfter(LAYOUT, "WIDE_BOTTOM_Y =") + control,
-                          numberAfter(LAYOUT, "TALL_BADGE_Y =") + control};
+    int controlsEnd[2] = {lowerRow(false) + control / 2, lowerRow(true) + control / 2};
     int footer = numberAfter(LAYOUT, "FOOTER_H =");
     int gap = numberAfter("src/ui/LauncherLayout.h", "TILE_GAP =");
     int wideRows = numberAfter(LAYOUT, "Grid GRID_WIDE{2,");
@@ -145,14 +168,14 @@ static std::vector<Rows> ringsOf(TourPage page, const Numbers& n, int panelW, in
             break;
         case TourPage::Picker: {   // the first player, and then their pencil
             const auto p = PlayerBubbles::place(0, static_cast<int16_t>(panelW),
-                                                static_cast<int16_t>(panelH), true);
+                                                static_cast<int16_t>(panelH), adminLook(), true);
             const auto box = PlayerBubbles::ringed(p);
             rings.push_back(ring(box.y, box.h));
             break;
         }
         case TourPage::Edit: {
             const auto p = PlayerBubbles::place(0, static_cast<int16_t>(panelW),
-                                                static_cast<int16_t>(panelH), true);
+                                                static_cast<int16_t>(panelH), adminLook(), true);
             rings.push_back(ring(p.py - p.pr, 2 * p.pr + 1));
             break;
         }

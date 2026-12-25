@@ -23,8 +23,15 @@
  *           (Beside buttons the selector otherwise takes one to three plain
  *           squares for something to look at, which left a Ludo endgame with
  *           two tokens and a die unplayable from the keys.)
- *   Quiet   nothing in the rectangle is a stop: their turn, the computer
- *           thinking, a game that is over.
+ *   Waits   the other side is moving -- the computer thinking, the other
+ *           console's turn, a move being shown -- and the board will take a
+ *           press again when it is done. Its squares stay stops, as Live, so
+ *           the ring stays where the player left it; a press on one is not
+ *           acted on, because the game takes none while it is not Live
+ *           (issue 180). Quiet there put the ring on the nearest button,
+ *           and the next OK pressed New or "1 player".
+ *   Quiet   nothing in the rectangle is a stop: a game that is over, a card
+ *           over the board, an invitation not answered.
  *
  * A card put up over the board -- NearbyWatch's "Waiting for" -- is an
  * overlay: while one is up, only what is inside it is a stop. The header's
@@ -43,6 +50,12 @@ enum class StopRule : uint8_t { Unstated, Live, Quiet };
  * on-turn control stands apart from it -- Ludo's die, beside the board and
  * above a button that always works. */
 void setBoardStops(const Rect& board, bool live, const Rect& also = Rect{0, 0, 0, 0});
+enum class BoardNow : uint8_t { Quiet, Waits, Live };
+void setBoardStops(const Rect& board, BoardNow now, const Rect& also = Rect{0, 0, 0, 0});
+/* Live if `live`, else Waits if `waits`, else Quiet: how a game says it. */
+inline BoardNow boardNow(bool live, bool waits) {
+    return live ? BoardNow::Live : waits ? BoardNow::Waits : BoardNow::Quiet;
+}
 void clearBoardStops();
 void setOverlayStops(const Rect& overlay);
 void clearOverlayStops();
@@ -77,8 +90,20 @@ bool pageOn(Rect& button);
  * setPageOn(). An empty rectangle is none; the runtime clears it on every
  * screen change. */
 void setNextStop(const Rect& control);
+/** The same, for a control in the coordinates of the renderer it is drawn
+ * with: a game on the stretched canvas names it as it draws it, and the
+ * renderer says where that is on the panel. */
+void setNextStop(Renderer& drawnWith, const Rect& control);
 /** Where it is, if the screen up names one. */
 bool nextStop(Rect& control);
+/** Counts the runtime's changes of screen (BrainoApp::leaveActiveGame()).
+ * A selector tells one screen from the next by this, never by its title: a
+ * game's opening card has the game's title, and the Linux host took the two
+ * for one screen, so the ring the card had on its icon was carried into the
+ * game and went to the control nearest it -- in Number Line, whose frog hops
+ * before any answer is drawn, the header's phone. */
+void screenChanged();
+uint32_t screenEpoch();
 /** Counts the times a screen has named a control other than the one it named
  * last -- a screen naming the same one every frame does not move it. The
  * selectors move to it when this changes. */

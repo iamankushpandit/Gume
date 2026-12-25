@@ -534,15 +534,17 @@ public:
 
     /* The phone control of a screen that answers headerControls(): where it
      * draws one, or `phone` left empty where it does not (hal/PhoneLink.h). */
-    virtual void headerPhone(int16_t screenW, Rect& phone) const {
+    virtual void headerPhone(int16_t screenW, int16_t screenH, Rect& phone) const {
         (void)screenW;
+        (void)screenH;
         (void)phone;
     }
 
     /* The rotation lock of a screen that answers headerControls(), likewise:
      * where it draws one, or `rotate` left empty (hal/DevicePose.h). */
-    virtual void headerRotate(int16_t screenW, Rect& rotate) const {
+    virtual void headerRotate(int16_t screenW, int16_t screenH, Rect& rotate) const {
         (void)screenW;
+        (void)screenH;
         (void)rotate;
     }
 

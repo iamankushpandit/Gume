@@ -61,7 +61,7 @@ change to what setup downloads is a change to both, and the site's
 | ESP32 boards (the published product) | `src/hal/CLAUDE.md`, `docs/PORTING.md`, `docs/boards/` |
 | Attaky Core (ESP32-S3, the Cyber Deck Plus; a product) | `src/hal/CLAUDE.md`, `docs/boards/Attaky-Core.md` |
 | Linux: the PC build, the RG40XX V's card image and the Raspberry Pi Zero W and Zero 2 W card images | `host/CLAUDE.md` |
-| Android: the same host build as an APK, on the Meta Portal+ and the Galaxy Tab A (experimental, compiled in CI, not published) | `host/android/CLAUDE.md` |
+| Android: the same host build as an APK, on the Meta Portal+ and the Galaxy Tab A (experimental, compiled in CI, not published) | `host/android/CLAUDE.md`, `docs/ANDROID-KIOSK.md` |
 
 One `src/` builds for all of them. **`host/` adapts to `src/`, never the
 reverse**: no platform `#if` under `src/`; a difference is an interface with

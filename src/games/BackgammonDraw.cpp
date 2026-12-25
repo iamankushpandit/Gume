@@ -408,8 +408,14 @@ void BackgammonGame::drawNews(Ui::Renderer& tft) const {
              static_cast<unsigned>(Bg::pipCount(pos_, Bg::BLACK)));
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.drawString(pips, g.news.x + 2, g.news.y, 1);
+    /* Two lines of the message under the pips. drawWrappedText() draws a
+     * line only where the whole of its pitch fits, and Hindi's is 20 rows to
+     * Latin's 18, so a box of 38 held one line and the rest of the sentence
+     * was lost (issue 175). Two of its pitch: still above Roll, 2px away. */
+    const int16_t pitch = max<int16_t>(18, Lang::lineHeight(Ui::Type::Text));
     Ui::drawWrappedText(tft, tr(message_),
-                        Rect{g.news.x, static_cast<int16_t>(g.news.y + 12), g.news.w, 38},
+                        Rect{g.news.x, static_cast<int16_t>(g.news.y + 12), g.news.w,
+                             max<int16_t>(38, static_cast<int16_t>(2 * pitch))},
                         Ui::text(), Ui::Type::Text, Align::Left);
 }
 

@@ -84,6 +84,11 @@ public:
     /* How much of that zoom text of one type role takes, in thousandths: the
      * platform's answer, ui/TypeZoom.h. ScaledRenderer asks it per role. */
     virtual uint16_t typeZoom(uint8_t role) { (void)role; return 1000; }
+    /* Where a rect drawn here lands on the panel: itself, but on a game's
+     * stretched canvas (ScaledRenderer), for Ui::setNextStop(). */
+    virtual void toPanel(int16_t& x, int16_t& y, int16_t& w, int16_t& h) {
+        (void)x; (void)y; (void)w; (void)h;
+    }
     virtual int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) = 0;
     template <typename Text>
     auto drawString(const Text& text, int32_t x, int32_t y, uint8_t font = 2)
@@ -187,6 +192,20 @@ public:
         }
     }
 
+    /* A line two pixels wide: the line from (x0, y0) to (x1, y1), the same
+     * line a pixel to the right, and with `down` the same line a pixel below
+     * as well -- Trace's and Cursive's traced stroke and their arrows' shafts.
+     * At 1:1 that is what is drawn. On a canvas stretched by a fraction a
+     * line stays one panel pixel thick while the pixel between the two
+     * grows, so they came apart with a gap down the middle; ScaledRenderer
+     * fills the band they lie in instead. */
+    virtual void drawWideLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool down,
+                              uint16_t color) {
+        drawLine(x0, y0, x1, y1, color);
+        drawLine(x0 + 1, y0, x1 + 1, y1, color);
+        if (down) drawLine(x0, y0 + 1, x1, y1 + 1, color);
+    }
+
     /* A one-bit picture (bit 7 of each byte leftmost) in `colour`, as its
      * runs. */
     virtual void drawMask(int16_t x0, int16_t y0, const uint8_t* bits, int16_t width,
@@ -204,6 +223,21 @@ public:
                 }
             }
         }
+    }
+
+    /* Rows of a picture that is worked out pixel by pixel (Word Search's), on
+     * the PHYSICAL renderer and in the finest pixels its panel has:
+     * finePixels() of them to one of its own each way, and x and y counted in
+     * them. One to one on a board. The colours may be changed on the way. */
+    virtual int16_t finePixels() { return 1; }
+    virtual void drawFineRow(int32_t x, int32_t y, uint16_t* colours, uint16_t count) {
+        const bool swap = getSwapBytes();
+        setSwapBytes(true);
+        startWrite();
+        setAddrWindow(x, y, count, 1);
+        pushPixels(colours, count);
+        endWrite();
+        setSwapBytes(swap);
     }
 
     /* Where the canvas's origin sits on the physical panel: non-zero only

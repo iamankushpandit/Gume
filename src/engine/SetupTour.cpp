@@ -122,9 +122,7 @@ void drawRing(Ui::Renderer& tft, const Rect& t) {
  * renderStatic() draws it. The card page's ring, where there is no
  * Expansions tile to put it round. */
 Rect sdMarkRect(Board::LayoutMode mode, int16_t w) {
-    return Rect{LauncherLayout::sdLeft(mode, w),
-                static_cast<int16_t>(LauncherLayout::statusSpikeCy(mode) - Ui::SIGN_H / 2), Ui::SD_W,
-                Ui::SIGN_H};
+    return LauncherLayout::signRect(mode, w, HeaderLayout::Card);
 }
 #endif
 }   // namespace
@@ -151,8 +149,12 @@ Rect SetupScreen::tourTarget(GameHost& host) const {
         }
         case TourPage::Gear:   return LauncherLayout::gearRect(mode, w);
         case TourPage::Game:   return LauncherLayout::topBarHomeRect();
-        case TourPage::Picker: return ProfileApp::playerRect(0, w, h, host.board().activeProfile() == 0);
-        case TourPage::Edit:   return ProfileApp::pencilRect(0, w, h, host.board().activeProfile() == 0);
+        case TourPage::Picker:
+            return ProfileApp::playerRect(0, w, h, host.board().activeProfile() == 0,
+                                          ProfileApp::lookOf(host, true));
+        case TourPage::Edit:
+            return ProfileApp::pencilRect(0, w, h, host.board().activeProfile() == 0,
+                                          ProfileApp::lookOf(host, true));
         case TourPage::Games:  return ProfileApp::gameCheckRect(0, w);
 #if GUME_CARD_GAMES
         case TourPage::Cards: {
@@ -332,7 +334,7 @@ void SetupScreen::drawTour(GameHost& host) {
                                          : tr("Next");
         const uint16_t fill = which == 2 ? Ui::accent() : Ui::panel();
         Ui::drawButton(tft, r, label, fill, Ui::outline(), which == 2 ? Ui::onFill(fill) : Ui::text(),
-                       false, tft.textWidth(label, Ui::Type::Text) <= r.w - 12 ? 2 : 1);
+                       false, Ui::Type::Text);
     }
     /* The page buttons turn the tour's pages, not the picture's. */
     Focus::notePager(tourButton(host, 0), false, hasBack(board));

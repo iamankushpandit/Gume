@@ -354,7 +354,8 @@ is:
 2. Subclass `AppGame` unless the screen needs privileged system access.
 3. In `src/catalog/GameListings.cpp`, add the game's listing: one
    `AppMetadata` block with the stable id, title, subtitle, blurb, launcher
-   icon, launcher index and default visibility, and its accessor.
+   icon, launcher index, default visibility and version (1 for a new game; a
+   row in `docs/GAME-VERSIONS.md` for each), and its accessor.
 4. Add an `AppScoreInfo` only if the game records a score.
 5. Add the game instance to `src/games/GameInstances.h`.
 6. Bind metadata and instance in `src/engine/AppRegistry.cpp`.

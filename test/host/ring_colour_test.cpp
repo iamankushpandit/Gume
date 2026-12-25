@@ -112,6 +112,7 @@ int main() {
         checkInside(p, "button", p.panel, p.outline);
         checkInside(p, "primary", p.accent, p.outline);
         checkInside(p, "card", p.surface, p.outline);
+        checkInside(p, "bare sign", p.bg, p.bg);   // the pencil beside a player
         checkGlyph(p, "launcher hdr", p.surface, p.text);
         checkGlyph(p, "name button", p.surface, p.muted);
         checkGlyph(p, "top bar", p.bar, p.barText);

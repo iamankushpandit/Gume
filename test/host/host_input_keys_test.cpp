@@ -126,7 +126,6 @@ bool TFT_eSPI::nextStopTarget(int16_t& fx, int16_t& fy) const {
 }
 bool TFT_eSPI::nextTabTarget(int16_t&, int16_t&) const { return false; }
 bool TFT_eSPI::scrollArea(ScrollArea&) const { return false; }
-bool TFT_eSPI::slider(Slider&) const { return false; }
 bool TFT_eSPI::paintClipFrame(int16_t&, int16_t&, int16_t&, int16_t&) const { return false; }
 
 namespace HostPhones {
@@ -165,6 +164,16 @@ const char* context() { return screenUp; }
 }
 namespace Ui {
 uint32_t nextStopEpoch() { return namedEpoch; }
+// The runtime counts its changes of screen; here a screen changes with its name.
+uint32_t screenEpoch() {
+    static const char* seen = screenUp;
+    static uint32_t changes = 0;
+    if (screenUp != seen) {
+        seen = screenUp;
+        ++changes;
+    }
+    return changes;
+}
 Theme currentTheme() { return Theme{}; }
 uint8_t cornerRadius() { return 4; }
 uint16_t bg() { return 0x0000; }

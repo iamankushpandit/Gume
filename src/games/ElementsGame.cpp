@@ -387,6 +387,9 @@ void ElementsGame::drawCell(Ui::Renderer& tft, uint8_t index, CellStyle style) {
         const uint16_t edge = (style == CellStyle::Pending) ? Ui::warning() : Ui::text();
         tft.drawRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, edge);
         tft.drawRect(r.x, r.y, r.w, r.h, edge);
+        /* A third pixel where the symbol leaves it one, so the ring stands
+         * out from the line round a family, which is one pixel in its colour. */
+        if (r.w >= 16) tft.drawRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, edge);
     } else {
         /* An outline in the cell's own colour, so nothing on the panel
          * changes: a fill and an outline of one rectangle is what the d-pad's
@@ -394,7 +397,12 @@ void ElementsGame::drawCell(Ui::Renderer& tft, uint8_t index, CellStyle style) {
         tft.drawRect(r.x, r.y, r.w, r.h, fill);
     }
 
-    drawCellText(tft, e, r, ink, fill);
+    /* The ring of the square picked is where a mark would be, and wins. */
+    const ElementMarks::Shape mark = style == CellStyle::Selected ? ElementMarks::Shape::None : markOf(e);
+    drawCellText(tft, e, r, ink, fill, mark);
+    /* After the letters, whose background would bite it. A dimmed square's
+     * ink is the muted one. */
+    drawMark(tft, r, mark, Ui::seenOn(ink, fill));
 }
 
 /* Lit on Explore is the group's to say; anywhere else, and on Explore with
@@ -412,8 +420,125 @@ void ElementsGame::drawCellResting(Ui::Renderer& tft, uint8_t index) {
     drawCell(tft, index, restingStyle(index));
 }
 
+/* The ring of a square picked stands in the gutter round it, which the square
+ * does not cover: without this a thin line of it stayed behind. Only for a
+ * square whose ring goes away, before the next one is drawn, because the
+ * gutter is a neighbour's too. */
+void ElementsGame::drawCellUnringed(Ui::Renderer& tft, uint8_t index) {
+    if (index >= ELEMENT_COUNT) return;
+    drawGutter(tft, index);
+    drawCellResting(tft, index);
+}
+
+/* The boundary between the families, as a printed chart has it, on Explore
+ * alone. A square draws its share of every gap round it, corners included,
+ * and its neighbours would draw the same, so any one of them brings the line
+ * back whole. The two rows lifted out below the chart stand on their own. */
+void ElementsGame::drawGutter(Ui::Renderer& tft, uint8_t index) const {
+    const ElementFact& e = ELEMENTS[index];
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const Rect r = cellRect(tft.width(), tft.height(), e.col, e.row);
+    ElementMarks::Around a{};
+    for (int8_t dy = -1; dy <= 1; ++dy) {
+        for (int8_t dx = -1; dx <= 1; ++dx) {
+            const uint8_t row = static_cast<uint8_t>(e.row + dy);
+            const uint8_t near = (row > 7) == (e.row > 7)
+                ? elementAtCell(static_cast<uint8_t>(e.col + dx), row) : 0xFF;
+            a.at[dy + 1][dx + 1] = near < ELEMENT_COUNT ? ELEMENTS[near].category : ElementMarks::NOBODY;
+        }
+    }
+    const bool lines = tab_ == Tab::Explore;
+    const uint16_t line = Ui::text();
+    const uint8_t edge = lines ? ElementMarks::edges(a) : 0;
+    /* In the panel's own pixels, from square to square: stretched to a panel,
+     * a gap of one is one pixel here and two there, and upright it is two
+     * down the chart. So the line is the gap's first pixels, as many
+     * everywhere, and what is over stays a gap; then it is one thickness and
+     * every corner closes. */
+    Ui::Renderer& out = *tft.physicalRenderer();
+    int16_t x[3], y[3], w[3], h[3];
+    for (int8_t i = 0; i < 3; ++i) {
+        x[i] = static_cast<int16_t>(r.x + (i - 1) * l.colStep);
+        y[i] = static_cast<int16_t>(r.y + (i - 1) * l.rowStep);
+        w[i] = r.w;
+        h[i] = r.h;
+        tft.toPanel(x[i], y[i], w[i], h[i]);
+    }
+    const int16_t whole = static_cast<int16_t>(tft.imageScale());
+    const int16_t thick = whole > 1 ? whole : 1;
+    for (uint8_t far = 0; far < 2; ++far) {
+        const int16_t gy = static_cast<int16_t>(y[far] + h[far]);
+        const int16_t gh = static_cast<int16_t>(y[far + 1] - gy);
+        const int16_t lh = gh < thick ? gh : thick;
+        const int16_t gx = static_cast<int16_t>(x[far] + w[far]);
+        const int16_t gw = static_cast<int16_t>(x[far + 1] - gx);
+        out.fillRect(x[1], gy, w[1], gh, Ui::bg());
+        out.fillRect(gx, y[1], gw, h[1], Ui::bg());
+        if (edge & (far ? ElementMarks::BOTTOM : ElementMarks::TOP)) out.fillRect(x[1], gy, w[1], lh, line);
+        if (edge & (far ? ElementMarks::RIGHT : ElementMarks::LEFT)) {
+            out.fillRect(gx, y[1], gw < thick ? gw : thick, h[1], line);
+        }
+        for (uint8_t right = 0; right < 2; ++right) {
+            const int16_t cx = static_cast<int16_t>(x[right] + w[right]);
+            const int16_t cw = static_cast<int16_t>(x[right + 1] - cx);
+            const int16_t lw = cw < thick ? cw : thick;
+            out.fillRect(cx, gy, cw, gh, Ui::bg());
+            if (!lines || !ElementMarks::corner(a, right, far)) continue;
+            const bool down = a.at[far + 1][right] != a.at[far + 1][right + 1];
+            const bool on = a.at[far][right + 1] != a.at[far + 1][right + 1];
+            out.fillRect(cx, gy, lw, down ? gh : lh, line);
+            if (on) out.fillRect(cx, gy, cw, lh, line);
+        }
+    }
+}
+
+/* The same lines for the whole chart, on a panel just cleared: the gaps are
+ * already the background and each line is one rectangle, thirty in all where
+ * drawGutter() for every square was 1,710, each a window of its
+ * own over SPI. Same pixels, or a square picked would move the line. */
+void ElementsGame::drawLines(Ui::Renderer& tft) {
+    ElementMarks::Grid grid;
+    memset(&grid, ElementMarks::NOBODY, sizeof(grid));
+    for (uint8_t i = 0; i < ELEMENT_COUNT; ++i) {
+        const ElementFact& e = ELEMENTS[i];
+        grid.at[ElementMarks::gridRow(e.row)][e.col] = e.category;
+    }
+    const Layout l = layoutFor(tft.width(), tft.height());
+    const int16_t whole = static_cast<int16_t>(tft.imageScale());
+    const int16_t thick = whole > 1 ? whole : 1;
+    /* The gap after a column, or after a row of the grid: where its line
+     * starts and how thick it is, in the panel's own pixels. */
+    struct Gap { int16_t at, thick; };
+    const auto gapAfter = [&](bool down, uint8_t i) {
+        const int16_t fromX = static_cast<int16_t>(l.tableX0 + (i - 1) * l.colStep);
+        const int16_t fromY = static_cast<int16_t>(i <= 7 ? rowY(l, 1) + (i - 1) * l.rowStep
+                                                          : rowY(l, 8) + (i - 9) * l.rowStep);
+        int16_t x = fromX, y = fromY, w = l.cellW, h = l.cellH;
+        tft.toPanel(x, y, w, h);
+        const int16_t at = static_cast<int16_t>(down ? x + w : y + h);
+        x = static_cast<int16_t>(fromX + l.colStep);
+        y = static_cast<int16_t>(fromY + l.rowStep);
+        w = l.cellW;
+        h = l.cellH;
+        tft.toPanel(x, y, w, h);
+        const int16_t room = static_cast<int16_t>((down ? x : y) - at);
+        return Gap{at, room < thick ? room : thick};
+    };
+    Ui::Renderer& out = *tft.physicalRenderer();
+    const uint16_t line = Ui::text();
+    ElementMarks::lines(grid, [&](bool down, uint8_t gap, uint8_t first, uint8_t last) {
+        const Gap across = gapAfter(down, gap);
+        const int16_t from = gapAfter(!down, static_cast<uint8_t>(first - 1)).at;
+        const Gap end = gapAfter(!down, last);
+        const int16_t length = static_cast<int16_t>(end.at + end.thick - from);
+        if (down) out.fillRect(across.at, from, across.thick, length, line);
+        else out.fillRect(from, across.at, length, across.thick, line);
+    });
+}
+
 void ElementsGame::drawTable(Ui::Renderer& tft, bool full) {
     if (!full) return;
+    if (tab_ == Tab::Explore) drawLines(tft);
     for (uint8_t i = 0; i < ELEMENT_COUNT; ++i) {
         drawCell(tft, i, restingStyle(i));
     }
@@ -472,11 +597,12 @@ void ElementsGame::renderExplore(AppContext& host) {
     if (needsFullRender()) {
         drawTable(tft, true);
         drawGapPanel(tft);
+        drawMarkKey(tft);
     } else if (lastSelected_ != selected_) {
         /* Moving the selection is two cells of work, not 118. Repainting the
          * whole chart at 27fps would be ~20ms of SPI for a one-square move.
          * The corner panel names the family picked, so it follows. */
-        drawCellResting(tft, lastSelected_);
+        drawCellUnringed(tft, lastSelected_);
         if (group_ == ElementGroups::NONE) drawGapPanel(tft);
     }
     if (selected_ < ELEMENT_COUNT) {

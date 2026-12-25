@@ -127,6 +127,7 @@ struct Found {
     uint8_t verdict;   // CardGame::Verdict; anything but Ok is not to be run
     uint8_t needs;     // PlayAbilities' bits
     uint8_t betterWith;
+    uint8_t version;   // the listing's own version; 0 when it states none
     uint16_t memoryKb;
     char title[24];
     char subtitle[40];

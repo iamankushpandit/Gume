@@ -22,7 +22,7 @@ namespace WS = WordSearch;
  * line judged on such a gap would cost a turn nobody took. */
 constexpr uint32_t LIFT_GRACE_MS = 150;
 /* What a line was worth stays up this long before the turn passes: a word
- * found, for its picture (that ends the wait); extra letters longest, because the red letters are
+ * found, for its pictures (they end the wait); extra letters longest, because the red letters are
  * what the two players look at together. */
 constexpr uint32_t FOUND_MS = 0;
 constexpr uint32_t EXTRA_MS = 2400;
@@ -42,6 +42,8 @@ void WordSearchGame::startTwo(AppContext& host) {
     ladder_.start(WS::LEVEL_COUNT, host.courseLevel());
     match_ = WS::Match();
     newPuzzle();
+    if (!ruled_) say_ = Say::Rule;
+    ruled_ = true;
     markFullDirty();
 }
 
@@ -100,7 +102,7 @@ void WordSearchGame::judgeTwo(AppContext& host) {
         sayWord_ = firstWord(j.words);
         host.playSound(Sound::Coin);
         startBeat(Say::Found, FOUND_MS);
-        openCard(puzzle_.words[sayWord_].word);
+        openPictures(puzzle_.words[sayWord_]);
         return;
     case WS::Verdict::Extra:
     case WS::Verdict::NoWord:
