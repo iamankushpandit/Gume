@@ -1,0 +1,40 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" role="img" aria-label="Everything that leaves a console" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Everything that leaves a console</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#cfd3dc"/></marker></defs>
+<rect width="860" height="420" rx="18" fill="#0f1015"/>
+<rect x="32" y="40" width="300" height="330" rx="12" fill="#0e8c86"/>
+<text x="182" y="155.5" font-size="19" fill="#fff" font-weight="700" text-anchor="middle">Stays on the console</text>
+<text x="182" y="175.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle"></text>
+<text x="182" y="194.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">players and their names</text>
+<text x="182" y="213.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">scores and levels</text>
+<text x="182" y="232.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">what was typed</text>
+<text x="182" y="251.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">the Wi-Fi password</text>
+<text x="182" y="270.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">saves and settings</text>
+<rect x="520" y="40" width="308" height="70" rx="12" fill="#3a47d5"/>
+<text x="674" y="72" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">What time is it?</text>
+<text x="674" y="92" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">a time server</text>
+<path d="M336 205 L514 75" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="520" y="124" width="308" height="70" rx="12" fill="#3a47d5"/>
+<text x="674" y="156" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Which time zone?</text>
+<text x="674" y="176" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">until one is chosen</text>
+<path d="M336 205 L514 159" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="520" y="208" width="308" height="70" rx="12" fill="#3a47d5"/>
+<text x="674" y="240" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Is there a newer version?</text>
+<text x="674" y="260" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">once a day, says nothing about you</text>
+<path d="M336 205 L514 243" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="520" y="292" width="308" height="70" rx="12" fill="#3a47d5"/>
+<text x="674" y="324" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">The Bluetooth beacon</text>
+<text x="674" y="344" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">off until it is switched on</text>
+<path d="M336 205 L514 327" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<text x="430" y="400" font-size="17" fill="#ffe98a" font-weight="600" text-anchor="middle">Four, and the list is closed: a check reads the code for a fifth.</text>
+</svg>

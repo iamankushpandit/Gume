@@ -41,10 +41,9 @@ questions, ideas and feedback, in public, where the next person finds them.
   a Braino console on any TV with HDMI: write a card, plug it in. Phones in
   the room are its remotes, with nothing to install, and its buzzers in
   group games.
-- **Games from a card.** A console with a card slot plays games somebody
-  else made, from a microSD card, with no restart. The administrator sees
-  them first and decides who else may play. See
-  [Games from a card](#games-from-a-card).
+- **Games from a card.** Most consoles play games somebody else made, from
+  a microSD card, with no restart. The administrator sees them first and
+  decides who else may play. See [Games from a card](#games-from-a-card).
 - **Five languages.** The screens come in English, Spanish, French, Hindi
   and Russian, and on the Raspberry Pi, the RG40XX V and Android the games
   do too.
@@ -62,7 +61,8 @@ questions, ideas and feedback, in public, where the next person finds them.
   screen, and clocks drawn in lines like the mark. See them moving under
   [Screen saver and sleep](#screen-saver-and-sleep) and [Settings](#settings).
 
-The rest, change by change, is in [CHANGELOG.md](CHANGELOG.md).
+What else is new, what was fixed and what to know before updating is in
+[CHANGELOG.md](CHANGELOG.md).
 
 A 53-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. One console, on multiple platforms:
@@ -74,7 +74,7 @@ learning games and nothing else. One console, on multiple platforms:
 | **ESP32 touchscreen boards** | The Cheap Yellow Display family and its relatives, 2.8 to 4 inch, resistive or capacitive touch | [Install from the browser](https://iamankushpandit.github.io/Gume/), no toolchain. See [Which board do you have?](#which-board-do-you-have) |
 | **Attaky Cyber Deck Plus** | Attaky's handheld deck on the ESP32-S3 Attaky Core, with a keyboard and a gamepad | [Attaky's firmware store](https://fwstore.attaky.com/en/), or the [browser installer](https://iamankushpandit.github.io/Gume/) from 5.16.0. See [the Attaky Core](docs/boards/Attaky-Core.md) |
 | **Anbernic RG40XX V** | A handheld games console; Braino replaces its whole system | A card image that boots straight into Braino, from [the releases page](https://github.com/iamankushpandit/Gume/releases). See [the RG40XX V card](host/rg40xxv/README.md) |
-| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone (the phone not yet tried on a board). See [A Raspberry Pi Zero, on a television](#a-raspberry-pi-zero-on-a-television) |
+| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone (the phone not yet tried on a board). There is a 32-bit image for the Zero W and WH and a 64-bit one for the Zero 2 W. See [A Raspberry Pi Zero, on a television](#a-raspberry-pi-zero-on-a-television) |
 
 Braino also runs on two Android devices, the Meta Portal+ and the Samsung
 Galaxy Tab A, as an
@@ -170,8 +170,8 @@ the most valuable of all.
 **Something that needs no hardware at all.** The firmware also builds on a
 Linux computer as a test bench (see
 [The Linux build](#the-linux-build-the-card-images-and-a-test-bench)), and the pure logic --
-courses, chess, Go, Backgammon, Ludo, Mirabble, the synthesiser and
-more -- has host tests in [`test/host/`](test/host/) that CI runs on every pull
+courses, chess, Go, Backgammon, Ludo, Mirabble, the synthesiser, the radio
+payload and more -- has host tests in [`test/host/`](test/host/) that CI runs on every pull
 request. More of them are always welcome. The rest of what this firmware does
 not do yet is [on the tracker](https://github.com/iamankushpandit/Gume/issues).
 
@@ -458,8 +458,8 @@ touch calibration, the profiles, the scores and the mastery data.
 
 ### A Raspberry Pi Zero, on a television
 
-A Zero W or Zero WH takes `braino-rpizerow.img.gz`, a Zero 2 W
-`braino-rpizero2w.img.gz`, from the `card-rpi-v<version>` release; the
+A Zero W or Zero WH takes the 32-bit image, `braino-rpizerow.img.gz`, a Zero 2 W
+the 64-bit one, `braino-rpizero2w.img.gz`, from the `card-rpi-v<version>` release; the
 [Install tab](https://iamankushpandit.github.io/Gume/#flash-pi) has the
 commands. The Pi has no buttons and no screen of its own, so besides a
 microSD card of 1 GB or more, a television with HDMI and a power supply,
@@ -537,7 +537,7 @@ No, and under it the kinds of console that do play it.
 | **Maze** | a finger to drag | the RG40XX V, the Raspberry Pi on a TV |
 | **Whack** | quick taps anywhere on the screen | the RG40XX V, the Raspberry Pi on a TV |
 | **Crossword** | typing | the RG40XX V |
-| **State Flags**, **State Maps** | room for their flags and outlines | the ESP32 boards, which leave them out |
+| **State Flags**, **State Maps** | room for their flags and outlines | the ESP32 boards and the Attaky deck, which leave them out |
 
 A game also says whether it needs a colour screen (Color Mix, Shapes, Flags,
 State Flags, Mosaic, Ludo, Cinnamon) or a fast one (Trace, Cursive, Maze,
@@ -587,10 +587,10 @@ and the PC build. US States, the third of the set, stays on every board.
 
 | Game | What it is | What it builds |
 |---|---|---|
-| **Flags** | A real flag, name the country. Correct answers unlock a **capital-city bonus**. Nine levels: the famous flags, the well known, then Europe, the Americas, Asia, Oceania and Africa one at a time with every wrong answer from the same continent, the whole world, and last the whole world with the capital counting as much as the flag | 195 flags with a genuine reward loop; capitals arrive as a bonus rather than a chore. Each player's level is kept between visits and moves up or down with their answers, every flag of a level comes up before any repeats, a missed flag comes back a few flags later, and flags that cannot be told apart at this size (Indonesia and Monaco, Chad and Romania) are never offered against each other |
+| **Flags** | A real flag, name the country. Correct answers unlock a **capital-city bonus**. Nine levels: the famous flags, the well known, then Europe, the Americas, Asia, Oceania and Africa one at a time with every wrong answer from the same continent, the whole world, and last the whole world with every wrong answer from the flag's own continent | 195 flags with a genuine reward loop; capitals arrive as a bonus rather than a chore. Each player's level is kept between visits and moves up or down with their answers, every flag of a level comes up before any repeats, a missed flag comes back a few flags later, and flags that cannot be told apart at this size (Indonesia and Monaco, Chad and Romania) are never offered against each other |
 | **US States** | Name the state, then its capital, over eight levels: the nine famous states' capitals, the same nine the other way round, the next eighteen, those twenty-seven both ways, the last twenty-three, all fifty both ways, the postal codes (*TX*), and everything mixed | US geography as a name-then-capital pair, the same loop as Flags, then the postal codes. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong codes share a first letter where they can (the eight *M* states) |
-| **State Flags** | A real state flag, name the state, then its capital. Five levels: the nine famous states, the next eighteen, the last twenty-three, all fifty, and all fifty with the capital counting as much as the flag | Fifty more flags with the same reward loop. Each player's level is kept between visits and moves up or down with their answers, and every flag of a level comes up before any repeats. Played on the Raspberry Pi, the RG40XX V and Android; left out of the ESP32 boards for room. |
-| **State Maps** | A real state outline, name the state, then its capital. Five levels: the nine famous states, the next eighteen, the last twenty-three, all fifty, and all fifty with the capital counting as much as the outline | Map-shape recognition. Each player's level is kept between visits and moves up or down with their answers, every outline of a level comes up before any repeats, and Colorado and Wyoming, the same rectangle, are never offered against each other. Played on the Raspberry Pi, the RG40XX V and Android; left out of the ESP32 boards for room. |
+| **State Flags** | A real state flag, name the state, then its capital. Five levels: the nine famous states, the next eighteen, the last twenty-three, all fifty, and all fifty again. The capital is a bonus: it can only add | Fifty more flags with the same reward loop. Each player's level is kept between visits and moves up or down with their answers, and every flag of a level comes up before any repeats. Played on the Raspberry Pi, the RG40XX V and Android; left out of the ESP32 boards and the Attaky deck for room. |
+| **State Maps** | A real state outline, name the state, then its capital. Five levels: the nine famous states, the next eighteen, the last twenty-three, all fifty, and all fifty again. The capital is a bonus: it can only add | Map-shape recognition. Each player's level is kept between visits and moves up or down with their answers, every outline of a level comes up before any repeats, and Colorado and Wyoming, the same rectangle, are never offered against each other. Played on the Raspberry Pi, the RG40XX V and Android; left out of the ESP32 boards and the Attaky deck for room. |
 | **Calendar** | Days and months in order, as two courses with a level each. Days: the next day, then round the week (*after Sunday*), two or three days on, then a week and more (*10 days after Wednesday*). Months: the next month, round the year, which month is number 9, how many days a month has — and a week, a year and a leap year — then several months on | Sequence and cyclical time: the week and the year as circles rather than lists, a week on bringing the same day back, and the facts a calendar is built from. Each player's level on each is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong tiles are the mistakes players make — the day before given for the day after, the starting day counted as the first |
 | **Time** | Reading an analogue clock, over ten levels: o'clock, half past, quarter past and quarter to, minutes past and minutes to in fives, then any minute with the minutes marked round the rim; then the same clock said in words (*"quarter to 4"*), in 24-hour time, twenty minutes later or fifteen earlier, and how many minutes until the next o'clock | Telling the time from the hands, then saying it the ways people say it and working with it. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong buttons are the readings players really make: the hands read the wrong way round, the hour hand read as the next number when it is nearly there, 2:20 read as 2:04, "past" and "to" mixed up, 3 p.m. written as 13:00 |
 | **Space** | 176 questions about the solar system and the layers of air above it, over eight levels: the Sun, Earth and Moon; the eight planets, in order (*Which planet is fifth from the Sun?*); rocky worlds and giants; moons and small worlds; the air above us; days, years and seasons; exploring space; stars and beyond. Every answer, right or wrong, is followed by one plain sentence saying why | The sky as one continuous thing: "where does space start" and "how far up does the air go" are the same question, and a quiz that answers one and not the other leaves the join out. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the order of the planets and of the layers of air is asked every way round rather than learned as a list |
@@ -631,7 +631,7 @@ letter, so what a player misses comes back: see
 | **Whack** | Tap the smiles before they vanish | Reaction time and visual scanning |
 | **Tic-Tac-Toe** | Two players | Turn-taking and blocking |
 | **Trace** | Trace uppercase, lowercase, digits and fifty-four short printed words following dots. A numbered arrow beside each stroke, outside the letter, shows where it starts and which way it goes, with an extra arrow at a sharp turn like the top of an A. Words are spelled out of the same lowercase letters, so a young player writes 'cat' with the strokes they practised on c, a and t. Six stages: capitals, small letters, numbers and words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits | Letter formation and stroke order, with Again and Next controls so a player can repeat any character, then putting letters together into words |
-| **GRE Words** | **Study** flips a card to its meaning and an example; **Quiz** asks over six levels: pick the meaning, with the wrong ones another part of speech; pick it from four of the same part of speech; pick the word from its meaning; pick the word that fills the gap in its own sentence; tell a word from its look-alikes, the words beside it in the alphabet; and all of them mixed | 250 GRE-level words. Each player's level is kept between visits and moves up or down with their quiz answers, every word comes up before any repeats, and a word missed or marked *Didn't* comes back a few words later. Aimed at an older player, not a younger one |
+| **GRE Words** | **Study** flips a card to its meaning and an example; **Quiz** asks over six levels: pick the meaning, with the wrong ones another part of speech; pick it from four of the same part of speech; pick the word from its meaning; pick the word that fills the gap in its own sentence; tell a word from its look-alikes, the words beside it in the alphabet; and all of them mixed | 250 GRE-level words: uncommon ones, such as *laconic* and *ephemeral*, met more in books than in talk. Each player's level is kept between visits and moves up or down with their quiz answers, every word comes up before any repeats, and a word missed or marked *Didn't* comes back a few words later |
 | **Crossword** | A small crossword made fresh each time from everyday words, each asked by a clue a parent would give ("A pet that barks."). Press a word's squares, or the clue to go to the next word; a row of letter tiles under the grid holds that word's letters, shuffled, and pressing one puts it in the next square. A right word turns green and stays, a wrong one shows red and its letters go back. Eight levels: two crossing words, then three and four; extra tiles that are not in the word; five words; longer words; six; and a grid of seven. **Hint** fills a square. A puzzle finished with no more than one slip counts towards the level | Reading a short clue and spelling the answer: choosing the right letters among a few and putting them in order, with the crossing letters as a check. Each player's level is kept |
 | **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found shows what it names: box after box along it the letter is scratched away, as on a scratch card, and a picture comes out from under it, so LEG is three legs. All 159 words have their own; a press brings the letters back at once, and one on another letter goes straight on with the next word. A puzzle cleared with no more than one slip counts towards the level, and six dots and a number say how many more the next level takes. **No list** deals the same grids and says how many words are hidden, an empty line for each, but not which: any real word of three letters or more counts, hidden there or not, and Done lights the ones that were missed; it has a level of its own. Two players can pass one console and take turns instead, over four words, each with a colour and a shape of their own: a word marked exactly is a point, one marked with extra letters goes to the other player, and two each is a draw. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
 | **Dice** | Pick one, two or three dice and throw them | A physical randomiser to play board games with when the real dice are lost. Keeps no score, because a best total would be luck |
@@ -711,6 +711,18 @@ another player takes the console. Starting a new game on the *Carry on?*
 question starts the score again and keeps the level. With the admin PIN, the
 serial console reads or sets the level of the player in use (`level
 <game-id>`, see [Diagnostics](#diagnostics)).
+
+### Practice at one level
+
+**Math**, **Counting** and **Fingers** first ask how to play. *Play* is the
+climb described above. *Practice* lets the player pick any level and stay on
+it for as long as they like: nobody moves up or down, and no best score is
+set.
+
+Each player's practice is kept on the console: for every level, the last
+thirty days it was practised, with how many questions, how many right and how
+long they took. The **Practice** tab in Scores charts it, a game or a level at
+a time. Guest's practice is not kept.
 
 ### Every game opens on its own card
 
@@ -853,16 +865,15 @@ tablets do not offer this: it is for a room looking at one big screen.
 
 ### Games from a card
 
-Braino's own games are built in. A console with a card slot can also play
-games somebody else made, from a microSD card, with nothing installed and no
-restart:
+Braino's own games are built in. Most consoles can also play games somebody
+else made, from a microSD card, with nothing installed and no restart:
 
 - **Put the card in.** A card holds an `apps` folder with one folder a game:
   the game, a short listing that says what it is called and what it needs,
   and a `saves` folder the game keeps its scores in. Every console reads the
   same layout, from a card formatted FAT32, so one card works in all of
   them: [Putting a game on a card](#putting-a-game-on-a-card) says where it
-  goes in each.
+  goes in each, and [the website shows it](https://iamankushpandit.github.io/Gume/cardgames.html).
 - **The administrator sees it first.** A card's games appear on the
   administrator's launcher, marked with a card. Nobody else sees one until
   the administrator ticks it in that player's games list in Profiles, the
@@ -975,7 +986,8 @@ unless it built (`tools/pack_card_games.py`, `.github/workflows/card-games.yml`)
 Its `game.txt` names the SHA-256 of its `game.wasm`, and a console checks it
 before the game runs. The zip holds an `apps` folder: unzip it at the top
 of the card and step 2 below is done. The other folders under
-`wasm/` are test apps for the runtime, not games, and are compiled by the
+`wasm/` are an example to start from (`wasm/hello/`, the one the website
+shows) and test apps for the runtime, not games, and are compiled by the
 same job but not shipped.
 
 1. **Use a microSD card formatted FAT32.** Most cards of 32 GB or less come
@@ -1803,11 +1815,11 @@ A console in a bag or a coat pocket gets pressed constantly. A touch therefore
 **lights the screen and nothing else**: it lands on a lock screen, and only a
 deliberate **press-and-hold of about a second** on the unlock button hands the
 device back to the screen underneath. A progress bar fills while you hold, so
-it is obvious what the device is waiting for. The screen carries a **flip
-clock** across the top -- hours, minutes and seconds -- the **Braino!** mark
-under it, and the **battery level** in the corner, so somebody who finds the
+it is obvious what the device is waiting for. The screen carries the
+**Braino!** mark, a **flip clock** under it -- hours, minutes and seconds --
+and the **battery level** in the corner, so somebody who finds the
 device locked can see the time, what it is and whether it is about to die
-without touching anything. Neither drifts around the panel the way the
+without touching anything. Nothing drifts around the panel the way the
 screen saver's wordmark does — this screen is up for seconds, not hours.
 
 This is an accidental-touch guard, not a password. It is **nothing to do with
@@ -1919,11 +1931,13 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
   and the battery beside it. A press on a bubble goes
   straight in; only the administrator also has *Done*, to leave without typing
   the PIN again.
-- **Scores** -- two tabs:
+- **Scores** -- three tabs:
   - **Mine** shows bests and worsts for the active player, per game.
   - **Device** shows the device-wide best and its holder across every player on
     the device. The holder's name appears in gold when it is the current player
     — a small recognition for being on top.
+  - **Practice** shows how the active player's
+    [practice](#practice-at-one-level) is going, day by day.
 - **About** -- what each game is for, in a parent's words, plus a **What the
   radios do** page. Every fact on that page is read from the running system
   rather than typed in: the playable app list comes from `AppRegistry`, the
@@ -2274,10 +2288,13 @@ web request reveals: an IP address, and that something asked.
 While a [game from a card](#games-from-a-card) is open the check waits,
 and it runs once the game is closed.
 
-Two honest notes. The check has no switch of its own: it stops when the time is
-turned off or Wi-Fi is not set up. And the address shown to you is compiled into the firmware, never taken from the
-downloaded file, so a tampered response can at worst display a wrong version
-number; it cannot point you somewhere else.
+Three honest notes. The check has no switch of its own: it stops when the time
+is turned off or Wi-Fi is not set up. On an ESP32 board it needs about 60 KB
+of free memory; with less it is not made, *System Info → Traffic* lists it as
+*not sent*, and the console tries again half an hour later. And the address
+shown to you is compiled into the firmware, never taken from the downloaded
+file, so a tampered response can at worst display a wrong version number; it
+cannot point you somewhere else.
 
 ### Android (the Galaxy Tab A and the Meta Portal+)
 
@@ -2694,6 +2711,59 @@ The main firmware also traces the clock over serial at 115200:
 
 Everything runs in GitHub Actions, on a clean runner, from the commit itself.
 Nothing is built on a maintainer's machine and uploaded.
+
+The whole way, from a pull request to a release:
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 14, "rankSpacing": 20, "padding": 9, "wrappingWidth": 260, "subGraphTitleMargin": {"top": 0, "bottom": 6}}}}%%
+flowchart TB
+  accTitle: How a change is checked and a release is made
+  accDescr: From a pull request into dev, through its checks, to main, and from a version tag to what is published. The text below the chart says the same in words.
+
+  pr(["A pull request into <b>dev</b>"])
+  first["First: the repository's<br/>rules, and which jobs<br/>the change needs"]
+  subgraph together["Then, at the same time"]
+    direction TB
+    boards["Boards built, each<br/>started in an<br/>emulator, and every<br/>screen opened there"]
+    pc["PC program: every<br/>screen opened,<br/>without and with<br/>card games"]
+    host["Every host test"]
+    android["Android compiled"]
+    games["Card games built"]
+    update["Raspberry Pi update<br/>tried on made-up<br/>cards"]
+    pi["Raspberry Pi images<br/>built, and started<br/>in an emulator"]
+    rg["RG40XX V image<br/>built, not started"]
+    boards ~~~ host ~~~ games ~~~ pi
+    pc ~~~ android ~~~ update ~~~ rg
+  end
+  verify["<b>verify</b>: did it all pass?<br/>The dashed boxes run on<br/>their own, and it does<br/>not wait for them"]
+  dev(["<b>dev</b>: checked again,<br/>with every board"])
+  hand["By hand, on real devices:<br/>touch, sound, radios,<br/>the RG40XX V's start"]
+  prmain(["A pull request into <b>main</b>:<br/>the same checks"])
+  main(["<b>main</b>: the website is<br/>built from it alone"])
+  tag(["A version tag"])
+  again["All of it again from the<br/>tag, dashed boxes too"]
+  publish["Everything passed:<br/>one job publishes"]
+  images["1. the card images"]
+  release["2. the release, with<br/>every board's firmware"]
+  site["3. the website"]
+  pr --> first --> together --> verify --> dev --> hand --> prmain --> main
+  main --> tag --> again --> publish --> images --> release --> site
+
+  classDef branch fill:#0969da,stroke:#0969da,color:#ffffff
+  classDef gate fill:#1a7f37,stroke:#1a7f37,color:#ffffff
+  classDef person fill:#9a6700,stroke:#9a6700,color:#ffffff
+  classDef dashed stroke-dasharray:6 4,stroke-width:2px
+  classDef frame fill:none,stroke:#848d97
+  class pr,dev,prmain,main,tag branch
+  class verify,publish gate
+  class hand person
+  class pi,rg dashed
+  class together frame
+```
+
+GitHub keeps the toolchains, the compiled objects and the RG40XX V's finished
+operating system between runs, so a run need not start from nothing. A pull
+request that changes only documents builds no board.
 
 **On every pull request**
 
@@ -3113,6 +3183,9 @@ tools/
   check_screen_art.py   fails if a run would rewrite a picture over nothing
   gen_gameplay.py       plays them: a few seconds of every game, for the site
   gen_board_launch.py   animates the landing page's three boards launching games
+  gen_card_games.py     the pictures on the site's page about games from a card
+  site_card_games.py    what that page reads from the tree: the games that ship,
+                        the consoles that take a card, and the example
   gen_site.py           builds the GitHub Pages site and its flash manifests
   console_games.py      which games each kind of console plays, from the code
   gen_site_anims.py     draws the site's Privacy and Get started animations
@@ -3143,6 +3216,7 @@ site/
   experimental.template.html, android.template.html
                         builds waiting for a tester, and Braino on the two
                         Android devices
+  cardgames.template.html  games from a card: put one on, who takes one, write one
 .github/
   workflows/ci.yml      runs checks and builds every firmware on a clean runner
   workflows/pages.yml   publishes the site with the same built firmware
@@ -3163,6 +3237,9 @@ docs/
 cases/
   <BOARD_NAME>/         printable enclosure for that board -- STL, 3MF, print notes
 ```
+
+[How Braino works inside](docs/DESIGN.md) explains the design of all this, with
+diagrams.
 
 `AppRegistry` matters more than it looks: each playable game declares its own
 metadata once, including launcher icon, order, default visibility and the game's

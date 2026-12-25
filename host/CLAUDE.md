@@ -2100,8 +2100,8 @@ from the device tree and `consoles/`, never by a second build.
 
 ## The Raspberry Pi Zero 2 W on a television (`rpizero2w/`)
 
-**Not yet booted on a Zero 2 W**: the board its card was first tried on was
-a Zero W, which stops at the firmware's rainbow square. **Build the two Pi
+A Zero W given this 64-bit card stops at the firmware's rainbow square: its
+image is the 32-bit one. **Build the two Pi
 images together**, with `tools/build_pi_images.sh`: one commit, both started
 in QEMU, and it fails unless both hold that commit.
 `rpizero2w/` builds a card on which the Pi is

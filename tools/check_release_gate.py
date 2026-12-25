@@ -63,10 +63,11 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
       built or held back by it, publish attaches and names them by it.
       Held back, the called workflow still has one job that runs, because a
       job skipped whole would skip publish. README.md, CLAUDE.md,
-      CONTRIBUTING.md and AGENTS.md say "held back from the release" while it
-      is off and never while it is on, and the CHANGELOG section a release's
-      notes are lifted from does not name a game maker the release has not
-      got.
+      CONTRIBUTING.md, AGENTS.md and the game maker's own README say "held
+      back from the release" while it is off and never while it is on, and
+      the CHANGELOG section a release's notes are lifted from does not name a
+      game maker the release has not got. The website follows the same switch,
+      which check_docs.py holds.
   pi-image.yml / card-image.yml
     - callable (workflow_call) and checking out the ref they are given;
     - their own publish refuses a versioned card tag;
@@ -237,7 +238,8 @@ CALLED = [flow for flow in HELD_JOBS if flow not in ("ci.yml", "release.yml")]
 # What the documents say of the game maker while PUBLISH_GAME_MAKER is off,
 # and must not say while it is on.
 MAKER_WORDS = "held back from the release"
-MAKER_DOCS = ("README.md", "CLAUDE.md", "CONTRIBUTING.md", "AGENTS.md")
+MAKER_DOCS = ("README.md", "CLAUDE.md", "CONTRIBUTING.md", "AGENTS.md",
+              "tools/game_maker/README.md")
 
 _texts = {}
 

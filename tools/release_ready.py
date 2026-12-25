@@ -26,7 +26,9 @@ readers:
     version, and a link or an update notice for a release still being built
     is a dead end on somebody else's screen;
   - release.yml reads the names and the switch, and check_release_gate.py
-    holds it to both.
+    holds it to both;
+  - gen_site.py reads the switch, and check_docs.py builds the site with it
+    off and with it on.
 
     python tools/release_ready.py                  # the version in AppVersion.h
     python tools/release_ready.py 5.16.0           # another version
@@ -55,10 +57,12 @@ PI_CARDS_FROM = (5, 16, 0)
 # 2026-12-23: it waits until after that release.
 #
 # THE ONE SWITCH. False: release.yml's `gamemaker` job builds nothing and
-# passes in seconds, and `publish` attaches nothing of the game maker and says
-# nothing of it. True: both installers are built, tried and attached again.
-# Nothing was taken out to hold it back, and a pull request that reaches the
-# game maker builds and tries both installers either way (ci.yml).
+# passes in seconds, `publish` attaches nothing of the game maker and says
+# nothing of it, and the website has no page about it, no link to one, no
+# download and no word of it (gen_site.py). True: both installers are built,
+# tried and attached again, and its page, its links and its pictures are back
+# on the site. Nothing was taken out to hold it back, and a pull request that
+# reaches the game maker builds and tries both installers either way (ci.yml).
 #
 # The documents say which it is, in the words check_release_gate.py looks for
 # (MAKER_WORDS there); change them in the commit that changes this.

@@ -29,7 +29,10 @@
  * had drawn is gone when it comes back. The console clears the area, calls
  * redraw() and then frame() as before: draw everything there, or note that
  * the next frame() must. A game that draws everything every frame needs no
- * redraw(). One that has none and does not draw its picture again within a
+ * redraw(). One that rubs out what moved with a small black box of its own is
+ * not such a game, even if it draws all its pieces every frame: it must
+ * export redraw(), or it is started again after a wake and its round is lost.
+ * One that has none and does not draw its picture again within a
  * second is started from the beginning, so a game that draws its menu once,
  * or its board once and then only what moves, should export it. What it had
  * left black need not be drawn: the console clears to black. Draw nothing in

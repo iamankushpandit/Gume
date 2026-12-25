@@ -123,11 +123,17 @@ loopback interface):
 - `braino-run` sets Braino's environment, including the gamepad mapping, and
   shows the splash only on the first start of a boot.
 
-There is no getty, no shell on any console, no SSH, no telnet, no syslog and
-no network service. The only things that ever leave the device are the four
+There is no getty, no shell on any console, no SSH, no telnet and no syslog,
+and nothing listens on the network but Braino's own page for phones, once its
+button is pressed. The only things that ever leave the device are the four
 outbound flows Braino itself declares (CLAUDE.md, "No data collection"):
 wpa_supplicant and DHCP run only when Braino starts Wi-Fi, and nothing else
 uses the network.
+
+**On a television, a phone is the remote.** With the HDMI cable on top the
+console is awkward to hold. Press the phone sign at the top of the screen,
+scan the code with a phone on the same Wi-Fi network, and type the four digits
+beside it. Nothing is installed; any device with a browser will do.
 
 **With no network, the console makes one for phones**, as the Raspberry Pis
 do (the owner's decision of 2026-12-22; `host/CLAUDE.md` has the rule).
@@ -328,11 +334,11 @@ unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO
 ```
 
 Two limits. The loader before the partitions (U-Boot) is not in the update,
-so a release whose loader changed says so and needs the image. And **the
-update has not been tried on a card yet**, in particular not in the Realtek
-reader described below, which writes over the start of a freshly written card
-when Windows mounts it; the update needs Windows to mount `BRAINO`. Try it on
-a card whose players you can lose before saying it is safe.
+so a release whose loader changed says so and needs the image. And the update
+needs Windows to mount `BRAINO`, which is when the Realtek reader described
+below writes over the start of a freshly written card. It has been tried on
+one card, in that reader: the four files on it were the update's afterwards,
+and the console started from it.
 
 ## Writing a card
 
@@ -410,10 +416,10 @@ bundle is what a release must offer beside the image.
 
 - **The display output switching off in sleep is untested on the device.**
   If the panel ever wakes wrong, set `BRAINO_SLEEP_LCD=0` in `braino-run`.
-- **HDMI and the headphone jack are untested on the device.** Both are
-  wired as described above, from the kernel and device tree that are built,
-  but no television or headphones have been plugged into a console running
-  this image yet. One thing only a console can answer: the board routes the
+- **HDMI shows a picture on a television** (tried on a console on 24 December
+  2026; it looked coarse, which is still to be looked at). **The headphone
+  jack is untested on the device.** It is wired as described above, from the
+  kernel and device tree that are built. One thing only a console can answer: the board routes the
   line output to the speaker and the jack through a 74HC4052 analog switch,
   and if the speaker's amplifier enable also selects that switch, headphones
   would go quiet with the speaker. `hardware.txt`'s `== headphone jack` says

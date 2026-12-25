@@ -107,7 +107,7 @@ def unanswered(fill=None, ink=None):
     real, hits = gs.button, []
 
     def neutral(d, r, label, fill_=None, tc=None, f=None):
-        if fill_ == gs.SUCCESS:
+        if fill_ in (gs.SUCCESS, gs.QUIZ_GREEN):   # a theme moves the first alone
             hits.append(r)
             fill_ = gs.PANEL if fill is None else fill
             tc = gs.TEXT if ink is None else ink
@@ -752,9 +752,9 @@ def shapes():
 SEQUENCES = {
     "launcher-wide": launcher_wide,
     "flags-country": flags_country,
-    "states": lambda: quiz(lambda: gs.states(goal=3), after=gs.states),
-    "stateflags": lambda: quiz(lambda: gs.stateflags(goal=2), after=gs.stateflags),
-    "statemaps": lambda: quiz(lambda: gs.statemaps(goal=3), after=gs.statemaps),
+    "states": lambda: quiz(lambda: gs.states(False, goal=3), after=gs.states),
+    "stateflags": lambda: quiz(lambda: gs.stateflags("1/5", goal=2), after=gs.stateflags),
+    "statemaps": lambda: quiz(lambda: gs.statemaps("3/5", goal=3), after=gs.statemaps),
     "math": math,
     "multiply": multiply,
     "space": space,

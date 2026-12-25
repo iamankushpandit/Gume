@@ -117,6 +117,10 @@ Community Impact Guidelines were inspired by
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->
 
+The text adapted from the Contributor Covenant 2.1 is under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the notice below is
+for what this project added.
+
 ---
 
 *Part of [Braino!](https://github.com/iamankushpandit/Gume) by [iamankushpandit](https://github.com/iamankushpandit). Copyright © 2026 iamankushpandit, licensed [GPL-3.0-or-later](https://github.com/iamankushpandit/Gume/blob/main/LICENSE) alongside the code — reuse of this document, in whole or in part, must keep this attribution and stay under the same licence. See [NOTICE.md](https://github.com/iamankushpandit/Gume/blob/main/NOTICE.md).*

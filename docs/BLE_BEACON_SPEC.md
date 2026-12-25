@@ -299,8 +299,9 @@ Sound). With it set to Quiet the banner and the LED still happen and the bell
 does not. On Ring, a find will briefly **unmute** a muted console so that it
 can answer, and restore the mute when the alert ends -- see `NearbyPlay`.
 
-- **Device ID** is the last two bytes of the factory Bluetooth MAC, rendered as
-  four uppercase hex digits. It is a hardware serial, stable across reboots so a
+- **Device ID** is four uppercase hex digits. On an ESP32 board they are the
+  last two bytes of the factory Bluetooth MAC, a hardware serial; on Linux and
+  Android the console makes up a random one of its own. It is stable across reboots so a
   parent can recognise their own unit in a scanner. Nobody types it and it is
   not derived from anything a player entered.
 - **Company ID `0xFFFF`** is the SIG's reserved "no company / testing" value. We
@@ -356,7 +357,8 @@ travels with no name attached.
 
 ### The anonymity argument, in one line
 
-A peer is four hex digits of its own hardware MAC. There is no name, no
+A peer is four hex digits: of its own hardware MAC on an ESP32 board, random
+on Linux and Android. There is no name, no
 profile, and no path from a score back to a player. Two players learn that
 *someone nearby has 9 on Maze*; neither learns anything about the other. They
 can now nudge each other, and still learn nothing: a poke says *that tag wants

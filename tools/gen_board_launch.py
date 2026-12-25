@@ -23,11 +23,12 @@ Every screen is drawn by tools/gen_screens.py in the board's own theme, the
 one the still already shows, and the games are gen_gameplay.py's sequences.
 The screen rectangles below were found by fitting gen_screens' own launcher
 render to the still (mean error under 6 levels), so the redrawn screens land
-where the composited ones were. If boards-braino.png is ever recomposited,
+where the composited ones were. If the boards in boards-braino.png ever move,
 refit them.
 
-The still stays as it is: the page serves it to a reader whose system asks
-for reduced motion. As with gen_gameplay.py, no frame may show the number 13.
+The still gets today's launcher in the same places, as a PNG and a WebP: the
+page serves it to a reader whose system asks for reduced motion. As with gen_gameplay.py, no frame may show the
+number 13.
 
 Watch the result after regenerating; nothing else will say a board turned
 the wrong way or a screen landed off its glass.
@@ -68,7 +69,7 @@ BOARDS = (
      "launcher": gs.launcher_tall_dense, "tile": (56, 382), "game": gg.trace,
      "offset": LOOP / 3},
     {"theme": "Pocket", "box": (1515, 120, 1782, 581), "screen": (1533, 181, 231, 308),
-     "launcher": gs.launcher_tall, "tile": (178, 134), "game": lambda: gg.quiz(gs.money),
+     "launcher": gs.launcher_tall, "tile": (178, 134), "game": gg.SEQUENCES["money"],
      "offset": 2 * LOOP / 3},
 )
 HOME = (16, 15)               # the Home button in a game's top bar
@@ -161,6 +162,17 @@ def frame(t):
     return canvas.resize((OUT_W, round(702 * OUT_W / 2000)), Image.LANCZOS)
 
 
+def write_still():
+    """The still with today's launcher on each screen, in the same places, so
+    a reader who asks for reduced motion sees what the animation shows."""
+    still = Image.open(STILL).convert("RGBA")   # its corners are clear
+    for b in BOARDS:
+        x, y, w, h = b["screen"]
+        still.paste(b["launcher_im"].convert("RGBA").resize((w, h), Image.LANCZOS), (x, y))
+    still.save(STILL, optimize=True)
+    still.save(STILL.with_suffix(".webp"), quality=88, method=6)
+
+
 def main():
     palettes = {p["name"]: p for p in parse_palettes()}
     gg._DRAWN.clear()
@@ -171,6 +183,7 @@ def main():
         sys.exit("gen_board_launch.py: draws %s -- no animation may show %s"
                  % (", ".join(map(repr, bad)), " or ".join(gg.FORBIDDEN)))
     cut_boards(Image.open(STILL).convert("RGBA"))
+    write_still()
     frames = [frame(i / FPS) for i in range(int(LOOP * FPS))]
     frames[0].save(OUT, save_all=True, append_images=frames[1:], loop=0,
                    duration=round(1000 / FPS), quality=80, method=6)

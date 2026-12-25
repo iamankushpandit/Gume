@@ -234,7 +234,9 @@ It is scaled down and otherwise unchanged in `site/assets/device-pi-zero.jpg`,
 the Pi's device card. In `site/assets/devices-lineup5.jpg` it is changed: cut
 out of its white background and set beside a drawn television, beside the
 other consoles. The cut-out is kept as `tools/lineup/pi-zero-2w.png`, which
-`tools/gen_pi_tv.py` builds that picture from. It is not part of the firmware, and is not covered by the
+`tools/gen_pi_tv.py` builds that picture from. The same picture is on the poster
+`site/assets/braino-poster-A2-devices.pdf`, which prints both names. It is not part of
+the firmware, and is not covered by the
 project's GPL: a copy has to keep this attribution.
 
 **The website's LG OLED television is drawn from Dennis S. Hurd's

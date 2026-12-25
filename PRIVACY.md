@@ -117,8 +117,11 @@ card. It cannot reach the internet, another game's files, a player's name or
 the console's settings. If Bluetooth and Nearby are both on, a game for two
 consoles sends its moves on the same beacon as the built-in games, as a few
 small numbers. The files it keeps are named with numbers, never a player's
-name, and they go wherever the card goes. Nobody but the administrator sees
-a card's games until the administrator gives one to a player.
+name, and they stay on the card. On an Android tablet they are in Braino's
+own folder on that card, because Android lets an app write nowhere else on
+it: no other console reads them there, and uninstalling Braino deletes them.
+Nobody but the administrator sees a card's games until the administrator
+gives one to a player.
 
 **Only over a USB cable:** a computer plugged into the console can ask what
 it is and how it is set up. Player names and levels need the administrator's
@@ -181,7 +184,8 @@ four-digit code the screen shows.
 - **The network:** the one the console is already on. A console on a
   television that has no network to be on -- none saved, or the saved one
   out of reach for a minute and a half -- makes a Wi-Fi network of its own
-  for the phones and gives it up once it is on Wi-Fi. It is WPA2, with a
+  for the phones and gives it up once it is on Wi-Fi (on the RG40XX V nobody
+  has yet seen this working). It is WPA2, with a
   name and a password drawn at random each time it starts; both are shown
   on the television and in its code, and written nowhere else -- not to the
   settings, not to a log. It reaches nothing: the console forwards nothing
